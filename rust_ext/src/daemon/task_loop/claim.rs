@@ -27,6 +27,7 @@
 use rusqlite::{Connection, OptionalExtension};
 
 use super::executor::TaskMutationExecutor;
+use super::prerequisites::{capability_enabled, evaluate_task_prerequisites, PrerequisiteItem};
 use super::types::{
     DomainOutcome, FrozenAuthorityInput, InfrastructureError, InvocationClass, StableDomainError,
     StrictParsedEnvelope, TaskDomainTx,
@@ -45,6 +46,9 @@ pub const ERR_REMEDIATION_STEP_REQUIRED: &str = "E_REMEDIATION_STEP_REQUIRED";
 pub const ERR_REMEDIATION_STEP_MISMATCH: &str = "E_REMEDIATION_STEP_MISMATCH";
 /// 事务/savepoint/ledger 基础设施失败（InfrastructureError 语义，回滚 outer tx）。
 pub const ERR_TASK_DB_TRANSACTION: &str = "E_TASK_DB_TRANSACTION";
+/// 确定性拒绝：claim 目标 task 存在未满足的硬前置依赖（REQ-PREQ-02 / AC-07）。
+/// message 直接指路每个未满足 provider 的 task_id、dep_type 与 unmet_reason。
+pub const ERR_PREREQUISITE_NOT_MET: &str = "E_PREREQUISITE_NOT_MET";
 
 /// `task.claim` 的 ledger dedup key（固定 (workspace_instance_id, method, request_id)）。
 pub struct LedgerKey {
@@ -212,7 +216,9 @@ struct DomainWriteOk {
 }
 
 /// 领域执行期间的失败类别（封闭、类型化）。
-enum ClaimDomainError {
+/// `pub(crate)` 仅为让同 crate 测试能直接断言 gate 返回的领域 message（wrapper 会收敛 message）。
+#[derive(Debug)]
+pub(crate) enum ClaimDomainError {
     /// 确定性、可重放失败：外层在 savepoint 回滚后写可重放 ledger error 并 commit。
     Deterministic { code: String, message: String },
     /// 基础设施失败：回滚 outer transaction、领域写入与 ledger result。
@@ -250,6 +256,25 @@ impl ClaimDomainError {
     fn infra_msg(e: rusqlite::Error, context: &str) -> Self {
         ClaimDomainError::Infrastructure(infra_error(&format!("{context}: {e}")))
     }
+    /// 前置硬依赖未满足：确定性拒绝，message 逐条指路 provider（AC-07）。
+    fn prerequisite_not_met(task_id: &str, step_id: &str, unmet: &[PrerequisiteItem]) -> Self {
+        let details = unmet
+            .iter()
+            .map(|item| {
+                format!(
+                    "{} ({}, {})",
+                    item.provider_task_id, item.dep_type, item.unmet_reason
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("；");
+        ClaimDomainError::Deterministic {
+            code: ERR_PREREQUISITE_NOT_MET.to_string(),
+            message: format!(
+                "task {task_id} step {step_id} 存在未满足硬依赖: {details}；请先完成 provider 任务"
+            ),
+        }
+    }
     /// 把本地失败类别映射为 wrapper 要求的封闭 `DomainOutcome`（§3.3）。
     fn into_outcome(self) -> DomainOutcome {
         match self {
@@ -267,6 +292,44 @@ impl ClaimDomainError {
     }
 }
 
+/// claim 前置条件硬依赖门禁（REQ-PREQ-02 / 卡 5）。
+///
+/// 在 savepoint 事务连接 `tx` 上**只读**执行 T1 判定引擎，绝不写任何表：
+/// - `enabled=false`（AC-10）→ 直接 `Ok(None)`，claim 行为与存量逐字节一致；
+/// - `hard_unmet` 非空（AC-07）→ 确定性错误 `E_PREREQUISITE_NOT_MET`，message 逐条指路
+///   provider_task_id / dep_type / unmet_reason；外层 savepoint 回滚后无任何 INSERT/状态变化；
+/// - 仅 `warnings` 非空（AC-09，is_hard=0 未满足）→ `Ok(Some(warnings))` 放行，调用方把
+///   信息性警告并入响应 `prerequisite_warnings`；
+/// - 引擎 DB 读失败 → 映射 `Infrastructure`（引擎内部已用 `DaemonRpcError::internal_error`），
+///   外层事务回滚、无部分写入（异常矩阵 #5，fail-closed 不静默放行）。
+///
+/// `step_id` 仅用于错误消息定位；判定按 workspace_id + task_id 过滤，不跨区泄露。
+pub(crate) fn check_prerequisites_gate(
+    tx: &Connection,
+    workspace_id: i64,
+    task_id: &str,
+    step_id: &str,
+    enabled: bool,
+) -> Result<Option<Vec<PrerequisiteItem>>, ClaimDomainError> {
+    if !enabled {
+        return Ok(None);
+    }
+    let evaluation = evaluate_task_prerequisites(tx, workspace_id, task_id)
+        .map_err(ClaimDomainError::infra)?;
+    if !evaluation.hard_unmet.is_empty() {
+        return Err(ClaimDomainError::prerequisite_not_met(
+            task_id,
+            step_id,
+            &evaluation.hard_unmet,
+        ));
+    }
+    if evaluation.warnings.is_empty() {
+        Ok(None)
+    } else {
+        Ok(Some(evaluation.warnings))
+    }
+}
+
 /// 以 `task.claim` 领域入口构造 `StrictParsedEnvelope`，委托统一的 `TaskMutationExecutor`
 /// wrapper 执行 dedupe → savepoint → 分派 → ledger（§3.3/§4.3）。
 ///
@@ -279,6 +342,21 @@ pub fn claim_step(
     frozen: &FrozenAuthorityInput,
     ledger_key: &LedgerKey,
     input: &ClaimStepInput,
+) -> Result<serde_json::Value, DaemonRpcError> {
+    // 生产路径：gate 开关取 T1 capability 声明（v1 恒 true）。
+    // enabled=false 兼容分支由 claim_step_inner 参数化供单测覆盖（AC-10）。
+    claim_step_inner(conn, frozen, ledger_key, input, capability_enabled())
+}
+
+/// 与 `claim_step` 同构，但显式注入前置门禁开关，供单测覆盖 enabled=false 兼容分支（AC-10）。
+/// 生产代码不应直接调用：gate 开关一律由 `claim_step` 从 `capability_enabled()` 取得。
+#[doc(hidden)]
+pub(crate) fn claim_step_inner(
+    conn: &mut Connection,
+    frozen: &FrozenAuthorityInput,
+    ledger_key: &LedgerKey,
+    input: &ClaimStepInput,
+    gate_enabled: bool,
 ) -> Result<serde_json::Value, DaemonRpcError> {
     let envelope = StrictParsedEnvelope {
         workspace_instance_id: ledger_key.workspace_instance_id.clone(),
@@ -294,7 +372,7 @@ pub fn claim_step(
         invocation_class: InvocationClass::ExternalTransport,
     };
     TaskMutationExecutor::default().run(conn, &envelope, frozen, |domain_tx, frozen_ref| {
-        apply_claim(domain_tx, frozen_ref, input)
+        apply_claim(domain_tx, frozen_ref, input, gate_enabled)
     })
 }
 
@@ -304,8 +382,9 @@ fn apply_claim(
     tx: &mut TaskDomainTx<'_>,
     _frozen: &FrozenAuthorityInput,
     input: &ClaimStepInput,
+    gate_enabled: bool,
 ) -> DomainOutcome {
-    match write_domain(tx.tx(), input) {
+    match write_domain(tx.tx(), input, gate_enabled) {
         Ok(ok) => DomainOutcome::CommitSuccess {
             response: ok.response,
         },
@@ -317,6 +396,7 @@ fn apply_claim(
 fn write_domain(
     tx: &Connection,
     input: &ClaimStepInput,
+    gate_enabled: bool,
 ) -> Result<DomainWriteOk, ClaimDomainError> {
     // 1. task 必须已有不可变 workspace binding（§3.4：逻辑 workspace 只来自 binding）。
     let workspace_id: Option<i64> = tx
@@ -443,6 +523,17 @@ fn write_domain(
         (max + 1, Some(prev_binding_id))
     };
 
+    // 6.5 前置条件硬依赖门禁（REQ-PREQ-02 / 卡 5）：在 savepoint 事务连接上只读判定。
+    // hard_unmet 非空 → 确定性拒绝（savepoint 回滚，无任何 INSERT/状态变化）；
+    // 仅信息性边未满足 → 放行并把 warnings 并入响应；enabled=false → 跳过（AC-10）。
+    let prerequisite_warnings = check_prerequisites_gate(
+        tx,
+        workspace_id,
+        &input.task_id,
+        &input.step_id,
+        gate_enabled,
+    )?;
+
     // 7. 追加不可变 binding（重绑只追加更高 binding_revision，不 UPDATE 历史 payload）。
     let binding_id = format!(
         "sb-{}-{}-r{}",
@@ -474,23 +565,38 @@ fn write_domain(
     )
     .map_err(|e| ClaimDomainError::infra_msg(e, "写入 task_step_role_contract_bindings 失败"))?;
 
-    Ok(DomainWriteOk {
-        response: serde_json::json!({
-            "ok": true,
-            "task_id": input.task_id,
-            "workspace_id": workspace_id,
-            "step_id": input.step_id,
-            "binding_id": binding_id,
-            "binding_revision": binding_revision,
-            "supersedes_binding_id": supersedes_binding_id,
-            "role_contract_lineage_id": lineage_id,
-            "role_contract_revision_id": input.role_contract_revision_id,
-            "role_contract_revision": revision,
-            "role_contract_hash": hash,
-            "canonicalization_version": version,
-            "canonicalization_rules_hash": rules_hash,
-        }),
-    })
+    let mut response = serde_json::json!({
+        "ok": true,
+        "task_id": input.task_id,
+        "workspace_id": workspace_id,
+        "step_id": input.step_id,
+        "binding_id": binding_id,
+        "binding_revision": binding_revision,
+        "supersedes_binding_id": supersedes_binding_id,
+        "role_contract_lineage_id": lineage_id,
+        "role_contract_revision_id": input.role_contract_revision_id,
+        "role_contract_revision": revision,
+        "role_contract_hash": hash,
+        "canonicalization_version": version,
+        "canonicalization_rules_hash": rules_hash,
+    });
+    // AC-09：信息性依赖未满足不阻断，但要把 warnings 并入响应供上层告知。
+    // 仅当存在 warnings 时追加该键，保持无依赖 claim 的响应 shape 与存量一致（AC-10）。
+    if let Some(warnings) = prerequisite_warnings {
+        response["prerequisite_warnings"] = serde_json::json!(
+            warnings
+                .iter()
+                .map(|item| serde_json::json!({
+                    "provider_task_id": item.provider_task_id,
+                    "lifecycle_status": item.lifecycle_status,
+                    "dep_type": item.dep_type,
+                    "unmet_reason": item.unmet_reason,
+                    "freshness_status": item.freshness_status,
+                }))
+                .collect::<Vec<_>>()
+        );
+    }
+    Ok(DomainWriteOk { response })
 }
 
 /// task-level remediation 的 provenance 判定（cutover 路径副本）。
