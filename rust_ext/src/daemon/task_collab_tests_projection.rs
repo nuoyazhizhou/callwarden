@@ -2023,3 +2023,250 @@ use super::support::*;
             .collect();
         assert_eq!(ids, vec!["T-PAGE-S3"], "过滤 + 分页必须同时生效（DESC 最新在前）");
     }
+
+    // ---------------------------------------------------------------------------
+    // REQ-PREQ-01：task.status 治理投影 prerequisites 字段（T3 / AC-06）
+    // ---------------------------------------------------------------------------
+
+    /// 直接插入 consumer 视角的硬依赖声明（is_informational=0）。
+    /// 与 next_action_test::setup_hard_dependency 同构（同引擎同 shape 的数据面）。
+    fn tree_governance_setup_hard_dependency(
+        conn: &Connection,
+        consumer: &str,
+        provider: &str,
+        dep_type: &str,
+    ) {
+        conn.execute(
+            "INSERT INTO task_dependencies \
+                 (workspace_id, task_id, contract_id, contract_revision, \
+                  dependency_type, target_ref, target_task_id, is_informational, declared_at) \
+             VALUES (1, ?1, 'c-dep', 1, ?2, ?3, ?4, 0, 0.0)",
+            rusqlite::params![consumer, dep_type, format!("ref-{provider}"), provider],
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn tree_governance_projection_lists_unmet_hard_dependency() {
+        // AC-06（同构分支）：硬依赖未满足 → task.status 治理投影含 prerequisites，
+        // shape 与 task.next_action 投影逐字段一致（同引擎同 shape）。
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path).unwrap();
+        seed_workspace(&store);
+        seed_task_binding(&store, "T3-PREQ-UNMET");
+        {
+            let conn = store.conn.lock().unwrap();
+            conn.execute(
+                "INSERT INTO tasks (id, title, status, created_at, updated_at) \
+                 VALUES ('t3-provider', 'provider task', 'open', 0.0, 0.0)",
+                [],
+            )
+            .unwrap();
+            tree_governance_setup_hard_dependency(
+                &conn,
+                "T3-PREQ-UNMET",
+                "t3-provider",
+                "requires_existing",
+            );
+        }
+        let peer = PeerCredential::new_unix(1000, 1000, 1234);
+        let resp = store
+            .handle_task_status(
+                peer.clone(),
+                &serde_json::json!({"task_id": "T3-PREQ-UNMET"}),
+            )
+            .unwrap();
+
+        let preq = resp["governance"]["prerequisites"]
+            .as_array()
+            .expect("governance.prerequisites 必须为数组（字段恒存在）");
+        assert_eq!(preq.len(), 1);
+        assert_eq!(preq[0]["provider_task_id"], serde_json::json!("t3-provider"));
+        assert_eq!(preq[0]["lifecycle_status"], serde_json::json!("open"));
+        assert_eq!(preq[0]["dep_type"], serde_json::json!("requires_existing"));
+        assert_eq!(
+            preq[0]["unmet_reason"],
+            serde_json::json!("provider_not_completed")
+        );
+        // 顶层透传（:106 allowlist 追加 prerequisites）。
+        assert_eq!(
+            resp["prerequisites"],
+            resp["governance"]["prerequisites"],
+            "顶层 prerequisites 必须与 governance.prerequisites 一致"
+        );
+
+        // 同构断言：与 evaluate_next_action 投影的 prerequisites 逐字节一致。
+        let conn = store.conn.lock().unwrap();
+        let next = crate::daemon::task_loop::next_action::evaluate_next_action(
+            &conn,
+            "ws-inst-test",
+            "T3-PREQ-UNMET",
+        )
+        .expect("next_action 评估应成功");
+        assert_eq!(
+            resp["governance"]["prerequisites"],
+            next["prerequisites"],
+            "task.status 与 task.next_action 的 prerequisites 必须同构（AC-06）"
+        );
+    }
+
+    #[test]
+    fn tree_governance_projection_closed_task_prerequisites_empty() {
+        // AC-06（终态分支）：closed 任务 → prerequisites==[]（字段存在，空数组语义）。
+        // 即使声明了依赖，终态短路也不评估依赖。
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path).unwrap();
+        seed_workspace(&store);
+        seed_task_binding(&store, "T3-PREQ-CLOSED");
+        {
+            let conn = store.conn.lock().unwrap();
+            conn.execute(
+                "INSERT INTO tasks (id, title, status, created_at, updated_at) \
+                 VALUES ('t3-provider-closed', 'provider task', 'open', 0.0, 0.0)",
+                [],
+            )
+            .unwrap();
+            tree_governance_setup_hard_dependency(
+                &conn,
+                "T3-PREQ-CLOSED",
+                "t3-provider-closed",
+                "requires_existing",
+            );
+            conn.execute(
+                "UPDATE tasks SET status='closed' WHERE id='T3-PREQ-CLOSED'",
+                [],
+            )
+            .unwrap();
+        }
+        let peer = PeerCredential::new_unix(1000, 1000, 1234);
+        let resp = store
+            .handle_task_status(peer, &serde_json::json!({"task_id": "T3-PREQ-CLOSED"}))
+            .unwrap();
+        assert_eq!(resp["lifecycle_status"], "closed");
+        assert_eq!(
+            resp["governance"]["prerequisites"],
+            serde_json::json!([]),
+            "closed 终态 prerequisites 必须为空数组"
+        );
+        assert_eq!(
+            resp["prerequisites"],
+            serde_json::json!([]),
+            "顶层透传同样为空数组"
+        );
+    }
+
+    #[test]
+    fn tree_governance_status_tree_node_carries_prerequisites() {
+        // AC-06（接线分支）：status_tree 节点投影同样携带 prerequisites
+        //（经节点内嵌 governance 对象，与 next_action 同 shape）。
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path).unwrap();
+        seed_workspace(&store);
+        seed_task_binding(&store, "T3-PREQ-TREE");
+        {
+            let conn = store.conn.lock().unwrap();
+            conn.execute(
+                "INSERT INTO tasks (id, title, status, created_at, updated_at) \
+                 VALUES ('t3-provider-tree', 'provider task', 'open', 0.0, 0.0)",
+                [],
+            )
+            .unwrap();
+            tree_governance_setup_hard_dependency(
+                &conn,
+                "T3-PREQ-TREE",
+                "t3-provider-tree",
+                "requires_existing",
+            );
+        }
+        let peer = PeerCredential::new_unix(1000, 1000, 1234);
+        let resp = store
+            .handle_task_status_tree(
+                peer,
+                &serde_json::json!({"task_id": "T3-PREQ-TREE"}),
+            )
+            .unwrap();
+        let preq = resp["governance"]["prerequisites"]
+            .as_array()
+            .expect("status_tree 节点 governance.prerequisites 必须为数组");
+        assert_eq!(preq.len(), 1);
+        assert_eq!(
+            preq[0]["provider_task_id"],
+            serde_json::json!("t3-provider-tree")
+        );
+        assert_eq!(
+            preq[0]["unmet_reason"],
+            serde_json::json!("provider_not_completed")
+        );
+    }
+
+    #[test]
+    fn tree_governance_projection_unbound_task_fail_closed_not_unmet() {
+        // T11 要素 3：依赖任务无不可变 workspace binding → 两层 fail-closed：
+        // ① handle_task_status 入口 binding 门禁直接拒绝（E_TASK_BINDING_MISSING，
+        //    拒绝读取——无 binding 的任务连治理投影都不返回）；
+        // ② tree_governance_projection 层沿底层 E_WORKSPACE_AUTHORITY_UNAVAILABLE
+        //    转为 governance_blocked（decision=BLOCKED + blocking_reasons 显式暴露），
+        //    prerequisites 置 []——「不可评估」既不等于「未满足」（不误报 unmet），
+        //    也不等于「满足」（不静默放行）。
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path).unwrap();
+        seed_workspace(&store);
+        // 注意：不调 seed_task_binding——consumer 任务无 binding。
+        {
+            let conn = store.conn.lock().unwrap();
+            conn.execute(
+                "INSERT INTO tasks (id, title, status, created_at, updated_at) \
+                 VALUES ('T11-PREQ-UNBOUND', 'consumer task', 'open', 0.0, 0.0)",
+                [],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO tasks (id, title, status, created_at, updated_at) \
+                 VALUES ('t11-provider', 'provider task', 'open', 0.0, 0.0)",
+                [],
+            )
+            .unwrap();
+            tree_governance_setup_hard_dependency(
+                &conn,
+                "T11-PREQ-UNBOUND",
+                "t11-provider",
+                "requires_existing",
+            );
+        }
+        // ① 入口 binding 门禁：拒绝读取（fail-closed）。
+        let peer = PeerCredential::new_unix(1000, 1000, 1234);
+        let err = store
+            .handle_task_status(
+                peer,
+                &serde_json::json!({"task_id": "T11-PREQ-UNBOUND"}),
+            )
+            .expect_err("无 binding 必须拒绝读取而非返回投影");
+        assert_eq!(err.code, "E_TASK_BINDING_MISSING");
+        // ② 投影层：沿引擎 E_WORKSPACE_AUTHORITY_UNAVAILABLE fail-closed，
+        //    转为 BLOCKED 投影（prerequisites==[] 不误报 unmet）。
+        let conn = store.conn.lock().unwrap();
+        let gov = crate::daemon::task_collab::task_collab_query::tree_governance_projection(
+            &conn,
+            "T11-PREQ-UNBOUND",
+            "open",
+        );
+        assert_eq!(
+            gov["decision"], "BLOCKED",
+            "无 binding 必须阻断而非静默放行"
+        );
+        assert_eq!(gov["workflow_status"], "governance_blocked");
+        assert_eq!(
+            gov["prerequisites"],
+            serde_json::json!([]),
+            "无 binding 时 prerequisites 必须为空数组（不可评估不误报 unmet）"
+        );
+        let reasons = gov["blocking_reasons"]
+            .as_array()
+            .expect("blocking_reasons 必须为数组");
+        assert!(
+            reasons
+                .iter()
+                .any(|r: &serde_json::Value| r.as_str().map(|s| s.contains("binding")).unwrap_or(false)),
+            "blocking_reasons 必须显式暴露 binding 缺失，实际: {reasons:?}"
+        );
+    }

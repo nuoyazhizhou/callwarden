@@ -987,6 +987,62 @@ impl TaskCollabStore {
         let assignment =
             assignment_queue::current_assignment(&conn, task_id, next_step_id.as_deref(), None)?;
 
+        // REQ-PREQ-05（卡6）：work_next 派工过滤——候选卡（存在可派 step）必须
+        // 通过前置条件判定引擎。hard_unmet 非空的卡不出现在派工结果：
+        // next_step_id 置 null、next_action 置 blocked、prerequisites 显式暴露
+        // （与 next_action 投影同构）。引擎失败（含 binding 缺失）→ 整体报错
+        // fail-closed，不降级为「无卡可派」（异常矩阵 #5）。无可派 step（全部
+        // 完成）时不判定，存量行为不变。
+        let mut prerequisites_json = Value::Null;
+        let mut prerequisite_blocked = false;
+        if next_step_id.is_some() {
+            let workspace_id: Option<i64> = conn
+                .query_row(
+                    "SELECT workspace_id FROM task_workspace_bindings WHERE task_id = ?1",
+                    params![task_id],
+                    |row| row.get(0),
+                )
+                .optional()
+                .map_err(|e| {
+                    DaemonRpcError::internal_error(format!(
+                        "task workspace binding 查询失败: {e}"
+                    ))
+                })?;
+            let workspace_id = workspace_id.ok_or_else(|| {
+                DaemonRpcError::new(
+                    crate::daemon::task_loop::next_action::ERR_WORKSPACE_AUTHORITY_UNAVAILABLE,
+                    format!(
+                        "task {task_id} 没有不可变 task workspace binding（work_next 派工过滤 fail-closed）"
+                    ),
+                )
+            })?;
+            // 引擎 DB 失败 → `?` 向上抛，work_next 整体报错（fail-closed）。
+            let evaluation = crate::daemon::task_loop::prerequisites::evaluate_task_prerequisites(
+                &conn,
+                workspace_id,
+                task_id,
+            )?;
+            if !evaluation.hard_unmet.is_empty() {
+                prerequisite_blocked = true;
+                prerequisites_json = Value::Array(
+                    evaluation
+                        .hard_unmet
+                        .into_iter()
+                        .map(|item| {
+                            serde_json::json!({
+                                "provider_task_id": item.provider_task_id,
+                                "lifecycle_status": item.lifecycle_status,
+                                "dep_type": item.dep_type,
+                                "unmet_reason": item.unmet_reason,
+                                "freshness_status": item.freshness_status,
+                            })
+                        })
+                        .collect(),
+                );
+                next_step_id = None;
+            }
+        }
+
         let mut res = Map::new();
         res.insert("task_id".to_string(), Value::String(task_id.to_string()));
         res.insert("status".to_string(), Value::String(status));
@@ -997,7 +1053,9 @@ impl TaskCollabStore {
         );
         res.insert(
             "next_action".to_string(),
-            Value::String(if required_remediation.is_some() {
+            Value::String(if prerequisite_blocked {
+                "blocked".to_string()
+            } else if required_remediation.is_some() {
                 "revise".to_string()
             } else {
                 "work".to_string()
@@ -1010,6 +1068,7 @@ impl TaskCollabStore {
                 .unwrap_or(Value::Null),
         );
         res.insert("steps".to_string(), Value::Array(steps));
+        res.insert("prerequisites".to_string(), prerequisites_json);
         res.insert(
             "assignment".to_string(),
             assignment

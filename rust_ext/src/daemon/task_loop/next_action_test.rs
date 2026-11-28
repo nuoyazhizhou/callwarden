@@ -1176,3 +1176,120 @@ fn next_action_prerequisite_engine_failure_fails_whole_evaluation() {
         .expect_err("引擎 DB 失败必须整体失败而非省略字段");
     assert_eq!(err.code, "internal_error");
 }
+
+// ---------------------------------------------------------------------------
+// T11（T-1795837031464-eef45a20）：投影边界测试补强（test-only）
+// ---------------------------------------------------------------------------
+
+#[test]
+fn next_action_prerequisites_empty_when_task_closed_terminal() {
+    // T11 要素 1：consumer 任务 closed（终态短路先于依赖评估）→
+    // prerequisites==[]，即使声明了未满足依赖也不评估。
+    // 场景对齐 b950e36 落选支（O-1 裁决归档保留作测试素材）：
+    // 锁定 json!([]) 终态分支，防止终态任务被误报未满足前置。
+    let mut conn = fresh_db();
+    setup_task(&mut conn, "t-1");
+    setup_pending_step_with_binding(&mut conn, "t-1", "req-c-preq-closed");
+    conn.execute(
+        "INSERT INTO tasks (id, title, status, created_at, updated_at) \
+         VALUES ('t-dep', 'provider task', 'open', 0.0, 0.0)",
+        [],
+    )
+    .unwrap();
+    setup_hard_dependency(&conn, "t-1", "t-dep", "requires_existing");
+    conn.execute("UPDATE tasks SET status = 'closed' WHERE id = 't-1'", [])
+        .unwrap();
+
+    let resp = evaluate_next_action(&conn, "ws-inst-1", "t-1")
+        .expect("终态必须成功投影（不评估依赖）");
+    assert_eq!(resp["lifecycle_status"], serde_json::json!("closed"));
+    assert_eq!(
+        resp["prerequisites"],
+        serde_json::json!([]),
+        "closed 终态短路必须返回空数组（不评估依赖）"
+    );
+}
+
+#[test]
+fn next_action_prerequisites_empty_when_task_reverted_terminal() {
+    // T11 要素 1（reverted 分支）：reverted 同为终态短路 → prerequisites==[]。
+    let mut conn = fresh_db();
+    setup_task(&mut conn, "t-1");
+    setup_pending_step_with_binding(&mut conn, "t-1", "req-c-preq-reverted");
+    conn.execute(
+        "INSERT INTO tasks (id, title, status, created_at, updated_at) \
+         VALUES ('t-dep', 'provider task', 'open', 0.0, 0.0)",
+        [],
+    )
+    .unwrap();
+    setup_hard_dependency(&conn, "t-1", "t-dep", "requires_existing");
+    conn.execute("UPDATE tasks SET status = 'reverted' WHERE id = 't-1'", [])
+        .unwrap();
+
+    let resp = evaluate_next_action(&conn, "ws-inst-1", "t-1")
+        .expect("终态必须成功投影（不评估依赖）");
+    assert_eq!(resp["lifecycle_status"], serde_json::json!("reverted"));
+    assert_eq!(
+        resp["prerequisites"],
+        serde_json::json!([]),
+        "reverted 终态短路必须返回空数组（不评估依赖）"
+    );
+}
+
+#[test]
+fn next_action_prerequisites_lists_multiple_unmet_hard_dependencies() {
+    // T11 要素 2：多条 unmet 硬依赖 → prerequisites 数组 len>1 且逐元素
+    // provider_task_id/lifecycle_status/dep_type/unmet_reason 正确
+    //（按 provider_task_id 查找断言，不依赖引擎返回顺序）。
+    let mut conn = fresh_db();
+    conn.execute(
+        "INSERT INTO tasks (id, title, status, created_at, updated_at) \
+         VALUES ('t-dep-a', 'provider a', 'open', 0.0, 0.0)",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO tasks (id, title, status, created_at, updated_at) \
+         VALUES ('t-dep-b', 'provider b', 'open', 0.0, 0.0)",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO tasks (id, title, status, created_at, updated_at) \
+         VALUES ('t-dep-c', 'provider c', 'review', 0.0, 0.0)",
+        [],
+    )
+    .unwrap();
+    setup_task(&mut conn, "t-1");
+    setup_pending_step_with_binding(&mut conn, "t-1", "req-c-preq-multi");
+    setup_hard_dependency(&conn, "t-1", "t-dep-a", "requires_existing");
+    setup_hard_dependency(&conn, "t-1", "t-dep-b", "requires_existing");
+    setup_hard_dependency(&conn, "t-1", "t-dep-c", "requires_existing");
+
+    let resp = evaluate_next_action(&conn, "ws-inst-1", "t-1").expect("evaluate 应成功");
+
+    let preq = resp["prerequisites"]
+        .as_array()
+        .expect("prerequisites 必须为数组");
+    assert_eq!(
+        preq.len(),
+        3,
+        "三条 unmet 硬依赖必须全部出现在 prerequisites 中"
+    );
+    for (provider, lifecycle) in [
+        ("t-dep-a", "open"),
+        ("t-dep-b", "open"),
+        ("t-dep-c", "review"),
+    ] {
+        let item = preq
+            .iter()
+            .find(|p| p["provider_task_id"] == serde_json::json!(provider))
+            .unwrap_or_else(|| panic!("provider {provider} 必须在 prerequisites 中"));
+        assert_eq!(item["lifecycle_status"], serde_json::json!(lifecycle));
+        assert_eq!(item["dep_type"], serde_json::json!("requires_existing"));
+        assert_eq!(
+            item["unmet_reason"],
+            serde_json::json!("provider_not_completed")
+        );
+    }
+}
