@@ -2431,6 +2431,14 @@ fn run_build_graph(
         let shard_dir = shard_dir.clone();
         let fatal = std::sync::Arc::clone(&fatal);
         worker_handles.push(std::thread::spawn(move || -> ParseWorkerStats {
+            // T7/REQ-RG-04（C1.7）：每个解析 worker 线程也降到低于 normal
+            //（线程级，fail-soft；失败 WARN 后继续解析，不改分片/背压逻辑）。
+            if !crate::daemon::resources::set_build_thread_priority_low() {
+                eprintln!(
+                    "[fs_handlers] [WARN] 解析 worker {} 低优先级设置失败，继续解析",
+                    worker_idx
+                );
+            }
             let mut stats = ParseWorkerStats::default();
             let mut writer: Option<build_journal::ShardWriter> = None;
             loop {
@@ -2740,6 +2748,13 @@ pub fn handle_build_graph_async(
     let spawned = std::thread::Builder::new()
         .name("cw-build-graph".to_string())
         .spawn(move || {
+            // T7/REQ-RG-04（C1.7）：build 后台线程低于 normal（线程级，
+            // 不影响查询线程）。失败 WARN 后继续 build（AC-RG-04-2 fail-soft）。
+            if !crate::daemon::resources::set_build_thread_priority_low() {
+                eprintln!(
+                    "[fs_handlers] [WARN] cw-build-graph 线程低优先级设置失败，build 继续"
+                );
+            }
             let started = std::time::Instant::now();
             // conn 已在 dispatch 线程打开（方案②）并 move 进来，存活到 finish
             // 回调，成功/失败/超时转后台三路径统一出口都能复用同一写连接与
