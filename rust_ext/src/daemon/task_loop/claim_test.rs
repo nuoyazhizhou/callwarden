@@ -9,8 +9,10 @@
 use rusqlite::Connection;
 
 use super::claim::{
-    claim_step, read_current_binding, ClaimStepInput, LedgerKey, ERR_REMEDIATION_STEP_MISMATCH,
+    check_prerequisites_gate, claim_step, claim_step_inner, read_current_binding, ClaimDomainError,
+    ClaimStepInput, LedgerKey, ERR_PREREQUISITE_NOT_MET, ERR_REMEDIATION_STEP_MISMATCH,
     ERR_REMEDIATION_STEP_REQUIRED, ERR_STEP_BINDING_INVALID, ERR_TASK_BINDING_REQUIRED,
+    ERR_TASK_DB_TRANSACTION,
 };
 use super::contract_set::{
     set_task_contract, ContractPayload, LedgerKey as ContractLedgerKey, SetContractInput,
@@ -674,4 +676,268 @@ fn deterministic_reject_persists_replayable_ledger_error() {
     let stored_json: serde_json::Value = serde_json::from_str(&stored).unwrap();
     assert_eq!(stored_json["ok"].as_bool(), Some(false));
     assert_eq!(stored_json["code"], ERR_STEP_BINDING_INVALID);
+}
+
+// ============================================================================
+// T4 / REQ-PREQ-02：claim 前置条件硬依赖门禁（E_PREREQUISITE_NOT_MET）
+// AC-07 失败分支+无副作用 / AC-08 通过分支 / AC-09 警告不阻断 /
+// AC-10 enabled=false 兼容 / 异常矩阵 #5 引擎 DB 失败回滚。
+// ============================================================================
+
+/// 插入一个 provider task 行（仅 tasks.status 参与前置判定，不需 workspace binding/contract）。
+fn insert_provider(conn: &Connection, task_id: &str, status: &str) {
+    conn.execute(
+        "INSERT INTO tasks (id, title, status, created_at, updated_at) \
+         VALUES (?1, ?2, ?3, 0.0, 0.0)",
+        rusqlite::params![task_id, format!("provider-{task_id}"), status],
+    )
+    .unwrap();
+}
+
+/// 插入一条依赖声明（consumer → provider）。is_informational=true → is_hard=0（信息性边）。
+fn insert_decl(
+    conn: &Connection,
+    consumer: &str,
+    dep_type: &str,
+    target_ref: &str,
+    target_task_id: &str,
+    is_informational: bool,
+) {
+    conn.execute(
+        "INSERT INTO task_dependencies \
+             (workspace_id, task_id, contract_id, contract_revision, \
+              dependency_type, target_ref, target_task_id, is_informational, declared_at) \
+         VALUES (1, ?1, 'c-prereq', 1, ?2, ?3, ?4, ?5, 0.0)",
+        rusqlite::params![
+            consumer,
+            dep_type,
+            target_ref,
+            target_task_id,
+            if is_informational { 1 } else { 0 }
+        ],
+    )
+    .unwrap();
+}
+
+/// AC-07：enabled + 硬依赖未满足 → E_PREREQUISITE_NOT_MET，message 含每个 provider_task_id
+/// 与 unmet_reason，且零副作用（无 binding 写入、无 ledger success）。
+#[test]
+fn prereq_hard_unmet_blocks_claim_with_zero_side_effect() {
+    let mut conn = fresh_db();
+    setup_task(&mut conn, "t-c");
+    let r1 = setup_contract(&mut conn, "t-c", "coder");
+    setup_step(&conn, "t-c", 1, "inspect", "pending", "");
+    // 两个未满足硬依赖：provider 状态 open（provider_not_completed）+ 悬空 provider。
+    insert_provider(&conn, "t-p-open", "open");
+    insert_decl(
+        &conn,
+        "t-c",
+        "requires_existing",
+        "sym.a",
+        "t-p-open",
+        false,
+    );
+    insert_decl(
+        &conn,
+        "t-c",
+        "requires_existing",
+        "sym.b",
+        "t-p-gone",
+        false,
+    );
+
+    // 契约层（contract 卡5 出参契约）：gate 直接返回的领域错误 message 必须逐条指路
+    // 每个 provider_task_id + unmet_reason。
+    //
+    // 注：公开 claim_step 经 TaskMutationExecutor wrapper 后，Deterministic 领域错误会被
+    // into_outcome() 收敛为 StableDomainError::DeterministicReject{code}，其对外 message
+    // 由 foundation 独占的 executor.rs::stable_error_message 统一生成（"确定性领域拒绝：{code}"），
+    // 领域 message 不穿透到 RPC 出口——这是 foundation 既有设计，所有 claim 领域错误一致。
+    // 故「message 含 provider」在 gate 契约层验证（这里是 message 的产生点），RPC 出口层
+    // 只验稳定 code + 零副作用。此断言可再红：删掉 prerequisite_not_met 的 provider 内容即失败。
+    match check_prerequisites_gate(&conn, 1, "t-c", "1", true) {
+        Err(ClaimDomainError::Deterministic { code, message }) => {
+            assert_eq!(code, ERR_PREREQUISITE_NOT_MET);
+            assert!(
+                message.contains("t-p-open"),
+                "gate message 应含 provider t-p-open，实际: {message}"
+            );
+            assert!(
+                message.contains("t-p-gone"),
+                "gate message 应含 provider t-p-gone，实际: {message}"
+            );
+            assert!(
+                message.contains("provider_not_completed"),
+                "gate message 应含 unmet_reason，实际: {message}"
+            );
+        }
+        other => panic!("gate 应返回 Deterministic 拒绝，实际: {other:?}"),
+    }
+
+    // transport 层：公开 claim_step 出口 code 精确 + 零副作用。
+    let err = claim_step(
+        &mut conn,
+        &frozen(),
+        &claim_key("req-prereq-block"),
+        &claim_input("t-c", 1, &r1),
+    )
+    .expect_err("硬依赖未满足必须确定性拒绝");
+    assert_eq!(err.code, ERR_PREREQUISITE_NOT_MET);
+    // 零副作用：gate 在 INSERT 之前拒绝，binding 表无任何写入。
+    assert_eq!(count(&conn, "task_step_role_contract_bindings"), 0);
+    // 拒绝仍落可重放 ledger error（与既有 deterministic 语义一致）。
+    let stored: String = conn
+        .query_row(
+            "SELECT response_or_error_json FROM task_operation_ledger \
+             WHERE request_id = 'req-prereq-block'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    let stored_json: serde_json::Value = serde_json::from_str(&stored).unwrap();
+    assert_eq!(stored_json["code"], ERR_PREREQUISITE_NOT_MET);
+}
+
+/// AC-08：provider=closed（硬依赖满足）→ 正常放行，binding 落一条。
+#[test]
+fn prereq_hard_satisfied_allows_claim() {
+    let mut conn = fresh_db();
+    setup_task(&mut conn, "t-c");
+    let r1 = setup_contract(&mut conn, "t-c", "coder");
+    setup_step(&conn, "t-c", 1, "inspect", "pending", "");
+    insert_provider(&conn, "t-p", "closed");
+    insert_decl(
+        &conn,
+        "t-c",
+        "requires_existing",
+        "sym.a",
+        "t-p",
+        false,
+    );
+
+    let resp = claim_step(
+        &mut conn,
+        &frozen(),
+        &claim_key("req-prereq-ok"),
+        &claim_input("t-c", 1, &r1),
+    )
+    .expect("硬依赖满足应放行");
+    assert_eq!(resp["ok"].as_bool(), Some(true));
+    assert_eq!(count(&conn, "task_step_role_contract_bindings"), 1);
+    // 全部满足 → 不附加 prerequisite_warnings 键。
+    assert!(resp.get("prerequisite_warnings").is_none());
+}
+
+/// AC-09：仅信息性边（is_hard=0）未满足 → 放行，响应附 prerequisite_warnings。
+#[test]
+fn prereq_informational_unmet_warns_but_allows() {
+    let mut conn = fresh_db();
+    setup_task(&mut conn, "t-c");
+    let r1 = setup_contract(&mut conn, "t-c", "coder");
+    setup_step(&conn, "t-c", 1, "inspect", "pending", "");
+    insert_provider(&conn, "t-p-info", "open");
+    insert_decl(
+        &conn,
+        "t-c",
+        "requires_existing",
+        "sym.info",
+        "t-p-info",
+        true,
+    );
+
+    let resp = claim_step(
+        &mut conn,
+        &frozen(),
+        &claim_key("req-prereq-warn"),
+        &claim_input("t-c", 1, &r1),
+    )
+    .expect("信息性依赖未满足不应阻断");
+    assert_eq!(resp["ok"].as_bool(), Some(true));
+    assert_eq!(count(&conn, "task_step_role_contract_bindings"), 1);
+    let warnings = resp["prerequisite_warnings"]
+        .as_array()
+        .expect("应附 prerequisite_warnings 数组");
+    assert_eq!(warnings.len(), 1);
+    assert_eq!(warnings[0]["provider_task_id"], "t-p-info");
+    assert_eq!(warnings[0]["unmet_reason"], "provider_not_completed");
+    assert_eq!(warnings[0]["dep_type"], "requires_existing");
+}
+
+/// AC-10：enabled=false → gate 跳过，claim 行为与存量逐字节一致。
+/// 用 claim_step_inner 注入 false：同一 DB 中未满足硬依赖被忽略，且不附加 warnings 键；
+/// 与"无任何声明"的 baseline 响应逐字段一致（除 request 无关的 ledger 内容）。
+#[test]
+fn prereq_disabled_bypasses_gate_and_matches_baseline() {
+    // A：带未满足硬依赖，但 enabled=false → 放行，响应无 warnings。
+    let mut conn_a = fresh_db();
+    setup_task(&mut conn_a, "t-c");
+    let r1a = setup_contract(&mut conn_a, "t-c", "coder");
+    setup_step(&conn_a, "t-c", 1, "inspect", "pending", "");
+    insert_provider(&conn_a, "t-p-open", "open");
+    insert_decl(
+        &conn_a,
+        "t-c",
+        "requires_existing",
+        "sym.a",
+        "t-p-open",
+        false,
+    );
+    let resp_disabled = claim_step_inner(
+        &mut conn_a,
+        &frozen(),
+        &claim_key("req-disabled"),
+        &claim_input("t-c", 1, &r1a),
+        false,
+    )
+    .expect("enabled=false 必须跳过 gate 并放行");
+    assert_eq!(resp_disabled["ok"].as_bool(), Some(true));
+    assert!(resp_disabled.get("prerequisite_warnings").is_none());
+    assert_eq!(count(&conn_a, "task_step_role_contract_bindings"), 1);
+
+    // B：无依赖 baseline（同样的 task/contract/step，无声明）→ 存量响应。
+    let mut conn_b = fresh_db();
+    setup_task(&mut conn_b, "t-c");
+    let r1b = setup_contract(&mut conn_b, "t-c", "coder");
+    setup_step(&conn_b, "t-c", 1, "inspect", "pending", "");
+    let resp_baseline = claim_step(
+        &mut conn_b,
+        &frozen(),
+        &claim_key("req-disabled"),
+        &claim_input("t-c", 1, &r1b),
+    )
+    .expect("baseline 应成功");
+    // 响应逐字段一致（binding_id/revision/lineage 等全部相同，revision id 由同一工厂生成）。
+    assert_eq!(resp_disabled, resp_baseline, "enabled=false 响应须与存量逐字节一致");
+}
+
+/// 异常矩阵 #5：引擎 DB 读取失败 → Infrastructure（E_TASK_DB_TRANSACTION），
+/// 外层事务回滚、无部分写入。用 DROP TABLE 精确令引擎的 task_dependencies 查询失败，
+/// 而 claim 自身的 binding 写入尚未执行。
+#[test]
+fn prereq_engine_db_error_rolls_back_without_partial_write() {
+    let mut conn = fresh_db();
+    setup_task(&mut conn, "t-c");
+    let r1 = setup_contract(&mut conn, "t-c", "coder");
+    setup_step(&conn, "t-c", 1, "inspect", "pending", "");
+    // 制造基础设施失败：删掉引擎要读的表（gate 在 step6 之后、INSERT 之前执行）。
+    conn.execute("DROP TABLE task_dependencies", []).unwrap();
+
+    let err = claim_step(
+        &mut conn,
+        &frozen(),
+        &claim_key("req-prereq-dberr"),
+        &claim_input("t-c", 1, &r1),
+    )
+    .expect_err("引擎 DB 失败必须向上抛 Infrastructure");
+    assert_eq!(err.code, ERR_TASK_DB_TRANSACTION);
+    // 回滚：binding 与 ledger result 均无写入。
+    assert_eq!(count(&conn, "task_step_role_contract_bindings"), 0);
+    let ledger_rows: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM task_operation_ledger WHERE request_id = 'req-prereq-dberr'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(ledger_rows, 0, "基础设施失败须回滚 ledger result");
 }
