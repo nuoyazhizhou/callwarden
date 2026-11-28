@@ -318,6 +318,36 @@ WRITE_ROUTE_CASES = [
      "admin.assignment_revoke",
      {"assignment_id": "ASG-001"},
      "PROTECTED_MUTATION", False),
+    # p4 lease 写 3（T-1795907559955-209aa40c）：工具壳把扁平的
+    # agent_id/session_id/model_id/role 组装为嵌套 `identity` 下发，
+    # 顶层不得再出现扁平三键（daemon parse_action_identity 只认嵌套，
+    # rust_ext/src/daemon/task_collab_shared.rs:108-112）。
+    ("tools_lease", "lease_acquire",
+     {"task_id": "T-001", "role": "implementer", "agent_id": "agent-1",
+      "session_id": "sess-1", "model_id": "model-1"},
+     "lease.acquire",
+     {"task_id": "T-001", "role": "implementer",
+      "identity": {"agent_id": "agent-1", "session_id": "sess-1",
+                   "model_id": "model-1", "role": "implementer"},
+      "ttl_seconds": 3600.0},
+     "PROTECTED_MUTATION", False),
+    ("tools_lease", "lease_renew",
+     {"task_id": "T-001", "role": "implementer", "token": "token-abc",
+      "agent_id": "agent-1", "session_id": "sess-1", "model_id": "model-1"},
+     "lease.renew",
+     {"task_id": "T-001", "role": "implementer", "token": "token-abc",
+      "identity": {"agent_id": "agent-1", "session_id": "sess-1",
+                   "model_id": "model-1", "role": "implementer"},
+      "ttl_seconds": 3600.0},
+     "PROTECTED_MUTATION", False),
+    ("tools_lease", "lease_release",
+     {"task_id": "T-001", "role": "implementer", "token": "token-abc",
+      "agent_id": "agent-1", "session_id": "sess-1", "model_id": "model-1"},
+     "lease.release",
+     {"task_id": "T-001", "role": "implementer", "token": "token-abc",
+      "identity": {"agent_id": "agent-1", "session_id": "sess-1",
+                   "model_id": "model-1", "role": "implementer"}},
+     "PROTECTED_MUTATION", False),
     # collab 写 2（任务 4：daemon 权威薄壳 forwarding）
     ("tools_collab", "submit_verdict",
      {"task_id": "T-1", "step_id": "S-1", "contract_id": "C-1",
@@ -514,18 +544,23 @@ class TestTaskReadToolsRouteReadOnly:
 LEASE_ROUTE_CASES = [
     ("lease_acquire", ("T-001", "implementer", "agent-1", "sess-1", "model-1"),
      "lease.acquire",
-     {"task_id": "T-001", "role": "implementer", "agent_id": "agent-1",
-      "session_id": "sess-1", "model_id": "model-1", "ttl_seconds": 3600.0},
+     {"task_id": "T-001", "role": "implementer",
+      "identity": {"agent_id": "agent-1", "session_id": "sess-1",
+                   "model_id": "model-1", "role": "implementer"},
+      "ttl_seconds": 3600.0},
      "PROTECTED_MUTATION"),
     ("lease_renew", ("T-001", "implementer", "token-abc"),
      "lease.renew",
      {"task_id": "T-001", "role": "implementer", "token": "token-abc",
-      "agent_id": "", "session_id": "", "model_id": "", "ttl_seconds": 3600.0},
+      "identity": {"agent_id": "", "session_id": "", "model_id": "",
+                   "role": "implementer"},
+      "ttl_seconds": 3600.0},
      "PROTECTED_MUTATION"),
     ("lease_release", ("T-001", "implementer", "token-abc"),
      "lease.release",
      {"task_id": "T-001", "role": "implementer", "token": "token-abc",
-      "agent_id": "", "session_id": "", "model_id": ""},
+      "identity": {"agent_id": "", "session_id": "", "model_id": "",
+                   "role": "implementer"}},
      "PROTECTED_MUTATION"),
     ("lease_status", ("T-001", "implementer"),
      "lease.status",
@@ -570,6 +605,34 @@ class TestLeaseRoute:
             mock_db.assert_not_called()
         assert out == expected
         assert calls == [(rpc_method, expect_params, op_class)]
+
+    @pytest.mark.parametrize(
+        "tool_name, args, rpc_method, expect_params, op_class",
+        [c for c in LEASE_ROUTE_CASES
+         if c[0] in ("lease_acquire", "lease_renew", "lease_release")],
+        ids=[c[0] for c in LEASE_ROUTE_CASES
+             if c[0] in ("lease_acquire", "lease_renew", "lease_release")],
+    )
+    def test_lease_write_params_have_no_flat_identity_keys(
+        self, monkeypatch, tool_name, args, rpc_method, expect_params, op_class,
+    ):
+        """写租约工具的 params 顶层不得出现扁平 agent_id/session_id/model_id。
+
+        daemon `parse_action_identity` 只读 `params["identity"]`
+        （task_collab_shared.rs:108-112，无扁平回退），扁平键既无效又会
+        让「identity 未组装」的回归测试通过，因此显式断言其不存在。
+        """
+        calls = _route_recorder(monkeypatch, tools_lease, {"ok": True})
+        tools = _register_tools(tools_lease)
+        tools[tool_name](*args)
+
+        assert len(calls) == 1
+        _, params, _ = calls[0]
+        for flat_key in ("agent_id", "session_id", "model_id"):
+            assert flat_key not in params, (
+                f"{tool_name} 的 params 顶层不应含扁平 {flat_key}（应仅存在于 "
+                f"identity 嵌套对象），实际 params={params}")
+        assert "identity" in params and isinstance(params["identity"], dict)
 
     def test_lease_tools_passthrough_all_real_rpcs(self, monkeypatch):
         calls = _route_recorder(monkeypatch, tools_lease, {"ok": True})
