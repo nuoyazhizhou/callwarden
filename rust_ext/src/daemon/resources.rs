@@ -933,6 +933,84 @@ fn render_resources_section(cfg: &ResourceConfig) -> String {
     s
 }
 
+// ============================== build 线程低优先级（T7 / C1.7） ==============================
+
+/// 把**当前调用线程**降到低于 normal 优先级（fail-soft）。
+///
+/// Windows 红线（C1.7）：必须线程级 `SetThreadPriority(GetCurrentThread(),
+/// THREAD_PRIORITY_BELOW_NORMAL)`，**严禁进程级 `SetPriorityClass`**
+/// ——后者会殃及查询线程（同进程内 query.* 与 build 并存）。
+///
+/// Unix（Linux）：`gettid` + `syscall(SYS_setpriority, PRIO_PROCESS, tid, 10)`
+/// 线程级 nice；禁用进程级 `setpriority(0)`（同样会殃及查询线程）。
+/// 非 Linux unix 无稳定 gettid syscall 路径 → 返回 false + WARN（契约允许）。
+///
+/// 出参：true=设置成功；false=失败（调用方 WARN 后继续 build 不中止，
+/// AC-RG-04-2 fail-soft）。
+pub fn set_build_thread_priority_low() -> bool {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::Foundation::GetLastError;
+        use windows_sys::Win32::System::Threading::{
+            GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_BELOW_NORMAL,
+        };
+        // SAFETY: GetCurrentThread 返回当前线程伪句柄；SetThreadPriority 仅作用于
+        // 该线程，进程级 API（SetPriorityClass）在本路径永不调用。
+        let ok = unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL) };
+        if ok == 0 {
+            eprintln!(
+                "[resources] [WARN] set_build_thread_priority_low: \
+                 SetThreadPriority 失败（GetLastError={}），build 继续（不阻断）",
+                unsafe { GetLastError() }
+            );
+            return false;
+        }
+        true
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let tid = unsafe { libc::syscall(libc::SYS_gettid) };
+        if tid < 0 {
+            eprintln!(
+                "[resources] [WARN] set_build_thread_priority_low: gettid 失败（{}），\
+                 build 继续（不阻断）",
+                tid
+            );
+            return false;
+        }
+        // nice=10：低于 normal 且无需 root（提高优先级才需特权）。
+        let rc = unsafe {
+            libc::syscall(
+                libc::SYS_setpriority,
+                libc::PRIO_PROCESS,
+                tid as libc::id_t,
+                10i32,
+            )
+        };
+        if rc < 0 {
+            eprintln!(
+                "[resources] [WARN] set_build_thread_priority_low: \
+                 setpriority(tid={tid}) 失败（errno={}），build 继续（不阻断）",
+                std::io::Error::last_os_error().raw_os_error().unwrap_or(-1)
+            );
+            return false;
+        }
+        true
+    }
+    #[cfg(all(unix, not(target_os = "linux")))]
+    {
+        eprintln!(
+            "[resources] [WARN] set_build_thread_priority_low: 当前 unix 平台 \
+             无稳定 gettid+setpriority 路径，跳过（契约允许 false + WARN）"
+        );
+        false
+    }
+    #[cfg(not(any(windows, unix)))]
+    {
+        false
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1545,5 +1623,43 @@ build_parse_threads = 6
             "resources = 5\n",
             "失败时不得改动用户文件"
         );
+    }
+
+    // ---------- C1.7 build 线程低优先级（T7 step#0）----------
+
+    /// AC-RG-04-1（Windows）：在独立线程内调用 → 断言读回优先级低于 normal。
+    /// 独立线程避免污染测试主线程；读回用 GetThreadPriority（线程级），
+    /// 若误用进程级 SetPriorityClass 本测试会失败（红线）。
+    #[test]
+    #[cfg(windows)]
+    fn build_thread_priority_low_is_thread_scoped_and_below_normal() {
+        use windows_sys::Win32::System::Threading::{
+            GetCurrentThread, GetThreadPriority, THREAD_PRIORITY_NORMAL,
+        };
+
+        let handle = std::thread::spawn(|| {
+            assert!(
+                super::set_build_thread_priority_low(),
+                "Windows 线程级设置应成功"
+            );
+            // SAFETY: 读回当前线程优先级（线程级，不触碰进程）
+            let priority = unsafe { GetThreadPriority(GetCurrentThread()) };
+            assert!(
+                priority < THREAD_PRIORITY_NORMAL,
+                "优先级应低于 normal（THREAD_PRIORITY_NORMAL={}），实际={priority}",
+                THREAD_PRIORITY_NORMAL
+            );
+        });
+        handle.join().expect("线程不应 panic");
+    }
+
+    /// AC-RG-04-2（fail-soft）：函数只返回 bool，不改变任何状态/不 panic。
+    /// Windows 上正常路径应 true；Unix/Linux 在受限环境可能 false（允许），
+    /// 但无论 true/false 调用方都能继续执行 build。
+    #[test]
+    fn build_thread_priority_low_never_panics_and_returns_bool() {
+        let result = std::panic::catch_unwind(super::set_build_thread_priority_low);
+        assert!(result.is_ok(), "set_build_thread_priority_low 不得 panic");
+        let _: bool = result.unwrap();
     }
 }
