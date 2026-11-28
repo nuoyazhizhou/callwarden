@@ -2375,6 +2375,15 @@ impl DaemonStateExt for SnapshotDaemonState {
             .ok_or_else(|| {
                 DaemonRpcError::internal_error("workspace_id 字段缺失或非数值".to_string())
             })?;
+        // T4/REQ-RG-02（AC-RG-02-2）：cache miss 时先冷加载自愈再取 manager
+        //（驱逐后 query.symbol 不再直接失败）。失败（ACL/snapshot_not_ready）原样传播。
+        if self
+            .get_snapshot_manager(workspace_instance_id)
+            .and_then(|m| m.current_query_db_path())
+            .is_none()
+        {
+            self.get_store_or_load(peer, workspace_instance_id)?;
+        }
         let manager = self
             .get_snapshot_manager(workspace_instance_id)
             .ok_or_else(|| {
@@ -2760,6 +2769,15 @@ impl DaemonStateExt for SnapshotDaemonState {
             .ok_or_else(|| {
                 DaemonRpcError::internal_error("workspace_id 字段缺失或非数值".to_string())
             })?;
+        // T4/REQ-RG-02（AC-RG-02-2）：cache miss 时先冷加载自愈再取 manager
+        //（驱逐后 query.impact 不再直接失败）。失败原样传播。
+        if self
+            .get_snapshot_manager(workspace_instance_id)
+            .and_then(|m| m.current_query_db_path())
+            .is_none()
+        {
+            self.get_store_or_load(peer, workspace_instance_id)?;
+        }
         let manager = self
             .get_snapshot_manager(workspace_instance_id)
             .ok_or_else(|| {
@@ -9309,6 +9327,240 @@ mod tests {
         assert_eq!(impact["result"]["by_layer"]["code"], 1);
         assert_eq!(impact["result"]["by_layer"]["db"], 1);
         assert_eq!(impact["result"]["by_layer"]["config"], 1);
+    }
+
+    // ---- T4/REQ-RG-02：冷加载自愈（AC-RG-02-2 / 02-6 / 失败不恶化）----
+
+    /// 冷加载测试夹具：带 codegraph_db_path_template（指向临时库）的 state +
+    /// 已注册 ws + 主库最小数据集（workspaces/file_instances/symbols/calls），
+    /// symbols 含 'a.alpha'（query.symbol 断言「正确结果」的锚点）。
+    /// TempDir 随夹具保活（db 路径与 client_view_root 依赖它）。
+    struct ColdLoadFixture {
+        state: SnapshotDaemonState,
+        ws_id: String,
+        workspace_id_num: i64,
+        db_path: std::path::PathBuf,
+        _temp: tempfile::TempDir,
+    }
+
+    fn make_cold_load_fixture(uid: u32) -> ColdLoadFixture {
+        let temp = tempfile::tempdir().unwrap();
+        let db_template = temp
+            .path()
+            .join("{workspace_instance_id}.db")
+            .to_string_lossy()
+            .to_string();
+        let registry = WorkspaceRegistry::open_in_memory().unwrap();
+        let base = WorkspaceDaemonState::with_data_root(registry, temp.path().to_path_buf())
+            .with_codegraph_db_path_template(db_template);
+        let mut state = SnapshotDaemonState::new(base, Arc::new(SnapshotCache::new(32)));
+        let ws_id = register_workspace_for_test(&mut state, uid);
+        let workspace = owned_workspace(&state.base.registry, uid, &ws_id).unwrap();
+        let workspace_id_num = workspace["workspace_id"].as_i64().unwrap();
+        let client_view_root = workspace["client_view_root"].as_str().unwrap().to_string();
+
+        let db_path = temp.path().join(format!("{}.db", ws_id));
+        let conn = Connection::open(&db_path).unwrap();
+        conn.execute_batch(&format!(
+            "
+            CREATE TABLE workspaces (
+                id INTEGER PRIMARY KEY,
+                root_path TEXT NOT NULL
+            );
+            CREATE TABLE file_instances (
+                id INTEGER PRIMARY KEY,
+                workspace_id INTEGER NOT NULL,
+                rel_path TEXT NOT NULL,
+                abs_path TEXT NOT NULL,
+                status TEXT NOT NULL
+            );
+            CREATE TABLE symbols (
+                id INTEGER PRIMARY KEY,
+                file_instance_id INTEGER NOT NULL,
+                symbol_hash TEXT NOT NULL,
+                kind TEXT NOT NULL,
+                name TEXT NOT NULL,
+                qualified_name TEXT NOT NULL,
+                module_path TEXT NOT NULL,
+                visibility TEXT NOT NULL,
+                start_line INTEGER NOT NULL,
+                end_line INTEGER NOT NULL,
+                depth INTEGER NOT NULL
+            );
+            CREATE TABLE calls (
+                caller_id INTEGER NOT NULL,
+                callee_id INTEGER NOT NULL,
+                callee_name TEXT NOT NULL,
+                call_line INTEGER NOT NULL,
+                is_cross_file INTEGER NOT NULL
+            );
+            CREATE TABLE file_versions (
+                id INTEGER PRIMARY KEY,
+                file_instance_id INTEGER NOT NULL,
+                is_current INTEGER NOT NULL
+            );
+            CREATE TABLE symbol_contents (
+                content_hash TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                kind TEXT NOT NULL,
+                content TEXT NOT NULL,
+                signature TEXT,
+                has_comment INTEGER,
+                comment_content TEXT
+            );
+            CREATE TABLE file_symbol_versions (
+                file_version_id INTEGER NOT NULL,
+                symbol_hash TEXT NOT NULL,
+                qualified_name TEXT NOT NULL,
+                module_path TEXT,
+                start_line INTEGER NOT NULL,
+                end_line INTEGER NOT NULL,
+                depth INTEGER NOT NULL,
+                is_deleted INTEGER NOT NULL
+            );
+            CREATE TABLE call_versions (
+                file_version_id INTEGER NOT NULL,
+                caller_qualified TEXT NOT NULL,
+                caller_hash TEXT,
+                callee_name TEXT NOT NULL,
+                callee_module TEXT,
+                callee_qualified TEXT,
+                callee_file TEXT,
+                call_line INTEGER
+            );
+            INSERT INTO workspaces VALUES ({workspace_id_num}, '{client_view_root}');
+            INSERT INTO file_instances VALUES
+                (1, {workspace_id_num}, 'a.py', '/repo/a.py', 'active');
+            INSERT INTO symbols VALUES
+                (1, 1, 'hash-alpha', 'fn', 'alpha', 'a.alpha', 'a', 'public', 1, 4, 0),
+                (2, 1, 'hash-beta', 'fn', 'beta', 'a.beta', 'a', 'private', 6, 8, 0);
+            INSERT INTO calls VALUES (1, 2, 'beta', 3, 0);
+            INSERT INTO file_versions VALUES (10, 1, 1);
+            INSERT INTO symbol_contents VALUES
+                ('hash-alpha', 'alpha', 'fn', 'def alpha(): beta()', 'alpha()', 1, 'alpha docs'),
+                ('hash-beta', 'beta', 'fn', 'SELECT * FROM orders;', 'beta()', 0, '');
+            INSERT INTO file_symbol_versions VALUES
+                (10, 'hash-alpha', 'a.alpha', 'a', 1, 4, 0, 0),
+                (10, 'hash-beta', 'a.beta', 'a', 6, 8, 0, 0);
+            INSERT INTO call_versions VALUES
+                (10, 'a.alpha', 'hash-alpha', 'beta', 'a', 'a.beta', 'a.py', 3);
+            "
+        ))
+        .unwrap();
+        drop(conn);
+
+        ColdLoadFixture {
+            state,
+            ws_id,
+            workspace_id_num,
+            db_path,
+            _temp: temp,
+        }
+    }
+
+    /// AC-RG-02-2：发布 → evict_idle 驱逐 → query.symbol 冷加载自愈，
+    /// 返回与驱逐前一致的正确结果（旧行为：snapshot_not_ready）。
+    #[test]
+    fn test_query_symbol_self_heals_after_eviction() {
+        let mut f = make_cold_load_fixture(0);
+        let peer = make_peer(0);
+
+        // ① 生产路径发布 → 查询 hit 正确
+        f.state
+            .snapshot_cache
+            .get_or_create(&f.ws_id)
+            .build_and_publish_blocking(
+                f.db_path.to_str().unwrap(),
+                f.workspace_id_num,
+                "ctx",
+                None,
+            )
+            .unwrap();
+        let before = dispatch(
+            &mut f.state,
+            peer.clone(),
+            "query.symbol",
+            &json!({"workspace_instance_id": f.ws_id, "qualified_name": "a.alpha"}),
+        );
+        assert_eq!(before["ok"], true, "发布后查询应命中: {before}");
+        assert_eq!(before["result"]["signature"], "alpha()");
+
+        // ② 驱逐（全量清冷，T3 evict_idle）
+        f.state
+            .snapshot_cache
+            .evict_idle(std::time::Duration::ZERO);
+
+        // ③ 再查询 → 冷加载自愈（旧行为报 snapshot_not_ready）
+        let after = dispatch(
+            &mut f.state,
+            peer.clone(),
+            "query.symbol",
+            &json!({"workspace_instance_id": f.ws_id, "qualified_name": "a.alpha"}),
+        );
+        assert_eq!(after["ok"], true, "驱逐后查询应自愈: {after}");
+        assert_eq!(after["result"]["signature"], "alpha()");
+        assert_eq!(
+            after["result"]["calls_out"][0]["target_name"], "a.beta",
+            "自愈后结果与驱逐前一致"
+        );
+    }
+
+    /// AC-RG-02-6：两线程并发冷加载同一 ws → build 只执行一次（单飞）。
+    /// 断言 generation == 1（若重复 build，第二次会 alloc 到 generation=2）。
+    #[test]
+    fn test_cold_load_concurrent_single_flight() {
+        let f = make_cold_load_fixture(0);
+        let state = Arc::new(f.state);
+        let peer = make_peer(0);
+        let ws_id = f.ws_id.clone();
+
+        let handles: Vec<_> = (0..2)
+            .map(|_| {
+                let state = Arc::clone(&state);
+                let peer = peer;
+                let ws_id = ws_id.clone();
+                std::thread::spawn(move || {
+                    state.get_store_or_load(peer, &ws_id).map(|_| ())
+                })
+            })
+            .collect();
+        for h in handles {
+            h.join().unwrap().expect("并发冷加载都应成功");
+        }
+
+        let (gen, _) = state
+            .snapshot_cache
+            .get(&f.ws_id)
+            .expect("cache 应有条目")
+            .current_meta()
+            .expect("应有发布 meta");
+        assert_eq!(
+            gen, 1,
+            "并发冷加载应合并为一次 build（单飞，generation=1）"
+        );
+    }
+
+    /// 重建失败不恶化：主库有匹配数据（严格判据过）但 symbols 表缺失 →
+    /// build 失败 → 仍返回 snapshot_not_ready（现状错误码，可重试）。
+    #[test]
+    fn test_cold_load_build_failure_returns_snapshot_not_ready() {
+        let mut f = make_cold_load_fixture(0);
+        let conn = Connection::open(&f.db_path).unwrap();
+        conn.execute("DROP TABLE symbols", []).unwrap();
+        drop(conn);
+
+        let peer = make_peer(0);
+        let response = dispatch(
+            &mut f.state,
+            peer,
+            "query.stats",
+            &json!({"workspace_instance_id": f.ws_id}),
+        );
+        assert_eq!(response["ok"], false);
+        assert_eq!(
+            response["error"]["code"], "snapshot_not_ready",
+            "重建失败不恶化错误码: {response}"
+        );
     }
 
     #[test]
