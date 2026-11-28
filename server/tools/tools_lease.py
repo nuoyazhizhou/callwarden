@@ -25,6 +25,45 @@ from mcp.server.fastmcp import FastMCP
 from ..daemon_client import route_rpc as _route
 
 
+def _lease_holder_identity(
+    agent_id: str,
+    session_id: str,
+    model_id: str,
+    role: str,
+    agent_instance_id: str = "",
+) -> Dict[str, str]:
+    """组装 lease holder identity 嵌套对象（供 acquire/renew/release 共用）。
+
+    daemon 侧 `parse_action_identity(params)` 只读 `params["identity"]`
+    （rust_ext/src/daemon/task_collab_shared.rs:108-112，无扁平字段回退），
+    缺失即 `E_IDENTITY_INCOMPLETE`（task_collab_lease.rs:1295-1301）。CLI 在
+    cli/main.py:16597 以 `{**identity, "role": role}` 组装，本 helper 同口径。
+
+    硬约束：**不为缺失字段填任何默认值**（禁 `or "unknown"` / hostname /
+    `"mcp"`），空值原样为空串交 daemon fail-closed；deny 决策归属 daemon，
+    工具壳不本地短路。
+
+    Args:
+        agent_id: holder Agent 标识（空串原样透传）
+        session_id: holder Session 标识（空串原样透传）
+        model_id: holder Model 标识（空串原样透传）
+        role: holder 角色（与工具 role 参数同源，恒等于 `role`）
+        agent_instance_id: 可选 Agent 实例标识（空串不并入 identity）
+
+    Returns:
+        {agent_id, session_id, model_id, role}；agent_instance_id 非空时并入该键
+    """
+    identity: Dict[str, str] = {
+        "agent_id": agent_id,
+        "session_id": session_id,
+        "model_id": model_id,
+        "role": role,
+    }
+    if agent_instance_id:
+        identity["agent_instance_id"] = agent_instance_id
+    return identity
+
+
 def register(mcp: FastMCP) -> None:
     @mcp.tool()
     def lease_acquire(
@@ -33,6 +72,7 @@ def register(mcp: FastMCP) -> None:
         agent_id: str = "",
         session_id: str = "",
         model_id: str = "",
+        agent_instance_id: str = "",
         ttl_seconds: float = 3600.0,
     ) -> dict:
         """获取安全 Lease（P4，Req 11.2-11.3）
@@ -51,13 +91,25 @@ def register(mcp: FastMCP) -> None:
             agent_id: holder Agent 标识（必填，Req 11.2）
             session_id: holder Session 标识（必填）
             model_id: holder Model 标识（必填）
+            agent_instance_id: holder Agent 实例标识（可选，空串不并入 identity）
             ttl_seconds: 有效期（秒），expires_at = 权威时钟 + ttl
 
         Returns:
             成功：{ok: True, lease_id, token, fencing_counter, acquired_at, expires_at}
             失败：{ok: False, code, message_key, detail, ...}（结构化拒绝，Req 1.12）
+
+        Note:
+            identity 由工具壳组装为嵌套 `identity` 对象下发（daemon 只认嵌套
+            形式）；缺失字段不填默认值，由 daemon fail-closed 返回
+            E_IDENTITY_INCOMPLETE。
         """
-        return _route('lease.acquire', {"task_id": task_id, "role": role, "agent_id": agent_id, "session_id": session_id, "model_id": model_id, "ttl_seconds": ttl_seconds}, 'PROTECTED_MUTATION')
+        return _route('lease.acquire', {
+            "task_id": task_id,
+            "role": role,
+            "identity": _lease_holder_identity(
+                agent_id, session_id, model_id, role, agent_instance_id),
+            "ttl_seconds": ttl_seconds,
+        }, 'PROTECTED_MUTATION')
 
     @mcp.tool()
     def lease_renew(
@@ -67,6 +119,7 @@ def register(mcp: FastMCP) -> None:
         agent_id: str = "",
         session_id: str = "",
         model_id: str = "",
+        agent_instance_id: str = "",
         ttl_seconds: float = 3600.0,
     ) -> dict:
         """续租 Lease（P4，Req 11.4-11.5）
@@ -82,13 +135,21 @@ def register(mcp: FastMCP) -> None:
             agent_id: holder Agent 标识
             session_id: holder Session 标识
             model_id: holder Model 标识
+            agent_instance_id: holder Agent 实例标识（可选，空串不并入 identity）
             ttl_seconds: 续租后有效期（秒）
 
         Returns:
             成功：{ok: True, lease_id, fencing_counter, renewed_at, expires_at}
             失败：{ok: False, code, message_key, detail, ...}
         """
-        return _route('lease.renew', {"task_id": task_id, "role": role, "token": token, "agent_id": agent_id, "session_id": session_id, "model_id": model_id, "ttl_seconds": ttl_seconds}, 'PROTECTED_MUTATION')
+        return _route('lease.renew', {
+            "task_id": task_id,
+            "role": role,
+            "token": token,
+            "identity": _lease_holder_identity(
+                agent_id, session_id, model_id, role, agent_instance_id),
+            "ttl_seconds": ttl_seconds,
+        }, 'PROTECTED_MUTATION')
 
     @mcp.tool()
     def lease_release(
@@ -98,6 +159,7 @@ def register(mcp: FastMCP) -> None:
         agent_id: str = "",
         session_id: str = "",
         model_id: str = "",
+        agent_instance_id: str = "",
     ) -> dict:
         """释放 Lease（P4，Req 11.6-11.7）
 
@@ -112,12 +174,19 @@ def register(mcp: FastMCP) -> None:
             agent_id: 发起者 Agent 标识
             session_id: 发起者 Session 标识
             model_id: 发起者 Model 标识
+            agent_instance_id: 发起者 Agent 实例标识（可选，空串不并入 identity）
 
         Returns:
             成功：{ok: True, lease_id, fencing_counter, released_at, status}
             失败：{ok: False, code, message_key, detail, ...}
         """
-        return _route('lease.release', {"task_id": task_id, "role": role, "token": token, "agent_id": agent_id, "session_id": session_id, "model_id": model_id}, 'PROTECTED_MUTATION')
+        return _route('lease.release', {
+            "task_id": task_id,
+            "role": role,
+            "token": token,
+            "identity": _lease_holder_identity(
+                agent_id, session_id, model_id, role, agent_instance_id),
+        }, 'PROTECTED_MUTATION')
 
     @mcp.tool()
     def lease_status(task_id: str, role: str = "") -> dict:
