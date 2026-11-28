@@ -173,3 +173,87 @@ Executor 领取前复查，发现计划缺陷按 pre/post-cutover 规则处理�
 `T-1787850432491-f42a2b8c`）的 provenance 更正见 `cw_task_commit_ledger.json` 追加条目
 （不改写旧记录）；归档改写（`Executor _ Planner v3` blob `8ba6501…` → `fd03368…`）已恢复原始
 blob，见 `archive/role-loop/templates/README.md`。
+
+## 8. Prerequisite Gate（前置条件告知，`prerequisite_gate_v1`）
+
+> 来源：任务 `T-1795661715269-f3611f48`（REQ-PREQ-01…06）；设计基线
+> [`.design/preq/`](../../.design/preq/requirements-brief.md)（冻结提交 `8b1a1e3`）。
+> 本节为设计层追加，不改写 v1；判定引擎实现于
+> `rust_ext/src/daemon/task_loop/prerequisites.rs`，数据全部复用存量依赖建模
+> （`task_dependencies`/`tasks.status`/`artifact_identities`/`interface_provider_selections`），
+> 零 schema 变更。
+
+### 8.1 三层结构（投影 → 领取 → 派工）
+
+依赖建模此前只被查询 RPC（`get_dependency_edges`/`detect_cycle`/`read_task_dependencies`）
+消费，claim/投影/派工路径零引用——agent 领取有硬前置的卡时 daemon 不给任何信号。前置条件
+告知按三层渐进交付，三层消费同一只读判定引擎（`evaluate_task_prerequisites`），保证口径
+一致；daemon 是唯一 authority，客户端不得自行调查询 RPC 拼装判定（口径漂移）：
+
+| 层 | 载体 | 行为 | 批次 |
+|---|---|---|---|
+| 投影层 | `task.next_action` 与 `task.status`/`task.status_tree` 治理投影新增 `prerequisites` 字段 | 只读告知：列出未满足硬依赖（见 §8.4 shape） | 批次 1 |
+| 领取层 | `task.claim`（`task_loop/claim.rs` `write_domain`，step 6 binding 校验之后、step 7 INSERT 之前插入 gate） | 硬依赖未满足 → fail-closed `E_PREREQUISITE_NOT_MET`，错误消息直接指路 provider task_id；信息性边仅附 `prerequisite_warnings` 不阻断 | 批次 1 |
+| 派工层 | `work_next`（`task_collab_lease.rs`）候选卡筛选 | 过滤未满足硬依赖的卡，把 provider 卡作为推荐下一工作 | 批次 2（deferred） |
+
+### 8.2 判定规则（按依赖类型分层）
+
+`all_satisfied` = 未满足硬依赖集合为空；信息性依赖（`is_hard=0`）未满足只进 warnings，
+不参与阻断判定。
+
+| dep_type | 满足条件 | unmet_reason |
+|---|---|---|
+| `requires_existing` | provider `tasks.status` ∈ {applied, closed} | `provider_not_completed`（provider 行缺失 / 空 target_task_id 同样未满足） |
+| `requires_artifact` | lifecycle 完成 **且** `artifact_identities.freshness_status='fresh'`（按 workspace+provider+artifact_ref 取 `produced_at` 最新一行，对齐 Python `get_artifact_freshness`） | artifact 行缺失 → `artifact_unresolved`（fail-closed）；lifecycle 未完成 → `provider_not_completed`；stale/producing → `artifact_stale` |
+| `requires_interface` | `interface_provider_selections` 存在该 interface 的 selection 行（表无状态列，存在性即生效） | `interface_unselected` |
+| `provides_interface` | provider 侧声明，不构成 consumer 前置 | 跳过（不产生条目） |
+| 未知 dep_type | — | `unknown_dep_type`（fail-closed，不静默放行） |
+
+task 不存在或无依赖声明 → 空结果、`all_satisfied=true`（不报错）。
+
+### 8.3 capability 门禁与 claim 错误码
+
+- capability：`prerequisite_gate_v1`（投影 schema_version 起始值
+  `prerequisite_capability_v1`），声明与聚合接线走 §3.1 同一 daemon 公共 capability
+  通道（投影固定三键 `{name, schema_version, enabled}`，聚合点在 `dispatch.rs` 的
+  capability 投影列表）；v1 随 daemon 交付即启用（`capability_enabled()=true`），
+  后续接运行时开关只改该函数。
+- claim 阻断错误码：**`E_PREREQUISITE_NOT_MET`**（Deterministic；dry_run 无副作用；
+  实际路径外层事务回滚，无任何 INSERT/状态变化）。message 形如
+  `task X 存在未满足硬依赖: provider Y (requires_existing, provider_not_completed)；
+  请先完成 provider 任务`——每个未满足 provider 的 task_id 与 unmet_reason 都在消息中。
+- capability 未启用（enabled=false）时跳过 gate，claim 行为与存量完全一致（零破坏）。
+
+### 8.4 `prerequisites` 投影字段 shape
+
+`task.next_action` 与 task.status 治理投影的 `prerequisites` 为数组，**字段必须存在**
+（无未满足硬依赖时为 `[]`，不省略键）；数组元素固定五字段：
+
+```json
+[{"provider_task_id": "T-…", "lifecycle_status": "review", "dep_type": "requires_existing", "unmet_reason": "provider_not_completed", "freshness_status": null}]
+```
+
+`freshness_status` 仅 `requires_artifact` 携带（其余为 null）。依赖不可评估（task 无
+binding/workspace 无法解析）≠ 依赖未满足：沿用既有 blocking_reasons 路径，`prerequisites`
+置 `[]`，不新增阻塞语义。
+
+### 8.5 批次与放行判据
+
+- **批次 1**（本批 7 单）：判定引擎 + capability 声明、next_action 投影、status 治理投影、
+  claim 门禁、dispatch capability 接线、集成测试、本设计章节。
+- **批次 2**（deferred）：`work_next` 派工过滤 + provider 卡推荐。放行判据：批次 1 全部
+  7 单到 review + 全程无 E_* 门禁错误 + ≥1 单完成 apply/close 全链路。
+
+### 8.6 异常要点
+
+| # | 场景 | 行为 |
+|---|---|---|
+| 1 | 引擎 DB 读取失败 | `DaemonRpcError` 向上抛：claim 路径映射 Infrastructure（事务回滚、无部分写入）；投影路径整体失败——**不静默省略 `prerequisites`、不静默放行** |
+| 2 | task 无依赖声明 | 空结果、`all_satisfied=true`、投影 `prerequisites=[]`、claim 放行（不报错） |
+| 3 | provider `reverted` | lifecycle 不在 {applied, closed} → 恢复为未满足 |
+| 4 | 环依赖 | 建边期 `detect_cycle` 已对 is_hard=1 阻断；本设计不特殊处理 |
+| 5 | claim 并发 | gate 在 savepoint 事务内、INSERT 前复查；判定以查询时点快照为准 |
+| 6 | capability 未启用 | 跳过 gate，与存量行为逐字节一致 |
+
+历史 verdict/evidence 只追加不改写。本节由任务 `T-1795663574847-eaea3d24`（REQ-PREQ-06）
+追加。
