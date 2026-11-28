@@ -125,7 +125,10 @@ python -m pytest tests/test_http_unsupported_error_cutover.py
 本单登记的 3 条即该文件当前全部失败。
 
 **承接**：team-lead 裁决为 B（不扩本单 target_file，另建 adjacent 独立单）。
-adjacent 单号：`<待 team-lead 回填>`（带 `blocked-by: T-1795907559955-209aa40c`）。
+adjacent 单号：`T-1795908800942-1130452c`（step `S-1795908800954-11eb1c6c`，target_file
+`tests/test_http_unsupported_error_cutover.py`，`blocked-by: T-1795907559955-209aa40c` 已满足）。
+落地状态：commit `1883ebc`，该类 `13 passed` / 该文件 `56 passed`，本 KNOWN-RED 已消解。
+
 adjacent 单的修法：把 `LEASE_ROUTE_CASES` 三条期望值改为嵌套
 `identity: {agent_id, session_id, model_id, role}`（renew 含 token、release 不含
 `ttl_seconds`），与 `test_http_governance_error_cutover.py` 同口径；不改生产代码。
