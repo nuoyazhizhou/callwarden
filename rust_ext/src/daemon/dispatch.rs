@@ -449,6 +449,14 @@ pub trait DaemonStateExt {
             "role_prompt_compiler".to_string(),
             crate::daemon::task_prompt::handler::capability_projection(),
         );
+        // REQ-PREQ-03（AC-11）：prerequisite_gate_v1 capability 聚合接线。
+        // 声明本体（const + enabled + projection）由 T1 引擎交付
+        // （task_loop::prerequisites），此处仅紧邻透传，使 health/capability
+        // 投影暴露三键投影（name/schema_version/enabled）。
+        m.insert(
+            "prerequisites".to_string(),
+            crate::daemon::task_loop::prerequisites::capability_projection(),
+        );
         Ok(Value::Object(m))
     }
 
@@ -4013,6 +4021,46 @@ mod tests {
     }
 
     // ---- 基础方法测试 ----
+
+    // REQ-PREQ-03 / AC-11（接线冒烟）：health 聚合投影必须暴露
+    // prerequisite_gate_v1 三键投影（name/schema_version/enabled），
+    // 键名固定为 "prerequisites"，与 role_prompt_compiler 紧邻透传。
+    #[test]
+    fn capability_health_projection_exposes_prerequisite_gate_v1() {
+        let mut state = make_state();
+        let out = state.handle_health(make_peer()).unwrap();
+        let prereq = out["prerequisites"]
+            .as_object()
+            .expect("health 投影必须含 prerequisites 键");
+        assert_eq!(
+            prereq["name"],
+            json!("prerequisite_gate_v1"),
+            "CAPABILITY_NAME 必须为 prerequisite_gate_v1"
+        );
+        assert_eq!(
+            prereq["schema_version"],
+            json!("prerequisite_capability_v1"),
+            "CAPABILITY_SCHEMA_VERSION 必须为 prerequisite_capability_v1"
+        );
+        assert_eq!(prereq["enabled"], json!(true), "v1 随 daemon 交付即启用");
+        assert_eq!(prereq.len(), 3, "固定三键，无额外字段");
+    }
+
+    // role_prompt_compiler_v1 回归：追加 prerequisites 接线不得破坏
+    // 既有 capability 聚合投影（RP-05 字段透传语义保持不变）。
+    #[test]
+    fn capability_health_aggregate_keeps_role_prompt_compiler_v1() {
+        let mut state = make_state();
+        let out = state.handle_health(make_peer()).unwrap();
+        let rp = out["role_prompt_compiler"]
+            .as_object()
+            .expect("health 投影必须继续含 role_prompt_compiler 键");
+        assert_eq!(rp["name"], json!("role_prompt_compiler_v1"));
+        assert_eq!(rp["schema_version"], json!("role_prompt_capability_v1"));
+        assert_eq!(rp["enabled"], json!(true));
+        assert!(rp["manifest_sha256"].as_str().is_some());
+        assert!(rp["compiler_policy_sha256"].as_str().is_some());
+    }
 
     // GATE-1A：task.create 严格字段注册必须保持薄注册。
     // - dispatch 层不得出现 parent 业务逻辑（错误码/校验函数调用）；
