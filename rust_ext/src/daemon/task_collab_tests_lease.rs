@@ -2362,3 +2362,167 @@ fn claim_identity(
             .unwrap();
         assert_eq!(leases, 0, "敏感字段拒绝不得写入 lease");
     }
+
+    // -------------------------------------------------------------------------
+    // T8（T-1795837037942-710955b4）：work_next 派工过滤（REQ-PREQ-05，preq 卡6）
+    // -------------------------------------------------------------------------
+
+    fn t8_insert_pending_step(store: &TaskCollabStore, task_id: &str, step_id: &str) {
+        let ts = 1_700_000_000.0;
+        let conn = store.conn.lock().unwrap();
+        conn.execute(
+            "INSERT INTO task_steps (id, task_id, step_index, action, target_file, status, result, created_at)
+             VALUES (?1, ?2, 0, 'implement', 'rust_ext/src/demo.rs', 'pending', '', ?3)",
+            params![step_id, task_id, ts],
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn work_next_filters_hard_unmet_card() {
+        // T8 要素 1：池中 hard_unmet 非空的卡不出现在派工结果——
+        // next_step_id 置 null、next_action=blocked、prerequisites 显式暴露。
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path)
+            .unwrap()
+            .with_clock(Arc::new(AuthoritativeClock::new()));
+        seed_workspace(&store);
+        seed_task_binding(&store, "T8-WN-FILTER");
+        t8_insert_pending_step(&store, "T8-WN-FILTER", "T8-WN-FILTER-s1");
+        let ts = 1_700_000_000.0;
+        {
+            let conn = store.conn.lock().unwrap();
+            conn.execute(
+                "INSERT INTO tasks (id, title, status, created_at, updated_at) \
+                 VALUES ('T8-WN-PROVIDER', 'provider task', 'open', ?1, ?1)",
+                params![ts],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO task_dependencies \
+                     (workspace_id, task_id, contract_id, contract_revision, \
+                      dependency_type, target_ref, target_task_id, is_informational, declared_at) \
+                 VALUES (1, 'T8-WN-FILTER', 'c-1', 1, 'requires_existing', '', 'T8-WN-PROVIDER', 0, ?1)",
+                params![ts],
+            )
+            .unwrap();
+        }
+        let peer = PeerCredential::new_unix(1000, 1000, 1234);
+        let resp = store
+            .handle_task_work_next(
+                peer,
+                &serde_json::json!({"task_id": "T8-WN-FILTER"}),
+            )
+            .expect("hard_unmet 过滤是正常路径（不报错），只是不派工");
+        assert_eq!(
+            resp["next_step_id"],
+            Value::Null,
+            "hard_unmet 非空的卡不得派工（next_step_id 必须为 null）"
+        );
+        assert_eq!(resp["next_action"], serde_json::json!("blocked"));
+        let preq = resp["prerequisites"]
+            .as_array()
+            .expect("prerequisites 必须为数组");
+        assert_eq!(preq.len(), 1, "必须显式暴露 1 条 unmet 硬依赖");
+        assert_eq!(preq[0]["provider_task_id"], serde_json::json!("T8-WN-PROVIDER"));
+        assert_eq!(preq[0]["lifecycle_status"], serde_json::json!("open"));
+        assert_eq!(preq[0]["dep_type"], serde_json::json!("requires_existing"));
+        assert_eq!(
+            preq[0]["unmet_reason"],
+            serde_json::json!("provider_not_completed")
+        );
+        // steps 信息保留（不派工 ≠ 隐藏任务结构）。
+        let steps = resp["steps"].as_array().expect("steps 必须为数组");
+        assert_eq!(steps.len(), 1, "steps 数组照旧返回（信息不丢）");
+    }
+
+    #[test]
+    fn work_next_unbound_task_fails_closed() {
+        // T8 要素 2（binding 缺失分支）：无不可变 workspace binding 的卡无法判定
+        // 前置条件 → work_next 整体报错（fail-closed），不降级为「无卡可派」。
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path)
+            .unwrap()
+            .with_clock(Arc::new(AuthoritativeClock::new()));
+        seed_workspace(&store);
+        // 注意：不调 seed_task_binding——任务无 binding。
+        let ts = 1_700_000_000.0;
+        {
+            let conn = store.conn.lock().unwrap();
+            conn.execute(
+                "INSERT INTO tasks (id, title, status, created_at, updated_at) \
+                 VALUES ('T8-WN-UNBOUND', 'task', 'open', ?1, ?1)",
+                params![ts],
+            )
+            .unwrap();
+        }
+        t8_insert_pending_step(&store, "T8-WN-UNBOUND", "T8-WN-UNBOUND-s1");
+        let peer = PeerCredential::new_unix(1000, 1000, 1234);
+        let err = store
+            .handle_task_work_next(
+                peer,
+                &serde_json::json!({"task_id": "T8-WN-UNBOUND"}),
+            )
+            .expect_err("无 binding 必须整体报错而非返回无卡可派");
+        assert_eq!(
+            err.code,
+            "E_WORKSPACE_AUTHORITY_UNAVAILABLE",
+            "binding 缺失必须 fail-closed（与 next_action 同构）"
+        );
+    }
+
+    #[test]
+    fn work_next_engine_db_failure_fails_closed() {
+        // T8 要素 2（引擎 DB 失败分支）：判定引擎查询失败 → work_next 整体报错，
+        // 不降级为「无卡可派」（异常矩阵 #5）。
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path)
+            .unwrap()
+            .with_clock(Arc::new(AuthoritativeClock::new()));
+        seed_workspace(&store);
+        seed_task_binding(&store, "T8-WN-DBFAIL");
+        t8_insert_pending_step(&store, "T8-WN-DBFAIL", "T8-WN-DBFAIL-s1");
+        {
+            let conn = store.conn.lock().unwrap();
+            conn.execute("DROP TABLE task_dependencies", [])
+                .expect("模拟引擎 DB 失败：drop 依赖声明表");
+        }
+        let peer = PeerCredential::new_unix(1000, 1000, 1234);
+        let err = store
+            .handle_task_work_next(
+                peer,
+                &serde_json::json!({"task_id": "T8-WN-DBFAIL"}),
+            )
+            .expect_err("引擎 DB 失败必须整体报错而非降级");
+        assert_ne!(
+            err.code,
+            "task_not_found",
+            "不得误报任务不存在"
+        );
+    }
+
+    #[test]
+    fn work_next_card_without_hard_dependency_unchanged() {
+        // T8 要素 3（回归分支）：无硬依赖卡 → 行为与存量一致：
+        // next_step_id 照旧派工、next_action=work。
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path)
+            .unwrap()
+            .with_clock(Arc::new(AuthoritativeClock::new()));
+        seed_workspace(&store);
+        seed_task_binding(&store, "T8-WN-CLEAN");
+        t8_insert_pending_step(&store, "T8-WN-CLEAN", "T8-WN-CLEAN-s1");
+        let peer = PeerCredential::new_unix(1000, 1000, 1234);
+        let resp = store
+            .handle_task_work_next(
+                peer,
+                &serde_json::json!({"task_id": "T8-WN-CLEAN"}),
+            )
+            .expect("无硬依赖卡必须照常派工");
+        assert_eq!(
+            resp["next_step_id"],
+            serde_json::json!("T8-WN-CLEAN-s1"),
+            "无依赖卡 next_step_id 照旧返回（存量行为）"
+        );
+        assert_eq!(resp["next_action"], serde_json::json!("work"));
+    }
