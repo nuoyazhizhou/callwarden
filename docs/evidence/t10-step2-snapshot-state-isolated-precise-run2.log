@@ -1,0 +1,1346 @@
+[ 111.5s OUT]    Compiling httparse v1.10.1
+[ 141.0s OUT] warning: unused import: `rusqlite::Connection`
+[ 141.0s OUT]   --> src\daemon\task_collab_tests_parent_create.rs:15:5
+[ 141.0s OUT]    |
+[ 141.0s OUT] 15 | use rusqlite::Connection;
+[ 141.0s OUT]    |     ^^^^^^^^^^^^^^^^^^^^
+[ 141.0s OUT]    |
+[ 141.0s OUT]    = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+[ 141.0s OUT] 
+[ 141.0s OUT] warning: unused import: `std::sync::Arc`
+[ 141.0s OUT]   --> src\daemon\task_supersede.rs:34:5
+[ 141.0s OUT]    |
+[ 141.0s OUT] 34 | use std::sync::Arc;
+[ 141.0s OUT]    |     ^^^^^^^^^^^^^^
+[ 141.0s OUT] 
+[ 141.0s OUT] warning: cannot test inner items
+[ 141.0s OUT]    --> src\daemon\task_prompt\bundle_tests.rs:291:1
+[ 141.0s OUT]     |
+[ 141.0s OUT] 291 | #[test]
+[ 141.0s OUT]     | ^^^^^^^
+[ 141.0s OUT]     |
+[ 141.0s OUT]     = note: `#[warn(unnameable_test_items)]` on by default
+[ 141.0s OUT] 
+[ 141.0s OUT] warning: unused import: `std::time::Duration`
+[ 141.0s OUT]    --> src\daemon\compat_adapter.rs:614:9
+[ 141.0s OUT]     |
+[ 141.0s OUT] 614 |     use std::time::Duration;
+[ 141.0s OUT]     |         ^^^^^^^^^^^^^^^^^^^
+[ 141.0s OUT] 
+[ 141.0s OUT] warning: unused import: `json`
+[ 141.0s OUT]   --> src\daemon\_mcp_common_handlers.rs:14:18
+[ 141.0s OUT]    |
+[ 141.0s OUT] 14 | use serde_json::{json, Map, Value};
+[ 141.0s OUT]    |                  ^^^^
+[ 141.0s OUT] 
+[ 141.0s OUT] warning: unused import: `PathBuf`
+[ 141.0s OUT]   --> src\daemon\audit_log_handlers.rs:15:23
+[ 141.0s OUT]    |
+[ 141.0s OUT] 15 | use std::path::{Path, PathBuf};
+[ 141.0s OUT]    |                       ^^^^^^^
+[ 141.0s OUT] 
+[ 141.0s OUT] warning: unused import: `get_int_param_or`
+[ 141.1s OUT]   --> src\daemon\cli_handle_tests_handlers.rs:13:23
+[ 141.1s OUT]    |
+[ 141.1s OUT] 13 | use super::dispatch::{get_int_param_or, get_str_param_or, DaemonRpcError};
+[ 141.1s OUT]    |                       ^^^^^^^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused import: `Map`
+[ 141.1s OUT]   --> src\daemon\admin_handlers.rs:16:24
+[ 141.1s OUT]    |
+[ 141.1s OUT] 16 | use serde_json::{json, Map, Value};
+[ 141.1s OUT]    |                        ^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused import: `Map`
+[ 141.1s OUT]   --> src\daemon\edit_handlers.rs:17:24
+[ 141.1s OUT]    |
+[ 141.1s OUT] 17 | use serde_json::{json, Map, Value};
+[ 141.1s OUT]    |                        ^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused import: `require_str_param`
+[ 141.1s OUT]   --> src\daemon\semgrep_handlers.rs:15:41
+[ 141.1s OUT]    |
+[ 141.1s OUT] 15 |     get_int_param_or, get_str_param_or, require_str_param, DaemonRpcError,
+[ 141.1s OUT]    |                                         ^^^^^^^^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused import: `HashMap`
+[ 141.1s OUT]   --> src\frontier.rs:14:24
+[ 141.1s OUT]    |
+[ 141.1s OUT] 14 | use std::collections::{HashMap, HashSet, VecDeque};
+[ 141.1s OUT]    |                        ^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused imports: `PyDict` and `PySet`
+[ 141.1s OUT]   --> src\frontier.rs:17:19
+[ 141.1s OUT]    |
+[ 141.1s OUT] 17 | use pyo3::types::{PyDict, PyList, PySet};
+[ 141.1s OUT]    |                   ^^^^^^          ^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused import: `std::io::Write`
+[ 141.1s OUT]    --> src\hash_diff.rs:412:9
+[ 141.1s OUT]     |
+[ 141.1s OUT] 412 |     use std::io::Write;
+[ 141.1s OUT]     |         ^^^^^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused imports: `PyDict` and `PyList`
+[ 141.1s OUT]   --> src\toolchain.rs:13:19
+[ 141.1s OUT]    |
+[ 141.1s OUT] 13 | use pyo3::types::{PyDict, PyList};
+[ 141.1s OUT]    |                   ^^^^^^  ^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused import: `EventHandler`
+[ 141.1s OUT]   --> src\watcher.rs:17:20
+[ 141.1s OUT]    |
+[ 141.1s OUT] 17 |     Config, Event, EventHandler, RecommendedWatcher, RecursiveMode, Watcher,
+[ 141.1s OUT]    |                    ^^^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused import: `std::thread`
+[ 141.1s OUT]   --> src\watcher.rs:25:5
+[ 141.1s OUT]    |
+[ 141.1s OUT] 25 | use std::thread;
+[ 141.1s OUT]    |     ^^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused import: `std::collections::HashMap`
+[ 141.1s OUT]   --> src\cli\output.rs:13:5
+[ 141.1s OUT]    |
+[ 141.1s OUT] 13 | use std::collections::HashMap;
+[ 141.1s OUT]    |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused import: `pyo3::prelude`
+[ 141.1s OUT]   --> src\daemon\replicator.rs:18:5
+[ 141.1s OUT]    |
+[ 141.1s OUT] 18 | use pyo3::prelude::*;
+[ 141.1s OUT]    |     ^^^^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused import: `super`
+[ 141.1s OUT]    --> src\manifest_query.rs:513:9
+[ 141.1s OUT]     |
+[ 141.1s OUT] 513 |     use super::*;
+[ 141.1s OUT]     |         ^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]    --> src\daemon\assignment_queue.rs:770:13
+[ 141.1s OUT]     |
+[ 141.1s OUT] 770 |         let mut conn = conn();
+[ 141.1s OUT]     |             ----^^^^
+[ 141.1s OUT]     |             |
+[ 141.1s OUT]     |             help: remove this `mut`
+[ 141.1s OUT]     |
+[ 141.1s OUT]     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]    --> src\daemon\assignment_queue.rs:843:13
+[ 141.1s OUT]     |
+[ 141.1s OUT] 843 |         let mut conn = conn();
+[ 141.1s OUT]     |             ----^^^^
+[ 141.1s OUT]     |             |
+[ 141.1s OUT]     |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]    --> src\daemon\assignment_queue.rs:908:13
+[ 141.1s OUT]     |
+[ 141.1s OUT] 908 |         let mut conn = conn();
+[ 141.1s OUT]     |             ----^^^^
+[ 141.1s OUT]     |             |
+[ 141.1s OUT]     |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]    --> src\daemon\assignment_queue.rs:986:13
+[ 141.1s OUT]     |
+[ 141.1s OUT] 986 |         let mut conn = conn();
+[ 141.1s OUT]     |             ----^^^^
+[ 141.1s OUT]     |             |
+[ 141.1s OUT]     |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]     --> src\daemon\assignment_queue.rs:1041:13
+[ 141.1s OUT]      |
+[ 141.1s OUT] 1041 |         let mut conn = conn();
+[ 141.1s OUT]      |             ----^^^^
+[ 141.1s OUT]      |             |
+[ 141.1s OUT]      |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]   --> src\daemon\task_collab_contract.rs:75:13
+[ 141.1s OUT]    |
+[ 141.1s OUT] 75 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]    |             ----^^^^
+[ 141.1s OUT]    |             |
+[ 141.1s OUT]    |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]    --> src\daemon\task_collab_contract.rs:405:13
+[ 141.1s OUT]     |
+[ 141.1s OUT] 405 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]     |             ----^^^^
+[ 141.1s OUT]     |             |
+[ 141.1s OUT]     |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]    --> src\daemon\task_collab_contract.rs:663:13
+[ 141.1s OUT]     |
+[ 141.1s OUT] 663 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]     |             ----^^^^
+[ 141.1s OUT]     |             |
+[ 141.1s OUT]     |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]    --> src\daemon\task_collab_contract.rs:830:13
+[ 141.1s OUT]     |
+[ 141.1s OUT] 830 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]     |             ----^^^^
+[ 141.1s OUT]     |             |
+[ 141.1s OUT]     |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]     --> src\daemon\task_collab_contract.rs:1074:13
+[ 141.1s OUT]      |
+[ 141.1s OUT] 1074 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]      |             ----^^^^
+[ 141.1s OUT]      |             |
+[ 141.1s OUT]      |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]     --> src\daemon\task_collab_contract.rs:1685:13
+[ 141.1s OUT]      |
+[ 141.1s OUT] 1685 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]      |             ----^^^^
+[ 141.1s OUT]      |             |
+[ 141.1s OUT]      |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]     --> src\daemon\task_collab_contract.rs:1804:13
+[ 141.1s OUT]      |
+[ 141.1s OUT] 1804 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]      |             ----^^^^
+[ 141.1s OUT]      |             |
+[ 141.1s OUT]      |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `owner_key`
+[ 141.1s OUT]     --> src\daemon\task_collab_contract.rs:1802:13
+[ 141.1s OUT]      |
+[ 141.1s OUT] 1802 |         let owner_key = peer.owner_key();
+[ 141.1s OUT]      |             ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_owner_key`
+[ 141.1s OUT]      |
+[ 141.1s OUT]      = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]     --> src\daemon\task_collab_governance.rs:1049:13
+[ 141.1s OUT]      |
+[ 141.1s OUT] 1049 |         let mut stmt = conn
+[ 141.1s OUT]      |             ----^^^^
+[ 141.1s OUT]      |             |
+[ 141.1s OUT]      |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `version`
+[ 141.1s OUT]     --> src\daemon\task_collab_governance.rs:1047:9
+[ 141.1s OUT]      |
+[ 141.1s OUT] 1047 |         version: &str,
+[ 141.1s OUT]      |         ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_version`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]   --> src\daemon\task_collab_lease.rs:89:13
+[ 141.1s OUT]    |
+[ 141.1s OUT] 89 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]    |             ----^^^^
+[ 141.1s OUT]    |             |
+[ 141.1s OUT]    |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]    --> src\daemon\task_collab_lease.rs:755:13
+[ 141.1s OUT]     |
+[ 141.1s OUT] 755 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]     |             ----^^^^
+[ 141.1s OUT]     |             |
+[ 141.1s OUT]     |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]     --> src\daemon\task_collab_lease.rs:1075:13
+[ 141.1s OUT]      |
+[ 141.1s OUT] 1075 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]      |             ----^^^^
+[ 141.1s OUT]      |             |
+[ 141.1s OUT]      |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]     --> src\daemon\task_collab_lease.rs:1256:13
+[ 141.1s OUT]      |
+[ 141.1s OUT] 1256 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]      |             ----^^^^
+[ 141.1s OUT]      |             |
+[ 141.1s OUT]      |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]     --> src\daemon\task_collab_lease.rs:1499:13
+[ 141.1s OUT]      |
+[ 141.1s OUT] 1499 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]      |             ----^^^^
+[ 141.1s OUT]      |             |
+[ 141.1s OUT]      |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]     --> src\daemon\task_collab_lease.rs:1691:13
+[ 141.1s OUT]      |
+[ 141.1s OUT] 1691 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]      |             ----^^^^
+[ 141.1s OUT]      |             |
+[ 141.1s OUT]      |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]    --> src\daemon\task_collab_lifecycle.rs:200:13
+[ 141.1s OUT]     |
+[ 141.1s OUT] 200 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]     |             ----^^^^
+[ 141.1s OUT]     |             |
+[ 141.1s OUT]     |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]    --> src\daemon\task_collab_lifecycle.rs:687:13
+[ 141.1s OUT]     |
+[ 141.1s OUT] 687 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]     |             ----^^^^
+[ 141.1s OUT]     |             |
+[ 141.1s OUT]     |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `step_id`
+[ 141.1s OUT]    --> src\daemon\task_collab_lifecycle.rs:889:18
+[ 141.1s OUT]     |
+[ 141.1s OUT] 889 |             let (step_id, status, result) = row.map_err(|e| {
+[ 141.1s OUT]     |                  ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_step_id`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]     --> src\daemon\task_collab_lifecycle.rs:1073:13
+[ 141.1s OUT]      |
+[ 141.1s OUT] 1073 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]      |             ----^^^^
+[ 141.1s OUT]      |             |
+[ 141.1s OUT]      |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]     --> src\daemon\task_collab_lifecycle.rs:1320:13
+[ 141.1s OUT]      |
+[ 141.1s OUT] 1320 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]      |             ----^^^^
+[ 141.1s OUT]      |             |
+[ 141.1s OUT]      |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]    --> src\daemon\task_collab_lifecycle_apply.rs:115:13
+[ 141.1s OUT]     |
+[ 141.1s OUT] 115 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]     |             ----^^^^
+[ 141.1s OUT]     |             |
+[ 141.1s OUT]     |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]    --> src\daemon\task_collab_lifecycle_apply.rs:224:13
+[ 141.1s OUT]     |
+[ 141.1s OUT] 224 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]     |             ----^^^^
+[ 141.1s OUT]     |             |
+[ 141.1s OUT]     |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]    --> src\daemon\task_collab_lifecycle_apply.rs:482:13
+[ 141.1s OUT]     |
+[ 141.1s OUT] 482 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]     |             ----^^^^
+[ 141.1s OUT]     |             |
+[ 141.1s OUT]     |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]   --> src\daemon\task_collab_lifecycle_ops.rs:26:13
+[ 141.1s OUT]    |
+[ 141.1s OUT] 26 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]    |             ----^^^^
+[ 141.1s OUT]    |             |
+[ 141.1s OUT]    |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]   --> src\daemon\task_collab_lifecycle_ops.rs:92:13
+[ 141.1s OUT]    |
+[ 141.1s OUT] 92 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]    |             ----^^^^
+[ 141.1s OUT]    |             |
+[ 141.1s OUT]    |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]    --> src\daemon\task_collab_planning.rs:241:13
+[ 141.1s OUT]     |
+[ 141.1s OUT] 241 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]     |             ----^^^^
+[ 141.1s OUT]     |             |
+[ 141.1s OUT]     |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]    --> src\daemon\task_collab_planning.rs:467:13
+[ 141.1s OUT]     |
+[ 141.1s OUT] 467 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]     |             ----^^^^
+[ 141.1s OUT]     |             |
+[ 141.1s OUT]     |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `peer`
+[ 141.1s OUT]    --> src\daemon\task_collab_planning.rs:598:9
+[ 141.1s OUT]     |
+[ 141.1s OUT] 598 |         peer: PeerCredential,
+[ 141.1s OUT]     |         ^^^^ help: if this is intentional, prefix it with an underscore: `_peer`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]    --> src\daemon\task_collab_planning.rs:667:13
+[ 141.1s OUT]     |
+[ 141.1s OUT] 667 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]     |             ----^^^^
+[ 141.1s OUT]     |             |
+[ 141.1s OUT]     |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]    --> src\daemon\task_collab_query.rs:248:13
+[ 141.1s OUT]     |
+[ 141.1s OUT] 248 |         let mut conn = self
+[ 141.1s OUT]     |             ----^^^^
+[ 141.1s OUT]     |             |
+[ 141.1s OUT]     |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: value assigned to `final_status` is never read
+[ 141.1s OUT]    --> src\daemon\task_collab_query.rs:545:32
+[ 141.1s OUT]     |
+[ 141.1s OUT] 545 |         let mut final_status = String::new();
+[ 141.1s OUT]     |                                ^^^^^^^^^^^^^
+[ 141.1s OUT]     |
+[ 141.1s OUT]     = help: maybe it is overwritten before being read?
+[ 141.1s OUT]     = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: value assigned to `status_val` is never read
+[ 141.1s OUT]    --> src\daemon\task_collab_query.rs:607:30
+[ 141.1s OUT]     |
+[ 141.1s OUT] 607 |         let mut status_val = String::new();
+[ 141.1s OUT]     |                              ^^^^^^^^^^^^^
+[ 141.1s OUT]     |
+[ 141.1s OUT]     = help: maybe it is overwritten before being read?
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: value assigned to `parent_val` is never read
+[ 141.1s OUT]    --> src\daemon\task_collab_query.rs:608:30
+[ 141.1s OUT]     |
+[ 141.1s OUT] 608 |         let mut parent_val = String::new();
+[ 141.1s OUT]     |                              ^^^^^^^^^^^^^
+[ 141.1s OUT]     |
+[ 141.1s OUT]     = help: maybe it is overwritten before being read?
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]    --> src\daemon\task_collab_verdict.rs:122:13
+[ 141.1s OUT]     |
+[ 141.1s OUT] 122 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]     |             ----^^^^
+[ 141.1s OUT]     |             |
+[ 141.1s OUT]     |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]     --> src\daemon\task_collab.rs:1015:13
+[ 141.1s OUT]      |
+[ 141.1s OUT] 1015 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]      |             ----^^^^
+[ 141.1s OUT]      |             |
+[ 141.1s OUT]      |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]     --> src\daemon\task_collab.rs:2725:13
+[ 141.1s OUT]      |
+[ 141.1s OUT] 2725 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]      |             ----^^^^
+[ 141.1s OUT]      |             |
+[ 141.1s OUT]      |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]     --> src\daemon\task_collab.rs:3334:13
+[ 141.1s OUT]      |
+[ 141.1s OUT] 3334 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]      |             ----^^^^
+[ 141.1s OUT]      |             |
+[ 141.1s OUT]      |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]     --> src\daemon\task_collab.rs:3653:13
+[ 141.1s OUT]      |
+[ 141.1s OUT] 3653 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]      |             ----^^^^
+[ 141.1s OUT]      |             |
+[ 141.1s OUT]      |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `peer`
+[ 141.1s OUT]     --> src\daemon\task_collab.rs:3579:9
+[ 141.1s OUT]      |
+[ 141.1s OUT] 3579 |         peer: PeerCredential,
+[ 141.1s OUT]      |         ^^^^ help: if this is intentional, prefix it with an underscore: `_peer`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]     --> src\daemon\task_collab.rs:3833:13
+[ 141.1s OUT]      |
+[ 141.1s OUT] 3833 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]      |             ----^^^^
+[ 141.1s OUT]      |             |
+[ 141.1s OUT]      |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `peer`
+[ 141.1s OUT]     --> src\daemon\task_collab.rs:3772:9
+[ 141.1s OUT]      |
+[ 141.1s OUT] 3772 |         peer: PeerCredential,
+[ 141.1s OUT]      |         ^^^^ help: if this is intentional, prefix it with an underscore: `_peer`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]    --> src\daemon\task_collab_tests_core.rs:833:17
+[ 141.1s OUT]     |
+[ 141.1s OUT] 833 |             let mut conn = store.conn.lock().unwrap();
+[ 141.1s OUT]     |                 ----^^^^
+[ 141.1s OUT]     |                 |
+[ 141.1s OUT]     |                 help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]     --> src\daemon\task_collab_tests_lease.rs:2102:13
+[ 141.1s OUT]      |
+[ 141.1s OUT] 2102 |         let mut conn = store.conn.lock().unwrap();
+[ 141.1s OUT]      |             ----^^^^
+[ 141.1s OUT]      |             |
+[ 141.1s OUT]      |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]    --> src\daemon\task_supersede.rs:389:13
+[ 141.1s OUT]     |
+[ 141.1s OUT] 389 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]     |             ----^^^^
+[ 141.1s OUT]     |             |
+[ 141.1s OUT]     |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]    --> src\daemon\task_supersede.rs:706:13
+[ 141.1s OUT]     |
+[ 141.1s OUT] 706 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]     |             ----^^^^
+[ 141.1s OUT]     |             |
+[ 141.1s OUT]     |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]     --> src\daemon\task_supersede.rs:1309:17
+[ 141.1s OUT]      |
+[ 141.1s OUT] 1309 |             let mut conn = store.conn.lock().unwrap();
+[ 141.1s OUT]      |                 ----^^^^
+[ 141.1s OUT]      |                 |
+[ 141.1s OUT]      |                 help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]     --> src\daemon\task_supersede.rs:1720:13
+[ 141.1s OUT]      |
+[ 141.1s OUT] 1720 |         let mut p = base_params("OLD", "OLD");
+[ 141.1s OUT]      |             ----^
+[ 141.1s OUT]      |             |
+[ 141.1s OUT]      |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]     --> src\daemon\task_supersede.rs:1725:13
+[ 141.1s OUT]      |
+[ 141.1s OUT] 1725 |         let mut p = base_params("OLD", "NOPE");
+[ 141.1s OUT]      |             ----^
+[ 141.1s OUT]      |             |
+[ 141.1s OUT]      |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]   --> src\daemon\task_loop\executor.rs:74:13
+[ 141.1s OUT]    |
+[ 141.1s OUT] 74 |         let mut tx = conn
+[ 141.1s OUT]    |             ----^^
+[ 141.1s OUT]    |             |
+[ 141.1s OUT]    |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]    --> src\daemon\task_loop\promotion.rs:231:9
+[ 141.1s OUT]     |
+[ 141.1s OUT] 231 |     let mut tx = conn
+[ 141.1s OUT]     |         ----^^
+[ 141.1s OUT]     |         |
+[ 141.1s OUT]     |         help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]    --> src\daemon\task_loop\role_worker.rs:538:13
+[ 141.1s OUT]     |
+[ 141.1s OUT] 538 |         let mut conn = self.conn.lock().unwrap();
+[ 141.1s OUT]     |             ----^^^^
+[ 141.1s OUT]     |             |
+[ 141.1s OUT]     |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]    --> src\daemon\task_loop\report_handoff_test.rs:727:9
+[ 141.1s OUT]     |
+[ 141.1s OUT] 727 |     let mut conn = fresh_db();
+[ 141.1s OUT]     |         ----^^^^
+[ 141.1s OUT]     |         |
+[ 141.1s OUT]     |         help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `conn`
+[ 141.1s OUT]    --> src\daemon\task_loop\report_handoff_test.rs:727:9
+[ 141.1s OUT]     |
+[ 141.1s OUT] 727 |     let mut conn = fresh_db();
+[ 141.1s OUT]     |         ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_conn`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]    --> src\daemon\task_prompt\render.rs:278:26
+[ 141.1s OUT]     |
+[ 141.1s OUT] 278 |     let (untrusted_json, mut omissions) = build_untrusted_block(untrusted)?;
+[ 141.1s OUT]     |                          ----^^^^^^^^^
+[ 141.1s OUT]     |                          |
+[ 141.1s OUT]     |                          help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `selection`
+[ 141.1s OUT]    --> src\daemon\task_prompt\render_tests.rs:174:10
+[ 141.1s OUT]     |
+[ 141.1s OUT] 174 |     let (selection, out) = render_for(&context);
+[ 141.1s OUT]     |          ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_selection`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `peer`
+[ 141.1s OUT]     --> src\daemon\workspace.rs:7965:13
+[ 141.1s OUT]      |
+[ 141.1s OUT] 7965 |         let peer = make_owner_peer();
+[ 141.1s OUT]      |             ^^^^ help: if this is intentional, prefix it with an underscore: `_peer`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `input`
+[ 141.1s OUT]     --> src\daemon\cas.rs:1521:13
+[ 141.1s OUT]      |
+[ 141.1s OUT] 1521 |         let input = make_input();
+[ 141.1s OUT]      |             ^^^^^ help: if this is intentional, prefix it with an underscore: `_input`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `stats`
+[ 141.1s OUT]     --> src\daemon\cas.rs:1708:13
+[ 141.1s OUT]      |
+[ 141.1s OUT] 1708 |         let stats = store.gc(&live, 7.0).unwrap();
+[ 141.1s OUT]      |             ^^^^^ help: if this is intentional, prefix it with an underscore: `_stats`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `bind`
+[ 141.1s OUT]    --> src\daemon\pki_api.rs:925:5
+[ 141.1s OUT]     |
+[ 141.1s OUT] 925 |     bind: &SocketAddr,
+[ 141.1s OUT]     |     ^^^^ help: if this is intentional, prefix it with an underscore: `_bind`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `bind`
+[ 141.1s OUT]     --> src\daemon\pki_api.rs:1545:13
+[ 141.1s OUT]      |
+[ 141.1s OUT] 1545 |         let bind: SocketAddr = "127.0.0.1:8457".parse().unwrap();
+[ 141.1s OUT]      |             ^^^^ help: if this is intentional, prefix it with an underscore: `_bind`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `cfg1`
+[ 141.1s OUT]     --> src\daemon\pki_api.rs:1623:14
+[ 141.1s OUT]      |
+[ 141.1s OUT] 1623 |         let (cfg1, ca1, prev1, server1) = load_tls_config_from_disk(root.path(), &bind).unwrap();
+[ 141.1s OUT]      |              ^^^^ help: if this is intentional, prefix it with an underscore: `_cfg1`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `cfg2`
+[ 141.1s OUT]     --> src\daemon\pki_api.rs:1624:14
+[ 141.1s OUT]      |
+[ 141.1s OUT] 1624 |         let (cfg2, ca2, prev2, server2) = load_tls_config_from_disk(root.path(), &bind).unwrap();
+[ 141.1s OUT]      |              ^^^^ help: if this is intentional, prefix it with an underscore: `_cfg2`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `env`
+[ 141.1s OUT]    --> src\daemon\config.rs:690:13
+[ 141.1s OUT]     |
+[ 141.1s OUT] 690 |         let env = IsolatedDaemonEnv::new(); // 已清理 USERPROFILE/HOME
+[ 141.1s OUT]     |             ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `env`
+[ 141.1s OUT]    --> src\daemon\config.rs:751:13
+[ 141.1s OUT]     |
+[ 141.1s OUT] 751 |         let env = IsolatedDaemonEnv::new();
+[ 141.1s OUT]     |             ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unnecessary `unsafe` block
+[ 141.1s OUT]    --> src\daemon\resources.rs:612:13
+[ 141.1s OUT]     |
+[ 141.1s OUT] 567 |     unsafe {
+[ 141.1s OUT]     |     ------ because it's nested under this `unsafe` block
+[ 141.1s OUT] ...
+[ 141.1s OUT] 612 |             unsafe { std::ptr::read_unaligned(buf.as_ptr() as *const STORAGE_DEVICE_DESCRIPTOR) };
+[ 141.1s OUT]     |             ^^^^^^ unnecessary `unsafe` block
+[ 141.1s OUT]     |
+[ 141.1s OUT]     = note: `#[warn(unused_unsafe)]` (part of `#[warn(unused)]`) on by default
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]    --> src\daemon\resources.rs:584:13
+[ 141.1s OUT]     |
+[ 141.1s OUT] 584 |         let mut query = STORAGE_PROPERTY_QUERY {
+[ 141.1s OUT]     |             ----^^^^^
+[ 141.1s OUT]     |             |
+[ 141.1s OUT]     |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: value assigned to `core_version` is never read
+[ 141.1s OUT]    --> src\daemon\parser_metrics.rs:286:32
+[ 141.1s OUT]     |
+[ 141.1s OUT] 286 |         let mut core_version = String::new();
+[ 141.1s OUT]     |                                ^^^^^^^^^^^^^
+[ 141.1s OUT]     |
+[ 141.1s OUT]     = help: maybe it is overwritten before being read?
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `registry`
+[ 141.1s OUT]     --> src\daemon\fs_handlers.rs:3095:5
+[ 141.1s OUT]      |
+[ 141.1s OUT] 3095 |     registry: &WorkspaceRegistry,
+[ 141.1s OUT]      |     ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_registry`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `peer`
+[ 141.1s OUT]     --> src\daemon\fs_handlers.rs:3096:5
+[ 141.1s OUT]      |
+[ 141.1s OUT] 3096 |     peer: &PeerCredential,
+[ 141.1s OUT]      |     ^^^^ help: if this is intentional, prefix it with an underscore: `_peer`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `workspace_instance_id`
+[ 141.1s OUT]     --> src\daemon\fs_handlers.rs:3100:9
+[ 141.1s OUT]      |
+[ 141.1s OUT] 3100 |     let workspace_instance_id = require_str_param(params, "workspace_instance_id")?;
+[ 141.1s OUT]      |         ^^^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_workspace_instance_id`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]    --> src\daemon\query_compat_handlers.rs:369:21
+[ 141.1s OUT]     |
+[ 141.1s OUT] 369 |                 let mut bk = Map::new();
+[ 141.1s OUT]     |                     ----^^
+[ 141.1s OUT]     |                     |
+[ 141.1s OUT]     |                     help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `v`
+[ 141.1s OUT]     --> src\daemon\query_compat_handlers.rs:3036:56
+[ 141.1s OUT]      |
+[ 141.1s OUT] 3036 |                     let version = parts.get(2).filter(|v| parts.len() > 3).unwrap_or(&"");
+[ 141.1s OUT]      |                                                        ^ help: if this is intentional, prefix it with an underscore: `_v`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]     --> src\daemon\query_compat_handlers.rs:4167:13
+[ 141.1s OUT]      |
+[ 141.1s OUT] 4167 |         let mut pairs: Vec<(i64, String, String, String)> = syms
+[ 141.1s OUT]      |             ----^^^^^
+[ 141.1s OUT]      |             |
+[ 141.1s OUT]      |             help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]     --> src\daemon\query_compat_handlers.rs:5102:9
+[ 141.1s OUT]      |
+[ 141.1s OUT] 5102 |     let mut rows = if module_filter.is_empty() {
+[ 141.1s OUT]      |         ----^^^^
+[ 141.1s OUT]      |         |
+[ 141.1s OUT]      |         help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `workspace_id`
+[ 141.1s OUT]     --> src\daemon\query_compat_handlers.rs:8022:5
+[ 141.1s OUT]      |
+[ 141.1s OUT] 8022 |     workspace_id: i64,
+[ 141.1s OUT]      |     ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_workspace_id`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: variable does not need to be mutable
+[ 141.1s OUT]    --> src\daemon\job_runner.rs:493:9
+[ 141.1s OUT]     |
+[ 141.1s OUT] 493 |     let mut conn = open_db(ctx)?;
+[ 141.1s OUT]     |         ----^^^^
+[ 141.1s OUT]     |         |
+[ 141.1s OUT]     |         help: remove this `mut`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `scan_id`
+[ 141.1s OUT]    --> src\daemon\job_runner.rs:524:9
+[ 141.1s OUT]     |
+[ 141.1s OUT] 524 |     let scan_id = conn
+[ 141.1s OUT]     |         ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_scan_id`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `workspace_id`
+[ 141.1s OUT]    --> src\daemon\edit_handlers.rs:252:5
+[ 141.1s OUT]     |
+[ 141.1s OUT] 252 |     workspace_id: i64,
+[ 141.1s OUT]     |     ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_workspace_id`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `workspace_id`
+[ 141.1s OUT]    --> src\daemon\edit_handlers.rs:459:5
+[ 141.1s OUT]     |
+[ 141.1s OUT] 459 |     workspace_id: i64,
+[ 141.1s OUT]     |     ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_workspace_id`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `workspace_id`
+[ 141.1s OUT]    --> src\daemon\edit_handlers.rs:501:5
+[ 141.1s OUT]     |
+[ 141.1s OUT] 501 |     workspace_id: i64,
+[ 141.1s OUT]     |     ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_workspace_id`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `timeout`
+[ 141.1s OUT]    --> src\daemon\semgrep_handlers.rs:129:5
+[ 141.1s OUT]     |
+[ 141.1s OUT] 129 |     timeout: i64,
+[ 141.1s OUT]     |     ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_timeout`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `scan_id`
+[ 141.1s OUT]    --> src\daemon\semgrep_handlers.rs:260:9
+[ 141.1s OUT]     |
+[ 141.1s OUT] 260 |     let scan_id = conn
+[ 141.1s OUT]     |         ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_scan_id`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `py`
+[ 141.1s OUT]    --> src\graph.rs:492:9
+[ 141.1s OUT]     |
+[ 141.1s OUT] 492 |         py: Python<'_>,
+[ 141.1s OUT]     |         ^^ help: if this is intentional, prefix it with an underscore: `_py`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `py`
+[ 141.1s OUT]    --> src\graph.rs:680:9
+[ 141.1s OUT]     |
+[ 141.1s OUT] 680 |         py: Python<'_>,
+[ 141.1s OUT]     |         ^^ help: if this is intentional, prefix it with an underscore: `_py`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `fn_depth`
+[ 141.1s OUT]     --> src\graph.rs:1195:17
+[ 141.1s OUT]      |
+[ 141.1s OUT] 1195 |             let fn_depth = depth[fn_id as usize];
+[ 141.1s OUT]      |                 ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_fn_depth`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `name`
+[ 141.1s OUT]     --> src\multi_lang.rs:1266:66
+[ 141.1s OUT]      |
+[ 141.1s OUT] 1266 | fn extract_visibility(node: &Node, source: &[u8], lang_id: &str, name: &str, kind: &str) -> String {
+[ 141.1s OUT]      |                                                                  ^^^^ help: if this is intentional, prefix it with an underscore: `_name`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused variable: `file_idx`
+[ 141.1s OUT]     --> src\lib.rs:1446:18
+[ 141.1s OUT]      |
+[ 141.1s OUT] 1446 |             for (file_idx, r) in results.iter().enumerate() {
+[ 141.1s OUT]      |                  ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_file_idx`
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: type `http_server::DedupStore` is more private than the item `http_server::AppState::dedup`
+[ 141.1s OUT]    --> src\daemon\http_server.rs:396:5
+[ 141.1s OUT]     |
+[ 141.1s OUT] 396 |     pub dedup: Arc<DedupStore>,
+[ 141.1s OUT]     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^ field `http_server::AppState::dedup` is reachable at visibility `pub`
+[ 141.1s OUT]     |
+[ 141.1s OUT] note: but type `http_server::DedupStore` is only usable at visibility `pub(self)`
+[ 141.1s OUT]    --> src\daemon\http_server.rs:243:1
+[ 141.1s OUT]     |
+[ 141.1s OUT] 243 | struct DedupStore {
+[ 141.1s OUT]     | ^^^^^^^^^^^^^^^^^
+[ 141.1s OUT]     = note: `#[warn(private_interfaces)]` on by default
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: type `JobRecord` is more private than the item `http_server::AppState::jobs`
+[ 141.1s OUT]    --> src\daemon\http_server.rs:397:5
+[ 141.1s OUT]     |
+[ 141.1s OUT] 397 |     pub jobs: Arc<StdMutex<HashMap<String, JobRecord>>>,
+[ 141.1s OUT]     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ field `http_server::AppState::jobs` is reachable at visibility `pub`
+[ 141.1s OUT]     |
+[ 141.1s OUT] note: but type `JobRecord` is only usable at visibility `pub(self)`
+[ 141.1s OUT]    --> src\daemon\http_server.rs:380:1
+[ 141.1s OUT]     |
+[ 141.1s OUT] 380 | struct JobRecord {
+[ 141.1s OUT]     | ^^^^^^^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: constant `WORKSPACE_ID_UNFILTERED` is never used
+[ 141.1s OUT]   --> src\abi_contract.rs:48:11
+[ 141.1s OUT]    |
+[ 141.1s OUT] 48 | pub const WORKSPACE_ID_UNFILTERED: i64 = 0;
+[ 141.1s OUT]    |           ^^^^^^^^^^^^^^^^^^^^^^^
+[ 141.1s OUT]    |
+[ 141.1s OUT]    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: fields `baseline_commit`, `current_commit`, and `fixed_gaps` are never read
+[ 141.1s OUT]    --> src\differential_baseline.rs:304:9
+[ 141.1s OUT]     |
+[ 141.1s OUT] 303 | pub struct BaselineVerification {
+[ 141.1s OUT]     |            -------------------- fields in this struct
+[ 141.1s OUT] 304 |     pub baseline_commit: String,
+[ 141.1s OUT]     |         ^^^^^^^^^^^^^^^
+[ 141.1s OUT] 305 |     pub current_commit: String,
+[ 141.1s OUT]     |         ^^^^^^^^^^^^^^
+[ 141.1s OUT] ...
+[ 141.1s OUT] 310 |     pub fixed_gaps: Vec<String>,
+[ 141.1s OUT]     |         ^^^^^^^^^^
+[ 141.1s OUT]     |
+[ 141.1s OUT]     = note: `BaselineVerification` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: method `add_fixed_gap` is never used
+[ 141.1s OUT]    --> src\differential_baseline.rs:342:12
+[ 141.1s OUT]     |
+[ 141.1s OUT] 313 | impl BaselineVerification {
+[ 141.1s OUT]     | ------------------------- method in this implementation
+[ 141.1s OUT] ...
+[ 141.1s OUT] 342 |     pub fn add_fixed_gap(&mut self, gap: String) {
+[ 141.1s OUT]     |            ^^^^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: fields `generated_at`, `platform`, `language_capability`, and `performance_baseline` are never read
+[ 141.1s OUT]    --> src\differential_baseline.rs:389:9
+[ 141.1s OUT]     |
+[ 141.1s OUT] 388 | pub struct BaselineSnapshot {
+[ 141.1s OUT]     |            ---------------- fields in this struct
+[ 141.1s OUT] 389 |     pub generated_at: String,
+[ 141.1s OUT]     |         ^^^^^^^^^^^^
+[ 141.1s OUT] 390 |     pub commit_sha: String,
+[ 141.1s OUT] 391 |     pub platform: HashMap<String, String>,
+[ 141.1s OUT]     |         ^^^^^^^^
+[ 141.1s OUT] 392 |     pub language_capability: HashMap<String, LanguageCapability>,
+[ 141.1s OUT]     |         ^^^^^^^^^^^^^^^^^^^
+[ 141.1s OUT] 393 |     pub phase0_completion_gates: HashMap<String, bool>,
+[ 141.1s OUT] 394 |     pub performance_baseline: PerformanceBaseline,
+[ 141.1s OUT]     |         ^^^^^^^^^^^^^^^^^^^^
+[ 141.1s OUT]     |
+[ 141.1s OUT]     = note: `BaselineSnapshot` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: method `get_capability` is never used
+[ 141.1s OUT]    --> src\differential_baseline.rs:421:12
+[ 141.1s OUT]     |
+[ 141.1s OUT] 397 | impl BaselineSnapshot {
+[ 141.1s OUT]     | --------------------- method in this implementation
+[ 141.1s OUT] ...
+[ 141.1s OUT] 421 |     pub fn get_capability(&self, lang: &str) -> Option<&LanguageCapability> {
+[ 141.1s OUT]     |            ^^^^^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: fields `provider`, `model_mode`, `system_fingerprint`, and `runtime_hash` are never read
+[ 141.1s OUT]   --> src\daemon\task_collab_types.rs:47:16
+[ 141.1s OUT]    |
+[ 141.1s OUT] 43 | pub(crate) struct ActionIdentity {
+[ 141.1s OUT]    |                   -------------- fields in this struct
+[ 141.1s OUT] ...
+[ 141.1s OUT] 47 |     pub(crate) provider: String,
+[ 141.1s OUT]    |                ^^^^^^^^
+[ 141.1s OUT] 48 |     pub(crate) model_id: String,
+[ 141.1s OUT] 49 |     pub(crate) model_mode: String,
+[ 141.1s OUT]    |                ^^^^^^^^^^
+[ 141.1s OUT] 50 |     pub(crate) system_fingerprint: String,
+[ 141.1s OUT]    |                ^^^^^^^^^^^^^^^^^^
+[ 141.1s OUT] ...
+[ 141.1s OUT] 53 |     pub(crate) runtime_hash: String,
+[ 141.1s OUT]    |                ^^^^^^^^^^^^
+[ 141.1s OUT]    |
+[ 141.1s OUT]    = note: `ActionIdentity` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: constant `FRESHNESS_STALE` is never used
+[ 141.1s OUT]    --> src\daemon\task_collab_identity.rs:437:15
+[ 141.1s OUT]     |
+[ 141.1s OUT] 437 |         const FRESHNESS_STALE: &str = "stale";
+[ 141.1s OUT]     |               ^^^^^^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: function `p0l_task_exists` is never used
+[ 141.1s OUT]    --> src\daemon\task_collab_test_support.rs:283:19
+[ 141.1s OUT]     |
+[ 141.1s OUT] 283 |     pub(crate) fn p0l_task_exists(store: &TaskCollabStore, task_id: &str) -> bool {
+[ 141.1s OUT]     |                   ^^^^^^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: function `p0l_seed_governance_task` is never used
+[ 141.1s OUT]    --> src\daemon\task_collab_test_support.rs:335:19
+[ 141.1s OUT]     |
+[ 141.1s OUT] 335 |     pub(crate) fn p0l_seed_governance_task(
+[ 141.1s OUT]     |                   ^^^^^^^^^^^^^^^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: function `p0l_role_worker_envelope` is never used
+[ 141.1s OUT]    --> src\daemon\task_collab_test_support.rs:396:19
+[ 141.1s OUT]     |
+[ 141.1s OUT] 396 |     pub(crate) fn p0l_role_worker_envelope(task_id: &str) -> serde_json::Value {
+[ 141.1s OUT]     |                   ^^^^^^^^^^^^^^^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: field `message` is never read
+[ 141.1s OUT]    --> src\daemon\task_loop\create.rs:187:35
+[ 141.1s OUT]     |
+[ 141.1s OUT] 187 |     Deterministic { code: String, message: String },
+[ 141.1s OUT]     |     -------------                 ^^^^^^^
+[ 141.1s OUT]     |     |
+[ 141.1s OUT]     |     field in this variant
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: field `message` is never read
+[ 141.1s OUT]    --> src\daemon\task_loop\contract_set.rs:298:35
+[ 141.1s OUT]     |
+[ 141.1s OUT] 298 |     Deterministic { code: String, message: String },
+[ 141.1s OUT]     |     -------------                 ^^^^^^^
+[ 141.1s OUT]     |     |
+[ 141.1s OUT]     |     field in this variant
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: field `message` is never read
+[ 141.1s OUT]    --> src\daemon\task_loop\claim.rs:217:35
+[ 141.1s OUT]     |
+[ 141.1s OUT] 217 |     Deterministic { code: String, message: String },
+[ 141.1s OUT]     |     -------------                 ^^^^^^^
+[ 141.1s OUT]     |     |
+[ 141.1s OUT]     |     field in this variant
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: associated function `infra` is never used
+[ 141.1s OUT]    --> src\daemon\task_loop\claim.rs:247:8
+[ 141.1s OUT]     |
+[ 141.1s OUT] 222 | impl ClaimDomainError {
+[ 141.1s OUT]     | --------------------- associated function in this implementation
+[ 141.1s OUT] ...
+[ 141.1s OUT] 247 |     fn infra(e: DaemonRpcError) -> Self {
+[ 141.1s OUT]     |        ^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: associated function `infra` is never used
+[ 141.1s OUT]    --> src\daemon\task_loop\lifecycle_lease.rs:291:8
+[ 141.1s OUT]     |
+[ 141.1s OUT] 287 | impl LifecycleDomainError {
+[ 141.1s OUT]     | ------------------------- associated function in this implementation
+[ 141.1s OUT] ...
+[ 141.1s OUT] 291 |     fn infra(e: DaemonRpcError) -> Self {
+[ 141.1s OUT]     |        ^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: field `message` is never read
+[ 141.1s OUT]    --> src\daemon\task_loop\report_handoff.rs:276:35
+[ 141.1s OUT]     |
+[ 141.1s OUT] 276 |     Deterministic { code: String, message: String },
+[ 141.1s OUT]     |     -------------                 ^^^^^^^
+[ 141.1s OUT]     |     |
+[ 141.1s OUT]     |     field in this variant
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: associated function `fields_required` is never used
+[ 141.1s OUT]    --> src\daemon\task_loop\report_handoff.rs:282:8
+[ 141.1s OUT]     |
+[ 141.1s OUT] 281 | impl HandoffDomainError {
+[ 141.1s OUT]     | ----------------------- associated function in this implementation
+[ 141.1s OUT] 282 |     fn fields_required(message: String) -> Self {
+[ 141.1s OUT]     |        ^^^^^^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: field `message` is never read
+[ 141.1s OUT]    --> src\daemon\task_loop\verdict_evidence_gate.rs:258:35
+[ 141.1s OUT]     |
+[ 141.1s OUT] 258 |     Deterministic { code: String, message: String },
+[ 141.1s OUT]     |     -------------                 ^^^^^^^
+[ 141.1s OUT]     |     |
+[ 141.1s OUT]     |     field in this variant
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: function `setup_task_contract_no_norm` is never used
+[ 141.1s OUT]    --> src\daemon\task_loop\verdict_evidence_gate_test.rs:144:4
+[ 141.1s OUT]     |
+[ 141.1s OUT] 144 | fn setup_task_contract_no_norm(conn: &Connection, task_id: &str, contract_id: &str) {
+[ 141.1s OUT]     |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: constant `GOLDEN_MANIFEST_HASH_AT_FREEZE` is never used
+[ 141.1s OUT]    --> src\daemon\task_prompt\bundle_tests.rs:202:7
+[ 141.1s OUT]     |
+[ 141.1s OUT] 202 | const GOLDEN_MANIFEST_HASH_AT_FREEZE: &str =
+[ 141.1s OUT]     |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: function `task_prompt_golden_manifest_hash_drift_guard` is never used
+[ 141.1s OUT]    --> src\daemon\task_prompt\bundle_tests.rs:292:4
+[ 141.1s OUT]     |
+[ 141.1s OUT] 292 | fn task_prompt_golden_manifest_hash_drift_guard() {
+[ 141.1s OUT]     |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: function `sha256_hex` is never used
+[ 141.1s OUT]   --> src\daemon\task_prompt\context_tests.rs:48:4
+[ 141.1s OUT]    |
+[ 141.1s OUT] 48 | fn sha256_hex(bytes: &[u8]) -> String {
+[ 141.1s OUT]    |    ^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: function `sha256_hex` is never used
+[ 141.1s OUT]   --> src\daemon\task_prompt\rpc_tests.rs:65:4
+[ 141.1s OUT]    |
+[ 141.1s OUT] 65 | fn sha256_hex(bytes: &[u8]) -> String {
+[ 141.1s OUT]    |    ^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: field `0` is never read
+[ 141.1s OUT]     --> src\daemon\workspace.rs:4754:20
+[ 141.1s OUT]      |
+[ 141.1s OUT] 4754 |         GroupOwned(String),
+[ 141.1s OUT]      |         ---------- ^^^^^^
+[ 141.1s OUT]      |         |
+[ 141.1s OUT]      |         field in this variant
+[ 141.1s OUT]      |
+[ 141.1s OUT]      = note: `TestPathOwnership` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+[ 141.1s OUT] help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+[ 141.1s OUT]      |
+[ 141.1s OUT] 4754 -         GroupOwned(String),
+[ 141.1s OUT] 4754 +         GroupOwned(()),
+[ 141.1s OUT]      |
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: field `0` is never read
+[ 141.1s OUT]     --> src\daemon\workspace.rs:4755:15
+[ 141.1s OUT]      |
+[ 141.1s OUT] 4755 |         Alien(String),
+[ 141.1s OUT]      |         ----- ^^^^^^
+[ 141.1s OUT]      |         |
+[ 141.1s OUT]      |         field in this variant
+[ 141.1s OUT]      |
+[ 141.1s OUT]      = note: `TestPathOwnership` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+[ 141.1s OUT] help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+[ 141.1s OUT]      |
+[ 141.1s OUT] 4755 -         Alien(String),
+[ 141.1s OUT] 4755 +         Alien(()),
+[ 141.1s OUT]      |
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: function `placeholders` is never used
+[ 141.1s OUT]    --> src\daemon\workspace_migration.rs:219:4
+[ 141.1s OUT]     |
+[ 141.1s OUT] 219 | fn placeholders(n: usize) -> String {
+[ 141.1s OUT]     |    ^^^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: fields `file_path`, `content_hash`, and `language` are never read
+[ 141.1s OUT]     --> src\daemon\replicator.rs:1209:5
+[ 141.1s OUT]      |
+[ 141.1s OUT] 1208 | struct MergedFile {
+[ 141.1s OUT]      |        ---------- fields in this struct
+[ 141.1s OUT] 1209 |     file_path: String,
+[ 141.1s OUT]      |     ^^^^^^^^^
+[ 141.1s OUT] 1210 |     content_hash: String,
+[ 141.1s OUT]      |     ^^^^^^^^^^^^
+[ 141.1s OUT] 1211 |     language: String,
+[ 141.1s OUT]      |     ^^^^^^^^
+[ 141.1s OUT]      |
+[ 141.1s OUT]      = note: `MergedFile` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: method `precedence` is never used
+[ 141.1s OUT]   --> src\daemon\stage_toggle.rs:96:8
+[ 141.1s OUT]    |
+[ 141.1s OUT] 85 | impl ToggleScope {
+[ 141.1s OUT]    | ---------------- method in this implementation
+[ 141.1s OUT] ...
+[ 141.1s OUT] 96 |     fn precedence(&self) -> u8 {
+[ 141.1s OUT]    |        ^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: field `params` is never read
+[ 141.1s OUT]    --> src\daemon\http_server.rs:383:5
+[ 141.1s OUT]     |
+[ 141.1s OUT] 380 | struct JobRecord {
+[ 141.1s OUT]     |        --------- field in this struct
+[ 141.1s OUT] ...
+[ 141.1s OUT] 383 |     params: Value,
+[ 141.1s OUT]     |     ^^^^^^
+[ 141.1s OUT]     |
+[ 141.1s OUT]     = note: `JobRecord` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: method `ca_dir` is never used
+[ 141.1s OUT]    --> src\daemon\pki_api.rs:390:8
+[ 141.1s OUT]     |
+[ 141.1s OUT] 389 | impl LocalCa {
+[ 141.1s OUT]     | ------------ method in this implementation
+[ 141.1s OUT] 390 |     fn ca_dir(&self) -> PathBuf {
+[ 141.1s OUT]     |        ^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: constant `DEFAULT_DEADLINE_MS` is never used
+[ 141.1s OUT]   --> src\daemon\compat_adapter.rs:41:7
+[ 141.1s OUT]    |
+[ 141.1s OUT] 41 | const DEFAULT_DEADLINE_MS: u64 = 30_000;
+[ 141.1s OUT]    |       ^^^^^^^^^^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: field `metrics` is never read
+[ 141.1s OUT]    --> src\daemon\parser_metrics.rs:265:5
+[ 141.1s OUT]     |
+[ 141.1s OUT] 263 | pub struct ParserDoctor {
+[ 141.1s OUT]     |            ------------ field in this struct
+[ 141.1s OUT] 264 |     /// 内部 metrics（可选，用于在报告中附加 metrics 摘要）
+[ 141.1s OUT] 265 |     metrics: Option<std::sync::Arc<ParserMetrics>>,
+[ 141.1s OUT]     |     ^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: field `started_at` is never read
+[ 141.1s OUT]   --> src\daemon\job_runner.rs:72:5
+[ 141.1s OUT]    |
+[ 141.1s OUT] 63 | struct JobEntry {
+[ 141.1s OUT]    |        -------- field in this struct
+[ 141.1s OUT] ...
+[ 141.1s OUT] 72 |     started_at: Option<f64>,
+[ 141.1s OUT]    |     ^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: method `total_delta` is never used
+[ 141.1s OUT]    --> src\diff.rs:103:12
+[ 141.1s OUT]     |
+[ 141.1s OUT]  95 | impl EdgeDeltaSummary {
+[ 141.1s OUT]     | --------------------- method in this implementation
+[ 141.1s OUT] ...
+[ 141.1s OUT] 103 |     pub fn total_delta(&self) -> usize {
+[ 141.1s OUT]     |            ^^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: method `edge_call_line` is never used
+[ 141.1s OUT]     --> src\graph.rs:2733:19
+[ 141.1s OUT]      |
+[ 141.1s OUT] 1669 | impl GraphStore {
+[ 141.1s OUT]      | --------------- method in this implementation
+[ 141.1s OUT] ...
+[ 141.1s OUT] 2733 |     pub(crate) fn edge_call_line(&self, edge: &CallEdge) -> u32 {
+[ 141.1s OUT]      |                   ^^^^^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: function `contains_ascii_ci` is never used
+[ 141.1s OUT]     --> src\graph.rs:3010:4
+[ 141.1s OUT]      |
+[ 141.1s OUT] 3010 | fn contains_ascii_ci(haystack: &[u8], needle: &[u8]) -> bool {
+[ 141.1s OUT]      |    ^^^^^^^^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: associated items `with_hashes` and `register_hashes` are never used
+[ 141.1s OUT]    --> src\hash_diff.rs:103:12
+[ 141.1s OUT]     |
+[ 141.1s OUT]  94 | impl HashDiffStore {
+[ 141.1s OUT]     | ------------------ associated items in this implementation
+[ 141.1s OUT] ...
+[ 141.1s OUT] 103 |     pub fn with_hashes(hashes: HashMap<PathBuf, String>) -> Self {
+[ 141.1s OUT]     |            ^^^^^^^^^^^
+[ 141.1s OUT] ...
+[ 141.1s OUT] 250 |     pub fn register_hashes(&self, entries: HashMap<PathBuf, String>) {
+[ 141.1s OUT]     |            ^^^^^^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: enum `StepKind` is never used
+[ 141.1s OUT]   --> src\migration_manifest.rs:52:10
+[ 141.1s OUT]    |
+[ 141.1s OUT] 52 | pub enum StepKind {
+[ 141.1s OUT]    |          ^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: method `as_str` is never used
+[ 141.1s OUT]   --> src\migration_manifest.rs:63:12
+[ 141.1s OUT]    |
+[ 141.1s OUT] 62 | impl StepKind {
+[ 141.1s OUT]    | ------------- method in this implementation
+[ 141.1s OUT] 63 |     pub fn as_str(self) -> &'static str {
+[ 141.1s OUT]    |            ^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: fields `phase` and `task_id` are never read
+[ 141.1s OUT]   --> src\migration_manifest.rs:79:9
+[ 141.1s OUT]    |
+[ 141.1s OUT] 78 | pub struct MigrationItem {
+[ 141.1s OUT]    |            ------------- fields in this struct
+[ 141.1s OUT] 79 |     pub phase: u8,
+[ 141.1s OUT]    |         ^^^^^
+[ 141.1s OUT] 80 |     pub feature: String,
+[ 141.1s OUT] 81 |     pub task_id: String,
+[ 141.1s OUT]    |         ^^^^^^^
+[ 141.1s OUT]    |
+[ 141.1s OUT]    = note: `MigrationItem` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: methods `get` and `items_in_phase` are never used
+[ 141.1s OUT]    --> src\migration_manifest.rs:131:12
+[ 141.1s OUT]     |
+[ 141.1s OUT] 117 | impl MigrationManifest {
+[ 141.1s OUT]     | ---------------------- methods in this implementation
+[ 141.1s OUT] ...
+[ 141.1s OUT] 131 |     pub fn get(&self, feature: &str) -> Option<&MigrationItem> {
+[ 141.1s OUT]     |            ^^^
+[ 141.1s OUT] ...
+[ 141.1s OUT] 136 |     pub fn items_in_phase(&self, phase: u8) -> Vec<&MigrationItem> {
+[ 141.1s OUT]     |            ^^^^^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: function `register` is never used
+[ 141.1s OUT]    --> src\sqlite_query.rs:989:8
+[ 141.1s OUT]     |
+[ 141.1s OUT] 989 | pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+[ 141.1s OUT]     |        ^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: function `register` is never used
+[ 141.1s OUT]    --> src\cas_query.rs:347:8
+[ 141.1s OUT]     |
+[ 141.1s OUT] 347 | pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+[ 141.1s OUT]     |        ^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: function `required_str` is never used
+[ 141.1s OUT]   --> src\cas_write_query.rs:47:4
+[ 141.1s OUT]    |
+[ 141.1s OUT] 47 | fn required_str(dict: &Bound<'_, PyDict>, key: &str) -> PyResult<String> {
+[ 141.1s OUT]    |    ^^^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: function `optional_i64` is never used
+[ 141.1s OUT]   --> src\cas_write_query.rs:60:4
+[ 141.1s OUT]    |
+[ 141.1s OUT] 60 | fn optional_i64(dict: &Bound<'_, PyDict>, key: &str) -> PyResult<Option<i64>> {
+[ 141.1s OUT]    |    ^^^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: function `required_i64` is never used
+[ 141.1s OUT]   --> src\cas_write_query.rs:74:4
+[ 141.1s OUT]    |
+[ 141.1s OUT] 74 | fn required_i64(dict: &Bound<'_, PyDict>, key: &str) -> PyResult<i64> {
+[ 141.1s OUT]    |    ^^^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: function `register` is never used
+[ 141.1s OUT]    --> src\cas_write_query.rs:453:8
+[ 141.1s OUT]     |
+[ 141.1s OUT] 453 | pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+[ 141.1s OUT]     |        ^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: function `register` is never used
+[ 141.1s OUT]    --> src\manifest_query.rs:495:8
+[ 141.1s OUT]     |
+[ 141.1s OUT] 495 | pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+[ 141.1s OUT]     |        ^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: function `register` is never used
+[ 141.1s OUT]   --> src\replicator_query.rs:58:8
+[ 141.1s OUT]    |
+[ 141.1s OUT] 58 | pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+[ 141.1s OUT]    |        ^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: function `register` is never used
+[ 141.1s OUT]    --> src\cas_merge_query.rs:224:8
+[ 141.1s OUT]     |
+[ 141.1s OUT] 224 | pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+[ 141.1s OUT]     |        ^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: function `register` is never used
+[ 141.1s OUT]    --> src\batch_build_query.rs:400:8
+[ 141.1s OUT]     |
+[ 141.1s OUT] 400 | pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+[ 141.1s OUT]     |        ^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: function `register` is never used
+[ 141.1s OUT]     --> src\batch_calls_query.rs:1078:8
+[ 141.1s OUT]      |
+[ 141.1s OUT] 1078 | pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+[ 141.1s OUT]      |        ^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: function `register` is never used
+[ 141.1s OUT]    --> src\staging_log_query.rs:183:8
+[ 141.1s OUT]     |
+[ 141.1s OUT] 183 | pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+[ 141.1s OUT]     |        ^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: function `parse_diagnostics_from_result` is never used
+[ 141.1s OUT]     --> src\multi_lang.rs:1729:8
+[ 141.1s OUT]      |
+[ 141.1s OUT] 1729 | pub fn parse_diagnostics_from_result(result: &ParseResult) -> ParseDiagnostics {
+[ 141.1s OUT]      |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: field `source_db_file` is never read
+[ 141.1s OUT]   --> src\snapshot.rs:57:5
+[ 141.1s OUT]    |
+[ 141.1s OUT] 49 | pub struct GraphSnapshot {
+[ 141.1s OUT]    |            ------------- field in this struct
+[ 141.1s OUT] ...
+[ 141.1s OUT] 57 |     source_db_file: Option<File>,
+[ 141.1s OUT]    |     ^^^^^^^^^^^^^^
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused `Result` that must be used
+[ 141.1s OUT]    --> src\daemon\cli_admin_handlers.rs:403:9
+[ 141.1s OUT]     |
+[ 141.1s OUT] 403 |         conn.close();
+[ 141.1s OUT]     |         ^^^^^^^^^^^^
+[ 141.1s OUT]     |
+[ 141.1s OUT]     = note: this `Result` may be an `Err` variant, which should be handled
+[ 141.1s OUT]     = note: `#[warn(unused_must_use)]` (part of `#[warn(unused)]`) on by default
+[ 141.1s OUT] help: use `let _ = ...` to ignore the resulting value
+[ 141.1s OUT]     |
+[ 141.1s OUT] 403 |         let _ = conn.close();
+[ 141.1s OUT]     |         +++++++
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: unused `Result` that must be used
+[ 141.1s OUT]    --> src\daemon\cli_admin_handlers.rs:504:9
+[ 141.1s OUT]     |
+[ 141.1s OUT] 504 |         conn.close();
+[ 141.1s OUT]     |         ^^^^^^^^^^^^
+[ 141.1s OUT]     |
+[ 141.1s OUT]     = note: this `Result` may be an `Err` variant, which should be handled
+[ 141.1s OUT] help: use `let _ = ...` to ignore the resulting value
+[ 141.1s OUT]     |
+[ 141.1s OUT] 504 |         let _ = conn.close();
+[ 141.1s OUT]     |         +++++++
+[ 141.1s OUT] 
+[ 141.1s OUT] warning: `callwarden-core` (lib test) generated 171 warnings (run `cargo fix --lib -p callwarden-core --tests` to apply 104 suggestions)
+[ 141.1s OUT]     Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 20s
+[ 141.5s OUT]      Running unittests src\lib.rs (target\debug\deps\callwarden_core-16f1a904f00db96a.exe)
+[ 144.2s OUT] 
+[ 144.2s OUT] running 62 tests
+[ 214.2s OUT] test daemon::snapshot_state::tests::test_backup_delegated_to_base has been running for over 60 seconds
+[ 214.3s OUT] test daemon::snapshot_state::tests::test_build_context_list_rejects_non_owner has been running for over 60 seconds
+[ 214.3s OUT] test daemon::snapshot_state::tests::test_build_context_writes_and_new_reads_use_workspace_owner_acl has been running for over 60 seconds
+[ 214.3s OUT] test daemon::snapshot_state::tests::test_enterprise_query_methods_require_a_published_snapshot has been running for over 60 seconds
+[ 214.3s OUT] test daemon::snapshot_state::tests::test_file_grep_issues_and_tests_use_published_snapshot has been running for over 60 seconds
+[ 214.3s OUT] test daemon::snapshot_state::tests::test_gc_cas_delegated_to_base has been running for over 60 seconds
+[ 214.3s OUT] test daemon::snapshot_state::tests::test_gc_snapshots_returns_zero_for_empty_cache has been running for over 60 seconds
+[ 214.3s OUT] test daemon::snapshot_state::tests::test_gc_snapshots_uses_default_keep_last_when_missing has been running for over 60 seconds
+[ 214.3s OUT] test daemon::snapshot_state::tests::test_handle_health_returns_snapshot_workspace_count has been running for over 60 seconds
+[ 214.3s OUT] test daemon::snapshot_state::tests::test_query_call_chain_down_rejects_non_owner has been running for over 60 seconds
+[ 214.3s OUT] test daemon::snapshot_state::tests::test_query_call_chain_down_requires_qualified_name has been running for over 60 seconds
+[ 214.3s OUT] test daemon::snapshot_state::tests::test_query_call_chain_down_returns_snapshot_not_ready_when_no_snapshot has been running for over 60 seconds
+[ 214.3s OUT] test daemon::snapshot_state::tests::test_query_callees_returns_snapshot_not_ready_when_no_snapshot has been running for over 60 seconds
+[ 214.3s OUT] test daemon::snapshot_state::tests::test_query_callers_returns_snapshot_not_ready_when_no_snapshot has been running for over 60 seconds
+[ 214.3s OUT] test daemon::snapshot_state::tests::test_query_detect_cycles_returns_snapshot_not_ready_when_no_snapshot has been running for over 60 seconds
+[ 214.3s OUT] test daemon::snapshot_state::tests::test_query_impact_rejects_non_owner has been running for over 60 seconds
+[ 214.3s OUT] test daemon::snapshot_state::tests::test_query_impact_returns_snapshot_not_ready_when_no_snapshot has been running for over 60 seconds
+[ 214.3s OUT] test daemon::snapshot_state::tests::test_query_search_returns_snapshot_not_ready_when_no_snapshot has been running for over 60 seconds
+[ 214.3s OUT] test daemon::snapshot_state::tests::test_query_stats_rejects_non_owner has been running for over 60 seconds
+[ 214.3s OUT] test daemon::snapshot_state::tests::test_query_stats_returns_snapshot_not_ready_when_no_snapshot has been running for over 60 seconds
+[ 214.3s OUT] test daemon::snapshot_state::tests::test_query_symbol_returns_complete_snapshot_detail has been running for over 60 seconds
+[ 214.3s OUT] test daemon::snapshot_state::tests::test_query_symbol_returns_snapshot_not_ready_when_no_snapshot has been running for over 60 seconds
+[420.8s] timeout 420s, kill tree
+=== RESULT killed=True elapsed=442.8s peak_tree_kb=124188 (0.12GB) procs=3 ===
