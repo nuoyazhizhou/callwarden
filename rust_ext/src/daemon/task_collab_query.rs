@@ -104,6 +104,9 @@ impl TaskCollabStore {
             "workflow_status",
             "review",
             "blocking_reasons",
+            // REQ-PREQ-01（AC-06）：prerequisites 治理投影键同步透传到顶层，
+            // 保证 task.status 与 task.next_action 三处投影一致。
+            "prerequisites",
         ] {
             if let Some(value) = governance.get(key) {
                 res.insert(key.to_string(), value.clone());
@@ -692,6 +695,9 @@ impl TaskCollabStore {
                 "next_action",
                 "review",
                 "blocking_reasons",
+                // REQ-PREQ-01（AC-06）：prerequisites 治理投影键同步透传到
+                // 列表项顶层，与 status / next_action 投影一致。
+                "prerequisites",
             ] {
                 if let Some(value) = governance.get(key) {
                     object.insert(key.to_string(), value.clone());
@@ -1028,6 +1034,9 @@ pub(crate) fn tree_governance_projection(conn: &Connection, task_id: &str, task_
             "next_action": "finalize",
             "review": {"state": "not_in_review"},
             "blocking_reasons": Vec::<Value>::new(),
+            // REQ-PREQ-01（AC-06）：终态任务前置依赖不适用，字段必须存在且为 []
+            //（空数组语义，与 next_action 投影同构，不省略）。
+            "prerequisites": Vec::<Value>::new(),
             "decision": "COMPLETE",
             "action": "NONE",
         });
@@ -1057,6 +1066,9 @@ pub(crate) fn tree_governance_projection(conn: &Connection, task_id: &str, task_
             "next_action": "none",
             "review": {"state": "not_in_review"},
             "blocking_reasons": ["任务缺少不可变 workspace binding/capture，无法验证治理投影"],
+            // REQ-PREQ-01（AC-06）：依赖不可评估 ≠ 依赖未满足，置 []（与 next_action
+            // 无 binding 路径同构），错误经 blocking_reasons 显式暴露，不静默。
+            "prerequisites": Vec::<Value>::new(),
             "decision": "BLOCKED",
             "action": "NONE",
         });
@@ -1080,6 +1092,9 @@ pub(crate) fn tree_governance_projection(conn: &Connection, task_id: &str, task_
                         "next_action": "none",
                         "review": {"state": "not_in_review"},
                         "blocking_reasons": [format!("无法读取 identity policy: {}", error.message)],
+                        // REQ-PREQ-01（AC-06）：字段恒存在；策略读取失败属
+                        // fail-closed 阻断路径，依赖不可评估置 []。
+                        "prerequisites": Vec::<Value>::new(),
                         "decision": "BLOCKED",
                         "action": "NONE",
                     });
@@ -1176,6 +1191,10 @@ pub(crate) fn tree_governance_projection(conn: &Connection, task_id: &str, task_
             "next_action": "none",
             "review": {"state": "not_in_review"},
             "blocking_reasons": [format!("无法生成治理投影: {}", error.message)],
+            // REQ-PREQ-01（AC-06）：沿用既有 fail-closed 模式（错误入
+            // blocking_reasons 显式暴露），prerequisites 字段恒存在置 []，
+            // 不静默省略。
+            "prerequisites": Vec::<Value>::new(),
             "decision": "BLOCKED",
             "action": "NONE",
         }),
