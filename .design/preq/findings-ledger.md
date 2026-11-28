@@ -338,3 +338,29 @@
 - T8 治理工件已由主理人入库 **commit `1f3f9ea`**（review-t8.md / verdict payload / AC / manifest / keylines）。
 
 - 边界：本记录为纯文档追加，零 daemon 写操作、零生产代码；未改写记录 ①–⑩ 任何历史行。
+
+---
+
+## 追加记录 ⑫ — O-2 收尾部署实录：preq 线合并 + daemon 部署刷新（2026-11-29，用户确认后主理人执行，planner 记账）
+
+### 1. preq 线合并（O-2 第 1 项）
+
+- `run/preq-t6-integration`（99cc716）`--no-ff` 并入 master，merge commit **`dbc9994`**（merge-base 40a21d4，merge-tree 干跑无冲突）。
+- 带入完整 preq 交付线：12 文件 +1597 行，含 T11/T8 原哈希保留。
+
+### 2. daemon 部署刷新（O-2 第 2 项）
+
+- **部署源隔离**：为避免主工作树 T4 线在途改动（snapshot_state.rs 含 ~30 行未评审生产代码：query.symbol/query.impact 冷加载自愈）混入生产二进制，主理人从 master @ dbc9994 建干净 worktree（`runs/deploy-o2`）构建——部署内容 = 已评审已提交的精确 master 快照，**T4 在途改动零泄漏**。
+- **脚本**：`refresh_shared_runtime.ps1 -TaskId T-1795837037942-710955b4 -Configuration release`（从 deploy-o2 worktree 运行）。
+- **脚本部分失败（如实记录防误读）**：构建 / 换装（hash 门禁通过）/ core 扩展部署 / authority 探针（exit 0）全部成功，但 daemon 启动失败——CreateProcess **Win32Error=5**（PowerShell 会话 job object 拒绝 breakaway；脚本仅对 ERROR_NOT_IN_JOB=801 降级，对 5 直接抛错）。证据回执 `runtime/evidence/20261129-070837-dbc9994c8458-10f0c143.json` status=failed（仅指 daemon-start 步骤）。
+- **恢复**：MCP supervisor 从新 runtime/current 自愈重生 daemon（**PID 33172**），单实例锁由其持有（主理人托管启动尝试因此被拒，无需重复）。
+- **铁律核验（三重）**：① manifest daemon_binary_sha256 = `98c2c663dc78a9dd…` 与部署二进制 sha256 完全一致；② T8 独有串「work_next 派工过滤 fail-closed」仅存在新二进制（新 1 / 旧 0）；③ 版本戳 `dbc9994c8458` = merge commit dbc9994 前 12 位。live daemon 健康（schema 61），快照重发布 **911,303 syms / 308,480 edges**。
+
+### 3. 流程备忘候选（G-4，不立卡）
+
+- `refresh_shared_runtime.ps1` 的 `Start-DaemonDetached` 对 WinError=5 无降级分支（仅 801），在受限 job 会话中必失败——建议后续给脚本补 5 的降级或改用托管启动。**候选登记，不立卡**。
+
+### 4. 边界声明
+
+- 部署为用户确认的 O-2 动作；脚本证据 status=failed 仅指 daemon-start 步骤，部署本体（构建/换装/核验）已由恢复路径完成并有铁律三重核验背书。
+- 本记录为纯文档追加，零 daemon 写操作、零生产代码；未改写记录 ①–⑪ 任何历史行。
