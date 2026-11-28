@@ -340,3 +340,19 @@ planner 本轮 F7 建单**未**写生产代码、**未**改判 BLOCKED/🟡 定�
 - **裁决结果与落账**：实质裁决 **ACCEPT**（独立复核不采信他人结论）——`git archive 716e0c4` 干净副本重建 wheel 129 条含 `callwarden/server/web_static/index.html`（wheel 内该文件 sha256 9d8b1c0d…5b17 == 源文件）；负向对照用**父提交 10aae41** 同环境重建 128 条目标缺失而 i18n 仍在 → +1 条精确来自新声明；read-model:126 与 pyproject 实际声明逐项对齐，:29 修复后已成事实；运行期确需该文件（`web_gateway.py:56` `Path(__file__).parent/"web_static"`，缺失即抛错）。apply 事件 **18590**（applied_at 1795887706.0978）→ close 事件 **18591**（closed_at 1795887727.9906），终态 closed/completed/COMPLETE。仲裁 lease `L-b4284826aa7c509f`（fencing=2）已释放（事件 8343）；本卡四条 lease 全 released/expired，无残留。裁决证据 `evidence/T-1795872106380-72d3c4ec/adjudication-evidence-20261129.md`（sha256 fb8e9e3e…2d61），commit `9b906fa`。
 - **缺口 5（环境异常，如实登记）**：执行期间共享 daemon 两次非预期终止。①原 pid 13848（00:06 起）在 01:37 报 `E_HTTP_MANIFEST_STALE`（manifest PID 不存活）；adjudicator 只读确认 manifest 指向死 PID、进程表无 `cw-daemon.exe` 后，用官方入口 `cw daemon start` 拉起 pid 27600（health ok，git_commit=76d716b，schema 61），全程未 kill/stop、未手改 manifest、未直写 SQLite。②主理人收尾核查时 daemon 再度 stale（manifest PID 34188 不存活），PowerShell 查证**当前无任何 `cw-daemon.exe` 进程**。此现象与根修卡 `T-1795507699058-41d9fcbc` 主题（detached daemon 被 job object/CreateProcess 生命周期回收）**同源再现**，不属本卡缺陷，登记为根修卡线的复现证据。③另有 `.git/index.lock` 陈旧 0 字节锁（01:07 遗留、无 git 进程），确认后删除；未清理也未提交他人已暂存的 `.design/preq/*` 条目。
 - **边界**：本节为纯文档追加，零生产代码改动；未改写 §1–§29 任何历史行。
+
+## 31. 批次 4 候选登记（T6-02 + T8-R-01，append-only）
+
+> 本节为**追加**记录，上方 §1–§30 历史行保持原样，不覆盖、不重排。依据：主理人 2026-11-29 派工（T6-02 立卡；T8-R-01 workspace 并行 hang 追加立卡）。
+
+| 单 | task_id | title（无行号） | REQ 首行 | action | 状态 |
+|---|---|---|---|---|---|
+| T6-02 | `T-1795894872707-25b337dc` | `rust_ext 测试基础设施:T6 测试集独立内存泄漏病灶定位（--skip snapshot_state 仍泄漏至 15.88GB）` | REQ-GAP \| finding=T6-02 \| 批次 4 候选 | audit（只定位，修复单另立） | 已建单（批次 4 候选）；**领取前需主理人放行**——preq 收尾与部署刷新统一裁定排期 |
+| T8-R-01 | `T-1795895017560-df957d88` | `rust_ext 测试基础设施:workspace 模块并行测试 hang 后崩溃病灶定位（仅并行复现）` | REQ-GAP \| finding=T8-R-01 \| 批次 4 候选 | audit（只定位，修复单另立） | 已建单（批次 4 候选）；**领取前需主理人放行**——preq 收尾与部署刷新统一裁定排期 |
+
+- **finding 溯源**：T10-01 step2 验证 manifest 采样修正披露（executor 纪有据）。病灶：`--skip snapshot_state` 全量 `cargo test --lib` 仍泄漏 936MB→7.6GB→15.88GB（递增）；与 T10-01（已修 a592e29）表征同根因（commit 空间耗尽 os error 10055/1450 族）但**病灶不同源**，T10-01 修复不覆盖。
+- **T8-R-01 溯源**：T8 评审报告 review-t8.md（reviewer 纪有据）。病灶：workspace 模块仅并行时 hang 后崩溃——T8 全量回归两次复现（分别停于输出 1968/1846 行），单线程完整跑通 2110 passed / 0 failed；并行资源竞争型（排查方向：并行内存峰值/测试间共享状态）。与 T10-01 同属资源压力型大类但**机理不同**，不并入（T10-01 已修且为串行注册路径）；与 T6-02 分立不合并。advisory：两次崩溃现场均无 rust-backtrace 日志留存，排查时先补崩溃现场日志留存机制。
+- **建卡回执**（两卡同）：status=open、3 steps、三角色合同自动注入（executor/reviewer/adjudicator legacy_identity_v1）、workspace 1/4baea3ff12c2ea5c、contract_revision=1。
+- **基线**：主仓 master（272d37c，已含 T10-01 修复）。
+- **同批复选（未立单）**：G-2（daemon WAL 陈旧读）+ G-3（过期 lease 未清理）合并登记 daemon 基础设施候选单，批次 4 候选（详见 findings-ledger.md 追加记录 ⑩ §0）。
+- **边界**：本节为纯文档追加（T6-02/T8-R-01 建卡 daemon 写动作发生于建卡轮）；未改写 §1–§30 任何历史行；零生产代码；台账 ⑩ 维持前一派工范围不变（T8 关单结论等关单后入 ⑪）。
