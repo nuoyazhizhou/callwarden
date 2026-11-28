@@ -302,3 +302,39 @@
 - 今晚三次换 PID 后全死；已按托管方式恢复（**PID 16468**）；snapshot 全量重建发布（**910,030 syms**）。
 
 - 边界：本记录为纯文档追加 + 一次建单 daemon 写动作（T6-02 建卡）；零生产代码；未改写记录 ①–⑨ 任何历史行。
+
+---
+
+## 追加记录 ⑪ — T8 关单结论 + 批次 2 收束（2026-11-29，主理人转交）
+
+### 1. T8 关单结论
+
+- T8 = `T-1795837037942-710955b4`（work_next 派工过滤，REQ-PREQ-05）已关单 **closed / completed**（apply/close 事件 **18612/18613**），verdict `V-6c3e6f9603009b73f445fdd2`（blind_first_pass，overall=pass：**0 blocker / 1 major / 2 nit**），评审报告 `review-t8.md`。
+- 四项核验通过：① 过滤语义（hard_unmet 非空卡不派工）② fail-closed（引擎查询失败整体报错，不降级「无卡可派」）③ 回归零破坏（单线程全量 **2110 passed / 0 failed**，T11 基线 2106 + T8 新增 4 对账闭合）④ 并行病态与 T10-01 **非同族**判定（review-t8.md §7）。
+- 交付：`run/preq-t6-integration @ 99cc716`（+61/-1 生产单点 + 164 测试）。
+
+### 2. major（handoff sealing hash 偏差）闭环记录
+
+- 根因：**占位符版旧值误传**——03:08:57 算哈希时 manifest 表内 3 哈希尚为「（见下方补录）」占位符，03:09:05 Edit 后未重算自哈希；数学还原精确匹配。
+- 证据本体自洽：5/5 内部哈希一致，mtime 早于终报；corrective 链 event **18610/18611** 均持 `678254ea`；关单以 **event 18611 为权威 handoff**。
+- **流程备忘引用（不新增）**：本例与 G-1 同族——证据文件定稿（Edit）后必须重算并重申报自哈希；G-1 备忘（第 4 条，记录 ⑩ §0）已覆盖，此处作为实例引用。
+
+### 3. nit×2 处置
+
+| nit | 内容 | 处置 |
+|---|---|---|
+| nit-1 | 崩溃现场无日志（workspace 并行 hang/崩溃两次复现仅 AC 文字记载，现场日志未落盘） | 已建候选卡 **T8-R-01 = `T-1795895017560-df957d88`**（批次 4，open/queued；排查时先补崩溃现场日志留存机制） |
+| nit-2 | lease 记录未回填 | adjudicator 关单时已补填（**5 生命周期**，以 task_lease_events 为准；fencing 线：executor 1→2→3、reviewer 1→2） |
+
+- T8 评审 3 项 findings（1 major + 2 nit）均随本关单记录闭环：major 经 corrective 链闭合、nit-1 转批次 4 候选卡、nit-2 关单时补填；不新增独立编号，findings 总数维持 **30 条**（计数口径：需独立跟踪处置的 findings）。
+
+### 4. 批次 2 收束声明
+
+- **批次 2（T10 + T11 + T8）全部闭环**：T10 复跑取证（closed）+ T11 测试补强（closed）+ T8 派工过滤（closed）。
+- 批次 4 候选现有三单：**T6-02**（`T-1795894872707-25b337dc`，T6 测试集泄漏病灶）、**T8-R-01**（`T-1795895017560-df957d88`，workspace 并行 hang）、**G-2/G-3**（daemon WAL 陈旧读 + 过期 lease 未清理，合并候选，未立单）。三单均待 preq 收尾与部署刷新统一裁定排期，领取前需主理人放行。
+
+### 5. 工件入库记录
+
+- T8 治理工件已由主理人入库 **commit `1f3f9ea`**（review-t8.md / verdict payload / AC / manifest / keylines）。
+
+- 边界：本记录为纯文档追加，零 daemon 写操作、零生产代码；未改写记录 ①–⑩ 任何历史行。
