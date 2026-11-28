@@ -114,7 +114,15 @@ At index 0 diff:
 ```
 python -m pytest tests/test_http_unsupported_error_cutover.py::TestToolsP4LeaseRoute -q
 # 3 failed, 其余 passed
+
+python -m pytest tests/test_http_unsupported_error_cutover.py
+# 3 failed, 50 passed in 2.36s
 ```
+
+**影响面限定**：该文件只覆盖 `tools_dependency_graph` / `tools_identity` / `tools_lease`
+三模块（见文件 docstring），不含 `tools_collab`；因此相邻卡
+`T-1795907562857-cd8df6dc`（append_evidence）落地后**不会**在该文件新增红，
+本单登记的 3 条即该文件当前全部失败。
 
 **承接**：team-lead 裁决为 B（不扩本单 target_file，另建 adjacent 独立单）。
 adjacent 单号：`<待 team-lead 回填>`（带 `blocked-by: T-1795907559955-209aa40c`）。
