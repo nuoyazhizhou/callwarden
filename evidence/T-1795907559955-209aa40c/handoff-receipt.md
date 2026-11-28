@@ -40,3 +40,27 @@ python -m pytest tests/test_http_unsupported_error_cutover.py -q
 ```
 
 建议以独立后续步骤（target_file 含该文件）同步为嵌套 identity 口径。
+
+## 真实 daemon 对照探针（零 mutation，2026-11-29 11:29 本地）
+
+任务 `T-1795907559955-209aa40c`（有 canonical binding），两探针均在 identity 校验阶段
+失败、未进入 insert，`cw lease status` 复核仍为 `released`、无新 lease。
+
+1. 新工具壳（嵌套 identity，故意把 `model_id` 置空）：
+
+```
+MCP-TOOL-NESTED-INCOMPLETE: E_IDENTITY_INCOMPLETE | identity 必须同时包含 agent_id/session_id/model_id/role
+```
+
+→ 命中 `task_collab_shared.rs` 四字段校验，证明 daemon **已解析到嵌套 identity**。
+
+2. 旧壳形状对照（扁平字段直打 `route_rpc('lease.acquire', {..., 'agent_id':..., 'session_id':..., 'model_id':...})`）：
+
+```
+FLAT-CONTROL: E_IDENTITY_INCOMPLETE | acquire lease 需要 identity（agent_id/session_id/model_id/role）
+```
+
+→ 命中 `task_collab_lease.rs:1296-1301` 的 `identity is None` 分支，证明扁平透传在修复前
+必然失败、修复后才进入四字段校验。两条错误文案的差异即为「identity 是否组装到嵌套键」
+的可观测判据。
+
