@@ -359,21 +359,34 @@ class TestWriteToolsRouteMutation:
 # ============================================================
 
 # (tool_name, 位置参数 args, rpc_method, 期望 params, op_class)
+# T-1795908800942-1130452c：写租约工具（acquire/renew/release）的期望 params
+# 由「顶层扁平 agent_id/session_id/model_id」改为「嵌套 identity」，与
+# tests/test_http_governance_error_cutover.py 同形。依据：daemon
+# `parse_action_identity(params)` 只读 `params["identity"]`
+# （rust_ext/src/daemon/task_collab_shared.rs:108-112，无扁平回退），工具壳
+# 已在 T-1795907559955-209aa40c 改为组装嵌套 identity（tools_lease.py:28-65）。
+# args 元组保持原样：agent_instance_id 默认空串 → 不并入 identity，故 identity
+# 恰为 agent_id/session_id/model_id/role 四键（无 agent_instance_id）。
 LEASE_ROUTE_CASES = [
     ("lease_acquire", ("T-001", "implementer", "agent-1", "sess-1", "model-1"),
      "lease.acquire",
-     {"task_id": "T-001", "role": "implementer", "agent_id": "agent-1",
-      "session_id": "sess-1", "model_id": "model-1", "ttl_seconds": 3600.0},
+     {"task_id": "T-001", "role": "implementer",
+      "identity": {"agent_id": "agent-1", "session_id": "sess-1",
+                   "model_id": "model-1", "role": "implementer"},
+      "ttl_seconds": 3600.0},
      "PROTECTED_MUTATION"),
     ("lease_renew", ("T-001", "implementer", "token-abc"),
      "lease.renew",
      {"task_id": "T-001", "role": "implementer", "token": "token-abc",
-      "agent_id": "", "session_id": "", "model_id": "", "ttl_seconds": 3600.0},
+      "identity": {"agent_id": "", "session_id": "", "model_id": "",
+                   "role": "implementer"},
+      "ttl_seconds": 3600.0},
      "PROTECTED_MUTATION"),
     ("lease_release", ("T-001", "implementer", "token-abc"),
      "lease.release",
      {"task_id": "T-001", "role": "implementer", "token": "token-abc",
-      "agent_id": "", "session_id": "", "model_id": ""},
+      "identity": {"agent_id": "", "session_id": "", "model_id": "",
+                   "role": "implementer"}},
      "PROTECTED_MUTATION"),
     ("lease_status", ("T-001", "implementer"),
      "lease.status",
@@ -413,6 +426,37 @@ class TestToolsP4LeaseRoute:
 
         assert out == expected
         assert calls == [(rpc_method, expect_params, op_class)]
+
+    @pytest.mark.parametrize(
+        "tool_name, args, rpc_method, expect_params, op_class",
+        [c for c in LEASE_ROUTE_CASES
+         if c[0] in ("lease_acquire", "lease_renew", "lease_release")],
+        ids=[c[0] for c in LEASE_ROUTE_CASES
+             if c[0] in ("lease_acquire", "lease_renew", "lease_release")],
+    )
+    def test_lease_write_params_have_no_flat_identity_keys(
+        self, monkeypatch, tool_name, args, rpc_method, expect_params, op_class,
+    ):
+        """写租约工具的 params 顶层不得出现扁平 agent_id/session_id/model_id。
+
+        镜像 tests/test_http_governance_error_cutover.py 的同名用例。daemon
+        `parse_action_identity` 只读 `params["identity"]`
+        （task_collab_shared.rs:108-112，无扁平回退），扁平键既无效，也会让
+        「identity 未组装」的回归重新通过，因此显式断言其不存在。
+        """
+        module = _import_tool_module("tools_lease")
+        calls = _route_recorder(monkeypatch, module, {"ok": True})
+        tools = _register_tools(module)
+
+        tools[tool_name](*args)
+
+        assert len(calls) == 1, f"应恰好一次 _route 调用，实际 {calls}"
+        _, params, _ = calls[0]
+        for flat_key in ("agent_id", "session_id", "model_id"):
+            assert flat_key not in params, (
+                f"{tool_name} 的 params 顶层不应含扁平 {flat_key}"
+                f"（应仅存在于 identity 嵌套对象），实际 params={params}")
+        assert "identity" in params and isinstance(params["identity"], dict)
 
     @pytest.mark.parametrize(
         "tool_name, args, rpc_method, expect_params, op_class",
