@@ -1,0 +1,20 @@
+# T8 红绿两轮 + 全量关键行
+# 绿轮（生产逻辑恢复后）：
+test daemon::task_collab::tests::lease::work_next_unbound_task_fails_closed ... ok
+test daemon::task_collab::tests::lease::work_next_engine_db_failure_fails_closed ... ok
+test daemon::task_collab::tests::lease::work_next_filters_hard_unmet_card ... ok
+test daemon::task_collab::tests::lease::work_next_card_without_hard_dependency_unchanged ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 2168 filtered out; finished in 2.06s
+CARGO_RC=0
+# 红轮（过滤块短路 mutation）：
+test daemon::task_collab::tests::lease::work_next_unbound_task_fails_closed ... FAILED
+test daemon::task_collab::tests::lease::work_next_engine_db_failure_fails_closed ... FAILED
+test daemon::task_collab::tests::lease::work_next_card_without_hard_dependency_unchanged ... ok
+test daemon::task_collab::tests::lease::work_next_filters_hard_unmet_card ... FAILED
+  left: String("T8-WN-FILTER-s1")
+ right: Null
+test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 2168 filtered out; finished in 2.77s
+CARGO_RC=101
+# 全量（skip snapshot_state，单线程）：
+test result: ok. 2110 passed; 0 failed; 0 ignored; 0 measured; 62 filtered out; finished in 5432.39s
+CARGO_RC=0
