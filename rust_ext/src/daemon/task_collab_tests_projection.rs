@@ -2198,3 +2198,75 @@ use super::support::*;
             serde_json::json!("provider_not_completed")
         );
     }
+
+    #[test]
+    fn tree_governance_projection_unbound_task_fail_closed_not_unmet() {
+        // T11 要素 3：依赖任务无不可变 workspace binding → 两层 fail-closed：
+        // ① handle_task_status 入口 binding 门禁直接拒绝（E_TASK_BINDING_MISSING，
+        //    拒绝读取——无 binding 的任务连治理投影都不返回）；
+        // ② tree_governance_projection 层沿底层 E_WORKSPACE_AUTHORITY_UNAVAILABLE
+        //    转为 governance_blocked（decision=BLOCKED + blocking_reasons 显式暴露），
+        //    prerequisites 置 []——「不可评估」既不等于「未满足」（不误报 unmet），
+        //    也不等于「满足」（不静默放行）。
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path).unwrap();
+        seed_workspace(&store);
+        // 注意：不调 seed_task_binding——consumer 任务无 binding。
+        {
+            let conn = store.conn.lock().unwrap();
+            conn.execute(
+                "INSERT INTO tasks (id, title, status, created_at, updated_at) \
+                 VALUES ('T11-PREQ-UNBOUND', 'consumer task', 'open', 0.0, 0.0)",
+                [],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO tasks (id, title, status, created_at, updated_at) \
+                 VALUES ('t11-provider', 'provider task', 'open', 0.0, 0.0)",
+                [],
+            )
+            .unwrap();
+            tree_governance_setup_hard_dependency(
+                &conn,
+                "T11-PREQ-UNBOUND",
+                "t11-provider",
+                "requires_existing",
+            );
+        }
+        // ① 入口 binding 门禁：拒绝读取（fail-closed）。
+        let peer = PeerCredential::new_unix(1000, 1000, 1234);
+        let err = store
+            .handle_task_status(
+                peer,
+                &serde_json::json!({"task_id": "T11-PREQ-UNBOUND"}),
+            )
+            .expect_err("无 binding 必须拒绝读取而非返回投影");
+        assert_eq!(err.code, "E_TASK_BINDING_MISSING");
+        // ② 投影层：沿引擎 E_WORKSPACE_AUTHORITY_UNAVAILABLE fail-closed，
+        //    转为 BLOCKED 投影（prerequisites==[] 不误报 unmet）。
+        let conn = store.conn.lock().unwrap();
+        let gov = crate::daemon::task_collab::task_collab_query::tree_governance_projection(
+            &conn,
+            "T11-PREQ-UNBOUND",
+            "open",
+        );
+        assert_eq!(
+            gov["decision"], "BLOCKED",
+            "无 binding 必须阻断而非静默放行"
+        );
+        assert_eq!(gov["workflow_status"], "governance_blocked");
+        assert_eq!(
+            gov["prerequisites"],
+            serde_json::json!([]),
+            "无 binding 时 prerequisites 必须为空数组（不可评估不误报 unmet）"
+        );
+        let reasons = gov["blocking_reasons"]
+            .as_array()
+            .expect("blocking_reasons 必须为数组");
+        assert!(
+            reasons
+                .iter()
+                .any(|r: &serde_json::Value| r.as_str().map(|s| s.contains("binding")).unwrap_or(false)),
+            "blocking_reasons 必须显式暴露 binding 缺失，实际: {reasons:?}"
+        );
+    }
