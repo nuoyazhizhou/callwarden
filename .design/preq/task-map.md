@@ -356,3 +356,19 @@ planner 本轮 F7 建单**未**写生产代码、**未**改判 BLOCKED/🟡 定�
 - **基线**：主仓 master（272d37c，已含 T10-01 修复）。
 - **同批复选（未立单）**：G-2（daemon WAL 陈旧读）+ G-3（过期 lease 未清理）合并登记 daemon 基础设施候选单，批次 4 候选（详见 findings-ledger.md 追加记录 ⑩ §0）。
 - **边界**：本节为纯文档追加（T6-02/T8-R-01 建卡 daemon 写动作发生于建卡轮）；未改写 §1–§30 任何历史行；零生产代码；台账 ⑩ 维持前一派工范围不变（T8 关单结论等关单后入 ⑪）。
+
+## 31. MCP 工具 identity 装配缺陷 — T1/T3 双单闭环 + 通用防线 C-1（append-only）
+
+- **feature**：`.design/mcp-identity-wiring/`（requirements-brief / ac-map / symbol-anchor / contracts / flowchart / task-map 六件 + payloads）
+- **缺陷**：MCP 工具壳下发 `_route` params 时用**顶层扁平** `agent_id/session_id/model_id`，而 daemon `parse_action_identity` 只读嵌套 `params["identity"]`（`task_collab_shared.rs:108-112`，无扁平回退）→ `lease.acquire` 必报 `E_IDENTITY_INCOMPLETE`（`task_collab_lease.rs:1295-1301`）。CLI 侧正常（`cli/main.py:16597` 组装 `{**identity, "role": opts.role}`），故同机 `cw lease acquire` 可用、MCP 不可用。
+- **实际后果**：2026-11-29 凌晨一个 executor worker 因此在领租环节空转 **110 分钟、零产出、异常退出**（当时误判为 worker 卡死，后经代码级追查定位为工具链缺陷）。
+- **T1 `T-1795907559955-209aa40c`**（主单，已 closed）：`server/tools/tools_lease.py` 新增 `_lease_holder_identity()` helper（四字段零默认值填充、`agent_instance_id` 仅非空并入），三工具各增 `agent_instance_id` 参数，params 改嵌套 identity（release 无 `ttl_seconds`），顶层扁平三键清零，工具壳无本地短路（deny 归 daemon）。commit `0eabd72`（源码+docs）+ `4b92acf`（测试：严格 `==` + 新增 `test_lease_write_params_have_no_flat_identity_keys` + 新建 42 条 identity 测试）。apply 18668 / close 18669。
+- **T3 `T-1795908800942-1130452c`**（adjacent 承接，已 closed）：T1 的**连带失效**——`tests/test_http_unsupported_error_cutover.py::TestToolsP4LeaseRoute::LEASE_ROUTE_CASES` 断言仍扁平，T1 落地后 3 条必红。commit `1883ebc`（单文件 +48/-4）：三条 `expect_params` 改嵌套 identity 并**镜像** governance 侧否定断言。apply 18673 / close 18674。
+- **verdict**：T1 event **949** `V-393e2cf0b7ccb24083c988b1`；T3 event **950** `V-acf63494df32dd58064972cd`（均 pass / blind_first_pass）。复评证据 sha256：T1 `f2034ffb…a1f4`、T3 `d24d8440…b5f9`；裁决证据 sha256：T1 `a4e3d72f…323d`、T3 `cddcab1a…48d9`；裁决提交 `c8522ba`（2 文件）。两单终态 `closed/completed`，**0 active lease**（各 3 条 lease 全 released）。
+- **验证强度（超出常规）**：①**敏感性自检**——按旧扁平 wire 重算，两孪生件各命中 5 类断言、各 15 站点共 30 站点 → 守卫确能拦回归；②**holder 校验真恢复**——持真 token + 错 `agent_id` 调 `lease.renew`，CLI 与**修复后 MCP 工具壳**均返回 `E_LEASE_HOLDER_MISMATCH`（修复前 identity=None 会整段跳过校验，属静默弱化）；③**生产路径实证**——reviewer 用修复后的 MCP 工具壳（非 CLI）真实领租成功。合并验收 189 tests / 0 failed。
+- **通用防线 C-1（孪生测试文件成对申报）**：凡涉及 MCP 工具 `_route` params **形状变更**（增删键、扁平↔嵌套迁移、改名）的建单，其 step `target_file` **必须同时申报** `tests/test_http_governance_error_cutover.py` 与 `tests/test_http_unsupported_error_cutover.py`；若某工具只在其中一侧有覆盖，须在建单 check_items **显式写明「另一侧无该工具用例」**——**省略与"无覆盖"在形态上无法区分，这正是本次漏扫的成因**。根因判定：验收证据集按「工具家族」组织，**孪生关系从未在任何工件里登记过**，故 planner 每次只想到被点名的那个文件。规范原文见 `.design/mcp-identity-wiring/task-map.md §8.6.2`。
+- **同型面登记（未立单，待裁）**：planner 双向 grep 交叉确认——**P0 硬失败 2 个**：`lease_acquire`（本批已修）、`append_evidence`（`task_collab_evidence.rs:77-83` `E_IDENTITY_REQUIRED`，已建 T2 `T-1795907562857-cd8df6dc` 待动工）；**P1 静默弱化 4 个**：`lease_renew` / `lease_release`（`task_collab_lease.rs:1616-1626` / `:1798-1808`）、`task_remediation_create` / `task_step_resolve`（`lifecycle_ops.rs:264-272`）——holder 校验整段被跳过、**无报错**，危险度高于硬失败。T1 修复后 renew/release 已转生效（AC-01-5 经 verdict 949 验证），`task_remediation_create` / `task_step_resolve` **仍无单承接**，待裁是否建第三单。
+- **方案选择（否决 B 的理由）**：采纳 A「只改 MCP 壳」——零 Rust 改动、与 CLI 同形、单文件可回滚。否决 B「daemon 加扁平回退」——`parse_action_identity` 有 **60 处**调用点（cw callers 实测），加回退＝全局身份契约削弱、扁平/嵌套双形状长期并存，且需重编重启共享 daemon（禁区）。否决 C「A+B 同做」——本仓壳与 daemon 同仓同发布节奏，无不可升级客户端，B 无对价。
+- **计划缺陷（非执行问题）**：`ac-map.md` AC-03-3 的证据集只列 governance 侧、未成对收录 unsupported 侧 → planner 已就地修订并立 C-1。另 T3 的 check_items 验收项把**类级** 7 passed 误当**文件级**（写成"13 passed"），订正为「0 failed/0 error，实际 56 passed」；主理人一度在裁决消息中沿用该错误数字，由 planner 主动拦下纠正。
+- **环境异常累积**：执行期间共享 daemon 至少 5 个实例（22548 → 18820 → 33172 → …），且 `git_commit` 由哈希**退化为 `unknown`**（新实例连自身版本都解析不到）。与根修卡 `T-1795507699058-41d9fcbc` 的 detached daemon 生命周期回收问题同源，累计为复现证据。
+- **边界**：本节为纯文档追加，零生产代码改动；未改写 §1–§30 任何历史行。

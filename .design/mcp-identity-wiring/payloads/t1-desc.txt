@@ -1,0 +1,10 @@
+REQ-GAP | non-blocking
+REQ 说明：两仓 `.design/`、`docs/`、DB 任务库均无覆盖「MCP 工具面 identity 装配责任」的 formal REQ-xx；首行按 G6.5 记 REQ-GAP。「non-blocking」指不阻塞需求追溯闭环，本单缺陷本身为 🔴 BLOCKER。
+【事故】executor worker 经 MCP `lease_acquire` 领租 100% 失败（E_IDENTITY_INCOMPLETE），空转 110 分钟零产出、进度 0/1 后异常退出；同任务 `cw lease acquire` 一次成功。
+【根因】server/tools/tools_lease.py:30-60 以扁平字段透传 lease.acquire，缺 identity 嵌套对象；daemon rust_ext/src/daemon/task_collab_shared.rs:108-112 的 parse_action_identity 只读 params["identity"]、无扁平回退 → task_collab_lease.rs:1296-1301 抛 E_IDENTITY_INCOMPLETE。CLI 侧 cli/main.py:16597-16603 自行组装 {**identity, "role": role} 故正常。
+【同型面】本单只收 lease 家族（acquire/renew/release）；tools_collab 三工具（append_evidence / task_remediation_create / task_step_resolve）为同一根因的第二个硬失败点，另单 T2 承载（T2 与本单同动 tests/test_http_governance_error_cutover.py，建议本单先落地）。
+【方案】采用「只改 MCP 壳装配 identity」，否决「daemon 侧加扁平回退」（parse_action_identity 有 60 处调用点，加回退会削弱全局身份契约并造成双形状长期并存）与「A+B」（无独立不可升级客户端，B 无对价）。方案对比与失效模式详见 .design/mcp-identity-wiring/requirements-brief.md §4。
+【设计工件】.design/mcp-identity-wiring/{requirements-brief,ac-map,symbol-anchor,contracts,flowchart,task-map}.md
+【依赖】无前置；blocked-by: 无。与 T2 同测试文件，串行更稳。
+【验收】见 ac-map AC-01-1 ~ AC-01-7（含负向 fail-closed、agent_instance_id 透传口径、与 CLI 同形、renew/release holder 校验转生效）。
+【禁区】不写 daemon Rust、不改 db/schema.py、不改 cli/main.py、不重启共享 daemon。

@@ -1,0 +1,17 @@
+REQ-GAP | non-blocking
+REQ 说明：两仓 `.design/`、`docs/`、DB 任务库均无覆盖「MCP 工具面 identity 装配责任」的 formal REQ-xx；首行按 G6.5 记 REQ-GAP。「non-blocking」仅指不阻塞需求追溯闭环；本单缺陷本身为 🔴 BLOCKER——T1 两步合入后该文件必红，master 测试树不复绿。
+【来源】T1 `T-1795907559955-209aa40c` 的连带失效（adjacent 单）。T1 step#0 commit `0eabd72`（`server/tools/tools_lease.py` +75/-6、`docs/mcp_tools.md` +8/-2）把 `lease_acquire`/`lease_renew`/`lease_release` 的 `_route` params 从扁平字段改为嵌套 `identity` 对象。
+【性质】计划缺陷，非 executor 执行问题。T1 建单时只扫了 governance 侧孪生文件 `tests/test_http_governance_error_cutover.py`（已由 T1 step#1 `4b92acf` 修复，实测 133 passed），漏扫 unsupported 侧对称件。根因在 ac-map AC-03-3 的证据集未成对收录两个 cutover 文件；AC-03-3 已由本轮修订（R4.1）并写入「成对收录」新规则，详见 `.design/mcp-identity-wiring/ac-map.md`。
+【缺陷】`tests/test_http_unsupported_error_cutover.py` 的 `LEASE_ROUTE_CASES`（:362-386）硬断言扁平形状；`test_lease_tool_routes_native_rpc`（:402-416）以 `assert calls == [(rpc_method, expect_params, op_class)]` 严格全等比对，故 3 条用例必红：
+  - `tests/test_http_unsupported_error_cutover.py::TestToolsP4LeaseRoute::test_lease_tool_routes_native_rpc[lease_acquire]`
+  - `tests/test_http_unsupported_error_cutover.py::TestToolsP4LeaseRoute::test_lease_tool_routes_native_rpc[lease_renew]`
+  - `tests/test_http_unsupported_error_cutover.py::TestToolsP4LeaseRoute::test_lease_tool_routes_native_rpc[lease_release]`
+【实测取证】HEAD `4b92acf`、Python 3.14.3 / pytest 9.0.2：`pytest tests/test_http_unsupported_error_cutover.py::TestToolsP4LeaseRoute -v` → **3 failed, 7 passed**（2.01s）。diff 原文：期望顶层 `agent_id/session_id/model_id`，实际为 `identity{agent_id,session_id,model_id,role}`；`lease_acquire` 实际 params = `{'task_id':'T-001','role':'implementer','identity':{'agent_id':'agent-1','session_id':'sess-1','model_id':'model-1','role':'implementer'},'ttl_seconds':3600.0}`。
+【不受影响】`lease_status`（:378-381）与 `lease_list_events`（:382-385）为 READ_ONLY，不传 identity，实测 passed；`test_lease_tool_fail_closed_no_local_fallback`（复用同一 `LEASE_ROUTE_CASES` 参数化）逻辑不涉及 expect_params，实测 passed。三者本单均不得改动。
+【孪生对齐要求】T1 step#1 在为 governance 孪生件改 expect_params 之外，还新增了 `test_lease_write_params_have_no_flat_identity_keys`（`tests/test_http_governance_error_cutover.py:609-637`，装饰器参数化 3 条）。本单须在本文件镜像同形否定断言，否则两个孪生件形状不对等，扁平回归在 unsupported 侧仍可蒙过——那正是本单要消除的失效模式。
+【卡序约束】必须在 T1 之后执行。T1 step#0（`0eabd72`）/ step#1（`4b92acf`）均已提交入 master，前置已满足，**可立即动工**；`blocked-by` 仅当 T1 被回滚或方向变更时生效，派工侧须显式确认。
+blocked-by: T-1795907559955-209aa40c
+【同型面扫描（防第三次遗漏）】已横向扫全仓断言 `tools_lease._route` params 形状的测试：口径为「patch 模块级 `_route` 并比对 params」，全仓 `_route_recorder` helper 仅 4 个文件（`test_http_governance_error_cutover.py`、`test_http_unsupported_error_cutover.py`、`test_http_native_read_cutover.py`、`test_workspace_write_rpc_http.py`），后两者 lease 命中 0。结论：**仅 2 处，无第三处**。已排除：`test_http_daemon_capability_matrix.py`（仅 tool→rpc 名映射）、`test_mcp_compat_identity-lease-small_http_rpc.py`（仅校验 `_P4_READ_ONLY_METHODS` 成员）、`test_http_governance_error_cutover.py:901-919` 的 `POSITIVE_RPCS` 真实 daemon 对齐门（只断言非 method_not_found，不比 params）。扫描明细见 `.design/mcp-identity-wiring/task-map.md` §8。
+【方案对比】A 只改 expect_params 键集 + 镜像否定断言（采纳）；B 改写成子集断言或 `not in` 宽松比对（否决：会削弱「params shape 全等」门禁，扁平键回归无法被拦截，且与孪生件不对称）；C 直接删除 3 条用例（否决：掩盖契约变更、丢失 RPC 真名透传覆盖）。A 的唯一失效模式是键集本身写错仍能通过——由本单 step 内「三文件联合验收 + 孪生件绿」兜住。
+【设计工件】`.design/mcp-identity-wiring/{requirements-brief,ac-map,symbol-anchor,contracts,flowchart,task-map}.md`（task-map.md §8 承载本单回执与扫描留痕；ac-map AC-03-3 已修订）
+【禁区】不改源码（`server/tools/` 与 `docs/` 一律不动）、不改 daemon Rust、不改 `db/schema.py`、不改 `cli/main.py`、不重启共享 daemon、不写 SQLite；不得触碰并行线在途文件 `rust_ext/src/daemon/snapshot_state.rs`。

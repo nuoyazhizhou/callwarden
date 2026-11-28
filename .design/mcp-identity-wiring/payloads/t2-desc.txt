@@ -1,0 +1,12 @@
+REQ-GAP | non-blocking
+REQ 说明：两仓 `.design/`、`docs/`、DB 任务库均无覆盖「MCP 工具面 identity 装配责任」的 formal REQ-xx；首行按 G6.5 记 REQ-GAP。「non-blocking」指不阻塞需求追溯闭环，本单缺陷本身为 🔴 BLOCKER（治理写面身份缺失）。
+【本单范围】server/tools/tools_collab.py 三个工具的同一根因缺陷，与 T1（lease 家族）同源、分单评审：
+1) append_evidence → evidence.append：传扁平 identity_*（4 个 dead param，daemon 零引用），daemon task_collab_evidence.rs:77-83 硬要求 identity → 必然 E_IDENTITY_REQUIRED，属第二个硬失败点。
+2) task_remediation_create / task_step_resolve：传扁平 identity_*，daemon parse_action_identity 得 None，validate_lease_for_mutation(task_collab_lifecycle_ops.rs:264-272) 的 holder(agent/session/model) 校验整段被跳过 —— 静默弱化，比硬失败更危险（无报错、无告警）。
+【根因】同 T1：MCP 壳未组装嵌套 identity（对比 tools_collab.py:236-243 submit_verdict 的正确样板）。
+【行为变更（须评审确认）】修复后 holder 校验由"跳过"转为"生效"，历史依赖空 identity 蒙过校验的调用方将新增 E_LEASE_HOLDER_MISMATCH —— 这是恢复契约本意，非回归。
+【open O3】是否存在依赖该静默弱化的现网/测试调用方，实施时 grep + 相关测试确认后回填。
+【设计工件】.design/mcp-identity-wiring/{requirements-brief,ac-map,symbol-anchor,contracts,task-map}.md
+【依赖】blocked-by: T1（文本约定，daemon 不强制）：两单同改 tests/test_http_governance_error_cutover.py，建议 T1 先落地再动本单，避免白名单/行冲突。
+【验收】见 ac-map AC-02-1 ~ AC-02-4 与 AC-03-1 ~ AC-03-3。
+【禁区】不写 daemon Rust、不改 db/schema.py、不改 cli/main.py、不重启共享 daemon。
