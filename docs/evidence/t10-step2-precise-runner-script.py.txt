@@ -1,0 +1,56 @@
+# T10 step#2 精确采样 runner（临时，不入库）
+# 只统计自己 spawn 的 cargo 进程树（含间接子孙）的 RSS，避免并行任务污染
+# 用法: py -3.14 tmp_precise_runner.py <test_name> [max_seconds]
+import subprocess, sys, time, os, threading
+
+import psutil
+
+test_name = sys.argv[1]
+max_seconds = int(sys.argv[2]) if len(sys.argv) > 2 else 420
+KILL_THRESHOLD_BYTES = 6 * 1024**3
+env = dict(os.environ)
+env["CARGO_BUILD_JOBS"] = "2"
+
+proc = subprocess.Popen(
+    ["cargo", "test", test_name, "--lib", "--", "--nocapture"],
+    cwd=os.path.join(os.path.dirname(os.path.abspath(__file__)), "rust_ext"),
+    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env,
+)
+start = time.time()
+peak = 0
+peak_procs = 0
+killed = False
+
+def pump():
+    for raw in iter(proc.stdout.readline, b""):
+        line = raw.decode("utf-8", "replace").rstrip()
+        print(f"[{time.time()-start:6.1f}s OUT] {line}", flush=True)
+
+t = threading.Thread(target=pump, daemon=True)
+t.start()
+
+while t.is_alive():
+    try:
+        root = psutil.Process(proc.pid)
+        tree = [root] + root.children(recursive=True)
+        rss = sum(p.memory_info().rss for p in tree)
+        n = len(tree)
+    except psutil.Error as e:
+        print(f"[{time.time()-start:.1f}s] probe error {e}, skip sample", flush=True)
+        rss, n = 0, 0
+    if rss > peak:
+        peak, peak_procs = rss, n
+    if rss > KILL_THRESHOLD_BYTES:
+        print(f"[{time.time()-start:.1f}s] tree RSS {rss/2**30:.2f}GB > 6GB, kill tree", flush=True)
+        subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True)
+        killed = True
+        break
+    if time.time() - start > max_seconds:
+        print(f"[{time.time()-start:.1f}s] timeout {max_seconds}s, kill tree", flush=True)
+        subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True)
+        killed = True
+        break
+    time.sleep(2)
+
+t.join(timeout=5)
+print(f"=== RESULT killed={killed} elapsed={time.time()-start:.1f}s peak_tree_kb={peak//1024} ({peak/2**30:.2f}GB) procs={peak_procs} ===")

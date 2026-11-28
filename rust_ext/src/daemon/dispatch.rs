@@ -3112,11 +3112,26 @@ pub fn task_db_fingerprint_from_env() -> String {
         let display = component.to_string_lossy();
         hasher.update((display.len() as u64).to_be_bytes());
         hasher.update(display.as_bytes());
-        match std::fs::read(&component) {
-            Ok(bytes) => {
+        match std::fs::File::open(&component) {
+            Ok(file) => {
+                use std::io::Read;
                 hasher.update([1u8]);
-                hasher.update((bytes.len() as u64).to_be_bytes());
-                hasher.update(bytes);
+                hasher.update(
+                    file.metadata()
+                        .map(|m| m.len())
+                        .unwrap_or(0)
+                        .to_be_bytes(),
+                );
+                // 流式读取避免把整个 DB（可达 GiB 级）一次性读入内存。
+                let mut reader = std::io::BufReader::with_capacity(1024 * 1024, file);
+                let mut chunk = vec![0u8; 1024 * 1024];
+                loop {
+                    match reader.read(&mut chunk) {
+                        Ok(0) => break,
+                        Ok(n) => hasher.update(&chunk[..n]),
+                        Err(_) => break,
+                    }
+                }
             }
             Err(_) => hasher.update([0u8]),
         }
