@@ -64,3 +64,62 @@ FLAT-CONTROL: E_IDENTITY_INCOMPLETE | acquire lease 需要 identity（agent_id/s
 必然失败、修复后才进入四字段校验。两条错误文案的差异即为「identity 是否组装到嵌套键」
 的可观测判据。
 
+## 已知红登记（KNOWN-RED REGISTRY）
+
+> 本节为 reviewer 复评的显式披露：以下 3 条失败是**本单契约变更的预期连带失效**，
+> 已知、有承接，不是 executor 漏跑或漏报。
+> `evidence.md` 已作为 handoff 证据三元组的一部分被冻结（sha256
+> `9acc90be…ee9cf4` 与 report/handoff 记录一致），故本节登记写在本文件，
+> 不修改 `evidence.md`，避免 evidence_hash 失配破坏 provenance。
+
+**文件**：`tests/test_http_unsupported_error_cutover.py`
+**类**：`TestToolsP4LeaseRoute` / 用例集 `LEASE_ROUTE_CASES`（:362-386）
+
+**3 条失败用例（精确 node id）**：
+
+```
+tests/test_http_unsupported_error_cutover.py::TestToolsP4LeaseRoute::test_lease_tool_routes_native_rpc[lease_acquire]
+tests/test_http_unsupported_error_cutover.py::TestToolsP4LeaseRoute::test_lease_tool_routes_native_rpc[lease_renew]
+tests/test_http_unsupported_error_cutover.py::TestToolsP4LeaseRoute::test_lease_tool_routes_native_rpc[lease_release]
+```
+
+**失败原因**：该文件的期望值仍是**修复前的扁平形状**，而工具壳现已下发**嵌套 identity**，
+`assert calls == [(rpc_method, expect_params, op_class)]` 严格相等断言必然不等。
+实测 diff 原文（截取）：
+
+```
+At index 0 diff:
+  actual  : ('lease.acquire', {'task_id': 'T-001', 'role': 'implementer',
+             'identity': {'agent_id': 'agent-1', 'session_id': 'sess-1',
+                          'model_id': 'model-1', 'role': 'implementer'},
+             'ttl_seconds': 3600.0}, 'PROTECTED_MUTATION')
+  expected: ('lease.acquire', {'task_id': 'T-001', 'role': 'implementer',
+             'agent_id': 'agent-1', 'session_id': 'sess-1',
+             'model_id': 'model-1', 'ttl_seconds': 3600.0}, 'PROTECTED_MUTATION')
+
+At index 0 diff:
+  actual  : ('lease.renew', {..., 'identity': {'agent_id': '', 'session_id': '',
+             'model_id': '', 'role': 'implementer'}, 'ttl_seconds': 3600.0}, ...)
+  expected: ('lease.renew', {..., 'agent_id': '', 'session_id': '', 'model_id': '',
+             'ttl_seconds': 3600.0}, ...)
+
+At index 0 diff:
+  actual  : ('lease.release', {..., 'identity': {'agent_id': '', 'session_id': '',
+             'model_id': '', 'role': 'implementer'}}, ...)
+  expected: ('lease.release', {..., 'agent_id': '', 'session_id': '', 'model_id': ''}, ...)
+```
+
+复现命令：
+
+```
+python -m pytest tests/test_http_unsupported_error_cutover.py::TestToolsP4LeaseRoute -q
+# 3 failed, 其余 passed
+```
+
+**承接**：team-lead 裁决为 B（不扩本单 target_file，另建 adjacent 独立单）。
+adjacent 单号：`<待 team-lead 回填>`（带 `blocked-by: T-1795907559955-209aa40c`）。
+adjacent 单的修法：把 `LEASE_ROUTE_CASES` 三条期望值改为嵌套
+`identity: {agent_id, session_id, model_id, role}`（renew 含 token、release 不含
+`ttl_seconds`），与 `test_http_governance_error_cutover.py` 同口径；不改生产代码。
+
+
