@@ -1,0 +1,14 @@
+[
+  {
+    "action": "fix",
+    "target_file": "server/daemon_autostart.py",
+    "target_symbol": "_WIN32_BREAKAWAY_FALLBACK_ERRORS 收窄为 frozenset({801})（:75）+ 更新 :73-74 集合注释（写明 5 由 C3 中介分支前置拦截，本集合仅服务 801 降级路径）",
+    "note": "终审 F-3；行为零变更（5 在 :170 已拦截，:185 不可达 5）"
+  },
+  {
+    "action": "test",
+    "target_file": "tests/test_daemon_autostart_windows.py",
+    "target_symbol": "回归锁：断言 _WIN32_BREAKAWAY_FALLBACK_ERRORS == frozenset({801})；复跑 test_winerror_5_goes_to_broker_never_degrade / test_winerror_801_degrade_compat_with_event / test_spawn_breakaway_job_flags_and_fallback 全绿",
+    "note": "防 5 被重新引入静默降级；全量 test_daemon_autostart*.py 回归"
+  }
+]

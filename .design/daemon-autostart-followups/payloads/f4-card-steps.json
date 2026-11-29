@@ -1,0 +1,20 @@
+[
+  {
+    "action": "test",
+    "target_file": "tests/test_daemon_autostart_windows.py",
+    "target_symbol": "引号边界矩阵测试：_quote_win32_arg / _ps_single_quoted / :419 cmd.exe /c 包装构造，用例含空格、&、^、%、中文、尾随反斜杠、内嵌引号路径",
+    "note": "终审 F-4；全过则只交证据不改生产代码"
+  },
+  {
+    "action": "fix",
+    "target_file": "server/daemon_autostart.py",
+    "target_symbol": "仅当边界用例发现缺陷时修 _quote_win32_arg/_ps_single_quoted/包装拼接；同步 scripts/refresh_shared_runtime.ps1:569 同款规则的静态断言（扩展 test_refresh_script_broker_and_logpath_wiring）",
+    "note": "条件步骤：无缺陷则记 N/A 留证；PS 侧只加静态断言不改逻辑"
+  },
+  {
+    "action": "test",
+    "target_file": "tests/test_daemon_autostart_windows.py",
+    "target_symbol": "全量回归：test_daemon_autostart_windows.py + test_daemon_autostart.py + 刷新脚本静态断言全绿，结论落卡证据",
+    "note": "AC 收口"
+  }
+]

@@ -1,0 +1,9 @@
+REQ: daemon-liveness 卡 T-1795912295988-d2241a30 终审 F-4（低）收口：WMI 中介 cmd 包装多层引号边界测试加固（终审 finding 备查项转执行，无新需求）
+
+背景：C2 中介的 cmd.exe /c 包装存在两处同源实现——Python 侧 server/daemon_autostart.py:419（f'cmd.exe /c "{cmdline} >> {log}" 2>&1'）与 PS 侧 scripts/refresh_shared_runtime.ps1:569（$wrapper = "cmd.exe /c `"$inner`""）。本机含空格路径已由 E2 3/3 验证；含特殊字符（& ^ % 中文）与尾随反斜杠的路径未穷举。CRT 引用（_quote_win32_arg）+ base64 注入（spec 不走命令行拼接、env 过滤换行）已覆盖主要注入面，终审裁定风险低、记录备查。
+
+方案：测试加固卡——先穷举边界用例矩阵（含空格 / & / ^ / % / 中文 / 尾随反斜杠 / 内嵌引号的路径），对 Python 侧包装构造逐例断言；全部通过则只交测试证据不改生产代码；发现缺陷则修 _quote_win32_arg / _ps_single_quoted / 包装拼接，并把同款引用规则以静态断言同步到 PS 侧（不改 PS 逻辑）。产出：边界矩阵测试 + 结论留证。
+
+验收：边界用例矩阵全绿（或缺陷修复后全绿）；既有 test_daemon_autostart_windows.py、test_daemon_autostart.py 与 test_refresh_script_broker_and_logpath_wiring 不回归。
+
+纪律红线：白名单 server/daemon_autostart.py + tests/test_daemon_autostart_windows.py + scripts/refresh_shared_runtime.ps1（仅静态断言）；hunk 级提交（git add -f 精确路径）；不需要 runtime 刷新。

@@ -1,0 +1,9 @@
+REQ: daemon-liveness 卡 T-1795912295988-d2241a30 终审 F-3（低）收口：_WIN32_BREAKAWAY_FALLBACK_ERRORS 语义收窄（终审 finding 备查项转执行，无新需求）
+
+背景：C3 修复后 _popen_detached_win32 的分支结构为 winerror=5 → 中介 fail-closed（server/daemon_autostart.py:170）、winerror=801 → 保留降级（:185）。但 :75 集合仍为 {5, 801}，:185 行内注释只写 801——集合实际只服务 801，含 5 属死代码且易误读为「5 仍静默降级」（正是 C3 根除的连坐路径）。终审裁定：语义正确、可读性差，建议收窄为 {801} 或加注释，不阻断。
+
+方案：集合收窄为 frozenset({801}) + 同步更新 :73-74 集合注释（写明 5 已由 C3 中介分支前置拦截，本集合仅服务 801 降级路径）+ 回归锁测试（断言集合 == {801}，防 5 被重新引入静默降级行为）。行为零变更：5 在 :170 已被拦截，:185 实际不可达 5。
+
+验收：集合收窄 + 注释一致 + 测试全绿（test_daemon_autostart_windows.py 含新增回归锁）；degrade/中介既有用例（test_winerror_5_goes_to_broker_never_degrade / test_winerror_801_degrade_compat_with_event / test_spawn_breakaway_job_flags_and_fallback）不回归。
+
+纪律红线：只动 server/daemon_autostart.py 的集合定义与相邻注释 + tests/test_daemon_autostart_windows.py；hunk 级提交（git add -f 精确路径）；不动 Rust 侧；纯 Python 改动不需要 runtime 刷新（进程重启自然生效）。
