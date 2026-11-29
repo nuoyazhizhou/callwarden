@@ -89,9 +89,25 @@
 - **建单工具留痕**: `payloads/card-desc.txt` / `payloads/card-steps.json` / `payloads/_create_card.py`
 - **设计工件提交**: `0a042fc`（`docs(daemon-workspace-test-hang): 立项七件套 + 建卡回执`），11 files / +1114，**只含本卡 `.design/` 文件**；同级工作树仍有 `M deliverables/software-company/server_authority_residue_audit.json` 与 `M rust_ext/src/bin/cw_daemon.rs`，均属其他卡，未 add、未 stash、未提交
 
-## 5. 认领与验收流程
+## 4a. 计划修订记录（R4 追加，2026-11-29 22:05）
 
-1. **executor 开工第一步**：`git rev-parse HEAD` 实读，把开工 HEAD 写进 `wshang-step0-baseline-module.log` 的头部；`git status --short` 快照留档。**不得沿用本文件的 `e0c1ff3`**（其他卡持续提交，见 `design-gate.md` E4）。
+**修订类型**：事实更正 + 口径显式化。**未改** `task_id`、step 数量、action 类型、target_file 白名单、AC 判据强度。
+**详见** [`u05-closure.md`](./u05-closure.md)。
+
+| 项 | 修订前 | 修订后 | 依据 |
+|---|---|---|---|
+| U-05（T6-02 计数） | `assumption`，判「引用不自洽」 | **`confirmed` → C-13** | 原件 `docs/evidence/t6-02-card-fix/step2-cargo-output.log.txt`（215,566 B）；我实跑六条命令一次复现 `2188 / 1863 / 0 / 1 / 47 / 324`；`grep -c '^test result:'` → **0**；`step2-summary.json` 记 `killed:true` / `returncode:1` / `kill_reason:"900s 上限"` |
+| 口径陷阱 | 未记录 | 新增 U-06：T6-02 是 `--skip snapshot_state` 收集 **2188**，本卡全量 `0 filtered out` 收集 **2253**，**差 65 个**，AC-3-2 不得混用 | 同上 |
+| 异常矩阵 | E1–E9 | **E1–E11**：+E10（证据路径推断错误，本卡已发生一次）/ +E11（定因实验环境设置未还原） | 主理人指出我在 E10 上踩了坑，已固化为硬规则 |
+| AC-0-3 | 要求「含宿主负载说明」 | **三要素硬要求**：完整 commit hash 逐字符校验 + 命令显式含 `--test-threads=16` + 宿主负载说明；缺一即 FAIL，不得作分母 | 主理人要求 |
+| H3 插桩优先级 | 列为候选之一 | **与 H1 同级，必须各出独立读数**；H3 拆三个子计时器（`owner_canonicalize` / `owner_admin_probe` / `owner_sid_lookup`） | 主理人指令 |
+| 反事实实验 | 「只测不修」 | 增加**还原义务**：实验前后各记设置快照，结束后恢复并复读确认；未留还原证据则 C2 判未完成 | 主理人提醒 |
+
+**卡片 description 的写入限制（须主理人知晓）**：`cw task` 无「更新 description」子命令（`--task-id` 在 `create` 上是创建时指定 id，非 patch）。`contract-revise` 要求 `--role adjudicator` + lease + fencing counter + expected-previous-hash —— **我是 planner，无该角色与 lease**，越权即违反 identity policy。故本修订落在设计工件与本记录，**卡片 DB 的 description 原文保留未动**。若需写入卡 DB，应由 adjudicator 持 lease 走 `contract-revise`。
+
+**给 executor 的即时说明**：以 `design-gate.md` **C-13** 与 `u05-closure.md` 为准；卡片 description 中「引用不自洽」那句已被本修订取代。
+
+## 5. 认领与验收流程1. **executor 开工第一步**：`git rev-parse HEAD` 实读，把开工 HEAD 写进 `wshang-step0-baseline-module.log` 的头部；`git status --short` 快照留档。**不得沿用本文件的 `e0c1ff3`**（其他卡持续提交，见 `design-gate.md` E4）。
 2. executor 认领 #0 → 插桩 + baseline + 缩放 + 反事实 → 出归因表 → 报 step#0。**若 AC-0-2 FAIL 或主因越界，立即停步回 planner，不改口径、不扩白名单。**
 3. 主理人核 §2 放行边通过后，才派 #1（fix）。#1 完成后走 reviewer 独立 verdict。
 4. #2 / #3 由 tester 按 `ac-map.md` 与六条件判据验收；`wshang-step3-full-suite-acceptance.md` 的解锁三要素是本卡对下游（泄漏复验卡）的唯一交付物。

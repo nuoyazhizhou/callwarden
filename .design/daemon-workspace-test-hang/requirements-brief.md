@@ -60,7 +60,9 @@ grep -n "test result:" docs/evidence/t8r01-step1-full-parallel-run1.log -> 3705:
 
 T6-02 的结论文本是「15.88GB 泄漏**未复现**」。该结论**不是**「泄漏不存在」，而是「**被 hang 挡住，看不到**」：该卡的全量运行只执行了 1863 / 2188 个测试，324 个测试在撞上一批 workspace 挂起测试后随进程超时被 kill 而**从未执行**。
 
-> 状态标注：`1863 / 2188 / 324 / 47` 这组数字来自本轮派工说明，**我未能在仓内找到可解析的原始计数日志**（`evidence/T-1795911337314-9cb49918/` 不存在；`.design/t6-02-card-fix/` 内只记「16 测试挂起 >60s」）。因此这条依赖按 `assumption` 登记，验证办法见 `contracts.md` 未决项 U-05。**无论这组具体数字如何，「测试未跑完 → 泄漏结论不可证伪」这个逻辑依赖都成立**，因为本轮已实测确认全量套件曾以超时 kill 收场（定位卡记载「停于输出 1968/1846 行」）。
+> **状态：`confirmed`（原 `assumption` U-05 已结清）**。原件 `docs/evidence/t6-02-card-fix/step2-cargo-output.log.txt`（215,566 B）+ `step2-summary.json`；本轮实跑六条命令一次复现全部四数（详见 `design-gate.md` §3.1a）。比计数更强的铁证：该日志 `grep -c '^test result:'` → **0**（从未产出结果行），`step2-summary.json` 记 `"killed": true` / `"returncode": 1` / `"kill_reason": "test 阶段墙钟 901.3s > 900.0s 上限"`。
+>
+> 口径陷阱：该轮命令是 `cargo test --lib -- --skip snapshot_state`（收集 **2188**），与本卡要求的全量 `0 filtered out`（收集 **2253**）**差 65 个 snapshot_state 测试**。下游引用时不得混用这两个数。
 
 因此本卡的验收必须显式承载两件事：
 

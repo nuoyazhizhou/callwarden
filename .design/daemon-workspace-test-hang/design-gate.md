@@ -76,6 +76,9 @@
 
 > 说明：E1–E8 为要求的 8 类；E9 是本仓历史高发形态（「把用例改绿」被流程域判定为 MASKING，见 `workspace.rs:4748–4750` 的注释），故额外列出。
 
+| **E10** | **证据引用路径推断错误**：按目录惯例（`evidence/<id>/` 或 `.design/<feature>/`）推断证据存在性，得出「原件不存在」的错误结论 | 本仓证据目录**两套并存**：`evidence/<task_id>/` 与 `docs/evidence/<feature>/`；同一 feature 在 `.design/` 与 `docs/evidence/` 下常有同名目录 | **建设阶段即发生一次**：本卡 U-05 一度被判「引用不自洽」，实际原件在 `docs/evidence/t6-02-card-fix/`（我已查的两个目录都不是） | **硬规则：引用外部证据前，必须按「来源卡里出现过的文件路径字符串」实查存在性，不得按目录惯例推断**；`ls` 命中后再 `grep` 复算数值，不得采信转述。发现推断错误时，把原件路径 + 复算命令写进证据，而非只改结论 | planner / reviewer |
+| **E11** | **定因实验的环境设置未还原**：反事实实验（临时目录移出 Defender 实时扫描）为做出结论而改了系统安全配置，实验后忘记/未证实还原 | 该实验属「只测不修」（N4 已否决环境改动为修复手段），但实验本身需临时改设置 | 实验前后的设置状态快照对比（如 `Get-MpPreference` 的 `ExclusionPath` 原值 vs 现值） | 实验前存原值快照 → 实验后立即恢复 → **复读确认已恢复**，三步都进证据。未留还原证据 → C2 判未完成（`contracts.md` C2 异常路径 3a）。**不得为做实验而永久放宽系统安全配置** | executor / reviewer |
+
 ---
 
 ## 3. 未决项三态
@@ -96,6 +99,7 @@
 | C-10 | 属主探测链路：`validate_owned_path`/`_any` → `check_path_owner` → `probe_admin_membership`(1487) + `get_file_owner_sid`(1503) | `get_callers` 实测，四处调用行全部吻合 |
 | C-11 | `mod tests` 内夹具符号（`make_state` / `probe_test_path_ownership`）不在代码图 | `search_symbols` 空返回 |
 | C-12 | 代码图存在陈旧同名行（`c:/git_work/...` 前缀族），行号不可信 | `init_conn` / `get_or_init_resources` 两处双记录 + 文件实读比对 |
+| **C-13** | **T6-02 的 `1863 / 2188 / 324 / 47` 四数是可复现的实测值，且该轮运行被超时 kill、从未产出结果行** | 原件 `docs/evidence/t6-02-card-fix/step2-cargo-output.log.txt`（215,566 B，mtime 2026-11-29 11:45）+ `step2-summary.json`。本轮实跑六条命令见 §3.1a，四数全部一次复现；`grep -c "^test result:" → 0`（无结果行）；`step2-summary.json` 记 `killed: true` / `returncode: 1` / `kill_reason: "test 阶段墙钟 901.3s > 900.0s 上限"` / `test_duration_s: 905.187` |
 
 ### 3.2 `assumption`（假设，需实测确认才转 confirmed）
 
@@ -105,7 +109,35 @@
 | U-02 | 主因落在 `workspace.rs` 内（三候选锚点覆盖） | 触发 E7，须回 planner 扩范围 | step#0 归因表 | **阻塞 step#1** |
 | U-03 | 无跨文件全局串行点（`workspace.rs` 内已静态排除，其余文件未见与 workspace 测试相关的 `static Mutex`） | 触发 E7 | `grep` 已做（C-08）；step#0 归因表的「其他」类若 >20% 则推翻 | 阻塞 step#1 |
 | U-04 | 插桩无需改 `rust_ext/Cargo.toml`（用 env 开关 + `AtomicU64` 实现） | 需扩白名单，停步回 planner | step#0 开工时确认 | 阻塞 step#0 |
-| U-05 | T6-02 全量只跑了 1863/2188、324 未执行、47 个挂起测试被 kill（来自派工说明） | 只影响下游对「未复现」的措辞，不影响本卡 AC | 复读 T6-02 的 test 类 step 原始日志；仓内未找到可解析原件，`.design/t6-02-card-fix/requirements-brief.md` 只记「16 测试挂起 >60s」。**登记为引用不自洽，交由主理人对账** | 不阻塞本卡 |
+| U-05 | ~~T6-02 全量只跑了 1863/2188、324 未执行、47 个挂起测试被 kill（来自派工说明）~~ | **已结清，转 C-13（`confirmed`）** | 见 §3.1a 的六条命令与原件路径 | ~~不阻塞本卡~~ **已不阻塞** |
+| U-06 | T6-02 那轮用的是 `cargo test --lib -- --skip snapshot_state`（收集 2188），与本卡全量（`0 filtered out`，收集 2253）**差 65 个 snapshot_state 测试** | 无（仅口径澄清） | 已在 C-13 记录命令原文；AC-3-2 的 2253 基线**不得**用 2188 顶替 | 不阻塞 |
+
+#### 3.1a U-05 结清过程（路径纠错留痕）
+
+team-lead 指出我的查找路径漏了一个目录，本轮**自行实跑复现，非采信转述**：
+
+```
+F=docs/evidence/t6-02-card-fix/step2-cargo-output.log.txt
+grep -c  '^running 2188 tests'                     $F  -> 1      # 收集数 2188
+grep -cE '\.\.\. ok$'                              $F  -> 1863
+grep -cE '\.\.\. FAILED$'                          $F  -> 0
+grep -cE '\.\.\. ignored$'                         $F  -> 1
+grep -c  'has been running for over 60 seconds'    $F  -> 47
+2188 - 1863 - 0 - 1                                -> 324     # 未执行
+grep -c  '^test result:'                           $F  -> 0       # 从未产出结果行
+```
+
+补充铁证（比计数更强）：`docs/evidence/t6-02-card-fix/step2-summary.json` 原文含
+`"cmd": "cargo test --lib -- --skip snapshot_state"`、
+`"killed": true`、`"returncode": 1`、
+`"kill_reason": "test 阶段墙钟 901.3s > 900.0s 上限"`、`"test_duration_s": 905.187`。
+
+→ **「T6-02 未跑完」从「派工转述」升级为「原件可复现的 confirmed 事实」**。AC-3-2 的计数闭合判据因此有了明确基线对象。
+
+**我的错误定性**：我按「目录名像证据的地方」去找（查了 `evidence/<task_id>/`、`.design/t6-02-card-fix/`），漏了 `docs/evidence/t6-02-card-fix/`。本仓证据目录**两套并存**（`evidence/<task_id>/` 与 `docs/evidence/<feature>/`），且同一 feature 在 `.design/` 与 `docs/evidence/` 下都有同名目录。→ 已立为异常矩阵 **E10**，并写成硬规则：**引用外部证据必须先按卡里出现过的文件路径实查，不得按目录惯例推断存在性**。
+
+**顺带确认「不重复劳动」**：T6-02 的 `step1-candidate-ranking.md` 三个候选（`summary_read_file_normalized` / `fs_handlers` 读线程 / `job_runner` 全局 map）**全部是内存（RSS 增长）假设**，与本卡 H1/H2/H3（延迟/串行假设）**零重叠**，不构成重复建单。
+（该文件另记了两条独立缺陷线索：`job_runner` 的 `jobs` map 对长跑 daemon 无界增长、`query_compat_handlers.rs:7228` 的 `fs::read` 在超大文件下可吃 3~4× 文件大小 —— 均属 T6 范围，**不在本卡白名单**，此处只记录不认领。）
 
 ### 3.3 `open`（未解，阻塞具体步骤）
 
@@ -126,7 +158,9 @@
 - **基线的成分判定**：
   - `e0c1ff3`、`86c8d66`、`8bf91ca` 是 last-gasp 卡（`T-1795945067436-04adf1c4`）的 step#2/#1/#0 —— **与本卡文件不相交**（`cw_daemon.rs` / `last_gasp.rs` / `mod.rs`），故不污染本卡基线。
   - `26f419f`、`b4b3d5e`、`c8a7425` 是文档/lease/HTTP dedup，与本卡无关。
-- **工作树未提交改动**：`git status --short` 实读，仅 `M deliverables/software-company/server_authority_residue_audit.json` 一处 modified，加上若干未跟踪的 `.design/` 与 `evidence/` 目录。**last-gasp 卡的源码改动已全部提交（见上面三个 commit），工作树无其在途源码改动** —— 这与派工说明里「`cw_daemon.rs` / `tools_collab.py` / `test_http_governance_error_cutover.py` 有在途改动」不一致，以 `git status` 实读为准（见 U-05 同类口径问题，交主理人对账）。
+- **工作树未提交改动**：`git status --short` 实读，仅 `M deliverables/software-company/server_authority_residue_audit.json` 一处 modified，加上若干未跟踪的 `.design/` 与 `evidence/` 目录。**last-gasp 卡的源码改动已全部提交（见上面三个 commit），工作树无其在途源码改动** —— 这与派工说明里「`cw_daemon.rs` / `tools_collab.py` / `test_http_governance_error_cutover.py` 有在途改动」不一致，以 `git status` 实读为准。
+  - **会话中途复读更新**：`M rust_ext/src/bin/cw_daemon.rs` 在我建卡后**重新出现**（last-gasp 线仍在推进）→ **E5 是活的，不是历史问题**。executor 必须每步开工前重读 `git status`，不得以本文件的快照为准。
+  - 我全程未 `add` / `stash` / 提交这两个文件。
 - **executor 开工要求**：不得直接沿用本文件的 `e0c1ff3` 作为执行基线。开工第一步必须 `git rev-parse HEAD` 实读，把**开工时刻的 HEAD** 写进 AC-0-3 的 baseline 证据，之后所有 AC 以该 commit 为准（E4/E5 的处置要求）。
 
 ---
@@ -137,6 +171,6 @@
 |---|---|---|
 | 方案对比 ≥2（含优缺点与失效模式） | ✅ 齐 | 6 个方案（N1 采纳 / N2–N5 否决含逐条理由 / N6 降级为备选并写明自动切换条件） |
 | 被否决方案的理由 | ✅ 齐 | N2 三条（含「D2 已做过同类改动仍复现」这条实证）、N3 三条（含仓内测试注释原文）、N4 两条、N5 一条 |
-| 异常场景矩阵 8 类 | ✅ 齐 | E1–E8 + 补充 E9，每类含触发条件/检出方式/处置/归属 |
-| 未决项三态 | ✅ 齐 | confirmed 12 项 / assumption 5 项 / open 5 项，全部标注阻塞点 |
+| 异常场景矩阵 8 类 | ✅ 齐 | E1–E8（要求的 8 类）+ E9（护栏被顺手改绿）+ E10（证据路径推断错误）+ E11（定因实验环境未还原），共 11 类，每类含触发条件/检出方式/处置/归属 |
+| 未决项三态 | ✅ 齐 | confirmed **13** 项（含 U-05 结清转入的 C-13）/ assumption **4** 项（U-05 已结清移出，新增 U-06 口径澄清，非阻塞）/ open 5 项，全部标注阻塞点 |
 | 基线提交存在 | ✅ 齐 | `e0c1ff3` 实读；已写明「executor 须重读开工 HEAD」的纪律与 baseline 成分分析 |

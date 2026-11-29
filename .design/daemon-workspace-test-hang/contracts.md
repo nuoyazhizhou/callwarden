@@ -15,6 +15,21 @@
 ## C1 —— 三锚点计时插桩（step#0）
 
 - **锚点**：A2 `WorkspaceRegistry::read_conn` + A3 `init_conn` + A4 `open` + A11 `get_or_init_resources` + A8/A9/A10 属主探测链
+
+### C1 优先级声明（主理人指令，不可降级）
+
+**H3（属主 SID 探测链）与 H1（文件系统 IO）的插桩优先级同级，必须同时插、同时跑、同时进归因表。**
+
+禁止只测文件 IO。理由：H3 的 `CheckTokenMembership` 若走 LSA 侧序列化，产生的正是**与测试数同阶的全局串行点** —— 这与「94/185 测试无差别地都 ≥60s」的形态高度吻合（不是个别慢，是**全部排同一队**）。而 H1（每测试几次文件 open）在形态上更可能产生「个别测试特别慢」而非「全员慢」。**两项必须都有独立读数，否则无法排除。**
+
+具体到插桩点，H3 需要**三个分开的计时器**，不能合并成一个「属主探测」：
+| 计时器 | 覆盖范围 | 为什么必须分开 |
+|---|---|---|
+| `owner_canonicalize` | `check_path_owner` 内的 `std::fs::canonicalize`（`validate_owned_path:1358` 另有一次） | 这是 IO，不是 Win32 调用；混进 `owner_sid_probe` 会虚高 H3、虚低 H1 |
+| `owner_admin_probe` | `probe_admin_membership`（`AllocateAndInitializeSid` + `CheckTokenMembership` + `FreeSid`） | LSA 假设的**唯一**证伪点 |
+| `owner_sid_lookup` | `get_file_owner_sid`（`GetNamedSecurityInfo`） | 与上者机理不同（安全描述符查询 vs 令牌组成员解析） |
+
+若三者合计仍不足以解释 H3 份额，但「三个计时器都显示单次极短、调用次数极多」→ 结论应写成「H3 是**高频低价**，不是低频高价」，这个区分直接决定修复方向（降次数 vs 降单次成本）。
 - **改动形态**：`extend`（不新增生产符号，只在既有函数体内加条件编译/env 门控的计时）
 - **入参**
   - `CALLWARDEN_WSHANG_PROBE`（env，`0`/未设 = 关闭；`1` = 启用）。默认关闭。
@@ -45,8 +60,9 @@
 - **锚点**：无源码符号；产出物 A12 `docs/evidence/wshang-step0-attribution.md`
 - **入参**：C1 的 probe 输出 + 三次运行日志（baseline 模块级 / baseline 全量 / 缩放实验两组）+ 反事实运行日志
 - **出参**（必须同时具备，缺一即 C2 未完成）
-  1. **归因表**：四类（conn Mutex / 文件系统 IO / 属主 SID 探测 / 其他）各自的 `count`、`total_ns`、折算成「占实测测试墙钟的份额%」，**合计 ≥80%**，且每格有「测量方法」列。
+  1. **归因表**：四类（conn Mutex / 文件系统 IO / 属主 SID 探测 / 其他）各自的 `count`、`total_ns`、折算成「占实测测试墙钟的份额%」，**合计 ≥80%**，且每格有「测量方法」列。其中「属主 SID 探测」类**必须按 C1 的三个子计时器分列**（`owner_canonicalize` / `owner_admin_probe` / `owner_sid_lookup`），不得只给一个合计值——否则无法区分 LSA 假设成立与否。
   2. **主因判定**：单一最大项，份额 **≥60%**，并写出它对应的 hypothesis 编号（H1/H2/H3/H4）+ 对应的 `symbol-anchor.md` 锚点编号。
+  3. **H1 与 H3 都必须有独立可读结论**（各自份额 + 是否排除），即使其中之一不是主因。**禁止**以「H1 已解释大部分」为由跳过 H3 测量（C1 优先级声明）。
   3. **缩放比** `R = wall(--test-threads=1) / wall(--test-threads=16)`（同一固定 16 测试子集），并按 `ac-map.md` §1.1 AC-0-4 的**预先冻结**三模型规则给出判定与一致性结论。
   4. **反事实结论**：把临时目录置于非实时扫描位置后重跑同一子集，墙钟变化 %，据此 confirm / refute H1。**该实验只用于判定，结论不得转为修复手段**（`design-gate.md` N4）。
   5. **fresh baseline**：本 revision 上的模块级与全量各一条完整结果行，附宿主负载说明。
@@ -54,6 +70,7 @@
   1. 归因份额合计 <80% → **C2 判未完成**。处置：扩大插桩覆盖面（新增类目）后重跑，或把缺口明确归入「其他」并说明为何不可分（后者需 reviewer 认可，executor 不得自行豁免）。
   2. 最大项 <60% → **C2 判 FAIL**，触发 `design-gate.md` N6 的自动切换：step#1 不得开工，回 planner 拆卡。
   3. 反事实实验需要改动系统设置而无权限 → 记 `N/A` + 原因，H1 降级为 `open`，归因表其余部分仍须达标。
+  3a. **反事实实验的还原义务（硬要求）**：该实验（临时目录移出 Defender 实时扫描范围）**只测不修**。执行者在实验前后必须各记录一次该设置的状态快照（如 `Get-MpPreference` 的 `ExclusionPath` 原值），**实验结束后立即恢复原值并复读确认已恢复**。若实验所用环境本就不允许改设置，直接记 `N/A`，**不得**为了做出这个实验而改系统安全配置。未还原或未留还原证据 → `design-gate.md` E11，C2 判未完成。
   4. 缩放实验的两组运行因宿主噪声导致比值不稳定 → 每组至少跑 2 次取中位数，并在表中同时列出原始两组数值。
 - **校验归属**
   - 「份额 ≥80%」「主因 ≥60%」是**可算术校验**的硬判据，由 tester 复核，不由 executor 自评。

@@ -14,8 +14,17 @@
 **红线 R1 —— 不用 3117s 作绝对锚。**
 `requirements-brief.md` §2.1 事实 F3：模块级每测试吞吐比全量低 14 倍，说明模块级墙钟受**争用放大**支配，不是稳定的可复现常量。任何「从 3117s 降到 300s」式的绝对锚都会在 executor 静默宿主上直接失效或假通过。**所有性能类 AC 一律用「相对同 revision fresh baseline 的降幅」表述。**
 
+**R1 附则（硬要求）—— fresh baseline 必须三要素齐全，缺一即不得用于计算降幅。**
+1. **同一 revision**：`git rev-parse HEAD` 的完整 commit hash **写死**在 baseline 日志头部，且与验收运行的 HEAD **逐字符相等**（不是「差不多」「同一天」）。
+2. **同一命令**：`cargo test --lib daemon::workspace -- --test-threads=16`，**`--test-threads=16` 显式指定**（不得依赖默认并行度；本机默认随逻辑核数变化）。
+3. **同一宿主状态说明**：运行时刻的负载说明——当时是否有其他 `cargo` / 编译 / 构建在跑、是否有本仓其他卡的测试在跑、记录方式（如 `tasklist` 快照或等价的同期进程清单）。
+
+缺任一要素的 baseline **不得**作为 AC-2-2 / AC-3-4 的分母。**尤其禁止把本次定位卡的 3117.12s 直接拿来当分母**——那是 2026-11-29 13:06 的 `cargo test --lib daemon::workspace` 在另一批并行负载下的读数，revision、命令、宿主三要素都无法保证与 executor 开工时相同。baseline 必须在 executor 自己的工作机上、以自己开工的 HEAD、按上述三条现场重测。
+
 **红线 R2 —— 「跑完」必须用计数闭合证明，不能用「没报错」代替。**
-T6-02 的教训是「2188 个测试只跑了 1863 个，但进程没报错」。因此凡涉及「跑完」的 AC，判据是 libtest 结果行的**算术闭合**：`passed + failed + ignored + filtered_out == 收集数`，且全量场景要求 `filtered_out == 0`。
+T6-02 的教训已升级为 `confirmed` 事实（`design-gate.md` C-13）：其原件 `docs/evidence/t6-02-card-fix/step2-cargo-output.log.txt` 收集 2188、ok 1863、ignored 1、**从未产出 `test result:` 行**，`step2-summary.json` 记 `killed: true` / `returncode: 1` / `kill_reason: 900s 上限` → **324 个测试未执行**。因此凡涉及「跑完」的 AC，判据是 libtest 结果行的**算术闭合**：`passed + failed + ignored + filtered_out == 收集数`，且全量场景要求 `filtered_out == 0`。
+
+⚠️ 口径陷阱：T6-02 那轮是 `cargo test --lib -- --skip snapshot_state`，收集 **2188**；本卡全量要求 `0 filtered out`，收集 **2253**。**两者差 65 个 snapshot_state 测试，AC-3-2 的 2253 基线不得用 2188 顶替。**
 
 **红线 R3 —— 本卡不产任何泄漏结论。**
 本卡只产出「全量跑完」的日志作为下游前置证据。任何「泄漏不存在」的表述都不属于本卡的验收范围。
@@ -30,7 +39,7 @@ T6-02 的教训是「2188 个测试只跑了 1863 个，但进程没报错」。
 |---|---|---|---|---|
 | **AC-0-1** | 归因表存在，且四类等待份额（conn Mutex / 文件系统 IO / 属主 SID 探测 / 其他）数值合计 **≥80%** 的实测测试墙钟 | 人工读 `docs/evidence/wshang-step0-attribution.md`，把四类份额数值相加 | 求和 ≥80%；表内每格有「测量方法 + 原始计数」两列，无空值 | `wshang-step0-attribution.md` |
 | **AC-0-2** | 指认**单一**主因，其份额 **≥60%** | 同上，读表 | 主因唯一；份额 ≥60%；成因为 `H1 / H2 / H3 / H4` 之一或明确的其他命名项（不得写「三者共同作用」） | 同上 |
-| **AC-0-3** | 在本 revision、本执行环境上产出 **fresh baseline**：模块级与全量各一次，含命令、收集数、passed/failed/ignored/filtered、墙钟、宿主负载说明 | `cargo test --lib daemon::workspace -- --test-threads=16` 与 `cargo test --lib` 的原始日志 + 结果行 | 两条结果行齐全；每次运行前记录宿主是否有其他 cargo/编译在跑（`tasklist` 或等价的同期进程快照） | `docs/evidence/wshang-step0-baseline-module.log`、`...-full.log` |
+| **AC-0-3** | 在本 revision、本执行环境上产出 **fresh baseline**：模块级与全量各一次，且**三要素齐全**（①开工 HEAD 完整 hash 写死并逐字符校验；②命令显式含 `--test-threads=16`；③宿主负载说明——是否有其他 cargo/编译/测试在跑及记录方式） | `cargo test --lib daemon::workspace -- --test-threads=16` 与 `cargo test --lib` 的原始日志 + 结果行 | 两条结果行齐全 **且**三要素逐项在日志头部可查；**缺任一要素即 AC-0-3 判 FAIL**（该 baseline 不得用于 AC-2-2 / AC-3-4 的分母） | `docs/evidence/wshang-step0-baseline-module.log`、`...-full.log` |
 | **AC-0-4** | 缩放实验：取**同一固定 16 个**来自 `≥60s` 清单的测试，分别在 `--test-threads=1` 与 `--test-threads=16` 下跑，记录墙钟比 `R = wall(1) / wall(16)`，并给出与三模型的判定 | 两次运行的原始日志 + 结果行；`R` 由结果行算出 | `R` 有数值；判定写清属于哪一模型：`R≈1` → 全局串行点；`R≫1` → 争用放大；`R≈16` → 每测试固定开销。**判定必须与实验数据一致** | `wshang-step0-attribution.md` §缩放 |
 | **AC-0-5** | 插桩默认关闭且不污染被测路径：同一 16 测试子集，插桩开启 vs 关闭的墙钟差 **≤10%**；`cargo test` 默认路径不进入插桩分支 | 两次运行的墙钟 + `grep` 确认插桩受 env 开关/其它默认关闭条件控制 | 墙钟差 ≤10%；默认路径无插桩调用（代码可读证明） | 同上 |
 
@@ -85,5 +94,5 @@ T6-02 的教训是「2188 个测试只跑了 1863 个，但进程没报错」。
 |---|---|---|
 | G-1 | F3 揭示模块级墙钟受争用放大支配，fresh baseline 仍会有 ±30% 波动 | AC-2-2 / AC-3-4 用 10× 阈值留足余量；不设更严阈值，避免 flaky 判决 |
 | G-2 | 「over 60 seconds」是 libtest 的内建 watchdog，阈值不可配置 | AC-2-1 / AC-3-3 只能用它作观测口径；已在契约中注明该口径不可调到更细粒度 |
-| G-3 | T6-02 的 1863/2188/324 具体数字仓内无可解析原件（见 brief §3 状态标注） | 不影响本卡 AC；只影响下游引用时的措辞，故登记为 `assumption` U-05 |
+| G-3 | ~~T6-02 的 1863/2188/324 具体数字仓内无可解析原件~~ **已结清**：原件在 `docs/evidence/t6-02-card-fix/step2-cargo-output.log.txt`，本轮六条命令一次复现，转 `confirmed`（`design-gate.md` C-13） | 不影响本卡 AC；口径陷阱（2188 vs 2253 差 65 个 snapshot_state）已写进红线 R2 |
 | G-4 | 本卡不覆盖 Linux CI | AC 全部在 Windows 本机采集；Linux 分支（`#[cfg(unix)]` 没有 SID 探测）未被本卡 AC 覆盖，须在 reviewer 意见里作为残余风险评估，不属于 Tester 的 FAIL 依据 |
