@@ -259,7 +259,7 @@ fn resources_reload_diff_message(
 // ============================================
 // T5 / REQ-RG-02：resource tick Normal 路径驱逐（C6 第 3 条）
 // （pressure 分支 current_rss_bytes / MemoryGovernor / build gate / worker
-//  override 属 T8 范围，本单不实现、不前向引用）
+//  override 已由 T8 在下方 run_resource_tick_pressure 实现）
 // ============================================
 
 /// 主循环 100ms tick → 300 tick = 30s resource tick（照证书巡检计数模式）。
@@ -279,11 +279,14 @@ struct ResourceTickOutcome {
 ///    访问序（`list_workspaces` 最旧在前）逐个 `evict` 直到低于预算。
 ///    复用 T1 `evict` API（Arc 语义：in-flight 查询不受影响，AC-RG-02-5）。
 ///
-/// T8 范围的 pressure 全量清冷 `evict_idle(Duration::ZERO)` 本路径不实现。
+/// 驱逐计数（🟡4 全量口径，T8 整改裁决）：idle + budget 驱逐均累加到
+/// `RESOURCE_EVICTIONS_TOTAL`（与 Pressure 路径同一计数器，覆盖全部驱逐路径）。
+/// pressure 全量清冷 `evict_idle(Duration::ZERO)` 在 `run_resource_tick_pressure`。
 fn run_resource_tick_normal(
     cache: &std::sync::Arc<callwarden_core::snapshot::SnapshotCache>,
     cfg: &callwarden_core::daemon::resources::ResourceConfig,
 ) -> ResourceTickOutcome {
+    use std::sync::atomic::Ordering;
     let idle_evicted = cache.evict_idle(std::time::Duration::from_secs(cfg.idle_evict_secs));
     let bytes_before = cache.approx_bytes();
     let mut budget_evicted = Vec::new();
@@ -296,6 +299,11 @@ fn run_resource_tick_normal(
                 budget_evicted.push(ws);
             }
         }
+    }
+    // 🟡4 全量口径：Normal 路径驱逐也计入 evictions_total
+    let normal_evictions = idle_evicted.len() + budget_evicted.len();
+    if normal_evictions > 0 {
+        RESOURCE_EVICTIONS_TOTAL.fetch_add(normal_evictions as u64, Ordering::SeqCst);
     }
     let bytes_after = cache.approx_bytes();
     ResourceTickOutcome {
@@ -348,17 +356,27 @@ static RESOURCE_EVICTIONS_TOTAL: std::sync::atomic::AtomicU64 = std::sync::atomi
 /// 3. ExitPressure → 清 gate + 清 override；
 /// 4. 发布 health 运行时快照（rss_bytes / pressure / evictions_total / effective_build_workers）。
 ///
-/// 返回 action（供日志）+ 本轮全量清冷驱逐的 workspace 列表（日志源）。
+/// 返回 action（供日志）+ 本轮采样 rss（💭7：日志复用同一样本，避免二次采样
+/// 数值漂移）+ 本轮全量清冷驱逐的 workspace 列表（日志源）。
 fn run_resource_tick_pressure(
     cache: &std::sync::Arc<callwarden_core::snapshot::SnapshotCache>,
     governor: &mut callwarden_core::daemon::resources::MemoryGovernor,
     cfg: &callwarden_core::daemon::resources::ResourceConfig,
 ) -> (
     callwarden_core::daemon::resources::GovernorAction,
+    Option<u64>,
     Vec<String>,
 ) {
     use callwarden_core::daemon::resources::{current_rss_bytes, GovernorAction};
     use std::sync::atomic::Ordering;
+
+    // 💭6 防双源漂移：debug 断言 governor 的 limit 与 cfg 软限一致
+    // （limit 由构造时从 cfg.memory_soft_limit_bytes 注入，此后以 governor 为准）
+    debug_assert_eq!(
+        governor.limit_bytes(),
+        cfg.memory_soft_limit_bytes,
+        "governor limit 与 cfg 软限漂移，双源需对齐"
+    );
 
     let rss = current_rss_bytes();
     let action = governor.tick(rss);
@@ -396,9 +414,7 @@ fn run_resource_tick_pressure(
     };
     callwarden_core::daemon::resources::publish_resources_runtime(snapshot);
 
-    // cfg 软限为 0（禁用）时保留入参使用，避免 unused（真实 limit 已在 governor 中）
-    let _ = cfg;
-    (action, evicted)
+    (action, rss, evicted)
 }
 
 /// Pressure 日志文本（纯函数，平台无关；同源断言模式）。
@@ -814,7 +830,17 @@ mod resource_tick_tests {
 
     use callwarden_core::daemon::resources::ResourceConfig;
     use callwarden_core::snapshot::SnapshotCache;
-    use super::{format_pressure_log, format_resource_tick_log, run_resource_tick_normal};
+    use super::{
+        format_pressure_log, format_resource_tick_log, run_resource_tick_normal,
+        run_resource_tick_pressure,
+    };
+
+    /// 本模块 tick 测试的串行锁：RESOURCE_EVICTIONS_TOTAL 是进程级 AtomicU64，
+    /// BUILD_MEMORY_GATE / BUILD_WORKER_OVERRIDE 是进程级 Atomic——并行测试的
+    /// 「计数采样窗口」与「全局态置位窗口」会被其他 tick 测试看到
+    /// （🟡4 before/after 差值断言尤其敏感），故模块内触碰这些全局量的
+    /// 测试统一拿锁串行执行（各测试均亚秒级，串行化无耗时代价）。
+    static RESOURCE_TICK_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     fn cfg_with(idle_secs: u64, max_bytes: u64) -> ResourceConfig {
         let mut cfg = ResourceConfig::default();
@@ -874,6 +900,8 @@ mod resource_tick_tests {
     /// AC-RG-02-1：短 idle 注入 → tick 后 cache 收缩 + 日志含驱逐记录。
     #[test]
     fn ac_rg_02_1_idle_eviction_shrinks_cache_with_log() {
+        // 驱逐计数是进程级 Atomic，与其他 tick 测试串行化
+        let _tick_guard = RESOURCE_TICK_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let cache = Arc::new(SnapshotCache::new(8));
         cache.get_or_create("ws-idle");
         assert_eq!(cache.len(), 1);
@@ -899,6 +927,8 @@ mod resource_tick_tests {
     /// 两个同尺寸 store（各 1 符号），预算设为「一个 store + 1」→ 只驱逐最旧。
     #[test]
     fn ac_rg_02_4_budget_eviction_oldest_first_until_under_budget() {
+        // 驱逐计数是进程级 Atomic，与其他 tick 测试串行化
+        let _tick_guard = RESOURCE_TICK_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let dir = tempfile::tempdir().expect("tempdir");
         let old_db = dir.path().join("old.db");
         let new_db = dir.path().join("new.db");
@@ -945,9 +975,11 @@ mod resource_tick_tests {
     /// 注意 gate/override 是全局 Atomic，测试结束必须复位避免污染并行测试。
     #[test]
     fn pressure_tick_enters_and_exits_with_gate_and_override() {
+        // gate/override 是进程级 Atomic，与同模块其他触碰全局态的测试串行化
+        let _tick_guard = RESOURCE_TICK_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         use callwarden_core::daemon::fs_handlers::{
-            build_worker_override, memory_gate_open, set_build_memory_gate,
-            set_build_worker_override,
+            build_worker_override, effective_build_worker_count, memory_gate_open,
+            pressure_reduced_worker_count, set_build_memory_gate, set_build_worker_override,
         };
         use callwarden_core::daemon::resources::{GovernorAction, MemoryGovernor};
 
@@ -962,6 +994,9 @@ mod resource_tick_tests {
         let mut governor = MemoryGovernor::new(limit);
         let cfg = callwarden_core::daemon::resources::ResourceConfig::default();
 
+        // 进入前基线（无 override，生效 worker 数 = min(裁决值, parallelism) 钳制口径）
+        let baseline_workers = effective_build_worker_count();
+
         // 用极大 rss 直接驱动（current_rss_bytes 是真实采样，不可控；
         // 这里直接 tick governor 验证动作推导，snapshot 发布由同一函数覆盖）
         assert_eq!(governor.tick(Some(limit + 1)), GovernorAction::Normal);
@@ -970,11 +1005,16 @@ mod resource_tick_tests {
 
         // 模拟 EnterPressure 分支的 gate/override 置位（与 run_resource_tick_pressure 同源）
         set_build_memory_gate(false);
-        set_build_worker_override(
-            callwarden_core::daemon::fs_handlers::pressure_reduced_worker_count(),
-        );
+        set_build_worker_override(pressure_reduced_worker_count());
         assert!(!memory_gate_open(), "EnterPressure 应关 gate");
         assert!(build_worker_override().is_some(), "EnterPressure 应置 worker override");
+        // 🟡3 显式数值断言：Pressure 中生效 worker 数 = min(降档值, parallelism)
+        let parallelism = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1);
+        assert_eq!(
+            effective_build_worker_count(),
+            pressure_reduced_worker_count().min(parallelism),
+            "Pressure 生效 worker 数应为降档值（parallelism 钳制口径）"
+        );
 
         // EnterPressure 日志断言
         let log = format_pressure_log(GovernorAction::EnterPressure, Some(limit + 1), limit, &[]);
@@ -988,7 +1028,15 @@ mod resource_tick_tests {
         set_build_memory_gate(true);
         set_build_worker_override(0);
         assert!(memory_gate_open(), "ExitPressure 应恢复 gate");
-        assert!(build_worker_override().is_none(), "ExitPressure 应清 override");
+        // 🟡3 后半（显式数值断言，替换 is_none 间接断言）：ExitPressure 恢复后
+        // 生效 worker 数应回到裁决值（与进入前基线相等，同一 parallelism 钳制口径）
+        assert_eq!(
+            effective_build_worker_count(),
+            baseline_workers,
+            "ExitPressure 恢复后 n_workers 应等于裁决值（进入前基线 {}），实际 {}",
+            baseline_workers,
+            effective_build_worker_count()
+        );
 
         let exit_log = format_pressure_log(GovernorAction::ExitPressure, Some(limit * 8 / 10), limit, &[]);
         assert!(exit_log.unwrap().contains("ExitPressure"));
@@ -1002,9 +1050,128 @@ mod resource_tick_tests {
         let _ = (cache, cfg);
     }
 
+    /// 🟡4（全量口径，T8 整改主理人裁决）：Normal 路径（idle + 字节预算）驱逐
+    /// 也累加到 RESOURCE_EVICTIONS_TOTAL，与 Pressure 路径同一计数器。
+    /// 分别覆盖 idle 与 budget 两条子路径，各用 before/after 差值断言，
+    /// 防并行测试污染绝对值（同模块 tick 测试由 RESOURCE_TICK_TEST_LOCK 串行化）。
+    #[test]
+    fn normal_tick_counts_evictions_into_total() {
+        use std::sync::atomic::Ordering;
+        // 驱逐计数是进程级 Atomic，与其他 tick 测试串行化
+        let _tick_guard = RESOURCE_TICK_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+
+        let dir = tempfile::tempdir().expect("tempdir");
+        let db_a = dir.path().join("a.db");
+        let db_b = dir.path().join("b.db");
+        seed_store_db(&db_a);
+        seed_store_db(&db_b);
+
+        // 子路径 ①：idle 驱逐（idle_secs=0 短 idle 注入，两个 store 均被清）
+        let cache = Arc::new(SnapshotCache::new(8));
+        cache
+            .get_or_create("ws-a")
+            .build_and_publish_blocking(db_a.to_str().unwrap(), 1, "ctx", None)
+            .expect("build a");
+        std::thread::sleep(Duration::from_millis(5));
+        cache
+            .get_or_create("ws-b")
+            .build_and_publish_blocking(db_b.to_str().unwrap(), 1, "ctx", None)
+            .expect("build b");
+
+        let before_idle = super::RESOURCE_EVICTIONS_TOTAL.load(Ordering::SeqCst);
+        let outcome_idle = run_resource_tick_normal(&cache, &cfg_with(0, u64::MAX));
+        let after_idle = super::RESOURCE_EVICTIONS_TOTAL.load(Ordering::SeqCst);
+        assert_eq!(outcome_idle.idle_evicted.len(), 2, "两个 store 均应 idle 驱逐");
+        assert!(
+            outcome_idle.budget_evicted.is_empty(),
+            "无预算压力不应有 budget 驱逐"
+        );
+        assert_eq!(
+            after_idle - before_idle,
+            (outcome_idle.idle_evicted.len() + outcome_idle.budget_evicted.len()) as u64,
+            "idle 驱逐应计入 evictions_total"
+        );
+
+        // 子路径 ②：字节预算驱逐（idle 关闭，预算只容一个 store → 驱逐最旧）
+        let cache2 = Arc::new(SnapshotCache::new(8));
+        cache2
+            .get_or_create("ws-old")
+            .build_and_publish_blocking(db_a.to_str().unwrap(), 1, "ctx", None)
+            .expect("build old");
+        let one_bytes = cache2.approx_bytes();
+        assert!(one_bytes > 0, "store 应贡献估算字节");
+        std::thread::sleep(Duration::from_millis(5));
+        cache2
+            .get_or_create("ws-new")
+            .build_and_publish_blocking(db_b.to_str().unwrap(), 1, "ctx", None)
+            .expect("build new");
+
+        let before_budget = super::RESOURCE_EVICTIONS_TOTAL.load(Ordering::SeqCst);
+        let outcome_budget = run_resource_tick_normal(&cache2, &cfg_with(3600, one_bytes + 1));
+        let after_budget = super::RESOURCE_EVICTIONS_TOTAL.load(Ordering::SeqCst);
+        assert_eq!(
+            outcome_budget.budget_evicted.len(), 1,
+            "预算应驱逐最旧的 ws-old"
+        );
+        assert!(
+            outcome_budget.idle_evicted.is_empty(),
+            "idle_secs=3600 不应有 idle 驱逐"
+        );
+        assert_eq!(
+            after_budget - before_budget,
+            (outcome_budget.idle_evicted.len() + outcome_budget.budget_evicted.len()) as u64,
+            "预算驱逐应计入 evictions_total"
+        );
+    }
+
+    /// limit=0（软限禁用）时 run_resource_tick_pressure 恒 Normal：
+    /// 覆盖新三元组返回值（action / rss / evicted）与快照发布，gate/override 不动。
+    #[test]
+    fn pressure_tick_disabled_returns_normal_and_publishes_snapshot() {
+        // gate/override 是进程级 Atomic，与同模块其他触碰全局态的测试串行化
+        let _tick_guard = RESOURCE_TICK_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        use callwarden_core::daemon::fs_handlers::{
+            build_worker_override, memory_gate_open, set_build_memory_gate,
+            set_build_worker_override,
+        };
+        use callwarden_core::daemon::resources::{GovernorAction, MemoryGovernor};
+
+        let gate_before = memory_gate_open();
+        let override_before = build_worker_override();
+        set_build_memory_gate(true);
+        set_build_worker_override(0);
+
+        let cache = std::sync::Arc::new(SnapshotCache::new(4));
+        let mut governor = MemoryGovernor::new(0); // 禁用
+        let cfg = callwarden_core::daemon::resources::ResourceConfig {
+            memory_soft_limit_bytes: 0,
+            ..callwarden_core::daemon::resources::ResourceConfig::default()
+        };
+        let (action, rss, evicted) =
+            run_resource_tick_pressure(&cache, &mut governor, &cfg);
+        assert_eq!(action, GovernorAction::Normal, "禁用态应恒 Normal");
+        assert!(evicted.is_empty(), "Normal 分支不做全量清冷");
+        assert!(rss.is_some(), "应返回本次采样 rss（当前平台采样可用）");
+        // Normal 分支不动 gate/override
+        assert!(memory_gate_open());
+        assert!(build_worker_override().is_none());
+        // 快照已发布且 pressure=false
+        let snap = callwarden_core::daemon::resources::resources_runtime_snapshot();
+        assert!(!snap.pressure, "禁用态快照 pressure 应为 false");
+
+        // 恢复全局态
+        set_build_memory_gate(gate_before);
+        match override_before {
+            Some(n) => set_build_worker_override(n),
+            None => set_build_worker_override(0),
+        }
+    }
+
     /// gate 关闭语义（C5）：与 step#2 同款，确认全局 gate 可读可写。
     #[test]
     fn memory_gate_global_toggle() {
+        // gate 是进程级 Atomic，与同模块其他触碰全局态的测试串行化
+        let _tick_guard = RESOURCE_TICK_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         use callwarden_core::daemon::fs_handlers::{
             memory_gate_open, set_build_memory_gate,
         };
@@ -1601,14 +1768,16 @@ mod unix {
             resource_tick_ticks += 1;
             if resource_tick_ticks >= crate::RESOURCE_TICK_INTERVAL_TICKS {
                 resource_tick_ticks = 0;
-                let (pressure_action, pressure_evicted) = crate::run_resource_tick_pressure(
-                    &tick_snapshot_cache,
-                    &mut resource_governor,
-                    &resource_assembly.effective,
-                );
+                let (pressure_action, pressure_rss, pressure_evicted) =
+                    crate::run_resource_tick_pressure(
+                        &tick_snapshot_cache,
+                        &mut resource_governor,
+                        &resource_assembly.effective,
+                    );
+                // 💭7：日志复用本次 tick 同一样本（不二次采样，避免数值漂移）
                 if let Some(line) = crate::format_pressure_log(
                     pressure_action,
-                    callwarden_core::daemon::resources::current_rss_bytes(),
+                    pressure_rss,
                     resource_assembly.effective.memory_soft_limit_bytes,
                     &pressure_evicted,
                 ) {
@@ -3786,14 +3955,16 @@ mod windows {
             resource_tick_ticks += 1;
             if resource_tick_ticks >= crate::RESOURCE_TICK_INTERVAL_TICKS {
                 resource_tick_ticks = 0;
-                let (pressure_action, pressure_evicted) = crate::run_resource_tick_pressure(
-                    &tick_snapshot_cache,
-                    &mut resource_governor,
-                    &resource_assembly.effective,
-                );
+                let (pressure_action, pressure_rss, pressure_evicted) =
+                    crate::run_resource_tick_pressure(
+                        &tick_snapshot_cache,
+                        &mut resource_governor,
+                        &resource_assembly.effective,
+                    );
+                // 💭7：日志复用本次 tick 同一样本（不二次采样，避免数值漂移）
                 if let Some(line) = crate::format_pressure_log(
                     pressure_action,
-                    callwarden_core::daemon::resources::current_rss_bytes(),
+                    pressure_rss,
                     resource_assembly.effective.memory_soft_limit_bytes,
                     &pressure_evicted,
                 ) {
