@@ -7,11 +7,11 @@
 - **追溯唯一落点**: [`task-map.md`](./task-map.md)
 - **AC 版本**: ~~`AC-v1`~~ ~~`AC-v2`~~ ~~`AC-v2.1`~~ → **`AC-v2.2`（当前有效，冻结）**
 
-> **AC-v1 → v2 → v2.1 → v2.2 变更摘要**（**v2.2 为终版**）
+> **AC-v1 → v2 → v2.1 → v2.2 → v2.3 变更摘要**（**v2.3 为终版**）
 > | AC | v1 | v2.2（终版） |
 > |---|---|---|
 > | AC-0-2 | H1–H4 之一，≥60% | **H5 夹具全量哈希，≥99%** |
-> | AC-0-3 | 三要素 | **五要素**（+DB size 指纹 +档位标尺，见 §0ter） |
+> | AC-0-3 | 三要素 | **六要素**（+DB size 指纹 +S1/S2 档位标尺 +page cache 状态） |
 > | AC-0-4 | 缩放实验三模型 | **取消（N/A）** |
 > | AC-0-6 | — | **新增**：不得依赖 ambient DB 大小 |
 > | AC-1-4 | — | **新增**：禁止构建剖面逃逸（四条机械检查） |
@@ -130,17 +130,46 @@ CARGO_TARGET_DIR=<树外> \
 
 **安全性标注**：`test_backup_missing_output_path_param` 只断言 `error.code == "invalid_params"`，不读 `authority_id` ⇒ 设该 env 不改变断言结果。**须 executor 实跑确认后写入证据**（登记 `assumption`；若被推翻改用归一化除法：`h = T/2`（前）、`h' = T'`（后），判 `|h'−h|/h ≤ 20%`）。
 
-### 档位判定与降幅使用规则
+### 档位判定：S1/S2 双跑（主理人设计，我采纳并核实）
+
+**为什么必须双跑**：单跑只能得到「当前档 + 当前哈希次数」的混合结果，无法区分「档位变了」与「修复生效了」。双跑可以**把「每夹具 2 次哈希」从「读代码推出」变成「实测钉死」**，零额外成本。
+
+```
+【baseline 时刻，同一窗口内，顺序固定】
+  S1: <bin> --exact --test-threads=1 daemon::workspace::tests::test_backup_missing_output_path_param
+      → T_2x   （默认 env，付 2 次哈希）
+  S2: CW_DAEMON_AUTHORITY_ID=probe <bin> --exact --test-threads=1 <同一个 test>
+      → T_1x   （authority_id_from_env 提前 return，跳过它那次 fingerprint ⇒ 只付 1 次）
+
+【因子自检】0.4 ≤ T_1x / T_2x ≤ 0.6（理论 0.5）
+  不成立 ⇒ 「每夹具 2 次哈希」模型被证伪，降幅一律不可用（且 C2 的 H5 核算需重做）
+
+【档位判定用 T_1x = h】慢档 h ≥ 150s ／ 快档 h ≤ 80s
+【修复后同窗口跑 S2 得 h'】同档判据 |h' − h| / h ≤ 20%
+```
+
+**为什么判档用 `T_1x` 而不是 `T_2x`（这条是本设计的关键）**：键化缓存是**进程级**的，修复后单测试只付 **1** 次哈希 ⇒ `T_2x' ≈ T_2x / 2`。若用 `T_2x` 判档，慢档 393.90s 在修复后会变成 ≈197s，**落进 150–300s 的分类空档，判不出档**。用 `T_1x`（单次哈希成本）则两侧天然同量纲。
+
+我已实读确认 `authority_id_from_env()`（`dispatch.rs:3056-3060`）在 `CW_DAEMON_AUTHORITY_ID` 非空时提前 return，确实跳过那次 `task_db_fingerprint_from_env()` 调用。
+
+### 降幅使用规则
 
 | 步骤 | 规则 |
 |---|---|
-| ① 两侧标尺都跑 | 必须**与各自 baseline / 验收 run 同一时刻**跑（档位来自内存压力与 page cache，事后补测无意义） |
-| ② 判档 | 用**归一化后的 h**（非原始秒数）与 §0ter 三档吞吐表比对，落档写入证据 |
-| ③ 同档 | 降幅**可用**作参考值；慢档理论 ≈3.0×、快档 ≈1.26× |
-| ④ 跨档 | 降幅**不可比**，报告只写「跨档，仅认 AC-2-1」 |
-| ⑤ 无标尺 | 降幅**一律不可用**，不得拿来当证据 |
+| ① 两侧 S1+S2 都跑 | 必须**与各自 baseline / 验收 run 同一窗口**（档位来自内存压力与 page cache，事后补测无意义） |
+| ② 因子自检 | `0.4 ≤ T_1x/T_2x ≤ 0.6`，不成立则降幅**一律不可用** |
+| ③ 判档 | 用 `h = T_1x` 与 §0ter 三档表比对，落档写入证据 |
+| ④ 同档 | 降幅**可用**作参考值；慢档理论 ≈3.0×、快档 ≈1.26× |
+| ⑤ 跨档 | 降幅**不可比**，报告只写「跨档，仅认 AC-2-1」 |
+| ⑥ 无标尺 | 降幅**一律不可用**，不得拿来当证据 |
 
 **⚠️ 即使同档，降幅也不恢复 PASS/FAIL 地位**。判决只认 AC-2-1 / AC-3-1 / AC-3-2 / AC-3-3。
+
+### ⚠️ 禁跨文件大小折算（主理人补充推论，我核实成立）
+
+实测吞吐随**文件大小**变化（`cas.db` 120.6 MiB → **38.4 MiB/s**，vs 1.59 GiB → 8.3–27 MiB/s），因为 page cache 驻留率不同。
+
+⇒ **任何「按比例把 A 文件的吞吐折算到 B 文件」的推算都无效。** 只能**同文件、同档**比较。C2 的 H5 核算里，吞吐必须取自**与目标同尺寸**的测量（即 1.59 GiB 库的实测值），不得用 `cas.db` 的 38.4 MiB/s。
 
 ### 物理核约束（主理人补充；我核过：本机 16 物理 / 22 逻辑，2.5 GHz）
 
@@ -156,12 +185,13 @@ CARGO_TARGET_DIR=<树外> \
 **红线 R1 —— 不用 3117s 作绝对锚。**
 `requirements-brief.md` §2.1 事实 F3：模块级每测试吞吐比全量低 14 倍，说明模块级墙钟受**争用放大**支配，不是稳定的可复现常量。任何「从 3117s 降到 300s」式的绝对锚都会在 executor 静默宿主上直接失效或假通过。**所有性能类 AC 一律用「相对同 revision fresh baseline 的降幅」表述。**
 
-**R1 附则（硬要求）—— fresh baseline 必须五要素齐全（AC-v2.2）**
+**R1 附则（硬要求）—— fresh baseline 必须六要素齐全（AC-v2.3）**
 1. **同一 revision**：`git rev-parse HEAD` 的完整 commit hash **写死**在 baseline 日志头部，与验收运行的 HEAD **逐字符相等**。
 2. **同一命令**：`cargo test --lib daemon::workspace -- --test-threads=16`，**`--test-threads=16` 显式指定**（= 本机物理核数 16；不得依赖默认并行度）。
 3. **同一宿主状态说明**：跑前 `Get-Process` 快照，说明有无其他 `cargo`/`rustc`/本仓其他卡的测试在跑。
 4. **DB size 指纹**：解析路径 + **主库字节数（主决定项）** + `-wal` 字节数（辅助） + 两文件 mtime。
-5. **档位标尺 `T_fixture`**：按 §0quater 的规范命令，**与 baseline 同一时刻**跑，记录 `CW_DAEMON_AUTHORITY_ID=probe` 是否生效。
+5. **档位标尺 S1+S2**：按 §0quater 双跑（`T_2x` / `T_1x`），**与 baseline 同一窗口**，并做因子自检 `0.4 ≤ T_1x/T_2x ≤ 0.6`。
+6. **page cache 状态**：跑前该库是否已驻留内存（用同窗口 S1 的 `T_2x` 反推吞吐落档作代理，或直接记「首次 / 非首次」）。
 
 **关于第 4 要素的主/辅划分（v2.2 明确）**：
 - **主决定项 = 主库字节数**（现 1,594.8 MiB）。哈希量 `2 × (db + wal)`，WAL 现仅 0.70 MiB，**占 0.04%** ⇒ 无论 WAL 怎么变，1.59 GiB 主库这一项逃不掉。
@@ -196,7 +226,7 @@ T6-02 的教训已升级为 `confirmed` 事实（`design-gate.md` C-13）：其�
 |---|---|---|---|---|
 | **AC-0-1** | 归因核算存在，且**固定成本模型**能解释实测墙钟（±10%） | 人工读 `docs/evidence/wshang-step0-attribution.md`，复算 `夹具调用点数 × 2 × (主库字节 + wal 字节) ÷ 实测吞吐` vs 实测墙钟；**夹具调用点数必须用 §0bis 的规范命令当场重测**，不得沿用本文档的数字 | \|理论 − 实测\| / 实测 ≤ 10%；且算式里每个因数都附「来源：命令输出 / 实测」标注 | `wshang-step0-attribution.md` |
 | **AC-0-2** | 指认**单一**主因 = **H5「夹具构造期全量 DB 哈希」**，份额 **≥99%** | 同上；份额 = (393.90 − 0.11) / 393.90 = **99.97%** | 主因唯一且为 H5；份额 ≥99%；须给出「夹具数 × 2 × DB 字节数」的实算 | 同上 |
-| **AC-0-3** | 在本 revision、本执行环境上产出 **fresh baseline**：模块级一次（全量见 AC-3 说明），且**五要素齐全**：①开工 HEAD 完整 hash **逐字符校验**；②命令显式含 `--test-threads=16`；③宿主负载说明（**含跑前 `Get-Process` 查有无其他 cargo/rustc**）；④**DB size 指纹**：解析路径 + **主库字节数（主决定项）** + `-wal` 字节数（辅助） + 主库与 wal 的 mtime；⑤**档位标尺 `T_fixture`**（按 §0quater 规范命令，须**同一时刻**跑，记录 `CW_DAEMON_AUTHORITY_ID=probe` 是否生效） | `cargo test --lib daemon::workspace -- --test-threads=16` 的原始日志 + 结果行 + 标尺运行结果 | 结果行齐全 **且五要素逐项在日志头部可查**；**缺任一要素即 AC-0-3 判 FAIL** | `docs/evidence/wshang-step0-baseline-module.log` |
+| **AC-0-3** | 在本 revision、本执行环境上产出 **fresh baseline**：模块级一次（全量见 AC-3 说明），且**六要素齐全**：①开工 HEAD 完整 hash **逐字符校验**；②命令显式含 `--test-threads=16`；③宿主负载说明（**含跑前 `Get-Process` 查有无其他 cargo/rustc**）；④**DB size 指纹**：解析路径 + **主库字节数（主决定项）** + `-wal` 字节数（辅助） + 主库与 wal 的 mtime；⑤**档位标尺 S1+S2**（按 §0quater，须**同一窗口**跑，含 `T_2x`/`T_1x` 与因子自检）；⑥**page cache 状态**（跑前该库文件是否已驻留内存——用同窗口 S1 的 `T_2x` 反推吞吐落档即为其代理指标；也可直接记「首次运行 / 非首次」） | `cargo test --lib daemon::workspace -- --test-threads=16` 的原始日志 + 结果行 + S1/S2 结果 | 结果行齐全 **且六要素逐项在日志头部可查**；**缺任一要素即 AC-0-3 判 FAIL** | `docs/evidence/wshang-step0-baseline-module.log` |
 | **AC-0-4** | ~~缩放实验三模型判定~~ | — | **N/A 作废**（理由见 `scope-revision-e7.md` §4.3：根因是每夹具固定 CPU 成本，与并发模型无关；结论可由公式直接得出，实验需 15 分钟且只确认已知） | — |
 | **AC-0-5** | 插桩不污染被测路径（若保留插桩） | 同 16 子集开/关墙钟差 | ≤10%；**若插桩已按 §5 移除，本 AC 判 N/A** | — |
 | **AC-0-6** | **验证手段不依赖 ambient DB 大小**：给出可复现脚本/命令，用**测试自造的已知大小文件**（如 512 MiB）验证 `DaemonState::default()` 耗时**不随文件增大而线性增长**（缓存生效）或 ≤ 常数上界 | 脚本 + 两次不同大小文件的实测耗时对比 | 大文件耗时 ≤ 小文件耗时 × 常数（不呈线性）；**且该验证在干净环境可独立跑，不要求预先存在 1.6 GiB 库** | `wshang-step0-attribution.md` §可复现验证 |
@@ -251,8 +281,9 @@ T6-02 的教训已升级为 `confirmed` 事实（`design-gate.md` C-13）：其�
 | **AC-1-3** | `git status` 干净度：仅白名单文件被改；**step#0 的 +229 行插桩不得夹带进 fix 提交** | `git status --short` + `git show --stat` | 白名单外零改动；fix 提交不含插桩代码 | 同上 |
 | **AC-1-4**（v2.1 增补机械检查式） | **禁止用构建剖面逃逸** | **四条机械检查，全部要过**：①`git show <commit> -- rust_ext/Cargo.toml` 输出为空；②验收命令文本中不含 `--release` 与 `--profile`；③环境无 `RUSTFLAGS` 含 `-C opt-level`（记录 `echo "$RUSTFLAGS"` 原值）；④**baseline 与验收两次运行的日志头部都记录 `rustc -V` 与「debug 剖面」标识**（如 `cargo test` 未加 `--release` 的完整命令行原文） | 4/4 过；任一失败判 FAIL。**理由**：debug sha2 ≈8.7 MB/s vs 优化实现 ≈707 MB/s（差 81×），用 release 会让 375s→4.8s「问题消失」，属掩盖非修复 | 同上 |
 | **AC-1-5**（v2 新增） | **修正仓内错误注释**：`dispatch.rs:4020-4025` 把成因写成「磁盘 thrash 会拖到 100+s」，实测 IO 仅 1.01s、真实成因是 debug sha2 CPU 且量级 393s。须改为正确成因与量级 | 读 diff 中该注释段 | 注释不再归因于磁盘 thrash；量级不再写「数百 MB / 100+s」 | 同上 |
-| **AC-1-6**（v2.2 措辞已更正） | **缓存必须键化（按 canonical path），不得用进程级一次性 `OnceLock`** | 读 diff 实现 | 缓存值必须与前一次解析出的路径绑定；`CW_DAEMON_TASK_DB` 变更后必须重算。**理由是跨模块竞态，不是执行顺序依赖**：`DAEMON_ENV_LOCK`（`daemon/config.rs:536`）**只约束 config.rs 模块内的测试**，挡不住其他模块并发读该 env —— libtest 并行下，config.rs 那个测试改 env 的窗口内，任何别的线程构造 `DaemonState` 都会读到临时值（它设的是**不存在的假路径** `/home/user/.callwarden/callwarden.db`），裸 `OnceLock` 一旦在该窗口落地就**永久中毒**，且会被 `authority_id_from_env()` 拼进 `authority_id`（身份 pin） | 同上 |
-| **AC-1-6 附带：语义安全论证段**（v2.2 新增，供 reviewer 复核，**不替代 U-07 独立判决**） | 键化缓存引入的语义变化必须被显式记录并论证安全 | 读证据文件里的论证段 | 须写明：①**语义变化** = 由「每次调用都重算」变「每路径一次」；②**消费面已核**：`task_db_fingerprint` 仅在 `dispatch.rs:199`（字段）/`:218`（构造赋值）/`:420-421`（health 投影，**唯一消费点**）出现，`authority_id` 在 `:413`/`:2080` 读；③**无任何消费方依赖「同进程内指纹跟随 DB 变化」** ⇒ 安全；④**副作用（正向）** = 消除了「同一 `DaemonState` 内两次调用得到不同指纹」的既存隐患（live daemon 写 WAL 时原实现可能发生） | 同上 |
+| **AC-1-6**（**v2.3 论证已更正 —— 见下方「论据更正」**） | **缓存必须键化（键含解析后的路径），不得用进程级一次性 `OnceLock`** | **两条可验证判据**（reviewer 可直接跑，均不依赖任何未实现的校验）：<br>**① 正确性**：env 指向不同路径时必须重算 —— 用 `CW_DAEMON_TASK_DB` 依次指向两个不同文件，同进程内两次调用 `DaemonState::default()`，两次 `task_db_fingerprint` 必须不同<br>**② 有效性**：键**不得**含 `size`/`mtime`（live daemon 每次写库都会改它们，含入则缓存持续 miss、优化失效）—— 同进程内连续两次调用，第 2 次耗时必须是 0 量级（命中） | 同上 |
+| **AC-1-6 论据更正（v2.3，务必读）** | 我原先写的理由「`authority_id` 是**身份 pin**，裸 OnceLock 会写坏身份判定」——**该论据的前提在执行层不存在，已作废** | 全仓实查（我自己跑，非转述）：`verify_authority` **0 处**、`E_AUTHORITY_MISMATCH` **0 处**（只有名字不同的 `E_WORKSPACE_AUTHORITY_MISMATCH`，是 workspace binding）、`tests/test_daemon_authority_handshake.py` **文件不存在**、`tests/test_windows_wsl_authority_e2e.py` **文件不存在**、`server/daemon_client.py` 4340 行内 `fingerprint` **仅 1 次**且是 `toolchain_fingerprint` 无关项、`.py` 中 `task_db_fingerprint` **0 次**。**`task_db_fingerprint` 的唯一消费点是 `dispatch.rs:420-421`（health/ping 响应输出），纯信息性。** | — | **正确理由（替代）**：裸 `OnceLock` 会在 `config.rs:694` 那个测试改写 env 的窗口内、被**其他模块**的线程落地为错误路径的指纹（`DAEMON_ENV_LOCK` 只约束 config.rs 模块内），此后**永久**污染 —— 这是**跨模块竞态**（不能靠固定顺序规避），且会被 `authority_id_from_env()` 拼进 `authority_id` 输出。**修复方向不变（键化缓存仍然正确），只是理由从「会被校验器拒绝」换成「会输出错误值且永久」** |
+| **AC-1-6 前置假设（v2.3，必须写入证据）** | 本卡缓存正确性**依赖「当前无消费方校验 fingerprint 新鲜度」这一现状** | 若将来落地 client 侧 `verify_authority`，**必须重新评估缓存失效语义** | 证据文件须含此声明 | 同上 |
 
 ### 1.3 阶段 2：护栏回归 + 模块级验收（step#2）
 

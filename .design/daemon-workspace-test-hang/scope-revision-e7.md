@@ -315,7 +315,69 @@ DB 现在 1.595 GiB、mtime 今天 20:59、WAL 733 KB。**库还在长**。所�
 
 ---
 
-## 8. 未决项更新
+## 8bis. 🔍 O-06 的真正根因：契约文档 O(1) vs 实现 O(size)，为一个从未落地的保护付全额成本
+
+> 本节由 executor-hang 发现、我逐条实查复核。**这是本轮最有价值的一条**，因为它把 O-06 从「实现跑偏」重新定性为「文档与实现分歧 + 消费方缺失」。
+
+### 8bis.1 事实三层（我逐条实查）
+
+**第一层 —— 契约文档写的是 O(1)**：
+`docs/design/windows-wsl-daemon-coexistence-contract.md:357`：
+> `task_db_fingerprint_from_env()`：sha256(`CW_DAEMON_TASK_DB` **realpath + size**)
+
+**第二层 —— 实现是 O(size)，且有注释说明为什么必须**：
+`dispatch.rs:3093-3148` 实际做 `sha256(realpath + 存在标志 + size + **全文件内容** + `-wal` 同样四项)`，1 MiB 分块流式读完。
+`dispatch.rs:3113-3115` 注释：
+> SQLite 的最新提交可能仅存在于 -wal；只 hash 主库路径+长度会让不同内容产生相同 fingerprint，**无法作为 authority pin**。
+
+→ **实现是有意为之，不是跑偏。**
+
+**第三层 —— 而那个「authority pin」的消费方从未实现**（本节最关键的实查）：
+
+| 契约文档声称 | 全仓实查结果 |
+|---|---|
+| `verify_authority(expected_authority_id, expected_fingerprint)` | **0 处**（`.rs` / `.py` 均无） |
+| `E_AUTHORITY_MISMATCH` | **0 处**（只有名字不同的 `E_WORKSPACE_AUTHORITY_MISMATCH`，是 workspace binding，与 DB 指纹无关） |
+| `tests/test_daemon_authority_handshake.py` | **文件不存在** |
+| `tests/test_windows_wsl_authority_e2e.py` | **文件不存在** |
+| `server/daemon_client.py`（4340 行）内的指纹校验 | **无**（全文件 `fingerprint` 仅 1 次，是 `toolchain_fingerprint`） |
+| `.py` 中 `task_db_fingerprint` | **0 次** |
+
+而契约 `:350` 把这一整段标为「**实现状态（子任务1 已落地）**」。
+
+**`task_db_fingerprint` 的唯一消费点**：`dispatch.rs:420-421`（health/ping 响应输出），**纯信息性**。
+
+### 8bis.2 因果链
+
+```
+契约写 O(1) 方案（path + size）
+  → 实现为了支撑 authority pin 改成 O(size)（合理，注释已说明）
+    → 但 authority pin 的消费方（verify_authority）从未实现
+      → 结果：为一个不存在的保护，每次 daemon 启动付 O(1.6 GiB)
+```
+
+⇒ **O-06 的 187s 不是「实现跑偏」，是「为一个从未落地的功能付了全额成本」。**
+
+### 8bis.3 O-06 的三个方案（语义决策，planner 不定，交主理人 + reviewer）
+
+| 方案 | 做法 | 收益 | 代价 |
+|---|---|---|---|
+| **甲** | 落地 `verify_authority`（实现契约承诺） | 保住 O(size) 的意义；启动成本换来真实保护 | 要改客户端 + 新增两侧测试；工作量最大 |
+| **乙**（**主理人倾向，我也倾向**） | 实现退回 O(1)：`path + size + mtime` | 启动从 187s → 毫秒级 | 失去「区分同 size 不同内容」能力 —— **但该能力当前无人消费** |
+| **丙** | 保持 O(size)，只做 M1 缓存 | 零语义风险 | 启动仍 187s（**不改善**），只把 2 次降到 1 次 |
+| **丁**（补充） | `path + size + mtime + 前 N KB` | 折中 | `:3113-3115` 的注释恰恰否掉了 size-only 思路；mtime 对「备份还原同 mtime」场景不可靠 |
+
+**我的判断（供参考，非结论）**：倾向**乙**，理由同主理人 —— 保护一个不存在的消费方没有意义。但**必须同时做两件事**：①改契约文档（否则下一个人会再次以为 verify_authority 存在）；②在卡里写明「若将来落地 verify_authority，需重新评估指纹算法」。**否则乙会把一个真实的安全缺口永久化**。
+
+**⚠️ 本条不进本卡**：本卡只做 M1（缓存），不动指纹算法。O-06 独立立卡。
+
+### 8bis.4 给 reviewer 的防误判说明（主理人要求）
+
+若 reviewer 照契约文档去核 `verify_authority` / `E_AUTHORITY_MISMATCH` / 那两个测试文件，**他会找不到**。这不是「executor 删了代码」也不是「本卡引入的回归」——**这三项从未实现，是契约文档过期**。证据就是 §8bis.1 那 6 行实查。**不得据此判 BLOCKED。**
+
+---
+
+## 9. 未决项更新
 
 | 编号 | 状态 |
 |---|---|
@@ -326,5 +388,5 @@ DB 现在 1.595 GiB、mtime 今天 20:59、WAL 733 KB。**库还在长**。所�
 | **O-04（已结清）** | **阈值已二次修正（AC-v2.1）**：原写「≥50× / ≥10×」是**我用单测试比值 3581× 外推套件**的错误，套件级天花板实为 **≈2.9× / ≈2.2×**。→ 阈值定为 **≥2.5× / ≥2×**，推导见 `ac-map.md` §1.1bis。**主判据改为 AC-2-1/AC-3-3（`over 60 seconds` 清零）**，它不受天花板限制 |
 | O-05（Linux CI） | 保留 open（DB 哈希是**跨平台**的，故 hang 同样存在；本卡不在 Linux 取证） |
 | **O-06（新，主理人已裁「立卡但不在本卡」）** | **生产 daemon 启动仍付 O(DB size) 哈希**（1.6 GiB ≈ 187s CPU）。M1 只让 2 次→1 次。主理人裁决：**单独立卡**，理由①M3 改 `authority_id` 碰撞面是语义决策②本卡目标单一（解锁 T6-02）③修 M1 后 187s 仍在但不再 ×2。**等本卡 step#0/1 收敛后派 planner** |
-| **U-07（新，主理人已定为 reviewer 必判项）** | M1 的键化缓存是否影响 `authority_id` 的 pin 语义 —— `assumption`，**交 reviewer 判，不由 planner 定**。planner 的判断是「不影响」（fingerprint 是身份 pin 非内容校验和；`reopen()` 只涉 registry DB），但**必须独立判**：若把 fingerprint 理解为内容校验和，则键化缓存引入「DB 运行期变更但缓存未失效」窗口 |
-| **U-08（新，本轮实测发现）** | **裸 `OnceLock` 会造 flaky 身份 bug**（主理人实读确认，比 planner 初判更严重）：`config.rs:700` 的 `test_apply_env_overrides_task_db` 设的是**不存在的假路径** `/home/user/.callwarden/callwarden.db`。若裸 OnceLock 先被它触发，此后 83 处夹具拿到的 fingerprint 是「不存在文件的哈希」，且会被 `authority_id_from_env()` 拼进 **authority_id（身份 pin）** → **身份判定错误 + 结果依赖测试执行顺序**。→ 已固化为 **AC-1-6（键化缓存，按 canonical path）** + **AC-G3** 反证面 |
+| **U-07（v2.3 前提已更正 —— 原论据作废）** | ~~M1 键化缓存是否影响 `authority_id` 的 pin 语义~~ **原论据的前提在执行层不存在**：我原写「authority_id 是身份 pin（`dispatch.rs:3088` 注释）」，据此担心缓存写坏身份判定。**实查：`verify_authority` 0 处、`E_AUTHORITY_MISMATCH` 0 处、两个声称的测试文件都不存在**（详见 §8bis.1）。`task_db_fingerprint` 唯一消费点是 `dispatch.rs:420-421` 的 health 响应输出，**纯信息性**。<br>⇒ **U-07 的问题改写为**：「键化缓存是否引入了影响具体消费方（health 投影）的不一致？」—— 答案是：唯一消费方只输出当前值，无新鲜度依赖 ⇒ **不影响**。<br>**但 reviewer 仍须独立判**，且须同时确认 §8bis 的「消费方缺失」判断无误。**若将来落地 `verify_authority`，本结论失效，须重新评估。** |
+| **U-08（v2.3 论证已更正）** | **裸 `OnceLock` 会造跨模块竞态污染**：`daemon/config.rs:694` 的 `test_apply_env_overrides_task_db` 在 `IsolatedDaemonEnv` 里 `set("CW_DAEMON_TASK_DB", "/home/user/.callwarden/callwarden.db")`（**不存在的假路径**）；`DAEMON_ENV_LOCK`（`config.rs:536`）**只约束 config.rs 模块内的测试**，挡不住别的模块并发读该 env。libtest 并行下，workspace 的 83 处夹具可能在该窗口内构造 `DaemonState`，裸 `OnceLock` 一旦落地就**永久**持有错路径指纹。<br>⇒ **理由从「会被校验器拒绝」改为「会输出错误值且永久」**（因为校验器不存在，见 U-07）。键化缓存方案不变。已固化为 **AC-1-6**（两条可验证判据）+ **AC-G3** 反证面 |
