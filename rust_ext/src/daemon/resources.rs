@@ -1011,6 +1011,63 @@ pub fn set_build_thread_priority_low() -> bool {
     }
 }
 
+// ============================== 当前进程 RSS（T8 / C1.6） ==============================
+
+/// 当前进程 RSS 字节（Windows WorkingSetSize / Linux VmRSS），失败返回 None。
+///
+/// 对齐 `health.read_rss_linux` 的 VmRSS 口径（kB × 1024）；Windows 用
+/// `GetProcessMemoryInfo(PROCESS_MEMORY_COUNTERS_EX).WorkingSetSize`
+///（与 fs_handlers 的 PrivateUsage 探测同款 API，但按契约取 WorkingSetSize）。
+/// 任何 API 失败/字段缺失一律 None，调用方（T8 governor.tick）跳过本轮采样，
+/// 不 panic（AC-RG-05-5）。
+pub fn current_rss_bytes() -> Option<u64> {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::System::ProcessStatus::{
+            GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS, PROCESS_MEMORY_COUNTERS_EX,
+        };
+        use windows_sys::Win32::System::Threading::GetCurrentProcess;
+        // SAFETY: GetCurrentProcess 返回当前进程伪句柄；PROCESS_MEMORY_COUNTERS_EX
+        // 按 cb 字段初始化并由 GetProcessMemoryInfo 填充。
+        unsafe {
+            let mut pmc: PROCESS_MEMORY_COUNTERS_EX = std::mem::zeroed();
+            pmc.cb = std::mem::size_of::<PROCESS_MEMORY_COUNTERS_EX>() as u32;
+            let ok = GetProcessMemoryInfo(
+                GetCurrentProcess(),
+                &mut pmc as *mut PROCESS_MEMORY_COUNTERS_EX as *mut PROCESS_MEMORY_COUNTERS,
+                pmc.cb,
+            );
+            if ok == 0 || pmc.WorkingSetSize == 0 {
+                return None;
+            }
+            Some(pmc.WorkingSetSize as u64)
+        }
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let Ok(content) = std::fs::read_to_string("/proc/self/status") else {
+            return None;
+        };
+        for line in content.lines() {
+            if line.starts_with("VmRSS:") {
+                let parts: Vec<&str> = line.split_whitespace().collect();
+                if parts.len() >= 2 {
+                    return parts[1].parse::<u64>().ok().map(|kb| kb * 1024);
+                }
+            }
+        }
+        None
+    }
+    #[cfg(all(unix, not(target_os = "linux")))]
+    {
+        None
+    }
+    #[cfg(not(any(windows, unix)))]
+    {
+        None
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1661,5 +1718,23 @@ build_parse_threads = 6
         let result = std::panic::catch_unwind(super::set_build_thread_priority_low);
         assert!(result.is_ok(), "set_build_thread_priority_low 不得 panic");
         let _: bool = result.unwrap();
+    }
+
+    // ---------- C1.6 当前进程 RSS（T8 step#0）----------
+
+    /// AC-RG-05-5：当前平台采样不 panic，返回 Some（读到）或 None（失败）。
+    #[test]
+    fn current_rss_bytes_never_panics_on_current_platform() {
+        let result = std::panic::catch_unwind(super::current_rss_bytes);
+        assert!(result.is_ok(), "current_rss_bytes 不得 panic");
+        let _: Option<u64> = result.unwrap();
+    }
+
+    /// Windows 一线平台：GetProcessMemoryInfo 应读到非零 WorkingSetSize。
+    #[test]
+    #[cfg(windows)]
+    fn current_rss_bytes_reads_nonzero_on_windows() {
+        let bytes = super::current_rss_bytes().expect("Windows RSS 采样应成功");
+        assert!(bytes > 0, "WorkingSetSize 应为正，实际={bytes}");
     }
 }
