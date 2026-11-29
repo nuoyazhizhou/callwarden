@@ -1,0 +1,8 @@
+{
+ "exit_code": 0,
+ "elapsed_sec": 2692.5,
+ "finished_at": "2026-11-29T13:55:04.153955",
+ "log_lines": 3706,
+ "mem_samples": 242,
+ "peak_rss_mb": 552.2
+}
