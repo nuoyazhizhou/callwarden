@@ -9011,6 +9011,47 @@ mod tests {
         );
     }
 
+    /// 🟡2（AC-RG-05-4 RPC 测试断言，T8 整改）：health RPC dispatch 层
+    /// 暴露 resources 段四字段（rss_bytes / pressure / evictions_total /
+    /// effective_build_workers），类型正确（u64 数值 / bool）。
+    /// 纯测试新增，不改动 handle_health 与 resources_health_json 实现。
+    #[test]
+    fn test_handle_health_exposes_resources_section_four_fields() {
+        let mut state = make_state();
+        let peer = make_peer(0); // root 避免 Unix ACL 问题
+
+        let response = dispatch(&mut state, peer, "health", &json!({}));
+        assert_eq!(response["ok"], true, "health 调用应成功");
+        let resources = &response["result"]["resources"];
+        assert!(
+            resources.is_object(),
+            "health result 应含 resources 段，实际: {}",
+            response["result"]
+        );
+        // 四字段存在且类型正确（rss_bytes / evictions_total / effective_build_workers
+        // 为 u64 数值；pressure 为 bool）
+        assert!(
+            resources["rss_bytes"].is_u64(),
+            "rss_bytes 应为 u64 数值，实际: {}",
+            resources["rss_bytes"]
+        );
+        assert!(
+            resources["pressure"].is_boolean(),
+            "pressure 应为 bool，实际: {}",
+            resources["pressure"]
+        );
+        assert!(
+            resources["evictions_total"].is_u64(),
+            "evictions_total 应为 u64 数值，实际: {}",
+            resources["evictions_total"]
+        );
+        assert!(
+            resources["effective_build_workers"].is_u64(),
+            "effective_build_workers 应为 u64 数值，实际: {}",
+            resources["effective_build_workers"]
+        );
+    }
+
     // ---- gc.snapshots ----
 
     #[test]
