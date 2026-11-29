@@ -195,3 +195,61 @@ E1 的 `breakaway-ok` 组报 5 而 E1b 同组成功，差异在 E1 的 host 自�
 2. **判定口径**: registry daemon 角色条目无新增（无重启）；pid 33172 或其后继持续存活；跨 ≥3 个 worker 会话更替（worker 会话进程 pid 变化 ≥3 次）；中位寿命 > 单 worker 会话时长。
 3. **采集方式**: 沿用 E3 被动观察脚本口径（pid+start_time 双键，`is_process_alive` 同源签名），30s 间隔采样落 JSONL + registry 前后快照；只读，零干扰。
 4. **记录位置**: 补充 evidence 追加至本文件 §9（或 `evidence/T-1795912295988-d2241a30/` 下续观察文件）。
+
+---
+
+## 10. 生产现场印证（收尾时点实查）
+
+- **executor**: executor-daemonlive-3（收尾核验；主理人先行实查核验，executor 复读源文件逐项复核数字后落盘）
+- **核验时间**: 2026-11-29 11:41–12:10 +0800（33172 死亡落账 11:41:40）
+- **纪律**: 全程只读——registry / degrade-events.jsonl / daemon-stderr.log 均只读；共享 daemon 仅一次只读 `GET /health` 留痕；未重启、未杀、未写 manifest/registry/DB。
+
+### 10.1 33172 死亡 + C4 首次生产落账
+
+`~/.callwarden/runtime/host-process-registry.json` 中 pid 33172（07:27:18 起，§4/E3 的观察对象）条目已转为：
+
+| 字段 | 值 |
+|---|---|
+| status | `stale` |
+| died_detected_at | `1795923700.4`（2026-11-29 11:41:40 +0800） |
+| lifetime_seconds | `15262.4`（4h14m22s） |
+
+**意义**：step#1 落地的 C4 死亡口径字段（`died_detected_at` / `lifetime_seconds`）首次捕获**真实生产死亡**——死亡不再靠下一次启动推断，而是独立落账。
+
+### 10.2 25416 重生（H1 现场再现）
+
+- pid 25416 于 **11:42:29** 自动拉起（`process_start_time=1795923749`），`--http-bind 127.0.0.1:6374`，`/health` 200 OK（`pid=25416`、`git_commit=c3d1fc7`——即含本卡全部修复的 step#3 代码），健康。
+- 拉起者：活的 worker 会话 pid **556**（`C:\Python314\python.exe C:\git_work\callwarden\cw.py server --transport stdio`，宿主 WorkBuddy.exe）。
+
+**符合 H1「收养会话退出 → 连坐 → 下一个会话自动重启」链条**：33172 死亡（11:41:40，C4 落账）后 ~49s，下一个 worker 会话（556）按新代码 ensure_daemon 自动重启 daemon。「死亡 → 自动恢复」闭环在生产现场首次完整走通。
+
+### 10.3 C1 降级事件生产实证
+
+`~/.callwarden/runtime/degrade-events.jsonl` 捕获 4 条真实事件（回归测试跑真实 spawn 链所留）：
+
+| ts | 本地时间 | pid | winerror | downgraded | via | cmd |
+|---|---|---|---|---|---|---|
+| 1795922912.5 | 11:28:32 | 40496 | 5 | false | broker_failed | `~/.callwarden/runtime/current/cw-daemon.exe` |
+| 1795923008.9 | 11:30:08 | 23520 | 5 | false | broker_failed | 同上 |
+| 1795923305.5 | 11:35:05 | 44160 | 5 | false | broker_failed | 同上 |
+| 1795923971.9 | 11:46:11 | 42500 | 5 | false | broker_failed | 同上 |
+
+**意义**：证明 C1 核心目标达成——降级事件持久化**不随父进程退出丢失**（修复前 `logger.warning` 走父进程 stdout、子进程 stderr=DEVNULL，两条路都不落盘）。
+
+如实声明：本 executor 收尾复现失败测试（真实 spawn 链）时该文件又新增 1 条同模式事件（ts `1795924793.98` ≈ 11:59:53，pid 44932，与本 executor 复现时点吻合），同为持久化生效的佐证，一并登记。
+
+### 10.4 C1 stderr 重定向生效
+
+`runtime/daemon-stderr.log`（主理人核验时 104062 字节；本 executor 12:10 复核时 104870 字节，差值仅为探活产生的 TLS 握手噪声）捕获 daemon 完整启动序列：
+
+```
+[cw_daemon] [INFO] startup recover summary: total=247 built=0 reused=0 skipped=247
+[cw_daemon] [INFO] ToolchainStore opened: ...callwarden.db
+[cw_daemon] [INFO] HTTPS transport enabled (pre-bound)
+[cw_daemon] [INFO] ready (workspaces=247), waiting for connections
+```
+
+### 10.5 登记项（非本卡职责）
+
+1. 25416 二进制 sha256 `60a6786f…` ≠ 33172 的 `98c2c663…`——11:26–11:42 间有并行线做了运行时刷新（非本卡职责，仅登记）。
+2. 测试触发的 WMI 中介 spawn 未留残留进程（`Get-Process cw-daemon` 仅 25416）。
