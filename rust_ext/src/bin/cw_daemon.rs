@@ -256,6 +256,85 @@ fn resources_reload_diff_message(
     ))
 }
 
+// ============================================
+// T5 / REQ-RG-02：resource tick Normal 路径驱逐（C6 第 3 条）
+// （pressure 分支 current_rss_bytes / MemoryGovernor / build gate / worker
+//  override 属 T8 范围，本单不实现、不前向引用）
+// ============================================
+
+/// 主循环 100ms tick → 300 tick = 30s resource tick（照证书巡检计数模式）。
+const RESOURCE_TICK_INTERVAL_TICKS: u64 = 300;
+
+/// Normal 路径 resource tick 的驱逐结果（日志 + 测试数据源）。
+struct ResourceTickOutcome {
+    idle_evicted: Vec<String>,
+    budget_evicted: Vec<String>,
+    bytes_before: u64,
+    bytes_after: u64,
+}
+
+/// Normal 路径驱逐（平台无关，unix/windows 双副本主循环共用）：
+/// ① 空闲驱逐：直接调 T3 `evict_idle`（锁序已由整改单修复，不重新实现）；
+/// ② 字节预算驱逐：`approx_bytes > cache_max_bytes` 时，按 SnapshotCache
+///    访问序（`list_workspaces` 最旧在前）逐个 `evict` 直到低于预算。
+///    复用 T1 `evict` API（Arc 语义：in-flight 查询不受影响，AC-RG-02-5）。
+///
+/// T8 范围的 pressure 全量清冷 `evict_idle(Duration::ZERO)` 本路径不实现。
+fn run_resource_tick_normal(
+    cache: &std::sync::Arc<callwarden_core::snapshot::SnapshotCache>,
+    cfg: &callwarden_core::daemon::resources::ResourceConfig,
+) -> ResourceTickOutcome {
+    let idle_evicted = cache.evict_idle(std::time::Duration::from_secs(cfg.idle_evict_secs));
+    let bytes_before = cache.approx_bytes();
+    let mut budget_evicted = Vec::new();
+    if bytes_before > cfg.cache_max_bytes {
+        for ws in cache.list_workspaces() {
+            if cache.approx_bytes() <= cfg.cache_max_bytes {
+                break;
+            }
+            if cache.evict(&ws).is_some() {
+                budget_evicted.push(ws);
+            }
+        }
+    }
+    let bytes_after = cache.approx_bytes();
+    ResourceTickOutcome {
+        idle_evicted,
+        budget_evicted,
+        bytes_before,
+        bytes_after,
+    }
+}
+
+/// 驱逐日志文本（纯函数，平台无关；T6 startup_recover 同款做法——
+/// eprintln fd 捕获跨平台不可行，以纯函数同源断言代替）。
+fn format_resource_tick_log(
+    outcome: &ResourceTickOutcome,
+    idle_evict_secs: u64,
+    cache_max_bytes: u64,
+) -> Vec<String> {
+    let mut lines = Vec::new();
+    if !outcome.idle_evicted.is_empty() {
+        lines.push(format!(
+            "[cw_daemon] [INFO] resource_tick: evict_idle 驱逐 {} 个 workspace（idle_secs={}）: [{}]",
+            outcome.idle_evicted.len(),
+            idle_evict_secs,
+            outcome.idle_evicted.join(", ")
+        ));
+    }
+    if !outcome.budget_evicted.is_empty() {
+        lines.push(format!(
+            "[cw_daemon] [WARN] resource_tick: 字节预算超支（{} > {}），按访问序驱逐最旧 [{}]，approx_bytes: {} → {}",
+            outcome.bytes_before,
+            cache_max_bytes,
+            outcome.budget_evicted.join(", "),
+            outcome.bytes_before,
+            outcome.bytes_after
+        ));
+    }
+    lines
+}
+
 #[cfg(test)]
 mod startup_recover_tests {
     use std::fs;
@@ -995,6 +1074,8 @@ mod unix {
         let audit_db_path = config.audit_db_path.clone();
         // 共享 SnapshotCache：所有 worker 复用同一个 cache 实例
         let shared_snapshot_cache = Arc::new(SnapshotCache::new(cache_capacity));
+        // T5：主循环 resource tick 用的共享句柄（state_factory move 后仍可用）
+        let tick_snapshot_cache = Arc::clone(&shared_snapshot_cache);
         // 共享 SnapshotCachePublisher（基于共享 cache）
         let shared_publisher = Arc::new(
             callwarden_core::daemon::replicator::SnapshotCachePublisher::new(Arc::clone(
@@ -1163,6 +1244,8 @@ mod unix {
 
         // 10. 主循环：等待信号
         let mut cert_check_ticks: u64 = 0;
+        // T5/REQ-RG-02：resource tick（300 × 100ms = 30s）Normal 路径驱逐计数
+        let mut resource_tick_ticks: u64 = 0;
         loop {
             if stop_flag.load(Ordering::SeqCst) {
                 eprintln!("[cw_daemon] [INFO] received stop signal, shutting down...");
@@ -1197,6 +1280,24 @@ mod unix {
                     callwarden_core::daemon::http_server::pki_api::SERVER_CERT_RENEW_THRESHOLD_DAYS,
                 ) {
                     eprintln!("{}", msg);
+                }
+            }
+            // T5/REQ-RG-02（C6 Normal 路径）：每 30s 执行空闲驱逐 + 字节预算驱逐。
+            // pressure 分支（RSS 采样 / MemoryGovernor / build gate / worker override）
+            // 属 T8 范围，本单不实现、不前向引用。
+            resource_tick_ticks += 1;
+            if resource_tick_ticks >= crate::RESOURCE_TICK_INTERVAL_TICKS {
+                resource_tick_ticks = 0;
+                let outcome = crate::run_resource_tick_normal(
+                    &tick_snapshot_cache,
+                    &resource_assembly.effective,
+                );
+                for line in crate::format_resource_tick_log(
+                    &outcome,
+                    resource_assembly.effective.idle_evict_secs,
+                    resource_assembly.effective.cache_max_bytes,
+                ) {
+                    eprintln!("{}", line);
                 }
             }
             thread::sleep(Duration::from_millis(100));
@@ -3163,6 +3264,8 @@ mod windows {
         let audit_db_path = config.audit_db_path.clone();
         // 共享 SnapshotCache：所有 worker 复用同一个 cache 实例
         let shared_snapshot_cache = Arc::new(SnapshotCache::new(cache_capacity));
+        // T5：主循环 resource tick 用的共享句柄（state_factory move 后仍可用）
+        let tick_snapshot_cache = Arc::clone(&shared_snapshot_cache);
         // 共享 SnapshotCachePublisher（基于共享 cache）
         let shared_publisher = Arc::new(
             callwarden_core::daemon::replicator::SnapshotCachePublisher::new(Arc::clone(
@@ -3312,6 +3415,8 @@ mod windows {
 
         // 9. 主循环：等待停止信号
         let mut cert_check_ticks: u64 = 0;
+        // T5/REQ-RG-02：resource tick（300 × 100ms = 30s）Normal 路径驱逐计数
+        let mut resource_tick_ticks: u64 = 0;
         loop {
             if STOP_FLAG.load(Ordering::SeqCst) {
                 eprintln!("[cw_daemon] [INFO] received stop signal, shutting down...");
@@ -3335,6 +3440,24 @@ mod windows {
                     callwarden_core::daemon::http_server::pki_api::SERVER_CERT_RENEW_THRESHOLD_DAYS,
                 ) {
                     eprintln!("{}", msg);
+                }
+            }
+            // T5/REQ-RG-02（C6 Normal 路径）：每 30s 执行空闲驱逐 + 字节预算驱逐。
+            // pressure 分支（RSS 采样 / MemoryGovernor / build gate / worker override）
+            // 属 T8 范围，本单不实现、不前向引用。
+            resource_tick_ticks += 1;
+            if resource_tick_ticks >= crate::RESOURCE_TICK_INTERVAL_TICKS {
+                resource_tick_ticks = 0;
+                let outcome = crate::run_resource_tick_normal(
+                    &tick_snapshot_cache,
+                    &resource_assembly.effective,
+                );
+                for line in crate::format_resource_tick_log(
+                    &outcome,
+                    resource_assembly.effective.idle_evict_secs,
+                    resource_assembly.effective.cache_max_bytes,
+                ) {
+                    eprintln!("{}", line);
                 }
             }
             thread::sleep(Duration::from_millis(100));
