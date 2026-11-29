@@ -99,12 +99,16 @@ class TestEnsureDaemonBoundedWindow:
         endpoint = f"https://127.0.0.1:{server.getsockname()[1]}"
         probe = mock.Mock(side_effect=[False, True])
         try:
-            conn = ensure_daemon(
-                endpoint,
-                window=1.0,
-                backoff_base=0.01,
-                readiness_check=probe,
-            )
+            # spawn 与 probe 重试正交：mock 平台启动成功（winerror=5 走 WMI 中介
+            # 耗时 >1.0s 窗口，会挤占 probe 退避重试的测试窗口），本测试只测
+            # readiness probe 退避重试逻辑（模式同 :88）。
+            with mock.patch("callwarden.server.daemon_autostart._start_daemon_platform", return_value=True):
+                conn = ensure_daemon(
+                    endpoint,
+                    window=1.0,
+                    backoff_base=0.01,
+                    readiness_check=probe,
+                )
             assert conn is not None
             conn.close()
             assert probe.call_count == 2
