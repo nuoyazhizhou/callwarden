@@ -133,7 +133,7 @@
 - **入参**：`cargo test --lib daemon::workspace -- --test-threads=16` 的原始日志 + AC-0-3 的模块级 fresh baseline
 - **出参**：AC-2-1 / AC-2-2 / AC-2-3 三项判定 + 原始结果行原文
 - **异常路径**
-  1. 墙钟降幅 ≥2.5× 但 `over 60 seconds` 计数 >0 → AC-2-1 FAIL（长尾未消），不得用 AC-2-2 通过来抵消。
+  1. 墙钟降幅好看（如 ≥2.5×）但 `over 60 seconds` 计数 >0 → AC-2-1 FAIL（长尾未消），不得用 AC-2-2 通过来抵消。
   2. `over 60 seconds` 计数 ==0 但 `passed` 数远小于预期 → 说明测试被静默过滤，AC-2-3 FAIL（E8 假绿）。
   3. baseline 被宿主噪声污染（baseline 异常慢）→ 会使降幅虚高。**防范**：baseline 与验收两次运行的宿主负载说明必须都在证据里，且 baseline 结果行须与定位卡的数量级（3117s）同阶，否则重测 baseline。
 - **校验归属**：tester 按六条件判据执行；executor 只提供日志，**不得自判 PASS**。
