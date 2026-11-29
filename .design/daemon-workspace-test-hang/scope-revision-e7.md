@@ -229,6 +229,28 @@ impl WorkspaceDaemonState {
 
 **为什么不能只改夹具**：见 §2.1ter（`:9402` 不经夹具）。
 
+#### ✅ 实测实证：D+ 从「更彻底」变成「实测必需」（executor 2026-11-30，我复核）
+
+executor 对 `snapshot_state.rs` 的 `make_cold_load_fixture` 做了 A/B —— **该 fixture 不进 `workspace.rs` 的 `mod tests`**：
+
+| 组 | 条件 | 墙钟 |
+|---|---|---|
+| A | 默认 env（付 2 次哈希） | **74.45 s** |
+| B | `CW_DAEMON_AUTHORITY_ID=probe`（付 1 次） | **34.69 s** |
+
+```
+B/A = 34.69 / 74.45 = 0.466  ∈ [0.4, 0.6]   ✔ 因子自检通过
+⇒ 该路径同样付 2 次哈希
+```
+
+**⇒ 若只改 `workspace.rs` 三夹具，`snapshot_state` 这条仍付全量哈希，`over 60 seconds` 可能仍 >0，AC-2-1 会 FAIL。**
+
+**这条与 §2.1bis 的推理互为印证**：
+- **推理说「能覆盖」**：`cfg(test)` 对整个 lib crate 的 test 构建生效，`:9402` 调的正是 `with_data_root` → 自动命中分支
+- **实测说「必须覆盖」**：它确实付 2 次哈希，且不在夹具覆盖范围内
+
+⇒ **D+（改构造函数）不是「更彻底的选择」，是「唯一能达标的选择」。** 主理人 2026-11-30 采纳此结论。
+
 **必须同时做的两件事**
 - **AC-1-7（防 MASKING）**：留一个测 `DaemonState::default()` 校验指纹格式 —— 否则指纹逻辑再无覆盖。三层设计见 `ac-map.md` §0septies（含我实测到的 `HOME` 竞态与 grace-skip 解法）。
 - **AC-1-8（cfg 隔离）**：`cargo build --lib` 成功 **且** 非 test 产物 grep `test-authority` == 0。
