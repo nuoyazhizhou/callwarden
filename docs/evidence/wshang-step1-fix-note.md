@@ -245,11 +245,32 @@ rc=0
 
 ---
 
-## 7 未覆盖 / 残余
+## 7 残余与设计说明（按 team-lead 裁定分三类）
+
+### 7.1 真实残余（2 条）
 
 1. **生产启动未改善**：D+ 只让测试免付哈希；生产 daemon 启动仍付 2 次（本机 1.6 GiB ≈ 60–75 s）。
    该收益需改指纹算法（O(size)→O(1)），已登记 **O-06**，本卡不做。
-**发现（非本卡范围）：`DaemonState` 字段注释与实现不一致 —— O-06 的第 5 处证据**
+
+2. **`#[cfg(test)]` 分支的排除只能靠 AC-1-8 ② 间接证明**，无编译期断言。
+   **判定（team-lead）：可接受。** Rust 无「断言某代码未编入」的原生机制；
+   而 AC-1-8 ② 附带了**正向对照**（见 §4.2），比单纯 0 命中强得多。
+
+### 7.2 已澄清：不是残余，是设计正确
+
+3. **L2 grace-skip 本轮未被触发 ⇒ 这恰好说明 L1 工作正常。**
+   L1 的 `TempTaskDbEnv` 成功把 `CW_DAEMON_TASK_DB` 指向临时文件，因此
+   `task_db_fingerprint_from_env()` 走 `CW_DAEMON_TASK_DB` 分支并返回了 64 位 hex，
+   L2 的「空串则跳过」分支自然不被进入。
+   **（原写法「仅有代码可读证据」低估了这条证据的价值。）**
+
+4. **`TempTaskDbEnv` 只恢复 `CW_DAEMON_TASK_DB`、不动 `HOME`/`USERPROFILE` —— 这是正确设计，不是风险。**
+   理由：该 RAII 只在**本测试内部**生效，不改变其它测试行为；
+   而本测试主动 `set("CW_DAEMON_TASK_DB", tempfile)`，故 `task_db_fingerprint_from_env()`
+   走 `CW_DAEMON_TASK_DB` 分支，**根本不读 `HOME`**。
+   隔离范围收窄到实际需要，属于精确隔离而非遗漏。
+
+### 7.3 发现（非本卡范围）：O-06 的第 5 处证据
 
 `dispatch.rs:199` 的字段 doc comment 写：
 
@@ -262,7 +283,3 @@ pub task_db_fingerprint: String,
 
 这是 **O-06 根因的第 5 处证据**（前 4 处：契约 `:357` / `:350` / 实现 `:3093-3148` / 代码注释 `:3113-3115`）。
 **本卡不改**（`dispatch.rs` 不在 `step#1.target_file`、且整体不可达），**登记入 O-06**。
-
-2. **`#[cfg(test)]` 分支本身未被非 test 构建验证**：只能靠 AC-1-8 ② 的产物 grep 间接证明。
-3. **L2 grace-skip 分支本轮未被触发**（串行运行走了 L3）。并行套件下它是否按预期跳过，仅有代码可读证据。
-4. **`TempTaskDbEnv` 只恢复 `CW_DAEMON_TASK_DB`**，不动 `HOME`/`USERPROFILE`（与 `IsolatedDaemonEnv` 的隔离范围不同）。
