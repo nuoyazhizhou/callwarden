@@ -245,9 +245,9 @@ rc=0
 
 ---
 
-## 7 残余与设计说明（按 team-lead 裁定分三类）
+## 7 残余与设计说明
 
-### 7.1 真实残余（2 条）
+### 7.1 真实残余（3 条）
 
 1. **生产启动未改善**：D+ 只让测试免付哈希；生产 daemon 启动仍付 2 次（本机 1.6 GiB ≈ 60–75 s）。
    该收益需改指纹算法（O(size)→O(1)），已登记 **O-06**，本卡不做。
@@ -256,19 +256,59 @@ rc=0
    **判定（team-lead）：可接受。** Rust 无「断言某代码未编入」的原生机制；
    而 AC-1-8 ② 附带了**正向对照**（见 §4.2），比单纯 0 命中强得多。
 
-### 7.2 已澄清：不是残余，是设计正确
+3. **`TempTaskDbEnv` 不持 `DAEMON_ENV_LOCK`，可能污染 `config.rs` 的 env 测试**（真实竞态）
 
-3. **L2 grace-skip 本轮未被触发 ⇒ 这恰好说明 L1 工作正常。**
+   **机制**：`TempTaskDbEnv::set` 用 `std::env::set_var`（**进程级**），而 libtest 默认
+   **多线程同进程**跑测试。`config.rs` 的 `test_apply_env_overrides_task_db` 在自己的
+   `env.set("CW_DAEMON_TASK_DB", …)` 与 `assert_eq!(cfg.task_db_path, …)` 之间
+   **假设该 env 不被他人改动**：
+
+   ```rust
+   // config.rs::tests::test_apply_env_overrides_task_db
+   let env = IsolatedDaemonEnv::new();                    // ← 拿 DAEMON_ENV_LOCK
+   env.set("CW_DAEMON_TASK_DB", "/home/user/.callwarden/callwarden.db");
+   let mut cfg = DaemonConfig::default();
+   cfg.apply_env_overrides().unwrap();
+   assert_eq!(cfg.task_db_path, PathBuf::from("/home/user/…/callwarden.db"));  // ← 窗口终点
+   ```
+
+   而本卡的 AC-1-7 测试：
+
+   ```rust
+   let _env = TempTaskDbEnv::set(tmp.path());   // ← 不拿 DAEMON_ENV_LOCK！
+   let state = DaemonState::default();
+   // _env drop 时恢复
+   ```
+
+   **若本测试的 `set` 落进 config.rs 的 `set` 与 `assert` 之间 ⇒ config.rs 断言读到临时路径 ⇒ FAIL。**
+
+   | 项 | 说明 |
+   |---|---|
+   | 方向 | **我们污染别人**（不是别人清空我们 —— 后者由 L2 grace-skip 自保） |
+   | 概率 | 低（要求两测试在毫秒级窗口重叠；16 线程 / 2265 测试） |
+   | 检测签名 | step#3 全量跑若出现 `config.rs` env 测试**间歇性**失败，即此签名 |
+   | 为何不能修 | `DAEMON_ENV_LOCK` 是 `config.rs` 的 `mod tests` **私有项**，且 `config.rs` 不在本卡任何 step 的 `target_file` 内 |
+   | 缓解 | L2 让**本测试自身**不会因此 FAIL；但**无法阻止它污染他人** |
+
+   > **本卡的存在意义就是消灭这类跨测试污染，故必须登记为真实残余，不能写成「设计正确」。**
+   > （本条由 team-lead 顺着我「`std::env` 是进程级」的纠正进一步查出 —— 比我最初的判断更具体。）
+
+### 7.2 已澄清：不是残余
+
+4. **L2 grace-skip 本轮未被触发 ⇒ 这恰好说明 L1 工作正常。**
    L1 的 `TempTaskDbEnv` 成功把 `CW_DAEMON_TASK_DB` 指向临时文件，因此
    `task_db_fingerprint_from_env()` 走 `CW_DAEMON_TASK_DB` 分支并返回了 64 位 hex，
    L2 的「空串则跳过」分支自然不被进入。
    **（原写法「仅有代码可读证据」低估了这条证据的价值。）**
 
-4. **`TempTaskDbEnv` 只恢复 `CW_DAEMON_TASK_DB`、不动 `HOME`/`USERPROFILE` —— 这是正确设计，不是风险。**
-   理由：该 RAII 只在**本测试内部**生效，不改变其它测试行为；
-   而本测试主动 `set("CW_DAEMON_TASK_DB", tempfile)`，故 `task_db_fingerprint_from_env()`
-   走 `CW_DAEMON_TASK_DB` 分支，**根本不读 `HOME`**。
-   隔离范围收窄到实际需要，属于精确隔离而非遗漏。
+5. **`TempTaskDbEnv` 不读 `HOME`/`USERPROFILE` ⇒ 这是设计正确。**
+   本测试主动 `set("CW_DAEMON_TASK_DB", tempfile)`，故 `task_db_fingerprint_from_env()`
+   走 `CW_DAEMON_TASK_DB` 分支，**根本不到 HOME 派生路径**。
+   隔离范围收窄到实际需要，不是遗漏。
+
+   > ⚠️ **措辞纪律**：本条**不得**写成「只在那个测试里生效」——
+   > 该说法在 Rust 里不成立（`std::env` 是进程级，见 §7.1 第 3 条）。
+   > 成立的理由只有：「本测试主动 set 该 env ⇒ 不落 HOME 派生路径；RAII 在 drop 时恢复原值」。
 
 ### 7.3 发现（非本卡范围）：O-06 的第 5 处证据
 
