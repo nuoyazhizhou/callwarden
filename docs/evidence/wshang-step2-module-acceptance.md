@@ -220,8 +220,15 @@ changes 只记 workspace.rs（daemon 校验通过，无 E_CHANGE_PATH_NOT_ALLOWE
    | 检测签名 | 本步全量若出现 `config.rs` env 测试间歇性失败，即此签名 |
    | 无法修复 | `DAEMON_ENV_LOCK` 是 `config.rs` 的 `mod tests` 私有项，且 `config.rs` 不在本卡任何 step 的 `target_file` |
 
-   **缓解**：RAII 在 drop 时立即恢复；其它测试多走 `IsolatedDaemonEnv`（会 `remove_var` 同一 key）；
-   依赖指纹真实值的测试按 AC-1-9 应显式构造。**残余风险真实但概率低。**
+   **缓解：只有「降低概率」，无消除手段。**
+
+   | 曾以为能缓解 | 实际是否成立 |
+   |---|---|
+   | RAII 在 drop 立即恢复 | 仅缩短暴露窗口，不消除 |
+   | 其它测试多走 `IsolatedDaemonEnv`（`remove_var` 同一 key） | 仅对本卡之外的测试有效；`config.rs` 自己就在锁内 |
+   | 「依赖真实值的测试按 AC-1-9 显式构造」 | **不成立**。`config.rs:289` 在 `apply_env_overrides()` 内用 `std::env::var("CW_DAEMON_TASK_DB")` 读 env，位置恰在 `set`（`:700`）与 `assert`（`:703`）**之间**；显式构造无法阻止那一步读到本测试的临时路径 |
+
+   **残余风险真实、概率低、无消除手段。**
 
    > **本步全量实跑未见该签名**（2264 passed / 0 failed / 1 ignored，见 `wshang-step1-full-after.log`），
    > 但这只是一次运行，不构成「该竞态不存在」的证明。
