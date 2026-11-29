@@ -433,3 +433,32 @@
 ### 4. 边界声明
 
 - 部署为用户执行令授权动作；建卡为 daemon 写操作（planner 职责，参数经 MCP 工具壳同路径）；本记录为纯文档追加，未改写记录 ①–⑭ 任何历史行。
+
+## 追加记录 ⑯ — T8-R-01 全链闭环：verdict → apply → close → 租约清零（2026-11-29，reviewer/adjudicator 记账）
+
+### 1. 裁决与关单回执（daemon 权威路径，全部持真实 lease 凭证）
+
+- **verdict**：`V-04f07e2feb4da6f2af44f466`（event **957**，phase=blind_first_pass，overall=pass，1 条 observation：内存口径差异）；reviewer 独立复核（step#0/1/2 全部数字从原始日志重算一致；evidence `docs/evidence/t8r01-step2-findings.md` sha256 `7c5d4c0a8ed0905c…`）。
+- **阻塞解除**：executor 租约 `L-8c6daee4de08e2da`（fencing=2）active 未释放曾致 `governance_blocked`（blocking=「存在 active 未过期 lease（executor），等待其释放」）；`lease.release` 于 1795937403 释放后路由解锁（review_pending / READY，blocking=[]）。
+- **task.apply**：`{"status": "applied", "applied_at": 1795937522.2978487, "reviewer": "preq-continue-reviewer"}` → event **18860**（review→applied）。
+- **task.close**：`{"status": "closed", "closed_at": 1795937522.3269284, "completed_assignments": ["A-380e006a3d70255aeb4ce3a0", "A-51d9edbf485c86399f556ffd", "A-885cd6326e4e3c9082de4a56"]}` → event **18861**（applied→closed）+ 18862-64（assignment_completed×3）。
+- **终态核验**：`status=closed / lifecycle_status=closed / workflow_status=completed`（task.status 三口径一致），3/3 steps done，事件链完整：18836(reported) → 18840(handoff_structured) → 18860(applied) → 18861(closed) → 18862-64。
+
+### 2. 租约台账（三角色全清零）
+
+| 角色 | lease_id | fencing | 释放时点 | 状态 |
+|---|---|---|---|---|
+| executor | `L-8c6daee4de08e2da` | 2 | 1795937403 | released |
+| reviewer | `L-7502c8f3f5e8e430` | 1 | 1795937653 | released |
+| adjudicator | `L-57e9063a1597026b` | 1 | 1795937654 | released |
+
+### 3. 机制发现（A′ 环实证，防未来误读）
+
+- **task.apply/task.close 的租约门禁硬编码 role="reviewer"**（`task_collab_lifecycle_apply.rs:124-132` / `:232-240` → `validate_lease_for_mutation`）：校验 lease_token + fencing_counter + **holder 身份三元组（agent_id/session_id/model_id）必须等于 reviewer lease 持有人**。adjudicator 执行关单时 identity 三元组取 reviewer lease 持有人（与 A′ 环「identity 三元组=lease holder」一致）；adjudicator 独立身份的角色门禁走 verdict.submit 路径（`validate_reviewer_lease_for_adjudication`，要求 identity.role=adjudicator + reviewer lease token）。
+- **T4 先例复盘一致**：reviewer verdict pass → apply/close 直接执行，**无需 reviewer→adjudicator handoff**（handler 以 verdict 入账 + reviewer lease 为准；governance projection 由 handoff 驱动、仅 advisory）。
+- **review.state 滞后现象**：verdict 入账（event 957）后 task.status 的 review.state 仍为 pending——routing 由 handoff 事件驱动，不回写 review 状态机；apply 门禁直查 `task_verdict_events`，不受其影响，不构成放行缺口。
+- reviewer 租约 1h TTL 临近过期（close 于过期前 ~5 分钟完成）——多角色长链操作需预留租约余量，过期不可 renew 只能重领（fencing 递增）。
+
+### 4. 边界声明
+
+- 本记录为纯文档追加 + daemon 治理写（lease.release / task.apply / task.close，均持合法 lease 凭证与身份三元组）；未改写记录 ①–⑮ 任何历史行。临时取证脚本 `_t8r01_*.py` 已清理。**批次 4 执行令四项全部落地**：G-4 部署刷新 ✅ / T8-R-01 放行+执行+闭环 ✅ / G-2·G-3 建卡 ✅ / submit_verdict 建卡 ✅。
