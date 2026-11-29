@@ -159,3 +159,15 @@ gap 归属 T8，不越 T7 scope 硬接线。三条理由：
 - provenance：`finding=🔴1,🟡2,🟡3,🟡4 / loop=1 / verdict=BLOCKED / source_task=T-1795833067655-097fc648 / 转交=team-lead（findings 原文一字不改并入 description）`。
 - **建单通道**：`cw task create` CLI（沿用本文件头部记录的先例：MCP task_create 对 steps 数组有序列化问题，走 CLI 直连；payload 存档 `payloads/t8-remediation-steps.json` + `payloads/t8-remediation-desc.txt`）。
 - G6 核验（daemon 回读确认）：title 符号锚定无行号；description 首行 REQ-RG-05；check_items 全部为可读字符串（5 step 抽检，非转义 JSON 数组）；action 只用 test×3 + fix×2（无 fix_defect 等保留值）；steps 非空；三角色合同自动注入（A' 模板）；workspace 配对 1/4baea3ff12c2ea5c（legacy_identity_v1），binding tb-T-1795933493343-36f731cc-4baea3ff12c2ea5c / capture wc-4baea3ff12c2ea5c-927069004 / assignment A-7b36326b449b36292fabea5e；治理状态 READY（next_action=claim_current_step，executor 可直接领取）。
+
+---
+
+# Phase 6 交付收口 — 2026-11-30 主理人钟守一
+
+> 本节为**追加**记录，上方所有历史节保持原样，不覆盖、不重排。
+> **收口对象**：daemon 资源治理面 8 单主链 + 2 整改单（33 steps）。
+
+- **全链终态**：10 单全部 `lifecycle_status=closed` / `workflow_status=completed`（`cw task governance-projection` 逐单复核）。
+- **verdict 清单（10 条全 pass）**：T1 `V-dad98ff9ec4a776b142b9c38` / T2 `V-79478d602033bf77f16f66e1` / T3 `V-5907e34d227337b4eb0e525d` / T3-R `V-87bc5ac78c8432f50c9d3384` / T4 `V-2f78174344fdf2b129a2e36a` / T5 `V-5d8f9bd2ef5f155453db2b7b` / T6 `V-5aaecac7a9c856fc803dd4ac` / T7 `V-f07e4129aedd8bbf836bd221` / T8 `V-a910a11a9cef129ddeec2d16` / T8-R `V-99368022aa2d2580ee0891ff`。
+- **追溯矩阵**：`.design/daemon-resource-governance/phase6-traceability-matrix.md`（REQ→卡片→task_id→AC→evidence→终态逐条；21 条 AC 全列测试名与文件行；含 2 条整改回路、adjacent 归属、6 项链后候选、8 项断链偏差登记）。
+- **本文件定位不变**：仍为 REQ↔卡片↔task_id 的**唯一映射表**；Phase 6 的 AC→evidence→终态追溯以矩阵文档为准，本文件不重复承载。
