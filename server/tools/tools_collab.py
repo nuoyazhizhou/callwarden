@@ -258,6 +258,7 @@ def register(mcp: FastMCP) -> None:
                         fencing_counter: int = 0,
                         identity_role: str = "implementer",
                         identity_agent_id: str = "",
+                        identity_agent_instance_id: str = "",
                         identity_session_id: str = "",
                         identity_model_id: str = "",
                         request_id: str = "") -> dict:
@@ -290,6 +291,7 @@ def register(mcp: FastMCP) -> None:
             fencing_counter: 当前 fencing counter（受保护写必填）
             identity_role: 授权身份 role（默认 implementer）
             identity_agent_id: 授权身份 agent_id（必填）
+            identity_agent_instance_id: 授权身份 agent_instance_id（可选）
             identity_session_id: 授权身份 session_id（必填）
             identity_model_id: 授权身份 model_id（必填）
             request_id: 幂等 request_id（可选，缺省 daemon client 生成 uuid）
@@ -298,7 +300,16 @@ def register(mcp: FastMCP) -> None:
             {"success": True, "evidence_id": ..., "event_id": ...}
             或 {"success": False, "error": {code, message}}
         """
-        return _route('evidence.append', {"task_id": task_id, "step_id": step_id, "evidence_id": evidence_id, "evidence_type": evidence_type, "manifest_path": manifest_path, "contract_id": contract_id, "contract_revision": contract_revision, "contract_hash": contract_hash, "snapshot_id": snapshot_id, "verifier_name": verifier_name, "verifier_version": verifier_version, "verifier_config_hash": verifier_config_hash, "producer_identity": producer_identity, "payload": payload, "payload_hash": payload_hash, "test_run_id": test_run_id, "lease_token": lease_token, "fencing_counter": fencing_counter, "identity_role": identity_role, "identity_agent_id": identity_agent_id, "identity_session_id": identity_session_id, "identity_model_id": identity_model_id, "request_id": request_id}, 'GOVERNANCE_WRITE')
+        # daemon parse_action_identity 只接受结构化 identity；保留 MCP 的
+        # 扁平参数作为兼容输入，但在 wire 上统一组装完整 provenance。
+        identity = {
+            "agent_id": identity_agent_id,
+            "agent_instance_id": identity_agent_instance_id,
+            "session_id": identity_session_id,
+            "model_id": identity_model_id,
+            "role": identity_role,
+        }
+        return _route('evidence.append', {"task_id": task_id, "step_id": step_id, "evidence_id": evidence_id, "evidence_type": evidence_type, "manifest_path": manifest_path, "contract_id": contract_id, "contract_revision": contract_revision, "contract_hash": contract_hash, "snapshot_id": snapshot_id, "verifier_name": verifier_name, "verifier_version": verifier_version, "verifier_config_hash": verifier_config_hash, "producer_identity": producer_identity, "payload": payload, "payload_hash": payload_hash, "test_run_id": test_run_id, "lease_token": lease_token, "fencing_counter": fencing_counter, "identity": identity, "request_id": request_id}, 'GOVERNANCE_WRITE')
 
     @mcp.tool()
     def task_remediation_create(
@@ -312,6 +323,7 @@ def register(mcp: FastMCP) -> None:
         source_findings: str = "",
         identity_role: str = "implementer",
         identity_agent_id: str = "",
+        identity_agent_instance_id: str = "",
         identity_session_id: str = "",
         identity_model_id: str = "",
     ) -> dict:
@@ -336,6 +348,7 @@ def register(mcp: FastMCP) -> None:
             fencing_counter: 当前 fencing counter（受保护写必填）
             identity_role: 授权身份 role（默认 implementer）
             identity_agent_id: 授权身份 agent_id（必填）
+            identity_agent_instance_id: 授权身份 agent_instance_id（可选）
             identity_session_id: 授权身份 session_id（必填）
             identity_model_id: 授权身份 model_id（必填）
 
@@ -344,7 +357,16 @@ def register(mcp: FastMCP) -> None:
              "request_id": ..., "replayed": ...}
             或 {"success": False, "error": {code, message}}
         """
-        return _route('task.remediation.create', {"task_id": task_id, "source_step_id": source_step_id, "request_id": request_id, "lease_token": lease_token, "fencing_counter": fencing_counter, "source_outcome": source_outcome, "source_verdict_id": source_verdict_id, "source_findings": source_findings, "identity_role": identity_role, "identity_agent_id": identity_agent_id, "identity_session_id": identity_session_id, "identity_model_id": identity_model_id}, 'PROTECTED_MUTATION')
+        # daemon parse_action_identity 只接受结构化 identity；保留 MCP 的
+        # 扁平参数作为兼容输入，但在 wire 上统一组装完整 provenance。
+        identity = {
+            "agent_id": identity_agent_id,
+            "agent_instance_id": identity_agent_instance_id,
+            "session_id": identity_session_id,
+            "model_id": identity_model_id,
+            "role": identity_role,
+        }
+        return _route('task.remediation.create', {"task_id": task_id, "source_step_id": source_step_id, "request_id": request_id, "lease_token": lease_token, "fencing_counter": fencing_counter, "source_outcome": source_outcome, "source_verdict_id": source_verdict_id, "source_findings": source_findings, "identity": identity}, 'PROTECTED_MUTATION')
 
     @mcp.tool()
     def task_step_resolve(
@@ -358,6 +380,7 @@ def register(mcp: FastMCP) -> None:
         fencing_counter: int,
         identity_role: str = "implementer",
         identity_agent_id: str = "",
+        identity_agent_instance_id: str = "",
         identity_session_id: str = "",
         identity_model_id: str = "",
     ) -> dict:
@@ -380,6 +403,7 @@ def register(mcp: FastMCP) -> None:
             fencing_counter: 当前 fencing counter（受保护写必填）
             identity_role: 授权身份 role（默认 implementer）
             identity_agent_id: 授权身份 agent_id（必填）
+            identity_agent_instance_id: 授权身份 agent_instance_id（可选）
             identity_session_id: 授权身份 session_id（必填）
             identity_model_id: 授权身份 model_id（必填）
 
@@ -388,7 +412,16 @@ def register(mcp: FastMCP) -> None:
              "request_id": ..., "replayed": ...}
             或 {"success": False, "error": {code, message}}
         """
-        return _route('task.step.resolve', {"task_id": task_id, "failed_step_id": failed_step_id, "remediation_step_id": remediation_step_id, "request_id": request_id, "evidence_path": evidence_path, "evidence_hash": evidence_hash, "lease_token": lease_token, "fencing_counter": fencing_counter, "identity_role": identity_role, "identity_agent_id": identity_agent_id, "identity_session_id": identity_session_id, "identity_model_id": identity_model_id}, 'PROTECTED_MUTATION')
+        # daemon parse_action_identity 只接受结构化 identity；保留 MCP 的
+        # 扁平参数作为兼容输入，但在 wire 上统一组装完整 provenance。
+        identity = {
+            "agent_id": identity_agent_id,
+            "agent_instance_id": identity_agent_instance_id,
+            "session_id": identity_session_id,
+            "model_id": identity_model_id,
+            "role": identity_role,
+        }
+        return _route('task.step.resolve', {"task_id": task_id, "failed_step_id": failed_step_id, "remediation_step_id": remediation_step_id, "request_id": request_id, "evidence_path": evidence_path, "evidence_hash": evidence_hash, "lease_token": lease_token, "fencing_counter": fencing_counter, "identity": identity}, 'PROTECTED_MUTATION')
 
 
 # ============================================================
