@@ -692,6 +692,65 @@ pub mod wshang_probe {
         }
     }
 
+    /// 诊断用：当前线程嵌套深度。
+    pub fn depth() -> u32 {
+        DEPTH.with(|d| d.get())
+    }
+
+    /// 强制计时器：**不受嵌套抑制**，只要 enabled 就记录。
+    ///
+    /// 用于「每测试固定成本」这类必须无条件留痕的最外层区间。
+    /// 注意：若该区间内部还嵌了别的计时器，那些内层仍会被抑制（不重复计入），
+    /// 但本区间自身一定计入 —— 这正是不想让外层泄漏的深度把整条读数吞掉的场景
+    /// （实测 `with_data_root` 进入时已观测到 depth_before=1）。
+    #[must_use = "Timer 必须在作用域结束时 drop 才会记录"]
+    pub struct ForcedTimer {
+        cat: usize,
+        start: std::time::Instant,
+    }
+
+    impl ForcedTimer {
+        #[inline]
+        pub fn new(cat: usize) -> Option<ForcedTimer> {
+            if !enabled() {
+                return None;
+            }
+            // 占用深度：使内层计时器被抑制，避免重复计入。
+            DEPTH.with(|d| d.set(d.get().saturating_add(1)));
+            Some(ForcedTimer {
+                cat,
+                start: std::time::Instant::now(),
+            })
+        }
+    }
+
+    impl Drop for ForcedTimer {
+        // ForcedTimer 每测试只出现一次（夹具构造），其 drop 通常发生在
+        // 测试结束前数十毫秒内，若只靠 500ms 周期的后台线程落盘，这条读数
+        // 几乎必然丢失（实测：64 MiB / 512 MiB 两档均为 count=0）。
+        // 故此处**在记录之后同步落盘一次**，保证该读数一定可见。
+        #[inline]
+        fn drop(&mut self) {
+            DEPTH.with(|d| d.set(d.get().saturating_sub(1)));
+            let ns = self.start.elapsed().as_nanos() as u64;
+            CNT[self.cat].fetch_add(1, Ordering::Relaxed);
+            TOT[self.cat].fetch_add(ns, Ordering::Relaxed);
+            let mut cur = MAX[self.cat].load(Ordering::Relaxed);
+            while ns > cur {
+                match MAX[self.cat].compare_exchange_weak(
+                    cur,
+                    ns,
+                    Ordering::Relaxed,
+                    Ordering::Relaxed,
+                ) {
+                    Ok(_) => break,
+                    Err(v) => cur = v,
+                }
+            }
+            dump();
+        }
+    }
+
     /// RAII 计时器。`drop` 时把耗时累加进对应类目。
     ///
     /// 关闭态构造后 `armed=false`、`start=None`，析构即返回（无原子写、无时钟读）。
@@ -729,11 +788,16 @@ pub mod wshang_probe {
     impl Drop for Timer {
         #[inline]
         fn drop(&mut self) {
+            // 关闭态（start == None）从未递增 DEPTH，直接返回。
+            let Some(t0) = self.start else { return };
+            // 开启态必须在**所有**分支配对递减：构造时无论 armed 与否都 +1，
+            // 若这里只在 armed 分支递减，内层 Timer 会永久泄漏 DEPTH，
+            // 导致同线程后续所有 Timer 都被判为「内层」而不再记录
+            // （C1 自检发现：首版即此 bug，表现为「每线程只记到第一个类目」）。
+            DEPTH.with(|d| d.set(d.get().saturating_sub(1)));
             if !self.armed {
                 return;
             }
-            DEPTH.with(|d| d.set(d.get().saturating_sub(1)));
-            let Some(t0) = self.start else { return };
             let ns = t0.elapsed().as_nanos() as u64;
             CNT[self.cat].fetch_add(1, Ordering::Relaxed);
             TOT[self.cat].fetch_add(ns, Ordering::Relaxed);
@@ -2265,6 +2329,11 @@ impl WorkspaceDaemonState {
 
     /// 指定 data_root 构造（用于 workspace.recover / workspace.connect / workspace.file.refresh）
     pub fn with_data_root(registry: WorkspaceRegistry, data_root: std::path::PathBuf) -> Self {
+        // WSHANG_PROBE：夹具构造的最外层。`DaemonState::default()` 内部会调
+        // `task_db_fingerprint_from_env()` 两次（全量读 task DB 做 SHA-256），
+        // 该成本落在 dispatch.rs（不在本文件计时范围），故用 OTHER 类目承载，
+        // 使「每测试固定成本」在归因表里有一个直接读数，而不只靠差分实验反推。
+        let _t_fixture = wshang_probe::ForcedTimer::new(wshang_probe::OTHER);
         Self {
             base: DaemonState::default(),
             registry,
