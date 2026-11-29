@@ -5773,6 +5773,12 @@ mod tests {
     /// 用原子计数保证唯一。
     static FIXTURE_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
+    /// 全局 gate 相关测试的串行锁：BUILD_MEMORY_GATE 是进程级 AtomicBool，
+    /// 并行测试中一个测试 set(false) 的窗口会被其他调用 handle_build_graph_async
+    /// 的测试看到（gate 检查在 db 检查之前，会改变其错误码），故调用方测试
+    /// 统一拿锁串行执行。
+    static GATE_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
     /// 构造 async 入口测试夹具（registry + workspace + peer + flights）。
     fn new_async_fixture() -> (WorkspaceRegistry, String, PathBuf, std::sync::Arc<BuildFlights>) {
         let registry = WorkspaceRegistry::open_in_memory().unwrap();
@@ -5795,6 +5801,8 @@ mod tests {
     /// 不占单飞（is_running==false、无 lastBuild）、不耗 build_seq、无需回执。
     #[test]
     fn test_async_open_failure_no_flight_leak() {
+        // 全局 gate 是共享 Atomic，与同文件其他 async 测试串行化
+        let _gate_guard = GATE_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let (registry, instance_id, _root, flights) = new_async_fixture();
         let peer = PeerCredential::new_unix(1000, 1000, 1);
         // db 路径的父目录被同名文件占用 → initialize_or_migrate 的
@@ -5855,6 +5863,8 @@ mod tests {
     /// 方案②：codegraph_db 未配置 → begin 前返回错误，不占单飞、无 lastBuild。
     #[test]
     fn test_async_db_unconfigured_no_flight_leak() {
+        // 全局 gate 是共享 Atomic，与同文件其他 async 测试串行化
+        let _gate_guard = GATE_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let (registry, instance_id, root, flights) = new_async_fixture();
         let peer = PeerCredential::new_unix(1000, 1000, 1);
         let root_key = std::fs::canonicalize(&root)
@@ -5876,6 +5886,69 @@ mod tests {
         );
         assert!(!flights.is_running(&root_key), "db 未配置不得占用单飞");
         assert!(flights.last(&root_key).is_none());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// 🔴1（AC-RG-05-1 回归锁，T8 整改）：内存软限 gate 关闭 →
+    /// handle_build_graph_async 在 flights.begin **之前**拒绝新 build，
+    /// 错误码 `build_memory_pressure`，不占单飞、不写 lastBuild；
+    /// 复位 gate 后不再返回该错误码（走 db 未配置既有错误路径）。
+    /// gate 是全局 Atomic，测试结束必须恢复原值，防并行测试污染。
+    #[test]
+    fn test_async_gate_closed_rejects_build_with_memory_pressure_code() {
+        // 全局 gate 是共享 Atomic，与同文件其他 async 测试串行化
+        let _gate_guard = GATE_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let (registry, instance_id, root, flights) = new_async_fixture();
+        let peer = PeerCredential::new_unix(1000, 1000, 1);
+        let root_key = std::fs::canonicalize(&root)
+            .unwrap_or_else(|_| root.clone())
+            .to_string_lossy()
+            .replace('\\', "/");
+
+        // 记录并关闭全局 gate
+        let gate_before = memory_gate_open();
+        set_build_memory_gate(false);
+
+        // gate 关闭 → build_memory_pressure（begin 前拒绝）
+        let err = handle_build_graph_async(
+            &registry,
+            &peer,
+            &json!({"workspace_instance_id": instance_id}),
+            None,
+            &flights,
+        )
+        .unwrap_err();
+        assert_eq!(
+            err.code, "build_memory_pressure",
+            "gate 关闭必须返回 build_memory_pressure，实际: {}",
+            err.code
+        );
+        assert!(!flights.is_running(&root_key), "begin 前拒绝不得占用单飞");
+        assert!(flights.last(&root_key).is_none(), "拒绝路径不得写 lastBuild");
+
+        // 复位 gate → 不再返回 build_memory_pressure（终态走 db 未配置既有错误路径）
+        set_build_memory_gate(true);
+        let err2 = handle_build_graph_async(
+            &registry,
+            &peer,
+            &json!({"workspace_instance_id": instance_id}),
+            None,
+            &flights,
+        )
+        .unwrap_err();
+        assert_ne!(
+            err2.code, "build_memory_pressure",
+            "gate 恢复后不得再返回 build_memory_pressure，实际: {}",
+            err2.code
+        );
+        assert!(
+            err2.message.contains("codegraph db 未配置"),
+            "复位后应走 db 未配置既有路径，实际: {}",
+            err2.message
+        );
+
+        // 恢复全局 gate（防并行污染）
+        set_build_memory_gate(gate_before);
         let _ = std::fs::remove_dir_all(&root);
     }
 
