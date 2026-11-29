@@ -85,3 +85,47 @@ executor 用自身注册身份领取，身份不跨会话借用；评审/执行�
 - **依赖约束**：本单无前置（原单已交付 evict_idle，本单在其上修复）；**T5（`T-1795832992065-7000fb9c`，resource tick）接线前必须先闭环本单**——findings 指出 evict_idle 当前无生产调用方，T5 接线即踩 AB-BA 死锁，死锁挂住整个查询面。T5 的 blocked-by 在原批次表（T2 T3）基础上追加本整改单。
 - provenance：`finding=F1,F2 / loop=1 / verdict=BLOCKED / source_task=T-1795832915536-9e838eec / 转交=team-lead（findings 原文一字不改并入 description）`。
 - G6 核验：title 符号锚定无行号；description 首行 REQ-RG-02；check_items 字符串；action=fix；steps 非空；workspace 配对 1/4baea3ff12c2ea5c（legacy_identity_v1）。
+
+---
+
+# adjacent gap 承接登记（T7 → T8）— 2026-11-28 planner（蓝图远）
+
+> 本节为**追加**记录，上方所有历史节（含 §整改回路追加）保持原样，不覆盖、不重排。
+> **来源**：T7（`T-1795832993019-a8df41f8`，REQ-RG-04 build 降优先级）评审 **PASS**，但留 1 条 🟡 adjacent finding；裁决官在 T7 关单回执中明确要求「不静默忽略、确保 T8 建卡承接」。findings 原文由主理人转交，一字不改。
+> **承接目标**：T8（`T-1795833067655-097fc648`，REQ-RG-05，MemoryGovernor）。T8 当前 open / queued / 0-of-4 pending，尚未派工，承接须在派工前完成。
+
+## adjacent finding 原文（一字不改）
+
+`[resources].build_parse_threads` 无生产消费方——BuildPipelineConfig::load 只读顶层/[build] 的 build_parse_threads（build_journal.rs L343-358），T2 写入的 [resources].build_parse_threads 确无生产消费方，档位映射对 build worker 长期不生效。
+gap 归属 T8，不越 T7 scope 硬接线。三条理由：
+①跨段优先级未定义（用户显式 [build]=8 vs 档位 [resources]=2 冲突时谁优先无规则，T1 explicit_keys 只保护 [resources] 段内部，硬覆盖会破坏显式优先）
+②C5 worker 降档公式的 override 属 T8 MemoryGovernor，worker 数治理整体 T8 scope
+③T7 派工约束「只注入优先级调用，不改 build 业务逻辑」
+建议 T8 在 C5 接线点统一裁决：**[build] 显式 > [resources] 显式 > 档位 > 默认**。
+
+## 裁决规则与验收口径（T8 AC-RG-05-2 补充，权威来源=本文件）
+
+| 层级 | 来源 | 优先级 | 判定归属 |
+|---|---|---|---|
+| P1 最高 | `[build].build_parse_threads`（用户显式，BuildPipelineConfig 现有语义） | 显式，神圣不可覆盖 | `build_journal.rs:BuildPipelineConfig::from_toml_str`（现状，不改） |
+| P2 | `[resources].build_parse_threads`（用户显式，T2 write-once 写入） | 显式，仅当 P1 缺失时生效 | `resources.rs:load_resource_config` 的 `explicit_keys`（T1 已实现） |
+| P3 | 档位映射值（`detect_host_profile → apply_profile`，16GB→2 / 32GB→4） | 前两层均缺失时生效 | `resources.rs:apply_profile`（T1 已实现） |
+| P4 兜底 | 内置默认 4 | 上述全缺失 | `BuildPipelineConfig::default`（现状） |
+| 运行时降档 | MemoryGovernor Pressure 的 `AtomicUsize` override | **仅运行时覆盖，不改配置文件**；退出 Pressure 即清除 | T8 C5 / `fs_handlers.rs:run_build_graph` 的 `n_workers` 计算点 |
+
+**消费接线验收要点**（作为 T8 AC-RG-05-2 的必要补充，executor 在 T8 step#2「BuildFlights worker 降档」须一并满足）：
+1. `run_build_graph` 的 `n_workers` 计算点须读取统一裁决后的基础值（P1>P2>P3>P4），再叠加 MemoryGovernor override（`override.unwrap_or(裁决值).min(available_parallelism).max(1)`）；
+2. 用户显式 `[build]=8` 与档位 `[resources]=2` 冲突时，裁决结果必须为 8（P1 胜出），不得被档位映射或 write-once 写回覆盖；
+3. `[build]` 缺失、`[resources]` 显式=6、档位=2 时裁决为 6（P2 胜出）；两层显式均缺失时走档位（P3）；
+4. 运行时 Pressure 降档仅作用于内存中的 override，不写回 daemon.toml（显式值持久化神圣）；
+5. 补单测覆盖 4 层优先级组合 + override 叠加 + 退出 Pressure 后恢复裁决值。
+
+**承接判定**：**计划缺陷 vs 实现缺陷** —— 本 gap 属**计划缺陷**：R3 `contracts.md` C5 worker 降档公式只写了 `override.unwrap_or(cfg.parse_threads)`，未定义 `[build]`/`[resources]`/档位的跨段优先级，导致 T2 写入的 `[resources].build_parse_threads` 在 T8 原步骤中无消费方。修正口径为本登记表的 P1>P2>P3>P4 + 运行时 override。**不改计划工件本身**（C5 契约正文保持冻结），以本登记表作为 T8 执行补充口径；executor 派工时须同时读 contracts.md C5 与本登记表。
+
+## 卡面正式追加状态（权限约束，需主理人裁决）
+
+- T8 description 原地追加尝试：daemon 现有 RPC 中**无** task-level description 更新接口（`UPDATE tasks` 仅覆盖 status；`task.create` 仅 INSERT）。
+- `task.contract_revise` / `task.contract_bootstrap` / `task.reconcile apply` / `task.handoff` 四条 daemon 正式卡面写接口**全部**要求 adjudicator/reviewer 的 lease token + fencing counter + 完整身份；planner 身份无此凭证，借用违反 Phase 3 身份隔离治理约束。
+- `task.contract_set` 权限判据虽为 creator/owner_key（T8 creator = `S-1-5-21-1583625257-826939952-3615027596-1001`，当前 peer owner_key 相同），但它改的是 **role contract 的 acceptance_checks**，非 description，且会永久替换合同结构——不是恰当的"描述追加"路径，未擅自调用。
+- **本轮已完成**：本登记表 append-only 固化裁决规则与验收口径（executor 派工必读，等价于卡面补充口径的权威来源）；**未擅自改 DB**。
+- **待主理人裁决**：若必须在 daemon 卡面 description 字段原地追加文本，需由持 adjudicator/reviewer lease 的角色执行 `task.contract_revise`（revision 1→2，envelope 含本登记表口径引用），或授权 planner 以显式身份路径执行。在授权前，本登记表即为 T8 承接 gap 的权威可执行口径，不得静默忽略。
