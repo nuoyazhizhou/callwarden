@@ -86,15 +86,26 @@ fn base_for_test_or_prod() -> DaemonState {
 | **L2** | 指纹为空串 → `eprintln!` 说明原因后 `return`，**不 assert** | 并行套件里 `config.rs::IsolatedDaemonEnv` 会 `remove_var("CW_DAEMON_TASK_DB")` 并清 `HOME`/`USERPROFILE`，导致解析回退到不存在的路径。**并行运行永不 FAIL** |
 | **L3** | 断言 `len() == 64` 且全 `is_ascii_hexdigit()` | **验收必跑项**：`--exact --test-threads=1` 时必须走此分支 |
 
-**L3 实跑证据（本轮实测）**
+**L3 实跑证据（本轮实测，命令与输出原文）**
+
+```bash
+# 经 cargo（推荐，team-lead 指定形态）：
+cargo test --lib -- --exact \
+  daemon::workspace::tests::task_db_fingerprint_is_nonempty_hex_when_env_set \
+  --test-threads=1
+```
 
 ```
-$ <bin> --exact --test-threads=1 --nocapture \
-    daemon::workspace::tests::task_db_fingerprint_is_nonempty_hex_when_env_set
+running 1 test
+test daemon::workspace::tests::task_db_fingerprint_is_nonempty_hex_when_env_set ... ok
+
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2264 filtered out; finished in 0.00s
 ```
 
-**无 `[AC-1-7] skipped` 行** ⇒ 走的是 L3 严格断言，不是 grace-skip ✔
+**`--nocapture` 下无 `[AC-1-7] skipped` 行** ⇒ 走的是 L3 严格断言（真 assert），不是 grace-skip ✔
+
+> **如果这里出现 `skipped: env raced`**，说明 L2 生效 ⇒ 要排查串行时为何仍拿到空串
+> （最可能是 `CW_DAEMON_TASK_DB` 没设成功）。本轮未出现该行。
 
 ---
 
@@ -108,11 +119,25 @@ warning: `callwarden-core` (lib) generated 188 warnings
 
 ### ② 非 test 产物**不得**含占位字面量
 
-命令原文（`-a` 不可省，否则 grep 对 `.rlib` 可能返回 0 假通过）：
+**实际执行的完整命令原文**（无通配、含实际路径；本机该 rlib 文件名**不带 hash 后缀**，如实登记）：
+
 ```bash
-grep -ac "test-authority" /c/Users/wanpi/AppData/Local/Temp/cw_wshang_target/debug/libcallwarden_core.rlib
+# ① 目标判据：应为 0
+grep -ac "test-authority" \
+  /c/Users/wanpi/AppData/Local/Temp/cw_wshang_target/debug/libcallwarden_core.rlib
+# → 0
+
+# ② 若 ① 非 0，用下面这条看具体匹配了什么（相邻上下文）
+grep -ao "test-authority[^\"]*" \
+  /c/Users/wanpi/AppData/Local/Temp/cw_wshang_target/debug/libcallwarden_core.rlib | head
+# → （无输出，因为 ① 为 0）
 ```
+
 结果：**`0`** ✔
+
+> **路径形态差异（如实登记）**：team-lead 预期路径形如
+> `libcallwarden_core-<hash>.rlib`，但本机实测为 `libcallwarden_core.rlib`（**无 hash 后缀**）。
+> `ls` 实测全目录只有这一个 `.rlib`。故命令里写的是实际路径，不是通配。
 
 **正向对照（防「0 命中 = grep 坏了」）**：
 
@@ -131,7 +156,26 @@ grep -ac "test-authority" /c/Users/wanpi/AppData/Local/Temp/cw_wshang_target/deb
 > `Binary file matches`），但 team-lead 警告的两种假通过形态在其它 `.rlib` 上仍可能发生。
 > **纪律不变：AC-1-8 ② 一律用 `grep -ac`。**
 
-### ③ `cargo test --lib` 通过
+### ③ test 分支编译通过 + 目标模块全绿
+
+**按 team-lead 补充口径**（step#1 不要求重跑全量，那是 step#3 的事）：
+
+```bash
+# ③a test 分支必须编译 —— cargo build 抓不到 #[cfg(test)] 内的语法错
+cargo test --lib --no-run
+# → Finished `test` profile [unoptimized + debuginfo] target(s) in 0.58s
+#   Executable unittests src\lib.rs (...callwarden_core-16f1a904f00db96a.exe)
+
+# ③b 目标模块全绿
+cargo test --lib daemon::workspace -- --test-threads=16
+# → running 186 tests
+#   test result: ok. 186 passed; 0 failed; 0 ignored; 0 measured; 2079 filtered out; finished in 8.88s
+```
+
+> **为什么 ③a 不可省**：`cargo build --lib` 只编 `#[cfg(not(test))]` 分支；
+> 若 `#[cfg(test)]` 分支有语法错，只跑 build 发现不了，会拖到 step#2 才炸。
+
+**另附全量实跑**（已执行，超出本 step 要求，供 step#3 直接引用）：
 
 ```
 test result: ok. 2264 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 72.81s
@@ -205,6 +249,20 @@ rc=0
 
 1. **生产启动未改善**：D+ 只让测试免付哈希；生产 daemon 启动仍付 2 次（本机 1.6 GiB ≈ 60–75 s）。
    该收益需改指纹算法（O(size)→O(1)），已登记 **O-06**，本卡不做。
+**发现（非本卡范围）：`DaemonState` 字段注释与实现不一致 —— O-06 的第 5 处证据**
+
+`dispatch.rs:199` 的字段 doc comment 写：
+
+```rust
+/// task 数据库指纹（sha256 of task_db realpath + size），用于客户端校验 authority 一致性。
+pub task_db_fingerprint: String,
+```
+
+**注释说 `realpath + size`（O(1)），实现是全量内容哈希（O(size)）。**
+
+这是 **O-06 根因的第 5 处证据**（前 4 处：契约 `:357` / `:350` / 实现 `:3093-3148` / 代码注释 `:3113-3115`）。
+**本卡不改**（`dispatch.rs` 不在 `step#1.target_file`、且整体不可达），**登记入 O-06**。
+
 2. **`#[cfg(test)]` 分支本身未被非 test 构建验证**：只能靠 AC-1-8 ② 的产物 grep 间接证明。
 3. **L2 grace-skip 分支本轮未被触发**（串行运行走了 L3）。并行套件下它是否按预期跳过，仅有代码可读证据。
 4. **`TempTaskDbEnv` 只恢复 `CW_DAEMON_TASK_DB`**，不动 `HOME`/`USERPROFILE`（与 `IsolatedDaemonEnv` 的隔离范围不同）。
