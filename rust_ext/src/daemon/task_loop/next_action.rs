@@ -1763,10 +1763,18 @@ fn evaluate_next_action_inner(
     // 规则 11：adjudicator 已接受（applied），可执行最终 close（仍需独立 instance + 真实 lease）。
     if task_status == "applied" {
         // 规则 6 优先于 11：仍有 active 未过期 lease → WAITING/WAIT。
-        if let Some(wait) =
-            wait_if_active_lease(conn, workspace_id, task_id, &task_status, prerequisites.clone())?
-        {
-            return Ok(wait);
+        // C-O6-2 豁免：applied→close 的 close 动作恰恰要求 adjudicator 持有该 lease；
+        // 若对 adjudicator 自己持有的 lease 也返回 WAITING，next_action 会引导其
+        // 等待自己的 lease，永远循环（直接 close RPC 可绕过）。豁免收窄为两条件
+        // 同时成立：task_status=="applied" 且 active lease holder 为 adjudicator；
+        // 非 applied 状态（本分支外）或非 adjudicator holder 时规则 6 原样生效。
+        let lease_holder = active_lease_role(conn, workspace_id, task_id)?;
+        if lease_holder.as_deref() != Some("adjudicator") {
+            if let Some(wait) =
+                wait_if_active_lease(conn, workspace_id, task_id, &task_status, prerequisites.clone())?
+            {
+                return Ok(wait);
+            }
         }
         let rc = match resolve_lineage_role_contract(conn, workspace_id, task_id, "adjudicator")? {
             Some(rc) => rc,

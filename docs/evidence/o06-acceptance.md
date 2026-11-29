@@ -109,3 +109,80 @@ test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 2265 filtered out; f
 
 - **方案 A：split 加入 `'+'`（采纳）**——向后兼容 37 行历史声明，四重证据零文件名冲突。
 - 方案 B（逗号唯一 + `'+'` 报错）——否决：存量 37 行被永久判死，收益纯理论。
+
+---
+
+## step#1 — C-O6-2 applied_pending_close 死锁诱导豁免
+
+**daemon step_id**：`S-1795994945595-2e969920`（step_index 1，fix，evaluate_next_action_inner）
+
+### 机制（实读）
+
+`next_action.rs` 规则 11 分支（`task_status == "applied"`）内规则 6 先于规则 11：`wait_if_active_lease` 对**任何** active 未过期 lease 返回 WAITING/WAIT。而 applied→close 的 close 动作恰恰要求 adjudicator 持有该 lease——adjudicator 被 next_action 引导去等待自己持有的 lease，永远循环（直接 close RPC 可绕过，上一卡即手工 close 收口）。
+
+### 改动
+
+文件：`rust_ext/src/daemon/task_loop/next_action.rs`（+12/−4，规则 11 分支内）
+
+```diff
+     // 规则 11：adjudicator 已接受（applied），可执行最终 close（仍需独立 instance + 真实 lease）。
+     if task_status == "applied" {
+         // 规则 6 优先于 11：仍有 active 未过期 lease → WAITING/WAIT。
+-        if let Some(wait) =
+-            wait_if_active_lease(conn, workspace_id, task_id, &task_status, prerequisites.clone())?
+-        {
+-            return Ok(wait);
++        // C-O6-2 豁免：applied→close 的 close 动作恰恰要求 adjudicator 持有该 lease；
++        // 若对 adjudicator 自己持有的 lease 也返回 WAITING，next_action 会引导其
++        // 等待自己的 lease，永远循环（直接 close RPC 可绕过）。豁免收窄为两条件
++        // 同时成立：task_status=="applied" 且 active lease holder 为 adjudicator；
++        // 非 applied 状态（本分支外）或非 adjudicator holder 时规则 6 原样生效。
++        let lease_holder = active_lease_role(conn, workspace_id, task_id)?;
++        if lease_holder.as_deref() != Some("adjudicator") {
++            if let Some(wait) =
++                wait_if_active_lease(conn, workspace_id, task_id, &task_status, prerequisites.clone())?
++            {
++                return Ok(wait);
++            }
+         }
+```
+
+**豁免条件说明**：两条件同时成立才豁免——`task_status=="applied"`（分支本身）且 `active_lease_role` 返回的 holder role 为 `"adjudicator"`。此时跳过规则 6 的 WAITING，直接落规则 11 的 `adjudicate_outcome`（READY/ADJUDICATE，phase `applied_pending_close`）。
+
+- `wait_outcome` / `active_lease_role` / lease 过期逻辑**语义未动**；`wait_if_active_lease` 函数本体未动（只在调用点前置 holder 检查）。
+- 非 applied 状态的规则 6 等价路径（`resolve_or_block_step` 内 `active_lease_role` 检查）未动。
+
+文件：`rust_ext/src/daemon/task_loop/next_action_test.rs`（+85，测试）
+
+新增共用前置 `setup_applied_base`（task + implementer/adjudicator lineage + task contract + pending step + claim binding），4 个测试：
+
+| # | 测试名 | 断言 |
+|---|---|---|
+| 1 | `applied_with_adjudicator_lease_yields_adjudicate_not_waiting` | **豁免本体**：applied + adjudicator lease → `READY`/`ADJUDICATE`/`required_role=adjudicator`/`workflow_status=applied_pending_close`，非 WAITING |
+| 2 | `applied_with_non_adjudicator_lease_still_waiting` | 反例：applied + implementer lease → 仍 `WAITING`/`WAIT`/`required_role=implementer` |
+| 3 | `in_progress_with_adjudicator_lease_still_waiting` | 反例：非 applied（in_progress）+ adjudicator lease → 仍 `WAITING`（规则 6 对非 applied 不变，走规则 7 step 路径） |
+| 4 | `applied_without_lease_yields_adjudicate_original_path` | 反例：applied + 无 lease → `READY`/`ADJUDICATE`（原路径不变） |
+
+### 既有测试行为核查
+
+全仓既有测试**无**断言「applied+lease→WAITING」旧行为的用例（`applied` 状态在 next_action_test.rs 中原无 lease 组合覆盖）——无测试须改，无行为变更声明条目。
+
+### 测试原文
+
+命令（MSVC 隔离构建，同 step#0 的 `CARGO_TARGET_DIR=%TEMP%/cw_o06_s0_target`，增量编译）：
+
+```
+cargo test --lib daemon::task_loop
+```
+
+结果（模块级全绿）：
+
+```
+test result: ok. 249 passed; 0 failed; 0 ignored; 0 measured; 2025 filtered out; finished in 8.95s
+```
+
+### 禁区自查
+
+- 豁免未放宽到非 applied（测试 3 钉住）。
+- 未改 `wait_outcome` / `active_lease_role` 语义（函数本体零改动）。
+- 未动 lease 过期逻辑（`active_lease_role` 的 `expires_at > now` 条件原样）。

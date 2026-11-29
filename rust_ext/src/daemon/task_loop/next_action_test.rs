@@ -1293,3 +1293,88 @@ fn next_action_prerequisites_lists_multiple_unmet_hard_dependencies() {
         );
     }
 }
+
+// ---------------------------------------------------------------------------
+// C-O6-2：applied_pending_close 死锁诱导豁免（规则 6 对 applied+adjudicator 收窄）
+// ---------------------------------------------------------------------------
+
+/// C-O6-2 共用前置：task + implementer/adjudicator lineage + task contract +
+/// pending step + claim binding；lease 由调用方按用例插入。
+fn setup_applied_base(conn: &mut Connection) {
+    setup_task(conn, "t-1");
+    let rcr = setup_contract(conn, "t-1", "implementer");
+    setup_contract(conn, "t-1", "adjudicator");
+    setup_task_contract(conn, "t-1", "tc-t-1");
+    setup_step(conn, "t-1", 1, "implement", "pending");
+    setup_binding(conn, "t-1", "1", &rcr, "req-c-1");
+}
+
+#[test]
+fn applied_with_adjudicator_lease_yields_adjudicate_not_waiting() {
+    // 豁免本体：applied + active lease holder=adjudicator → 规则 11（READY/ADJUDICATE）。
+    // 修复前规则 6 先于 11，adjudicator 被引导等待自己持有的 lease，next_action 永远循环。
+    let mut conn = fresh_db();
+    setup_applied_base(&mut conn);
+    set_task_status(&conn, "t-1", "applied");
+    setup_lease(&conn, "L-1", "adjudicator", "token-1", 1, "agent-adj", "sess-adj", "model-1", 1e18);
+
+    let resp = evaluate_next_action(&conn, "ws-inst-1", "t-1").expect("evaluate 应成功");
+
+    assert_eq!(resp["decision"], serde_json::json!("READY"));
+    assert_eq!(resp["action"], serde_json::json!("ADJUDICATE"));
+    assert_eq!(resp["required_role"], serde_json::json!("adjudicator"));
+    assert_eq!(
+        resp["workflow_status"],
+        serde_json::json!("applied_pending_close")
+    );
+    assert_ne!(resp["decision"], serde_json::json!("WAITING"));
+}
+
+#[test]
+fn applied_with_non_adjudicator_lease_still_waiting() {
+    // 反例 1：applied + 非 adjudicator holder（implementer）→ 规则 6 原样 WAITING。
+    let mut conn = fresh_db();
+    setup_applied_base(&mut conn);
+    set_task_status(&conn, "t-1", "applied");
+    setup_lease(&conn, "L-1", "implementer", "token-1", 1, "agent-impl", "sess-impl", "model-1", 1e18);
+
+    let resp = evaluate_next_action(&conn, "ws-inst-1", "t-1").expect("evaluate 应成功");
+
+    assert_eq!(resp["decision"], serde_json::json!("WAITING"));
+    assert_eq!(resp["action"], serde_json::json!("WAIT"));
+    assert_eq!(resp["required_role"], serde_json::json!("implementer"));
+}
+
+#[test]
+fn in_progress_with_adjudicator_lease_still_waiting() {
+    // 反例 2：非 applied（in_progress）+ adjudicator lease → 规则 6 对非 applied 不变。
+    // in_progress 走规则 7 step 领取路径（resolve_or_block_step 的 active lease 检查），
+    // 本修改只动 applied 分支，此例钉住波及面。
+    let mut conn = fresh_db();
+    setup_applied_base(&mut conn);
+    set_task_status(&conn, "t-1", "in_progress");
+    setup_lease(&conn, "L-1", "adjudicator", "token-1", 1, "agent-adj", "sess-adj", "model-1", 1e18);
+
+    let resp = evaluate_next_action(&conn, "ws-inst-1", "t-1").expect("evaluate 应成功");
+
+    assert_eq!(resp["decision"], serde_json::json!("WAITING"));
+    assert_eq!(resp["required_role"], serde_json::json!("adjudicator"));
+}
+
+#[test]
+fn applied_without_lease_yields_adjudicate_original_path() {
+    // 反例 3：applied + 无 lease → 规则 11 原路径不变（READY/ADJUDICATE）。
+    let mut conn = fresh_db();
+    setup_applied_base(&mut conn);
+    set_task_status(&conn, "t-1", "applied");
+
+    let resp = evaluate_next_action(&conn, "ws-inst-1", "t-1").expect("evaluate 应成功");
+
+    assert_eq!(resp["decision"], serde_json::json!("READY"));
+    assert_eq!(resp["action"], serde_json::json!("ADJUDICATE"));
+    assert_eq!(resp["required_role"], serde_json::json!("adjudicator"));
+    assert_eq!(
+        resp["workflow_status"],
+        serde_json::json!("applied_pending_close")
+    );
+}
