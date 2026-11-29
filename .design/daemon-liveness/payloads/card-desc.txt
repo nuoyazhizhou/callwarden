@@ -1,0 +1,17 @@
+REQ: daemon 进程反复被回收（REQ-GAP，独立复核结论见 .design/daemon-liveness/requirements-brief.md）
+
+现象：共享 daemon（127.0.0.1:6374）在多 worker 活动时段反复死亡，registry 93 个 daemon 实例、11-29 单日 45 个、相邻启动间隔中位 44s；安静期单实例可活 4000s+。全链路 spawn 已走 F6 的 breakaway 脱离 helper，死亡照旧。
+
+独立复核结论：_popen_detached_win32（server/daemon_autostart.py:76-101）在 winerror=5（job 无 BREAKAWAY_OK 权限时 CreateProcess 带 CREATE_BREAKAWAY_FROM_JOB 的返回）时静默降级为无 breakaway 重试——daemon 留在调用方 job object 里，调用方会话退出即被 kill-on-close 连坐。前置条件已实锤：今早 07:22 部署刷新失败 JSON（runtime/evidence/20261129-070837-*.json）error="CreateProcess 失败 Win32Error=5"。降级告警只走父进程 logger、子进程 stderr=DEVNULL，系统里没有任何持久记录（可观测性缺口）。
+
+主假设 H1（可证伪）：job object 拒绝 breakaway → 静默降级 → 连坐。备选 H2（宿主按进程树显式杀）/ H3（daemon 自身 panic，解释不了安静期长寿）。E1 哑进程实验 + E2 隔离 daemon 实验负责证实/证伪；若 H1 被推翻，H2 升级主假设，step#2 方案需重过门禁。
+
+与上一张卡关系：续卡/补强，非 supersede。T-1795507699058-41d9fcbc（closed 22/22）的 F6 子卡 T-1795829524399-0ef7f8ac 加 breakaway 时 reviewer 明示「死因是否 job object 连坐未实证」、残留风险 O-R6 接受；本卡用实证+修复关闭该残留。F6 的 breakaway 位保留（job 允许时仍是最优路径），本卡只改其失败分支。
+
+修复方案（A，方案对比与被否决理由见 requirements-brief §5）：winerror=5 不再静默降级，改走 job 无关的启动中介（首选 WMI Win32_Process.Create 由 WmiPrvSE 服务宿主代启，备选 schtasks），中介不可用则结构化显式失败（fail-closed）；配套 step#1 可观测性（降级事件持久化 JSONL、spawn stderr 重定向、registry 死亡口径字段）。
+
+步骤：#0 audit（E1 机制实验+E3 被动观察，落 experiment-results.md，H1 定论）→ #1 instrument（C1 降级事件持久化 + C4 registry 死亡口径）→ #2 fix（C2 中介 spawn + C3 降级分支改造 + C5 refresh 脚本同款修复）→ #3 test（E2 端到端实验 + 回归 + 24h 跨会话观察）。步骤串行理由与 target_file 白名单见 .design/daemon-liveness/task-map.md §2。
+
+验收摘要（详见 ac-map.md）：可观测（每次死亡有结构化记录）、可复现（E1 稳定复现连坐、修复后不连坐）、共享 daemon 跨 ≥3 个 worker 会话更替不重启（24h 观察中位寿命 > 单会话时长）、零静默降级（代码 grep + 单测双验）、全程不碰共享 daemon 6374（实验走 USERPROFILE+DB+endpoint 三重隔离）。
+
+纪律红线：只读查询 daemon；禁止重启/杀共享 daemon（6374）；禁止 task.apply/close/supersede；生产代码仅限 task-map §2 白名单。

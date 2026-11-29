@@ -1,0 +1,56 @@
+[
+  {
+    "action": "audit",
+    "target_file": ".design/daemon-liveness/experiment-results.md",
+    "target_symbol": "E1 哑进程 job 机制实验 + E3 pid 33172 被动观察（实验脚本 payloads/e1_job_mechanism.py、payloads/e3_passive_watch.py）",
+    "note": "证实/证伪 H1；产出 experiment-results.md（E1 三轮 JSON + E3 死亡时点记录）。不修改任何生产文件。若 H1 被证伪，停止后续 step 并回报重过门禁"
+  },
+  {
+    "action": "instrument",
+    "target_file": "server/daemon_autostart.py",
+    "target_symbol": "_popen_detached_win32 降级分支追加 _record_degrade_event（C1）；两处 spawn 点子进程 stderr/stdout 重定向到 runtime 持久日志",
+    "note": "AC-01-1"
+  },
+  {
+    "action": "instrument",
+    "target_file": "server/host_process_registry.py",
+    "target_symbol": "reconcile_stale 回填 stale 时追加 died_detected_at / lifetime_seconds（C4）",
+    "note": "AC-01-3"
+  },
+  {
+    "action": "instrument",
+    "target_file": "tests/test_host_process_registry.py",
+    "target_symbol": "test_spawn_breakaway_job_flags_and_fallback 扩展：winerror=5/801 降级事件 JSONL 落盘断言 + C4 死亡口径字段断言",
+    "note": "AC-01-1 / AC-01-3 单测"
+  },
+  {
+    "action": "fix",
+    "target_file": "server/daemon_autostart.py",
+    "target_symbol": "新增 _spawn_via_broker_win32（WMI Win32_Process.Create，备选 schtasks）（C2）；_popen_detached_win32 winerror=5 分支改走中介、801 保留降级+落盘（C3）",
+    "note": "AC-02-1 / AC-02-4；winerror=5 无记录降级路径必须消失"
+  },
+  {
+    "action": "fix",
+    "target_file": "scripts/refresh_shared_runtime.ps1",
+    "target_symbol": "Start-DaemonDetached winerror=5 同款中介或显式失败；$LogPath 接线重定向 daemon 输出（C5）",
+    "note": "AC-02-3"
+  },
+  {
+    "action": "fix",
+    "target_file": "tests/test_daemon_autostart_windows.py",
+    "target_symbol": "新增：winerror=5 走中介/结构化错误断言（不存在无 breakaway Popen 回落）；801 降级兼容；正常 breakaway 路径不回归",
+    "note": "AC-02-1 / AC-02-4"
+  },
+  {
+    "action": "test",
+    "target_file": "tests/test_daemon_liveness_experiment.py",
+    "target_symbol": "E2 隔离 daemon 生命周期实验自动化壳（临时 USERPROFILE + 临时 DB + 127.0.0.1:6399；不碰 6374）",
+    "note": "AC-02-2 / AC-03-2；实验后清理实验 pid 与临时目录"
+  },
+  {
+    "action": "test",
+    "target_file": ".design/daemon-liveness/experiment-results.md",
+    "target_symbol": "追加 E2 结果 + 24h 跨会话观察（registry 快照 diff：跨 ≥3 个 worker 会话无新增 daemon 条目）",
+    "note": "AC-03-3（观察期不足记 PARTIAL + 续观察约定）/ AC-03-4 全量回归结论"
+  }
+]
