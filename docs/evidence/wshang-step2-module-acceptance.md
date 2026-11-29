@@ -206,10 +206,25 @@ changes 只记 workspace.rs（daemon 校验通过，无 E_CHANGE_PATH_NOT_ALLOWE
    需改指纹算法（O(size)→O(1)）→ **O-06**，本卡不做。
 2. **`#[cfg(test)]` 的排除靠 AC-1-8② 的产物 grep 间接证明**，无编译期断言（Rust 无此机制）。
    已附正向对照（`test-authority`=0 vs `named-pipe`=1、`cli-bridge`=1，后两者同源于 `dispatch.rs:196` doc comment）。
-3. **`TempTaskDbEnv` 对 `std::env` 的改写是进程级的**（非「只在本测试内生效」）：
-   libtest 多线程同进程运行，`set_var` 在其存活窗口内对并发测试可见。
-   缓解：RAII 立即恢复；其它测试多走 `config.rs::IsolatedDaemonEnv`（会 `remove_var` 同一 key，互斥）；
-   依赖指纹真实值的测试按 AC-1-9 应显式构造。**残余风险真实但很小。**
+3. **`TempTaskDbEnv` 不持 `DAEMON_ENV_LOCK`，可能污染 `config.rs` 的 env 测试**（真实竞态）
+
+   `TempTaskDbEnv::set` 用 `std::env::set_var`（**进程级**），libtest 默认多线程同进程。
+   `config.rs::tests::test_apply_env_overrides_task_db` 在 `env.set("CW_DAEMON_TASK_DB", …)`
+   与 `assert_eq!(cfg.task_db_path, …)` 之间**假设该 env 不被他人改动**；若本卡 AC-1-7 测试的
+   `set` 落进该窗口 ⇒ 它的断言读到临时路径 ⇒ FAIL。
+
+   | 项 | 说明 |
+   |---|---|
+   | 方向 | **我们污染别人**（L2 grace-skip 只保本测试自身，保不了别人） |
+   | 概率 | 低（毫秒级窗口重叠；16 线程 / 2265 测试） |
+   | 检测签名 | 本步全量若出现 `config.rs` env 测试间歇性失败，即此签名 |
+   | 无法修复 | `DAEMON_ENV_LOCK` 是 `config.rs` 的 `mod tests` 私有项，且 `config.rs` 不在本卡任何 step 的 `target_file` |
+
+   **缓解**：RAII 在 drop 时立即恢复；其它测试多走 `IsolatedDaemonEnv`（会 `remove_var` 同一 key）；
+   依赖指纹真实值的测试按 AC-1-9 应显式构造。**残余风险真实但概率低。**
+
+   > **本步全量实跑未见该签名**（2264 passed / 0 failed / 1 ignored，见 `wshang-step1-full-after.log`），
+   > 但这只是一次运行，不构成「该竞态不存在」的证明。
 
 ---
 
