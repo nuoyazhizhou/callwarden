@@ -25,9 +25,9 @@
 
 | 排名 | 候选 | 位置（精确行号） | 机理 | 单次峰值量级 | 可否跨测试累积 | T6 测试集可达性 | 排序理由 |
 |---|---|---|---|---|---|---|---|
-| **#1** | `summary_read_file_normalized` | `query_compat_handlers.rs:7228` | 无上限整文件 `fs::read` + 最多 3~4 份内容副本 | **≈3~4 × 单文件大小** | ❌ 否（每次循环迭代结束即 drop） | ✅ **是**（`handle_summary_guardrail_scan` 被 3 处非-ignore 测试调用） | **唯一同时满足"测试可达"+"无上限整文件读"的候选**，优先验证 |
-| **#2** | `run_build_graph` 读线程 | `fs_handlers.rs:2520` | 无上限整文件 `fs::read`，但**紧跟 `drop(bytes)`**，单读线程顺序处理 | **≈1 × 单文件大小**（瞬时 ≤1 份） | ❌ 否 | ⚠️ **默认测试集不可达**（唯一真实全量 build 在 `#[ignore]` 测试里） | 机理同 #1 但更温和（有 drop、单线程），且默认测试跑不到 |
-| **#3** | `JobRunner.jobs` 全局 map | `job_runner.rs:85-90` / insert `201-216` | **唯一真正无界累积**：只 insert，无任何删除路径 | 单条 entry **亚 KB 级** | ✅ **是**（进程级 OnceLock，永不回收） | ❌ **默认测试集零可达**（无任何测试调 `job_submit`） | 虽是唯一无界累积，但(1)测试不可达 (2)单条亚 KB，需数百万 job 才到 GB |
+| **#1** | `summary_read_file_normalized` | `query_compat_handlers.rs:7228`（定义行 7227 / `fs::read` 读点 7228） | 无上限整文件 `fs::read` + 最多 3~4 份内容副本 | **≈3~4 × 单文件大小** | ❌ 否（每次循环迭代结束即 drop） | ✅ **是**（`handle_summary_guardrail_scan` 被 3 处非-ignore 测试调用） | **唯一同时满足"测试可达"+"无上限整文件读"的候选**，优先验证 |
+| **#2** | `run_build_graph` 读线程 | `fs_handlers.rs:2520`（=ff7314a:2403，+117） | 无上限整文件 `fs::read`，但**紧跟 `drop(bytes)`**，单读线程顺序处理 | **≈1 × 单文件大小**（瞬时 ≤1 份） | ❌ 否 | ⚠️ **默认测试集不可达**（唯一真实全量 build 在 `#[ignore]` 测试里） | 机理同 #1 但更温和（有 drop、单线程），且默认测试跑不到 |
+| **#3** | `JobRunner.jobs` 全局 map | 字段 `jobs` 在 `job_runner.rs:80`（`:85-90` 是 `global_runner`）/ insert `201-216` | **唯一真正无界累积**：只 insert，无任何删除路径 | 单条 entry **亚 KB 级** | ✅ **是**（进程级 OnceLock，永不回收） | ❌ **默认测试集零可达**（无任何测试调 `job_submit`） | 虽是唯一无界累积，但(1)测试不可达 (2)单条亚 KB，需数百万 job 才到 GB |
 
 ### 1.2 最重要的诚实结论（请主理人重点裁决）
 
@@ -194,12 +194,14 @@ rust_ext/src/daemon/snapshot_state.rs:3713,4302,4313,4424                       
 
 ## 3. 候选 #2 详解：`fs_handlers.rs` 读线程无上限 `fs::read`
 
-### 3.1 行号订正（设计工件需修正）
+### 3.1 双基线锚定（设计工件在冻结基线上正确）
 
-设计工件写 "`fs_handlers.rs:2403` 为无上限整文件读"。**实测该行是注释，不是 `fs::read`**：
+设计工件写 "`fs_handlers.rs:2403` 为无上限整文件读"。该行在**冻结基线 `ff7314a`** 上确为 `std::fs::read`；实跑基线 `82935bf` 因该区块下移 117 行，`2403` 落在注释行，对应读点为 `2520`：
 
 ```
-$ sed -n '2403p' fs_handlers.rs
+$ git show ff7314a:rust_ext/src/daemon/fs_handlers.rs | sed -n '2403p'
+                let bytes = match std::fs::read(&f.abs_path) {
+$ git show 82935bf:rust_ext/src/daemon/fs_handlers.rs | sed -n '2403p'
     // ===== 阶段 0：file_instances 全量预取 + mtime 快路径（单线程，零解析） =====
 ```
 
@@ -207,16 +209,16 @@ $ sed -n '2403p' fs_handlers.rs
 
 | 行号 | 所属函数 | 形态 |
 |---|---|---|
-| **2520** | `run_build_graph`（2371） | `std::fs::read(&f.abs_path)` + 立即 `drop` |
+| **2520（=ff7314a:2403，+117）** | `run_build_graph`（ff7314a:2259 ≡ 82935bf:2371） | `std::fs::read(&f.abs_path)` + 立即 `drop` |
 | 3037 | `handle_build_directory`（3001） | `std::fs::read(&path)` |
 | 3400 | `handle_refresh_file`（3376） | `std::fs::read(&real)` |
 | 3090 / 3164 | `handle_file_read` / `handle_file_grep` | `read_to_string`（同为无上限整读） |
 
-→ **设计工件指向的机理真实存在，但行号应订正为 2520**（build-graph 读线程）。本节按 2520 分析（与设计工件描述的"读线程 + 背压"语义一致）。3037/3400/3090/3164 同属"无上限整读"类，机理相同，未逐一展开（如需可另列）。
+→ 设计工件描述的机理真实存在，且其行号在冻结基线 `ff7314a` 上正确：**`ff7314a:2403` ≡ `82935bf:2520`（偏移 +117）**。本节按实跑基线 `82935bf` 的 `2520` 分析（与设计工件"读线程 + 背压"语义一致）。3037/3400/3090/3164 同属"无上限整读"类，机理相同，未逐一展开（如需可另列）。
 
 ### 3.2 精确原文与 `bytes` 生命周期
 
-`fs_handlers.rs:2511-2542`：
+`fs_handlers.rs:2511-2542`（下示 82935bf 行号；对应 ff7314a 减 117）：
 
 ```rust
 2511:     // IO 读线程：读文件 + sha256 + 行数 → 有界 channel（背压：解析慢时阻塞读侧）
@@ -386,11 +388,11 @@ $ sed -n '7297,7301p' fs_handlers.rs
 | C3 | `job_submit` 在 `rust_ext` 中**无任何测试调用**；仅 `snapshot_state.rs:4302/4313` 的 RPC 分派 |
 | C4 | `r2_full_build_probe` 是 `#[ignore]`；其内是唯一真实全量 `run_build_graph` 调用（:7336/:7374） |
 | C5 | `handle_build_graph_async` 的 3 个测试调用点（5815/5839/5864）全在 `begin` 前/处失败，`run_build_graph`(:2909) 未进入 |
-| C6 | `fs_handlers.rs:2520` 读后 `:2526` 显式 `drop(bytes)`，单读线程顺序，`ParseJob` 不携带内容 |
+| C6 | `ff7314a:2403` ≡ `82935bf:2520` 读后同区块内显式 `drop(bytes)`（`ff7314a:2409` ≡ `82935bf:2526`），单读线程顺序，`ParseJob` 不携带内容 |
 | C7 | `query_compat_handlers.rs` `#[ignore]` 计数 = 0；`handle_summary_guardrail_scan` 被 :9440/9485/9500 测试调用 → `:7228` 测试可达 |
 | C8 | `MAX_SCAN_FILES = 500` 限制文件数；单文件尺寸无上限；`content` 每次迭代 drop，不累积 |
-| C9 | 设计工件 `fs_handlers.rs:2403` 行号已漂移（该行是注释）；真实目标为 `2520` |
-| C10 | `query_compat_handlers.rs:7228` 行号与设计工件精确一致 |
+| C9 | 设计工件 `fs_handlers.rs:2403` 在冻结基线 `ff7314a` 上正确（该行确为 `std::fs::read`）；实跑基线 `82935bf` 因区块 +117 行，对应读点为 `2520`。**工件无需修正** |
+| C10 | `query_compat_handlers.rs:7228` 行号与设计工件精确一致（定义行 `7227` / `fs::read` 读点 `7228`） |
 
 ### 5.2 静态推断（**假设**，未实测，禁止当结论引用）
 
@@ -408,7 +410,7 @@ $ sed -n '7297,7301p' fs_handlers.rs
 ```
 候选       测试可达   单次无界   可累积   综合
 #1 :7228      ✅        ✅       ❌     可达且无界 → 优先验证
-#2 :2520      ❌        ✅       ❌     无界但不可达 → 次要
+#2 :2520      ❌        ✅       ❌     无界但不可达 → 次要（=2403，+117）
 #3 jobs map   ❌        ✅       ✅     唯一可累积，但不可达 + 单条亚KB → 最末
 ```
 
@@ -432,7 +434,8 @@ grep -rn 'job_submit' --include=*.rs /c/git_work/callwarden/rust_ext/ | grep -v 
 # 期望：只有注释与 snapshot_state 的 RPC 分派
 
 # --- 候选 #2：行号与 ignore 边界 ---
-sed -n '2403p'  fs_handlers.rs          # 注释，非 fs::read
+git show ff7314a:rust_ext/src/daemon/fs_handlers.rs | sed -n '2403p'   # 冻结基线：确为 fs::read
+sed -n '2403p'  fs_handlers.rs          # 82935bf 工作树：注释行（区块 +117）
 sed -n '2511,2542p' fs_handlers.rs      # 读线程 + drop(bytes)
 sed -n '7297,7301p' fs_handlers.rs      # #[ignore] #[test] r2_full_build_probe
 grep -c '#\[ignore\]' fs_handlers.rs    # 2
@@ -460,7 +463,7 @@ be16f3070192b472e54eb3b7833c6c4886b963656b4f45613e74c702a9edb0ff *rust_ext/src/d
 
 1. **未实测**：`cargo test` / `cargo build` 各 0 次。所有"贡献≈0"均为静态判断。
 2. **§1.2 是本次最重要的产出，也是最大的不确定性**：三候选静态上都不足以解释 15.88GB。若主理人仍要求 S4 定向过滤跑，产出可能是"证据不足"而非"定位到源"。**建议在 S3 之前先决定是否新增候选假设**（我未自行扩白名单）。
-3. **候选 #2 只展开了 2520**；同文件的 3037 / 3400 / 3090 / 3164 也属"无上限整读"类，机理相同但未逐一定位其测试可达性（若需可另列，属白名单内）。
+3. **候选 #2 只展开了 2520（=ff7314a:2403，+117）**；同文件的 3037 / 3400 / 3090 / 3164 也属"无上限整读"类，机理相同但未逐一定位其测试可达性（若需可另列，属白名单内）。
 4. **候选 #1 的 daemon 生产风险**（大文件 → 3~4× 峰值）依赖真实 `file_instances` 数据，**未核查**数据现状。
 5. **候选 #3 的独立缺陷**（job map 永不回收）建议另立单 —— 但它不是 T6 测试期泄漏源。
 6. **未核查**：`snapshot_state` 之外的其它全局缓存（`OnceLock` / `lazy_static`）是否被测试触达。这属白名单外，需主理人批准后才能查。
