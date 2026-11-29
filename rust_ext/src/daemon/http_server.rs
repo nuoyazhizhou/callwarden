@@ -238,17 +238,23 @@ fn remote_bind_allowed_from_env() -> bool {
 /// mutation 去重持久化存储（P0-2：跨 daemon restart 保留 ≥24h）。
 ///
 /// 用 SQLite 表 `http_dedup` 持久化 `(workspace_instance_id, method, request_id)`
-/// → `(params_hash, response_json)`。`check_and_reserve` 用 `INSERT OR IGNORE`
-/// 原子占位，消除并发重复在 placeholder 写入前再次派发的窗口。
+/// → `(params_hash, response_json, status)`。`check_and_reserve` 用
+/// `INSERT OR IGNORE` 原子占位，消除并发重复在 placeholder 写入前再次派发的窗口。
 struct DedupStore {
     conn: StdMutex<rusqlite::Connection>,
 }
 
 /// dedup 检查结果。
 enum DedupCheck {
-    /// 本请求是首个执行者，继续 dispatch。
+    /// 本请求是全新 request_id 的首个执行者，继续 dispatch（multipart 入口
+    /// 可进 202 异步受理）。
     First,
-    /// 相同 request_id + 相同 params 的重放，返回已存结果 JSON。
+    /// failed 行再武装（G-2 A′）：同 request_id 同参数的真实重试，占位行已
+    /// 重新置为 in_flight。与 `First` 一样继续 dispatch，但 multipart 入口
+    /// 不得再进 202 异步受理（否则轮询永远拿不到最终结果）——必须同步执行
+    /// 并返回当次结果（含失败原因）。
+    ReArmed,
+    /// 相同 request_id + 相同 params + 已缓存成功结果，返回结果 JSON。
     Replay(String),
     /// 相同 request_id + 不同 params，拒绝（无副作用）。
     Mismatch,
@@ -257,6 +263,13 @@ enum DedupCheck {
 }
 
 /// dedup 表 DDL（主键为 (workspace_instance_id, method, request_id)）。
+///
+/// G-2 A′（2026-11-29，卡 T-1795947698420-bedcbfb3）：新增 `status` 列
+/// 记录占位行生命周期——`in_flight`（dispatch 中）/ `done`（成功已缓存）/
+/// `failed`（失败已终结）。failed 行保留 `params_hash`（MISMATCH 守卫
+/// 不丢），同 request_id 同参数重试时再武装为 in_flight 返回 `ReArmed`
+/// （真实重试；multipart 入口须同步执行返回结果，不进 202 受理），
+/// 成功才回填 `response_json` 并转 `done`。
 const DEDUP_DDL: &str = "
 CREATE TABLE IF NOT EXISTS http_dedup (
     workspace_instance_id TEXT NOT NULL,
@@ -264,6 +277,7 @@ CREATE TABLE IF NOT EXISTS http_dedup (
     request_id TEXT NOT NULL,
     params_hash TEXT NOT NULL,
     response_json TEXT,
+    status TEXT NOT NULL DEFAULT 'in_flight',
     created_at INTEGER NOT NULL,
     PRIMARY KEY (workspace_instance_id, method, request_id)
 );
@@ -280,19 +294,49 @@ impl DedupStore {
             .map_err(|e| HttpServerError::Manifest(format!("dedup db open failed: {}", e)))?;
         conn.execute_batch(DEDUP_DDL)
             .map_err(|e| HttpServerError::Manifest(format!("dedup ddl failed: {}", e)))?;
-        // §9.32 P2：启动期清理崩溃残留——dispatch 中途死亡的 mutation 只留下
-        // response_json IS NULL 的占位行，重启后同 request_id 重试会永远 InFlight。
-        // 启动时进程内必然无在途 dispatch，NULL 行必为陈旧残留：直接删除，
+        // G-2 A′ 迁移：旧库（无 status 列）补列；已有成功结果（response_json
+        // IS NOT NULL）的行标 done。新库空表执行 UPDATE 无害（幂等）。
+        {
+            let has_status: bool = conn
+                .query_row(
+                    "SELECT COUNT(*) FROM pragma_table_info('http_dedup') WHERE name = 'status'",
+                    [],
+                    |r| Ok(r.get::<_, i64>(0)? > 0),
+                )
+                .map_err(|e| {
+                    HttpServerError::Manifest(format!("dedup schema inspect failed: {}", e))
+                })?;
+            if !has_status {
+                conn.execute_batch(
+                    "ALTER TABLE http_dedup ADD COLUMN status TEXT NOT NULL DEFAULT 'in_flight';",
+                )
+                .map_err(|e| {
+                    HttpServerError::Manifest(format!("dedup status column migration failed: {}", e))
+                })?;
+            }
+            conn.execute(
+                "UPDATE http_dedup SET status = 'done' WHERE response_json IS NOT NULL",
+                [],
+            )
+            .map_err(|e| {
+                HttpServerError::Manifest(format!("dedup status backfill failed: {}", e))
+            })?;
+        }
+        // §9.32 P2：启动期清理崩溃残留——dispatch 中途死亡的 mutation 留下
+        // status='in_flight' 的占位行，重启后同 request_id 重试会永远 InFlight。
+        // 启动时进程内必然无在途 dispatch，in_flight 行必为陈旧残留：直接删除，
         // 同 request_id 的重试恢复为 First 可重放（24h 保留期内）。
+        // G-2 A′：failed 行不是崩溃残留（正常失败终结态），保留以维持
+        // MISMATCH 守卫与真实重试语义；done 行保留以维持幂等重放。
         {
             let stale = conn
-                .execute("DELETE FROM http_dedup WHERE response_json IS NULL", [])
+                .execute("DELETE FROM http_dedup WHERE status = 'in_flight'", [])
                 .map_err(|e| {
                     HttpServerError::Manifest(format!("dedup stale cleanup failed: {}", e))
                 })?;
             if stale > 0 {
                 eprintln!(
-                    "[cw_daemon][http] dedup 启动清理：删除 {} 条崩溃残留占位行（response_json IS NULL）",
+                    "[cw_daemon][http] dedup 启动清理：删除 {} 条崩溃残留占位行（status = in_flight）",
                     stale
                 );
             }
@@ -305,9 +349,14 @@ impl DedupStore {
     /// 原子 check-and-reserve：`INSERT OR IGNORE` 占位，返回本请求的去重处置。
     ///
     /// - 首次插入成功 → `First`（继续 dispatch）。
-    /// - key 已存在且 params_hash 不同 → `Mismatch`。
-    /// - key 已存在、params_hash 相同且已有结果 → `Replay(result_json)`。
-    /// - key 已存在、params_hash 相同但结果为空 → `InFlight`（首个执行者仍在处理）。
+    /// - key 已存在且 params_hash 不同 → `Mismatch`（G-2 A′：failed 行也保留
+    ///   params_hash，守卫不丢）。
+    /// - key 已存在、params_hash 相同、status='done' → `Replay(result_json)`。
+    /// - key 已存在、params_hash 相同、status='failed' → 再武装为 in_flight
+    ///   并返回 `ReArmed`（G-2：失败可真实重试，不重放陈旧失败；multipart
+    ///   入口须同步执行返回当次结果）。
+    /// - key 已存在、params_hash 相同、status='in_flight' → `InFlight`
+    ///   （首个执行者仍在处理）。
     fn check_and_reserve(
         &self,
         ws: &str,
@@ -337,25 +386,49 @@ impl DedupStore {
             return Ok(DedupCheck::First);
         }
 
-        let row: (String, Option<String>) = conn
+        let row: (String, Option<String>, String) = conn
             .query_row(
-                "SELECT params_hash, response_json FROM http_dedup \
+                "SELECT params_hash, response_json, status FROM http_dedup \
                  WHERE workspace_instance_id = ?1 AND method = ?2 AND request_id = ?3",
                 rusqlite::params![ws, method, request_id],
-                |r| Ok((r.get(0)?, r.get(1)?)),
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
             )
             .map_err(|e| HttpServerError::Manifest(format!("dedup query failed: {}", e)))?;
 
         if row.0 != params_hash {
             return Ok(DedupCheck::Mismatch);
         }
-        match row.1 {
-            Some(resp) => Ok(DedupCheck::Replay(resp)),
-            None => Ok(DedupCheck::InFlight),
+        match row.2.as_str() {
+            "done" => match row.1 {
+                Some(resp) => Ok(DedupCheck::Replay(resp)),
+                None => Ok(DedupCheck::InFlight),
+            },
+            // G-2 A′：failed 行再武装为 in_flight → 同参数重试真实执行。
+            "failed" => {
+                conn.execute(
+                    "UPDATE http_dedup SET status = 'in_flight', created_at = ?1 \
+                     WHERE workspace_instance_id = ?2 AND method = ?3 AND request_id = ?4",
+                    rusqlite::params![now as i64, ws, method, request_id],
+                )
+                .map_err(|e| {
+                    HttpServerError::Manifest(format!("dedup re-arm failed: {}", e))
+                })?;
+                Ok(DedupCheck::ReArmed)
+            }
+            _ => Ok(DedupCheck::InFlight),
         }
     }
 
     /// 回填首个执行者的结果（dispatch 完成后调用）。
+    ///
+    /// G-2 A′（2026-11-29，卡 T-1795947698420-bedcbfb3）：失败响应不缓存——
+    /// `ok != true` 的 dispatch 结果（`make_error_response` 形状）不写入
+    /// `response_json`，只把占位行标为 `failed`。failed 行保留 `params_hash`
+    /// （同 request_id 换参数仍被 `Mismatch` 拒绝），同参数重试经
+    /// `check_and_reserve` 再武装为 in_flight 返回 `First` 真实执行，
+    /// 而不是被 `Replay` 重放陈旧失败（T10「三度被拒」表象的根因）或
+    /// 卡死在 `InFlight`。成功响应回填 `response_json` 并转 `done`，
+    /// 幂等重放语义保持不变。
     fn store_result(
         &self,
         ws: &str,
@@ -364,9 +437,22 @@ impl DedupStore {
         result: &Value,
     ) -> Result<(), HttpServerError> {
         let conn = self.conn.lock().unwrap();
+        if result.get("ok") != Some(&Value::Bool(true)) {
+            // G-2 A′：失败响应不回填，行保留（params_hash 守卫不丢），
+            // 标 failed 让同参数重试再武装为 First（真实重试）。
+            conn.execute(
+                "UPDATE http_dedup SET status = 'failed' \
+                 WHERE workspace_instance_id = ?1 AND method = ?2 AND request_id = ?3",
+                rusqlite::params![ws, method, request_id],
+            )
+            .map_err(|e| {
+                HttpServerError::Manifest(format!("dedup failed-result update failed: {}", e))
+            })?;
+            return Ok(());
+        }
         let resp = serde_json::to_string(result).unwrap_or_else(|_| "null".to_string());
         conn.execute(
-            "UPDATE http_dedup SET response_json = ?1 \
+            "UPDATE http_dedup SET response_json = ?1, status = 'done' \
              WHERE workspace_instance_id = ?2 AND method = ?3 AND request_id = ?4",
             rusqlite::params![resp, ws, method, request_id],
         )
@@ -1455,7 +1541,8 @@ async fn rpc_handler<S: DaemonStateExt + Send + Sync + 'static>(
         let start = std::time::Instant::now();
         loop {
             match app.dedup.check_and_reserve(&ws, &method, &id, &params_hash) {
-                Ok(DedupCheck::First) => break,
+                // First / ReArmed（failed 行再武装的真实重试）都继续 dispatch
+                Ok(DedupCheck::First) | Ok(DedupCheck::ReArmed) => break,
                 Ok(DedupCheck::Replay(resp)) => {
                     let v: Value = serde_json::from_str(&resp).unwrap_or(Value::Null);
                     return build_rpc_response(&id, &v, &app.config.git_commit);
@@ -1743,6 +1830,9 @@ async fn rpc_multipart_handler<S: DaemonStateExt + Send + Sync + 'static>(
             .as_bytes(),
     );
 
+    // G-2 A′：ReArmed（failed 行再武装）= 同 request_id 的真实重试，
+    // 不得再进 202 异步受理（否则轮询永远拿不到最终结果），须同步执行。
+    let mut dedup_rearmed = false;
     if is_mut {
         let deadline_ms = params
             .get("deadline_ms")
@@ -1753,6 +1843,10 @@ async fn rpc_multipart_handler<S: DaemonStateExt + Send + Sync + 'static>(
         loop {
             match app.dedup.check_and_reserve(&ws, &method, &id, &params_hash) {
                 Ok(DedupCheck::First) => break,
+                Ok(DedupCheck::ReArmed) => {
+                    dedup_rearmed = true;
+                    break;
+                }
                 Ok(DedupCheck::Replay(resp)) => {
                     let v: Value = serde_json::from_str(&resp).unwrap_or(Value::Null);
                     return build_rpc_response(&id, &v, &app.config.git_commit);
@@ -1803,13 +1897,15 @@ async fn rpc_multipart_handler<S: DaemonStateExt + Send + Sync + 'static>(
     //   2. 立即返回 202 accepted
     //   3. client 按同一 request_id 轮询（payload 可省），经 dedup
     //      InFlight 等待 → Replay 拿到最终结果（语义与同步完全一致）
+    // G-2 A′：ReArmed（failed 行再武装的真实重试）不进本分支——同步执行
+    // 返回当次结果（含失败原因），否则轮询在失败场景永远收到 202。
     // `X-CW-Wait: 1` 请求头 → 强制同步（测试 / 需即时结果的路径）。
     let sync_wait = headers
         .get("x-cw-wait")
         .and_then(|v| v.to_str().ok())
         .map(|s| s.trim() == "1")
         .unwrap_or(false);
-    if !sync_wait && method == "workspace.file.refresh" {
+    if !sync_wait && method == "workspace.file.refresh" && !dedup_rearmed {
         let app_bg = app.clone();
         let bg_method = method.clone();
         let bg_params = params.clone();
@@ -6684,9 +6780,9 @@ mod tests {
     // §9.32 P2：dedup 崩溃残留占位行启动清理
     // ============================================
 
-    /// 崩溃残留的 response_json IS NULL 占位行在 `DedupStore::open` 时被删除，
+    /// 崩溃残留的 status='in_flight' 占位行在 `DedupStore::open` 时被删除，
     /// 同 request_id 重试恢复为 First（不再永远 InFlight）；正常完成路径
-    /// （store_result 回填）不受清理影响。
+    /// （store_result 回填）与 failed 终态行不受清理影响（G-2 A′）。
     #[test]
     fn test_dedup_stale_placeholder_cleaned_on_open() {
         let dir = tempfile::tempdir().unwrap();
@@ -6699,7 +6795,7 @@ mod tests {
                     .unwrap(),
                 DedupCheck::First
             ));
-            // 模拟崩溃：drop 而不 store_result → 留下 NULL 占位行
+            // 模拟崩溃：drop 而不 store_result → 留下 in_flight 占位行
         }
         {
             let store = DedupStore::open(&db).unwrap();
@@ -6711,7 +6807,7 @@ mod tests {
                         .unwrap(),
                     DedupCheck::First
                 ),
-                "stale NULL placeholder row must be cleaned on open, retry must be First"
+                "stale in_flight placeholder row must be cleaned on open, retry must be First"
             );
             // 正常路径不受影响：回填后重放 → Replay
             store
@@ -6724,6 +6820,185 @@ mod tests {
                 DedupCheck::Replay(_)
             ));
         }
+        {
+            // G-2 A′：failed 行跨重启保留（不被启动清理误删）——
+            // 同参数重试再武装 First，换参数仍 MISMATCH。
+            let store = DedupStore::open(&db).unwrap();
+            assert!(matches!(
+                store
+                    .check_and_reserve("ws1", "verdict.submit", "rid-f", "hash-a")
+                    .unwrap(),
+                DedupCheck::First
+            ));
+            store
+                .store_result(
+                    "ws1",
+                    "verdict.submit",
+                    "rid-f",
+                    &json!({"ok": false, "error": {"code": "X", "message": "x"}}),
+                )
+                .unwrap();
+        }
+        {
+            let store = DedupStore::open(&db).unwrap();
+            assert!(
+                matches!(
+                    store
+                        .check_and_reserve("ws1", "verdict.submit", "rid-f", "hash-a")
+                        .unwrap(),
+                    DedupCheck::First | DedupCheck::ReArmed
+                ),
+                "failed row must survive restart and re-arm as First/ReArmed"
+            );
+            assert!(
+                matches!(
+                    store
+                        .check_and_reserve("ws1", "verdict.submit", "rid-f", "hash-b")
+                        .unwrap(),
+                    DedupCheck::Mismatch
+                ),
+                "failed row must keep params_hash guard across restart"
+            );
+        }
+    }
+
+    /// G-2 A′（2026-11-29，卡 T-1795947698420-bedcbfb3）：失败响应不缓存——
+    /// store_result 回填 `ok=false` 的 dispatch 结果时行保留但标 `failed`：
+    /// 同 request_id 同参数重试再武装为 First（真实执行），换参数仍被
+    /// MISMATCH 守卫拒绝（params_hash 不丢），成功后恢复幂等重放。
+    #[test]
+    fn test_dedup_failure_response_not_cached_retry_is_first() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = dir.path().join("http-dedup-v1.sqlite");
+        let store = DedupStore::open(&db).unwrap();
+        assert!(matches!(
+            store
+                .check_and_reserve("ws1", "verdict.submit", "rid-fail", "hash-a")
+                .unwrap(),
+            DedupCheck::First
+        ));
+        // 首次执行失败：回填失败响应 → 行保留但标 failed（params_hash 不丢）
+        store
+            .store_result(
+                "ws1",
+                "verdict.submit",
+                "rid-fail",
+                &json!({
+                    "ok": false,
+                    "error": {"code": "E_VERDICT_TASK_NOT_IN_REVIEW", "message": "x"}
+                }),
+            )
+            .unwrap();
+        {
+            let conn = store.conn.lock().unwrap();
+            let (status, resp, phash): (String, Option<String>, String) = conn
+                .query_row(
+                    "SELECT status, response_json, params_hash FROM http_dedup \
+                     WHERE workspace_instance_id = 'ws1' AND method = 'verdict.submit' \
+                     AND request_id = 'rid-fail'",
+                    [],
+                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+                )
+                .unwrap();
+            assert_eq!(status, "failed", "失败结果必须落 failed 终态");
+            assert!(resp.is_none(), "失败响应不得缓存 response_json");
+            assert_eq!(phash, "hash-a", "failed 行必须保留 params_hash（MISMATCH 守卫）");
+        }
+        // 同 request_id 同参数重试：再武装为 ReArmed（真实执行），不是 Replay / InFlight
+        assert!(
+            matches!(
+                store
+                    .check_and_reserve("ws1", "verdict.submit", "rid-fail", "hash-a")
+                    .unwrap(),
+                DedupCheck::First | DedupCheck::ReArmed
+            ),
+            "failed mutation must be re-executable with the same request_id"
+        );
+        // 同 request_id 换参数：MISMATCH 守卫必须保持（A′ 相对删除行的关键修复）
+        assert!(
+            matches!(
+                store
+                    .check_and_reserve("ws1", "verdict.submit", "rid-fail", "hash-b")
+                    .unwrap(),
+                DedupCheck::Mismatch
+            ),
+            "re-armed request_id must still reject different params (MISMATCH guard)"
+        );
+        // 重试真实执行并再次失败：回到 failed，仍可再重试
+        store
+            .store_result(
+                "ws1",
+                "verdict.submit",
+                "rid-fail",
+                &json!({
+                    "ok": false,
+                    "error": {"code": "E_VERDICT_TASK_NOT_IN_REVIEW", "message": "y"}
+                }),
+            )
+            .unwrap();
+        assert!(matches!(
+            store
+                .check_and_reserve("ws1", "verdict.submit", "rid-fail", "hash-a")
+                .unwrap(),
+            DedupCheck::First | DedupCheck::ReArmed
+        ));
+        // 重试真实执行并成功：幂等键转 done
+        store
+            .store_result(
+                "ws1",
+                "verdict.submit",
+                "rid-fail",
+                &json!({"ok": true, "result": {"accepted": true}}),
+            )
+            .unwrap();
+        if let DedupCheck::Replay(resp) = store
+            .check_and_reserve("ws1", "verdict.submit", "rid-fail", "hash-a")
+            .unwrap()
+        {
+            let v: Value = serde_json::from_str(&resp).unwrap();
+            assert_eq!(v["result"]["accepted"], Value::Bool(true));
+        } else {
+            panic!("success after retry must be replayed with the same request_id");
+        }
+    }
+
+    /// G-2 回归保护：成功响应的幂等重放语义不变（Replay + MISMATCH 守门）。
+    #[test]
+    fn test_dedup_success_response_still_replayed() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = dir.path().join("http-dedup-v1.sqlite");
+        let store = DedupStore::open(&db).unwrap();
+        assert!(matches!(
+            store
+                .check_and_reserve("ws1", "task.apply", "rid-ok", "hash-a")
+                .unwrap(),
+            DedupCheck::First
+        ));
+        store
+            .store_result(
+                "ws1",
+                "task.apply",
+                "rid-ok",
+                &json!({"ok": true, "result": {"applied": true}}),
+            )
+            .unwrap();
+        if let DedupCheck::Replay(resp) = store
+            .check_and_reserve("ws1", "task.apply", "rid-ok", "hash-a")
+            .unwrap()
+        {
+            let v: Value = serde_json::from_str(&resp).unwrap();
+            assert_eq!(v["ok"], Value::Bool(true));
+            assert_eq!(v["result"]["applied"], Value::Bool(true));
+        } else {
+            panic!("success response must be replayed with the same request_id");
+        }
+        // 成功后同 key 换参数仍 MISMATCH（幂等键保护不放松）
+        assert!(matches!(
+            store
+                .check_and_reserve("ws1", "task.apply", "rid-ok", "hash-b")
+                .unwrap(),
+            DedupCheck::Mismatch
+        ));
     }
 
     // ============================================
