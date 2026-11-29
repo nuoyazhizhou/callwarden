@@ -24,7 +24,11 @@
 **红线 R2 —— 「跑完」必须用计数闭合证明，不能用「没报错」代替。**
 T6-02 的教训已升级为 `confirmed` 事实（`design-gate.md` C-13）：其原件 `docs/evidence/t6-02-card-fix/step2-cargo-output.log.txt` 收集 2188、ok 1863、ignored 1、**从未产出 `test result:` 行**，`step2-summary.json` 记 `killed: true` / `returncode: 1` / `kill_reason: 900s 上限` → **324 个测试未执行**。因此凡涉及「跑完」的 AC，判据是 libtest 结果行的**算术闭合**：`passed + failed + ignored + filtered_out == 收集数`，且全量场景要求 `filtered_out == 0`。
 
-⚠️ 口径陷阱：T6-02 那轮是 `cargo test --lib -- --skip snapshot_state`，收集 **2188**；本卡全量要求 `0 filtered out`，收集 **2253**。**两者差 65 个 snapshot_state 测试，AC-3-2 的 2253 基线不得用 2188 顶替。**
+⚠️ 口径陷阱（`design-gate.md` **E12** 的实例）：T6-02 那轮是 `cargo test --lib -- --skip snapshot_state`，收集 **2188**；本卡全量要求 `0 filtered out`，收集 **2253**。**两者差 65 个 snapshot_state 测试，AC-3-2 的 2253 基线不得用 2188 顶替。**
+
+**E12 执行规则（任何跨运行计数比较都适用）**：必须同时确认两个字段一致 —— ①`running N tests`（收集数）②末尾 `filtered out` 数。**只看 `passed` 数会漏**，因为两次运行的 `passed` 都可能"看起来正常"。收集数不等即判**不可比**，不得用于计算降幅或闭合校验。
+
+危险之处在于**两份日志都是真的、都无篡改**——所以无法靠「查日志有没有问题」发现，只能靠「比对前先核可比性」预防。
 
 **红线 R3 —— 本卡不产任何泄漏结论。**
 本卡只产出「全量跑完」的日志作为下游前置证据。任何「泄漏不存在」的表述都不属于本卡的验收范围。

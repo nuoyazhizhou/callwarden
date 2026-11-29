@@ -87,7 +87,16 @@ T6-02 收集 **2188**（`--skip snapshot_state`）；本卡全量要求 `0 filte
 
 → 因此本修订**落在设计工件与本文件**（planner 的合法交付面），卡片 DB 内 description 的原文保留未动。若主理人要求把更正写进卡 DB，应由 **adjudicator 持 lease 走 `contract-revise`**，或由主理人决定接受「设计工件为准 + 卡片 description 保留原文并指向本文件」。
 
+**主理人裁决（2026-11-29 22:20）：不 revise。** 理由：①成本远超收益（为改一句旁注要拉 adjudicator 持 lease + `expected-previous-hash`）；②那句话不改变任何可执行内容（step 合同 / AC / 白名单 / target_file 全在 DB 且完好，已复读 `Progress: 0/4`、4 step 全 pending）；③对账责任由主理人**直接告知执行方**承担，而非改 DB 原文。
+
+> **⚠️ 请后来人注意（本行按主理人要求写入）**：
+> **卡 DB 的 `description` 保留了一条过期旁注**——其中「T6-02 计数引用不自洽，交主理人对账」一句**已失效**。
+> **权威口径见本文件与 `ac-map.md` 红线 R2。** 那四个数（`1863 / 2188 / 324 / 47`）是**真的、可复现的**，不要再去找原件——原件路径就在 §2。
+> 若只读卡片 DB 而未读本文件，会误以为这处证据缺陷没人发现。
+
 **给 executor 的即时说明**：开工时请以 **本文件与 `design-gate.md` C-13** 为准，不要以卡片 description 里「引用不自洽」那句为准——那句已被本修订取代。
+
+**执行方实例更正**：主理人派的是新实例 `callwarden-alm-executor-hang`，而非我先前进发的 `callwarden-alm-executor`。我已于 2026-11-29 22:25 向正确实例补发指针（见 `task-map.md` §4a 末行）。
 
 ## 6. 未被本次修订改变的内容
 

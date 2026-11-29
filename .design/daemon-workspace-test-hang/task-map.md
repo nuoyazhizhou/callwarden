@@ -102,12 +102,20 @@
 | AC-0-3 | 要求「含宿主负载说明」 | **三要素硬要求**：完整 commit hash 逐字符校验 + 命令显式含 `--test-threads=16` + 宿主负载说明；缺一即 FAIL，不得作分母 | 主理人要求 |
 | H3 插桩优先级 | 列为候选之一 | **与 H1 同级，必须各出独立读数**；H3 拆三个子计时器（`owner_canonicalize` / `owner_admin_probe` / `owner_sid_lookup`） | 主理人指令 |
 | 反事实实验 | 「只测不修」 | 增加**还原义务**：实验前后各记设置快照，结束后恢复并复读确认；未留还原证据则 C2 判未完成 | 主理人提醒 |
+| 异常矩阵 | E1–E9 | **E1–E12**：+E10（证据路径推断错误，本卡已发生一次）/ +E11（定因实验环境设置未还原）/ +E12（口径混用：跨运行测试集合差异，U-06 形态） | 主理人提议 E12 并认可 E10/E11 |
 
-**卡片 description 的写入限制（须主理人知晓）**：`cw task` 无「更新 description」子命令（`--task-id` 在 `create` 上是创建时指定 id，非 patch）。`contract-revise` 要求 `--role adjudicator` + lease + fencing counter + expected-previous-hash —— **我是 planner，无该角色与 lease**，越权即违反 identity policy。故本修订落在设计工件与本记录，**卡片 DB 的 description 原文保留未动**。若需写入卡 DB，应由 adjudicator 持 lease 走 `contract-revise`。
+**修订 2（2026-11-29 22:25，主理人裁决后）**
 
-**给 executor 的即时说明**：以 `design-gate.md` **C-13** 与 `u05-closure.md` 为准；卡片 description 中「引用不自洽」那句已被本修订取代。
+| 项 | 内容 |
+|---|---|
+| 卡片 description | **主理人裁决「不 revise」**。三条理由：成本远超收益 / 那句话不改变任何可执行内容 / 对账责任由主理人直接告知执行方承担。→ 卡 DB 保留过期旁注，权威口径在 `u05-closure.md` 与 `ac-map.md` R2 |
+| 防误导补注 | 按主理人要求，`u05-closure.md` §5 已加显式提示块：「卡 DB description 保留过期旁注，权威口径见本文件与 `ac-map.md` R2；那四个数是真的、别再去找原件」，避免后来人只读卡 DB 而误判「这处证据缺陷没人发现」 |
+| E12 入矩阵 | `design-gate.md` 新增 E12 + `ac-map.md` R2 加执行规则（同时核 `running N tests` 与 `filtered out` 两字段；只看 `passed` 会漏） |
+| 执行方实例更正 | 主理人派的是 **`callwarden-alm-executor-hang`**，非我先前进发的 `callwarden-alm-executor` → 已向正确实例补发指针 |
 
-## 5. 认领与验收流程1. **executor 开工第一步**：`git rev-parse HEAD` 实读，把开工 HEAD 写进 `wshang-step0-baseline-module.log` 的头部；`git status --short` 快照留档。**不得沿用本文件的 `e0c1ff3`**（其他卡持续提交，见 `design-gate.md` E4）。
+## 5. 认领与验收流程
+
+1. **executor 开工第一步**：`git rev-parse HEAD` 实读，把开工 HEAD 写进 `wshang-step0-baseline-module.log` 的头部；`git status --short` 快照留档。**不得沿用本文件的 `e0c1ff3`**（其他卡持续提交，见 `design-gate.md` E4）。
 2. executor 认领 #0 → 插桩 + baseline + 缩放 + 反事实 → 出归因表 → 报 step#0。**若 AC-0-2 FAIL 或主因越界，立即停步回 planner，不改口径、不扩白名单。**
 3. 主理人核 §2 放行边通过后，才派 #1（fix）。#1 完成后走 reviewer 独立 verdict。
 4. #2 / #3 由 tester 按 `ac-map.md` 与六条件判据验收；`wshang-step3-full-suite-acceptance.md` 的解锁三要素是本卡对下游（泄漏复验卡）的唯一交付物。
