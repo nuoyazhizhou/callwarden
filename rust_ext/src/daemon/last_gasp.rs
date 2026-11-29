@@ -177,3 +177,140 @@ fn now_unix() -> u64 {
         .map(|d| d.as_secs())
         .unwrap_or(0)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    /// 串行化锁：所有触 env（CW_DAEMON_LAST_GASP_PATH）的用例互斥执行，
+    /// 防并发测试互扰（C4 契约）。中毒后 into_inner 继续，不阻塞其余用例。
+    static ENV_LOCK: Mutex<()> = Mutex::new(());
+
+    /// C4-①：record_exit 写临时路径 → 单行 JSON、必填字段齐备、
+    /// ts 为合理 unix 秒、pid 为当前进程；可选字段缺省不出现。
+    #[test]
+    fn record_exit_writes_schema_complete_jsonl() {
+        let _g = ENV_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let target = tmp.path().join("rt").join("last-gasp.jsonl");
+        std::env::set_var("CW_DAEMON_LAST_GASP_PATH", &target);
+
+        record_exit("exit", "schema probe");
+
+        let content = std::fs::read_to_string(&target).expect("文件应被创建");
+        let lines: Vec<&str> = content.lines().collect();
+        assert_eq!(lines.len(), 1, "应为单行 JSONL，实际 {} 行", lines.len());
+        let v: serde_json::Value = serde_json::from_str(lines[0]).expect("合法 JSON");
+        // 必填字段 ts/pid/reason/message/version（+exe_sha256）
+        let ts = v["ts"].as_u64().expect("ts 为 unix 秒整数");
+        assert!(
+            ts.abs_diff(now_unix()) <= 300,
+            "ts={} 应接近当前时间 {}",
+            ts,
+            now_unix()
+        );
+        assert_eq!(v["pid"], json!(std::process::id()), "pid 为当前进程");
+        assert_eq!(v["reason"], "exit");
+        assert_eq!(v["message"], "schema probe");
+        assert!(v["version"].as_str().is_some_and(|s| !s.is_empty()), "version 非空");
+        assert!(
+            v["exe_sha256"].as_str().is_some_and(|s| !s.is_empty()),
+            "exe_sha256 非空"
+        );
+        // 可选字段缺省不出现（record_exit 无 location/thread）
+        assert!(v.get("location").is_none());
+        assert!(v.get("thread").is_none());
+
+        std::env::remove_var("CW_DAEMON_LAST_GASP_PATH");
+    }
+
+    /// C4-②：CW_DAEMON_LAST_GASP_PATH 指向 tmp_path → 落盘位置随 env、
+    /// 不污染真实 `~/.callwarden/runtime/last-gasp.jsonl`（前后内容一致）。
+    #[test]
+    fn env_override_isolates_path_and_does_not_pollute_default() {
+        let _g = ENV_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let target = tmp.path().join("isolated").join("last-gasp.jsonl");
+        std::env::set_var("CW_DAEMON_LAST_GASP_PATH", &target);
+
+        let real_path = crate::daemon::http_server::http_manifest_dir()
+            .join("runtime")
+            .join("last-gasp.jsonl");
+        let before = std::fs::read_to_string(&real_path).ok();
+
+        record_exit("exit", "env isolation probe");
+
+        assert!(target.exists(), "记录应落在 env 指定路径");
+        let content = std::fs::read_to_string(&target).expect("env 路径可读");
+        assert!(content.contains("env isolation probe"));
+        let after = std::fs::read_to_string(&real_path).ok();
+        assert_eq!(
+            before, after,
+            "真实 ~/.callwarden/runtime/last-gasp.jsonl 不应被改写"
+        );
+
+        std::env::remove_var("CW_DAEMON_LAST_GASP_PATH");
+    }
+
+    /// C4-③：目录缺失可建 → 自动创建父目录落盘（异常矩阵 #7）；
+    /// 父路径被文件占据（模拟只读/不可建目录）→ best-effort 不 panic、不落盘
+    ///（异常矩阵 #2/#9：写失败仅 eprintln，不阻断调用方）。
+    #[test]
+    fn best_effort_missing_and_blocked_dirs_do_not_panic() {
+        let _g = ENV_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        let tmp = tempfile::tempdir().expect("tempdir");
+
+        // 场景 A：父目录不存在但可创建
+        let a = tmp.path().join("deep").join("new").join("last-gasp.jsonl");
+        std::env::set_var("CW_DAEMON_LAST_GASP_PATH", &a);
+        record_exit("exit", "create-parent-dirs");
+        assert!(a.exists(), "应自动创建父目录并落盘");
+
+        // 场景 B：父路径被普通文件占据 → create_dir_all 必败
+        let blocker = tmp.path().join("blocker.txt");
+        std::fs::write(&blocker, "x").expect("write blocker");
+        let b = blocker.join("nested").join("last-gasp.jsonl");
+        std::env::set_var("CW_DAEMON_LAST_GASP_PATH", &b);
+        record_exit("exit", "blocked-parent"); // 不得 panic
+        assert!(!b.exists(), "不可建目录下不应落盘");
+
+        std::env::remove_var("CW_DAEMON_LAST_GASP_PATH");
+    }
+
+    /// C4-④：hook 端到端——env 指向临时文件 → install → catch_unwind 注入 panic
+    /// → 断言文件出现 reason="panic"、message 含标记、location 非空、pid 匹配；
+    /// 并验证幂等（重复 install 跳过）。用例末尾恢复默认 hook + 清理 env，
+    /// 防并发测试互扰与真实 runtime 污染。
+    #[test]
+    fn panic_hook_end_to_end_writes_panic_record() {
+        let _g = ENV_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let target = tmp.path().join("hook").join("last-gasp.jsonl");
+        std::env::set_var("CW_DAEMON_LAST_GASP_PATH", &target);
+
+        install_panic_hook();
+        // 幂等：重复安装只装一次（不替换、不 panic）
+        install_panic_hook();
+
+        let result = std::panic::catch_unwind(|| panic!("test marker"));
+        assert!(result.is_err(), "catch_unwind 应捕获到注入的 panic");
+
+        let content = std::fs::read_to_string(&target).expect("hook 应已落盘");
+        let matched = content
+            .lines()
+            .find(|l| l.contains("test marker"))
+            .expect("应存在含 test marker 的记录行");
+        let v: serde_json::Value = serde_json::from_str(matched).expect("合法 JSON");
+        assert_eq!(v["reason"], "panic");
+        let msg = v["message"].as_str().unwrap_or_default();
+        assert!(msg.contains("test marker"), "message={}", msg);
+        let loc = v["location"].as_str().unwrap_or_default();
+        assert!(loc.contains(".rs") && loc.contains(':'), "location={}", loc);
+        assert_eq!(v["pid"], json!(std::process::id()));
+
+        // 恢复默认 hook（take_hook 复位）+ 清理 env
+        let _ = std::panic::take_hook();
+        std::env::remove_var("CW_DAEMON_LAST_GASP_PATH");
+    }
+}
