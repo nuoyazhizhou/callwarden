@@ -1068,6 +1068,103 @@ pub fn current_rss_bytes() -> Option<u64> {
     }
 }
 
+// ============================== 内存软限状态机（T8 / C1.8） ==============================
+
+/// MemoryGovernor 输出动作（C1.8）。三个治理 bool 由状态推导，不单独存储。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GovernorAction {
+    Normal,
+    EnterPressure,
+    StayInPressure,
+    ExitPressure,
+}
+
+impl GovernorAction {
+    /// 拒绝新 build（Pressure 期间 gate 关闭）。
+    pub fn reject_new_builds(self) -> bool {
+        matches!(self, Self::EnterPressure | Self::StayInPressure)
+    }
+    /// 驱逐冷 cache（Pressure 期间全量清冷）。
+    pub fn evict_cold(self) -> bool {
+        matches!(self, Self::EnterPressure | Self::StayInPressure)
+    }
+    /// build worker 降档（Pressure 期间置 override）。
+    pub fn reduce_workers(self) -> bool {
+        matches!(self, Self::EnterPressure | Self::StayInPressure)
+    }
+}
+
+/// 内存软限迟滞状态机（C1.8）。
+///
+/// - Normal + `rss > limit` 连续 ≥2 次 → EnterPressure（单次超限不触发，AC-RG-05-3）；
+/// - Pressure + `rss < limit×0.9` → ExitPressure（低于阈值 10% 才退出）；
+/// - Pressure + 其他（含 `rss > limit` 与迟滞区 [0.9×limit, limit]）→ StayInPressure；
+/// - `None` 采样失败 → 保持现状不波动（Pressure 中仍 Stay 以维持 gate/override）。
+///
+/// `limit_bytes == 0` 表示软限禁用，永远 Normal。
+#[derive(Debug)]
+pub struct MemoryGovernor {
+    limit_bytes: u64,
+    over_limit_streak: u32,
+    in_pressure: bool,
+}
+
+impl MemoryGovernor {
+    /// 从 ResourceConfig.memory_soft_limit_bytes 构造（0 = 禁用）。
+    pub fn new(limit_bytes: u64) -> Self {
+        Self {
+            limit_bytes,
+            over_limit_streak: 0,
+            in_pressure: false,
+        }
+    }
+
+    pub fn limit_bytes(&self) -> u64 {
+        self.limit_bytes
+    }
+
+    pub fn in_pressure(&self) -> bool {
+        self.in_pressure
+    }
+
+    /// 采样一次并推进状态机（见类型文档的状态转移）。
+    pub fn tick(&mut self, rss: Option<u64>) -> GovernorAction {
+        if self.limit_bytes == 0 {
+            return GovernorAction::Normal;
+        }
+        let Some(rss) = rss else {
+            // 采样失败：不改计数/状态，动作沿用现状（不波动）
+            return if self.in_pressure {
+                GovernorAction::StayInPressure
+            } else {
+                GovernorAction::Normal
+            };
+        };
+        if self.in_pressure {
+            // saturating 防 limit 极大时乘法溢出
+            let exit_threshold = self.limit_bytes.saturating_mul(9) / 10;
+            if rss < exit_threshold {
+                self.in_pressure = false;
+                self.over_limit_streak = 0;
+                GovernorAction::ExitPressure
+            } else {
+                GovernorAction::StayInPressure
+            }
+        } else if rss > self.limit_bytes {
+            self.over_limit_streak = self.over_limit_streak.saturating_add(1);
+            if self.over_limit_streak >= 2 {
+                self.in_pressure = true;
+                GovernorAction::EnterPressure
+            } else {
+                GovernorAction::Normal
+            }
+        } else {
+            self.over_limit_streak = 0;
+            GovernorAction::Normal
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1736,5 +1833,69 @@ build_parse_threads = 6
     fn current_rss_bytes_reads_nonzero_on_windows() {
         let bytes = super::current_rss_bytes().expect("Windows RSS 采样应成功");
         assert!(bytes > 0, "WorkingSetSize 应为正，实际={bytes}");
+    }
+
+    // ---------- C1.8 MemoryGovernor 状态机（T8 step#1）----------
+
+    /// AC-RG-05-3：迟滞序列——单次超限不触发、连续两次 Enter、
+    /// 低于 -10% 才 Exit、迟滞区 Stay；None 采样失败保持现状。
+    #[test]
+    fn governor_hysteresis_sequence() {
+        use super::{GovernorAction, MemoryGovernor};
+
+        let mut g = MemoryGovernor::new(100);
+        // 单次超限：仍 Normal（需连续 ≥2 次）
+        assert_eq!(g.tick(Some(120)), GovernorAction::Normal);
+        assert!(!g.in_pressure());
+        // 回落到 limit 以下：计数清零
+        assert_eq!(g.tick(Some(80)), GovernorAction::Normal);
+        // 重新连续两次超限 → Enter
+        assert_eq!(g.tick(Some(110)), GovernorAction::Normal);
+        assert_eq!(g.tick(Some(115)), GovernorAction::EnterPressure);
+        assert!(g.in_pressure());
+        // Pressure 中超限 → Stay
+        assert_eq!(g.tick(Some(150)), GovernorAction::StayInPressure);
+        // None 采样失败 → 保持现状（不波动）
+        assert_eq!(g.tick(None), GovernorAction::StayInPressure);
+        assert!(g.in_pressure());
+        // 迟滞区 [90, 100] 仍 Stay（退出需 < 90）
+        assert_eq!(g.tick(Some(95)), GovernorAction::StayInPressure);
+        assert_eq!(g.tick(Some(90)), GovernorAction::StayInPressure);
+        assert_eq!(g.tick(Some(89)), GovernorAction::ExitPressure);
+        assert!(!g.in_pressure());
+        // Exit 后重新计数（单次超限仍 Normal）
+        assert_eq!(g.tick(Some(120)), GovernorAction::Normal);
+    }
+
+    /// AC-RG-05-2：动作推导——Enter/Stay 三 bool 全 true，
+    /// Normal/Exit 全 false（gate/evict/override 由同一动作驱动）。
+    #[test]
+    fn governor_action_derives_three_flags() {
+        use super::GovernorAction;
+
+        for pressure in [
+            GovernorAction::EnterPressure,
+            GovernorAction::StayInPressure,
+        ] {
+            assert!(pressure.reject_new_builds(), "{pressure:?}");
+            assert!(pressure.evict_cold(), "{pressure:?}");
+            assert!(pressure.reduce_workers(), "{pressure:?}");
+        }
+        for relaxed in [GovernorAction::Normal, GovernorAction::ExitPressure] {
+            assert!(!relaxed.reject_new_builds(), "{relaxed:?}");
+            assert!(!relaxed.evict_cold(), "{relaxed:?}");
+            assert!(!relaxed.reduce_workers(), "{relaxed:?}");
+        }
+    }
+
+    /// 软限禁用（limit=0）：任何 RSS 都不施压。
+    #[test]
+    fn governor_disabled_when_limit_zero() {
+        use super::{GovernorAction, MemoryGovernor};
+
+        let mut g = MemoryGovernor::new(0);
+        assert_eq!(g.tick(Some(u64::MAX)), GovernorAction::Normal);
+        assert_eq!(g.tick(Some(u64::MAX)), GovernorAction::Normal);
+        assert!(!g.in_pressure());
     }
 }
