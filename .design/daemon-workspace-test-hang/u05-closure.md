@@ -101,7 +101,7 @@ T6-02 收集 **2188**（`--skip snapshot_state`）；本卡全量要求 `0 filte
 ## 6. 未被本次修订改变的内容
 
 - H1/H2/H3/H4 四候选与主因判定要求不变。
-- 性能 AC 的相对降幅口径（≥10×）与 fresh baseline 三要素（revision / 命令含 `--test-threads=16` / 宿主负载说明）不变。
+- 性能 AC 的相对降幅口径（现为 ≥2.5× / ≥2×，v2.1）与 fresh baseline 三要素（revision / 命令含 `--test-threads=16` / 宿主负载说明）不变。
 - 白名单、排除项、红线 R3（不复验泄漏、不下泄漏结论）不变。
 - 卡 `T-1795956932379-8a5cda68` 的 `task_id`、4 个 step、action 类型、target_file 全部不变。
 

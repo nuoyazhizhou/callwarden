@@ -169,7 +169,7 @@ grep -c  '^test result:'                           $F  -> 0       # 从未产出
 | O-01 | ~~H1/H2/H3/H4 何者为主因~~ **→ `confirmed`：H5「夹具构造期全量 DB 哈希」**，份额 ≥99% | 已解除 | step#0 归因（H5 核算）+ 我方独立复核 | planner 已认定 |
 | O-02 | ~~94 个慢测试中走 `:memory:` 回退 vs 文件型 DB 的条数~~ **作废**：与主轴无关（H2 已非主因，且该条数不影响哈希成本） | 已解除 | — | 作废 |
 | O-03 | 本机 `CheckTokenMembership` / `GetNamedSecurityInfo` 单次耗时量级 | **降级：不阻塞**（H3 非主因）。M1/M2 落地后若仍有残余长尾再评估 | step#2 后残余分析 | executor（可选） |
-| O-04 | 修复后墙钟量级 | **部分确认**：单测试 393.90s → 0.11s（env 逃逸实测）；模块级按 AC-2-2 的 ≥50× | 已不影响卡片 | — |
+| O-04 | 修复后墙钟量级 | **已结清（AC-v2.1）**：单测试 393.90s → 0.11s（env 逃逸实测）；套件级阈值定为 **≥2.5× / ≥2×**（天花板 ≈2.9× / ≈2.2×，推导见 `ac-map.md` §1.1bis）。原「10×/50×」已作废 | 已不影响卡片 | — |
 | O-05 | Linux CI 上是否存在同类 hang | 不在本卡 AC 范围。**v2 判断：存在**（`task_db_fingerprint_from_env` 无 `cfg` 分支，DB 哈希跨平台） | residual risk | reviewer 意见（不阻塞） |
 | **O-06**（v2 新增） | **生产 daemon 启动仍付 O(DB size) 哈希**：1.6 GiB 库 ≈ **187s CPU**（M1 只把 2 次降到 1 次）。这是用户可见的启动延迟，且随库线性恶化 | **不阻塞本卡**（本卡目标是测试 hang），但**必须立独立卡**——纯性能优化建议 M3（改指纹算法），涉及 `authority_id` 碰撞面，是语义决策 | 主理人决定是否立卡 | planner 建议 + 主理人裁决 |
 | **U-07**（v2 新增，assumption） | M1 的键化缓存是否影响 `authority_id` 的 pin 语义。判断为**不影响**（fingerprint 是身份 pin 而非内容校验和；`reopen()` 只涉 registry DB 不涉 task DB），但**不由 planner 定** | 若被 reviewer 推翻，M1 需改形态（如加 TTL / 手动失效） | reviewer 判 | reviewer |
