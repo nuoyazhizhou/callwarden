@@ -1,0 +1,53 @@
+REQ-GAP | finding=T8-R-01 | 修复单（定位卡 T-1795895017560-df957d88 原文「修复单另立」，本卡即该另立单）| 解锁 T6-02（T-1795911337314-9cb49918）
+
+【问题】rust_ext lib 测试存在非 CPU、非内存的并行执行 hang 表征：单个测试普遍 ≥60s，导致上层超时 kill，测试跑不完。
+实测（本轮实读原始日志复核，非转述）：
+- 模块级 cargo test --lib daemon::workspace -- --test-threads=16 → 185 passed / 0 failed / 2068 filtered / 3117.12s；grep -c 'has been running for over 60 seconds' = 94（88 workspace::tests + 6 migrate_handler_tests）
+- 全量 cargo test --lib → 2252 passed / 0 failed / 1 ignored / 0 filtered / 2690.79s；同 grep = 146
+- 崩溃成分已闭合：0 failed，CARGO_EXIT=0（被 REQ-RG 资源治理线 + T10-01 a592e29 顺带修好）
+- 内存压力假设已排除：稳态 63MB / 峰值 552MB
+【关键量化事实 F3】模块级 185 测试/16 线程 = 0.059 测试/秒；全量 2253 测试/22 线程 = 0.837 测试/秒。全量吞吐高 14 倍且测试多 12 倍。两数据集互相矛盾 → 排除「每测试固定开销」模型，支持「共享资源争用 + 争用放大」。直接后果：性能 AC 不得用 3117s 作绝对锚，必须现场重测同 revision 的 fresh baseline。
+
+【与 T6-02 的依赖（必须写进验收）】T6-02 结论「15.88GB 泄漏未复现」不是「问题不存在」，而是「被 hang 挡住看不到」：其全量运行未跑完，部分测试在撞上 workspace 挂起测试后随进程超时被 kill 而从未执行。因此本卡只承载两件事：①不越界——不复验泄漏、不对泄漏下任何结论；②产出解锁前提——留下「全量跑到 0 filtered out 且 passed+ignored==收集数」的完整日志，作为泄漏复验卡的前置放行证据。缺这条证据，泄漏卡不得开工。
+（注：1863/2188/324 这组具体计数来自派工说明；仓内未找到可解析原件，evidence/T-1795911337314-9cb49918/ 不存在，.design/t6-02-card-fix/ 只记『16 测试挂起 >60s』。故该组数字登记为引用不自洽，交主理人对账；但『测试未跑完 → 泄漏结论不可证伪』的逻辑依赖独立成立。）
+
+【符号锚定（全部 cw search_symbols / get_callers / 文件实读三重复核，行号以开工 HEAD 实读为准）】
+三个候选主因（定位卡列 2 个，本轮新增 H3）：
+- H1 文件系统 IO / AV 实时扫描：WorkspaceRegistry::init_conn（PRAGMA busy_timeout=5000 / journal_mode=WAL）、open、open_in_memory、WorkspaceDaemonState::get_or_init_resources（一次初始化打开 workspace.db / cas.db / global-cas.db / staging.log / parse_retry.log / session_events.log 共 6 个文件，WAL 再各带 -wal/-shm）
+- H2 conn Mutex 排队（修正后的窄命题）：WorkspaceRegistry 的 conn: Mutex<Connection> 与 read_conn: Mutex<Option<Connection>>。D2 读写分离已于 3f56282（2026-11-26 07:35）落地，早于 hang 复现（2026-11-29 13:06）三天，因此不是『D2 没做』；真正的窄命题是 read_conn 对 :memory: 分支在 :703-705 直接 return ReadGuard::Primary(self.conn.lock())，即内存库读路径仍排到写连接 Mutex 后面，而测试夹具 make_state() 用的正是 open_in_memory()。get_callers(read_conn) 实测 6 个调用者：find_adoptable_instance:921 / list_workspaces:950 / get_workspace_status:985 / get_workspace_by_numeric_id:1009 / count_workspaces:1103 / list_mount_mappings:1160，与文件 grep 逐行吻合。
+- H3 属主 SID 探测（本轮新增，定位卡完全未提）：validate_owned_path / validate_owned_path_any → check_path_owner（含 std::fs::canonicalize + 两个 Win32 探测，无任何缓存）→ probe_admin_membership（AllocateAndInitializeSid + CheckTokenMembership + FreeSid，每次调用重做）与 get_file_owner_sid（GetNamedSecurityInfo）。get_callers 实测链路：validate_owned_path:1383 / validate_owned_path_any:1406 → check_path_owner:1450-1542 → probe_admin_membership:1487 + get_file_owner_sid:1503；上游 handle_workspace_register_preferred:2281 / handle_workspace_file_refresh:2989。位置对得上：94 个慢测试的公共前置动作就是 register_ws → validate_owned_path。
+- H4 跨文件 fixture 全局串行点：workspace.rs 内已静态排除（grep static/OnceLock/lazy_static/thread_local 空输出）；测试 data_root 互不共享（make_state_with_data_root(tmp.path()) 共 56 处，tmp 为每测试独立 tempdir）。若归因『其他』份额 >20% 则升级为 open。
+
+【锚定纪律（本仓已踩过坑，必须遵守）】
+- M1：mod tests 内夹具符号不在代码图。cw search_symbols('make_state')、('probe_test_path_ownership') 均返回空。故 target_symbol 只能写生产符号；夹具改动以 target_file + 文字定位承载。此前 T-1795911337314-9cb49918 就是把 #[path] 子模块名当函数符号误锚定而空跑。
+- M2：代码图存在陈旧同名行。init_conn 与 get_or_init_resources 各返回两条同限定名、不同行号记录，其中 c:/git_work/... 前缀族的行号对不上（如 init_conn 报 323-333，实读该行是 propagate_snapshot_to_siblings）。rust_ext/... 前缀族与 HEAD 一致。写行号前必须 Read 该行确认。
+- M3：单点命中不算锚定，必须 get_callers 证明在待测路径上。
+
+【复杂度预检】不可走 atomic_hotfix。理由：①需先插桩取证再改代码，存在『定因 → 修复』真依赖；②可能改 WorkspaceRegistry 锁结构/临界区，牵动 rusqlite 非 Sync 语义与 :memory: 回退语义；③需替换多个锚点、跨 4 个轮次的独立验收；④耗时远超 45 分钟（单轮 baseline 已达 45-52 分钟）。且 atomic_hotfix 当前为 design-only 标记，不得据此绕过 workspace binding / Role Contract / identity policy / 证据门禁。
+
+【范围白名单】
+- rust_ext/src/daemon/workspace.rs
+- docs/evidence/wshang-step0-attribution.md（new）
+- docs/evidence/wshang-step1-fix-note.md（new）
+- docs/evidence/wshang-step2-module-acceptance.md（new）
+- docs/evidence/wshang-step3-full-suite-acceptance.md（new）
+- docs/evidence/wshang-step0-baseline-module.log / wshang-step0-baseline-full.log（new，原始日志）
+
+【明确排除】
+- 不改 docs/evidence/t8r01-* 任何原件（已 closed 卡证据，只读）
+- 不碰 last-gasp 卡（T-1795945067436-04adf1c4）在途改动；禁 git add . / -A / stash
+- 不重启 daemon
+- 不做环境级『修复』：Defender 排除项 / RAM disk / 全局提 RUST_TEST_THREADS / #[ignore] 屏蔽慢测试——一律不得作为修复手段（环境改动不可在 CI 复现；屏蔽慢测试会重演 T6-02『没跑≠没问题』）。反事实的临时目录实验只用于定因判定，不得转为修复
+- 不重新验证内存泄漏
+- 不减小测试覆盖面：不删测试、不加 #[ignore]、不放宽断言；模块级 passed ≥ 185
+- 不改测试语义：:memory: 的 Primary 回退、busy_timeout=5000、journal_mode=WAL、属主判定方向均被既有测试锁定
+
+【门禁四件套】见 .design/daemon-workspace-test-hang/design-gate.md：方案对比 6 个（N1 采纳 / N2-N5 否决含逐条实证理由 / N6 降级为备选并写明自动切换条件）；异常场景矩阵 E1-E8 + 补充 E9；未决项三态 confirmed 12 / assumption 5 / open 5；基线 e0c1ff3（executor 开工必须 git rev-parse HEAD 重读并把开工 HEAD 写进 baseline 证据）。
+
+【基线】本卡设计工件依据 e0c1ff3。git status 实读显示工作树无 last-gasp 在途源码改动（该卡三个 commit 86c8d66/8bf91ca/e0c1ff3 已提交），仅 deliverables/software-company/server_authority_residue_audit.json 一处 modified——与派工说明不一致，以 git status 实读为准。executor 开工纪律：pin baseline commit + 独立 worktree 或树外 CARGO_TARGET_DIR。
+
+【设计工件】.design/daemon-workspace-test-hang/{requirements-brief.md, mindmap.md, flowchart.md, symbol-anchor.md, contracts.md, design-gate.md, ac-map.md, task-map.md}
+【AC 版本】AC-v1（冻结于建单；性能 AC 一律相对同 revision fresh baseline，不用 3117s 绝对锚）
+【任务图】见 task-map.md（唯一追溯映射表）
+
+【纪律提示】step#1 在主因份额 <60% 时不得开工，须回 planner 拆卡；主因锚点在白名单外时停步回 planner 扩 scope，执行方不得自行扩大 target_file 白名单。blocked-by 是文字约定，daemon 不强制，实际放行须由主理人按 task-map.md 核对前序回执。

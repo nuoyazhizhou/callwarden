@@ -1,0 +1,123 @@
+# 任务图与建单回执（R4）—— daemon-workspace-test-hang
+
+- **feature**: `daemon-workspace-test-hang`
+- **R 阶段**: R4（建单回执；本文件是**唯一** REQ ↔ 契约 ↔ AC ↔ task_id 追溯映射表，其他工件只引用不复制）
+- **生成时间**: 2026-11-29 21:40 +0800
+- **依据 HEAD**: `e0c1ff3`（executor 开工须重读，见 §5）
+- **workspace 配对**: `workspace_id=1`（daemon 权威 task DB id；**1193 是 registry 注册 id，传 1193 报 `E_WORKSPACE_PROJECT_MISMATCH`**）/ `workspace_instance_id=4baea3ff12c2ea5c`
+- **建单通道**: `cw task create` CLI，经 `payloads/_create_card.py` 的 subprocess 传参（沿用 `daemon-liveness/payloads/_create_card.py` 先例，规避 PowerShell 5.1 多行参数拆断）
+- **需求编号**: `REQ-GAP`（无既有 REQ 覆盖；关联治理线 REQ-RG 只覆盖资源治理，不含测试 hang）
+- **承接关系**: 承接定位卡 `T-1795895017560-df957d88`（已 closed，3 个 audit step 全 done）。该卡 `docs/evidence/t8r01-step2-findings.md` §「修复建议（单独立卡）」原文写「修复单另立」——**本卡即该「另立」单，是新单，不 supersede、不重开原卡**。
+
+---
+
+## 1. 批次与任务表（1 张，4 steps）
+
+| # | task_id | REQ | 卡片（符号锚定 title） | steps | blocked-by | 批次 |
+|---|---|---|---|---|---|---|
+| T1 | `T-1795956932379-8a5cda68` | REQ-GAP | `[ROOT FIX] daemon::workspace 并行测试 hang：WorkspaceRegistry::read_conn conn Mutex / validate_owned_path 属主 SID 探测 / 临时 DB 文件 IO 三候选插桩定因后最小修复（T8-R-01 定位卡 T-1795895017560-df957d88 的『修复单另立』，解锁 T6-02 泄漏复验）` | 4（audit×1 / fix×1 / test×2） | 无（外部） | 1 |
+
+> 建单回执见 §4。本卡单卡保留、不拆：理由见 §3。
+
+## 2. Steps ↔ 契约 ↔ AC ↔ target_file 白名单
+
+| step | action | 契约（contracts.md） | AC（ac-map.md） | target_file 白名单（精确） |
+|---|---|---|---|---|
+| #0 | audit | C1 + C2 | AC-0-1 / 0-2 / 0-3 / 0-4 / 0-5 | `rust_ext/src/daemon/workspace.rs`（三锚点默认关闭的计时插桩）+ `docs/evidence/wshang-step0-attribution.md`（new：归因表 + 主因判定 + 缩放比 + 反事实结论 + fresh baseline） |
+| #1 | fix | C3 | AC-1-1 / 1-2 / 1-3 | `rust_ext/src/daemon/workspace.rs`（只动主因那一个锚点，锚点集合在 contracts.md C3 预先固定） |
+| #2 | test | C4 + C5 | AC-G1 / G2 / 2-1 / 2-2 / 2-3 | `rust_ext/src/daemon/workspace.rs`（护栏测试必要时的 `#[cfg(test)]` 内辅助）+ `docs/evidence/wshang-step2-module-acceptance.md`（new） |
+| #3 | test | C6 | AC-3-1 / 3-2 / 3-3 / 3-4 / 3-5 | `docs/evidence/wshang-step3-full-suite-acceptance.md`（new：全量结果行 + 计数闭合 + T6-02 解锁三要素） |
+
+**附带产物（不占 step target_file，但属白名单）**：
+`docs/evidence/wshang-step0-baseline-module.log`、`docs/evidence/wshang-step0-baseline-full.log`、`docs/evidence/wshang-step1-fix-note.md`。
+
+**串行理由（放行条件，主理人派工前必须逐项核）**：
+
+| 放行边 | 前提 | 核实方式 |
+|---|---|---|
+| #0 → #1 | **#0 的 AC-0-2 必须判 PASS**（主因单一且份额 ≥60%）。若 FAIL → 触发 `design-gate.md` N6 自动切换：#1 **不得开工**，回 planner 拆卡 | 读 `wshang-step0-attribution.md` 的归因表份额 |
+| #0 → #1 | #0 主因锚点必须在 `workspace.rs` 内。若在白名单外 → `design-gate.md` E7，回 planner 扩 scope | 对照 `contracts.md` C3 锚点集合 |
+| #0 → #1 | #0 的 AC-0-5（插桩开/关差 ≤10%）必须 PASS，否则插桩设计失败须重做 | 读 attribution 的 AC-0-5 段 |
+| #1 → #2 | #1 的 AC-1-1/1-2/1-3 三条全 PASS | 读 `wshang-step1-fix-note.md` + `git status --short` |
+| #2 → #3 | #2 的 AC-2-1（`grep -c == 0`）与 AC-2-3（计数闭合）全 PASS。**长尾未消时不得用 AC-2-2 降幅达标抵消** | 读 `wshang-step2-module-acceptance.md` 的结果行原文 |
+| #2、#3 内部 | AC-G1 / AC-G2 护栏 6 项全绿（`--exact` 定向 + 全量结果行双向印证） | 护栏对照表 |
+
+> ⚠️ `blocked-by:` 只是 description 里的**文本约定，daemon 不强制**。上面这张表才是真实放行依据。抢跑（#1 在 #0 判 PASS 前开工）会产出「无主因依据的盲改」，正是 `design-gate.md` N2 被否决的原因。
+
+## 3. 文件所有权与并行纪律
+
+| 文件 | 归属 | 冲突风险 |
+|---|---|---|
+| `rust_ext/src/daemon/workspace.rs` | **本卡独占**（step#0 / #1 / #2 均触及，故三步严格串行，不可并行派发） | 无其他活跃卡触及该文件（last-gasp 卡在 `cw_daemon.rs` / `last_gasp.rs` / `mod.rs`） |
+| `docs/evidence/wshang-step*.md` / `*.log` | 本卡独占（new 文件） | 无 |
+| `docs/evidence/t8r01-*` | **只读**，属已 closed 卡 `T-1795895017560-df957d88` | 写入即越界 |
+| `deliverables/software-company/server_authority_residue_audit.json` | 归属不明（工作树 modified，非本卡） | 本卡**不得** add / stash / 提交 |
+
+**为什么不拆卡（对 `role-protocol` §2「超 45 分钟先拆分」的显式偏离说明）**：
+
+1. **拆卡的代价**：定因与修复共用同一批长度量级的长测（单轮 baseline 45–52 分钟）。拆成「定因卡 + 修复卡」会让每张卡各跑一遍 fresh baseline，成本翻倍。
+2. **拆卡收不回目标**：定位卡已明确「修复单另立」，而这张「另立的修复单」至今不存在。再拆成两张等于把缺口往后推一格 —— **这正是本轮要关闭的欠账**。
+3. **风险已有对冲**：`design-gate.md` N6 写明「若 AC-0-2 判 FAIL（主因分散），自动切到拆卡路径，step#1 不得开工」。也就是说**最可能触发拆分的那条路径已经预先分流了**，不需要现在就拆。
+4. 建单时 daemon 未报 `task_split` soft warning（4 steps / 5 files），见 §4。
+
+## 4. 建单回执
+
+- **task_id**: `T-1795956932379-8a5cda68`
+- **建单时间**: 2026-11-29 21:38 +0800
+- **状态**: `open`，`step_count=4`，`cw task show` 已复读确认
+- **通道**: `cw task create --workspace-id 1`（daemon 存活；未重启）
+- **权威配对（daemon 回执原文）**：
+  - `workspace_id: 1`
+  - `workspace_instance_id: 4baea3ff12c2ea5c`
+  - `workspace_binding_id: tb-T-1795956932379-8a5cda68-4baea3ff12c2ea5c`
+  - `workspace_capture_id: wc-4baea3ff12c2ea5c-2334469732`
+  - `assignment_id: A-d163556567dd69325144e386`
+- **Step List（daemon 回执原文）**：
+  1. `[audit] rust_ext/src/daemon/workspace.rs+docs/evidence/wshang-step0-attribution.md`
+  2. `[fix] rust_ext/src/daemon/workspace.rs`
+  3. `[test] rust_ext/src/daemon/workspace.rs+docs/evidence/wshang-step2-module-acceptance.md`
+  4. `[test] docs/evidence/wshang-step3-full-suite-acceptance.md`
+- **role_contracts**: 未显式传 → daemon 注入 A' 三角色默认模板（executor / reviewer / adjudicator），与 CLI 说明一致
+- **identity_policy**: 未传（不传即由 daemon 按 governed create 处理，不回退隐式默认）
+- **soft warning**: 无（未触发 `task_split` 提示）
+- **G6 自检（建单脚本内断言，全部通过）**：
+  - `description` 首行 = `REQ-GAP | finding=T8-R-01 | ...` ✅
+  - `check_items` 全部为**字符串**（4/4）✅
+  - `action` 全部 ∈ `{implement, fix, test, audit}`（audit×1 / fix×1 / test×2）✅
+  - `steps` 非空（4 条，每条有 `target_file` 与 `target_symbol` 或明确文字定位）✅
+  - `title` 用**符号名**定位（`WorkspaceRegistry::read_conn` / `validate_owned_path`），无行号 ✅
+- **建单工具留痕**: `payloads/card-desc.txt` / `payloads/card-steps.json` / `payloads/_create_card.py`
+- **设计工件提交**: `0a042fc`（`docs(daemon-workspace-test-hang): 立项七件套 + 建卡回执`），11 files / +1114，**只含本卡 `.design/` 文件**；同级工作树仍有 `M deliverables/software-company/server_authority_residue_audit.json` 与 `M rust_ext/src/bin/cw_daemon.rs`，均属其他卡，未 add、未 stash、未提交
+
+## 5. 认领与验收流程
+
+1. **executor 开工第一步**：`git rev-parse HEAD` 实读，把开工 HEAD 写进 `wshang-step0-baseline-module.log` 的头部；`git status --short` 快照留档。**不得沿用本文件的 `e0c1ff3`**（其他卡持续提交，见 `design-gate.md` E4）。
+2. executor 认领 #0 → 插桩 + baseline + 缩放 + 反事实 → 出归因表 → 报 step#0。**若 AC-0-2 FAIL 或主因越界，立即停步回 planner，不改口径、不扩白名单。**
+3. 主理人核 §2 放行边通过后，才派 #1（fix）。#1 完成后走 reviewer 独立 verdict。
+4. #2 / #3 由 tester 按 `ac-map.md` 与六条件判据验收；`wshang-step3-full-suite-acceptance.md` 的解锁三要素是本卡对下游（泄漏复验卡）的唯一交付物。
+5. 最终 `task.apply` + `task.close` 按 governance 流程，由 adjudicator 按本人身份与投影指定的 lease role 处理。
+
+## 6. 明确不做（防扩卡）
+
+- 不重开 / 不 supersede 定位卡 `T-1795895017560-df957d88`（closed）。
+- 不重开 / 不 supersede 泄漏定位卡 `T-1795911337314-9cb49918`（closed）。本卡只产出其**前置放行证据**，不复验泄漏、不下泄漏结论。
+- 不改 `docs/evidence/t8r01-*` 任何原件。
+- 不碰 last-gasp 卡 `T-1795945067436-04adf1c4` 的在途改动（`rust_ext/src/bin/cw_daemon.rs`、`rust_ext/src/daemon/last_gasp.rs`、`rust_ext/src/daemon/mod.rs`）；不 `git add .` / `-A` / `stash`。
+- 不改 `rust_ext/Cargo.toml`（插桩用 env 开关 + `AtomicU64` 承载；若判断必须新增 cargo feature → 停步回 planner，见 `contracts.md` U-04）。
+- 不做环境级「修复」（Defender 排除项 / RAM disk / 全局提 `RUST_TEST_THREADS` / `#[ignore]` 屏蔽慢测试）。
+- 不改测试断言语义、不减测试数量。
+- 不重启 daemon。
+
+## 7. 交付工件清单（绝对路径）
+
+| 工件 | 路径 |
+|---|---|
+| 需求简报（R0） | `C:\git_work\callwarden\.design\daemon-workspace-test-hang\requirements-brief.md` |
+| 思维导图（R1） | `C:\git_work\callwarden\.design\daemon-workspace-test-hang\mindmap.md` |
+| 流程图（R1，含异常分支） | `C:\git_work\callwarden\.design\daemon-workspace-test-hang\flowchart.md` |
+| 符号锚定（R2） | `C:\git_work\callwarden\.design\daemon-workspace-test-hang\symbol-anchor.md` |
+| Contract 卡片（R3） | `C:\git_work\callwarden\.design\daemon-workspace-test-hang\contracts.md` |
+| 设计门禁四件套（R3） | `C:\git_work\callwarden\.design\daemon-workspace-test-hang\design-gate.md` |
+| AC 映射 | `C:\git_work\callwarden\.design\daemon-workspace-test-hang\ac-map.md` |
+| 任务图与回执（R4，本文件） | `C:\git_work\callwarden\.design\daemon-workspace-test-hang\task-map.md` |
+| 建单载荷 | `...\payloads\card-desc.txt`、`card-steps.json`、`_create_card.py` |

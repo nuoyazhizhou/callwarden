@@ -1,0 +1,144 @@
+# 函数级 Contract 卡片 —— daemon-workspace-test-hang
+
+- **feature**: `daemon-workspace-test-hang`
+- **R 阶段**: R3（契约与基线）
+- **生成时间**: 2026-11-29 21:30 +0800
+- **依据 HEAD**: `e0c1f3` 的前一提交链见 `design-gate.md` §4；本文件基线 = `e0c1ff3`
+- **符号锚定**: 见 [`symbol-anchor.md`](./symbol-anchor.md)（本文件只引用锚点编号 A1–A13）
+- **AC 映射**: 见 [`ac-map.md`](./ac-map.md)
+- **追溯唯一落点**: [`task-map.md`](./task-map.md)
+
+> 一张卡片 = 一个可独立验收的单元。C1/C2 同属 step#0（插桩与定因），C3 属 step#1，C4/C5 属 step#2，C6 属 step#3。
+
+---
+
+## C1 —— 三锚点计时插桩（step#0）
+
+- **锚点**：A2 `WorkspaceRegistry::read_conn` + A3 `init_conn` + A4 `open` + A11 `get_or_init_resources` + A8/A9/A10 属主探测链
+- **改动形态**：`extend`（不新增生产符号，只在既有函数体内加条件编译/env 门控的计时）
+- **入参**
+  - `CALLWARDEN_WSHANG_PROBE`（env，`0`/未设 = 关闭；`1` = 启用）。默认关闭。
+  - 计时器身份：`probe_kind: &'static str` ∈ `{"conn_lock_wait", "fs_open", "owner_sid_probe", "other"}`
+- **出参**
+  - 进程退出前（或 libtest 结束时）把每类的 `{count, total_ns, max_ns}` 以单行 JSON 写到 `CALLWARDEN_WSHANG_PROBE_OUT` 指定文件；未设该 env 则写 stderr。
+  - 累加器语义：per-thread `Cell<u64>`/thread-local 累加 → 线程结束时 `fetch_add` 进 `AtomicU64`。**热路径不得出现 `Mutex`、不得 `println!`、不得 `format!`。**
+- **异常路径**
+  1. `CALLWARDEN_WSHANG_PROBE=1` 但输出路径不可写 → 降级写 stderr，不得 `panic`（插桩绝不能改变被测行为）。
+  2. 计时器嵌套（`get_or_init_resources` 内部调 `CasStore::open`）→ 只记**最外层**类目，避免同一耗时重复计入两个类目。**这是归因表份额合计能否 ≤100% 的前提。**
+  3. 插桩被 `cfg!(test)` 边界挡住 → 必须确认 lib 测试编译单元里插桩代码可见（`workspace.rs` 生产代码本身在该编译单元内，无障碍）。
+- **校验归属**
+  - 归属「插桩正确性」由 executor 自检 + AC-0-5 实测；归属「插桩开销」由 AC-0-5 的 ≤10% 判据硬性校验，**不通过则 C1 视为未完成**。
+  - 归属「归因份额」不由 C1 保证，由 C2 保证。
+- **测试要点**
+  - `AC-0-5`：同 16 测试子集，probe 关 vs 开，墙钟差 ≤10%。
+  - 静态读：`grep` 确认插桩块内无 `Mutex` / `println!` / `format!`。
+  - 默认路径：不设 env 跑任意一个测试，输出文件不存在、stderr 无插桩行。
+- **排除**
+  - 不改 `read_conn` 的返回语义（`:703–705` 的 `Primary` 回退必须原样保留）。
+  - 不改 `init_conn` 的 PRAGMA（`:678–679`）。
+  - 不改 `rust_ext/Cargo.toml`（U-04）。
+
+---
+
+## C2 —— 定量归因与缩放/反事实实验（step#0 产出）
+
+- **锚点**：无源码符号；产出物 A12 `docs/evidence/wshang-step0-attribution.md`
+- **入参**：C1 的 probe 输出 + 三次运行日志（baseline 模块级 / baseline 全量 / 缩放实验两组）+ 反事实运行日志
+- **出参**（必须同时具备，缺一即 C2 未完成）
+  1. **归因表**：四类（conn Mutex / 文件系统 IO / 属主 SID 探测 / 其他）各自的 `count`、`total_ns`、折算成「占实测测试墙钟的份额%」，**合计 ≥80%**，且每格有「测量方法」列。
+  2. **主因判定**：单一最大项，份额 **≥60%**，并写出它对应的 hypothesis 编号（H1/H2/H3/H4）+ 对应的 `symbol-anchor.md` 锚点编号。
+  3. **缩放比** `R = wall(--test-threads=1) / wall(--test-threads=16)`（同一固定 16 测试子集），并按 `ac-map.md` §1.1 AC-0-4 的**预先冻结**三模型规则给出判定与一致性结论。
+  4. **反事实结论**：把临时目录置于非实时扫描位置后重跑同一子集，墙钟变化 %，据此 confirm / refute H1。**该实验只用于判定，结论不得转为修复手段**（`design-gate.md` N4）。
+  5. **fresh baseline**：本 revision 上的模块级与全量各一条完整结果行，附宿主负载说明。
+- **异常路径**
+  1. 归因份额合计 <80% → **C2 判未完成**。处置：扩大插桩覆盖面（新增类目）后重跑，或把缺口明确归入「其他」并说明为何不可分（后者需 reviewer 认可，executor 不得自行豁免）。
+  2. 最大项 <60% → **C2 判 FAIL**，触发 `design-gate.md` N6 的自动切换：step#1 不得开工，回 planner 拆卡。
+  3. 反事实实验需要改动系统设置而无权限 → 记 `N/A` + 原因，H1 降级为 `open`，归因表其余部分仍须达标。
+  4. 缩放实验的两组运行因宿主噪声导致比值不稳定 → 每组至少跑 2 次取中位数，并在表中同时列出原始两组数值。
+- **校验归属**
+  - 「份额 ≥80%」「主因 ≥60%」是**可算术校验**的硬判据，由 tester 复核，不由 executor 自评。
+  - 「判定与数据一致」由 reviewer 对照 §1.1 冻结规则逐项核。
+- **测试要点**：证据文件的每个数值都能追到一份原始日志的某一行；无孤值。
+
+---
+
+## C3 —— 按主因做的最小修复（step#1）
+
+- **锚点**：由 C2 主因决定，映射集合预先固定：
+  | 主因 | 允许触及的锚点 | 允许触及的行域（`workspace.rs`，以开工 HEAD 实读为准） |
+  |---|---|---|
+  | H2 conn Mutex | A2 `read_conn`、A1 结构体字段 | `:557–596`、`:689–721` |
+  | H1 文件系统 IO | A3 `init_conn`、A4 `open`、A5 `open_in_memory`、A11 `get_or_init_resources` | `:598–721`、`:2149–2264` |
+  | H3 属主 SID 探测 | A8 `check_path_owner`、A9 `probe_admin_membership`、A10 `get_file_owner_sid` | `:1450–1542`、`:1548–1699` |
+  | H4 跨文件串行点 | **不在本卡 scope** → 触发 E7，停步回 planner |
+- **入参**：C2 的主因结论 + 该主因的 `max_ns` 与 `count`（决定优化方向是「降单次成本」还是「降调用次数」）
+- **出参**：一次单一目标的改动，使该主因对应的类目份额显著下降；改动本身必须是**语义保持**的（见异常路径 1）
+- **异常路径**
+  1. 修复改动到断言/测试语义 → 一律禁止。`:memory:` 的 `Primary` 回退、`init_conn` 的 `busy_timeout=5000` 与 `journal_mode=WAL` 都是被既有测试锁定的语义，改动它们属于 AC-G1 的否决面。
+  2. 主因锚点在白名单外 → E7，停步回 planner，**不改 scope 自行扩**。
+  3. 修复后墙钟下降但 `grep -c "over 60 seconds"` 不为 0 → 说明只降了平均、没消掉长尾，C3 视为**部分完成**，须继续定位长尾项，不得直接进 step#2 判 PASS。
+  4. 修复需要新增依赖（crate）→ 停步回 planner（会动 `Cargo.toml`，在白名单外）。
+- **校验归属**：「语义保持」由 reviewer 判；「主因对应」由 AC-1-1 的锚点集合比对判；「长尾是否消掉」由 AC-2-1 判，不由 executor 声明。
+- **测试要点**：AC-1-1 / AC-1-2 / AC-1-3 + AC-G1 / AC-G2 五项。特别是若采用「结果缓存」形态（H3 的常见修法），缓存键必须是**进程令牌身份**（进程生命周期内不变），**绝不能**是路径或时间——否则属主判定的新鲜度语义被悄悄改掉。
+
+---
+
+## C4 —— 护栏回归（step#2 前半）
+
+- **锚点**：A2 `read_conn` 的 `Primary` 回退、A8/A9 属主判定、A1 结构体不变式
+- **入参**：C3 的改动 + 冻结的护栏测试清单
+- **出参**：一份「护栏测试 → passed/failed」对照表
+- **固定护栏清单**（不可增删；增删须 planner 修订）
+  | 护栏 | 对应不变量 | 为什么它不能破 |
+  |---|---|---|
+  | `test_restore_rejects_in_memory_db` | restore 必须拒绝内存库 | 若 `:memory:` 判定被改，这条直接变红或变空 |
+  | `test_registry_open_in_memory_initializes_schema` | 内存库 schema 初始化 | 若 `open_in_memory` 被改 |
+  | `test_registry_open_in_memory_writes_schema_version` | schema_version 落库 | 同上 |
+  | `test_session_view_recovered_from_log_after_restart` | 文件型 DB 的持久化语义（`:7932–7934` 注释明确要求） | 若为了「快」把该测试改成内存库，覆盖就消失了 |
+  | `test_workspaces_share_global_cas_but_keep_local_cas_separate` | global CAS 与 local CAS 的隔离 | 若改 `get_or_init_resources` 的 store 打开方式，这是第一道红线 |
+  | 属主相关全部测试（`ownership_allows` / `TestOwnershipProbe` 消费方） | admin 判定方向不得翻转 | H3 加缓存最易在此破面 |
+- **异常路径**
+  1. 护栏测试**本身**需要改才能过 → 判 FAIL，回 planner 修订合同，executor 不得自行改护栏。
+  2. 护栏测试在 baseline 上本来就是红的 → 用 AC-0-3 的 baseline 结果行证明它此前是绿的；若此前已红，登记为既存缺陷，不归本卡。
+- **校验归属**：executor 出对照表，tester 复核，reviewer 判「护栏选择是否充分」。
+- **测试要点**：`--exact` 定向跑 + 全量结果行双向印证（定向绿但全量红也算 FAIL）。
+
+---
+
+## C5 —— 模块级验收（step#2 后半）
+
+- **锚点**：无源码；产出 `docs/evidence/wshang-step2-module-acceptance.md`
+- **入参**：`cargo test --lib daemon::workspace -- --test-threads=16` 的原始日志 + AC-0-3 的模块级 fresh baseline
+- **出参**：AC-2-1 / AC-2-2 / AC-2-3 三项判定 + 原始结果行原文
+- **异常路径**
+  1. 墙钟降幅 ≥10× 但 `over 60 seconds` 计数 >0 → AC-2-1 FAIL（长尾未消），不得用 AC-2-2 通过来抵消。
+  2. `over 60 seconds` 计数 ==0 但 `passed` 数远小于预期 → 说明测试被静默过滤，AC-2-3 FAIL（E8 假绿）。
+  3. baseline 被宿主噪声污染（baseline 异常慢）→ 会使降幅虚高。**防范**：baseline 与验收两次运行的宿主负载说明必须都在证据里，且 baseline 结果行须与定位卡的数量级（3117s）同阶，否则重测 baseline。
+- **校验归属**：tester 按六条件判据执行；executor 只提供日志，**不得自判 PASS**。
+- **测试要点**：结果行原文必须整行摘录（不是转述），因为 AC 判据是算术闭合。
+
+---
+
+## C6 —— 全量验收 + 下游解锁证据（step#3）
+
+- **锚点**：无源码；产出 `docs/evidence/wshang-step3-full-suite-acceptance.md` + 原始日志
+- **入参**：`cargo test --lib`（默认并行）原始日志 + AC-0-3 的全量 fresh baseline
+- **出参**：AC-3-1 / AC-3-2 / AC-3-3 / AC-3-4 / AC-3-5 五项判定；其中 AC-3-5 必须给出可直接被 T6-02 复验卡引用的三要素（日志绝对路径 / 结果行原文 / 收集数与 passed 数）
+- **异常路径**
+  1. 跑完但 `filtered out != 0` → AC-3-1 FAIL（有人加了 skip 或 filter）。
+  2. 进程被超时 kill → 证据标「不完整」，**不得**用作 AC 判据；重跑（E6）。
+  3. 全量通过但模块级不通过（或反之）→ 两项独立判定，不得互相替代。
+  4. 墙钟达标但 146 → 仍存在若干 >60s → 记录残余清单与归属，AC-3-3 判「部分达成」，由 planner 决定是否另立尾项卡。
+- **校验归属**：tester 执行判定；**本卡不对泄漏下任何结论**（红线 R3）。
+- **测试要点**：AC-3-5 的三要素是本卡对下游的唯一交付物，务必自包含、无悬空引用。
+
+---
+
+## 契约 ↔ Step 对照（速查；映射表在 `task-map.md`）
+
+| step | action | 契约 |
+|---|---|---|
+| #0 | audit | C1 + C2 |
+| #1 | fix | C3 |
+| #2 | test | C4 + C5 |
+| #3 | test | C6 |

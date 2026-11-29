@@ -1,0 +1,26 @@
+[
+  {
+    "action": "audit",
+    "target_file": "rust_ext/src/daemon/workspace.rs+docs/evidence/wshang-step0-attribution.md",
+    "target_symbol": "WorkspaceRegistry::read_conn",
+    "check_items": "C1+C2 定因。必达：①AC-0-5 插桩默认关闭——同一固定 16 测试子集（取自 94 条 >=60s 清单）在 CALLWARDEN_WSHANG_PROBE 关/开两态墙钟差 <=10%；插桩累加器必须 per-thread thread-local + AtomicU64，热路径禁 Mutex / println! / format!。②AC-0-3 fresh baseline：本 revision 上模块级（cargo test --lib daemon::workspace -- --test-threads=16）与全量（cargo test --lib）各一条完整结果行 + 宿主负载说明，落 wshang-step0-baseline-module.log / -full.log。③AC-0-4 缩放实验：同一 16 测试子集跑 --test-threads=1 与 16，给出 R=wall(1)/wall(16) 并按 ac-map.md AC-0-4 预先冻结的三模型规则判定（R≈1 全局串行点 / R≪1 且 wall(16)/nT>3 争用放大 / R≈16 每测试固定开销）。④反事实实验：临时目录置于非实时扫描位置后重跑同一子集，给出墙钟变化%；该实验只用于判定，禁止转为修复手段。⑤归因表四类（conn Mutex / 文件系统 IO / 属主 SID 探测 / 其他）份额合计 >=80%，且指认单一主因份额 >=60%，主因须对应 H1/H2/H3/H4 之一并标注 symbol-anchor.md 锚点编号。⑥嵌套计时只记最外层类目，避免重复计入。产物 docs/evidence/wshang-step0-attribution.md 每格含测量方法与原始计数两列，无空值、无孤值（每个数值可追到原始日志某一行）。若最大项 <60% 判 FAIL 并停步回 planner（不得自行改口径凑过）；若主因锚点在 workspace.rs 外，停步回 planner 扩 scope。不改 rust_ext/Cargo.toml。"
+  },
+  {
+    "action": "fix",
+    "target_file": "rust_ext/src/daemon/workspace.rs",
+    "target_symbol": "WorkspaceRegistry::read_conn",
+    "check_items": "C3 最小修复，只动 step#0 指认的主因那一个锚点，锚点集合预先固定：H2→read_conn(:557-596,:689-721)；H1→init_conn/open/open_in_memory/get_or_init_resources(:598-721,:2149-2264)；H3→check_path_owner/probe_admin_membership/get_file_owner_sid(:1450-1542,:1548-1699)。必达：①AC-1-1 diff 触及锚点 ∈ 主因对应集合，集合外改动逐条说明理由；②AC-1-2 不减小覆盖面——#[test] 计数不减、新增 #[ignore] 数=0、模块级 passed >=185；③AC-1-3 git status 仅白名单文件被改，无 last-gasp 夹带；④语义保持——:memory: 的 Primary 回退（read_conn :703-705）、busy_timeout=5000、journal_mode=WAL、属主判定方向一律不得改；⑤若采用结果缓存形态（H3 常见修法），缓存键必须是进程令牌身份（进程生命周期内不变），绝不能是路径或时间，否则属主判定新鲜度语义被悄悄改掉；⑥产物 docs/evidence/wshang-step1-fix-note.md 记录 diff 锚点比对与上述逐条自检。禁区：改断言/测试语义、新增 crate 依赖或改 Cargo.toml、扩大 target_file 白名单——任一触发即停步回 planner。"
+  },
+  {
+    "action": "test",
+    "target_file": "rust_ext/src/daemon/workspace.rs+docs/evidence/wshang-step2-module-acceptance.md",
+    "target_symbol": "WorkspaceRegistry::read_conn",
+    "check_items": "C4 护栏回归 + C5 模块级验收。C4 固定护栏清单 6 项全绿（--exact 定向跑 + 全量结果行双向印证，定向绿但全量红也算 FAIL）：test_restore_rejects_in_memory_db / test_registry_open_in_memory_initializes_schema / test_registry_open_in_memory_writes_schema_version / test_session_view_recovered_from_log_after_restart / test_workspaces_share_global_cas_but_keep_local_cas_separate / 属主相关全部测试（ownership_allows 与 TestOwnershipProbe 消费方）。护栏本身需要改才能过 → 判 FAIL 回 planner。C5 三项：①AC-2-1 原始日志 grep -c 'has been running for over 60 seconds' == 0，且同时确认运行确实跑完了 >=185 测试（防假绿）；②AC-2-2 模块级墙钟相对 step#0 fresh baseline 降幅 >=10×（wall_baseline / wall_new >= 10），baseline 与验收两次运行的宿主负载说明都须在证据里，若 baseline 数量级与定位卡 3117s 不同阶则重测 baseline；③AC-2-3 计数闭合 passed+failed+ignored+filtered_out == 收集数 且 failed==0。产物 docs/evidence/wshang-step2-module-acceptance.md 整行摘录结果行原文（不转述）。长尾未消（计数 >0）时不得用降幅达标抵消，须回 step#1 继续定位长尾。"
+  },
+  {
+    "action": "test",
+    "target_file": "docs/evidence/wshang-step3-full-suite-acceptance.md",
+    "target_symbol": "WorkspaceRegistry::read_conn",
+    "check_items": "C6 全量验收 + 下游解锁证据。必达：①AC-3-1 cargo test --lib 完整跑完，结果行 filtered out == 0，shell exit 0；②AC-3-2 计数闭合 passed+failed+ignored == 收集数，failed==0，collected >=2253；③AC-3-3 全量 grep -c 'has been running for over 60 seconds' 记录实测值（目标 0；>0 时附残余清单与归属判定，判部分达成并交 planner 决定是否另立尾项卡）；④AC-3-4 全量墙钟相对 step#0 全量 fresh baseline 降幅 >=10×；⑤AC-3-5 解锁证据三要素写在一处、自包含无悬空引用——原始日志绝对路径 + 结果行原文 + 收集数与 passed 数，供 T6-02 泄漏复验卡直接作前置放行证据。红线：本卡不复验内存泄漏、不对泄漏下任何结论。若进程被超时 kill 则证据标『不完整』且不得用作 AC 判据，后台重跑并每 15 分钟报检查点。全量与模块级两项独立判定，不得互相替代。"
+  }
+]

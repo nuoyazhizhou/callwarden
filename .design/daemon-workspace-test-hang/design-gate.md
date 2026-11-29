@@ -1,0 +1,142 @@
+# 设计门禁四件套 —— daemon-workspace-test-hang
+
+- **feature**: `daemon-workspace-test-hang`
+- **R 阶段**: R3（设计门禁）
+- **生成时间**: 2026-11-29 21:25 +0800
+- **依据 HEAD**: `e0c1ff3`（复核：`git log --oneline -5` 实读，见 §4）
+- **追溯唯一落点**: [`task-map.md`](./task-map.md)
+
+---
+
+## 1. 方案对比（≥2，含优缺点与失效模式）
+
+### 方案 N1 —— 插桩优先（先定因，后按数据最小修复）✅ **采纳**
+
+- **做法**：先在 `WorkspaceRegistry::read_conn`（conn Mutex 等待）、`init_conn`/`open`/`get_or_init_resources`（文件系统 IO）、`check_path_owner`→`probe_admin_membership`/`get_file_owner_sid`（属主 SID 探测）三个锚点加**默认关闭的计时插桩**，配合缩放实验与反事实实验，产出定量归因；再按份额 ≥60% 的主因做**单点最小改动**。
+- **优点**：
+  - 结论可证伪。AC-0-4 的 `R` 比值与三模型判定规则**预先冻结**，不允许事后拟合。
+  - 改动面最小。只动主因那一个锚点，不顺手重构，review 面可控。
+  - 与定位卡的要求一致（原文「三者需代码级插桩区分」），保持证据链连续。
+  - 若主因是环境侧（Defender），插桩会直接把它暴露为「IO 等待高、CPU 低」，避免在代码里空转改锁。
+- **缺点 / 失效模式**：
+  - 观察者效应：插桩本身可能引入串行化（如全局计数器用 `Mutex`）。**缓解**：累加器必须是 per-thread thread-local + `AtomicU64`，热路径无锁；AC-0-5 用「开/关插桩墙钟差 ≤10%」实测验证，超标即判插桩设计失败并重做。
+  - 耗时：定因阶段要跑多轮长测。**缓解**：AC-0-4 用 16 测试子集（约 5–10 分钟/轮），不用全量。
+
+### 方案 N2 —— 直接改锁结构（`std::sync::Mutex` → `parking_lot::Mutex` / `RwLock` / 缩小临界区）❌ **否决**
+
+- **做法**：不做测量，直接把 `WorkspaceRegistry` 的连接锁换掉或缩小临界区。
+- **否决理由（三条，逐条有证据）**：
+  1. **与既有证据冲突**：`D2 读写分离`（`3f56282`，2026-11-26）已经做过一轮「消除写连接 Mutex 排队」的同类改动，而 hang 在她之后三天（2026-11-29）依然复现（`symbol-anchor.md` §2.2）。**同一个方向再改一次，没有理由相信会不同。**
+  2. **会毁掉归因能力**：改完若墙钟下降，无法区分是锁结构改善、还是别的副作用；若墙钟不降，也不知道该往哪走。本卡的核心价值是「第一次拿到定量归因」，N2 直接放弃这个产出。
+  3. **正确性风险不对称**：`rusqlite::Connection` 非 `Sync`，`read_conn` 的 `Primary` 回退分支（`:702–705`）对 `:memory:` 是**故意的语义保持**（注释写明「回退保持既有测试语义」）。盲改锁类型/临界区会直接打到 `test_restore_rejects_in_memory_db` 这类护栏测试。
+- **失效模式**：改完在 16 线程满压时墙钟下降 30%，看起来「有效」，实际主因是 SID 探测或 IO，下一轮换个机器或换个并发度又复发。
+
+### 方案 N3 —— 测试改用内存 DB / `file::memory:?cache=shared` ❌ **否决**
+
+- **做法**：把所有 workspace 测试的 registry 从文件型换内存型，绕开文件 IO。
+- **否决理由**：
+  1. **直接与既有验收语义冲突**：仓里明确存在**必须**用文件型 DB 的测试——`test_restore_rejects_in_memory_db`（字面就是「restore 拒绝内存库」）、`test_session_view_recovered_from_log_after_restart`（注释写明「registry 用文件型 DB：进程内 registry 不持久，真实重启后 registry.db 仍在」，`:7932–7934`）。换成内存库等于删掉这些测试要覆盖的分支。
+  2. `file::memory:?cache=shared` 让**所有连接共享同一内存库**，是比现状更严重的跨测试共享——正好是本卡要消除的东西的反面。
+  3. 掩盖而非修复：如果主因是 AV 扫描临时文件，换内存库只是把这个测试套件从生产语义里剥离出去，生产路径（daemon 真的开文件 DB）的 hang 风险一点没变。
+
+### 方案 N4 —— 环境规避（Defender 排除项 / RAM disk / 全局提 `RUST_TEST_THREADS`）❌ **否决（作为修复）**，✅ **保留（作为定因手段）**
+
+- **否决为「修复」的理由**：
+  1. 环境改动**不是仓库可复现的证据**。CI runner、其他人的开发机、干净容器都不会有这条排除项，AC 无法在 CI 上复现，等于「在我机器上好了」。
+  2. 提 `RUST_TEST_THREADS` 是把信号抹掉：并行度越高争用放大越严重（事实 F3），提线程数只会更慢或更不可预测。
+- **但作为定因手段必须保留**：`把临时目录放到不被实时扫描的位置` 是判定 H1 的**反事实实验**——若墙钟塌掉 ≥50%，H1 确认；若不变，H1 排除。这条已写进 `contracts.md` C2 的 step#0 实验里，**只用于测，不用于修**。
+
+### 方案 N5 —— 屏蔽慢测试（`#[ignore]` / `--skip` / 拆 test binary）❌ **否决**
+
+- **否决理由**：直接违反 AC-1-2（不减小覆盖面）。而且会重演 T6-02 的悲剧：**测试没跑 ≠ 问题不存在**。本卡存在的全部理由就是「让测试真的跑完」。
+
+### 方案 N6 —— 本卡只做定因，修复另立第二张卡 ⚠️ **降级为备选（未采纳）**
+
+- **优点**：修复合同不必在「主因未知」时瞎写，每张卡只有一个目标。
+- **不采纳理由**：
+  1. 定位卡已经明确「修复单另立」，而这张「另立的修复单」至今不存在。若再拆成「定因单 + 修复单」，等于把缺口往后推一格，**这正是本轮要关闭的欠账**。
+  2. 定因与修复共用同一批长测（52 分钟级），拆卡会让每张卡各自重跑一遍 baseline，成本翻倍。
+- **保留条件**：若 AC-0-2 判 FAIL（最大项份额 <60%，主因分散），**自动切换到 N6** —— 届时 step#1 不得开工，回 planner 拆卡。这个切换点写在 `ac-map.md` §2 AC-0-2 的判据里，已冻结。
+
+---
+
+## 2. 异常场景矩阵（8 类）
+
+| # | 场景 | 触发条件 | 检出方式 | 处置 | 归属 |
+|---|---|---|---|---|---|
+| **E1** | **观察者效应**：插桩本身把测试串行化 | 累加器误用全局 `Mutex`；或插桩打印到 stdout（libtest stdout 是全局锁） | AC-0-5：开/关插桩同一 16 测试子集墙钟差 >10% | 判插桩设计失败，改为 thread-local + `AtomicU64`，禁止热路径 println；重跑 AC-0-5 | executor |
+| **E2** | **环境依赖不可复现**：主因是 Defender/AV 实时扫描 | 反事实实验（临时目录移出扫描范围）墙钟塌 ≥50% | AC-0-2 指认 H1 且反事实成立 | 修复**不得**依赖环境排除项（N4 已否决）。转向「减少每测试的文件创建/打开次数」（仍是 `workspace.rs` 内改动）。若无法在 `workspace.rs` 内降下来，**停步回 planner** | executor → planner |
+| **E3** | **平台漂移**：修复只在 Windows 有效，或在 Linux 回归 | `check_path_owner` 的 `#[cfg(unix)]` 分支无 SID 探测（`:1452–1469`）；若为 H3 加缓存，Windows 专属 | reviewer 读 diff 的 `cfg` 边界；Linux CI（非本卡 AC 范围） | 修复必须 `cfg` 分治：Windows 专属优化放 `#[cfg(not(unix))]` 或 `#[cfg(windows)]` 内，unix 行为逐字节不变。residual risk 记入 reviewer 意见 | executor / reviewer |
+| **E4** | **测试集漂移**：其他卡在建单与执行之间新增/删除测试 | 并行卡（如 last-gasp）持续提交 | `git status` + `git log` 显示非本卡改动进 baseline；模块级 passed 数 ≠ 冻结时的 185 | AC 已用「passed ≥ 185」而非「== 185」容纳增量（`ac-map.md` AC-1-2）。若**减少**则判 FAIL。执行前必须 pin 具体 commit 并写进证据 | executor |
+| **E5** | **并发卡文件争用**：与本卡同 worktree 的 last-gasp 在途改动混入 commit | 当前 `git log` 显示 `e0c1ff3`/`86c8d66`/`8bf91ca` 是 last-gasp 卡提交 | `git status --short` 在 baseline 与验收两处快照比对 | executor 必须：① pin baseline commit；② 用独立 worktree 或树外 `CARGO_TARGET_DIR`；③ `git add` 只精确加白名单文件，**禁 `git add .` / `-A` / `stash`**；④ 不碰 last-gasp 的在途文件 | executor |
+| **E6** | **长测超时中断**：单次运行 >45 分钟被工具/会话超时打断 | 全量 44.8 分钟 baseline 已接近边界；修复未生效时更久 | 运行中无结果行；进程被 kill | 后台运行 + 原始日志实时落盘；**每 15 分钟报告检查点**；中断时保留已跑部分并标注「不完整证据，不得用作 AC 判据」；恢复后重跑 | executor |
+| **E7** | **修复越界 / 主因指向白名单外文件** | AC-0-2 指认的主因锚点在 `workspace.rs` 之外（如 `peercred.rs::get_current_user_sid`、`replicator.rs::SessionStore::init_conn`、`cas.rs::CasStore::init_conn`） | AC-1-1 的锚点集合比对 | **停步回 planner 修订 scope**，不得自行扩 target_file 白名单（沿用 T6-02 卡的 scope 纪律）。保留已产出的归因证据与旧合同 | executor → planner |
+| **E8** | **假绿 / 计数不闭合**：进程 exit 0 但测试没跑完（T6-02 的原始病灶） | 结果行缺 `0 filtered out`；`passed + ignored < collected`；或用 `--skip` 让慢测试静默消失 | AC-2-3 / AC-3-1 / AC-3-2 的算术闭合校验 | 一律判 FAIL，不论墙钟多好看。**墙钟改善 + 计数不闭合 = 最危险的假绿**，必须单独记录该组合 | tester / reviewer |
+| **E9**（补充） | **护栏测试被顺手改绿**：为了让 AC-2-2 达标而放宽 `:memory:` 或属主断言 | diff 中出现对断言、`#[ignore]`、测试数量的修改 | AC-1-2 + AC-G1 + AC-G2 三项交叉；reviewer 逐行看 `#[cfg(test)]` 区块 diff | 判 FAIL 并退回。护栏测试的改动只能由 planner 显式修订合同后执行 | reviewer |
+
+> 说明：E1–E8 为要求的 8 类；E9 是本仓历史高发形态（「把用例改绿」被流程域判定为 MASKING，见 `workspace.rs:4748–4750` 的注释），故额外列出。
+
+---
+
+## 3. 未决项三态
+
+### 3.1 `confirmed`（已定，可直接执行）
+
+| 编号 | 内容 | 依据 |
+|---|---|---|
+| C-01 | 模块级 185 passed / 0 failed / 2068 filtered / 3117.12s | 原始日志结果行实读 |
+| C-02 | 全量 2252 passed / 0 failed / 1 ignored / 0 filtered / 2690.79s | 原始日志结果行实读 |
+| C-03 | 模块级 94 条 ≥60s（88 `tests` + 6 `migrate_handler_tests`） | `grep -c` + 分布统计实跑 |
+| C-04 | 全量 146 条 ≥60s | `grep -c` 实跑 |
+| C-05 | 崩溃成分已闭合（0 failed，`CARGO_EXIT=0`） | 两份结果行 + 日志尾 |
+| C-06 | `D2 读写分离` 于 `3f56282`（2026-11-26 07:35）落地，早于 hang 复现（2026-11-29 13:06）三天 | `git log -S` + `git merge-base --is-ancestor` |
+| C-07 | `:memory:` DB 的读路径回退主写连接（`read_conn` `:703–705` 返回 `Primary`） | `Read` 实读 |
+| C-08 | `workspace.rs` 内无 `static` / `OnceLock` / `lazy_static` / `thread_local` | `grep` 空输出 |
+| C-09 | 测试 data_root 隔离（`make_state_with_data_root(tmp.path())`，`tmp` 为每测试独立 tempdir，56 处） | `Read` + `grep` |
+| C-10 | 属主探测链路：`validate_owned_path`/`_any` → `check_path_owner` → `probe_admin_membership`(1487) + `get_file_owner_sid`(1503) | `get_callers` 实测，四处调用行全部吻合 |
+| C-11 | `mod tests` 内夹具符号（`make_state` / `probe_test_path_ownership`）不在代码图 | `search_symbols` 空返回 |
+| C-12 | 代码图存在陈旧同名行（`c:/git_work/...` 前缀族），行号不可信 | `init_conn` / `get_or_init_resources` 两处双记录 + 文件实读比对 |
+
+### 3.2 `assumption`（假设，需实测确认才转 confirmed）
+
+| 编号 | 假设 | 若被推翻的后果 | 验证办法 | 阻塞 |
+|---|---|---|---|---|
+| U-01 | F3 的争用放大解释：同一时刻压在共享点上的 workspace 测试数越多，每测试成本越高 | 若 `R≈1`（缩放比 ≈1）则为全局串行点，非争用放大；AC-0-4 的三模型判定会直接给出答案，**不影响卡片可行性** | AC-0-4 缩放实验 | 不阻塞，step#0 内自解 |
+| U-02 | 主因落在 `workspace.rs` 内（三候选锚点覆盖） | 触发 E7，须回 planner 扩范围 | step#0 归因表 | **阻塞 step#1** |
+| U-03 | 无跨文件全局串行点（`workspace.rs` 内已静态排除，其余文件未见与 workspace 测试相关的 `static Mutex`） | 触发 E7 | `grep` 已做（C-08）；step#0 归因表的「其他」类若 >20% 则推翻 | 阻塞 step#1 |
+| U-04 | 插桩无需改 `rust_ext/Cargo.toml`（用 env 开关 + `AtomicU64` 实现） | 需扩白名单，停步回 planner | step#0 开工时确认 | 阻塞 step#0 |
+| U-05 | T6-02 全量只跑了 1863/2188、324 未执行、47 个挂起测试被 kill（来自派工说明） | 只影响下游对「未复现」的措辞，不影响本卡 AC | 复读 T6-02 的 test 类 step 原始日志；仓内未找到可解析原件，`.design/t6-02-card-fix/requirements-brief.md` 只记「16 测试挂起 >60s」。**登记为引用不自洽，交由主理人对账** | 不阻塞本卡 |
+
+### 3.3 `open`（未解，阻塞具体步骤）
+
+| 编号 | 未决内容 | 阻塞哪一步 | 谁解 |
+|---|---|---|---|
+| O-01 | H1（文件 IO / AV 扫描）/ H2（`:memory:` 回退 conn Mutex）/ H3（属主 SID 探测）/ H4（跨文件 fixture 串行点）何者为主因，份额几何 | **阻塞 step#1**（主因未知时不写修复代码） | step#0 归因表 |
+| O-02 | 94 个慢测试中走 `:memory:` 回退路径 vs 文件型 DB 的实际条数 | 阻塞 step#1 的修复形态选择 | step#0 |
+| O-03 | 本机 `CheckTokenMembership` / `GetNamedSecurityInfo` 单次耗时量级 | 阻塞 H3 判定 | step#0 |
+| O-04 | 修复后墙钟能到哪个量级（10× 是否可达、是否需要 20×） | 阻塞 AC-2-2 / AC-3-4 的最终阈值确认（当前冻结为 10×，是保守值） | step#0 的 `T` 实测值 + step#1 后实测 |
+| O-05 | Linux CI 上是否存在同类 hang | 不在本卡 AC 范围；记 residual risk | reviewer 意见（不阻塞） |
+
+---
+
+## 4. 基线提交
+
+- **本设计工件依据的 HEAD**：`e0c1ff3`
+- **实读命令**：`git log --oneline -5` → `e0c1ff3 / 86c8d66 / 8bf91ca / 26f419f / b4b3d5e`
+- **基线的成分判定**：
+  - `e0c1ff3`、`86c8d66`、`8bf91ca` 是 last-gasp 卡（`T-1795945067436-04adf1c4`）的 step#2/#1/#0 —— **与本卡文件不相交**（`cw_daemon.rs` / `last_gasp.rs` / `mod.rs`），故不污染本卡基线。
+  - `26f419f`、`b4b3d5e`、`c8a7425` 是文档/lease/HTTP dedup，与本卡无关。
+- **工作树未提交改动**：`git status --short` 实读，仅 `M deliverables/software-company/server_authority_residue_audit.json` 一处 modified，加上若干未跟踪的 `.design/` 与 `evidence/` 目录。**last-gasp 卡的源码改动已全部提交（见上面三个 commit），工作树无其在途源码改动** —— 这与派工说明里「`cw_daemon.rs` / `tools_collab.py` / `test_http_governance_error_cutover.py` 有在途改动」不一致，以 `git status` 实读为准（见 U-05 同类口径问题，交主理人对账）。
+- **executor 开工要求**：不得直接沿用本文件的 `e0c1ff3` 作为执行基线。开工第一步必须 `git rev-parse HEAD` 实读，把**开工时刻的 HEAD** 写进 AC-0-3 的 baseline 证据，之后所有 AC 以该 commit 为准（E4/E5 的处置要求）。
+
+---
+
+## 5. 门禁结论
+
+| 门禁项 | 状态 | 说明 |
+|---|---|---|
+| 方案对比 ≥2（含优缺点与失效模式） | ✅ 齐 | 6 个方案（N1 采纳 / N2–N5 否决含逐条理由 / N6 降级为备选并写明自动切换条件） |
+| 被否决方案的理由 | ✅ 齐 | N2 三条（含「D2 已做过同类改动仍复现」这条实证）、N3 三条（含仓内测试注释原文）、N4 两条、N5 一条 |
+| 异常场景矩阵 8 类 | ✅ 齐 | E1–E8 + 补充 E9，每类含触发条件/检出方式/处置/归属 |
+| 未决项三态 | ✅ 齐 | confirmed 12 项 / assumption 5 项 / open 5 项，全部标注阻塞点 |
+| 基线提交存在 | ✅ 齐 | `e0c1ff3` 实读；已写明「executor 须重读开工 HEAD」的纪律与 baseline 成分分析 |
