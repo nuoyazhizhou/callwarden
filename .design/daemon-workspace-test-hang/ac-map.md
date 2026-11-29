@@ -73,8 +73,34 @@ T6-02 的教训已升级为 `confirmed` 事实（`design-gate.md` C-13）：其�
 >
 > **方法论教训（已入 `design-gate.md` G13）**：先验地「排除」某个模型，可能把正确答案排掉。**冻结实验规则的价值在于让数据说话，而不是用它替代实验。
 
-### 1.2 阶段 1：修复（step#1）
+### 1.1bis 降幅天花板推导（v2.1 修正，我 AC-v2 的错在此）
 
+**我 AC-v2 曾写「模块级 ≥50×、全量 ≥10×」，两个都不可达。** 错因：我用了**单个测试**的比值 3581×（393.90s → 0.11s）外推整个套件，忽略了套件里还有 100+ 个**不做哈希**的测试在干活，比值必然被稀释。
+
+修正后的上界推导（保守，假设 16/22 线程完美并行）：
+
+| 项 | 模块级 | 全量 |
+|---|---|---|
+| 基线墙钟 | 3117.12s | 2690.79s |
+| 夹具调用点数 | 84 | 84（同一批） |
+| 单夹具哈希 CPU | 393.90s（实测 `test_backup_missing_output_path_param`） | 同 |
+| 哈希 CPU 总量 | 84 × 393.90 = **33,088 s** | 同 33,088 s |
+| 折成墙钟（完美并行） | /16 = **2,068s**（占总 66%） | /22 = **1,504s**（占总 56%） |
+| **修后墙钟下界** | ≈ **1,049s** | ≈ **1,187s** |
+| **降幅天花板** | **≈3.0×** | **≈2.3×** |
+
+→ **阈值定为 2.5× / 2×**，均低于天花板留余量。
+
+**⚠️ 给 tester / reviewer 的明确预期**：**不要指望看到 50× 或 3581×。** 套件级的物理天花板就是 3.0× / 2.3×。看到 2.5× 就是成功，不是失败。
+
+**真正的主判据仍然是 AC-2-1 / AC-3-3（`grep -c "over 60 seconds" == 0`）**，因为：
+- 它**直接对应原始病灶**（libtest 60s watchdog 点名 94/146 个测试）；
+- 它**不受天花板限制**——哈希移除后那些测试各自降到亚秒级（executor 实测小 DB 下 0.20s / 0.53s / 0.26s），60s 点名必然清零；
+- 墙钟降幅只是辅助 sanity check。
+
+**这也修正了我 §1.5 对 F3 的解释口径**：墙钟降幅天花板低，恰恰因为**非哈希部分占了 1/3~1/2**，而不是因为「争用放大」。
+
+### 1.2 阶段 1：修复（step#1）
 | AC | 条件 | 证据采集方式 | 判据 | 落盘 |
 |---|---|---|---|---|
 | **AC-1-1** | 改动与 AC-0-2 的主因**一一对应**：diff 必须触及 **H5 的两个修复点** —— ①`dispatch.rs` 的 `task_db_fingerprint_from_env` / `authority_id_from_env`（缓存）；②`workspace.rs` 的三夹具（`#[cfg(test)]` 专用构造） | 人工核对 `git show <commit>` 的 diff vs AC-0-2 结论 | 两个修复点都触及；主因之外的改动须逐条说明理由 | `docs/evidence/wshang-step1-fix-note.md` |
@@ -93,7 +119,7 @@ T6-02 的教训已升级为 `confirmed` 事实（`design-gate.md` C-13）：其�
 | **AC-G3**（v2 新增） | **env 隔离未被缓存破坏**：`config.rs` 的 `IsolatedDaemonEnv` 相关测试全绿（含 `test_apply_env_overrides_task_db`） | 定向运行 `cargo test --lib daemon::config` | 全绿；这是 AC-1-6 键化缓存的直接反证面 | 同上 |
 | **AC-G4**（v2 新增） | **`authority_id` pin 语义未变**：`dispatch` 的 authority/fingerprint 相关测试全绿 | 定向运行 `cargo test --lib daemon::dispatch` | 全绿 | 同上 |
 | **AC-2-1** | 模块级 `grep -c "has been running for over 60 seconds" == 0` | 原始日志 grep | 计数 = 0，且运行确实跑完了 185+ 测试 | 同上 |
-| **AC-2-2** | 模块级墙钟相对 **AC-0-3 fresh baseline** 的降幅 **≥50×**（v2 从 ≥10× 提高；理论增益 3581×，留 70× 余量） | 两次结果行相除 + 第 4 要素（DB size）逐项比对 | `baseline_wall / new_wall ≥ 50` **且** DB size 指纹一致（不一致判不可比） | 同上 |
+| **AC-2-2** | 模块级墙钟相对 **AC-0-3 fresh baseline** 的降幅 **≥2.5×**（v2.1 修正，原 ≥50× 在构造上不可达，见 §1.1bis） | 两次结果行相除 + 第 4 要素（DB size）逐项比对 | `baseline_wall / new_wall ≥ 2.5` **且** DB size 指纹一致（不一致判不可比） | 同上 |
 | **AC-2-3** | 模块级计数闭合且 0 failed：`passed + failed + ignored + filtered_out == 收集数`，failed == 0 | 结果行算术 | 闭合成立；failed = 0 | 同上 |
 
 ### 1.4 阶段 3：全量验收 + 解锁证据（step#3）
@@ -103,7 +129,7 @@ T6-02 的教训已升级为 `confirmed` 事实（`design-gate.md` C-13）：其�
 | **AC-3-1** | `cargo test --lib` 完整跑完：`filtered out == 0`，进程 `exit 0` | 结果行 + shell 退出码 | `0 filtered out`；exit 0 | `docs/evidence/wshang-step3-full-suite-acceptance.md` + 原始日志 |
 | **AC-3-2** | 全量计数闭合且 0 failed：`passed + failed + ignored == 收集数` | 结果行算术 | 闭合成立；failed = 0；collected ≥ 2253 | 同上 |
 | **AC-3-3** | 全量 `grep -c "has been running for over 60 seconds"` 显著下降并记录数值（目标 0，若不为 0 须给出残余项清单） | 原始日志 grep | 记录实测值；>0 时附残余清单与归属判定 | 同上 |
-| **AC-3-4** | 全量墙钟相对 **AC-0-3 fresh baseline（全量）** 的降幅 **≥10×**（保留 v1 阈值；全量含 2000+ 非 workspace 测试的真实工作，不能按 3581× 要求） | 两次结果行相除 + DB size 指纹比对 | `baseline_wall / new_wall ≥ 10` **且** DB size 一致 | 同上 |
+| **AC-3-4** | 全量墙钟相对 **AC-0-3 fresh baseline（全量）** 的降幅 **≥2×**（v2.1 修正，原 ≥10× 在构造上不可达，见 §1.1bis） | 两次结果行相除 + DB size 指纹比对 | `baseline_wall / new_wall ≥ 2` **且** DB size 一致 | 同上 |
 | **AC-3-5** | 解锁证据可被下游直接引用：日志绝对路径 + 结果行原文 + 收集数，写在一处，供 T6-02 复验卡作前置放行证据 | 人工读证据文件 | 三要素齐全，无「见上」「同前」这类悬空引用 | 同上 |
 
 ---
