@@ -709,6 +709,144 @@ mod resources_assembly_tests {
     }
 }
 
+// ============================================
+// T5 / REQ-RG-02 resource tick Normal 路径测试（AC-RG-02-1 / 02-4）
+// ============================================
+
+#[cfg(test)]
+mod resource_tick_tests {
+    use std::sync::Arc;
+    use std::time::Duration;
+
+    use callwarden_core::daemon::resources::ResourceConfig;
+    use callwarden_core::snapshot::SnapshotCache;
+    use super::{format_resource_tick_log, run_resource_tick_normal};
+
+    fn cfg_with(idle_secs: u64, max_bytes: u64) -> ResourceConfig {
+        let mut cfg = ResourceConfig::default();
+        cfg.idle_evict_secs = idle_secs;
+        cfg.cache_max_bytes = max_bytes;
+        cfg
+    }
+
+    /// 造一个带 1 个符号的最小 codegraph 库（GraphStore load 所需表集）。
+    fn seed_store_db(path: &std::path::Path) {
+        let conn = rusqlite::Connection::open(path).expect("open db");
+        conn.execute_batch(
+            "CREATE TABLE file_instances (
+                id INTEGER PRIMARY KEY, workspace_id INTEGER NOT NULL,
+                rel_path TEXT NOT NULL, abs_path TEXT NOT NULL, status TEXT NOT NULL
+             );
+             CREATE TABLE symbols (
+                id INTEGER PRIMARY KEY, file_instance_id INTEGER NOT NULL,
+                symbol_hash TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL,
+                qualified_name TEXT NOT NULL, module_path TEXT NOT NULL,
+                visibility TEXT NOT NULL, start_line INTEGER NOT NULL,
+                end_line INTEGER NOT NULL, depth INTEGER NOT NULL
+             );
+             CREATE TABLE calls (
+                caller_id INTEGER NOT NULL, callee_id INTEGER NOT NULL,
+                callee_name TEXT NOT NULL, call_line INTEGER NOT NULL,
+                is_cross_file INTEGER NOT NULL
+             );
+             CREATE TABLE file_versions (
+                id INTEGER PRIMARY KEY, file_instance_id INTEGER NOT NULL,
+                is_current INTEGER NOT NULL
+             );
+             CREATE TABLE symbol_contents (
+                content_hash TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL,
+                content TEXT NOT NULL, signature TEXT, has_comment INTEGER,
+                comment_content TEXT
+             );
+             CREATE TABLE file_symbol_versions (
+                file_version_id INTEGER NOT NULL, symbol_hash TEXT NOT NULL,
+                qualified_name TEXT NOT NULL, module_path TEXT,
+                start_line INTEGER NOT NULL, end_line INTEGER NOT NULL,
+                depth INTEGER NOT NULL, is_deleted INTEGER NOT NULL
+             );
+             CREATE TABLE call_versions (
+                file_version_id INTEGER NOT NULL, caller_qualified TEXT NOT NULL,
+                caller_hash TEXT, callee_name TEXT NOT NULL, callee_module TEXT,
+                callee_qualified TEXT, callee_file TEXT, call_line INTEGER
+             );
+             INSERT INTO file_instances VALUES
+                (1, 1, 'a.py', '/repo/a.py', 'active');
+             INSERT INTO symbols VALUES
+                (1, 1, 'hash-alpha', 'fn', 'alpha', 'a.alpha', 'a', 'public', 1, 4, 0);",
+        )
+        .expect("seed schema");
+    }
+
+    /// AC-RG-02-1：短 idle 注入 → tick 后 cache 收缩 + 日志含驱逐记录。
+    #[test]
+    fn ac_rg_02_1_idle_eviction_shrinks_cache_with_log() {
+        let cache = Arc::new(SnapshotCache::new(8));
+        cache.get_or_create("ws-idle");
+        assert_eq!(cache.len(), 1);
+        // last_access 需严格早于 now（evict_idle 用 `> idle` 判定）
+        std::thread::sleep(Duration::from_millis(5));
+
+        // idle_secs=0：短 idle 注入（生产为 1800s 档位值）
+        let outcome = run_resource_tick_normal(&cache, &cfg_with(0, u64::MAX));
+
+        assert_eq!(cache.len(), 0, "空闲 workspace 应被驱逐");
+        assert_eq!(outcome.idle_evicted, vec!["ws-idle".to_string()]);
+        let logs = format_resource_tick_log(&outcome, 0, u64::MAX);
+        assert_eq!(logs.len(), 1, "应产生一条空闲驱逐日志: {logs:?}");
+        assert!(
+            logs[0].contains("evict_idle 驱逐 1 个 workspace"),
+            "日志应含驱逐计数: {}", logs[0]
+        );
+        assert!(logs[0].contains("ws-idle"), "日志应含 ws: {}", logs[0]);
+        assert!(logs[0].contains("idle_secs=0"), "日志应含 idle 时长: {}", logs[0]);
+    }
+
+    /// AC-RG-02-4：approx_bytes 超预算 → 按访问序驱逐最旧直到低于预算。
+    /// 两个同尺寸 store（各 1 符号），预算设为「一个 store + 1」→ 只驱逐最旧。
+    #[test]
+    fn ac_rg_02_4_budget_eviction_oldest_first_until_under_budget() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let old_db = dir.path().join("old.db");
+        let new_db = dir.path().join("new.db");
+        seed_store_db(&old_db);
+        seed_store_db(&new_db);
+
+        let cache = Arc::new(SnapshotCache::new(8));
+        // 最旧：ws-old 先发布
+        cache
+            .get_or_create("ws-old")
+            .build_and_publish_blocking(old_db.to_str().unwrap(), 1, "ctx", None)
+            .expect("build old");
+        let one_bytes = cache.approx_bytes();
+        assert!(one_bytes > 0, "store 应贡献估算字节");
+        std::thread::sleep(Duration::from_millis(5));
+        // 最新：ws-new 后发布（get_or_create touch 保证访问序 ws-old 在前）
+        cache
+            .get_or_create("ws-new")
+            .build_and_publish_blocking(new_db.to_str().unwrap(), 1, "ctx", None)
+            .expect("build new");
+        let total = cache.approx_bytes();
+        assert!(total > one_bytes, "两个 store 字节应累加");
+
+        let budget = one_bytes + 1;
+        let outcome = run_resource_tick_normal(&cache, &cfg_with(3600, budget));
+
+        assert_eq!(
+            outcome.budget_evicted,
+            vec!["ws-old".to_string()],
+            "应按访问序先驱逐最旧的 ws-old"
+        );
+        assert_eq!(outcome.bytes_before, total);
+        assert_eq!(outcome.bytes_after, one_bytes, "驱逐一个后应低于预算");
+        assert!(cache.approx_bytes() <= budget);
+        let logs = format_resource_tick_log(&outcome, 3600, budget);
+        assert!(
+            logs.iter().any(|l| l.contains("字节预算超支") && l.contains("ws-old")),
+            "日志应含预算超支与驱逐 ws: {logs:?}"
+        );
+    }
+}
+
 #[cfg(unix)]
 mod unix {
     use std::io;
