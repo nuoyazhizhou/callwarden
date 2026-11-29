@@ -24,6 +24,9 @@
 //! - sd_notify 协议：https://www.freedesktop.org/software/systemd/man/sd_notify.html
 
 fn main() {
+    // last-gasp（C2，卡 T-1795945067436-04adf1c4）：进程首行安装 panic hook，
+    // 平台中立（unix/windows 同时覆盖），先于任何线程创建。
+    callwarden_core::daemon::last_gasp::install_panic_hook();
     #[cfg(unix)]
     {
         let exit_code = unix::main();
@@ -1283,6 +1286,9 @@ mod unix {
             #[command(subcommand)]
             action: callwarden_core::cli::pki::PkiCommand,
         },
+        /// last-gasp 注入 panic 自检（C3，E2(b) 实验专用；hidden 不进 serve 生产路径）
+        #[command(hide = true)]
+        LastgaspSelftest,
     }
 
     /// 入口：返回进程退出码
@@ -1293,6 +1299,10 @@ mod unix {
             Some(Command::SchemaCheck { strict }) => schema_check(*strict, &cli),
             Some(Command::HealthCheck { timeout }) => health_check(*timeout, &cli),
             Some(Command::Pki { action }) => callwarden_core::cli::pki::run(action.clone()),
+            Some(Command::LastgaspSelftest) => {
+                // hook 已在 fn main 首行安装；注入固定标记 panic 后按 panic 语义退出（101）
+                panic!("lastgasp selftest: intentional panic");
+            }
             Some(Command::Serve) | None => serve(&cli),
         }
     }
@@ -1728,11 +1738,15 @@ mod unix {
         let mut resource_tick_ticks: u64 = 0;
         loop {
             if stop_flag.load(Ordering::SeqCst) {
+                // last-gasp（C2）：SIGTERM/SIGINT 优雅退出埋点（graceful shutdown 前落盘）
+                callwarden_core::daemon::last_gasp::record_exit("signal", "SIGTERM/SIGINT");
                 eprintln!("[cw_daemon] [INFO] received stop signal, shutting down...");
                 break;
             }
             // §9.33：daemon.shutdown RPC 经 HTTP 线程置位 shutdown 开关 → 同样优雅退出
             if http_stop.load(Ordering::SeqCst) {
+                // last-gasp（C2）：daemon.shutdown RPC 优雅退出埋点
+                callwarden_core::daemon::last_gasp::record_exit("exit", "daemon.shutdown RPC");
                 eprintln!("[cw_daemon] [INFO] received shutdown RPC, shutting down...");
                 break;
             }
@@ -3515,6 +3529,9 @@ mod windows {
             #[command(subcommand)]
             action: callwarden_core::cli::pki::PkiCommand,
         },
+        /// last-gasp 注入 panic 自检（C3，E2(b) 实验专用；hidden 不进 serve 生产路径）
+        #[command(hide = true)]
+        LastgaspSelftest,
     }
 
     /// 入口：返回进程退出码
@@ -3525,6 +3542,10 @@ mod windows {
             Some(Command::SchemaCheck { strict }) => schema_check(*strict, &cli),
             Some(Command::HealthCheck { timeout }) => health_check(*timeout, &cli),
             Some(Command::Pki { action }) => callwarden_core::cli::pki::run(action.clone()),
+            Some(Command::LastgaspSelftest) => {
+                // hook 已在 fn main 首行安装；注入固定标记 panic 后按 panic 语义退出（101）
+                panic!("lastgasp selftest: intentional panic");
+            }
             Some(Command::Serve) | None => serve(&cli),
         }
     }
@@ -3926,12 +3947,19 @@ mod windows {
         let mut resource_tick_ticks: u64 = 0;
         loop {
             if STOP_FLAG.load(Ordering::SeqCst) {
+                // last-gasp（C2）：控制台 Ctrl+C/Ctrl+Break 优雅退出埋点
+                callwarden_core::daemon::last_gasp::record_exit(
+                    "signal",
+                    "console ctrl event (Ctrl+C/Ctrl+Break)",
+                );
                 eprintln!("[cw_daemon] [INFO] received stop signal, shutting down...");
                 break;
             }
             // §9.33：daemon.shutdown RPC 经 HTTP 线程置位 shutdown 开关 →
             // Windows 上 taskkill /F 之外的优雅停止路径（有控制台时 Ctrl 事件同样生效）。
             if http_stop.load(Ordering::SeqCst) {
+                // last-gasp（C2）：daemon.shutdown RPC 优雅退出埋点
+                callwarden_core::daemon::last_gasp::record_exit("exit", "daemon.shutdown RPC");
                 eprintln!("[cw_daemon] [INFO] received shutdown RPC, shutting down...");
                 break;
             }
