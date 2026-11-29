@@ -84,10 +84,10 @@
 
 ---
 
-## C3 —— 最小修复：`workspace.rs` 构造函数 `#[cfg(test)]` 分支（step#1，v2.5 定案）
+## C3 —— 最小修复：D+（`workspace.rs` 构造函数 `#[cfg(test)]` 分支）（step#1，v2.5 定案）
 
 > **v2.5 重写**：主因 H5 的决定性锚点在 `dispatch.rs`，但**卡 DB `step.target_file` 只含 `workspace.rs`**，且 daemon 的 `changes.file_path` 校验是 `==` 完全相等（`task_collab_lifecycle.rs:302-310`）。改卡路径（`reopen`/`split`/`step-resolve`/`contract-revise`）均已穷举，**都不能修改 `step.target_file`**（`scope-revision-e7.md` §2.1bis）。
-> ⇒ **M1（`dispatch.rs`）本卡不可达，方案定为 M2。**
+> ⇒ **M1（`dispatch.rs`）本卡不可达，方案定为 D+（主理人 2026-11-30 裁决）。**
 
 - **允许触及的锚点（唯一集合）**：`workspace.rs` 内 `impl WorkspaceDaemonState` 的
   - `new`（`base: DaemonState::default()` 那一行）
@@ -116,7 +116,7 @@
   - 「cfg 隔离」← AC-1-8 的产物 grep（**机器可判，不靠人眼**）
   - 「防 MASKING」← AC-1-7 的串行命令输出
   - 「长尾消掉」← AC-2-1，不由 executor 声明
-- **测试要点**：AC-1-1 / 1-2 / 1-3 / **1-7** / **1-8** + AC-G1 / G2 / G3 / G4。**AC-1-6 判 N/A**（本卡不引入缓存，要求已移交 O-06）。
+- **测试要点**：AC-1-1 / 1-2 / 1-3 / **1-7** / **1-8** / **1-9** + AC-G1 / G2 / G3 / G4。**AC-1-5 与 AC-1-6 均判 N/A**（`dispatch.rs` 不可达；本卡不引入缓存），要求已移交 O-06。
 
 ---
 

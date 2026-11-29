@@ -5,7 +5,8 @@
 > **⚠️ daemon 的 `changes.file_path` 校验是 `==` 完全相等（`task_collab_lifecycle.rs:302-310`：`!allowed.iter().any(|item| item == &file_path)`）。**
 > **⚠️ 因此 `dispatch.rs` 改动无法 report 到 step#1，即使本文档 §2.1 把它列为白名单。**
 > **⚠️ 已穷举的改卡路径（`reopen` / `split` / `step-resolve` / `contract-revise`）均不能修改 `step.target_file`**（详见 §2.1bis）。
-> **⚠️ 结论：M1（改 `dispatch.rs`）本卡不可达 → 走 M2（`workspace.rs` 内 `#[cfg(test)]` 兜底）。§3 的 M1/M3 仅为 O-06 的设计参考，不是本卡执行方案。**
+> **⚠️ 结论：M1（改 `dispatch.rs`）本卡不可达 → 走 **D+**（`workspace.rs` 内**改构造函数** + `#[cfg(test)]` 兜底）。§3 的 M1/M3 仅为 O-06 的设计参考，不是本卡执行方案。**
+> **✅ D+ 覆盖 `snapshot_state.rs:9402`**：`cfg(test)` 对整个 lib crate 的 test 构建生效，`:9402` 调的正是 `with_data_root` ⇒ 自动命中分支（§2.1bis）。**这是 D+ 优于「只改三夹具」的关键。**
 
 > ## ⚠️ 本文件 §2.1 是「理论范围」，**可执行范围见 §2.1bis**
 > ## ⚠️ 只读卡 DB 判「越界」的结论一律无效；只读本文档 §2.1 判「可达」的结论同样无效。
@@ -123,15 +124,21 @@ debug 构建的 `sha2` 实测约 **8.7 MB/s**（主理人反推，与实测 393.
 
 ## 2. 范围修订
 
-### 2.1 新白名单
+### 2.1 权威白名单（v2.5 —— **只有 `workspace.rs`**）
 
-| 文件 | 状态 | 理由 |
+| 文件 | 状态 | 说明 |
 |---|---|---|
-| `rust_ext/src/daemon/dispatch.rs` | **新增（核心）** | 主因所在：`task_db_fingerprint_from_env` :3093 / `authority_id_from_env` :3056 / `Default` :213 |
-| `rust_ext/src/daemon/workspace.rs` | 保留 | 测试夹具侧（选项 B）；instrumentation 已在工作树 |
-| `rust_ext/src/daemon/snapshot_state.rs` | **新增（可选，取决于选法）** | `:113`/`:123` 是生产包装构造函数，`:9402` 是测试，**同样付这笔钱**。选 A 则自动覆盖，不必改本文件 |
+| `rust_ext/src/daemon/workspace.rs` | **✅ 唯一白名单** | 卡 DB `step#1.target_file` 就是它；D+ 方案全部改动落在此文件 |
+| `rust_ext/Cargo.toml` | ❌ 禁止 | AC-1-4 禁止构建剖面逃逸 |
+| `peercred.rs` / `replicator.rs` / `cas.rs` / `dispatch.rs` / `snapshot_state.rs` | ❌ 不在白名单 | 后者两者**技术上不可达**（见 §2.1bis），前三个与本主因无关 |
 
-明确仍**不在**白名单：`rust_ext/Cargo.toml`（禁止改构建剖面）、`peercred.rs`、`replicator.rs`、`cas.rs`。
+> **为什么这里不再列 `dispatch.rs`**：主理人 2026-11-30 明确要求「白名单保持 `workspace.rs`，**不列 dispatch.rs**，因为不可达」。v2.4 及更早版本把它列为「理论白名单」，实践证明**会造成误导**（读到的人以为可以改）。↓ 历史记录保留在 §2.1bis 的不可达说明里。
+
+**D+ 方案在本文件内的改动点（全部在 `workspace.rs`）**：
+1. `impl WorkspaceDaemonState` 的 `new` —— `base:` 一行改为调私有辅助
+2. `impl WorkspaceDaemonState` 的 `with_data_root` —— 同上
+3. **新增** 私有辅助 `default_base_for_test_or_prod()`（`#[cfg(test)]` / `#[cfg(not(test))]` 双分支）
+4. `mod tests` 内新增 **AC-1-7 的指纹契约测试**（含 §0septies 三层设计）
 
 ### 2.1bis 可执行范围（**这才是本卡能动的文件**）
 
@@ -179,7 +186,7 @@ debug 构建的 `sha2` 实测约 **8.7 MB/s**（主理人反推，与实测 393.
 
 **保留价值**：若 O-06 选「丙（保持 O(size) + 只做缓存）」，这段设计与两条判据（键含路径、键不含 size/mtime）可直接复用。
 
-### ✅ M2 —— `workspace.rs` 构造函数加 `#[cfg(test)]` 分支（**本卡定案，唯一执行方案**）
+### ✅ D+（= 原 M2 的构造函数形态）—— `workspace.rs` 加 `#[cfg(test)]` 分支（**主理人裁决，本卡唯一执行方案**）
 
 **改哪里**（全部在 `workspace.rs`，卡 DB 白名单内）：
 
@@ -235,7 +242,7 @@ impl WorkspaceDaemonState {
 见 §8bis.3 四方案（甲/乙/丙/丁）。
 
 
-### 3.1 定案：**M2 单独执行**（v2.5 改写 —— 原「M1+M2」结论已作废）
+### 3.1 定案：**D+ 单独执行**（v2.5，主理人裁决 —— 原「M1+M2」与「M2 只改夹具」两版均作废）
 
 > **原结论「M1+M2」的依据是「M2 覆盖不到 `snapshot_state.rs:9402`」。该依据只对「改夹具」形态成立；主理人提出的「改构造函数 + `cfg(test)`」形态**覆盖全部调用点**，故 M1 的必要性消失。**
 
@@ -249,7 +256,7 @@ impl WorkspaceDaemonState {
 | 生产启动改善 | 2 次→1 次（187s→98s） | **无改善** |
 | AC-1-6（键化缓存） | 适用 | **N/A（本卡无缓存）** |
 
-**⇒ 本卡只做 M2。** 唯一代价是放弃生产启动的 2→1 改善 —— 该收益移交 **O-06**（`scope-revision-e7.md` §8bis.3，四方案已备）。
+**⇒ 本卡只做 D+。** 唯一代价是放弃生产启动的 2→1 改善 —— 该收益移交 **O-06**（`scope-revision-e7.md` §8bis.3，四方案已备）。
 
 **「M2 靠 env 逃逸 0.11s」的说法要更正**：那是把 `CW_DAEMON_TASK_DB` 指向小文件，属**环境逃逸**，不是修复（原 AC-0-6 已禁止用它充数）。M2 生效后，同一测试在**默认 env** 下也应到亚秒级 —— 这才是 AC-2-1 要验的。
 
