@@ -302,7 +302,7 @@ jq '{killed,kill_reason,compile_peak_tree_kb,test_peak_testbin_kb,test_growth_sl
 
 ## 11. 结论摘要（一句话）
 
-**在 `82935bf` 的独立 worktree 下，`cargo test --lib -- --skip snapshot_state`（2188 tests）运行 23m44s：测试期出现一次 1.78 GB 瞬态尖峰（test+19s，20 秒内自释放），随后 870 秒恒定在 92~95 MB，线性斜率 −161.58 KB/s，**2GB RSS 护栏未触发**；最终因 **47 个 `daemon::workspace::*` 测试挂起** 撞上 **900s 墙钟闸门**被终止（1863 通过 / 0 失败 / 约 324 未执行）。判定 **未复现**（有条件：测试集未跑完 + 并行 deploy 构建使 P-02 未满足）。**
+**在 `82935bf` 的独立 worktree 下，`cargo test --lib -- --skip snapshot_state`（2188 tests）运行 23m44s：测试期出现一次 1.78 GB 瞬态尖峰（**testbin 峰值 1,868,984 KB**；同刻 **tree 峰值 1.83 GB / 1,921,880 KB**，两者是不同对象，非互斥数值；test+19s，20 秒内自释放），随后 870 秒恒定在 92~95 MB，线性斜率 −161.58 KB/s（整窗拟合，受该尖峰衰减主导，**主证据为末段平台**，见 §3.3/§5），**2GB RSS 护栏未观测到越线**（护栏判据为 `tree_total`，采样分辨率约 2.5s，见 §3.2 边界）；最终因 **47 个 `daemon::workspace::*` 测试挂起** 撞上 **900s 墙钟闸门**被终止（1863 通过 / 0 失败 / 约 324 未执行）。判定 **未复现**（有条件：测试集未跑完 + 并行 deploy 构建使 P-02 未满足）。**
 
 > **勘误（本次提交）**：初版本文与回执曾把挂起数写作 **49**，经逐行复核实为 **47**（41 + 6，日志行 3375–3446，47 个唯一测试名）。已在 §4.1、§5、§8、§11 四处更正。误差原因：初次为人工目测快速计数，未做唯一性去重。
 
@@ -382,7 +382,7 @@ jq '{killed,kill_reason,compile_peak_tree_kb,test_peak_testbin_kb,test_growth_sl
 
 ### 13.1 ① 实测基线是 `82935bf`，附偏离面清单
 
-`ff7314a` 是 `82935bf` 的**祖先**（`git merge-base --is-ancestor ff7314a 82935bf` 退出码 0），两者之间间隔 **18 个提交**。`rust_ext/src` 的 **lib 口径**偏离共 **515 行**：
+`ff7314a` 是 `82935bf` 的**祖先**（`git merge-base --is-ancestor ff7314a 82935bf` 退出码 0），两者之间间隔 **20 个提交**（`git rev-list --count ff7314a..82935bf` = 20，`--no-merges` 同为 20；若按文件口径 `fs_handlers.rs` 仅 2 个、`rust_ext/src` 整体 6 个，须另标口径）。`rust_ext/src` 的 **lib 口径**偏离共 **515 行**：
 
 | 文件 | 变更行 |
 |---|---|
