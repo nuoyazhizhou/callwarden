@@ -492,3 +492,42 @@
 ### 4. 边界声明
 
 - 本记录为纯文档追加 + daemon 治理写（report/handoff/verdict/apply/close/lease.release，均持合法 lease 凭证与身份三元组）；未改写记录 ①–⑯ 任何历史行。临时脚本 `_svcard_*.py` / `_g23_*.py` / `_g2_repro.py` 中治理链脚本已清理，`_g2_repro.py` 复现脚本随 commit 入库（.design/preq/）。
+
+---
+
+## 追加记录 ⑱ — G-2-FIX / G-3-FIX 两修复单全链闭环：A′ status 列 + 惰性过期投影（2026-11-29，主理人执行链记账）
+
+### 1. G-2-FIX（T-1795947698420-bedcbfb3）全链闭环
+
+- **交付**：commit `c8a7425`——http_server.rs DedupStore A′ 方案：http_dedup 加 `status` 列（in_flight/done/failed）+ 旧库 ALTER TABLE 迁移（response_json 非空回填 done）。
+- **方案演进（对 audit 方案 A 的修正）**：初版「失败即 DELETE 占位行」在全量测试暴露 MISMATCH 守卫丢失（`test_duplicate_mutation_request_id_returns_original` 第三断言得 E_PRINCIPAL_WORKSPACE_REQUIRED 而非 E_REQUEST_ID_REUSE_MISMATCH——DELETE 丢 params_hash 记忆）。定稿 A′：failed 行保留 params_hash（守卫不丢），同参数重试再武装为 in_flight 返回 `ReArmed`（新增 enum 变体），成功才写 response_json+done。
+- **ReArmed 轮询语义（A′ 核心设计）**：multipart 入口 ReArmed 不进 202 异步受理——否则轮询遇失败场景永远收到 202（`test_rpc_multipart_refresh_poll_replays_final_result` 复现）；ReArmed 须同步执行返回当次结果（含失败原因）。/v1/rpc 同步路径 First/ReArmed 同等 break。
+- **启动清理修正**：只删 `status='in_flight'` 崩残留；failed 行跨重启保留（重启后再武装 First + MISMATCH 守卫保持）。
+- **测试**：单测三测重写/扩充（failure 含换参数 Mismatch 断言 + DB status/params_hash 断言；stale 含 failed 跨重启断言）；全量 `cargo test -p callwarden-core --lib` **2259 passed / 0 failed / 1 ignored**（MSVC 隔离构建 CARGO_TARGET_DIR+PYO3_CONFIG_FILE+MSVC link 前置）。修复的 4 红：duplicate_mutation / multipart_refresh_poll（A′ 前红）+ 2 个 G-3 binding。
+- **治理链**：executor（agent-g2fix-executor / sess-g2fix-exec-20261129）register→lease→report step#0/1（**report 最后一步自动推进 review 并创建 reviewer assignment**——handoff 的 report_request_id 传新值报 E_HANDOFF_REPORT_NOT_FOUND，实际冗余）；reviewer（agent-g2fix-reviewer）独立复核（dedup 10/10 + multipart 3/3 + duplicate 1/1 重跑，docs/evidence/t-g2fix-review-verify.log）→verdict **V-ba79dd3be60a0ae6282d5bba**（event 962，blind_first_pass，pass，6 clause_results）；adjudicator（agent-g2fix-adjudicator）apply（applied @1795954313.68）→close（closed @1795954313.73，2 assignments 收口）。
+- **终态**：closed / closed；三租约 released。
+- **证据**：docs/evidence/t-g2fix-cargo-test.log（全量）+ t-g2fix-review-verify.log（独立复核）。
+
+### 2. G-3-FIX（T-1795947698505-ed0f98c7）全链闭环
+
+- **交付**：commit `b4b3d5e`——task_collab_lease.rs handle_lease_status 读路径惰性过期投影：DB status=active 且 `clock.now_secs() as f64 > expires_at` 时投影 status="expired"（只读不改 DB，expires_at/released_at 保留；无 clock 保持原语义；判定镜像写路径 validate_lease_for_mutation）。
+- **测试**：新增 test_lease_status_projects_expired_for_expired_active_lease（过期投影 + DB 行仍 active 断言）+ test_lease_status_keeps_active_for_unexpired_lease（回归保护）；两测试补 `seed_task_binding`（seed_workspace 只预置固定 task id 列表，自定义 id 须显式绑定）。
+- **治理链**：executor（agent-g3fix-executor）report step#0/1（自动推进 review）；reviewer（agent-g3fix-reviewer）独立复核（lease_status 3/3 重跑，docs/evidence/t-g3fix-review-verify.log）→verdict **V-f9ee0a09c4ea891c26b5aa61**（event 963，blind_first_pass，pass，5 clause_results）；adjudicator（agent-g3fix-adjudicator）apply（applied @1795954402.78）→close（closed @1795954402.81，2 assignments 收口）。
+- **终态**：closed / closed；三租约 released。
+
+### 3. 机制发现（防未来误读）
+
+- **task.report 的 snapshot 校验源是 daemon 进程内存态，不是 registry.db**：snapshot.publish 返回 snapshot_id 但**不写回 registry.db 的 daemon_workspaces 行**（实测 publish 后 registry 仍为旧值 64e25edc28019f0f）；daemon 重启后内存态丢失（snapshot.list_workspaces 返回空）→ report 报 E_TASK_REPORT_SNAPSHOT_MISMATCH。**fresh_snapshot 唯一正确实现 = 现场调 snapshot.publish 取返回的 snapshot_id**（内容派生 id 幂等；daemon 刚重启时 publish 同时完成内存态重建）。registry.db 读数只能当历史参考。
+- **report 最后一步自动 handoff**：daemon 在最后一步 report 入账时自动 in_progress→review 并 queued reviewer assignment；显式 task.handoff 在此之后冗余，且其 report_request_id 参数必须引用已持久化的 report request_id（传新值 E_HANDOFF_REPORT_NOT_FOUND）。
+- workflow_status=governance_blocked = 等 reviewer verdict 的正常中间态，非故障。
+
+### 4. 边界声明
+
+- 本记录为纯文档追加 + daemon 治理写（report/verdict/apply/close/lease.release，均持合法 lease 凭证与身份三元组）；未改写记录 ①–⑰ 任何历史行。部署（refresh_shared_runtime.ps1 以 G-3 TaskId 注入）在本记录落盘后执行，结果见追加记录或部署证据。
+
+### 5. 部署与活体验证（⑱ 补记，同日）
+
+- **部署**：`refresh_shared_runtime.ps1 -TaskId T-1795947698505-ed0f98c7 -Configuration release` → runtime refresh **20261129-202621-b4b3d5e198ac-2f76d683**（含 G-2 commit c8a7425 + G-3 commit b4b3d5e），daemon PID 26344，验证证据 `C:/Users/wanpi/.callwarden/runtime/evidence/20261129-202621-b4b3d5e198ac-2f76d683.json`。
+- **G-3 活体验证 PASS**：DB status=active、expires_at=1786461770（过期 100+ 天）的 lease，部署后 lease.status 返回 **expired**（修复前返回 active——audit 病灶活体消除）。
+- **G-2 活体验证 PASS**：部署后 daemon 打开的 `~/.callwarden/http-dedup-v1.sqlite` 已带 `status` 列（ALTER TABLE 迁移生效），766 行历史成功记录回填 done。
+- 临时治理脚本 `_g23fix_create_cards.py` / `_g2fix_exec.py` / `_g2fix_review_adj.py` / `_g3fix_exec.py` / `_g3fix_review_adj.py` / `_retry_report_step0.py` 已清理（token 目录 `~/.callwarden-g2fix` / `~/.callwarden-g3fix` 在 repo 外）。
