@@ -73,6 +73,61 @@ _WIN32_DETACHED_BASE_FLAGS: int = (
 _WIN32_BREAKAWAY_FALLBACK_ERRORS = frozenset({5, 801})
 
 
+def _degrade_events_path() -> str:
+    """C1：降级事件 JSONL 落盘路径（runtime 目录，与 host 注册表同根）。
+
+    延迟引用 host_process_registry._RUNTIME_DIR 保持单一来源；该常量可被
+    测试重定向到 tmp_path（与注册表隔离手段一致）。
+    """
+    from .host_process_registry import _RUNTIME_DIR
+    return os.path.join(_RUNTIME_DIR, "degrade-events.jsonl")
+
+
+def _daemon_spawn_log_path() -> str:
+    """C1：daemon 子进程 stdout/stderr 持久日志路径（runtime 目录）。"""
+    from .host_process_registry import _RUNTIME_DIR
+    return os.path.join(_RUNTIME_DIR, "daemon-stderr.log")
+
+
+def _record_degrade_event(winerror: int, cmd: list, downgraded: bool) -> None:
+    """C1：breakaway 降级事件持久化（JSONL 追加一行）。
+
+    降级告警原本只走父进程 logger——父进程是短命 CLI/worker，退出即丢失；
+    本 helper 把降级事件落盘到 runtime 目录，父进程退出后仍可读。
+    事件字段：ts（unix 秒）、pid、winerror、downgraded（降级是否成功）、
+    cmd（spawn 命令摘要，不含 env 值）。写失败不阻断 spawn 主流程。
+    """
+    event = {
+        "ts": time.time(),
+        "pid": os.getpid(),
+        "winerror": winerror,
+        "downgraded": downgraded,
+        "cmd": list(cmd),
+    }
+    try:
+        path = _degrade_events_path()
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(event, ensure_ascii=False) + "\n")
+    except OSError as exc:
+        logger.warning("降级事件落盘失败（不阻断 spawn）: %s", exc)
+
+
+def _open_spawn_log():
+    """C1：打开 daemon 子进程 stdout/stderr 持久日志句柄（append 模式）。
+
+    返回 None 表示打开失败，调用方退回 DEVNULL（不阻断 spawn）。
+    句柄由调用方在 Popen 返回后关闭；子进程继承的是复制句柄，父进程
+    关闭自身副本不影响子进程继续写。
+    """
+    try:
+        path = _daemon_spawn_log_path()
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        return open(path, "ab")
+    except OSError:
+        return None
+
+
 def _popen_detached_win32(cmd: List[str], child_env: Dict[str, str]):
     """F6: Windows 分离进程，带 breakaway-from-job + 降级 fallback。
 
@@ -80,11 +135,19 @@ def _popen_detached_win32(cmd: List[str], child_env: Dict[str, str]):
     若 job 不允许 breakaway（winerror 5/801），捕获后降级为原三 flags 重试，
     避免「加守卫反而让本来能起的 daemon 起失败」。其他 OSError 原样抛出，
     由调用方既有 ``except OSError`` 处理。返回 subprocess.Popen 对象。
+
+    C1（daemon-liveness T-1795912295988-d2241a30）：
+    - 子进程 stdout/stderr 重定向到 runtime 持久日志（daemon-stderr.log），
+      不再裸 DEVNULL——daemon panic/H3 排障有据可查；打开失败退回 DEVNULL。
+    - 降级分支追加持久化降级事件（degrade-events.jsonl），降级是否成功
+      均落盘，父进程退出后不丢。
     """
     with_breakaway = _WIN32_DETACHED_BASE_FLAGS | CREATE_BREAKAWAY_FROM_JOB
+    log_fh = _open_spawn_log()
+    child_out = log_fh if log_fh is not None else subprocess.DEVNULL
     common = dict(
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
+        stdout=child_out,
+        stderr=child_out,
         stdin=subprocess.DEVNULL,
         close_fds=True,
         env=child_env,
@@ -98,7 +161,20 @@ def _popen_detached_win32(cmd: List[str], child_env: Dict[str, str]):
         logger.warning(
             "CREATE_BREAKAWAY_FROM_JOB 不被允许(winerror=%s)，降级原 flags 重试",
             winerror)
-        return subprocess.Popen(cmd, creationflags=_WIN32_DETACHED_BASE_FLAGS, **common)
+        try:
+            proc = subprocess.Popen(
+                cmd, creationflags=_WIN32_DETACHED_BASE_FLAGS, **common)
+        except OSError:
+            _record_degrade_event(winerror, cmd, downgraded=False)
+            raise
+        _record_degrade_event(winerror, cmd, downgraded=True)
+        return proc
+    finally:
+        if log_fh is not None:
+            try:
+                log_fh.close()
+            except OSError:
+                pass
 
 
 # ---------------------------------------------------------------------------

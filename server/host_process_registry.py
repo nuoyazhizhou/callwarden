@@ -326,6 +326,12 @@ def reconcile_stale(authority_id: str) -> int:
     判活用 pid + process_start_time 双键——PID 复用时 process_start_time 不匹配
     即判死，避免陈旧条目误判为活实例。webui 条目同样会被 reconcile，但不影响
     daemon 单实例守卫（守卫只看 role == daemon）。
+
+    C4（daemon-liveness T-1795912295988-d2241a30）：回填 stale 时追加死亡口径
+    字段——``died_detected_at``（本次 reconcile 时间，epoch 秒）与
+    ``lifetime_seconds``（died_detected_at - process_start_time；start_time
+    缺失/非法时置 null）。死亡不再只有 status 翻转、只能靠下一次启动推断。
+    只增字段不改既有字段，read_all/compare_with_manifest 消费方向后兼容。
     """
     path = registry_path()
     marked = 0
@@ -337,6 +343,14 @@ def reconcile_stale(authority_id: str) -> int:
                     e.get("pid"), e.get("process_start_time")):
                 e["status"] = STATUS_STALE
                 marked += 1
+                now = time.time()
+                e["died_detected_at"] = now
+                try:
+                    start_time = e.get("process_start_time")
+                    e["lifetime_seconds"] = (
+                        round(now - float(start_time), 3) if start_time else None)
+                except (TypeError, ValueError):
+                    e["lifetime_seconds"] = None
         if marked:
             _atomic_write(path, doc)
     return marked

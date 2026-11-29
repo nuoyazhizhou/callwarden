@@ -750,6 +750,164 @@ def test_spawn_http_daemon_uses_breakaway_helper(monkeypatch):
 
 
 # ---------------------------------------------------------------------------
+# 8b) C1/C4（daemon-liveness T-1795912295988-d2241a30 step#1 instrument）
+# ---------------------------------------------------------------------------
+
+
+def test_degrade_event_jsonl_persisted_on_fallback(monkeypatch, tmp_path):
+    """C1/AC-01-1：winerror=5/801 降级时事件持久化到 runtime/degrade-events.jsonl。
+
+    事件字段 ts/pid/winerror/downgraded/cmd 齐备；801 降级成功记
+    downgraded=True。落盘后父进程退出仍可读（文件在 runtime 目录，不在
+    进程内 logger）。
+    """
+    import callwarden.server.daemon_autostart as da
+    import callwarden.server.host_process_registry as hpr_prod
+
+    # C1 路径经 callwarden.server.host_process_registry._RUNTIME_DIR 派生，
+    # 必须 patch 生产侧模块实例（与 daemon_autostart 同包命名空间）。
+    monkeypatch.setattr(hpr_prod, "_RUNTIME_DIR", str(tmp_path))
+    events_path = tmp_path / "degrade-events.jsonl"
+
+    for winerror in (5, 801):
+        calls = []
+
+        class _FakeProc:
+            pid = 54321
+
+        def _fake_popen_denied_once(cmd, _we=winerror, **kwargs):
+            calls.append(kwargs.get("creationflags"))
+            if len(calls) == 1:
+                err = OSError("breakaway denied")
+                err.winerror = _we
+                raise err
+            return _FakeProc()
+
+        monkeypatch.setattr(da.subprocess, "Popen", _fake_popen_denied_once)
+        proc = da._popen_detached_win32([r"C:/fake/cw-daemon.exe", "--http-bind",
+                                         "127.0.0.1:6399"], {})
+        assert proc.pid == 54321
+        assert calls[0] & BREAKAWAY, "第一次应带 breakaway"
+        assert not (calls[1] & BREAKAWAY), "降级重试必须去掉 breakaway"
+
+    lines = events_path.read_text(encoding="utf-8").strip().splitlines()
+    assert len(lines) == 2, f"应恰好落盘 2 条降级事件: {lines}"
+    first = json.loads(lines[0])
+    second = json.loads(lines[1])
+    # 字段齐备（AC-01-1：时间、winerror、cmd 摘要、是否降级成功）
+    for rec in (first, second):
+        for key in ("ts", "pid", "winerror", "downgraded", "cmd"):
+            assert key in rec, f"降级事件缺字段 {key}: {rec}"
+        assert isinstance(rec["ts"], float) and rec["ts"] > 0
+        assert rec["pid"] == os.getpid()
+        assert rec["cmd"] == [r"C:/fake/cw-daemon.exe", "--http-bind",
+                              "127.0.0.1:6399"]
+    assert first["winerror"] == 5
+    assert second["winerror"] == 801
+    # 801（不在 job 中，语义等价「无 job 可脱」）降级成功 → downgraded=True
+    assert second["downgraded"] is True
+
+
+def test_degrade_event_write_failure_does_not_block_spawn(monkeypatch, tmp_path):
+    """C1：降级事件写失败（磁盘/路径异常）不阻断 spawn 主流程。"""
+    import callwarden.server.daemon_autostart as da
+
+    # 让落盘路径的父目录是一个普通文件 → makedirs/open 必然 OSError
+    blocker = tmp_path / "blocker"
+    blocker.write_text("not a dir", encoding="utf-8")
+    monkeypatch.setattr(
+        da, "_degrade_events_path",
+        lambda: str(blocker / "degrade-events.jsonl"))
+
+    class _FakeProc:
+        pid = 54321
+
+    calls = []
+
+    def _fake_popen_denied_once(cmd, **kwargs):
+        calls.append(kwargs.get("creationflags"))
+        if len(calls) == 1:
+            err = OSError("breakaway denied")
+            err.winerror = 801
+            raise err
+        return _FakeProc()
+
+    monkeypatch.setattr(da.subprocess, "Popen", _fake_popen_denied_once)
+    # 不抛异常且 spawn 成功 = 写失败未阻断主流程
+    proc = da._popen_detached_win32([r"C:/fake/cw-daemon.exe"], {})
+    assert proc.pid == 54321
+    assert len(calls) == 2
+
+
+def test_spawn_stderr_redirected_to_persistent_log(monkeypatch, tmp_path):
+    """C1/AC-01-2（spawn 段）：子进程 stdout/stderr 重定向到 runtime 持久日志。"""
+    import callwarden.server.daemon_autostart as da
+    import callwarden.server.host_process_registry as hpr_prod
+
+    monkeypatch.setattr(hpr_prod, "_RUNTIME_DIR", str(tmp_path))
+
+    captured = {}
+
+    class _FakeProc:
+        pid = 54321
+
+    def _fake_popen_ok(cmd, **kwargs):
+        captured["stdout"] = kwargs.get("stdout")
+        captured["stderr"] = kwargs.get("stderr")
+        return _FakeProc()
+
+    monkeypatch.setattr(da.subprocess, "Popen", _fake_popen_ok)
+    da._popen_detached_win32([r"C:/fake/cw-daemon.exe"], {})
+
+    log_path = tmp_path / "daemon-stderr.log"
+    assert captured["stdout"] is not None, "stdout 不应再是 DEVNULL"
+    assert captured["stderr"] is not None, "stderr 不应再是 DEVNULL"
+    assert captured["stdout"] is captured["stderr"], (
+        "stdout/stderr 应指向同一持久日志句柄")
+    assert not hasattr(captured["stdout"], "name") or \
+        os.path.abspath(captured["stdout"].name) == os.path.abspath(str(log_path)), (
+        f"日志应落在 runtime 目录: {log_path}")
+
+
+def test_reconcile_stale_records_death_metrics(monkeypatch, registry_tmp):
+    """C4/AC-01-3：reconcile_stale 回填 stale 时记录 died_detected_at / lifetime_seconds。"""
+    monkeypatch.setattr(hpr, "_process_start_time", lambda pid: 1_700_000_000)
+    hpr.register_process(authority_id="auth-A", role="daemon", pid=4242)
+    # 登记后进程死亡：start_time 取不到 → is_process_alive 判死
+    monkeypatch.setattr(hpr, "_process_start_time", lambda pid: None)
+
+    before = time.time()
+    marked = hpr.reconcile_stale("auth-A")
+    after = time.time()
+
+    assert marked == 1
+    entry = hpr.read_all("auth-A")[0]
+    assert entry["status"] == hpr.STATUS_STALE
+    # 死亡口径字段：发现时间落在本次 reconcile 窗口内，存活时长为正数
+    assert isinstance(entry["died_detected_at"], float)
+    assert before <= entry["died_detected_at"] <= after
+    assert isinstance(entry["lifetime_seconds"], float)
+    assert entry["lifetime_seconds"] > 0, (
+        f"lifetime_seconds 应为正数: {entry['lifetime_seconds']}")
+    # 只增字段不改既有字段（向后兼容）
+    assert entry["pid"] == 4242
+    assert entry["process_start_time"] == 1_700_000_000
+
+
+def test_reconcile_stale_lifetime_null_when_start_time_missing(monkeypatch, registry_tmp):
+    """C4：start_time 缺失时 lifetime_seconds 置 null，不阻断 reconcile。"""
+    monkeypatch.setattr(hpr, "_process_start_time", lambda pid: None)
+    hpr.register_process(authority_id="auth-A", role="daemon", pid=4242)
+    # 登记出的条目 process_start_time 为 None → 直接 reconcile
+    marked = hpr.reconcile_stale("auth-A")
+    assert marked == 1
+    entry = hpr.read_all("auth-A")[0]
+    assert entry["status"] == hpr.STATUS_STALE
+    assert entry["died_detected_at"] is not None
+    assert entry["lifetime_seconds"] is None
+
+
+# ---------------------------------------------------------------------------
 # 9) F7：reconcile_stale 生产接入——spawn 启动清理（T-1795831521518）
 # ---------------------------------------------------------------------------
 
