@@ -1,0 +1,303 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""T6-02 step#2 — 精确 PID 树采样 runner（spawn + sample + 护栏三合一）。
+
+设计要点（对齐卡内 S3 验收 6 条护栏）：
+1. 精确 PID 树采样：以本脚本 spawn 的 cargo 为根，psutil children(recursive=True)
+   递归取后代；**绝不使用 tasklist 全局求和**（该口径已被 T10 run1 的 9.40GB 证伪）。
+2. 分段记账：按进程名判定 compile / test 两个阶段，分别记录峰值；判读只认 test 阶段。
+3. 护栏：test 阶段树内 RSS > 2GB(2097152KB) → 立即 taskkill /F /T 整棵树；
+   编译阶段另设 6GB 破产保护线（rustc 常规占用不算病灶，若用 2GB 会误杀编译）。
+4. test 阶段 wall clock > 900s → 同样终止。
+5. 终止记为「捕获到病态」(killed=true)，不是静默失败。
+
+输出：
+  --csv   : 每 sample 每 PID 一行（原始曲线）
+  --json  : 汇总（峰值 / 阶段 / killed / 耗时）
+  --log   : cargo 的 stdout+stderr 原文
+"""
+import argparse
+import csv
+import json
+import os
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+
+import psutil
+
+COMPILE_NAMES = {
+    "rustc", "rustc.exe", "cargo", "cargo.exe", "cc1plus", "cc1", "cl",
+    "cl.exe", "link", "link.exe", "lld-link", "lld-link.exe", "ld",
+    "ld.exe", "as", "as.exe", "gcc", "gcc.exe", "clang", "clang.exe",
+    "build-script-build.exe", "build_script_build.exe", "cc",
+}
+# 测试二进制：callwarden_core-<hash>.exe 或 <crate>-<hash>.exe
+TEST_BIN_HINTS = ("callwarden_core-", "callwarden_core.exe")
+
+
+def num(v, d=0.0):
+    try:
+        return float(v)
+    except Exception:
+        return d
+
+
+def classify(name, is_test_bin):
+    if is_test_bin:
+        return "test"
+    if name.lower() in {n.lower() for n in COMPILE_NAMES}:
+        return "compile"
+    return "other"
+
+
+def looks_like_test_bin(name):
+    low = name.lower()
+    if not low.endswith(".exe"):
+        return False
+    # 形如 callwarden_core-<hash>.exe（cargo test --lib 产物）或 callwarden_core.exe
+    if low.startswith("callwarden_core"):
+        return True
+    return False
+
+
+def tree_pids(root_pid):
+    """返回 root + 全部递归后代 pid 集合"""
+    pids = set()
+    try:
+        root = psutil.Process(root_pid)
+        pids.add(root.pid)
+        for ch in root.children(recursive=True):
+            pids.add(ch.pid)
+    except (psutil.NoSuchProcess, psutil.AccessDenied):
+        pass
+    return pids
+
+
+def kill_tree(root_pid):
+    """Windows: taskkill /F /T 整棵树；失败则 psutil 兜底"""
+    killed_via = []
+    try:
+        r = subprocess.run(
+            ["taskkill", "/F", "/T", "/PID", str(root_pid)],
+            capture_output=True, text=True, timeout=30,
+        )
+        killed_via.append(f"taskkill rc={r.returncode} out={(r.stdout or '').strip()[:200]}")
+    except Exception as e:
+        killed_via.append(f"taskkill failed: {e}")
+    # 兜底：确保子孙确实死掉
+    try:
+        for ch in psutil.Process(root_pid).children(recursive=True):
+            try:
+                ch.kill()
+                killed_via.append(f"psutil.kill {ch.pid}")
+            except Exception:
+                pass
+    except Exception:
+        pass
+    return killed_via
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--cwd", required=True)
+    ap.add_argument("--csv", required=True)
+    ap.add_argument("--json", required=True)
+    ap.add_argument("--log", required=True)
+    ap.add_argument("--interval", type=float, default=2.0)
+    ap.add_argument("--test-threshold-kb", type=int, default=2097152)   # 2GB 硬线
+    ap.add_argument("--compile-threshold-kb", type=int, default=6291456)  # 6GB 破产保护
+    ap.add_argument("--test-timeout-s", type=float, default=900.0)
+    ap.add_argument("--overall-timeout-s", type=float, default=5400.0)
+    args = ap.parse_args()
+
+    env = dict(os.environ)
+    cmd = ["cargo", "test", "--lib", "--", "--skip", "snapshot_state"]
+
+    started = time.time()
+    logf = open(args.log, "w", encoding="utf-8", errors="replace")
+    logf.write(f"# CMD: {' '.join(cmd)}\n")
+    logf.write(f"# CWD: {args.cwd}\n")
+    logf.write(f"# CARGO_BUILD_JOBS={env.get('CARGO_BUILD_JOBS')}\n")
+    logf.write(f"# CARGO_TARGET_DIR={env.get('CARGO_TARGET_DIR')}\n")
+    logf.write("# ---- BEGIN cargo output ----\n")
+    logf.flush()
+
+    proc = subprocess.Popen(
+        cmd, cwd=args.cwd, env=env,
+        stdout=logf, stderr=subprocess.STDOUT,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+    root_pid = proc.pid
+
+    csv_f = open(args.csv, "w", newline="", encoding="utf-8")
+    w = csv.writer(csv_f)
+    w.writerow([
+        "sample_ts_iso", "elapsed_s", "phase", "pid", "ppid", "proc_name",
+        "rss_kb", "cpu_pct", "is_test_bin", "tree_total_rss_kb",
+        "tree_test_bin_rss_kb", "tree_proc_count",
+    ])
+    csv_f.flush()
+
+    summary = {
+        "cmd": " ".join(cmd),
+        "cwd": args.cwd,
+        "caro_build_jobs": env.get("CARGO_BUILD_JOBS"),
+        "cargo_target_dir": env.get("CARGO_TARGET_DIR"),
+        "root_pid": root_pid,
+        "started_iso": datetime.now(timezone.utc).astimezone().isoformat(),
+        "phases_seen": [],
+        "compile_peak_tree_kb": 0,
+        "test_peak_tree_kb": 0,
+        "test_peak_testbin_kb": 0,
+        "overall_peak_tree_kb": 0,
+        "killed": False,
+        "kill_reason": None,
+        "kill_via": [],
+        "compiled_at_elapsed_s": None,
+        "test_start_elapsed_s": None,
+        "test_end_elapsed_s": None,
+        "test_duration_s": None,
+        "returncode": None,
+        "samples": 0,
+    }
+
+    test_start = None
+    last_phase = None
+    test_series = []   # (elapsed, tree_kb) 仅 test 阶段
+
+    while True:
+        now = time.time()
+        elapsed = now - started
+        rc = proc.poll()
+
+        pids = tree_pids(root_pid)
+        rows = []
+        tree_total = 0
+        testbin_total = 0
+        phase_votes = {}
+
+        for pid in pids:
+            try:
+                p = psutil.Process(pid)
+                with p.oneshot():
+                    name = p.name()
+                    ppid = p.ppid()
+                    rss = p.memory_info().rss // 1024
+                    try:
+                        cpu = p.cpu_percent(interval=None)
+                    except Exception:
+                        cpu = 0.0
+            except (psutil.NoSuchProcess, psutil.AccessDenied, OSError):
+                continue
+            is_tb = looks_like_test_bin(name)
+            ph = classify(name, is_tb)
+            phase_votes[ph] = phase_votes.get(ph, 0) + 1
+            tree_total += rss
+            if is_tb:
+                testbin_total += rss
+            rows.append((pid, ppid, name, rss, cpu, is_tb, ph))
+
+        # 阶段判定：test 优先（测试二进制存在即 test），否则编译类存在即 compile
+        if testbin_total > 0:
+            phase = "test"
+        elif phase_votes.get("compile", 0) > 0:
+            phase = "compile"
+        else:
+            phase = last_phase or "compile"
+
+        if phase == "test" and test_start is None:
+            test_start = elapsed
+            summary["test_start_elapsed_s"] = round(elapsed, 3)
+        if phase != last_phase:
+            summary["phases_seen"].append({"phase": phase, "at_elapsed_s": round(elapsed, 3)})
+            last_phase = phase
+
+        # 记账
+        summary["overall_peak_tree_kb"] = max(summary["overall_peak_tree_kb"], tree_total)
+        if phase == "test":
+            summary["test_peak_tree_kb"] = max(summary["test_peak_tree_kb"], tree_total)
+            summary["test_peak_testbin_kb"] = max(summary["test_peak_testbin_kb"], testbin_total)
+            test_series.append((round(elapsed, 3), tree_total))
+        else:
+            summary["compile_peak_tree_kb"] = max(summary["compile_peak_tree_kb"], tree_total)
+
+        ts = datetime.now(timezone.utc).astimezone().isoformat()
+        for (pid, ppid, name, rss, cpu, is_tb, ph) in rows:
+            w.writerow([ts, round(elapsed, 3), phase, pid, ppid, name, rss,
+                        round(cpu, 1), int(is_tb), tree_total, testbin_total, len(rows)])
+        csv_f.flush()
+        summary["samples"] += 1
+
+        # ---- 护栏 ----
+        kill_reason = None
+        if phase == "test" and tree_total > args.test_threshold_kb:
+            kill_reason = (f"test 阶段树内 RSS {tree_total}KB > 阈值 {args.test_threshold_kb}KB "
+                           f"(2GB 硬线) at elapsed={elapsed:.1f}s")
+        elif phase == "compile" and tree_total > args.compile_threshold_kb:
+            kill_reason = (f"编译阶段树内 RSS {tree_total}KB > 破产保护线 {args.compile_threshold_kb}KB "
+                           f"at elapsed={elapsed:.1f}s")
+        elif phase == "test" and test_start is not None and (elapsed - test_start) > args.test_timeout_s:
+            kill_reason = (f"test 阶段墙钟 {elapsed - test_start:.1f}s > {args.test_timeout_s}s 上限")
+        elif elapsed > args.overall_timeout_s:
+            kill_reason = f"整体超时 {elapsed:.1f}s > {args.overall_timeout_s}s"
+
+        if kill_reason:
+            summary["killed"] = True
+            summary["kill_reason"] = kill_reason
+            summary["kill_at_tree_kb"] = tree_total
+            # 终止前留一张 PID 树快照
+            summary["kill_pid_snapshot"] = [
+                {"pid": r[0], "ppid": r[1], "name": r[2], "rss_kb": r[3]}
+                for r in rows
+            ]
+            summary["kill_via"] = kill_tree(root_pid)
+            break
+
+        if rc is not None:
+            # 进程已退出，再采一次收尾
+            if phase == "test":
+                summary["test_end_elapsed_s"] = round(elapsed, 3)
+            break
+
+        time.sleep(args.interval)
+
+    # 收尾
+    try:
+        rc = proc.wait(timeout=60)
+    except Exception:
+        rc = proc.poll()
+    summary["returncode"] = rc
+    summary["finished_iso"] = datetime.now(timezone.utc).astimezone().isoformat()
+    summary["total_elapsed_s"] = round(time.time() - started, 3)
+    if test_start is not None and summary["test_duration_s"] is None:
+        summary["test_duration_s"] = round(time.time() - started - test_start, 3)
+
+    # 增长速率：test 阶段线性回归斜率（KB/s）+ 首末差
+    if len(test_series) >= 3:
+        n = len(test_series)
+        sx = sum(p[0] for p in test_series)
+        sy = sum(p[1] for p in test_series)
+        sxx = sum(p[0] * p[0] for p in test_series)
+        sxy = sum(p[0] * p[1] for p in test_series)
+        den = n * sxx - sx * sx
+        slope = ((n * sxy - sx * sy) / den) if den != 0 else 0.0
+        summary["test_growth_slope_kb_per_s"] = round(slope, 2)
+        summary["test_series_first_kb"] = test_series[0][1]
+        summary["test_series_last_kb"] = test_series[-1][1]
+        summary["test_series_n"] = n
+    else:
+        summary["test_growth_slope_kb_per_s"] = None
+        summary["test_series_n"] = len(test_series)
+
+    logf.write("\n# ---- END cargo output ----\n")
+    logf.close()
+    csv_f.close()
+    with open(args.json, "w", encoding="utf-8") as f:
+        json.dump(summary, f, ensure_ascii=False, indent=2)
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

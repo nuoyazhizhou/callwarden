@@ -1,0 +1,66 @@
+{
+  "cmd": "cargo test --lib -- --skip snapshot_state",
+  "cwd": "C:/git_work/callwarden-worker/runs/t6-02-step2/rust_ext",
+  "caro_build_jobs": "2",
+  "cargo_target_dir": "C:/Users/wanpi/AppData/Local/Temp/cw_t6_02_target",
+  "root_pid": 41716,
+  "started_iso": "2026-11-29T11:13:27.274192+08:00",
+  "phases_seen": [
+    {
+      "phase": "compile",
+      "at_elapsed_s": 0.017
+    },
+    {
+      "phase": "test",
+      "at_elapsed_s": 518.585
+    }
+  ],
+  "compile_peak_tree_kb": 2686712,
+  "test_peak_tree_kb": 1921880,
+  "test_peak_testbin_kb": 1868984,
+  "overall_peak_tree_kb": 2686712,
+  "killed": true,
+  "kill_reason": "test 阶段墙钟 901.3s > 900.0s 上限",
+  "kill_via": [
+    "taskkill rc=0 out="
+  ],
+  "compiled_at_elapsed_s": null,
+  "test_start_elapsed_s": 518.585,
+  "test_end_elapsed_s": null,
+  "test_duration_s": 905.187,
+  "returncode": 1,
+  "samples": 607,
+  "kill_at_tree_kb": 147252,
+  "kill_pid_snapshot": [
+    {
+      "pid": 41728,
+      "ppid": 41716,
+      "name": "conhost.exe",
+      "rss_kb": 7576
+    },
+    {
+      "pid": 41968,
+      "ppid": 41716,
+      "name": "cargo.exe",
+      "rss_kb": 29616
+    },
+    {
+      "pid": 41716,
+      "ppid": 41684,
+      "name": "cargo.exe",
+      "rss_kb": 15716
+    },
+    {
+      "pid": 32784,
+      "ppid": 41968,
+      "name": "callwarden_core-16f1a904f00db96a.exe",
+      "rss_kb": 94344
+    }
+  ],
+  "finished_iso": "2026-11-29T11:37:11.029188+08:00",
+  "total_elapsed_s": 1423.772,
+  "test_growth_slope_kb_per_s": -161.58,
+  "test_series_first_kb": 82628,
+  "test_series_last_kb": 147252,
+  "test_series_n": 370
+}
