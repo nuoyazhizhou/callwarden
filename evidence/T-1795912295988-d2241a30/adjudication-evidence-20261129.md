@@ -141,3 +141,7 @@ daemon 校验硬编码 reviewer 角色（task_collab_lifecycle_apply.rs），adj
 ## 结论
 
 三前提（verdict event 955 落账、reviewer lease L-39108625fea5e48a/fencing 溯源、handoff event 18832 证据 sha256 绑定）全部 PASS；findings 4 项独立复核属实、全部采纳（F-1 PARTIAL 续办+后续单候选 / F-2 知情接受转 24h 观察 / F-3、F-4 backlog），无改判；apply（event 18841）/close（event 18842）以 reviewer 槽位租约合法执行；终态 **closed/completed**；租约全部释放。任务 T-1795912295988-d2241a30 裁决关单完成（decision：COMPLETE，终审 PASS 维持）。
+
+## 附：提交情况说明（并发提交卷入）
+
+本文件首次 `git add -f` 暂存后、本裁决人独立提交前，并发 T6-02 裁决者的提交 **859a9b2**（2026-11-29 14:41:46，"docs(evidence): T6-02 裁决记账落档"）经全量 add 将本文件一并卷入（143 行完整入库）。已核验 `859a9b2:<本文件>` 与本地文件 sha256 逐字节一致（`93825f6b64e598e9096dc76fcdb126a459416be9bac2dc8ec79c027f1e8c694a`）。按「不改他人提交、不重写历史」原则未做任何 history 改写；本附注为对本情况与本裁决提交归属的留证。
