@@ -1,15 +1,26 @@
 # 验收条件映射（AC-Map）—— daemon-workspace-test-hang
 
 - **feature**: `daemon-workspace-test-hang`
-- **R 阶段**: R0 初版 / R2 复核后定稿（R2 的 D2 时间线复核未推翻验收设计，只收紧了 AC-2-2 的口径）
-- **生成时间**: 2026-11-29 21:15 +0800
-- **依据 HEAD**: `e0c1ff3`
+- **R 阶段**: R0 初版 / R2 复核 / **R3 修订（E7 触发后重写为 AC-v2）**
+- **生成时间**: 2026-11-29 23:00 +0800（AC-v2）
+- **依据 HEAD**: `3707243` + 工作树未提交改动
 - **追溯唯一落点**: [`task-map.md`](./task-map.md)
-- **AC 版本**: `AC-v1`（冻结于建单时；任何修订须由 planner 追加最小修订并保留本版）
+- **AC 版本**: ~~`AC-v1`~~ **作废** → **`AC-v2`**（以本文件为准；变更明细见 [`scope-revision-e7.md`](./scope-revision-e7.md) §4）
+
+> **AC-v1 → AC-v2 变更摘要**
+> | AC | v1 | v2 |
+> |---|---|---|
+> | AC-0-2 | H1–H4 之一，≥60% | **H5 夹具全量哈希，≥99%** |
+> | AC-0-3 | 三要素 | **四要素**（+DB size 指纹） |
+> | AC-0-4 | 缩放实验三模型 | **取消（N/A）** |
+> | AC-0-6 | — | **新增**：不得依赖 ambient DB 大小 |
+> | AC-1-4 | — | **新增**：禁止构建剖面逃逸 |
+> | AC-2-2 | ≥10× | **≥50×** |
+> | AC-3-4 | ≥10× | ≥10×（保留） |
 
 ---
 
-## 0. 本 AC 集的三条设计红线
+## 0. 本 AC 集的四条设计红线
 
 **红线 R1 —— 不用 3117s 作绝对锚。**
 `requirements-brief.md` §2.1 事实 F3：模块级每测试吞吐比全量低 14 倍，说明模块级墙钟受**争用放大**支配，不是稳定的可复现常量。任何「从 3117s 降到 300s」式的绝对锚都会在 executor 静默宿主上直接失效或假通过。**所有性能类 AC 一律用「相对同 revision fresh baseline 的降幅」表述。**
@@ -30,6 +41,9 @@ T6-02 的教训已升级为 `confirmed` 事实（`design-gate.md` C-13）：其�
 
 危险之处在于**两份日志都是真的、都无篡改**——所以无法靠「查日志有没有问题」发现，只能靠「比对前先核可比性」预防。
 
+**红线 R4（v2 新增）—— 不得依赖 ambient 环境态证明修复。**
+本 hang 的墙钟**正比于 `$HOME/.callwarden/callwarden.db` 的大小**（现 1.595 GiB，且是活体 daemon 正在写的库）。干净 CI 上该文件不存在或很小 → **hang 完全不发生**。这是它长期未被发现的原因，也意味着**跑一次现有套件无法证明修好了**。→ AC-0-6 强制要求一个不依赖 ambient 的验证手段（详见 §1.1 AC-0-6）。
+
 **红线 R3 —— 本卡不产任何泄漏结论。**
 本卡只产出「全量跑完」的日志作为下游前置证据。任何「泄漏不存在」的表述都不属于本卡的验收范围。
 
@@ -41,36 +55,45 @@ T6-02 的教训已升级为 `confirmed` 事实（`design-gate.md` C-13）：其�
 
 | AC | 条件（原子、可判） | 证据采集方式 | 判据 | 落盘 |
 |---|---|---|---|---|
-| **AC-0-1** | 归因表存在，且四类等待份额（conn Mutex / 文件系统 IO / 属主 SID 探测 / 其他）数值合计 **≥80%** 的实测测试墙钟 | 人工读 `docs/evidence/wshang-step0-attribution.md`，把四类份额数值相加 | 求和 ≥80%；表内每格有「测量方法 + 原始计数」两列，无空值 | `wshang-step0-attribution.md` |
-| **AC-0-2** | 指认**单一**主因，其份额 **≥60%** | 同上，读表 | 主因唯一；份额 ≥60%；成因为 `H1 / H2 / H3 / H4` 之一或明确的其他命名项（不得写「三者共同作用」） | 同上 |
-| **AC-0-3** | 在本 revision、本执行环境上产出 **fresh baseline**：模块级与全量各一次，且**三要素齐全**（①开工 HEAD 完整 hash 写死并逐字符校验；②命令显式含 `--test-threads=16`；③宿主负载说明——是否有其他 cargo/编译/测试在跑及记录方式） | `cargo test --lib daemon::workspace -- --test-threads=16` 与 `cargo test --lib` 的原始日志 + 结果行 | 两条结果行齐全 **且**三要素逐项在日志头部可查；**缺任一要素即 AC-0-3 判 FAIL**（该 baseline 不得用于 AC-2-2 / AC-3-4 的分母） | `docs/evidence/wshang-step0-baseline-module.log`、`...-full.log` |
-| **AC-0-4** | 缩放实验：取**同一固定 16 个**来自 `≥60s` 清单的测试，分别在 `--test-threads=1` 与 `--test-threads=16` 下跑，记录墙钟比 `R = wall(1) / wall(16)`，并给出与三模型的判定 | 两次运行的原始日志 + 结果行；`R` 由结果行算出 | `R` 有数值；判定写清属于哪一模型：`R≈1` → 全局串行点；`R≫1` → 争用放大；`R≈16` → 每测试固定开销。**判定必须与实验数据一致** | `wshang-step0-attribution.md` §缩放 |
-| **AC-0-5** | 插桩默认关闭且不污染被测路径：同一 16 测试子集，插桩开启 vs 关闭的墙钟差 **≤10%**；`cargo test` 默认路径不进入插桩分支 | 两次运行的墙钟 + `grep` 确认插桩受 env 开关/其它默认关闭条件控制 | 墙钟差 ≤10%；默认路径无插桩调用（代码可读证明） | 同上 |
+| **AC-0-1** | 归因核算存在，且**固定成本模型**能解释实测墙钟（±10%） | 人工读 `docs/evidence/wshang-step0-attribution.md`，复算 `夹具数 × 2 × DB 字节 ÷ 实测吞吐` vs 实测墙钟 | \|理论 − 实测\| / 实测 ≤ 10% | `wshang-step0-attribution.md` |
+| **AC-0-2** | 指认**单一**主因 = **H5「夹具构造期全量 DB 哈希」**，份额 **≥99%** | 同上；份额 = (393.90 − 0.11) / 393.90 = **99.97%** | 主因唯一且为 H5；份额 ≥99%；须给出「夹具数 × 2 × DB 字节数」的实算 | 同上 |
+| **AC-0-3** | 在本 revision、本执行环境上产出 **fresh baseline**：模块级与全量各一次，且**四要素齐全**（①开工 HEAD 完整 hash 逐字符校验；②命令显式含 `--test-threads=16`；③宿主负载说明；④**DB size 指纹：解析路径 + 主库字节数 + `-wal` 字节数 + 两文件 mtime**） | `cargo test --lib daemon::workspace -- --test-threads=16` 与 `cargo test --lib` 的原始日志 + 结果行 | 两条结果行齐全 **且四要素逐项在日志头部可查**；**缺任一要素即 AC-0-3 判 FAIL** | `docs/evidence/wshang-step0-baseline-module.log`、`...-full.log` |
+| **AC-0-4** | ~~缩放实验三模型判定~~ | — | **N/A 作废**（理由见 `scope-revision-e7.md` §4.3：根因是每夹具固定 CPU 成本，与并发模型无关；结论可由公式直接得出，实验需 15 分钟且只确认已知） | — |
+| **AC-0-5** | 插桩不污染被测路径（若保留插桩） | 同 16 子集开/关墙钟差 | ≤10%；**若插桩已按 §5 移除，本 AC 判 N/A** | — |
+| **AC-0-6** | **验证手段不依赖 ambient DB 大小**：给出可复现脚本/命令，用**测试自造的已知大小文件**（如 512 MiB）验证 `DaemonState::default()` 耗时**不随文件增大而线性增长**（缓存生效）或 ≤ 常数上界 | 脚本 + 两次不同大小文件的实测耗时对比 | 大文件耗时 ≤ 小文件耗时 × 常数（不呈线性）；**且该验证在干净环境可独立跑，不要求预先存在 1.6 GiB 库** | `wshang-step0-attribution.md` §可复现验证 |
 
-> AC-0-4 的三模型判定规则（预先冻结，防止事后拟合）：
-> 设单测试关键区时长 `T`、测试数 `n=16`、线程数 `w`。
-> - **全局串行点**（共享资源被独占、无放大）：`wall(1)=wall(16)=nT` → `R≈1`
-> - **争用放大**（Windows SRWLOCK 护航、SQLite busy 重试放大）：`wall(16) ≫ nT` 且 `wall(1) ≈ nT` → `R ≪ 1`，且 `wall(16)/nT > 3`
-> - **每测试固定开销**（无争用，如每测试一次 AV 扫描）：`wall(1)=nC`、`wall(16)≈C` → `R≈16`
+> ~~AC-0-4 的三模型判定规则（预先冻结，防止事后拟合）~~ —— **作废（AC-v2）**
 >
-> 注：`requirements-brief.md` 事实 F3 已**排除**「每测试固定开销」模型（两数据集互相矛盾）。本实验是独立复核，不是重复论证。
+> 原文三模型：`R≈1` 全局串行点 / `R≪1` 争用放大 / `R≈16` 每测试固定开销。
+>
+> **作废理由（诚实的自我更正）**：
+> - 我当时注「事实 F3 已**排除**每测试固定开销模型」——**这条排除是错的**。而现在确认的 H5 恰恰就是「每测试固定开销」形态（每夹具一笔固定 CPU 哈希）。也就是说：**如果当时真做了这个实验，`R≈16` 会直接指向正确答案；是我用 F3 的错解释把它预先排除了。**
+> - 现在根因已由直接测量确立（393.90s ≈ 理论 375.4s，差 5%），实验只能复核已知结论，且要花 15 分钟以上（随 DB 增大而恶化）。
+> - 主理人已要求 executor 停止 baseline 作业，继续做缩放实验是浪费预算。
+>
+> **方法论教训（已入 `design-gate.md` G13）**：先验地「排除」某个模型，可能把正确答案排掉。**冻结实验规则的价值在于让数据说话，而不是用它替代实验。
 
 ### 1.2 阶段 1：修复（step#1）
 
 | AC | 条件 | 证据采集方式 | 判据 | 落盘 |
 |---|---|---|---|---|
-| **AC-1-1** | 改动与 AC-0-2 的主因**一一对应**：diff 触及的锚点必须是主因对应的锚点（`H1→init_conn/open/get_or_init_resources`；`H2→read_conn`；`H3→check_path_owner/probe_admin_membership/get_file_owner_sid`） | 人工核对 `git show <commit>` 的 diff vs AC-0-2 结论 | 锚点匹配；若 diff 含主因之外的改动，须在报告中逐条说明理由 | `docs/evidence/wshang-step1-fix-note.md` |
-| **AC-1-2** | 不减小覆盖面：不删测试、不加 `#[ignore]`、不放宽断言；模块级 `passed` ≥ 185（其他卡新增可使其变大，不可变小） | `git diff` 检查 `#[ignore]` / `#[test]` 数量差；模块级结果行的 passed 数 | `#[test]` 计数不减；新增 `#[ignore]` 数 = 0；passed ≥ 185 | 同上 |
-| **AC-1-3** | `git status` 干净度：仅本卡白名单文件被改；不夹带 last-gasp 卡在途改动 | `git status --short` + 逐个文件归属确认 | 白名单外文件零改动 | 同上 |
+| **AC-1-1** | 改动与 AC-0-2 的主因**一一对应**：diff 必须触及 **H5 的两个修复点** —— ①`dispatch.rs` 的 `task_db_fingerprint_from_env` / `authority_id_from_env`（缓存）；②`workspace.rs` 的三夹具（`#[cfg(test)]` 专用构造） | 人工核对 `git show <commit>` 的 diff vs AC-0-2 结论 | 两个修复点都触及；主因之外的改动须逐条说明理由 | `docs/evidence/wshang-step1-fix-note.md` |
+| **AC-1-2** | 不减小覆盖面：不删测试、不加 `#[ignore]`、不放宽断言；模块级 `passed` ≥ 185 | `git diff` 检查 `#[ignore]` / `#[test]` 数量差；模块级结果行的 passed 数 | `#[test]` 计数不减；新增 `#[ignore]` 数 = 0；passed ≥ 185 | 同上 |
+| **AC-1-3** | `git status` 干净度：仅白名单文件被改；**step#0 的 +229 行插桩不得夹带进 fix 提交** | `git status --short` + `git show --stat` | 白名单外零改动；fix 提交不含插桩代码 | 同上 |
+| **AC-1-4**（v2 新增） | **禁止用构建剖面逃逸**：不得改 `rust_ext/Cargo.toml` 的 `[profile.test]` / `opt-level`；不得在验收命令引入 `--release` 充当修复 | `git show <commit> -- rust_ext/Cargo.toml` 无输出；验收命令文本检查 | Cargo.toml 零改动；验收命令无 `--release` | 同上 |
+| **AC-1-5**（v2 新增） | **修正仓内错误注释**：`dispatch.rs:4020-4025` 把成因写成「磁盘 thrash 会拖到 100+s」，实测 IO 仅 1.01s、真实成因是 debug sha2 CPU 且量级 393s。须改为正确成因与量级 | 读 diff 中该注释段 | 注释不再归因于磁盘 thrash；量级不再写「数百 MB / 100+s」 | 同上 |
+| **AC-1-6**（v2 新增） | **缓存必须键化（按 canonical path），不得用进程级一次性 `OnceLock`** | 读 diff 实现 | 缓存值必须与前一次解析出的路径绑定；`CW_DAEMON_TASK_DB` 变更后必须重算（理由：`config.rs:695` 的测试会在 `DAEMON_ENV_LOCK` 内改该 env，裸 OnceLock 会让 `default()` 返回值依赖测试执行顺序） | 同上 |
 
 ### 1.3 阶段 2：护栏回归 + 模块级验收（step#2）
 
 | AC | 条件 | 证据采集方式 | 判据 | 落盘 |
 |---|---|---|---|---|
 | **AC-G1** | `:memory:` 回退语义未被破坏：`test_restore_rejects_in_memory_db`、`test_registry_open_in_memory_initializes_schema`、`test_registry_open_in_memory_writes_schema_version` 全绿 | 定向运行 + `--exact` 结果 | 3/3 passed | `wshang-step2-module-acceptance.md` |
-| **AC-G2** | 属主守卫语义未被破坏：`ownership_allows` / `TestOwnershipProbe` / `probe_admin_membership` 消费方的既有测试全绿；admin 判定不得因缓存而改变方向 | 定向运行属主相关测试集 + 人工核对缓存键（若加缓存，键必须是「进程令牌」而非「路径」） | 全绿；缓存语义证明写在证据文件里 | 同上 |
-| **AC-2-1** | 模块级 `grep -c "has been running for over 60 seconds" == 0` | 原始日志 grep | 计数 = 0（注意：0 也意味着日志里**不应**再有 libtest watchdog 行；需同时确认运行确实跑完了 185+ 测试） | 同上 |
-| **AC-2-2** | 模块级墙钟相对 **AC-0-3 fresh baseline** 的降幅 **≥10×** | 两次结果行相除 | `baseline_wall / new_wall ≥ 10` | 同上 |
+| **AC-G2** | 属主守卫语义未被破坏（**v2 降权**：H3 已非主因，本项由「主因护栏」降为「回归护栏」），既有测试全绿 | 定向运行属主相关测试集 | 全绿 | 同上 |
+| **AC-G3**（v2 新增） | **env 隔离未被缓存破坏**：`config.rs` 的 `IsolatedDaemonEnv` 相关测试全绿（含 `test_apply_env_overrides_task_db`） | 定向运行 `cargo test --lib daemon::config` | 全绿；这是 AC-1-6 键化缓存的直接反证面 | 同上 |
+| **AC-G4**（v2 新增） | **`authority_id` pin 语义未变**：`dispatch` 的 authority/fingerprint 相关测试全绿 | 定向运行 `cargo test --lib daemon::dispatch` | 全绿 | 同上 |
+| **AC-2-1** | 模块级 `grep -c "has been running for over 60 seconds" == 0` | 原始日志 grep | 计数 = 0，且运行确实跑完了 185+ 测试 | 同上 |
+| **AC-2-2** | 模块级墙钟相对 **AC-0-3 fresh baseline** 的降幅 **≥50×**（v2 从 ≥10× 提高；理论增益 3581×，留 70× 余量） | 两次结果行相除 + 第 4 要素（DB size）逐项比对 | `baseline_wall / new_wall ≥ 50` **且** DB size 指纹一致（不一致判不可比） | 同上 |
 | **AC-2-3** | 模块级计数闭合且 0 failed：`passed + failed + ignored + filtered_out == 收集数`，failed == 0 | 结果行算术 | 闭合成立；failed = 0 | 同上 |
 
 ### 1.4 阶段 3：全量验收 + 解锁证据（step#3）
@@ -80,23 +103,26 @@ T6-02 的教训已升级为 `confirmed` 事实（`design-gate.md` C-13）：其�
 | **AC-3-1** | `cargo test --lib` 完整跑完：`filtered out == 0`，进程 `exit 0` | 结果行 + shell 退出码 | `0 filtered out`；exit 0 | `docs/evidence/wshang-step3-full-suite-acceptance.md` + 原始日志 |
 | **AC-3-2** | 全量计数闭合且 0 failed：`passed + failed + ignored == 收集数` | 结果行算术 | 闭合成立；failed = 0；collected ≥ 2253 | 同上 |
 | **AC-3-3** | 全量 `grep -c "has been running for over 60 seconds"` 显著下降并记录数值（目标 0，若不为 0 须给出残余项清单） | 原始日志 grep | 记录实测值；>0 时附残余清单与归属判定 | 同上 |
-| **AC-3-4** | 全量墙钟相对 **AC-0-3 fresh baseline（全量）** 的降幅 **≥10×** | 两次结果行相除 | `baseline_wall / new_wall ≥ 10` | 同上 |
+| **AC-3-4** | 全量墙钟相对 **AC-0-3 fresh baseline（全量）** 的降幅 **≥10×**（保留 v1 阈值；全量含 2000+ 非 workspace 测试的真实工作，不能按 3581× 要求） | 两次结果行相除 + DB size 指纹比对 | `baseline_wall / new_wall ≥ 10` **且** DB size 一致 | 同上 |
 | **AC-3-5** | 解锁证据可被下游直接引用：日志绝对路径 + 结果行原文 + 收集数，写在一处，供 T6-02 复验卡作前置放行证据 | 人工读证据文件 | 三要素齐全，无「见上」「同前」这类悬空引用 | 同上 |
 
 ---
 
 ## 2. 人工 AC 说明（怎么测、判据是什么）
 
-本卡 AC 全部可自动化采集（grep / 算术 / 定向 cargo test），**无需人工判断型 AC**。唯一带主观性的是 **AC-0-2（主因指认）** 与 **AC-1-1（diff 与主因对应）**，二者的执行方式在冻结时已写明：
+本卡 AC 全部可自动化采集（grep / 算术 / 定向 cargo test），**无人工判断型 AC**。下列两项带主观性，执行方式在冻结时已写明：
 
-- **AC-0-2**：不做人工裁量。判据是「归因表里份额最大的单项，且该数值 ≥60%」。若最大项 <60%，则该 AC **判 FAIL**，executor 不得改写口径凑过，须回 planner 修订（届时说明主因分散，需拆分卡片）。
-- **AC-1-1**：判据是「diff 触及的锚点 ∈ 主因对应的锚点集合」，锚点集合已在 `symbol-anchor.md` 表中固定。集合外改动逐条说明，由 reviewer 判是否越界。
+- **AC-0-2（v2）**：不做人工裁量。判据是「主因 = H5，且份额 ≥99%，且给出夹具数 × 2 × DB 字节的实算」。若份额 <99%，判 FAIL，executor 不得改写口径凑过——须回 planner 说明是否有第三个未知因子。
+- **AC-1-1（v2）**：判据是「diff 触及 H5 的两个修复点」。集合外改动逐条说明，由 reviewer 判是否越界。
+- **AC-0-6（v2 新增，唯一需要设计的一项）**：executor 自选验证形态，但必须满足两条硬性——①用**测试自造的已知大小文件**，不依赖 ambient 库；②对比**至少两个不同大小**的输入，证明耗时**不呈线性增长**。「0.11s 因为 env 指向小文件」这个观察**不能**单独充当 AC-0-6 的证据（那是环境逃逸，不是修复生效）。
 
 ## 3. 缺口与已知边界
 
 | 编号 | 缺口 | 影响 |
 |---|---|---|
-| G-1 | F3 揭示模块级墙钟受争用放大支配，fresh baseline 仍会有 ±30% 波动 | AC-2-2 / AC-3-4 用 10× 阈值留足余量；不设更严阈值，避免 flaky 判决 |
+| G-1 | ~~F3 揭示模块级墙钟受争用放大支配~~ **v2 更正**：墙钟主要正比于 **ambient DB 大小**（1.595 GiB 且还在长），不是争用。同机隔天重测会不同 | 这是**本卡最危险的 flaky 源**。→ AC-0-3 第 4 要素（DB size 指纹）+ AC-2-2/3-4 的「指纹不一致判不可比」是硬性防伪，不靠放宽阈值 |
 | G-2 | 「over 60 seconds」是 libtest 的内建 watchdog，阈值不可配置 | AC-2-1 / AC-3-3 只能用它作观测口径；已在契约中注明该口径不可调到更细粒度 |
 | G-3 | ~~T6-02 的 1863/2188/324 具体数字仓内无可解析原件~~ **已结清**：原件在 `docs/evidence/t6-02-card-fix/step2-cargo-output.log.txt`，本轮六条命令一次复现，转 `confirmed`（`design-gate.md` C-13） | 不影响本卡 AC；口径陷阱（2188 vs 2253 差 65 个 snapshot_state）已写进红线 R2 |
-| G-4 | 本卡不覆盖 Linux CI | AC 全部在 Windows 本机采集；Linux 分支（`#[cfg(unix)]` 没有 SID 探测）未被本卡 AC 覆盖，须在 reviewer 意见里作为残余风险评估，不属于 Tester 的 FAIL 依据 |
+| G-4 | 本卡不覆盖 Linux CI 的**执行** | but **v2 更正**：DB 全量哈希是**跨平台**的（`task_db_fingerprint_from_env` 无 `cfg` 分支），所以 hang 在 Linux 同样存在——只是本卡不在 Linux 上取证。→ 记 residual risk，不属 Tester 的 FAIL 依据 |
+| **G-5**（v2 新增） | **本 hang 在干净 CI 上不复现**（无 `~/.callwarden/callwarden.db` → 哈希成本可忽略） | 这是「活到今天没被发现」的原因。→ AC-0-6 强制要求 ambient 无关的验证手段，否则修复无法被 CI 保护 |
+| **G-6**（v2 新增） | 工作树有 executor 的 **+229 行未提交插桩**，我发布过的行号已偏移约 +205 | AC 一律用符号名 + 代码内容锚定，**不得用行号**；AC-1-3 要求 fix 提交不得夹带插桩 |

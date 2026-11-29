@@ -113,6 +113,57 @@
 | E12 入矩阵 | `design-gate.md` 新增 E12 + `ac-map.md` R2 加执行规则（同时核 `running N tests` 与 `filtered out` 两字段；只看 `passed` 会漏） |
 | 执行方实例更正 | 主理人派的是 **`callwarden-alm-executor-hang`**，非我先前进发的 `callwarden-alm-executor` → 已向正确实例补发指针 |
 
+## 4b. 计划修订记录 3（E7 scope 修订，2026-11-29 23:00）
+
+**修订类型**：**scope 扩白名单 + AC 重写（AC-v1 → AC-v2）+ 修复方案全替换（N1–N6 → M1–M3）**
+**详见** [`scope-revision-e7.md`](./scope-revision-e7.md)
+**触发**：`design-gate.md` **E7** —— step#0 归因指认主因 = **H5「夹具构造期对 task DB 全量 SHA-256」**，锚点在 `dispatch.rs`，**不在原白名单**（原白名单只有 `workspace.rs`）。
+
+### 4b.1 白名单变更
+
+| 文件 | v1 | **v2** |
+|---|---|---|
+| `rust_ext/src/daemon/workspace.rs` | ✅ | ✅（夹具侧，M2） |
+| `rust_ext/src/daemon/dispatch.rs` | ❌ | **✅ 新增（核心，M1）** |
+| `rust_ext/src/daemon/snapshot_state.rs` | ❌ | **⚠️ 可选**（`:113`/`:123` 生产包装 + `:9402` 测试同样付费；走 M1 则自动覆盖，可不动） |
+| `rust_ext/Cargo.toml` | ❌ | ❌ **仍禁止**（AC-1-4 禁止构建剖面逃逸） |
+
+### 4b.2 主因与修复方案变更
+
+| | v1 | v2 |
+|---|---|---|
+| 主因 | H1–H4 之一（全部围绕「等待」） | **H5**（CPU 密集：每夹具 2 次全量哈希 × 1.595 GiB ÷ 8.7 MB/s） |
+| 方案 | N1 插桩优先 → N2–N6 | **M1**（`dispatch.rs` 键化缓存，主修）+ **M2**（夹具 `#[cfg(test)]` 改造，次修）；**M3**（改指纹算法）出本卡另立 |
+| 关键设计约束 | — | **不得用裸 `OnceLock`**：`config.rs:695` 在 `DAEMON_ENV_LOCK` 内改 `CW_DAEMON_TASK_DB`，进程级一次性缓存会让 `default()` 返回值**依赖测试执行顺序** |
+
+### 4b.3 AC 变更（AC-v1 作废 → AC-v2）
+
+| AC | 变更 |
+|---|---|
+| AC-0-1 / 0-2 | 归因从「四类等待份额 ≥80%」→ **H5 单点核算，份额 ≥99%**（99.97%） |
+| AC-0-3 | 三要素 → **四要素（+ DB size 指纹：路径 + 主库字节数 + `-wal` 字节数 + 两文件 mtime）** |
+| AC-0-4 | 缩放实验 → **N/A 作废**（根因是每夹具固定 CPU 成本，与并发模型无关） |
+| AC-0-5 | 保留，但插桩若移除则判 N/A |
+| **AC-0-6** | **新增**：验证手段不得依赖 ambient DB 大小（干净 CI 上本 hang 不复现，跑现有套件无法证明修好） |
+| AC-1-1 | 改为触及 H5 两个修复点 |
+| **AC-1-4 / 1-5 / 1-6** | **新增**：禁止构建剖面逃逸 / 修正 `dispatch.rs:4020` 的错误注释 / 缓存必须键化 |
+| **AC-G3 / G4** | **新增**：`config.rs` env 隔离测试、`dispatch` authority 测试全绿 |
+| AC-2-2 | ≥10× → **≥50×**（理论 3581×，留 70× 余量） |
+| AC-3-4 | ≥10×（保留；全量含 2000+ 非 workspace 测试真实工作） |
+
+### 4b.4 我对自己两处判断的更正（留痕）
+
+| # | v1 我写的 | v2 更正 |
+|---|---|---|
+| 1 | `requirements-brief.md` §1「**非 CPU、非内存**」 | **错的**。实测 CPU 100% 满转。因该错前提，H1–H4 全按「等待」设计、全部被否。已在 brief §1 显式更正并注明理由（E13） |
+| 2 | 事实 F3「两数据集吞吐差 14× → **争用放大**」 | **数字对，解释错**。正确：同一笔固定成本（84×375s≈31,500 线程秒）主导两次运行，故测试数多 12 倍而墙钟只差 14%。**U-01 判 refuted** |
+
+第 3 条自我更正（更重要）：**我曾用 F3 的错解释「预先排除」了「每测试固定开销」模型——而 H5 恰恰就是那个形态**。若当时真做 AC-0-4 的缩放实验，`R≈16` 会直接指向正确答案。→ 已入 `design-gate.md` **G13** 第三条：冻结实验规则的价值在于让数据说话，不能用推理替代实验后就把实验取消。
+
+### 4b.5 卡片写入限制（同前，未变）
+
+`cw task` 无更新 `description` / `steps` 的子命令；`contract-revise` 要求 adjudicator 角色 + lease。→ **本次 scope 修订同样落在设计工件与本记录**，卡 DB 的 step target_file / AC 文本保持不变。**执行方以 `ac-map.md`（AC-v2）与 `scope-revision-e7.md` 为准。**
+
 ## 5. 认领与验收流程
 
 1. **executor 开工第一步**：`git rev-parse HEAD` 实读，把开工 HEAD 写进 `wshang-step0-baseline-module.log` 的头部；`git status --short` 快照留档。**不得沿用本文件的 `e0c1ff3`**（其他卡持续提交，见 `design-gate.md` E4）。
