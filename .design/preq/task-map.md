@@ -372,3 +372,24 @@ planner 本轮 F7 建单**未**写生产代码、**未**改判 BLOCKED/🟡 定�
 - **计划缺陷（非执行问题）**：`ac-map.md` AC-03-3 的证据集只列 governance 侧、未成对收录 unsupported 侧 → planner 已就地修订并立 C-1。另 T3 的 check_items 验收项把**类级** 7 passed 误当**文件级**（写成"13 passed"），订正为「0 failed/0 error，实际 56 passed」；主理人一度在裁决消息中沿用该错误数字，由 planner 主动拦下纠正。
 - **环境异常累积**：执行期间共享 daemon 至少 5 个实例（22548 → 18820 → 33172 → …），且 `git_commit` 由哈希**退化为 `unknown`**（新实例连自身版本都解析不到）。与根修卡 `T-1795507699058-41d9fcbc` 的 detached daemon 生命周期回收问题同源，累计为复现证据。
 - **边界**：本节为纯文档追加，零生产代码改动；未改写 §1–§30 任何历史行。
+
+## 32. T2 闭环：tools_collab 三工具 identity 装配修复（append-only）
+
+- **task_id**：`T-1795907562857-cd8df6dc`（`server/tools/tools_collab.py` 三工具 identity 扁平键改嵌套装配，承接 §31 同型面登记的全部余量）
+- **范围裁定**：§31 待裁的「P1 静默弱化 4 个中 task_remediation_create / task_step_resolve 是否建第三单」**就此消解**——planner 建单时已把 C5（append_evidence）/ C6（task_remediation_create）/ C7（task_step_resolve）三工具全部纳入本单范围，T2 闭环后 6 个 identity 装配缺陷（T1 lease 家族 3 + T2 collab 家族 3）全部清零，**无第三单**。
+- **交付**：commit `cdd1fd8`（impl，单文件 +36/-3：三工具签名各增 `identity_agent_instance_id`、原 4 个扁平参数名保留兼容、wire 移除 4 个扁平 identity_* 键改嵌套 identity dict（5 键恒在、与 submit_verdict 样板同形）、不填默认值不本地短路）+ `d5eef90`（tests，2 文件 +395/-2：WRITE_ROUTE_CASES append_evidence 改嵌套并新增 remediation/step_resolve 两用例 + `TestCollabWriteParamsHaveNoFlatIdentityKeys` 否定断言 + 新建 `test_mcp_collab_identity_wiring.py` 51 条）。
+- **C-1 防线首次按「显式声明无覆盖」路径验证**：planner-twin 建单时核实孪生件 `test_http_unsupported_error_cutover.py` 无 collab 工具用例 → 零孪生风险（未改该文件）；reviewer 独立 grep 复核一致，且三文件合跑 205 passed（governance 98 + wiring 51 + 孪生 unsupported 56）——C-1 约定的「显式写明另一侧无用例」分支按设计工作。
+- **O3 未决项闭环**：executor 全仓 grep + reviewer 独立复核——无任何外部调用方依赖「空 identity 蒙过校验」（`test_collab_direct_read.py` 的 db 层同名方法不同物、`test_task_step_resolve_e2e.py` 本就构造嵌套 native wire、其余命中为元数据/注释）；幂等指纹独立复核 `task_collab_lifecycle.rs:676-686` 不含 identity 字段，改形状不影响重放。
+- **复评**：reviewer-t2-r1 / inst-t2rev-20261129-01 独立复评 **PASS**——verdict `V-b9982527b0592a8bfd757d5c`（event **953**，blind_first_pass，clause_results 10 条全 pass）、handoff event **18735**（rereview-evidence-20261129.md，sha256 `44ef05bc…2521c`）、reviewer lease `L-420be409e23ee258`（fencing=1）落账后立即释放。1 条 observation（`tests/convergence/test_t2_mcp_full_invocation.py` 3 条 ERROR 为预存环境问题，git worktree 对照父提交同样 ERROR，与本 diff 无因果）。
+- **裁决**：adjudicator-t2 / 独立身份三前提全 PASS（verdict event 953 五元组+contract 溯源 / reviewer lease 身份一致+时序闭环 / handoff 18735 evidence_hash 逐字节一致）→ 以 `--role reviewer` 取租 `L-289b72383dd93133`（fencing=2）→ apply 事件 **18738** / close 事件 **18739** → 终态 `closed/completed`，本卡 3 条 lease 全 released、0 active。裁决证据 sha256 `232a10a1…40d7`，commit `b24f36d`。
+- **新登记同型面缺陷（本批复评发现，未立单）**：`mcp__callwarden__submit_verdict` 工具壳的 phase/overall **legacy→v1 枚举映射未生效**——传 legacy 枚举（PRE_VERDICT/approved 等）被 daemon 以 `E_VERDICT_PHASE_INVALID` / `E_VERDICT_OVERALL_INVALID` 拒绝，须直接传 v1 枚举（blind_first_pass/pass）。与 §31 identity 缺陷同属「工具壳形状/映射与 daemon 契约漂移」类，待裁是否立单。
+- **daemon 漂移对照（环境记录）**：T2 全程（08:10-08:40）共享 daemon pid 33172（07:27 起，二进制 98c2c663）**零漂移**——对照 §31 记录的 T1/T3 期间至少 5 个实例。该二进制构建自 worker 仓 dbc9994（落后 master），存活改善归因（新二进制 vs 观察窗口无 worker 退出）待 daemon-liveness 卡实验定论。
+- **边界**：本节为纯文档追加，零生产代码改动；未改写 §1–§31 任何历史行。
+
+## 33. [ROOT FIX 2] daemon 存活性根因卡立项记录（append-only）
+
+- **task_id**：`T-1795912295988-d2241a30`（`[ROOT FIX 2] daemon_autostart.py:_popen_detached_win32 fix job 拒绝 breakaway 时静默降级改为中介启动并补 daemon 死亡可观测（续 F6，根修卡 T-1795507699058-41d9fcbc 残留 O-R6）`）
+- **立项依据（主理人独立取证）**：`~/.callwarden/runtime/host-process-registry.json` 全史 98 条（93 daemon + 5 webui），11-29 单日 45 实例、相邻启动间隔中位 44.0s、31/44 间隔 <120s；死亡簇与多 worker 活动强相关。planner 独立复核数字完全吻合，并补实锤：07:22 部署失败 JSON 的 `error="CreateProcess 失败 Win32Error=5"` 正是「job 无 BREAKAWAY_OK 时带 breakaway 的 CreateProcess」返回码——H1（静默降级 → daemon 留在 kill-on-close job 被连坐）前置条件本机成立。上卡 F6 子任务 T-1795829524399 的 reviewer 自认「死因是否 job object 连坐未实证」，本卡承接该残留风险 O-R6（续卡补强，非 supersede）。
+- **工件**：`.design/daemon-liveness/` 六件套 + payloads（E1/E2/E3 实验脚本），commit `53fd4cd`（12 文件 1068 行）。方案 A（已入卡）：winerror=5 不再静默降级，改 job 无关启动中介（首选 WMI Win32_Process.Create，备选 schtasks），中介不可用则结构化显式失败；F6 breakaway 位保留。9 steps（audit→instrument×3→fix×3→test×2），7 target_file 白名单。
+- **派工**：executor-daemonlive 执行 step#0（E1 哑进程 job 机制实验 + E3 pid 33172 被动观察），结论回填后由 reviewer 确认 H1 再放行后续步骤。
+- **边界**：本节为纯文档追加；未改写 §1–§32 任何历史行。
