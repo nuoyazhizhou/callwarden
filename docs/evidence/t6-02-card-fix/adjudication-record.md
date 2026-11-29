@@ -144,6 +144,22 @@
 
 **优先级判断**：这三条比在本卡上补一次 report 有价值得多 —— 补 report 只修一个点，gate 修正修一类。
 
+### 8.5 `evidence.append` 通道本身有缺陷（「补写证据账本」方案不可行）
+
+收尾核查时曾考虑「用 `evidence.append` 补一条关闭态证据」，实测否掉了这个方案 —— **该通道当前无法产生可校验的 manifest**：
+
+| 缺陷 | 证据 |
+|---|---|
+| **P1 · 幂等查询引用不存在的列** | `task_collab_evidence.rs:~113` 的 `SELECT evidence_id, payload_hash, step_id FROM task_evidence_events ...` 中 **`step_id` 列不存在**（该表 22 列，无 `step_id`）。主理人直接在只读连接复现：`OperationalError: no such column: step_id`。因外层是 `if let Ok(existing)`，**错误被静默吞掉**，结论永远是「无既有证据」→ 跨重启幂等已失效 |
+| **P2 · `step_id` 收了不存** | `step_id` 是必填参数（缺则 `invalid_params`），但 `INSERT` 的列清单里**没有它**，`VALUES` 也对不上 —— 调用方填的 step 归属不落库 |
+| **P3 · `manifest_path` 收了不读** | 该参数做了路径校验（必须 `docs/evidence/` 下），但全文件 **0 处 `fs::read` / `File::open` / `read_to_string`** —— manifest **从未被打开** |
+| **P4 · `evidence_json` 读后即弃** | `let _evidence_json = ...`，下划线前缀标明有意丢弃 |
+| **P5 · `file_hashes` 是调用方自报** | `params.get("file_hashes").map(Value::to_string)` —— 只把**调用方传的字符串**序列化存库，**不读文件、不计算**。即哈希是 `caller-asserted`，不是 `verified` |
+
+**结论**：即使 `evidence.append` 能对 closed 任务写入（它确实不校验 lifecycle），写进去的也只是**调用方自报的哈希**，不构成「daemon 独立校验过的关闭态证据」。用它「补证据」只会制造**看起来完整、实际未校验**的假象 —— 比不补更糟。
+
+**这条独立于本卡成立**，应纳入 gate 卡一并修：`evidence.append` 要么按 `manifest_path` 实读并计算哈希，要么在列里补 `step_id` 并把幂等查询改对；两者都不做的话，证据账本形同虚设。
+
 **向前看（流程项）**：PASS 之后的任何提交也应走一次 report（哪怕 2 行）；收尾时 executor 应显式 `lease.release`，避免堆积「`active` 但已过期」的行。
 
 **另一处历史措辞**：step#3 的 daemon `result` 文本仍保留旧表述（「2GB 护栏未触发」等），属已落库的历史记录，**不改写**；正确口径以本卡 `step2-verification.md` 的 §5 / §11 为准。
