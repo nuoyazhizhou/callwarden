@@ -675,13 +675,18 @@ NO_WINDOW = 0x08000000
 _BASE_FLAGS = DETACHED | NEW_PROCESS_GROUP | NO_WINDOW
 
 
-def test_spawn_breakaway_job_flags_and_fallback(monkeypatch):
-    """F6：两处 spawn 经 helper 带 breakaway 位；job 拒绝时降级原 flags 重试成功。
+def test_spawn_breakaway_job_flags_and_fallback(monkeypatch, tmp_path):
+    """F6：两处 spawn 经 helper 带 breakaway 位；801 降级重试；5 改走中介。
 
     直接验证 helper（两处 spawn 点的唯一实现），并分别经 _start_daemon_windows
     与 spawn_http_daemon 入口各触发一次，避免只测 helper 却漏接线的假阳性。
+    C3（daemon-liveness）变更：winerror=5 不再静默降级（连坐根因），改走中介。
     """
     import callwarden.server.daemon_autostart as da
+    import callwarden.server.host_process_registry as hpr_prod
+
+    # 隔离 runtime 目录（降级事件/spawn 日志不得写入生产 runtime）
+    monkeypatch.setattr(hpr_prod, "_RUNTIME_DIR", str(tmp_path))
 
     # --- (a) 正常路径：flags 含 breakaway 位，Popen 只调一次 ---
     calls = []
@@ -704,24 +709,48 @@ def test_spawn_breakaway_job_flags_and_fallback(monkeypatch):
     assert flags & _BASE_FLAGS == _BASE_FLAGS
     assert da._WIN32_BREAKAWAY_FALLBACK_ERRORS == frozenset({5, 801})
 
-    # --- (b) 降级路径：第一次 winerror=5 (ERROR_ACCESS_DENIED) → 降级重试 ---
+    # --- (b) 中介路径：winerror=5 (ERROR_ACCESS_DENIED) → 改走中介，不降级 ---
     calls_b = []
 
-    def _fake_popen_denied_once(cmd, **kwargs):
+    def _fake_popen_denied_5(cmd, **kwargs):
         flags = kwargs.get("creationflags")
         calls_b.append(flags)
-        if len(calls_b) == 1:
-            err = OSError("access denied")
-            err.winerror = 5  # ERROR_ACCESS_DENIED
+        err = OSError("access denied")
+        err.winerror = 5  # ERROR_ACCESS_DENIED
+        raise err
+
+    broker_calls = []
+
+    def _fake_broker(cmd, env):
+        broker_calls.append((cmd, env))
+        return _FakeProc()
+
+    monkeypatch.setattr(da.subprocess, "Popen", _fake_popen_denied_5)
+    monkeypatch.setattr(da, "_spawn_via_broker_win32", _fake_broker)
+    assert da._start_daemon_windows() is True
+    assert len(calls_b) == 1, f"winerror=5 只应有一次 breakaway Popen: {calls_b}"
+    assert calls_b[0] & BREAKAWAY, "winerror=5 的 Popen 应带 breakaway"
+    assert len(broker_calls) == 1, "winerror=5 应改走中介启动"
+    assert broker_calls[0][0] == [r"C:/fake/cw-daemon.exe"]
+
+    # --- (b2) 801 兼容：不在 job 中 → 保留降级重试（两次 Popen） ---
+    calls_b2 = []
+
+    def _fake_popen_denied_801(cmd, **kwargs):
+        flags = kwargs.get("creationflags")
+        calls_b2.append(flags)
+        if len(calls_b2) == 1:
+            err = OSError("not in job")
+            err.winerror = 801  # ERROR_NOT_IN_JOB
             raise err
         return _FakeProc()
 
-    monkeypatch.setattr(da.subprocess, "Popen", _fake_popen_denied_once)
+    monkeypatch.setattr(da.subprocess, "Popen", _fake_popen_denied_801)
     assert da._start_daemon_windows() is True
-    assert len(calls_b) == 2, f"应触发降级重试共两次 Popen: {calls_b}"
-    assert calls_b[0] & BREAKAWAY, "第一次应带 breakaway"
-    assert not (calls_b[1] & BREAKAWAY), "降级重试必须去掉 breakaway"
-    assert calls_b[1] == _BASE_FLAGS, "降级 flags 应等于原三 flags"
+    assert len(calls_b2) == 2, f"801 应触发降级重试共两次 Popen: {calls_b2}"
+    assert calls_b2[0] & BREAKAWAY, "第一次应带 breakaway"
+    assert not (calls_b2[1] & BREAKAWAY), "降级重试必须去掉 breakaway"
+    assert calls_b2[1] == _BASE_FLAGS, "降级 flags 应等于原三 flags"
 
     # --- (c) 不可降级错误：winerror=2 (ERROR_FILE_NOT_FOUND) 原样抛出，不重试 ---
     calls_c = []
@@ -755,11 +784,13 @@ def test_spawn_http_daemon_uses_breakaway_helper(monkeypatch):
 
 
 def test_degrade_event_jsonl_persisted_on_fallback(monkeypatch, tmp_path):
-    """C1/AC-01-1：winerror=5/801 降级时事件持久化到 runtime/degrade-events.jsonl。
+    """C1/AC-01-1：winerror=5/801 分支事件持久化到 runtime/degrade-events.jsonl。
 
-    事件字段 ts/pid/winerror/downgraded/cmd 齐备；801 降级成功记
-    downgraded=True。落盘后父进程退出仍可读（文件在 runtime 目录，不在
-    进程内 logger）。
+    事件字段 ts/pid/winerror/downgraded/cmd/via 齐备：
+    - 801（不在 job 中）→ 降级重试成功记 downgraded=True / via=degrade；
+    - 5（job 拒绝 breakaway）→ 中介启动记 downgraded=False / via=broker
+      （C3：不再降级，改走中介）。
+    落盘后父进程退出仍可读（文件在 runtime 目录，不在进程内 logger）。
     """
     import callwarden.server.daemon_autostart as da
     import callwarden.server.host_process_registry as hpr_prod
@@ -769,49 +800,78 @@ def test_degrade_event_jsonl_persisted_on_fallback(monkeypatch, tmp_path):
     monkeypatch.setattr(hpr_prod, "_RUNTIME_DIR", str(tmp_path))
     events_path = tmp_path / "degrade-events.jsonl"
 
-    for winerror in (5, 801):
-        calls = []
+    # --- winerror=5：中介路径（mock 中介成功） ---
+    calls_5 = []
 
-        class _FakeProc:
-            pid = 54321
+    class _FakeProc:
+        pid = 54321
 
-        def _fake_popen_denied_once(cmd, _we=winerror, **kwargs):
-            calls.append(kwargs.get("creationflags"))
-            if len(calls) == 1:
-                err = OSError("breakaway denied")
-                err.winerror = _we
-                raise err
-            return _FakeProc()
+    def _fake_popen_denied_5(cmd, **kwargs):
+        calls_5.append(kwargs.get("creationflags"))
+        err = OSError("breakaway denied")
+        err.winerror = 5
+        raise err
 
-        monkeypatch.setattr(da.subprocess, "Popen", _fake_popen_denied_once)
-        proc = da._popen_detached_win32([r"C:/fake/cw-daemon.exe", "--http-bind",
-                                         "127.0.0.1:6399"], {})
-        assert proc.pid == 54321
-        assert calls[0] & BREAKAWAY, "第一次应带 breakaway"
-        assert not (calls[1] & BREAKAWAY), "降级重试必须去掉 breakaway"
+    broker_calls = []
+
+    def _fake_broker(cmd, env):
+        broker_calls.append((cmd, env))
+        return _FakeProc()
+
+    monkeypatch.setattr(da.subprocess, "Popen", _fake_popen_denied_5)
+    monkeypatch.setattr(da, "_spawn_via_broker_win32", _fake_broker)
+    proc = da._popen_detached_win32([r"C:/fake/cw-daemon.exe", "--http-bind",
+                                     "127.0.0.1:6399"], {})
+    assert proc.pid == 54321
+    assert len(calls_5) == 1, "winerror=5 只应有一次 breakaway Popen（无降级重试）"
+    assert calls_5[0] & BREAKAWAY
+    assert len(broker_calls) == 1, "winerror=5 应改走中介"
+
+    # --- winerror=801：降级路径（两次 Popen，第二次无 breakaway） ---
+    calls_801 = []
+
+    def _fake_popen_denied_once_801(cmd, **kwargs):
+        calls_801.append(kwargs.get("creationflags"))
+        if len(calls_801) == 1:
+            err = OSError("not in job")
+            err.winerror = 801
+            raise err
+        return _FakeProc()
+
+    monkeypatch.setattr(da.subprocess, "Popen", _fake_popen_denied_once_801)
+    proc = da._popen_detached_win32([r"C:/fake/cw-daemon.exe", "--http-bind",
+                                     "127.0.0.1:6399"], {})
+    assert proc.pid == 54321
+    assert calls_801[0] & BREAKAWAY, "第一次应带 breakaway"
+    assert not (calls_801[1] & BREAKAWAY), "降级重试必须去掉 breakaway"
 
     lines = events_path.read_text(encoding="utf-8").strip().splitlines()
-    assert len(lines) == 2, f"应恰好落盘 2 条降级事件: {lines}"
+    assert len(lines) == 2, f"应恰好落盘 2 条事件: {lines}"
     first = json.loads(lines[0])
     second = json.loads(lines[1])
     # 字段齐备（AC-01-1：时间、winerror、cmd 摘要、是否降级成功）
     for rec in (first, second):
         for key in ("ts", "pid", "winerror", "downgraded", "cmd"):
-            assert key in rec, f"降级事件缺字段 {key}: {rec}"
+            assert key in rec, f"事件缺字段 {key}: {rec}"
         assert isinstance(rec["ts"], float) and rec["ts"] > 0
         assert rec["pid"] == os.getpid()
         assert rec["cmd"] == [r"C:/fake/cw-daemon.exe", "--http-bind",
                               "127.0.0.1:6399"]
     assert first["winerror"] == 5
+    assert first["downgraded"] is False
+    assert first.get("via") == "broker"
     assert second["winerror"] == 801
     # 801（不在 job 中，语义等价「无 job 可脱」）降级成功 → downgraded=True
     assert second["downgraded"] is True
+    assert second.get("via") == "degrade"
 
 
 def test_degrade_event_write_failure_does_not_block_spawn(monkeypatch, tmp_path):
     """C1：降级事件写失败（磁盘/路径异常）不阻断 spawn 主流程。"""
     import callwarden.server.daemon_autostart as da
+    import callwarden.server.host_process_registry as hpr_prod
 
+    monkeypatch.setattr(hpr_prod, "_RUNTIME_DIR", str(tmp_path))
     # 让落盘路径的父目录是一个普通文件 → makedirs/open 必然 OSError
     blocker = tmp_path / "blocker"
     blocker.write_text("not a dir", encoding="utf-8")

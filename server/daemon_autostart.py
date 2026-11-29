@@ -16,12 +16,14 @@ Authoritative_Clock 不存在。
 
 from __future__ import annotations
 
+import base64
 import logging
 import os
 import shutil
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 from typing import Any, Callable, Dict, List, Optional
 
@@ -89,13 +91,15 @@ def _daemon_spawn_log_path() -> str:
     return os.path.join(_RUNTIME_DIR, "daemon-stderr.log")
 
 
-def _record_degrade_event(winerror: int, cmd: list, downgraded: bool) -> None:
+def _record_degrade_event(winerror: int, cmd: list, downgraded: bool,
+                          via: str = "degrade") -> None:
     """C1：breakaway 降级事件持久化（JSONL 追加一行）。
 
     降级告警原本只走父进程 logger——父进程是短命 CLI/worker，退出即丢失；
     本 helper 把降级事件落盘到 runtime 目录，父进程退出后仍可读。
     事件字段：ts（unix 秒）、pid、winerror、downgraded（降级是否成功）、
-    cmd（spawn 命令摘要，不含 env 值）。写失败不阻断 spawn 主流程。
+    cmd（spawn 命令摘要，不含 env 值）、via（处理路径：degrade/broker/
+    broker_failed，可选扩展字段）。写失败不阻断 spawn 主流程。
     """
     event = {
         "ts": time.time(),
@@ -103,6 +107,7 @@ def _record_degrade_event(winerror: int, cmd: list, downgraded: bool) -> None:
         "winerror": winerror,
         "downgraded": downgraded,
         "cmd": list(cmd),
+        "via": via,
     }
     try:
         path = _degrade_events_path()
@@ -129,18 +134,24 @@ def _open_spawn_log():
 
 
 def _popen_detached_win32(cmd: List[str], child_env: Dict[str, str]):
-    """F6: Windows 分离进程，带 breakaway-from-job + 降级 fallback。
+    """F6: Windows 分离进程，带 breakaway-from-job + 分支化 fallback。
 
     先以 ``DETACHED|NEW_PROCESS_GROUP|NO_WINDOW|BREAKAWAY_FROM_JOB`` 启动；
-    若 job 不允许 breakaway（winerror 5/801），捕获后降级为原三 flags 重试，
-    避免「加守卫反而让本来能起的 daemon 起失败」。其他 OSError 原样抛出，
-    由调用方既有 ``except OSError`` 处理。返回 subprocess.Popen 对象。
+    - winerror=**801**（不在 job 中，语义等价「无 job 可脱」）→ 保留降级为
+      原三 flags 重试 + C1 降级事件落盘（不变更行为，只补观测）。
+    - winerror=**5**（job 拒绝 breakaway，KILL_ON_JOB_CLOSE 连坐根因）→
+      **不再静默降级**，改走 C2 中介（``_spawn_via_broker_win32``，首选 WMI
+      Win32_Process.Create 由 WmiPrvSE 服务宿主代启，备选 schtasks）；中介
+      不可用时结构化显式失败（fail-closed），绝不回落到无 breakaway 的
+      Popen——那正是 daemon 被调用方会话连坐回收的根因路径。
+    其他 OSError 原样抛出，由调用方既有 ``except OSError`` 处理。
+
+    返回 subprocess.Popen 对象或中介 Popen 兼容对象（至少含 .pid）。
 
     C1（daemon-liveness T-1795912295988-d2241a30）：
     - 子进程 stdout/stderr 重定向到 runtime 持久日志（daemon-stderr.log），
       不再裸 DEVNULL——daemon panic/H3 排障有据可查；打开失败退回 DEVNULL。
-    - 降级分支追加持久化降级事件（degrade-events.jsonl），降级是否成功
-      均落盘，父进程退出后不丢。
+    - 降级/中介分支追加持久化事件（degrade-events.jsonl），父进程退出后不丢。
     """
     with_breakaway = _WIN32_DETACHED_BASE_FLAGS | CREATE_BREAKAWAY_FROM_JOB
     log_fh = _open_spawn_log()
@@ -156,25 +167,342 @@ def _popen_detached_win32(cmd: List[str], child_env: Dict[str, str]):
         return subprocess.Popen(cmd, creationflags=with_breakaway, **common)
     except OSError as exc:
         winerror = getattr(exc, "winerror", None)
-        if winerror not in _WIN32_BREAKAWAY_FALLBACK_ERRORS:
-            raise
-        logger.warning(
-            "CREATE_BREAKAWAY_FROM_JOB 不被允许(winerror=%s)，降级原 flags 重试",
-            winerror)
-        try:
-            proc = subprocess.Popen(
-                cmd, creationflags=_WIN32_DETACHED_BASE_FLAGS, **common)
-        except OSError:
-            _record_degrade_event(winerror, cmd, downgraded=False)
-            raise
-        _record_degrade_event(winerror, cmd, downgraded=True)
-        return proc
+        if winerror == 5:
+            # C3: job 拒绝 breakaway → 中介启动（不再静默降级连坐）。
+            logger.warning(
+                "CREATE_BREAKAWAY_FROM_JOB 被 job 拒绝(winerror=5)，改走中介启动"
+                "（WMI Win32_Process.Create，备选 schtasks）")
+            try:
+                proc = _spawn_via_broker_win32(cmd, child_env)
+            except OSError as broker_exc:
+                _record_degrade_event(
+                    winerror, cmd, downgraded=False, via="broker_failed")
+                raise OSError(
+                    "daemon 中介启动失败（fail-closed，不降级连坐）: "
+                    f"{broker_exc}") from broker_exc
+            _record_degrade_event(winerror, cmd, downgraded=False, via="broker")
+            return proc
+        if winerror in _WIN32_BREAKAWAY_FALLBACK_ERRORS:  # 801
+            logger.warning(
+                "CREATE_BREAKAWAY_FROM_JOB 不被允许(winerror=%s)，降级原 flags 重试",
+                winerror)
+            try:
+                proc = subprocess.Popen(
+                    cmd, creationflags=_WIN32_DETACHED_BASE_FLAGS, **common)
+            except OSError:
+                _record_degrade_event(
+                    winerror, cmd, downgraded=False, via="degrade")
+                raise
+            _record_degrade_event(winerror, cmd, downgraded=True, via="degrade")
+            return proc
+        raise
     finally:
         if log_fh is not None:
             try:
                 log_fh.close()
             except OSError:
                 pass
+
+
+# ---------------------------------------------------------------------------
+# C2：job 无关的启动中介（daemon-liveness T-1795912295988-d2241a30）
+# ---------------------------------------------------------------------------
+# 背景：调用方（worker/CLI）所在 job object 无 BREAKAWAY_OK 权限时，
+# CreateProcess 带 CREATE_BREAKAWAY_FROM_JOB 返回 winerror=5；F6 的降级重试
+# 让 daemon 留在调用方 job 里，调用方会话退出即被 KILL_ON_JOB_CLOSE 连坐。
+# 中介启动：进程由 WmiPrvSE（WMI 服务宿主）/ Task Scheduler 服务创建，
+# 天然不在调用方 job 中，与调用方生命周期彻底解耦。
+
+_BROKER_POWERSHELL_TIMEOUT_S = 60.0
+_BROKER_SCHTASKS_TASK_NAME = r"\CallWarden\daemon-autostart"
+
+# PowerShell broker script template (pure ASCII by design: the script is fed
+# via stdin where PowerShell decodes with the OEM codepage, so any non-ASCII
+# byte would be mojibake'd; dynamic values are injected base64-encoded).
+# Placeholders: __SPEC_B64__ / __RESULT_PATH__ (single-quoted by caller).
+_BROKER_WMI_PS_TEMPLATE = r"""
+$ErrorActionPreference = 'Stop'
+$spec = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('__SPEC_B64__')) | ConvertFrom-Json
+$resultPath = __RESULT_PATH__
+try {
+    $startup = ([wmiclass]'Win32_ProcessStartup').CreateInstance()
+    $startup.EnvironmentVariables = [string[]]$spec.env_pairs
+    # WMI cannot pass stdout/stderr handles directly: wrap with cmd.exe /c
+    # so daemon output is redirected into the persistent log file.
+    $inner = $spec.cmdline + ' >> "' + $spec.log_path + '" 2>&1'
+    $wrapper = 'cmd.exe /c "' + $inner + '"'
+    $r = ([wmiclass]'Win32_Process').Create($wrapper, $spec.cwd, $startup)
+    if ($r.ReturnValue -ne 0) {
+        Set-Content -LiteralPath $resultPath -Value ("FAIL|" + $r.ReturnValue + "|") -Encoding utf8
+        exit
+    }
+    # Locate the daemon child pid (child of the cmd wrapper, image name match)
+    $daemonPid = 0
+    for ($i = 0; $i -lt 10; $i++) {
+        Start-Sleep -Milliseconds 200
+        $child = Get-CimInstance -ClassName Win32_Process -Filter "ParentProcessId=$($r.ProcessId)" |
+            Where-Object { $_.Name -ieq $spec.image_name } | Select-Object -First 1
+        if ($child) { $daemonPid = $child.ProcessId; break }
+    }
+    Set-Content -LiteralPath $resultPath -Value ("OK|" + $daemonPid + "|" + $r.ProcessId) -Encoding utf8
+} catch {
+    Set-Content -LiteralPath $resultPath -Value ("ERR|" + $_.Exception.Message) -Encoding utf8
+}
+"""
+
+_BROKER_SCHTASKS_PS_TEMPLATE = r"""
+$ErrorActionPreference = 'Stop'
+$spec = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('__SPEC_B64__')) | ConvertFrom-Json
+$resultPath = __RESULT_PATH__
+try {
+    schtasks /Create /F /TN $spec.task_name /TR $spec.schtasks_tr /SC ONCE /ST 00:00 | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        Set-Content -LiteralPath $resultPath -Value ("FAIL|" + $LASTEXITCODE + "|schtasks create") -Encoding utf8
+        exit
+    }
+    schtasks /Run /TN $spec.task_name | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        Set-Content -LiteralPath $resultPath -Value ("FAIL|" + $LASTEXITCODE + "|schtasks run") -Encoding utf8
+        exit
+    }
+    # Locate the newly created daemon pid (newest instance created after run)
+    $daemonPid = 0
+    for ($i = 0; $i -lt 15; $i++) {
+        Start-Sleep -Milliseconds 200
+        $cand = Get-Process -Name $spec.image_base -ErrorAction SilentlyContinue |
+            Where-Object { $_.Id -ne 0 } |
+            Sort-Object StartTime -Descending | Select-Object -First 1
+        if ($cand -and $cand.StartTime -gt (Get-Date).AddSeconds(-30)) {
+            $daemonPid = $cand.Id; break
+        }
+    }
+    Set-Content -LiteralPath $resultPath -Value ("OK|" + $daemonPid + "|0") -Encoding utf8
+} catch {
+    Set-Content -LiteralPath $resultPath -Value ("ERR|" + $_.Exception.Message) -Encoding utf8
+}
+"""
+
+
+def _quote_win32_arg(arg: str) -> str:
+    """Windows CRT 命令行参数引用：含空格/tab/引号时加引号并按 CRT 规则转义。"""
+    if arg and not any(ch in arg for ch in ' \t"'):
+        return arg
+    out = ['"']
+    backslashes = 0
+    for ch in arg:
+        if ch == '\\':
+            backslashes += 1
+        elif ch == '"':
+            out.append('\\' * (2 * backslashes + 1))
+            out.append('"')
+            backslashes = 0
+        else:
+            out.append('\\' * backslashes)
+            out.append(ch)
+            backslashes = 0
+    out.append('\\' * (2 * backslashes))
+    out.append('"')
+    return ''.join(out)
+
+
+def _ps_single_quoted(value: str) -> str:
+    """PowerShell 单引号字面量转义（单引号翻倍）。"""
+    return "'" + value.replace("'", "''") + "'"
+
+
+def _broker_env_pairs(child_env: Dict[str, str]) -> List[str]:
+    """构造中介子进程 env（KEY=VALUE 列表）；过滤含换行/控制符的非法项。"""
+    pairs = []
+    for key, value in (child_env or {}).items():
+        if not key or "=" in key or "\n" in key or "\r" in key:
+            continue
+        if value is None:
+            continue
+        text = str(value)
+        if "\n" in text or "\r" in text:
+            continue
+        pairs.append(f"{key}={text}")
+    return pairs
+
+
+def _run_powershell_script(script: str, timeout: float) -> None:
+    """运行 PowerShell 脚本（临时 .ps1 文件 + -File 执行）。
+
+    不走 stdin/-Command -：该机制在管道输入下存在静默不执行的版本差异；
+    临时文件方式语义明确。脚本约定为纯 ASCII（动态内容 base64 注入），
+    UTF-8 BOM 写入规避编码歧义。脚本负责把结果写到约定文件；本函数只
+    保证 PS 执行完毕。PS 不可用/超时 → 抛 OSError（调用方切备选或结构化
+    失败）。临时脚本即用即删。
+    """
+    fd, script_path = tempfile.mkstemp(prefix="cw-broker-", suffix=".ps1")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8-sig") as fh:
+            fh.write(script)
+        try:
+            proc = subprocess.run(
+                ["powershell.exe", "-NoProfile", "-NonInteractive",
+                 "-ExecutionPolicy", "Bypass", "-File", script_path],
+                capture_output=True, text=True, encoding="utf-8",
+                errors="replace", timeout=timeout)
+        except subprocess.TimeoutExpired as exc:
+            raise OSError(f"powershell 中介脚本超时({timeout}s)") from exc
+        except OSError as exc:
+            raise OSError(f"powershell 无法启动: {exc}") from exc
+        if proc.returncode != 0:
+            stderr = (proc.stderr or "").strip()
+            raise OSError(
+                f"powershell 中介脚本退出码 {proc.returncode}: {stderr[:200]}")
+    finally:
+        try:
+            os.unlink(script_path)
+        except OSError:
+            pass
+
+
+def _parse_broker_result(result_path: str, method: str):
+    """解析中介脚本结果文件（OK|pid|wrapper / FAIL|code|stage / ERR|msg）。"""
+    try:
+        with open(result_path, "r", encoding="utf-8-sig") as fh:
+            content = fh.read().strip()
+    finally:
+        try:
+            os.unlink(result_path)
+        except OSError:
+            pass
+    if not content:
+        raise OSError(f"中介({method})无结果输出")
+    parts = content.split("|", 2)
+    kind = parts[0]
+    if kind == "OK":
+        pid = int(parts[1]) if parts[1].isdigit() else 0
+        wrapper_pid = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 0
+        if pid <= 0:
+            raise OSError(f"中介({method})已触发但未定位到 daemon pid")
+        return _BrokerProcess(pid, method=method, wrapper_pid=wrapper_pid)
+    if kind == "FAIL":
+        code = parts[1] if len(parts) > 1 else ""
+        stage = parts[2] if len(parts) > 2 else ""
+        err = OSError(f"中介({method}){stage}失败 code={code}")
+        try:
+            err.winerror = int(code)
+        except (TypeError, ValueError):
+            pass
+        raise err
+    raise OSError(f"中介({method})异常: {parts[1] if len(parts) > 1 else content}")
+
+
+class _BrokerProcess:
+    """C2：中介启动的进程句柄（Popen 兼容形状：至少含 .pid）。"""
+
+    def __init__(self, pid: int, method: str = "",
+                 wrapper_pid: int = 0) -> None:
+        self.pid = pid
+        self.method = method
+        self.wrapper_pid = wrapper_pid
+
+
+def _build_broker_spec(cmd: List[str], child_env: Dict[str, str],
+                       log_path: str, task_name: str = "") -> Dict[str, Any]:
+    """中介脚本 spec（base64 注入 PS，规避编码/转义问题）。"""
+    cmdline = " ".join(_quote_win32_arg(a) for a in cmd)
+    image_name = os.path.basename(cmd[0]) if cmd else ""
+    return {
+        "cmdline": cmdline,
+        "cwd": os.getcwd(),
+        "log_path": log_path,
+        "env_pairs": _broker_env_pairs(child_env),
+        "image_name": image_name,
+        "image_base": os.path.splitext(image_name)[0],
+        "task_name": task_name,
+        # schtasks /TR 长度上限 261：cmd 包装 + 重定向整体作为任务命令行
+        "schtasks_tr": (
+            f'cmd.exe /c "{cmdline} >> {_quote_win32_arg(log_path)} 2>&1"'
+            if log_path else f"cmd.exe /c {cmdline}"),
+    }
+
+
+def _spawn_via_wmi_win32(cmd: List[str], child_env: Dict[str, str]):
+    """C2 首选：WMI Win32_Process.Create 由 WmiPrvSE 服务宿主代启。
+
+    进程树：WmiPrvSE → cmd.exe（重定向包装）→ daemon；均不在调用方 job 中。
+    WMI 无法直接传 stdout/stderr 句柄，cmd /c 包装同时完成日志重定向
+    （runtime/daemon-stderr.log，与 Popen 路径同文件）。
+    """
+    from .host_process_registry import _RUNTIME_DIR
+    log_path = os.path.join(_RUNTIME_DIR, "daemon-stderr.log")
+    try:
+        os.makedirs(os.path.dirname(log_path), exist_ok=True)
+    except OSError:
+        pass
+    spec = _build_broker_spec(cmd, child_env, log_path)
+    spec_b64 = base64.b64encode(
+        json.dumps(spec, ensure_ascii=False).encode("utf-8")).decode("ascii")
+    fd, result_path = tempfile.mkstemp(prefix="cw-broker-", suffix=".txt")
+    os.close(fd)
+    try:
+        script = (_BROKER_WMI_PS_TEMPLATE
+                  .replace("__SPEC_B64__", spec_b64)
+                  .replace("__RESULT_PATH__", _ps_single_quoted(result_path)))
+        _run_powershell_script(script, _BROKER_POWERSHELL_TIMEOUT_S)
+        return _parse_broker_result(result_path, "wmi")
+    finally:
+        try:
+            os.unlink(result_path)
+        except OSError:
+            pass
+
+
+def _spawn_via_schtasks_win32(cmd: List[str], child_env: Dict[str, str]):
+    """C2 备选：Windows 计划任务一次性注册 + 立即运行。
+
+    进程由 Task Scheduler 服务创建，不在调用方 job 中。env 注入受
+    /TR 长度限制，任务以注册用户身份运行、USERPROFILE 等标准推导与
+    默认一致（自定义 CW_* 覆盖在该备选路径不生效，见证据声明）。
+    """
+    from .host_process_registry import _RUNTIME_DIR
+    log_path = os.path.join(_RUNTIME_DIR, "daemon-stderr.log")
+    try:
+        os.makedirs(os.path.dirname(log_path), exist_ok=True)
+    except OSError:
+        pass
+    spec = _build_broker_spec(cmd, child_env, log_path,
+                              task_name=_BROKER_SCHTASKS_TASK_NAME)
+    spec_b64 = base64.b64encode(
+        json.dumps(spec, ensure_ascii=False).encode("utf-8")).decode("ascii")
+    fd, result_path = tempfile.mkstemp(prefix="cw-broker-", suffix=".txt")
+    os.close(fd)
+    try:
+        script = (_BROKER_SCHTASKS_PS_TEMPLATE
+                  .replace("__SPEC_B64__", spec_b64)
+                  .replace("__RESULT_PATH__", _ps_single_quoted(result_path)))
+        _run_powershell_script(script, _BROKER_POWERSHELL_TIMEOUT_S)
+        return _parse_broker_result(result_path, "schtasks")
+    finally:
+        try:
+            os.unlink(result_path)
+        except OSError:
+            pass
+
+
+def _spawn_via_broker_win32(cmd: List[str], child_env: Dict[str, str]):
+    """C2：job 无关的中介启动 daemon（首选 WMI，备选 schtasks）。
+
+    返回 Popen 兼容对象（至少含 .pid）。WMI 与 schtasks 均不可用 →
+    抛 OSError（携带结构化错误信息），**绝不回落到无 breakaway 的 Popen**
+    （fail-closed：宁可启动失败可诊断，不可静默起一个连坐 daemon）。
+    """
+    wmi_error = ""
+    try:
+        return _spawn_via_wmi_win32(cmd, child_env)
+    except OSError as wmi_exc:
+        wmi_error = str(wmi_exc)
+        logger.warning("WMI 中介不可用(%s)，切 schtasks 备选", wmi_exc)
+    try:
+        return _spawn_via_schtasks_win32(cmd, child_env)
+    except OSError as sch_exc:
+        raise OSError(
+            "daemon 中介启动失败：WMI 与 schtasks 均不可用"
+            f"(wmi_err={wmi_error}; schtasks_err={sch_exc})") from sch_exc
 
 
 # ---------------------------------------------------------------------------

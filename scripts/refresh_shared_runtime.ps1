@@ -458,6 +458,12 @@ function Atomic-Json([string]$Path, [object]$Value) {
 # CREATE_BREAKAWAY_FROM_JOB 三个标志创建真正独立的进程。
 # 若进程不在 job 中，CREATE_BREAKAWAY_FROM_JOB 会失败（ERROR_NOT_IN_JOB=801），
 # 此时去掉该标志只保留 DETACHED|NEW_PROCESS_GROUP 重试。
+# C5（daemon-liveness T-1795912295988-d2241a30）：
+#   - $LogPath 真正接线：可继承句柄 + STARTF_USESTDHANDLES，daemon
+#     stdout/stderr 重定向到 $LogPath（此前参数声明但从未使用，stderr 丢失）。
+#   - winerror=5（job 无 BREAKAWAY_OK 权限，CreateProcess 带 breakaway 被拒）
+#     不再直接 throw：改走 WMI 中介（WmiPrvSE 服务宿主代启，不在调用方 job
+#     中）；中介失败显式抛错（主流程 catch 写入 evidence JSON），绝不静默降级。
 function Start-DaemonDetached([string]$BinPath, [string]$LogPath) {
     $signature = @'
 using System;
@@ -473,35 +479,113 @@ public static class CwDaemonSpawn {
     public struct PROCESS_INFORMATION {
         public IntPtr hProcess, hThread; public int dwProcessId, dwThreadId;
     }
+    [StructLayout(LayoutKind.Sequential)]
+    public struct SECURITY_ATTRIBUTES {
+        public int nLength; public IntPtr lpSecurityDescriptor; public bool bInheritHandle;
+    }
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     public static extern bool CreateProcess(string app, string cmdline, IntPtr psa, IntPtr tsa,
         bool inherit, uint flags, IntPtr env, string cwd, ref STARTUPINFO si, out PROCESS_INFORMATION pi);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    public static extern IntPtr CreateFile(string name, uint access, uint share, ref SECURITY_ATTRIBUTES sa,
+        uint creation, uint flags, IntPtr template);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern bool CloseHandle(IntPtr h);
 }
 '@
     if (-not ("CwDaemonSpawn" -as [type])) { Add-Type -TypeDefinition $signature }
+    $cmdLine = "`"$BinPath`" --http-bind 127.0.0.1:6374"
+    # C5：$LogPath 接线——可继承 append 句柄 + STARTF_USESTDHANDLES；打不开
+    # 日志不阻断启动（退回无重定向，与旧行为一致）。
+    $logHandle = [IntPtr]::Zero
+    if (-not [string]::IsNullOrWhiteSpace($LogPath)) {
+        $sa = New-Object CwDaemonSpawn+SECURITY_ATTRIBUTES
+        $sa.nLength = [System.Runtime.InteropServices.Marshal]::SizeOf($sa)
+        $sa.bInheritHandle = $true
+        $FILE_APPEND_DATA = [uint32]0x0004
+        $FILE_SHARE_READ_WRITE = [uint32]0x0003
+        $OPEN_ALWAYS = [uint32]4
+        $FILE_ATTRIBUTE_NORMAL = [uint32]0x80
+        $logHandle = [CwDaemonSpawn]::CreateFile($LogPath, $FILE_APPEND_DATA,
+            $FILE_SHARE_READ_WRITE, [ref]$sa, $OPEN_ALWAYS, $FILE_ATTRIBUTE_NORMAL,
+            [IntPtr]::Zero)
+    }
     $si = New-Object CwDaemonSpawn+STARTUPINFO
     $si.cb = [System.Runtime.InteropServices.Marshal]::SizeOf($si)
+    if ($logHandle -ne [IntPtr]::Zero) {
+        $si.dwFlags = $si.dwFlags -bor 0x100  # STARTF_USESTDHANDLES
+        $si.hStdInput = [IntPtr]::Zero
+        $si.hStdOutput = $logHandle
+        $si.hStdError = $logHandle
+    }
     $pi = New-Object CwDaemonSpawn+PROCESS_INFORMATION
-    $cmdLine = "`"$BinPath`" --http-bind 127.0.0.1:6374"
     # DETACHED_PROCESS(0x8) | CREATE_NEW_PROCESS_GROUP(0x200) | CREATE_BREAKAWAY_FROM_JOB(0x1000000)
     $flagsBreakaway = [uint32](0x00000008 -bor 0x00000200 -bor 0x01000000)
     $flagsNoJob = [uint32](0x00000008 -bor 0x00000200)
+    $inheritHandles = ($logHandle -ne [IntPtr]::Zero)
     $ok = [CwDaemonSpawn]::CreateProcess($BinPath, $cmdLine, [IntPtr]::Zero, [IntPtr]::Zero,
-        $false, $flagsBreakaway, [IntPtr]::Zero, $RepoRoot, [ref]$si, [ref]$pi)
+        $inheritHandles, $flagsBreakaway, [IntPtr]::Zero, $RepoRoot, [ref]$si, [ref]$pi)
     if (-not $ok) {
         $err = [System.Runtime.InteropServices.Marshal]::GetLastWin32Error()
         if ($err -eq 801) {  # ERROR_NOT_IN_JOB：调用方不在 job 中，去掉 breakaway 重试
             Info "CreateProcess breakaway 返回 ERROR_NOT_IN_JOB，改用 DETACHED|NEW_PROCESS_GROUP 重试"
             $ok = [CwDaemonSpawn]::CreateProcess($BinPath, $cmdLine, [IntPtr]::Zero, [IntPtr]::Zero,
-                $false, $flagsNoJob, [IntPtr]::Zero, $RepoRoot, [ref]$si, [ref]$pi)
+                $inheritHandles, $flagsNoJob, [IntPtr]::Zero, $RepoRoot, [ref]$si, [ref]$pi)
             if (-not $ok) { throw "CreateProcess 重试失败 Win32Error=$([System.Runtime.InteropServices.Marshal]::GetLastWin32Error())" }
+        } elseif ($err -eq 5) {
+            # C5：job 拒绝 breakaway（无 BREAKAWAY_OK 权限）→ WMI 中介代启，
+            # 不再直接 throw 吞掉部署。失败仍显式抛错（主流程写 evidence JSON）。
+            Info "CreateProcess breakaway 返回 ERROR_ACCESS_DENIED(5)：job 拒绝 breakaway，改走 WMI 中介"
+            $brokerResult = Start-DaemonViaWmiBroker -BinPath $BinPath -CmdLine $cmdLine -LogPath $LogPath
+            if ($logHandle -ne [IntPtr]::Zero) { [void][CwDaemonSpawn]::CloseHandle($logHandle) }
+            return $brokerResult
         } else {
+            if ($logHandle -ne [IntPtr]::Zero) { [void][CwDaemonSpawn]::CloseHandle($logHandle) }
             throw "CreateProcess 失败 Win32Error=$err"
         }
     }
+    if ($logHandle -ne [IntPtr]::Zero) { [void][CwDaemonSpawn]::CloseHandle($logHandle) }
     $pidNew = $pi.dwProcessId
     Info "daemon 以 detached 方式启动 PID=$pidNew（breakaway from job，脱离调用方会话）"
     return [pscustomobject]@{ action = "start"; pid = $pidNew; detached = $true }
+}
+
+# C5：WMI 中介启动（job 拒绝 breakaway 时的根治路径，与 C2 同款机制）。
+# 进程由 WmiPrvSE 服务宿主创建，不在调用方 job object 中，与调用方会话
+# 生命周期彻底解耦。WMI 无法直接传 stdout 句柄 → cmd.exe /c 包装重定向到
+# $LogPath；daemon pid 经「cmd 包装进程的子进程」查询定位。
+function Start-DaemonViaWmiBroker([string]$BinPath, [string]$CmdLine, [string]$LogPath) {
+    $startup = ([wmiclass]'Win32_ProcessStartup').CreateInstance()
+    # env 直传：WMI 子进程不继承本会话 env，全量传递保持与
+    # CreateProcess(env=NULL) 的继承语义一致（脚本前置已 Resolve-DuplicateEnvKeys）
+    $envPairs = @([System.Environment]::GetEnvironmentVariables().GetEnumerator() | ForEach-Object {
+        if ("$($_.Value)" -notmatch '[\r\n]') { "$($_.Key)=$($_.Value)" }
+    })
+    if ($envPairs.Count -gt 0) { $startup.EnvironmentVariables = [string[]]$envPairs }
+    $inner = $CmdLine
+    if (-not [string]::IsNullOrWhiteSpace($LogPath)) {
+        $inner = "$CmdLine >> `"$LogPath`" 2>&1"
+    }
+    $wrapper = "cmd.exe /c `"$inner`""
+    $r = ([wmiclass]'Win32_Process').Create($wrapper, $RepoRoot, $startup)
+    if ($r.ReturnValue -ne 0) {
+        throw "WMI 中介 Win32_Process.Create 失败 ReturnValue=$($r.ReturnValue)（fail-closed，不降级连坐）"
+    }
+    $daemonPid = 0
+    $image = Split-Path $BinPath -Leaf
+    for ($i = 0; $i -lt 10; $i++) {
+        Start-Sleep -Milliseconds 200
+        $child = Get-CimInstance -ClassName Win32_Process -Filter "ParentProcessId=$($r.ProcessId)" |
+            Where-Object { $_.Name -ieq $image } | Select-Object -First 1
+        if ($child) { $daemonPid = $child.ProcessId; break }
+    }
+    if ($daemonPid -eq 0) {
+        # daemon 子进程未定位到（可能启动即退）：回落包装进程 pid 并显式注明
+        $daemonPid = $r.ProcessId
+        Info "警告：未定位到 daemon 子进程 pid，返回 cmd 包装进程 pid=$daemonPid"
+    }
+    Info "daemon 经 WMI 中介启动 PID=$daemonPid（WmiPrvSE 代启，不在调用方 job 中）"
+    return [pscustomobject]@{ action = "start"; pid = $daemonPid; detached = $true; via = "wmi-broker" }
 }
 
 
