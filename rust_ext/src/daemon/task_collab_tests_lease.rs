@@ -905,6 +905,94 @@ fn claim_identity(
     }
 
     #[test]
+    fn test_lease_status_projects_expired_for_expired_active_lease() {
+        // G-3（卡 T-1795947698505-ed0f98c7）：status=active 但 now > expires_at
+        // → lease.status 投影 expired（只读，DB 行 status 仍为 active 不变）
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path)
+            .unwrap()
+            .with_clock(Arc::new(AuthoritativeClock::new()));
+        seed_workspace(&store);
+        seed_task_binding(&store, "T-LEASE-G3");
+        let peer = PeerCredential::new_unix(1000, 1000, 1234);
+        store
+            .handle_lease_acquire(
+                peer.clone(),
+                &serde_json::json!({
+                    "task_id": "T-LEASE-G3",
+                    "role": "implementer",
+                    "identity": lease_identity("agent-a", "session-a", "model-a", "implementer"),
+                }),
+            )
+            .unwrap();
+        {
+            let conn = store.conn.lock().unwrap();
+            conn.execute(
+                "UPDATE task_leases SET expires_at = 1.0 WHERE task_id = 'T-LEASE-G3'",
+                [],
+            )
+            .unwrap();
+        }
+
+        let status = store
+            .handle_lease_status(
+                peer.clone(),
+                &serde_json::json!({"task_id": "T-LEASE-G3", "role": "implementer"}),
+            )
+            .unwrap();
+        assert_eq!(
+            status["status"], "expired",
+            "过期 lease 必须投影为 expired，不得显示 active"
+        );
+        // expires_at 原始字段保留供调用方判断
+        assert!(
+            status["expires_at"].as_f64().unwrap() < 100.0,
+            "expires_at 原值必须保留"
+        );
+
+        // 只读投影：DB 行 status 仍为 active（不改 DB）
+        let db_status: String = {
+            let conn = store.conn.lock().unwrap();
+            conn.query_row(
+                "SELECT status FROM task_leases WHERE task_id = 'T-LEASE-G3'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap()
+        };
+        assert_eq!(db_status, "active", "投影不得修改 DB 行");
+    }
+
+    #[test]
+    fn test_lease_status_keeps_active_for_unexpired_lease() {
+        // G-3 回归保护：未过期 lease 仍返回 active
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path)
+            .unwrap()
+            .with_clock(Arc::new(AuthoritativeClock::new()));
+        seed_workspace(&store);
+        seed_task_binding(&store, "T-LEASE-G3B");
+        let peer = PeerCredential::new_unix(1000, 1000, 1234);
+        store
+            .handle_lease_acquire(
+                peer,
+                &serde_json::json!({
+                    "task_id": "T-LEASE-G3B",
+                    "role": "implementer",
+                    "identity": lease_identity("agent-a", "session-a", "model-a", "implementer"),
+                }),
+            )
+            .unwrap();
+        let status = store
+            .handle_lease_status(
+                PeerCredential::new_unix(1000, 1000, 1234),
+                &serde_json::json!({"task_id": "T-LEASE-G3B", "role": "implementer"}),
+            )
+            .unwrap();
+        assert_eq!(status["status"], "active");
+    }
+
+    #[test]
     fn test_lease_clock_unavailable_fail_closed() {
         // Req 14.30：store 未注入 AuthoritativeClock 时 Lease 写操作一律 E_LEASE_CLOCK_UNAVAILABLE
         let (_dir, db_path) = temp_db();

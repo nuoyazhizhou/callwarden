@@ -1987,8 +1987,27 @@ impl TaskCollabStore {
                 renewed_at,
                 released_at,
             )) => {
+                // G-3（2026-11-29，卡 T-1795947698505-ed0f98c7）：读路径惰性过期投影。
+                // task_leases.status 列不随时间自动翻转（无后台清理任务），而写路径
+                // validate_lease_for_mutation 有独立的 E_LEASE_EXPIRED 判定——读写语义
+                // 分裂导致过期 lease 在 lease.status 仍显示 active（活体复现
+                // L-f842b6c828c0c343 过期 28.1h 仍 active）。此处只读投影：
+                // DB status=active 且权威时钟 now > expires_at 时返回 expired，
+                // 不修改 DB 行；expires_at / released_at 原样保留供调用方判断。
+                // 无时钟时保持原语义（写路径仍 fail-closed，不受影响）。
+                let projected_status = if status == "active" {
+                    match self.clock.as_ref() {
+                        Some(clock) if (clock.now_secs() as f64) > expires_at => "expired",
+                        _ => status.as_str(),
+                    }
+                } else {
+                    status.as_str()
+                };
                 let mut res = Map::new();
-                res.insert("status".to_string(), Value::String(status));
+                res.insert(
+                    "status".to_string(),
+                    Value::String(projected_status.to_string()),
+                );
                 res.insert("lease_id".to_string(), Value::String(lease_id));
                 res.insert("task_id".to_string(), Value::String(row_task_id));
                 res.insert("role".to_string(), Value::String(row_role));
