@@ -252,7 +252,7 @@ grep -c  '^test result:'                           $F  -> 0       # 从未产出
 |---|---|---|---|
 | O-01 | ~~H1/H2/H3/H4 何者为主因~~ **→ `confirmed`：H5「夹具构造期全量 DB 哈希」**，份额 ≥99% | 已解除 | step#0 归因（H5 核算）+ 我方独立复核 | planner 已认定 |
 | O-02 | ~~94 个慢测试中走 `:memory:` 回退 vs 文件型 DB 的条数~~ **作废**：与主轴无关（H2 已非主因，且该条数不影响哈希成本） | 已解除 | — | 作废 |
-| O-03 | 本机 `CheckTokenMembership` / `GetNamedSecurityInfo` 单次耗时量级 | **降级：不阻塞**（H3 非主因）。M1/M2 落地后若仍有残余长尾再评估 | step#2 后残余分析 | executor（可选） |
+| O-03 | 本机 `CheckTokenMembership` / `GetNamedSecurityInfo` 单次耗时量级 | **降级：不阻塞**（H3 非主因）。D+ 落地后若仍有残余长尾再评估 | step#2 后残余分析 | executor（可选） |
 | O-04 | 修复后墙钟量级 | **已结清（AC-v2.1）**：单测试 393.90s → 0.11s（env 逃逸实测）；套件级阈值定为 **≥2.5× / ≥2×**（天花板 ≈2.9× / ≈2.2×，推导见 `ac-map.md` §1.1bis）。原「10×/50×」已作废 | 已不影响卡片 | — |
 | O-05 | Linux CI 上是否存在同类 hang | 不在本卡 AC 范围。**v2 判断：存在**（`task_db_fingerprint_from_env` 无 `cfg` 分支，DB 哈希跨平台） | residual risk | reviewer 意见（不阻塞） |
 | **O-06**（v2 新增，**根因已于 v2.3 查明**） | **生产 daemon 启动仍付 O(DB size) 哈希**：1.6 GiB 库 ≈ **187s CPU**（M1 只把 2 次降到 1 次）。**真正根因不是「实现跑偏」**：契约 `:357` 写 O(1)（`realpath + size`），实现 `:3093-3148` 是 O(size)（有 `:3113-3115` 注释说明为何必须），而**那个保护的消费方 `verify_authority` 从未实现** ⇒ **为一个不存在的保护付全额启动成本**。详见 [`scope-revision-e7.md`](./scope-revision-e7.md) **§8bis**（含甲/乙/丙/丁 四方案对比） | **不阻塞本卡**，但**必须立独立卡** | 方案选择是语义决策（改 `authority_id` 碰撞面），**须主理人 + reviewer 裁决**；planner 倾向**乙**（退回 O(1)）但要求同时改契约文档，否则会把安全缺口永久化 | 主理人决定是否立卡 |
@@ -282,7 +282,7 @@ grep -c  '^test result:'                           $F  -> 0       # 从未产出
 
 | 门禁项 | 状态 | 说明 |
 |---|---|---|
-| 方案对比 ≥2（含优缺点与失效模式） | ✅ 齐（v2 已重排） | **v1 的 N1–N6 全部作废**（它们都在「等待」框架内）。v2 改为 **M1/M2/M3**：M1 `dispatch.rs` 键化缓存（主修）/ M2 夹具 `#[cfg(test)]` 改造（次修）/ M3 改指纹算法（**出本卡，另立**）。采用 **M1+M2**，含「为什么裸 `OnceLock` 会制造跨测试污染」的实证（`config.rs:695` 在 env 锁内改 `CW_DAEMON_TASK_DB`）。详见 [`scope-revision-e7.md`](./scope-revision-e7.md) §3 |
+| 方案对比 ≥2（含优缺点与失效模式） | ✅ 齐（v2 已重排） | **v1 的 N1–N6 全部作废**（它们都在「等待」框架内）。**v2.7 终态**：采用 **D+**（`workspace.rs` 构造函数 `#[cfg(test)]` 兜底）。~~v2 曾定 M1（`dispatch.rs` 键化缓存）+ M2（夹具改造）~~ **已作废** —— `dispatch.rs` 在卡 DB 层不可达（`target_file` 只含 `workspace.rs`），且「只改夹具」覆盖不到 `snapshot_state.rs:9402`（executor A/B 实测 74.45s vs 34.69s 证实其付 2 次哈希）。M3（改指纹算法）出本卡，属 O-06。详见 [`scope-revision-e7.md`](./scope-revision-e7.md) §2.1bis / §3.1 |
 | 被否决方案的理由 | ✅ 齐 | M3 出本卡的理由（改语义 / 影响 `authority_id` 碰撞面 / 须独立裁决）；`--release` 逃逸（debug 慢 81×，掩盖非修复）；环境逃逸（`CW_DAEMON_TASK_DB` 指向小文件只是 env 逃逸，不算修复） |
 | 异常场景矩阵 8 类 | ✅ 齐 | E1–E8（要求的 8 类）+ E9（护栏改绿）+ E10（证据路径推断）+ E11（实验未还原）+ E12（口径混用）+ **E13（修错前提）** = 13 类；**E7 已于本次实际触发并已出修订** |
 | 未决项三态 | ✅ 齐（v2 已清账） | confirmed **13+**（含 C-13、O-01 O-02 O-04 结清）/ assumption **2 有效**（U-04、U-07；U-01/U-02/U-03 已 refuted，U-05 已结清）/ open **3 有效**（O-03 降级、O-05、O-06 新增） |

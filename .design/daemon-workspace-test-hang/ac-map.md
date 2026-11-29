@@ -17,7 +17,7 @@
 > | AC-0-6 | — | **新增**：不得依赖 ambient DB 大小 |
 > | AC-1-1 | 触及 H5 两个修复点 | **收窄为仅 `workspace.rs` 构造函数**（`dispatch.rs` 不可达） |
 > | AC-1-4 | — | **新增**：禁止构建剖面逃逸（四条机械检查） |
-> | **AC-1-6** | 键化缓存两条判据 | **N/A（v2.5 作废）**：M2 不引入缓存，要求移交 O-06 |
+> | **AC-1-6** | 键化缓存两条判据 | **N/A（v2.5 作废）**：D+ 不引入缓存，要求移交 O-06 |
 > | **AC-1-7** | — | **新增（v2.5）**：防 MASKING，须留指纹契约测试，**L3 串行为验收必跑**（§0septies） |
 > | **AC-1-8** | — | **新增（v2.5）**：`#[cfg(test)]` 隔离验证（产物 `grep -ac`，`-a` 必须） |
 > | AC-2-1 | 计数 == 0 | **升为唯一 PASS/FAIL 判据**（档位无关） |
@@ -358,6 +358,9 @@ S2: other 34.411s / 1 次 = 34.411 s/次
 
 #### D+ 的天花板（只依赖 `S1` 总值，不拆 h₂）
 
+**⚠️ 本表为模块级**（`cargo test --lib daemon::workspace -- --test-threads=16`，185 测试）。
+**不得与全量 baseline（2263 测试，3730.26s）混用** —— 两者测试集合不同，属 `design-gate.md` **E12**。
+
 | 档位 | 单夹具总成本 | 哈希 CPU 总量 | 折墙钟(/16) | 修后墙钟 | **天花板** |
 |---|---|---|---|---|---|
 | 热档（baseline 1246.26s） | 59.585s（S1 实测） | 83×59.585 = **4,946s** | 309s（占 25%） | 937s | **≈1.33×** |
@@ -414,7 +417,21 @@ M1后 = S1墙钟 − h₂ ，而 h₂ ≡ S1墙钟 − S2墙钟 ⇒ M1后 = S2�
      且 59.585（S1 other）与 29.55（第1轮 S2）属跨轮配对
 ```
 
-**本文档采用 `1.73×~2.46×`。** 本卡走 D+（免 2 次），不受此限；该区间仅供 O-06 选「缓存形态」时参考。
+**本文档采用 `1.73×~2.46×`。**
+
+**该区间的标注（v2.7 更正 —— 原「未复现」标注的对象搞反了）**：
+
+```
+M1 收益 = S1墙钟 / S2墙钟   （同轮配对；恒等式保证 M1后墙钟 ≡ S2墙钟）
+  第1轮 72.69/29.55 = 2.460×
+  第2轮 59.68/34.52 = 1.729×
+  ⇒ 区间 1.73×~2.46×   ← 可复现
+```
+
+- ✅ **`2.46×` 可复现**（同轮墙钟配对，有恒等式保证，两轮误差 0.0000s）
+- ❌ **`2.02×` 才是复现不出来的那个**（混口径：`other(S1)/S2墙钟`，分子纯哈希、分母含非哈希，且跨轮配对）
+
+**该区间受轮内吞吐漂移污染，方向为低估**（S1 快 54.84 MiB/s / S2 慢 47.48 MiB/s）；**真实值 > 实测值，但校正量无独立依据 ⇒ 只报实测区间，不做校正。**
 
 #### 给 tester 的明确预期
 
@@ -430,12 +447,12 @@ M1后 = S1墙钟 − h₂ ，而 h₂ ≡ S1墙钟 − S2墙钟 ⇒ M1后 = S2�
 ### 1.2 阶段 1：修复（step#1）
 | AC | 条件 | 证据采集方式 | 判据 | 落盘 |
 |---|---|---|---|---|
-| **AC-1-1** | 改动与 AC-0-2 的主因**一一对应**（v2.5 已随 M2 收窄）：diff **必须且只允许**触及 `workspace.rs` 内 `impl WorkspaceDaemonState` 的 `new` / `with_data_root` 及其新增私有辅助（`#[cfg(test)]` 分支）。**`dispatch.rs` 不可达**（卡 DB `target_file` 只含 `workspace.rs`，改卡路径已穷举见 `scope-revision-e7.md` §2.1bis） | 人工核对 `git show <commit>` vs `scope-revision-e7.md` §2.1bis 的可达文件集合 | 改动全部落在 `workspace.rs`；**零 `dispatch.rs` 改动**；主因之外的改动须逐条说明理由 | `docs/evidence/wshang-step1-fix-note.md` |
+| **AC-1-1** | 改动与 AC-0-2 的主因**一一对应**（v2.5 已随 D+ 收窄）：diff **必须且只允许**触及 `workspace.rs` 内 `impl WorkspaceDaemonState` 的 `new` / `with_data_root` 及其新增私有辅助（`#[cfg(test)]` 分支）。**`dispatch.rs` 不可达**（卡 DB `target_file` 只含 `workspace.rs`，改卡路径已穷举见 `scope-revision-e7.md` §2.1bis） | 人工核对 `git show <commit>` vs `scope-revision-e7.md` §2.1bis 的可达文件集合 | 改动全部落在 `workspace.rs`；**零 `dispatch.rs` 改动**；主因之外的改动须逐条说明理由 | `docs/evidence/wshang-step1-fix-note.md` |
 | **AC-1-2** | 不减小覆盖面：不删测试、不加 `#[ignore]`、不放宽断言；模块级 `passed` ≥ 185 | `git diff` 检查 `#[ignore]` / `#[test]` 数量差；模块级结果行的 passed 数 | `#[test]` 计数不减；新增 `#[ignore]` 数 = 0；passed ≥ 185 | 同上 |
 | **AC-1-3**（v2.5 更新） | `git status` 干净度：仅 `workspace.rs` 被改；**step#0 的插桩已独立提交（`8efea3c` / `633fca6`），fix 提交不得再动它** | `git status --short` + `git show --stat` | 白名单外零改动（**`dispatch.rs` 必须零改动**）；fix 提交 diff 不含插桩块 | 同上 |
 | **AC-1-4**（v2.1 增补机械检查式） | **禁止用构建剖面逃逸** | **四条机械检查，全部要过**：①`git show <commit> -- rust_ext/Cargo.toml` 输出为空；②验收命令文本中不含 `--release` 与 `--profile`；③环境无 `RUSTFLAGS` 含 `-C opt-level`（记录 `echo "$RUSTFLAGS"` 原值）；④**baseline 与验收两次运行的日志头部都记录 `rustc -V` 与「debug 剖面」标识**（如 `cargo test` 未加 `--release` 的完整命令行原文） | 4/4 过；任一失败判 FAIL。**理由**：debug sha2 ≈8.7 MB/s vs 优化实现 ≈707 MB/s（差 81×），用 release 会让 375s→4.8s「问题消失」，属掩盖非修复 | 同上 |
 | **AC-1-5** | **N/A（v2.5 —— `dispatch.rs` 不可达）**：原要求修正 `dispatch.rs:4020-4025` 把成因写成「磁盘 thrash 拖到 100+s」的错误注释。因该文件改动报不进 step#1，**本卡无法执行** → **移交 O-06**（那里会改同一文件的指纹算法，一并修注释）。<br>**⚠️ 该错误注释在本卡结束后仍然存在**，是本卡明确遗留的文档缺陷 | — | **不作 PASS/FAIL**；证据文件须写明「错误注释未修，已移交 O-06」 | — |
-| **AC-1-6** | **N/A（v2.5 作废 —— 本卡不引入任何缓存）**：M2 走 `#[cfg(test)]` 固定占位，测试路径**完全不调用** `task_db_fingerprint_from_env()`，故无「缓存键」可验。原「必须键化、不得用裸 `OnceLock`」的要求**移交给 O-06（指纹算法/生产启动）**，在 M3 选型时按原两条判据（键含路径、键不含 size/mtime）执行 | — | **不作 PASS/FAIL**；证据文件须写明「本卡未引入缓存，AC-1-6 移交 O-06」 | — |
+| **AC-1-6** | **N/A（v2.5 作废 —— 本卡不引入任何缓存）**：D+ 走 `#[cfg(test)]` 固定占位，测试路径**完全不调用** `task_db_fingerprint_from_env()`，故无「缓存键」可验。原「必须键化、不得用裸 `OnceLock`」的要求**移交给 O-06（指纹算法/生产启动）**，在 M3 选型时按原两条判据（键含路径、键不含 size/mtime）执行 | — | **不作 PASS/FAIL**；证据文件须写明「本卡未引入缓存，AC-1-6 移交 O-06」 | — |
 | **AC-1-6 论据更正（v2.3，务必读）** | 我原先写的理由「`authority_id` 是**身份 pin**，裸 OnceLock 会写坏身份判定」——**该论据的前提在执行层不存在，已作废** | 全仓实查（我自己跑，非转述）：`verify_authority` **0 处**、`E_AUTHORITY_MISMATCH` **0 处**（只有名字不同的 `E_WORKSPACE_AUTHORITY_MISMATCH`，是 workspace binding）、`tests/test_daemon_authority_handshake.py` **文件不存在**、`tests/test_windows_wsl_authority_e2e.py` **文件不存在**、`server/daemon_client.py` 4340 行内 `fingerprint` **仅 1 次**且是 `toolchain_fingerprint` 无关项、`.py` 中 `task_db_fingerprint` **0 次**。**`task_db_fingerprint` 的唯一消费点是 `dispatch.rs:420-421`（health/ping 响应输出），纯信息性。** | — | **正确理由（替代）**：裸 `OnceLock` 会在 `config.rs:694` 那个测试改写 env 的窗口内、被**其他模块**的线程落地为错误路径的指纹（`DAEMON_ENV_LOCK` 只约束 config.rs 模块内），此后**永久**污染 —— 这是**跨模块竞态**（不能靠固定顺序规避），且会被 `authority_id_from_env()` 拼进 `authority_id` 输出。**修复方向不变（键化缓存仍然正确），只是理由从「会被校验器拒绝」换成「会输出错误值且永久」** |
 | **AC-1-6 前置假设（v2.3，必须写入证据）** | 本卡缓存正确性**依赖「当前无消费方校验 fingerprint 新鲜度」这一现状** | 若将来落地 client 侧 `verify_authority`，**必须重新评估缓存失效语义** | 证据文件须含此声明 | 同上 |
 

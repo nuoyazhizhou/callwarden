@@ -123,7 +123,7 @@
 
 | 文件 | v1 | **v2** |
 |---|---|---|
-| `rust_ext/src/daemon/workspace.rs` | ✅ | ✅（夹具侧，M2） |
+| `rust_ext/src/daemon/workspace.rs` | ✅ | ✅（构造函数侧，D+） |
 | `rust_ext/src/daemon/dispatch.rs` | ❌ | **✅ 新增（核心，M1）** |
 | `rust_ext/src/daemon/snapshot_state.rs` | ❌ | **⚠️ 可选**（`:113`/`:123` 生产包装 + `:9402` 测试同样付费；走 M1 则自动覆盖，可不动） |
 | `rust_ext/Cargo.toml` | ❌ | ❌ **仍禁止**（AC-1-4 禁止构建剖面逃逸） |
@@ -196,7 +196,7 @@ if file_path.is_empty() || ... || !allowed.iter().any(|item| item == &file_path)
 | **A（我推荐）** | executor **不带 changes** 报 step（代码确认 `if !changes.is_empty()` 才校验 ⇒ 合法） | ✅ 合代码逻辑 | `change_audit` 无该 step 记录 → **审计缺口**，须以 `git show <commit>` + `wshang-step1-fix-note.md` 的「diff↔锚点」对照代替 | 无变化 |
 | **B** | `cw task create --parent-id T-1795956932379-8a5cda68` 建子卡，子卡 `target_file` 含 `dispatch.rs`，step#1 实做落在子卡 | ✅ 需建单授权 | 完整（子卡正常记 changes） | 父卡 step#1 空心化，追溯链变长 |
 | **C** | 请 **adjudicator 持 lease 走 `contract-revise`** 改 envelope | ✅ 但需确认它能否改 `task_steps.target_file`（我只确认它能改 envelope，**未确认能改 step**） | 完整 | 无变化 |
-| **D** | 只做 M2（仅改 `workspace.rs` 夹具） | ✅ 完全在白名单内 | 完整 | 无变化，**但覆盖不到 `snapshot_state.rs:9402`**，且生产启动 187s 不改善 |
+| **D** | 只做「夹具改造」（仅改 `workspace.rs` 三夹具） | ✅ | 完整 | 无变化，**但覆盖不到 `snapshot_state.rs:9402`** ⇒ AC-2-1 可能 FAIL。**注：此「D」≠ 最终方案 D+** —— D+ 是「改构造函数」形态，覆盖面完全不同（见 `scope-revision-e7.md` §2.1ter） |
 
 **为什么我不推荐 D**：`snapshot_state.rs:113`（`SnapshotStateDaemon::new`）与 `:123` 是**生产包装构造函数**，测试 `:9402` 经它们调 `WorkspaceDaemonState::with_data_root`。只改 `workspace.rs` 的三个夹具 ⇒ **`snapshot_state` 那条测试仍付全量哈希**，AC-2-1（`over 60 seconds` == 0）**可能仍 FAIL**。**M1 是必需的，不是可选的**（主理人 2026-11-29 已确认此结论）。
 

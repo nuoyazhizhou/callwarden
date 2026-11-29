@@ -28,6 +28,8 @@ cw search_symbols("probe_test_path_ownership")   -> (No output)              # �
 
 ### 规则 M2 —— 同名限定名可能有两族行号，必须用文件行核对
 
+> **⚠️ 消歧（v2.7）**：本节的「规则 M2」是**锚定纪律编号**（M1/M2/M3 = 三条锚定规则），与 `scope-revision-e7.md` 里已作废的「方案 M2」**毫无关系**。方案的「M2」已统一更名为 **D+**。
+
 本轮实测：`search_symbols("init_conn")` 与 `search_symbols("get_or_init_resources")` 都返回**两条同限定名、不同行号**的记录。
 
 | 记录 | 限定名 | 图报行号 | 文件实读该行内容 | 判定 |
