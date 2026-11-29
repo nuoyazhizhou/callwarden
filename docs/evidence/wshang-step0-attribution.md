@@ -254,7 +254,20 @@ test_connect_fails_when_data_root_empty / test_connect_missing_agent_session_id_
 **默认关闭三重证明**
 1. 不设 env 跑同一测试：`grep -c 'wshang-probe'` = **0**，无输出文件；
 2. 关闭态 `Timer::new` 只做一次 relaxed 原子读，**不调用 `Instant::now()`**（`start=None` 早退）；
-3. 静态检查：插桩模块内无 `Mutex` / 无 `println!` / 无 `format!`（`dump()` 仅在后台线程与非热路径的 `ForcedTimer::drop`）。
+3. 静态检查（**精确口径，勿笼统写「无 println!」**）：
+
+| 项 | 实测 | 说明 |
+|---|---|---|
+| `Mutex` | **0 处** | 累加全用 `Cell` + `AtomicU64` |
+| `println!` | **0 处** | — |
+| `format!` | **0 处** | — |
+| `eprintln!` | **1 处**（`dump()` 内，仅当 `CALLWARDEN_WSHANG_PROBE_OUT` 未设时） | 触发点只有两个：① 后台线程每 10 s 一次；② `ForcedTimer::drop`（每夹具至多一次）。**均不在逐次调用的热路径上** |
+
+> **如实标注一处残余风险**：若启用 probe 但**不设** `CALLWARDEN_WSHANG_PROBE_OUT`，
+> `dump()` 会走 `eprintln!`，即命中 libtest 的 stdout 全局锁 —— **每夹具至多一次**。
+> 大套件（83 夹具）下这不是热路径，但**会引入可测量的序列化**。
+> ⇒ **使用纪律：启用 probe 时必须同时设 `CALLWARDEN_WSHANG_PROBE_OUT` 指向文件**，避免走 stderr 分支。
+> 默认关闭态（未设 `CALLWARDEN_WSHANG_PROBE`）完全不触发，故 AC-0-5 的被测路径不受影响。
 
 **计数闭合**（16 子集，probe 关）：`16 passed; 0 failed; 2248 filtered` → 16 + 2248 = 2264 = 收集数 ✔
 
