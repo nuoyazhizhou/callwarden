@@ -1,0 +1,32 @@
+REQ-RG-05 | T8 整改（loop=1 BLOCKED）——build gate 错误码回归锁、health RPC 四字段断言、降档数值断言、evictions_total 全量口径
+归属：原单 T-1795833067655-097fc648（MemoryGovernor 内存软限状态机与 build gate 联动）评审 BLOCKED（1🔴 4🟡 4💭），loop_count=1；本单为整改单，scope 冻结：step#0 Gate 拒新 build 集成测试（🔴1）+ step#1 health RPC dispatch 层四字段断言（🟡2）+ step#2 降档公式直接数值断言（🟡3 前半）+ step#3 evictions_total 全量口径（🟡4 主理人已裁）+ ExitPressure 恢复显式数值断言（🟡3 后半）+ 顺带清理（💭5 注释/💭6 cfg/💭7 日志复用快照值）+ step#4 证据落盘；不得扩大到其他符号。
+依赖：无前置（原单 T8 四步已交付 MemoryGovernor/gate/降档/health 段，本单在其上补验收证据面与计数口径）；💭8（handle_build_graph_sync 同步路径无 gate）评审已裁不修，仅登记。
+provenance：finding=🔴1,🟡2,🟡3,🟡4 / loop=1 / verdict=BLOCKED / source_task=T-1795833067655-097fc648 / 转交=team-lead（findings 原文一字不改并入 description）。
+【findings 原文（一字不改）】
+**🔴 1（阻断）**
+- AC：AC-RG-05-1「build 返回错误码」
+- 证据：全仓 grep build_memory_pressure 仅 1 处代码出现、0 处测试断言。gate 检查机制本身正确（fs_handlers.rs:2837-2843），但无回归锁。
+- 整改：新增测试 set_build_memory_gate(false) → 调 handle_build_graph_async → 断言 err.code=="build_memory_pressure" 且 flights 未登记 → 复位 gate。
+**🟡 2**
+- AC：AC-RG-05-4「RPC 测试断言」
+- 证据：snapshot_state.rs:1085-1108 新增仅 resources_health_json() 单测，无 dispatch("health") 层断言 result.resources 四字段。
+- 整改：补 1 条 dispatch 层 health RPC 测试。
+**🟡 3**
+- AC：AC-RG-05-3「worker 降档」
+- 证据：fs_handlers.rs:97-99 公式正确，但无直接单测断言降档结果。
+- 整改：补 pressure_reduced_worker_count 直接数值断言（base=8→4、3→1、2→1）+ ExitPressure 恢复后显式数值断言。
+**🟡 4**
+- AC「驱逐计数」
+- 证据：cw_daemon.rs:368-378 只计 Pressure 路径驱逐，T5 Normal 驱逐（run_resource_tick_normal）不计入 evictions_total。
+- 主理人已裁决：**采用全量口径**——Normal 路径驱逐也计入 evictions_total（理由：AC 无 pressure-only 限定；evictions_total 是 T8 新增观测面，覆盖全部驱逐路径是其完整性要求；pressure-only 会在 Pressure 未触发时读数恒 0 而实际有 Normal 驱逐，误导运维；改动极小：run_resource_tick_normal 的 evict_idle 返回值累加到同一 AtomicU64 RESOURCE_EVICTIONS_TOTAL）。
+**💭 5** cw_daemon.rs:282 注释过时（本路径不做 pressure 全量清冷，与 evictions_total 无关）——顺带修正注释。
+**💭 6** fs_handlers.rs:2839 cfg 参数未使用（Rust 默认不告警）——顺带清理。
+**💭 7** cw_daemon.rs:374-377 日志二次采样 rss（HealthSnapshot::collect 与日志行各采一次，数值可能不一致）——备注级，可在整改单中一并修（日志复用快照值）。
+**💭 8** fs_handlers.rs:2837 gate 检查在 run_build_graph_async 异步路径，handle_build_graph_sync 同步路径无 gate（备注级，生产路径已覆盖）——不修，登记即可。
+【executor 自报 3 风险裁决（评审官已裁，供卡面记录）】
+1. 跨 crate 支撑 3 处 → 接受（实现需要）
+2. RSS 端到端替代测试 → 部分接受（替代不足，并入 🔴 1 补 Gate 断言测试）
+3. Pressure 跳过 Normal → 接受（已全量清冷，无功能损失）
+【loop=2 复评】同一评审官（reviewer-r8）执行，聚焦三件事：Gate 断言、health RPC 层四字段断言、降档+恢复显式数值断言（对应 step#0 / step#1 / step#2+step#3②），写进卡面验收。
+【锚定勘误（planner 按代码实证标注，上一 findings 原文保持一字不改）】①💭6 转文标注 fs_handlers.rs:2839 系笔误——该处为 gate 错误码字符串字面量，无 cfg 参数；cfg 未使用参数实际位于 cw_daemon.rs run_resource_tick_pressure 的 let _ = cfg;（评审报告原文即此），step#3④ 按代码实证锚定。②💭7 转文标注 cw_daemon.rs:374-377 与实际二次采样点有偏——实际为双副本主循环 format_pressure_log 调用处（L1611/L3796 附近）重新 current_rss_bytes()，step#3⑤ 按代码实证锚定。
+【G6】title 符号锚定无行号；description 首行 REQ-RG-05；check_items 字符串；action 只用 test/fix 约定值（无保留值）；steps 非空。
