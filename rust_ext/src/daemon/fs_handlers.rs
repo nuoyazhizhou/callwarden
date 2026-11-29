@@ -92,10 +92,15 @@ pub fn effective_build_worker_count() -> usize {
     )
 }
 
+/// Pressure 降档纯函数（可注入，便于直接数值断言）：`base/2` 下限 1（AC-RG-05-2）。
+fn pressure_reduced_worker_count_for(base: usize) -> usize {
+    (base / 2).max(1)
+}
+
 /// Pressure 降档后的 worker override 值：裁决基础值 / 2，下限 1（AC-RG-05-2）。
 /// 由 cw_daemon Pressure 路径通过 `set_build_worker_override` 置入。
 pub fn pressure_reduced_worker_count() -> usize {
-    (resolve_parse_threads_now() / 2).max(1)
+    pressure_reduced_worker_count_for(resolve_parse_threads_now())
 }
 
 /// worker 数公式（C5 / task-map adjacent gap 验收要点①）：
@@ -4818,6 +4823,17 @@ mod tests {
         assert_eq!(super::compute_n_workers(None, 8, 16), 8);
         assert_eq!(super::compute_n_workers(None, 8, 0), 1);
         assert_eq!(super::compute_n_workers(Some(32), 2, 4), 4);
+    }
+
+    /// 🟡3 前半（AC-RG-05-2 降档公式回归锁，T8 整改）：Pressure 降档纯函数
+    /// 直接数值断言——base=8→4、3→1、2→1（/2 下限 1）。
+    #[test]
+    fn pressure_reduced_worker_count_for_direct_values() {
+        assert_eq!(super::pressure_reduced_worker_count_for(8), 4, "8/2=4");
+        assert_eq!(super::pressure_reduced_worker_count_for(3), 1, "3/2=1（整数除法）");
+        assert_eq!(super::pressure_reduced_worker_count_for(2), 1, "2/2=1");
+        assert_eq!(super::pressure_reduced_worker_count_for(1), 1, "下限 1（1/2=0→max(1)）");
+        assert_eq!(super::pressure_reduced_worker_count_for(9), 4, "9/2=4（整数除法）");
     }
 
     #[test]
