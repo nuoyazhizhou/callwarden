@@ -178,11 +178,56 @@ test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 2248 filtered out
 - 已报 `callwarden-alm-planner-hang`（E7 停步 + 扩 scope 请求）与 `team-lead`。
 - **未做任何生产代码修复**；`workspace.rs` 只加了 env 门控插桩（默认关闭，语义不变）。
 
-## 8 仍未完成 / 需授权
+## 8 AC-0-3 fresh baseline（已取，两腿齐全）
+
+### 8.1 模块级
+
+| 项 | 值 |
+|---|---|
+| HEAD（完整） | `ca58f07d88b57fb42f45a80c3658b2b4c0bb892d` |
+| 命令 | `cargo test --lib daemon::workspace -- --test-threads=16` |
+| 结果行原文 | `test result: ok. 185 passed; 0 failed; 0 ignored; 0 measured; 2079 filtered out; finished in 1246.26s` |
+| 计数闭合 | 185 + 2079 = **2264** = 收集数 ✔ |
+| 墙钟 | **1246.26 s** |
+| `grep -c "has been running for over 60 seconds"` | **94** |
+| exit_code | 0 |
+| 原始日志 | `docs/evidence/wshang-step0-baseline-module.log` |
+
+### 8.2 全量
+
+| 项 | 值 |
+|---|---|
+| HEAD（完整） | `1b020687f87e0029668104a7d1fd72c568326506` |
+| 命令 | `cargo test --lib`（默认并行度，不显式设 threads） |
+| 结果行原文 | `test result: ok. 2263 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3730.26s` |
+| 计数闭合 | 2263 + 0 + 1 + 0 = **2264** = 收集数 ✔；`0 filtered out` ✔ |
+| 墙钟 | **3730.26 s**（62.2 min） |
+| `grep -c "has been running for over 60 seconds"` | **147** |
+| exit_code | 0 |
+| 原始日志 | `docs/evidence/wshang-step0-baseline-full.log` |
+
+### 8.3 宿主负载说明（三要素之 ③）
+
+- 两腿运行期间，`tasklist` 中途快照只见本卡的 2 个 `cargo.exe` + 1 个 `callwarden_core-*.exe`，
+  **无其他 cargo / rustc / 本仓其他卡测试并发**。
+- 构建目录树外（`cw_wshang_target`），`CARGO_BUILD_JOBS=2`。
+- 两腿均在一次编译完成后运行，故日志头部含编译期输出（约 20 s），不影响结果行的 wall。
+
+### 8.4 已知偏差（如实，不计入 AC 通过）
+
+1. **两腿 HEAD 不同**：模块级 `ca58f07`，全量 `1b02068`。
+   原因：仓为多卡共享工作树，全量启动前被 last-gasp 卡推入一个 **docs-only** 提交。
+   等价性证据：`git diff --stat ca58f07 1b02068 -- rust_ext/` → **空输出**（被测代码逐字节相同）。
+2. **两条墙钟都显著低于定位卡的 3117.12 s / 2690.79 s**：本机 page cache 处于热态。
+   这**正面印证红线 R1**：绝对秒数不可跨次复用，只能用本次现场实测作分母。
+3. 日志头部 `command:` 行因封装脚本重复了 `cargo` 前缀（显示为 `cargo cargo test …`），
+   实际执行命令见同文件 `# ---- output follows ----` 之后的首行与 §8.1/§8.2 的「命令」列。
+
+## 9 仍未完成 / 需授权
 
 | 项 | 状态 | 阻塞原因 |
 |---|---|---|
-| AC-0-3 fresh baseline（模块级 + 全量） | **未开跑** | 需授权；成本 ~52 min + ~45 min。**修 P1 后 before 不可再现，必须现在取** |
+| AC-0-3 fresh baseline | **已取，两腿齐全**（§8）；两腿 HEAD 差一个 docs-only 提交，rust_ext diff 为空 | — |
 | AC-0-2 主因命名项 | 待 planner 追加 | AC 只允许 H1–H4 或「明确的其他命名项」；建议新增 **P1** |
 | AC-0-1 四类份额 ≥80% | 算术成立（99.96%），**但第三、四类归入「其他/P1」需 planner 认可** | 同上 |
 | step#1 修复 | **不得开工** | 主因在 scope 外 |
