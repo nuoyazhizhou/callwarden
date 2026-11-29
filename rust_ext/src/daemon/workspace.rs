@@ -620,6 +620,14 @@ pub mod wshang_probe {
     static TOT: [AtomicU64; NCAT] = [const { AtomicU64::new(0) }; NCAT];
     static MAX: [AtomicU64; NCAT] = [const { AtomicU64::new(0) }; NCAT];
     static DUMPER: AtomicBool = AtomicBool::new(false);
+    /// `ForcedTimer` 在 `depth > 0` 处被调用的次数。
+    ///
+    /// `ForcedTimer` 有意**不受嵌套抑制**（夹具区间必须无条件留痕，否则读数会
+    /// 静默缺失）。但这违反「只记最外层」的一般规则，可能与其它类目重叠。
+    /// 本计数器把「例外」变成**可观测**的：`nested_at_entry == 0` 表示它确实在
+    /// 顶层，读数可直接进归因表；`> 0` 表示与其他类目有重叠，归因表须注明
+    /// 「other 含 X% 与其他类目重叠」，合计允许略超 100%（重叠不可避免）。
+    static NESTED_AT_ENTRY: AtomicU64 = AtomicU64::new(0);
 
     thread_local! {
         /// 嵌套深度：>0 表示已处在某个计时区间内 → 内层不再单独计时。
@@ -684,7 +692,9 @@ pub mod wshang_probe {
             s.push_str(&MAX[i].load(Ordering::Relaxed).to_string());
             s.push('}');
         }
-        s.push_str("}}");
+        s.push_str("},\"forced_timer_nested_at_entry\":");
+        s.push_str(&NESTED_AT_ENTRY.load(Ordering::Relaxed).to_string());
+        s.push_str("}");
         if let Some(p) = std::env::var_os("CALLWARDEN_WSHANG_PROBE_OUT") {
             let _ = std::fs::write(std::path::Path::new(&p), s.as_bytes());
         } else {
@@ -715,8 +725,16 @@ pub mod wshang_probe {
             if !enabled() {
                 return None;
             }
-            // 占用深度：使内层计时器被抑制，避免重复计入。
-            DEPTH.with(|d| d.set(d.get().saturating_add(1)));
+            // 记录「进入时已在某个计时区间内」的次数：这是本 Timer 与其它类目
+            // 可能重叠的唯一证据，供 reviewer 判断读数能否直接用。
+            let nested = DEPTH.with(|d| {
+                let v = d.get();
+                d.set(v.saturating_add(1));
+                v
+            });
+            if nested > 0 {
+                NESTED_AT_ENTRY.fetch_add(1, Ordering::Relaxed);
+            }
             Some(ForcedTimer {
                 cat,
                 start: std::time::Instant::now(),
@@ -2313,6 +2331,10 @@ pub struct WorkspaceResources {
 
 impl WorkspaceDaemonState {
     pub fn new(registry: WorkspaceRegistry) -> Self {
+        // WSHANG_PROBE：与 `with_data_root` 并列的另一条夹具入口（`make_state()` 走这里，
+        // 27 / 83 个夹具）。两条路径互不嵌套，各自在最外层记 `other`，
+        // 否则归因表会漏掉这 27 处（即「读数缺失伪装成读数为零」的又一形态）。
+        let _t_fixture = wshang_probe::ForcedTimer::new(wshang_probe::OTHER);
         Self {
             base: DaemonState::default(),
             registry,
