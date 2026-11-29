@@ -3470,3 +3470,211 @@ plan_file 路径步骤持久化用例乙。
         assert_eq!(s1["workspace_id"], 1);
         assert_ne!(s1["workspace_capture_id"], s2["workspace_capture_id"], "不同 workspace 不得共用 capture");
     }
+
+    // ==== C-O6-1：多文件 target_file 白名单分隔符（'+' 并入 split 集合）====
+
+    /// C-O6-1 共用夹具：按给定 target_file 声明建单 step 任务并 claim。
+    /// 返回 (store, peer, step_id, identity, _dir)；_dir 保活临时库目录。
+    #[allow(clippy::type_complexity)]
+    fn plus_sep_fixture(
+        target_file: &str,
+        task_id: &str,
+        session: &str,
+    ) -> (TaskCollabStore, PeerCredential, String, Value, tempfile::TempDir) {
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path).unwrap();
+        let peer = PeerCredential::new_unix(1000, 1000, 1234);
+        let mut identity =
+            lease_identity("agent-plus-sep", session, "model-test", "executor");
+        identity["agent_instance_id"] = Value::String("agent-plus-sep-inst".into());
+        seed_workspace(&store);
+        register_agent_with_identity(
+            &store,
+            &peer,
+            "agent-plus-sep",
+            "agent-plus-sep-inst",
+            session,
+            "executor",
+        );
+        store
+            .handle_task_create(
+                peer.clone(),
+                &serde_json::json!({
+                    "workspace_id": 1, "workspace_instance_id": "ws-inst-test",
+                    "task_id": task_id, "title": "plus-sep whitelist",
+                    "steps": [{"action": "implement", "target_file": target_file, "check_items": "focused"}],
+                    "identity_policy": "legacy_identity_v1",
+                    "role_contracts": p0l_governance_roles()
+                }),
+            )
+            .unwrap();
+        let step_id: String = {
+            let conn = store.conn.lock().unwrap();
+            conn.query_row(
+                "SELECT id FROM task_steps WHERE task_id = ?1 ORDER BY step_index LIMIT 1",
+                params![task_id],
+                |r| r.get(0),
+            )
+            .unwrap()
+        };
+        store
+            .handle_task_claim(
+                peer.clone(),
+                &serde_json::json!({
+                    "task_id": task_id, "agent_session_id": session,
+                    "identity": identity.clone()
+                }),
+            )
+            .unwrap();
+        (store, peer, step_id, identity, _dir)
+    }
+
+    fn plus_sep_change(file_path: &str) -> Value {
+        serde_json::json!({
+            "file_path": file_path,
+            "hash_before": "",
+            "hash_after": "",
+            "diff": ""
+        })
+    }
+
+    #[test]
+    fn test_task_report_target_file_comma_separated_whitelist() {
+        // C-O6-1 例 1（无回归基线）：逗号分隔多文件声明 → 两文件 report 均通过。
+        let (store, peer, step_id, identity, _dir) =
+            plus_sep_fixture("src/a.rs,src/b.rs", "T-PLUS-SEP-COMMA", "plus-sep-comma");
+        let report = store
+            .handle_task_report(
+                peer.clone(),
+                &serde_json::json!({
+                    "task_id": "T-PLUS-SEP-COMMA", "step_id": step_id,
+                    "agent_session_id": "plus-sep-comma", "identity": identity.clone(),
+                    "summary": "comma-separated declaration", "success": true,
+                    "snapshot_id": "snapshot-plus-sep-comma",
+                    "evidence_path": "deliverables/plus-sep.md",
+                    "evidence_hash": "sha256:plus-sep-comma",
+                    "changes": [
+                        plus_sep_change("src/a.rs"),
+                        plus_sep_change("src/b.rs")
+                    ]
+                }),
+            )
+            .unwrap();
+        assert_eq!(report["status"], "review");
+        let conn = store.conn.lock().unwrap();
+        let n: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM change_audit WHERE task_id = 'T-PLUS-SEP-COMMA'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(n, 2, "逗号声明的两文件 change 均须落 change_audit");
+    }
+
+    #[test]
+    fn test_task_report_target_file_plus_separated_whitelist() {
+        // C-O6-1 例 2（缺陷修复本体）：'+' 连写多文件声明 → 两文件 report 均通过。
+        // 修复前 allowed 只含整串 "src/a.rs+src/b.rs"，任一单文件 report 均被
+        // E_CHANGE_PATH_NOT_ALLOWED 拒绝；修复后 '+' 作为分隔符拆开。
+        let (store, peer, step_id, identity, _dir) =
+            plus_sep_fixture("src/a.rs+src/b.rs", "T-PLUS-SEP-PLUS", "plus-sep-plus");
+        let report = store
+            .handle_task_report(
+                peer.clone(),
+                &serde_json::json!({
+                    "task_id": "T-PLUS-SEP-PLUS", "step_id": step_id,
+                    "agent_session_id": "plus-sep-plus", "identity": identity.clone(),
+                    "summary": "plus-separated declaration", "success": true,
+                    "snapshot_id": "snapshot-plus-sep-plus",
+                    "evidence_path": "deliverables/plus-sep.md",
+                    "evidence_hash": "sha256:plus-sep-plus",
+                    "changes": [
+                        plus_sep_change("src/a.rs"),
+                        plus_sep_change("src/b.rs")
+                    ]
+                }),
+            )
+            .unwrap();
+        assert_eq!(report["status"], "review");
+        let conn = store.conn.lock().unwrap();
+        let n: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM change_audit WHERE task_id = 'T-PLUS-SEP-PLUS'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(n, 2, "'+' 声明的两文件 change 均须落 change_audit");
+    }
+
+    #[test]
+    fn test_task_report_target_file_single_regular_name() {
+        // C-O6-1 例 3（无回归）：单文件常规名声明 → report 通过。
+        let (store, peer, step_id, identity, _dir) =
+            plus_sep_fixture("src/lib.rs", "T-PLUS-SEP-SINGLE", "plus-sep-single");
+        let report = store
+            .handle_task_report(
+                peer.clone(),
+                &serde_json::json!({
+                    "task_id": "T-PLUS-SEP-SINGLE", "step_id": step_id,
+                    "agent_session_id": "plus-sep-single", "identity": identity.clone(),
+                    "summary": "single regular name", "success": true,
+                    "snapshot_id": "snapshot-plus-sep-single",
+                    "evidence_path": "deliverables/plus-sep.md",
+                    "evidence_hash": "sha256:plus-sep-single",
+                    "changes": [plus_sep_change("src/lib.rs")]
+                }),
+            )
+            .unwrap();
+        assert_eq!(report["status"], "review");
+    }
+
+    #[test]
+    fn test_task_report_target_file_plus_in_filename_known_limitation() {
+        // C-O6-1 已知限制钉测试：单文件名本身含 '+'（如 c++.rs）会被 split 拆分
+        // （"src/c++.rs" → ["src/c", ".rs"]）导致精确匹配失败 → 拒绝。
+        // 这是方案 A 的既定代价：task DB 直查 37 行 '+' 声明均为分隔符用法、
+        // 0 行单文件名含 '+'、git ls-files 0 个 '+' 文件名，故该限制当前零实际影响；
+        // 一旦未来出现 '+' 文件名，须改显式报错方案（task-map §3.1 step#1）。
+        let (store, peer, step_id, identity, _dir) =
+            plus_sep_fixture("src/c++.rs", "T-PLUS-SEP-CPPNAME", "plus-sep-cpp");
+        let err = store
+            .handle_task_report(
+                peer.clone(),
+                &serde_json::json!({
+                    "task_id": "T-PLUS-SEP-CPPNAME", "step_id": step_id,
+                    "agent_session_id": "plus-sep-cpp", "identity": identity.clone(),
+                    "summary": "plus inside filename", "success": true,
+                    "snapshot_id": "snapshot-plus-sep-cpp",
+                    "evidence_path": "deliverables/plus-sep.md",
+                    "evidence_hash": "sha256:plus-sep-cpp",
+                    "changes": [plus_sep_change("src/c++.rs")]
+                }),
+            )
+            .unwrap_err();
+        assert_eq!(err.code, "E_CHANGE_PATH_NOT_ALLOWED");
+    }
+
+    #[test]
+    fn test_task_report_target_file_plus_whitelist_still_exact_match() {
+        // C-O6-1 精确相等语义不放宽的负向钉：'+' 声明拆分后，白名单外文件
+        // （src/c.rs）仍被拒绝——加入 '+' 只扩展分隔符集合，不引入前缀/通配。
+        let (store, peer, step_id, identity, _dir) =
+            plus_sep_fixture("src/a.rs+src/b.rs", "T-PLUS-SEP-EXACT", "plus-sep-exact");
+        let err = store
+            .handle_task_report(
+                peer.clone(),
+                &serde_json::json!({
+                    "task_id": "T-PLUS-SEP-EXACT", "step_id": step_id,
+                    "agent_session_id": "plus-sep-exact", "identity": identity.clone(),
+                    "summary": "outside whitelist", "success": true,
+                    "snapshot_id": "snapshot-plus-sep-exact",
+                    "evidence_path": "deliverables/plus-sep.md",
+                    "evidence_hash": "sha256:plus-sep-exact",
+                    "changes": [plus_sep_change("src/c.rs")]
+                }),
+            )
+            .unwrap_err();
+        assert_eq!(err.code, "E_CHANGE_PATH_NOT_ALLOWED");
+    }

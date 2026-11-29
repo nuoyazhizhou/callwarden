@@ -260,8 +260,8 @@ impl TaskCollabStore {
         // task-owned attribution：report 只能把显式白名单步骤目标写入
         // change_audit。禁止把共享工作树中未声明的 dirty/untracked 文件
         // 静默吸入任务证据；路径必须是相对路径且精确匹配 target_file 的
-        // 逗号或分号分隔白名单（兼容既有 task step 投影格式）。所有记录与
-        // 步骤状态在同一事务提交。
+        // 逗号、分号或加号分隔白名单（兼容既有 task step 投影格式与历史
+        // '+' 连写声明）。所有记录与步骤状态在同一事务提交。
         let mut change_ids: Vec<Value> = Vec::new();
         if !changes.is_empty() {
             if step_id.is_empty() {
@@ -283,7 +283,7 @@ impl TaskCollabStore {
                     )
                 })?;
             let allowed: Vec<String> = target_file
-                .split([',', ';'])
+                .split([',', ';', '+'])
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
                 .map(|s| s.replace('\\', "/"))

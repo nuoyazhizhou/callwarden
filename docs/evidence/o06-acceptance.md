@@ -1,0 +1,111 @@
+# O-06 验证期技术债收口 — 验收证据
+
+| 项 | 值 |
+|---|---|
+| task_id | T-1795994945584-2df14b8c |
+| 设计工件 | `.design/o06-tech-debt/`（requirements-brief.md R0 / task-map.md R4） |
+| 开工 HEAD | `d028e60bb94d3aaaf960b7976f3bab955a52f58b`（与 task-map 基线一致，`git rev-parse HEAD` 实读） |
+| workspace | id=1（callwarden），instance `4baea3ff12c2ea5c`，daemon 权威 snapshot_id `41d0c644f6146662`（`workspace.list` 实时投影） |
+| 执行身份 | callwarden-alm-executor-hang / cwalm-exec-inst-hang-s0-01 / cwalm-exec-sess-hang-s0-01 / Sage-S2.1-Flash / executor |
+
+## 开工工作树对账（2026-11-30）
+
+`git status --short` 开工实读：已跟踪文件仅一处非本卡改动——
+
+```
+ M deliverables/software-company/server_authority_residue_audit.json
+```
+
+`git diff` 实读：`scanned_files: 58 → 60`（scanner 产物计数刷新），归属其他会话/流程，**本卡不覆盖、不暂存、不提交**。本卡各步只按白名单精确 `git add -f` 自身文件。
+
+其余均为 untracked（`.design/`、`evidence/` 等），与本卡无关。
+
+## 执行顺序说明
+
+派工建议顺序 #2→#0→#1→#3→#4→#5→#6（daemon 0-based step 索引）。daemon `task.next_step` 权威路由只放行当前步骤（首个 pending），实际领取顺序为 step#0→#1→#2→…。两种顺序均满足 task-map 依赖：step#2（F9 锁）先于 step#3（指纹去重，需共享锁）与 step#4（workspace.rs 串行）完成。
+
+---
+
+## step#0 — C-O6-1 多文件 target_file 白名单分隔符（'+' 并入）
+
+**daemon step_id**：`S-1795994945594-2e8fad40`（step_index 0，fix，handle_task_report）
+
+### 改动
+
+文件：`rust_ext/src/daemon/task_collab_lifecycle.rs`（+3/−3）
+
+```diff
+@@ -260,8 +260,8 @@ impl TaskCollabStore {
+         // task-owned attribution：report 只能把显式白名单步骤目标写入
+         // change_audit。禁止把共享工作树中未声明的 dirty/untracked 文件
+         // 静默吸入任务证据；路径必须是相对路径且精确匹配 target_file 的
+-        // 逗号或分号分隔白名单（兼容既有 task step 投影格式）。所有记录与
+-        // 步骤状态在同一事务提交。
++        // 逗号、分号或加号分隔白名单（兼容既有 task step 投影格式与历史
++        // '+' 连写声明）。所有记录与步骤状态在同一事务提交。
+@@ -283,7 +283,7 @@ impl TaskCollabStore
+             let allowed: Vec<String> = target_file
+-                .split([',', ';'])
++                .split([',', ';', '+'])
+```
+
+- `:286`（原行号）split 集合 `[',', ';']` → `[',', ';', '+']`——缺陷修复本体。
+- `:263-264` 注释同步（注释描述分隔符集合，与实现保持一致，避免新文档债）。
+- `:311`（原行号）`!allowed.iter().any(|item| item == &file_path)` 精确相等**语义未动**——只扩展分隔符集合，不引入前缀/通配。
+- `E_CHANGE_PATH_NOT_ALLOWED` 错误码未动。
+
+文件：`rust_ext/src/daemon/task_collab_tests_core.rs`（+208，测试）
+
+新增共用夹具 `plus_sep_fixture(target_file, task_id, session)`（建单 step 任务 + register + claim，`_dir` 保活临时库）与 `plus_sep_change(file_path)` helper，5 个测试：
+
+| # | 测试名 | 断言 |
+|---|---|---|
+| 1 | `test_task_report_target_file_comma_separated_whitelist` | 逗号声明 `src/a.rs,src/b.rs`，一次 report 带两文件 changes → `review`，change_audit 2 行 |
+| 2 | `test_task_report_target_file_plus_separated_whitelist` | **缺陷修复本体**：`'+'` 声明 `src/a.rs+src/b.rs`，两文件 changes → `review`，change_audit 2 行（修复前 allowed 仅整串，必拒） |
+| 3 | `test_task_report_target_file_single_regular_name` | 单文件常规名 `src/lib.rs` → `review`（无回归） |
+| 4 | `test_task_report_target_file_plus_in_filename_known_limitation` | **已知限制钉**：文件名本身含 `+`（`src/c++.rs`）被拆成 `src/c` 与 `.rs` → `E_CHANGE_PATH_NOT_ALLOWED` |
+| 5 | `test_task_report_target_file_plus_whitelist_still_exact_match` | **精确相等负向钉**：`'+'` 声明拆分后，白名单外文件 `src/c.rs` 仍拒（不放宽为前缀/通配） |
+
+### 测试原文
+
+命令（MSVC 隔离构建，`CARGO_TARGET_DIR=%TEMP%/cw_o06_s0_target`）：
+
+```
+cargo test --lib daemon::task_collab
+```
+
+结果（模块级全绿）：
+
+```
+test result: ok. 207 passed; 0 failed; 0 ignored; 0 measured; 2063 filtered out; finished in 47.90s
+```
+
+新测试单独复跑（编译缓存命中，2.47s + 1.24s）：
+
+```
+running 5 tests
+test daemon::task_collab::tests::core::test_task_report_target_file_comma_separated_whitelist ... ok
+test daemon::task_collab::tests::core::test_task_report_target_file_plus_in_filename_known_limitation ... ok
+test daemon::task_collab::tests::core::test_task_report_target_file_plus_whitelist_still_exact_match ... ok
+test daemon::task_collab::tests::core::test_task_report_target_file_single_regular_name ... ok
+test daemon::task_collab::tests::core::test_task_report_target_file_plus_separated_whitelist ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 2265 filtered out; finished in 1.24s
+```
+
+### 已知限制（方案 A 既定代价，测试 #4 钉住）
+
+- 单文件名本身含 `+` 的声明（如 `c++.rs`）会被 split 拆分导致精确匹配失败 → 拒绝。
+- 影响面实测（task DB 只读直查 + `git ls-files`，planner R0 复核）：37 行 `+` 声明均为分隔符用法（属 22 个 closed 任务）、0 行单文件名含 `+`、0 行混用分隔符、仓内 0 个 `+` 文件名 → 当前零实际影响。
+- 失效模式：未来若出现大量 `+` 文件名，本方案退化 → 届时改显式报错方案（task-map §3.1 step#1 方案对比）。
+
+### 禁区自查
+
+- 未改 `:311` 精确相等匹配语义（测试 #5 钉住）。
+- 未动其他校验分支（`file_path` 空值/绝对路径/`..`/盘符检查原样）。
+- 未改 `E_CHANGE_PATH_NOT_ALLOWED` 错误码。
+
+### 方案对比（详见 task-map §3.1）
+
+- **方案 A：split 加入 `'+'`（采纳）**——向后兼容 37 行历史声明，四重证据零文件名冲突。
+- 方案 B（逗号唯一 + `'+'` 报错）——否决：存量 37 行被永久判死，收益纯理论。
