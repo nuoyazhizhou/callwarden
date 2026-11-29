@@ -1,0 +1,1503 @@
+==============================================================
+# WSHANG step#2 模块级验收（当前 HEAD 重跑）
+# started_iso : 2026-11-30T00:44:48+08:00
+# HEAD(full)  : ca0fd05b0811b36536379c761ee6743a0900e72b
+# command     : cargo test --lib daemon::workspace -- --test-threads=16
+# CARGO_TARGET_DIR: /c/Users/wanpi/AppData/Local/Temp/cw_wshang_target
+# host_load (cargo/rustc 同刻):
+# ---- output ----
+warning: unused import: `rusqlite::Connection`
+  --> src\daemon\task_collab_tests_parent_create.rs:15:5
+   |
+15 | use rusqlite::Connection;
+   |     ^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `std::sync::Arc`
+  --> src\daemon\task_supersede.rs:34:5
+   |
+34 | use std::sync::Arc;
+   |     ^^^^^^^^^^^^^^
+
+warning: cannot test inner items
+   --> src\daemon\task_prompt\bundle_tests.rs:291:1
+    |
+291 | #[test]
+    | ^^^^^^^
+    |
+    = note: `#[warn(unnameable_test_items)]` on by default
+
+warning: unused import: `std::time::Duration`
+   --> src\daemon\compat_adapter.rs:614:9
+    |
+614 |     use std::time::Duration;
+    |         ^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `json`
+  --> src\daemon\_mcp_common_handlers.rs:14:18
+   |
+14 | use serde_json::{json, Map, Value};
+   |                  ^^^^
+
+warning: unused import: `PathBuf`
+  --> src\daemon\audit_log_handlers.rs:15:23
+   |
+15 | use std::path::{Path, PathBuf};
+   |                       ^^^^^^^
+
+warning: unused import: `get_int_param_or`
+  --> src\daemon\cli_handle_tests_handlers.rs:13:23
+   |
+13 | use super::dispatch::{get_int_param_or, get_str_param_or, DaemonRpcError};
+   |                       ^^^^^^^^^^^^^^^^
+
+warning: unused import: `Map`
+  --> src\daemon\admin_handlers.rs:16:24
+   |
+16 | use serde_json::{json, Map, Value};
+   |                        ^^^
+
+warning: unused import: `Map`
+  --> src\daemon\edit_handlers.rs:17:24
+   |
+17 | use serde_json::{json, Map, Value};
+   |                        ^^^
+
+warning: unused import: `require_str_param`
+  --> src\daemon\semgrep_handlers.rs:15:41
+   |
+15 |     get_int_param_or, get_str_param_or, require_str_param, DaemonRpcError,
+   |                                         ^^^^^^^^^^^^^^^^^
+
+warning: unused import: `HashMap`
+  --> src\frontier.rs:14:24
+   |
+14 | use std::collections::{HashMap, HashSet, VecDeque};
+   |                        ^^^^^^^
+
+warning: unused imports: `PyDict` and `PySet`
+  --> src\frontier.rs:17:19
+   |
+17 | use pyo3::types::{PyDict, PyList, PySet};
+   |                   ^^^^^^          ^^^^^
+
+warning: unused import: `std::io::Write`
+   --> src\hash_diff.rs:412:9
+    |
+412 |     use std::io::Write;
+    |         ^^^^^^^^^^^^^^
+
+warning: unused imports: `PyDict` and `PyList`
+  --> src\toolchain.rs:13:19
+   |
+13 | use pyo3::types::{PyDict, PyList};
+   |                   ^^^^^^  ^^^^^^
+
+warning: unused import: `EventHandler`
+  --> src\watcher.rs:17:20
+   |
+17 |     Config, Event, EventHandler, RecommendedWatcher, RecursiveMode, Watcher,
+   |                    ^^^^^^^^^^^^
+
+warning: unused import: `std::thread`
+  --> src\watcher.rs:25:5
+   |
+25 | use std::thread;
+   |     ^^^^^^^^^^^
+
+warning: unused import: `std::collections::HashMap`
+  --> src\cli\output.rs:13:5
+   |
+13 | use std::collections::HashMap;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `pyo3::prelude`
+  --> src\daemon\replicator.rs:18:5
+   |
+18 | use pyo3::prelude::*;
+   |     ^^^^^^^^^^^^^
+
+warning: unused import: `super`
+   --> src\manifest_query.rs:513:9
+    |
+513 |     use super::*;
+    |         ^^^^^
+
+warning: variable does not need to be mutable
+   --> src\daemon\assignment_queue.rs:770:13
+    |
+770 |         let mut conn = conn();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> src\daemon\assignment_queue.rs:843:13
+    |
+843 |         let mut conn = conn();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\assignment_queue.rs:908:13
+    |
+908 |         let mut conn = conn();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\assignment_queue.rs:986:13
+    |
+986 |         let mut conn = conn();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\assignment_queue.rs:1041:13
+     |
+1041 |         let mut conn = conn();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+  --> src\daemon\task_collab_contract.rs:75:13
+   |
+75 |         let mut conn = self.conn.lock().unwrap();
+   |             ----^^^^
+   |             |
+   |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_contract.rs:405:13
+    |
+405 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_contract.rs:663:13
+    |
+663 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_contract.rs:830:13
+    |
+830 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab_contract.rs:1074:13
+     |
+1074 |         let mut conn = self.conn.lock().unwrap();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab_contract.rs:1685:13
+     |
+1685 |         let mut conn = self.conn.lock().unwrap();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab_contract.rs:1804:13
+     |
+1804 |         let mut conn = self.conn.lock().unwrap();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unused variable: `owner_key`
+    --> src\daemon\task_collab_contract.rs:1802:13
+     |
+1802 |         let owner_key = peer.owner_key();
+     |             ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_owner_key`
+     |
+     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab_governance.rs:1049:13
+     |
+1049 |         let mut stmt = conn
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unused variable: `version`
+    --> src\daemon\task_collab_governance.rs:1047:9
+     |
+1047 |         version: &str,
+     |         ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_version`
+
+warning: variable does not need to be mutable
+  --> src\daemon\task_collab_lease.rs:89:13
+   |
+89 |         let mut conn = self.conn.lock().unwrap();
+   |             ----^^^^
+   |             |
+   |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_lease.rs:755:13
+    |
+755 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab_lease.rs:1134:13
+     |
+1134 |         let mut conn = self.conn.lock().unwrap();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab_lease.rs:1315:13
+     |
+1315 |         let mut conn = self.conn.lock().unwrap();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab_lease.rs:1558:13
+     |
+1558 |         let mut conn = self.conn.lock().unwrap();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab_lease.rs:1750:13
+     |
+1750 |         let mut conn = self.conn.lock().unwrap();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_lifecycle.rs:200:13
+    |
+200 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_lifecycle.rs:687:13
+    |
+687 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unused variable: `step_id`
+   --> src\daemon\task_collab_lifecycle.rs:889:18
+    |
+889 |             let (step_id, status, result) = row.map_err(|e| {
+    |                  ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_step_id`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab_lifecycle.rs:1073:13
+     |
+1073 |         let mut conn = self.conn.lock().unwrap();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab_lifecycle.rs:1320:13
+     |
+1320 |         let mut conn = self.conn.lock().unwrap();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_lifecycle_apply.rs:115:13
+    |
+115 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_lifecycle_apply.rs:224:13
+    |
+224 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_lifecycle_apply.rs:482:13
+    |
+482 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+  --> src\daemon\task_collab_lifecycle_ops.rs:26:13
+   |
+26 |         let mut conn = self.conn.lock().unwrap();
+   |             ----^^^^
+   |             |
+   |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+  --> src\daemon\task_collab_lifecycle_ops.rs:92:13
+   |
+92 |         let mut conn = self.conn.lock().unwrap();
+   |             ----^^^^
+   |             |
+   |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_planning.rs:241:13
+    |
+241 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_planning.rs:467:13
+    |
+467 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unused variable: `peer`
+   --> src\daemon\task_collab_planning.rs:598:9
+    |
+598 |         peer: PeerCredential,
+    |         ^^^^ help: if this is intentional, prefix it with an underscore: `_peer`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_planning.rs:667:13
+    |
+667 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_query.rs:251:13
+    |
+251 |         let mut conn = self
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: value assigned to `final_status` is never read
+   --> src\daemon\task_collab_query.rs:548:32
+    |
+548 |         let mut final_status = String::new();
+    |                                ^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `status_val` is never read
+   --> src\daemon\task_collab_query.rs:610:30
+    |
+610 |         let mut status_val = String::new();
+    |                              ^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: value assigned to `parent_val` is never read
+   --> src\daemon\task_collab_query.rs:611:30
+    |
+611 |         let mut parent_val = String::new();
+    |                              ^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_verdict.rs:122:13
+    |
+122 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab.rs:1015:13
+     |
+1015 |         let mut conn = self.conn.lock().unwrap();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab.rs:2725:13
+     |
+2725 |         let mut conn = self.conn.lock().unwrap();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab.rs:3334:13
+     |
+3334 |         let mut conn = self.conn.lock().unwrap();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab.rs:3653:13
+     |
+3653 |         let mut conn = self.conn.lock().unwrap();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unused variable: `peer`
+    --> src\daemon\task_collab.rs:3579:9
+     |
+3579 |         peer: PeerCredential,
+     |         ^^^^ help: if this is intentional, prefix it with an underscore: `_peer`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab.rs:3833:13
+     |
+3833 |         let mut conn = self.conn.lock().unwrap();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unused variable: `peer`
+    --> src\daemon\task_collab.rs:3772:9
+     |
+3772 |         peer: PeerCredential,
+     |         ^^^^ help: if this is intentional, prefix it with an underscore: `_peer`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_tests_core.rs:833:17
+    |
+833 |             let mut conn = store.conn.lock().unwrap();
+    |                 ----^^^^
+    |                 |
+    |                 help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab_tests_lease.rs:2190:13
+     |
+2190 |         let mut conn = store.conn.lock().unwrap();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_supersede.rs:389:13
+    |
+389 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_supersede.rs:706:13
+    |
+706 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_supersede.rs:1309:17
+     |
+1309 |             let mut conn = store.conn.lock().unwrap();
+     |                 ----^^^^
+     |                 |
+     |                 help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_supersede.rs:1720:13
+     |
+1720 |         let mut p = base_params("OLD", "OLD");
+     |             ----^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_supersede.rs:1725:13
+     |
+1725 |         let mut p = base_params("OLD", "NOPE");
+     |             ----^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+  --> src\daemon\task_loop\executor.rs:74:13
+   |
+74 |         let mut tx = conn
+   |             ----^^
+   |             |
+   |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_loop\promotion.rs:231:9
+    |
+231 |     let mut tx = conn
+    |         ----^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_loop\role_worker.rs:538:13
+    |
+538 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_loop\report_handoff_test.rs:727:9
+    |
+727 |     let mut conn = fresh_db();
+    |         ----^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: unused variable: `conn`
+   --> src\daemon\task_loop\report_handoff_test.rs:727:9
+    |
+727 |     let mut conn = fresh_db();
+    |         ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_conn`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_prompt\render.rs:278:26
+    |
+278 |     let (untrusted_json, mut omissions) = build_untrusted_block(untrusted)?;
+    |                          ----^^^^^^^^^
+    |                          |
+    |                          help: remove this `mut`
+
+warning: unused variable: `selection`
+   --> src\daemon\task_prompt\render_tests.rs:174:10
+    |
+174 |     let (selection, out) = render_for(&context);
+    |          ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_selection`
+
+warning: unused variable: `peer`
+    --> src\daemon\workspace.rs:8369:13
+     |
+8369 |         let peer = make_owner_peer();
+     |             ^^^^ help: if this is intentional, prefix it with an underscore: `_peer`
+
+warning: unused variable: `input`
+    --> src\daemon\cas.rs:1521:13
+     |
+1521 |         let input = make_input();
+     |             ^^^^^ help: if this is intentional, prefix it with an underscore: `_input`
+
+warning: unused variable: `stats`
+    --> src\daemon\cas.rs:1708:13
+     |
+1708 |         let stats = store.gc(&live, 7.0).unwrap();
+     |             ^^^^^ help: if this is intentional, prefix it with an underscore: `_stats`
+
+warning: unused variable: `bind`
+   --> src\daemon\pki_api.rs:925:5
+    |
+925 |     bind: &SocketAddr,
+    |     ^^^^ help: if this is intentional, prefix it with an underscore: `_bind`
+
+warning: unused variable: `bind`
+    --> src\daemon\pki_api.rs:1545:13
+     |
+1545 |         let bind: SocketAddr = "127.0.0.1:8457".parse().unwrap();
+     |             ^^^^ help: if this is intentional, prefix it with an underscore: `_bind`
+
+warning: unused variable: `cfg1`
+    --> src\daemon\pki_api.rs:1623:14
+     |
+1623 |         let (cfg1, ca1, prev1, server1) = load_tls_config_from_disk(root.path(), &bind).unwrap();
+     |              ^^^^ help: if this is intentional, prefix it with an underscore: `_cfg1`
+
+warning: unused variable: `cfg2`
+    --> src\daemon\pki_api.rs:1624:14
+     |
+1624 |         let (cfg2, ca2, prev2, server2) = load_tls_config_from_disk(root.path(), &bind).unwrap();
+     |              ^^^^ help: if this is intentional, prefix it with an underscore: `_cfg2`
+
+warning: unused variable: `env`
+   --> src\daemon\config.rs:690:13
+    |
+690 |         let env = IsolatedDaemonEnv::new(); // 已清理 USERPROFILE/HOME
+    |             ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+
+warning: unused variable: `env`
+   --> src\daemon\config.rs:751:13
+    |
+751 |         let env = IsolatedDaemonEnv::new();
+    |             ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+
+warning: unnecessary `unsafe` block
+   --> src\daemon\resources.rs:612:13
+    |
+567 |     unsafe {
+    |     ------ because it's nested under this `unsafe` block
+...
+612 |             unsafe { std::ptr::read_unaligned(buf.as_ptr() as *const STORAGE_DEVICE_DESCRIPTOR) };
+    |             ^^^^^^ unnecessary `unsafe` block
+    |
+    = note: `#[warn(unused_unsafe)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> src\daemon\resources.rs:584:13
+    |
+584 |         let mut query = STORAGE_PROPERTY_QUERY {
+    |             ----^^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: value assigned to `core_version` is never read
+   --> src\daemon\parser_metrics.rs:286:32
+    |
+286 |         let mut core_version = String::new();
+    |                                ^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: unused variable: `registry`
+    --> src\daemon\fs_handlers.rs:3242:5
+     |
+3242 |     registry: &WorkspaceRegistry,
+     |     ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_registry`
+
+warning: unused variable: `peer`
+    --> src\daemon\fs_handlers.rs:3243:5
+     |
+3243 |     peer: &PeerCredential,
+     |     ^^^^ help: if this is intentional, prefix it with an underscore: `_peer`
+
+warning: unused variable: `workspace_instance_id`
+    --> src\daemon\fs_handlers.rs:3247:9
+     |
+3247 |     let workspace_instance_id = require_str_param(params, "workspace_instance_id")?;
+     |         ^^^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_workspace_instance_id`
+
+warning: variable does not need to be mutable
+   --> src\daemon\query_compat_handlers.rs:369:21
+    |
+369 |                 let mut bk = Map::new();
+    |                     ----^^
+    |                     |
+    |                     help: remove this `mut`
+
+warning: unused variable: `v`
+    --> src\daemon\query_compat_handlers.rs:3036:56
+     |
+3036 |                     let version = parts.get(2).filter(|v| parts.len() > 3).unwrap_or(&"");
+     |                                                        ^ help: if this is intentional, prefix it with an underscore: `_v`
+
+warning: variable does not need to be mutable
+    --> src\daemon\query_compat_handlers.rs:4167:13
+     |
+4167 |         let mut pairs: Vec<(i64, String, String, String)> = syms
+     |             ----^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\query_compat_handlers.rs:5102:9
+     |
+5102 |     let mut rows = if module_filter.is_empty() {
+     |         ----^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: unused variable: `workspace_id`
+    --> src\daemon\query_compat_handlers.rs:8022:5
+     |
+8022 |     workspace_id: i64,
+     |     ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_workspace_id`
+
+warning: variable does not need to be mutable
+   --> src\daemon\job_runner.rs:493:9
+    |
+493 |     let mut conn = open_db(ctx)?;
+    |         ----^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: unused variable: `scan_id`
+   --> src\daemon\job_runner.rs:524:9
+    |
+524 |     let scan_id = conn
+    |         ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_scan_id`
+
+warning: unused variable: `workspace_id`
+   --> src\daemon\edit_handlers.rs:252:5
+    |
+252 |     workspace_id: i64,
+    |     ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_workspace_id`
+
+warning: unused variable: `workspace_id`
+   --> src\daemon\edit_handlers.rs:459:5
+    |
+459 |     workspace_id: i64,
+    |     ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_workspace_id`
+
+warning: unused variable: `workspace_id`
+   --> src\daemon\edit_handlers.rs:501:5
+    |
+501 |     workspace_id: i64,
+    |     ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_workspace_id`
+
+warning: unused variable: `timeout`
+   --> src\daemon\semgrep_handlers.rs:129:5
+    |
+129 |     timeout: i64,
+    |     ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_timeout`
+
+warning: unused variable: `scan_id`
+   --> src\daemon\semgrep_handlers.rs:260:9
+    |
+260 |     let scan_id = conn
+    |         ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_scan_id`
+
+warning: unused variable: `py`
+   --> src\graph.rs:492:9
+    |
+492 |         py: Python<'_>,
+    |         ^^ help: if this is intentional, prefix it with an underscore: `_py`
+
+warning: unused variable: `py`
+   --> src\graph.rs:680:9
+    |
+680 |         py: Python<'_>,
+    |         ^^ help: if this is intentional, prefix it with an underscore: `_py`
+
+warning: unused variable: `fn_depth`
+    --> src\graph.rs:1195:17
+     |
+1195 |             let fn_depth = depth[fn_id as usize];
+     |                 ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_fn_depth`
+
+warning: unused variable: `name`
+    --> src\multi_lang.rs:1266:66
+     |
+1266 | fn extract_visibility(node: &Node, source: &[u8], lang_id: &str, name: &str, kind: &str) -> String {
+     |                                                                  ^^^^ help: if this is intentional, prefix it with an underscore: `_name`
+
+warning: unused variable: `file_idx`
+    --> src\lib.rs:1446:18
+     |
+1446 |             for (file_idx, r) in results.iter().enumerate() {
+     |                  ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_file_idx`
+
+warning: type `http_server::DedupStore` is more private than the item `http_server::AppState::dedup`
+   --> src\daemon\http_server.rs:482:5
+    |
+482 |     pub dedup: Arc<DedupStore>,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^ field `http_server::AppState::dedup` is reachable at visibility `pub`
+    |
+note: but type `http_server::DedupStore` is only usable at visibility `pub(self)`
+   --> src\daemon\http_server.rs:243:1
+    |
+243 | struct DedupStore {
+    | ^^^^^^^^^^^^^^^^^
+    = note: `#[warn(private_interfaces)]` on by default
+
+warning: type `JobRecord` is more private than the item `http_server::AppState::jobs`
+   --> src\daemon\http_server.rs:483:5
+    |
+483 |     pub jobs: Arc<StdMutex<HashMap<String, JobRecord>>>,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ field `http_server::AppState::jobs` is reachable at visibility `pub`
+    |
+note: but type `JobRecord` is only usable at visibility `pub(self)`
+   --> src\daemon\http_server.rs:466:1
+    |
+466 | struct JobRecord {
+    | ^^^^^^^^^^^^^^^^
+
+warning: constant `WORKSPACE_ID_UNFILTERED` is never used
+  --> src\abi_contract.rs:48:11
+   |
+48 | pub const WORKSPACE_ID_UNFILTERED: i64 = 0;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `baseline_commit`, `current_commit`, and `fixed_gaps` are never read
+   --> src\differential_baseline.rs:304:9
+    |
+303 | pub struct BaselineVerification {
+    |            -------------------- fields in this struct
+304 |     pub baseline_commit: String,
+    |         ^^^^^^^^^^^^^^^
+305 |     pub current_commit: String,
+    |         ^^^^^^^^^^^^^^
+...
+310 |     pub fixed_gaps: Vec<String>,
+    |         ^^^^^^^^^^
+    |
+    = note: `BaselineVerification` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: method `add_fixed_gap` is never used
+   --> src\differential_baseline.rs:342:12
+    |
+313 | impl BaselineVerification {
+    | ------------------------- method in this implementation
+...
+342 |     pub fn add_fixed_gap(&mut self, gap: String) {
+    |            ^^^^^^^^^^^^^
+
+warning: fields `generated_at`, `platform`, `language_capability`, and `performance_baseline` are never read
+   --> src\differential_baseline.rs:389:9
+    |
+388 | pub struct BaselineSnapshot {
+    |            ---------------- fields in this struct
+389 |     pub generated_at: String,
+    |         ^^^^^^^^^^^^
+390 |     pub commit_sha: String,
+391 |     pub platform: HashMap<String, String>,
+    |         ^^^^^^^^
+392 |     pub language_capability: HashMap<String, LanguageCapability>,
+    |         ^^^^^^^^^^^^^^^^^^^
+393 |     pub phase0_completion_gates: HashMap<String, bool>,
+394 |     pub performance_baseline: PerformanceBaseline,
+    |         ^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `BaselineSnapshot` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: method `get_capability` is never used
+   --> src\differential_baseline.rs:421:12
+    |
+397 | impl BaselineSnapshot {
+    | --------------------- method in this implementation
+...
+421 |     pub fn get_capability(&self, lang: &str) -> Option<&LanguageCapability> {
+    |            ^^^^^^^^^^^^^^
+
+warning: fields `provider`, `model_mode`, `system_fingerprint`, and `runtime_hash` are never read
+  --> src\daemon\task_collab_types.rs:47:16
+   |
+43 | pub(crate) struct ActionIdentity {
+   |                   -------------- fields in this struct
+...
+47 |     pub(crate) provider: String,
+   |                ^^^^^^^^
+48 |     pub(crate) model_id: String,
+49 |     pub(crate) model_mode: String,
+   |                ^^^^^^^^^^
+50 |     pub(crate) system_fingerprint: String,
+   |                ^^^^^^^^^^^^^^^^^^
+...
+53 |     pub(crate) runtime_hash: String,
+   |                ^^^^^^^^^^^^
+   |
+   = note: `ActionIdentity` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: constant `FRESHNESS_STALE` is never used
+   --> src\daemon\task_collab_identity.rs:437:15
+    |
+437 |         const FRESHNESS_STALE: &str = "stale";
+    |               ^^^^^^^^^^^^^^^
+
+warning: function `p0l_task_exists` is never used
+   --> src\daemon\task_collab_test_support.rs:283:19
+    |
+283 |     pub(crate) fn p0l_task_exists(store: &TaskCollabStore, task_id: &str) -> bool {
+    |                   ^^^^^^^^^^^^^^^
+
+warning: function `p0l_seed_governance_task` is never used
+   --> src\daemon\task_collab_test_support.rs:335:19
+    |
+335 |     pub(crate) fn p0l_seed_governance_task(
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `p0l_role_worker_envelope` is never used
+   --> src\daemon\task_collab_test_support.rs:396:19
+    |
+396 |     pub(crate) fn p0l_role_worker_envelope(task_id: &str) -> serde_json::Value {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: field `message` is never read
+   --> src\daemon\task_loop\create.rs:187:35
+    |
+187 |     Deterministic { code: String, message: String },
+    |     -------------                 ^^^^^^^
+    |     |
+    |     field in this variant
+
+warning: field `message` is never read
+   --> src\daemon\task_loop\contract_set.rs:298:35
+    |
+298 |     Deterministic { code: String, message: String },
+    |     -------------                 ^^^^^^^
+    |     |
+    |     field in this variant
+
+warning: associated function `infra` is never used
+   --> src\daemon\task_loop\lifecycle_lease.rs:291:8
+    |
+287 | impl LifecycleDomainError {
+    | ------------------------- associated function in this implementation
+...
+291 |     fn infra(e: DaemonRpcError) -> Self {
+    |        ^^^^^
+
+warning: field `message` is never read
+   --> src\daemon\task_loop\report_handoff.rs:276:35
+    |
+276 |     Deterministic { code: String, message: String },
+    |     -------------                 ^^^^^^^
+    |     |
+    |     field in this variant
+
+warning: associated function `fields_required` is never used
+   --> src\daemon\task_loop\report_handoff.rs:282:8
+    |
+281 | impl HandoffDomainError {
+    | ----------------------- associated function in this implementation
+282 |     fn fields_required(message: String) -> Self {
+    |        ^^^^^^^^^^^^^^^
+
+warning: field `message` is never read
+   --> src\daemon\task_loop\verdict_evidence_gate.rs:258:35
+    |
+258 |     Deterministic { code: String, message: String },
+    |     -------------                 ^^^^^^^
+    |     |
+    |     field in this variant
+
+warning: function `setup_task_contract_no_norm` is never used
+   --> src\daemon\task_loop\verdict_evidence_gate_test.rs:144:4
+    |
+144 | fn setup_task_contract_no_norm(conn: &Connection, task_id: &str, contract_id: &str) {
+    |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `GOLDEN_MANIFEST_HASH_AT_FREEZE` is never used
+   --> src\daemon\task_prompt\bundle_tests.rs:202:7
+    |
+202 | const GOLDEN_MANIFEST_HASH_AT_FREEZE: &str =
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `task_prompt_golden_manifest_hash_drift_guard` is never used
+   --> src\daemon\task_prompt\bundle_tests.rs:292:4
+    |
+292 | fn task_prompt_golden_manifest_hash_drift_guard() {
+    |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `sha256_hex` is never used
+  --> src\daemon\task_prompt\context_tests.rs:48:4
+   |
+48 | fn sha256_hex(bytes: &[u8]) -> String {
+   |    ^^^^^^^^^^
+
+warning: function `sha256_hex` is never used
+  --> src\daemon\task_prompt\rpc_tests.rs:65:4
+   |
+65 | fn sha256_hex(bytes: &[u8]) -> String {
+   |    ^^^^^^^^^^
+
+warning: field `0` is never read
+    --> src\daemon\workspace.rs:5158:20
+     |
+5158 |         GroupOwned(String),
+     |         ---------- ^^^^^^
+     |         |
+     |         field in this variant
+     |
+     = note: `TestPathOwnership` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+     |
+5158 -         GroupOwned(String),
+5158 +         GroupOwned(()),
+     |
+
+warning: field `0` is never read
+    --> src\daemon\workspace.rs:5159:15
+     |
+5159 |         Alien(String),
+     |         ----- ^^^^^^
+     |         |
+     |         field in this variant
+     |
+     = note: `TestPathOwnership` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+     |
+5159 -         Alien(String),
+5159 +         Alien(()),
+     |
+
+warning: function `placeholders` is never used
+   --> src\daemon\workspace_migration.rs:219:4
+    |
+219 | fn placeholders(n: usize) -> String {
+    |    ^^^^^^^^^^^^
+
+warning: fields `file_path`, `content_hash`, and `language` are never read
+    --> src\daemon\replicator.rs:1209:5
+     |
+1208 | struct MergedFile {
+     |        ---------- fields in this struct
+1209 |     file_path: String,
+     |     ^^^^^^^^^
+1210 |     content_hash: String,
+     |     ^^^^^^^^^^^^
+1211 |     language: String,
+     |     ^^^^^^^^
+     |
+     = note: `MergedFile` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+
+warning: method `precedence` is never used
+  --> src\daemon\stage_toggle.rs:96:8
+   |
+85 | impl ToggleScope {
+   | ---------------- method in this implementation
+...
+96 |     fn precedence(&self) -> u8 {
+   |        ^^^^^^^^^^
+
+warning: field `params` is never read
+   --> src\daemon\http_server.rs:469:5
+    |
+466 | struct JobRecord {
+    |        --------- field in this struct
+...
+469 |     params: Value,
+    |     ^^^^^^
+    |
+    = note: `JobRecord` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: method `ca_dir` is never used
+   --> src\daemon\pki_api.rs:390:8
+    |
+389 | impl LocalCa {
+    | ------------ method in this implementation
+390 |     fn ca_dir(&self) -> PathBuf {
+    |        ^^^^^^
+
+warning: constant `DEFAULT_DEADLINE_MS` is never used
+  --> src\daemon\compat_adapter.rs:41:7
+   |
+41 | const DEFAULT_DEADLINE_MS: u64 = 30_000;
+   |       ^^^^^^^^^^^^^^^^^^^
+
+warning: field `metrics` is never read
+   --> src\daemon\parser_metrics.rs:265:5
+    |
+263 | pub struct ParserDoctor {
+    |            ------------ field in this struct
+264 |     /// 内部 metrics（可选，用于在报告中附加 metrics 摘要）
+265 |     metrics: Option<std::sync::Arc<ParserMetrics>>,
+    |     ^^^^^^^
+
+warning: field `started_at` is never read
+  --> src\daemon\job_runner.rs:72:5
+   |
+63 | struct JobEntry {
+   |        -------- field in this struct
+...
+72 |     started_at: Option<f64>,
+   |     ^^^^^^^^^^
+
+warning: method `total_delta` is never used
+   --> src\diff.rs:103:12
+    |
+ 95 | impl EdgeDeltaSummary {
+    | --------------------- method in this implementation
+...
+103 |     pub fn total_delta(&self) -> usize {
+    |            ^^^^^^^^^^^
+
+warning: method `edge_call_line` is never used
+    --> src\graph.rs:2733:19
+     |
+1669 | impl GraphStore {
+     | --------------- method in this implementation
+...
+2733 |     pub(crate) fn edge_call_line(&self, edge: &CallEdge) -> u32 {
+     |                   ^^^^^^^^^^^^^^
+
+warning: function `contains_ascii_ci` is never used
+    --> src\graph.rs:3010:4
+     |
+3010 | fn contains_ascii_ci(haystack: &[u8], needle: &[u8]) -> bool {
+     |    ^^^^^^^^^^^^^^^^^
+
+warning: associated items `with_hashes` and `register_hashes` are never used
+   --> src\hash_diff.rs:103:12
+    |
+ 94 | impl HashDiffStore {
+    | ------------------ associated items in this implementation
+...
+103 |     pub fn with_hashes(hashes: HashMap<PathBuf, String>) -> Self {
+    |            ^^^^^^^^^^^
+...
+250 |     pub fn register_hashes(&self, entries: HashMap<PathBuf, String>) {
+    |            ^^^^^^^^^^^^^^^
+
+warning: enum `StepKind` is never used
+  --> src\migration_manifest.rs:52:10
+   |
+52 | pub enum StepKind {
+   |          ^^^^^^^^
+
+warning: method `as_str` is never used
+  --> src\migration_manifest.rs:63:12
+   |
+62 | impl StepKind {
+   | ------------- method in this implementation
+63 |     pub fn as_str(self) -> &'static str {
+   |            ^^^^^^
+
+warning: fields `phase` and `task_id` are never read
+  --> src\migration_manifest.rs:79:9
+   |
+78 | pub struct MigrationItem {
+   |            ------------- fields in this struct
+79 |     pub phase: u8,
+   |         ^^^^^
+80 |     pub feature: String,
+81 |     pub task_id: String,
+   |         ^^^^^^^
+   |
+   = note: `MigrationItem` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: methods `get` and `items_in_phase` are never used
+   --> src\migration_manifest.rs:131:12
+    |
+117 | impl MigrationManifest {
+    | ---------------------- methods in this implementation
+...
+131 |     pub fn get(&self, feature: &str) -> Option<&MigrationItem> {
+    |            ^^^
+...
+136 |     pub fn items_in_phase(&self, phase: u8) -> Vec<&MigrationItem> {
+    |            ^^^^^^^^^^^^^^
+
+warning: function `register` is never used
+   --> src\sqlite_query.rs:989:8
+    |
+989 | pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    |        ^^^^^^^^
+
+warning: function `register` is never used
+   --> src\cas_query.rs:347:8
+    |
+347 | pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    |        ^^^^^^^^
+
+warning: function `required_str` is never used
+  --> src\cas_write_query.rs:47:4
+   |
+47 | fn required_str(dict: &Bound<'_, PyDict>, key: &str) -> PyResult<String> {
+   |    ^^^^^^^^^^^^
+
+warning: function `optional_i64` is never used
+  --> src\cas_write_query.rs:60:4
+   |
+60 | fn optional_i64(dict: &Bound<'_, PyDict>, key: &str) -> PyResult<Option<i64>> {
+   |    ^^^^^^^^^^^^
+
+warning: function `required_i64` is never used
+  --> src\cas_write_query.rs:74:4
+   |
+74 | fn required_i64(dict: &Bound<'_, PyDict>, key: &str) -> PyResult<i64> {
+   |    ^^^^^^^^^^^^
+
+warning: function `register` is never used
+   --> src\cas_write_query.rs:453:8
+    |
+453 | pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    |        ^^^^^^^^
+
+warning: function `register` is never used
+   --> src\manifest_query.rs:495:8
+    |
+495 | pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    |        ^^^^^^^^
+
+warning: function `register` is never used
+  --> src\replicator_query.rs:58:8
+   |
+58 | pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+   |        ^^^^^^^^
+
+warning: function `register` is never used
+   --> src\cas_merge_query.rs:224:8
+    |
+224 | pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    |        ^^^^^^^^
+
+warning: function `register` is never used
+   --> src\batch_build_query.rs:400:8
+    |
+400 | pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    |        ^^^^^^^^
+
+warning: function `register` is never used
+    --> src\batch_calls_query.rs:1078:8
+     |
+1078 | pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+     |        ^^^^^^^^
+
+warning: function `register` is never used
+   --> src\staging_log_query.rs:183:8
+    |
+183 | pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    |        ^^^^^^^^
+
+warning: function `parse_diagnostics_from_result` is never used
+    --> src\multi_lang.rs:1729:8
+     |
+1729 | pub fn parse_diagnostics_from_result(result: &ParseResult) -> ParseDiagnostics {
+     |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: field `source_db_file` is never read
+  --> src\snapshot.rs:57:5
+   |
+49 | pub struct GraphSnapshot {
+   |            ------------- field in this struct
+...
+57 |     source_db_file: Option<File>,
+   |     ^^^^^^^^^^^^^^
+
+warning: unused `Result` that must be used
+   --> src\daemon\cli_admin_handlers.rs:403:9
+    |
+403 |         conn.close();
+    |         ^^^^^^^^^^^^
+    |
+    = note: this `Result` may be an `Err` variant, which should be handled
+    = note: `#[warn(unused_must_use)]` (part of `#[warn(unused)]`) on by default
+help: use `let _ = ...` to ignore the resulting value
+    |
+403 |         let _ = conn.close();
+    |         +++++++
+
+warning: unused `Result` that must be used
+   --> src\daemon\cli_admin_handlers.rs:504:9
+    |
+504 |         conn.close();
+    |         ^^^^^^^^^^^^
+    |
+    = note: this `Result` may be an `Err` variant, which should be handled
+help: use `let _ = ...` to ignore the resulting value
+    |
+504 |         let _ = conn.close();
+    |         +++++++
+
+warning: `callwarden-core` (lib test) generated 169 warnings (run `cargo fix --lib -p callwarden-core --tests` to apply 104 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.65s
+     Running unittests src\lib.rs (C:/Users/wanpi/AppData/Local/Temp/cw_wshang_target\debug\deps\callwarden_core-16f1a904f00db96a.exe)
+
+running 186 tests
+test daemon::workspace::tests::test_compute_instance_id_tier2_main_root_fallback ... ok
+test daemon::workspace::tests::test_compute_instance_id_tier1_remote_anchor ... ok
+test daemon::workspace::tests::test_compute_instance_id_tier3_path_fallback ... ok
+test daemon::workspace::tests::test_compute_snapshot_id_differs_on_fingerprint ... ok
+test daemon::workspace::tests::test_compute_snapshot_id_is_never_empty_and_preserves_git_formula ... ok
+test daemon::workspace::tests::test_compute_workspace_instance_id_differs_on_owner ... ok
+test daemon::workspace::tests::test_compute_workspace_instance_id_differs_on_remote ... ok
+test daemon::workspace::tests::test_compute_workspace_instance_id_is_deterministic ... ok
+test daemon::workspace::migrate_handler_tests::test_migrate_rejects_human_principal ... ok
+test daemon::workspace::migrate_handler_tests::test_dispatch_routes_workspace_migrate ... ok
+test daemon::workspace::migrate_handler_tests::test_migrate_missing_root_path_is_invalid_params ... ok
+test daemon::workspace::migrate_handler_tests::test_migrate_rejects_agent_principal ... ok
+test daemon::workspace::migrate_handler_tests::test_migrate_allows_service_principal ... ok
+test daemon::workspace::tests::task_db_fingerprint_is_nonempty_hex_when_env_set ... ok
+test daemon::workspace::tests::test_connect_missing_workspace_instance_id_param ... ok
+test daemon::workspace::tests::test_connect_rejects_unknown_workspace ... ok
+test daemon::workspace::tests::test_declared_canonical_cap_clamps_client_declaration ... ok
+test daemon::workspace::tests::test_decompress_gz_bounded_boundary_exact ... ok
+test daemon::workspace::tests::test_connect_fails_when_data_root_empty ... ok
+test daemon::workspace::tests::test_delete_mount_mapping_only_affects_target ... ok
+test daemon::workspace::tests::test_delete_mount_mapping_removes_row ... ok
+test daemon::workspace::tests::test_delete_mount_mapping_returns_zero_for_missing ... ok
+test daemon::workspace::tests::test_connect_missing_agent_session_id_param ... ok
+test daemon::workspace::tests::test_connect_rejects_non_owner ... ok
+test daemon::workspace::tests::test_dispatch_mount_delete_removes_mapping ... ok
+test daemon::workspace::tests::test_dispatch_mount_delete_requires_container_id ... ok
+test daemon::workspace::tests::test_dispatch_mount_delete_returns_zero_for_missing ... ok
+test daemon::workspace::tests::test_dispatch_mount_list_filters_by_container_id ... ok
+test daemon::workspace::tests::test_dispatch_mount_list_returns_all_without_filter ... ok
+test daemon::workspace::tests::test_dispatch_mount_list_returns_empty_initially ... ok
+test daemon::workspace::tests::test_dispatch_mount_register_default_mapping_type_is_bind ... ok
+test daemon::workspace::tests::test_dispatch_mount_register_rejects_invalid_mapping_type ... ok
+test daemon::workspace::tests::test_dispatch_mount_register_requires_container_id ... ok
+test daemon::workspace::tests::test_dispatch_mount_register_succeeds ... ok
+test daemon::workspace::tests::test_dispatch_mount_register_then_upsert ... ok
+test daemon::workspace::tests::test_dispatch_unknown_mount_method_returns_method_not_found ... ok
+test daemon::workspace::tests::test_dispatch_workspace_list_returns_empty_for_new_user ... ok
+test daemon::workspace::tests::test_dispatch_workspace_recover_returns_workspace_not_found_for_unknown_ws ... ok
+test daemon::workspace::tests::test_dispatch_workspace_register_rejects_nonexistent_path ... ok
+test daemon::workspace::tests::test_dispatch_workspace_register_requires_client_view_root ... ok
+test daemon::workspace::tests::test_dispatch_register_non_owner_state_unchanged ... ok
+test daemon::workspace::tests::test_dispatch_health_returns_workspace_count ... ok
+test daemon::workspace::tests::test_dispatch_workspace_register_succeeds_with_real_dir ... ok
+test daemon::workspace::tests::test_dispatch_workspace_remove_and_activate_are_owner_only_and_non_destructive ... ok
+test daemon::workspace::tests::test_dispatch_workspace_status_rejects_non_owner ... ok
+test daemon::workspace::tests::test_dispatch_workspace_status_returns_workspace_for_owner ... ok
+test daemon::workspace::tests::test_gc_cas_missing_workspace_instance_id_param ... ok
+test daemon::workspace::tests::test_decompress_gz_bounded_rejects_decompression_bomb ... ok
+test daemon::workspace::tests::test_gc_cas_rejects_non_owner ... ok
+test daemon::workspace::tests::test_gc_cas_rejects_unknown_workspace ... ok
+test daemon::workspace::tests::test_backup_missing_output_path_param ... ok
+test daemon::workspace::tests::test_get_workspace_status_returns_none_for_missing ... ok
+test daemon::workspace::tests::test_get_workspace_status_returns_row ... ok
+test daemon::workspace::tests::test_d2_readonly_conn_sees_committed_snapshot_during_open_write_tx ... ok
+test daemon::workspace::tests::test_hex_encode_uppercase_bytes ... ok
+test daemon::workspace::tests::test_list_mount_mappings_empty_returns_empty_array ... ok
+test daemon::workspace::tests::test_list_mount_mappings_filters_by_container_id ... ok
+test daemon::workspace::tests::test_list_mount_mappings_returns_all_when_no_filter ... ok
+test daemon::workspace::tests::test_list_workspaces_filters_by_owner_uid ... ok
+test daemon::workspace::tests::test_list_workspaces_ordered_by_last_active_desc ... ok
+test daemon::workspace::tests::test_backup_creates_valid_db_file ... ok
+test daemon::workspace::tests::test_normalize_identity_root_strips_verbatim_and_trailing_slash ... ok
+test daemon::workspace::tests::test_normalize_path_key_backslash_to_forward_slash ... ok
+test daemon::workspace::tests::test_normalize_path_key_empty_stays_empty ... ok
+test daemon::workspace::tests::test_normalize_path_key_lowercases_drive_letter ... ok
+test daemon::workspace::tests::test_normalize_path_key_strips_trailing_slash ... ok
+test daemon::workspace::tests::test_normalize_remote_url_matrix ... ok
+test daemon::workspace::tests::test_normalize_remote_url_rejects_non_identity_forms ... ok
+test daemon::workspace::tests::test_normalize_remote_url_strips_credentials ... ok
+test daemon::workspace::tests::test_owned_workspace_any_status_resolves_numeric ... ok
+test daemon::workspace::tests::test_owned_workspace_by_id_non_owner_rejected ... ok
+test daemon::workspace::tests::test_owned_workspace_non_owner_rejected_state_unchanged ... ok
+test daemon::workspace::tests::test_owned_workspace_numeric_falls_back_to_instance_when_row_missing ... ok
+test daemon::workspace::tests::test_owned_workspace_numeric_respects_owner_check ... ok
+test daemon::workspace::tests::test_owned_workspace_resolves_numeric_primary_key ... ok
+test daemon::workspace::tests::test_owned_workspace_returns_archived_for_archived_status ... ok
+test daemon::workspace::tests::test_owned_workspace_returns_forbidden_for_wrong_uid ... ok
+test daemon::workspace::tests::test_owned_workspace_returns_ok_for_correct_owner ... ok
+test daemon::workspace::tests::test_owned_workspace_returns_workspace_not_found ... ok
+test daemon::workspace::tests::test_owned_workspace_unknown_identifier_still_not_found ... ok
+test daemon::workspace::migrate_handler_tests::test_migrate_dry_run_returns_report_without_writes ... ok
+test daemon::workspace::tests::test_backup_creates_parent_directory ... ok
+test daemon::workspace::tests::test_recover_missing_workspace_instance_id_param ... ok
+test daemon::workspace::tests::test_recover_rejects_non_owner ... ok
+test daemon::workspace::tests::test_recover_rejects_nonexistent_workspace ... ok
+test daemon::workspace::tests::test_recover_replays_parse_retry_log ... ok
+test daemon::workspace::tests::test_recover_returns_recover_failed_when_data_root_empty ... ok
+test daemon::workspace::tests::test_mount_register_persists_across_state_recreation ... ok
+test daemon::workspace::tests::test_gc_cas_default_grace_days_is_7 ... ok
+test daemon::workspace::tests::test_gc_cas_returns_zero_for_empty_workspace ... ok
+test daemon::workspace::tests::test_connect_returns_session_epoch_1_for_first_session ... ok
+test daemon::workspace::tests::test_connect_caches_resources_in_state ... ok
+test daemon::workspace::tests::test_gc_cas_preserves_pending_refs ... ok
+test daemon::workspace::tests::test_connect_appends_register_activate_switch_events ... ok
+test daemon::workspace::tests::test_connect_assigns_increasing_epoch ... ok
+test daemon::workspace::tests::test_gc_cas_deletes_stale_entries ... ok
+test daemon::workspace::tests::test_admission_barrier_rejects_new_session_over_limit ... ok
+test daemon::workspace::tests::test_refresh_fails_when_data_root_empty ... ok
+test daemon::workspace::tests::test_connect_default_limit_allows_reconnect ... ok
+test daemon::workspace::tests::test_health_includes_parser_metrics_and_retries ... ok
+test daemon::workspace::tests::test_recover_applies_pending_entries ... ok
+test daemon::workspace::tests::test_connect_then_refresh_full_pipeline ... ok
+test daemon::workspace::tests::test_recover_filters_entries_by_workspace_id ... ok
+test daemon::workspace::tests::test_recover_returns_zero_when_no_staging_log ... ok
+test daemon::workspace::tests::test_refresh_rejects_unknown_workspace ... ok
+test daemon::workspace::tests::test_refresh_accepts_canonical_bytes_b64 ... ok
+test daemon::workspace::tests::test_refresh_accepts_canonical_bytes_hex ... ok
+test daemon::workspace::tests::test_refresh_dirty_overlay_is_blocked ... ok
+test daemon::workspace::tests::test_register_archives_alias_rows_single_active_per_root ... ok
+test daemon::workspace::tests::test_register_legacy_client_without_new_fields_falls_back ... ok
+test daemon::workspace::tests::test_register_mount_mapping_default_type_is_bind ... ok
+test daemon::workspace::tests::test_register_mount_mapping_inserts_row ... ok
+test daemon::workspace::tests::test_register_mount_mapping_upsert_replaces_existing ... ok
+test daemon::workspace::tests::test_register_prefers_task_db_capture_authority_row ... ok
+test daemon::workspace::tests::test_register_propagates_snapshot_to_sibling_with_verbatim_root ... ok
+test daemon::workspace::tests::test_register_same_root_different_spelling_converges ... ok
+test daemon::workspace::tests::test_register_same_root_is_idempotent_row ... ok
+test daemon::workspace::tests::test_register_self_heals_legacy_raw_root_row ... ok
+test daemon::workspace::tests::test_register_workspace_preserves_identity_and_provenance_on_empty_reregister ... ok
+test daemon::workspace::tests::test_register_workspace_returns_full_row ... ok
+test daemon::workspace::tests::test_register_workspace_updates_snapshot_for_legacy_identity_at_same_root ... ok
+test daemon::workspace::tests::test_register_workspace_without_git_returns_stable_non_null_snapshot_id ... ok
+test daemon::workspace::tests::test_register_worktrees_share_remote_identity_single_row ... ok
+test daemon::workspace::tests::test_registry_open_in_memory_initializes_schema ... ok
+test daemon::workspace::tests::test_registry_open_in_memory_writes_schema_version ... ok
+test daemon::workspace::tests::test_refresh_blocked_writes_parse_retry_log ... ok
+test daemon::workspace::tests::test_resolve_main_repo_root_non_git_dir_returns_none ... ok
+test daemon::workspace::tests::test_refresh_missing_required_params ... ok
+test daemon::workspace::tests::test_recover_success_path_e2e ... ok
+test daemon::workspace::tests::test_restore_rejects_in_memory_db ... ok
+test daemon::workspace::tests::test_resolve_main_repo_root_hermetic_worktree ... ok
+test daemon::workspace::tests::test_refresh_refuses_absurd_canonical_len_before_decompress ... ok
+test daemon::workspace::tests::test_refresh_parse_failure_is_blocked_not_committed ... ok
+test daemon::workspace::tests::test_refresh_committed_triggers_replication ... ok
+test daemon::workspace::tests::test_refresh_committed_marks_snapshot_not_published ... ok
+test daemon::workspace::tests::test_update_workspace_status_changes_status ... ok
+test daemon::workspace::tests::test_update_workspace_status_returns_false_for_missing ... ok
+test daemon::workspace::tests::test_update_workspace_vcs_head_skips_empty_and_unchanged ... ok
+test daemon::workspace::tests::test_update_workspace_vcs_head_unknown_instance_no_op ... ok
+test daemon::workspace::tests::test_update_workspace_vcs_head_updates_head_and_snapshot_id ... ok
+test daemon::workspace::tests::test_update_workspace_vcs_head_without_remote_keeps_snapshot_id ... ok
+test daemon::workspace::tests::test_validate_owned_path_accepts_dir_owned_by_peer_sid ... ok
+test daemon::workspace::tests::test_validate_owned_path_accepts_existing_directory ... ok
+test daemon::workspace::tests::test_validate_owned_path_accepts_file_when_file_required ... ok
+test daemon::workspace::tests::test_validate_owned_path_rejects_dir_owned_by_other_principal ... ok
+test daemon::workspace::tests::test_refresh_rejects_invalid_hex ... ok
+test daemon::workspace::tests::test_validate_owned_path_rejects_nonexistent ... ok
+test daemon::workspace::tests::test_windows_admin_exempt_must_hold_on_elevated_token ... ok
+test daemon::workspace::tests::test_windows_get_file_owner_sid_matches_current_user ... ok
+test daemon::workspace::tests::test_windows_owner_check_decision_matrix ... ok
+test daemon::workspace::tests::test_validate_owned_path_rejects_file_when_dir_required ... ok
+test daemon::workspace::tests::test_windows_probe_admin_membership_returns_diagnosable_result ... ok
+test daemon::workspace::tests::test_windows_owner_check_environment_invariants ... ok
+test daemon::workspace::tests::test_refresh_rejects_non_owner ... ok
+test daemon::workspace::tests::test_refresh_accepts_canonical_bytes_gz_b64 ... ok
+test daemon::workspace::tests::test_refresh_rejects_when_no_active_session ... ok
+test daemon::workspace::tests::test_refresh_accepts_newer_seq ... ok
+test daemon::workspace::tests::test_refresh_rejects_stale_session ... ok
+test daemon::workspace::tests::test_workspace_list_isolates_by_uid ... ok
+test daemon::workspace::tests::test_restore_rejects_nonexistent_file ... ok
+test daemon::workspace::tests::test_restore_rejects_missing_source_path ... ok
+test daemon::workspace_migration::tests::test_different_remotes_keep_distinct_roots_apart ... ok
+test daemon::workspace_migration::tests::test_dry_run_has_no_persistent_side_effects ... ok
+test daemon::workspace_migration::tests::test_migrate_merges_task_rows_and_redirects_captures ... ok
+test daemon::workspace_reconciliation::tests::empty_instance_rejected ... ok
+test daemon::workspace_reconciliation::tests::exact_capture_no_reconciliation ... ok
+test daemon::workspace_reconciliation::tests::historical_ws1_resolves_to_task_db_1 ... ok
+test daemon::workspace_reconciliation::tests::registry_id_divergence_records_alias ... ok
+test daemon::workspace_migration::tests::test_migrate_is_idempotent ... ok
+test daemon::workspace_reconciliation::tests::status_numeric_key_resolves_task_db_via_instance_after_id_drift ... ok
+test daemon::workspace_reconciliation::tests::unknown_workspace_mismatch ... ok
+test daemon::workspace::tests::test_restore_replaces_registry_db ... ok
+test daemon::workspace_reconciliation::tests::status_registry_only_orphan_returns_partial_no_synthetic ... ok
+test daemon::workspace::tests::test_resolve_main_repo_root_real_git_worktree ... ok
+test daemon::workspace::tests::test_refresh_unsupported_language_is_blocked_no_retry ... ok
+test daemon::workspace::tests::test_refresh_stale_seq_dropped ... ok
+test daemon::workspace::tests::test_session_end_appends_end_event_and_clears_active ... ok
+test daemon::workspace::tests::test_workspace_file_delete_requires_active_session ... ok
+test daemon::workspace::tests::test_session_view_recovered_from_log_after_restart ... ok
+test daemon::workspace::tests::test_session_end_rejects_when_not_active ... ok
+test daemon::workspace::tests::test_workspaces_share_global_cas_but_keep_local_cas_separate ... ok
+test daemon::workspace::tests::test_workspace_file_delete_rejects_cross_uid_and_stale_session ... ok
+test daemon::workspace::tests::test_workspace_refresh_plan_rejects_cross_uid_and_unsafe_manifest ... ok
+test daemon::workspace::tests::test_workspace_refresh_plan_classifies_incremental_force_and_delete ... ok
+test daemon::workspace::tests::test_workspace_file_delete_publishes_tombstone_snapshot ... ok
+test daemon::workspace::tests::test_workspace_file_delete_rejects_stale_sequence ... ok
+
+test result: ok. 186 passed; 0 failed; 0 ignored; 0 measured; 2079 filtered out; finished in 8.80s
+
+rc=0
+# finished 2026-11-30T00:44:58+08:00
