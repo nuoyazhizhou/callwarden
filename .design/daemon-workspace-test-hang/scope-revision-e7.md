@@ -153,15 +153,17 @@ static FINGERPRINT_CACHE: Mutex<Option<(PathBuf, String)>> = Mutex::new(None);
 
 - 该测试或任何在锁内改过 env 的测试先跑 → 缓存住的是**测试自造的小文件**的指纹；
 - 之后的 83 处夹具再调 → 拿到的是那个**错误**指纹，而不是真实库的；
-- 而 `authority_id` 是**身份 pin**（`dispatch.rs:3088` 注释：「客户端通过比对 ping 返回的 fingerprint 与当前任务上下文一致来拒绝指向不同 task DB 的 daemon」）——拿到错指纹 = 身份判定错误。
+- 而 `DAEMON_ENV_LOCK` **只约束 `config.rs` 模块内的测试**，挡不住别的模块并发读该 env ⇒ 这是**跨模块竞态**（不能靠固定顺序规避），裸 `OnceLock` 一旦在该窗口落地就**永久**持有错路径指纹；
+- 错的指纹会被 `authority_id_from_env()` 拼进 `authority_id`，**污染 health 投影返回的身份标识**。
+  > ⚠️ **注意（v2.3 更正）**：`dispatch.rs:3088` 的注释**声称**「客户端通过比对 ping 返回的 fingerprint … 来拒绝指向不同 task DB 的 daemon」，但**该客户端校验从未实现**（`verify_authority` 全仓 **0 处**、`E_AUTHORITY_MISMATCH` **0 处**、契约声称的两个测试文件**都不存在**，详见 §8bis.1）。**现状是纯信息性字段，不会被任何校验器拒绝。** 所以这条的严重性是「**输出错误值且永久**」，不是「被测拒绝」。
 
-→ **裸 OnceLock 会让 `default()` 的返回值依赖测试执行顺序，制造新的跨测试污染**，正好是本卡要消灭的那类缺陷。
+→ **裸 OnceLock 会永久污染 83 处夹具拿到的指纹**，正好是本卡要消灭的那类跨测试污染。
 
 **键化缓存（按 canonical path）同时满足两头**：
 - 83 处夹具解析到**同一个** `$HOME/.callwarden/callwarden.db` → 命中缓存，只付 1 次；
 - 测试若把 `CW_DAEMON_TASK_DB` 指向别的文件 → path 不同 → 重算，语义正确、无顺序依赖。
 
-- **风险（须 reviewer 判，不由我定）**：进程内 DB 内容变化后指纹不变。但语义上 fingerprint 是**身份 pin 而非内容校验和**（`dispatch.rs:3088-3090` 注释），且 `reopen()` 只用于 registry DB 不涉 task DB。→ `assumption`，交 reviewer。
+- **风险（须 reviewer 判，不由我定）**：进程内 DB 内容变化后指纹不变。**真实判据不是「身份 pin 是否被破坏」**（该判据无验证面，见上），而是：**fingerprint 当前无校验消费方**（唯一输出在 `dispatch.rs:420-421` health 投影），且 `reopen()` 只用于 registry DB 不涉 task DB。→ `assumption`，交 reviewer，**验证面是「缓存键是否随 env 变」**。
 - **必须同时修注释**：`dispatch.rs:4020-4025` 那段把成因写成「**磁盘 thrash** 会拖到 100+s」。**这个诊断是错的**（我实测纯读 1.01s，IO 不是瓶颈），且它把量级低估了一个数量级（实际 1.595 GiB / 393s）。留错注释会让后来人继续按 IO 思路查。→ 纳入 step#1 的 check_items。
 
 ### M2 —— `workspace.rs` 测试夹具改用 `#[cfg(test)]` 专用构造（推荐为次修）

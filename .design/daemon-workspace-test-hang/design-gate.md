@@ -197,8 +197,9 @@ grep -c  '^test result:'                           $F  -> 0       # 从未产出
 | O-03 | 本机 `CheckTokenMembership` / `GetNamedSecurityInfo` 单次耗时量级 | **降级：不阻塞**（H3 非主因）。M1/M2 落地后若仍有残余长尾再评估 | step#2 后残余分析 | executor（可选） |
 | O-04 | 修复后墙钟量级 | **已结清（AC-v2.1）**：单测试 393.90s → 0.11s（env 逃逸实测）；套件级阈值定为 **≥2.5× / ≥2×**（天花板 ≈2.9× / ≈2.2×，推导见 `ac-map.md` §1.1bis）。原「10×/50×」已作废 | 已不影响卡片 | — |
 | O-05 | Linux CI 上是否存在同类 hang | 不在本卡 AC 范围。**v2 判断：存在**（`task_db_fingerprint_from_env` 无 `cfg` 分支，DB 哈希跨平台） | residual risk | reviewer 意见（不阻塞） |
-| **O-06**（v2 新增） | **生产 daemon 启动仍付 O(DB size) 哈希**：1.6 GiB 库 ≈ **187s CPU**（M1 只把 2 次降到 1 次）。这是用户可见的启动延迟，且随库线性恶化 | **不阻塞本卡**（本卡目标是测试 hang），但**必须立独立卡**——纯性能优化建议 M3（改指纹算法），涉及 `authority_id` 碰撞面，是语义决策 | 主理人决定是否立卡 | planner 建议 + 主理人裁决 |
-| **U-07**（v2 新增，assumption） | M1 的键化缓存是否影响 `authority_id` 的 pin 语义。判断为**不影响**（fingerprint 是身份 pin 而非内容校验和；`reopen()` 只涉 registry DB 不涉 task DB），但**不由 planner 定** | 若被 reviewer 推翻，M1 需改形态（如加 TTL / 手动失效） | reviewer 判 | reviewer |
+| **O-06**（v2 新增，**根因已于 v2.3 查明**） | **生产 daemon 启动仍付 O(DB size) 哈希**：1.6 GiB 库 ≈ **187s CPU**（M1 只把 2 次降到 1 次）。**真正根因不是「实现跑偏」**：契约 `:357` 写 O(1)（`realpath + size`），实现 `:3093-3148` 是 O(size)（有 `:3113-3115` 注释说明为何必须），而**那个保护的消费方 `verify_authority` 从未实现** ⇒ **为一个不存在的保护付全额启动成本**。详见 [`scope-revision-e7.md`](./scope-revision-e7.md) **§8bis**（含甲/乙/丙/丁 四方案对比） | **不阻塞本卡**，但**必须立独立卡** | 方案选择是语义决策（改 `authority_id` 碰撞面），**须主理人 + reviewer 裁决**；planner 倾向**乙**（退回 O(1)）但要求同时改契约文档，否则会把安全缺口永久化 | 主理人决定是否立卡 |
+| **U-07**（**v2.3 论证已更正**） | M1 的键化缓存是否影响 fingerprint 语义。**原论证「身份 pin 会被写坏」已作废** —— `verify_authority` / `E_AUTHORITY_MISMATCH` 全仓 **0 处**，契约声称的两个测试文件不存在，`task_db_fingerprint` 唯一消费点是 `dispatch.rs:420-421` health 投影（纯信息性）。**改写后的问题**：「键化缓存是否引入影响该唯一消费方的不一致？」→ 否（它只输出当前值，无新鲜度依赖） | 若被 reviewer 推翻，M1 需改形态（如加 TTL / 手动失效） | **reviewer 判；验证面是「缓存键是否随 env 变」，不是「身份 pin 是否被破坏」** | reviewer |
+| **U-07 前置假设（v2.3）** | 本卡缓存正确性**依赖「当前无消费方校验 fingerprint 新鲜度」这一现状** | 若将来落地 client 侧 `verify_authority`，**必须重新评估缓存失效语义** | 须写入证据文件 | planner / reviewer |
 
 ---
 
