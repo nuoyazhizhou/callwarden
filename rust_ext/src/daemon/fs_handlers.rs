@@ -81,6 +81,23 @@ pub fn build_worker_override() -> Option<usize> {
     }
 }
 
+/// 读取当前应生效的 build worker 数（跨段裁决值 + 运行时 override）：
+/// 供 health/status RPC 暴露 `effective_build_workers`（AC-RG-05-4），
+/// 与 `run_build_graph` 的 n_workers 计算同源口径。
+pub fn effective_build_worker_count() -> usize {
+    compute_n_workers(
+        build_worker_override(),
+        resolve_parse_threads_now(),
+        std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1),
+    )
+}
+
+/// Pressure 降档后的 worker override 值：裁决基础值 / 2，下限 1（AC-RG-05-2）。
+/// 由 cw_daemon Pressure 路径通过 `set_build_worker_override` 置入。
+pub fn pressure_reduced_worker_count() -> usize {
+    (resolve_parse_threads_now() / 2).max(1)
+}
+
 /// worker 数公式（C5 / task-map adjacent gap 验收要点①）：
 /// `override.unwrap_or(裁决值).min(available_parallelism).max(1)`。
 fn compute_n_workers(override_value: Option<usize>, base: usize, parallelism: usize) -> usize {

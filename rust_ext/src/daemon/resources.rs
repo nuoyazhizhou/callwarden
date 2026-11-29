@@ -1165,6 +1165,62 @@ impl MemoryGovernor {
     }
 }
 
+// ============================== 资源治理运行时快照（T8 / C6 health 暴露） ==============================
+
+/// 资源治理运行时快照（AC-RG-05-4）：由 cw_daemon resource tick 发布，
+/// 由 health RPC（SnapshotDaemonState::handle_health）读取，跨 crate 共享。
+///
+/// 用 AtomicU64 承载 four 字段（rss_bytes / pressure 0|1 / evictions_total /
+/// effective_build_workers），无锁、fail-soft，不引入新的锁序风险（T3 整改教训）。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ResourcesRuntimeSnapshot {
+    pub rss_bytes: u64,
+    pub pressure: bool,
+    pub evictions_total: u64,
+    pub effective_build_workers: usize,
+}
+
+fn encode_pressure(pressure: bool) -> u64 {
+    if pressure { 1 } else { 0 }
+}
+
+// 全局原子快照：初始全 0（未采样 = 0，pressure=false）。
+static RT_RSS_BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static RT_PRESSURE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static RT_EVICTIONS_TOTAL: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static RT_EFFECTIVE_BUILD_WORKERS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// cw_daemon resource tick 每次执行后发布快照（bin crate 跨 crate 调用）。
+pub fn publish_resources_runtime(snapshot: ResourcesRuntimeSnapshot) {
+    use std::sync::atomic::Ordering;
+    RT_RSS_BYTES.store(snapshot.rss_bytes, Ordering::SeqCst);
+    RT_PRESSURE.store(encode_pressure(snapshot.pressure), Ordering::SeqCst);
+    RT_EVICTIONS_TOTAL.store(snapshot.evictions_total, Ordering::SeqCst);
+    RT_EFFECTIVE_BUILD_WORKERS.store(snapshot.effective_build_workers as u64, Ordering::SeqCst);
+}
+
+/// 读取当前运行时快照（health RPC 跨 crate 调用）。
+pub fn resources_runtime_snapshot() -> ResourcesRuntimeSnapshot {
+    use std::sync::atomic::Ordering;
+    ResourcesRuntimeSnapshot {
+        rss_bytes: RT_RSS_BYTES.load(Ordering::SeqCst),
+        pressure: RT_PRESSURE.load(Ordering::SeqCst) != 0,
+        evictions_total: RT_EVICTIONS_TOTAL.load(Ordering::SeqCst),
+        effective_build_workers: RT_EFFECTIVE_BUILD_WORKERS.load(Ordering::SeqCst) as usize,
+    }
+}
+
+/// health RPC 的 `resources` 段（4 字段，AC-RG-05-4）。
+pub fn resources_health_json() -> serde_json::Value {
+    let s = resources_runtime_snapshot();
+    serde_json::json!({
+        "rss_bytes": s.rss_bytes,
+        "pressure": s.pressure,
+        "evictions_total": s.evictions_total,
+        "effective_build_workers": s.effective_build_workers,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1897,5 +1953,27 @@ build_parse_threads = 6
         assert_eq!(g.tick(Some(u64::MAX)), GovernorAction::Normal);
         assert_eq!(g.tick(Some(u64::MAX)), GovernorAction::Normal);
         assert!(!g.in_pressure());
+    }
+
+    /// AC-RG-05-4：运行时快照发布 → health json 四字段往返。
+    #[test]
+    fn runtime_snapshot_roundtrip_and_health_json() {
+        use super::{publish_resources_runtime, resources_health_json, ResourcesRuntimeSnapshot};
+
+        let s = ResourcesRuntimeSnapshot {
+            rss_bytes: 900 * 1024 * 1024,
+            pressure: true,
+            evictions_total: 7,
+            effective_build_workers: 2,
+        };
+        publish_resources_runtime(s);
+        let json = resources_health_json();
+        assert_eq!(json["rss_bytes"], s.rss_bytes);
+        assert_eq!(json["pressure"], true);
+        assert_eq!(json["evictions_total"], 7);
+        assert_eq!(json["effective_build_workers"], 2);
+
+        // 复位，避免污染其他测试的全局快照断言
+        publish_resources_runtime(ResourcesRuntimeSnapshot::default());
     }
 }

@@ -1090,6 +1090,13 @@ impl DaemonStateExt for SnapshotDaemonState {
             "snapshot_workspace_count".into(),
             Value::Number(snapshot_workspace_count.into()),
         );
+        // T8/REQ-RG-05（AC-RG-05-4）：health 暴露资源治理运行时段
+        // （rss_bytes / pressure / evictions_total / effective_build_workers）。
+        // 数据来自 cw_daemon resource tick 发布的全局原子快照（跨 crate 无锁共享）。
+        m.insert(
+            "resources".into(),
+            super::resources::resources_health_json(),
+        );
         Ok(Value::Object(m))
     }
 
