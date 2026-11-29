@@ -379,10 +379,45 @@ WRITE_ROUTE_CASES = [
       "verifier_config_hash": "", "producer_identity": "",
       "payload": "", "payload_hash": "", "test_run_id": "",
       "lease_token": "", "fencing_counter": 0,
-      "identity_role": "implementer", "identity_agent_id": "",
-      "identity_session_id": "", "identity_model_id": "",
+      "identity": {"agent_id": "", "agent_instance_id": "",
+                   "session_id": "", "model_id": "", "role": "implementer"},
       "request_id": ""},
      "GOVERNANCE_WRITE", False),
+    # collab remediation 写 2（T-1795907562857-cd8df6dc）：扁平 identity_* 键
+    # 移除，改为嵌套 identity（与 submit_verdict 样板同形，daemon
+    # parse_action_identity 只认嵌套，task_collab_shared.rs:108-112）。
+    ("tools_collab", "task_remediation_create",
+     {"task_id": "T-1", "source_step_id": "S-fail", "request_id": "req-1",
+      "lease_token": "tok-1", "fencing_counter": 1,
+      "identity_agent_id": "agent-1", "identity_session_id": "sess-1",
+      "identity_model_id": "model-1",
+      "identity_agent_instance_id": "inst-1"},
+     "task.remediation.create",
+     {"task_id": "T-1", "source_step_id": "S-fail", "request_id": "req-1",
+      "lease_token": "tok-1", "fencing_counter": 1,
+      "source_outcome": "failed_step", "source_verdict_id": "",
+      "source_findings": "",
+      "identity": {"agent_id": "agent-1", "agent_instance_id": "inst-1",
+                   "session_id": "sess-1", "model_id": "model-1",
+                   "role": "implementer"}},
+     "PROTECTED_MUTATION", False),
+    ("tools_collab", "task_step_resolve",
+     {"task_id": "T-1", "failed_step_id": "S-fail",
+      "remediation_step_id": "S-fix", "request_id": "req-2",
+      "evidence_path": "docs/evidence/fix.json",
+      "evidence_hash": "sha256:abc", "lease_token": "tok-2",
+      "fencing_counter": 2, "identity_agent_id": "agent-2",
+      "identity_session_id": "sess-2", "identity_model_id": "model-2"},
+     "task.step.resolve",
+     {"task_id": "T-1", "failed_step_id": "S-fail",
+      "remediation_step_id": "S-fix", "request_id": "req-2",
+      "evidence_path": "docs/evidence/fix.json",
+      "evidence_hash": "sha256:abc", "lease_token": "tok-2",
+      "fencing_counter": 2,
+      "identity": {"agent_id": "agent-2", "agent_instance_id": "",
+                   "session_id": "sess-2", "model_id": "model-2",
+                   "role": "implementer"}},
+     "PROTECTED_MUTATION", False),
 ]
 
 
@@ -655,6 +690,65 @@ class TestLeaseRoute:
         for rpc in self.LEASE_RPCS.values():
             # lease.renew 作为 lease.extend 的兼容别名存在
             assert rpc in dispatch, f"{rpc} 必须在 dispatch.rs 有分支"
+
+
+class TestCollabWriteParamsHaveNoFlatIdentityKeys:
+    """collab 写工具 params 顶层不得出现扁平 identity_* 键（T-1795907562857-cd8df6dc）。
+
+    append_evidence / task_remediation_create / task_step_resolve 修复前把
+    identity_role/identity_agent_id/identity_session_id/identity_model_id 四个
+    扁平键原样透传（daemon 侧零引用，dead param）；修复后统一组装嵌套
+    identity（与 submit_verdict 样板同形）。本组用例显式断言：
+    - params 顶层含 dict 型 "identity"；
+    - 顶层不含任何 identity_* 扁平键（防止「identity 未组装」回归被旧断言放过）。
+    """
+
+    # (tool_name, 调用 kwargs)
+    COLLAB_IDENTITY_WRITE_CASES = [
+        ("append_evidence",
+         {"task_id": "T-1", "step_id": "S-1", "evidence_id": "E-1",
+          "evidence_type": "test_run", "manifest_path": "docs/evidence/e1.json",
+          "identity_agent_id": "agent-1", "identity_session_id": "sess-1",
+          "identity_model_id": "model-1"}),
+        ("task_remediation_create",
+         {"task_id": "T-1", "source_step_id": "S-fail", "request_id": "req-1",
+          "lease_token": "tok-1", "fencing_counter": 1,
+          "identity_agent_id": "agent-1", "identity_session_id": "sess-1",
+          "identity_model_id": "model-1"}),
+        ("task_step_resolve",
+         {"task_id": "T-1", "failed_step_id": "S-fail",
+          "remediation_step_id": "S-fix", "request_id": "req-2",
+          "evidence_path": "docs/evidence/fix.json",
+          "evidence_hash": "sha256:abc", "lease_token": "tok-2",
+          "fencing_counter": 2, "identity_agent_id": "agent-2",
+          "identity_session_id": "sess-2", "identity_model_id": "model-2"}),
+    ]
+
+    FLAT_IDENTITY_KEYS = (
+        "identity_role", "identity_agent_id", "identity_agent_instance_id",
+        "identity_session_id", "identity_model_id",
+    )
+
+    @pytest.mark.parametrize(
+        "tool_name, kwargs",
+        COLLAB_IDENTITY_WRITE_CASES,
+        ids=[c[0] for c in COLLAB_IDENTITY_WRITE_CASES],
+    )
+    def test_collab_write_params_have_no_flat_identity_keys(
+        self, monkeypatch, tool_name, kwargs,
+    ):
+        calls = _route_recorder(monkeypatch, tools_collab, {"ok": True})
+        tools = _register_tools(tools_collab)
+        tools[tool_name](**kwargs)
+
+        assert len(calls) == 1
+        _, params, _ = calls[0]
+        assert "identity" in params and isinstance(params["identity"], dict), (
+            f"{tool_name} 的 params 应含嵌套 identity dict，实际 params={params}")
+        for flat_key in self.FLAT_IDENTITY_KEYS:
+            assert flat_key not in params, (
+                f"{tool_name} 的 params 顶层不应含扁平 {flat_key}（应仅存在于 "
+                f"identity 嵌套对象），实际 params={params}")
 
 
 # ============================================================
