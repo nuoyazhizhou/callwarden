@@ -1,0 +1,101 @@
+{
+  "task": "T-1795945067436-04adf1c4",
+  "feature": "daemon-lastgasp",
+  "generated_at": "2026-11-29T20:56:41+08:00",
+  "daemon_bin": "C:\\git_work\\callwarden\\rust_ext\\target\\debug\\cw-daemon.exe",
+  "build_profile": "debug",
+  "binary_sha256": "cad3714ee695b7e1cac5e59f7e2bae5aaca519f621ad64a3f0aea15f428f78d9",
+  "isolation": "USERPROFILE+HOME=<tmp>, CW_DAEMON_TASK_DB=<tmp>/task.db, 独立 endpoint；仅杀实验 pid；实验后删 <tmp>",
+  "shared_daemon_health_before": {
+    "rc": 0,
+    "body": {
+      "security_profile": "https_mtls_v1",
+      "endpoint": "https://127.0.0.1:6374",
+      "pid": 14316,
+      "git_commit": "26f419f47f42b3d074aab4a95ca0dd40ca03fb47",
+      "schema_version": 61,
+      "worker_status": "disabled_no_compat_routes",
+      "capability_registry_revision": "http-mvp-cap-registry-v1",
+      "cert_expires_in_days": 354
+    }
+  },
+  "scenarios": [
+    {
+      "scenario": "a-exit-record",
+      "endpoint": "https://127.0.0.1:6399",
+      "daemon_pid": 41936,
+      "manifest_endpoint": "https://127.0.0.1:6399",
+      "records_before": 0,
+      "stop_output": {
+        "ok": true,
+        "action": "stop",
+        "status": "stopped",
+        "pid": 41936,
+        "mechanism": "rpc_graceful"
+      },
+      "process_exited": true,
+      "records_after": 1,
+      "matched_record": {
+        "ts": 1795957010,
+        "pid": 41936,
+        "reason": "exit",
+        "message": "daemon.shutdown RPC",
+        "version": "dc333182c4d1e478f522d4904037b41caef23843",
+        "exe_sha256": "cad3714ee695b7e1cac5e59f7e2bae5aaca519f621ad64a3f0aea15f428f78d9"
+      },
+      "pass": true
+    },
+    {
+      "scenario": "b-panic-record",
+      "endpoint": "https://127.0.0.1:6399",
+      "daemon_pid": 14800,
+      "records_before": 0,
+      "selftest_pid": 21448,
+      "selftest_returncode": 101,
+      "selftest_stderr_tail": "\nthread 'main' (13996) panicked at src\\bin\\cw_daemon.rs:3547:17:\nlastgasp selftest: intentional panic\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n",
+      "records_after": 1,
+      "matched_record": {
+        "ts": 1795957019,
+        "pid": 21448,
+        "reason": "panic",
+        "message": "lastgasp selftest: intentional panic",
+        "version": "dc333182c4d1e478f522d4904037b41caef23843",
+        "exe_sha256": "cad3714ee695b7e1cac5e59f7e2bae5aaca519f621ad64a3f0aea15f428f78d9",
+        "location": "src\\bin\\cw_daemon.rs:3547:17",
+        "thread": "main"
+      },
+      "pass": true
+    },
+    {
+      "scenario": "c-taskkill-control",
+      "endpoint": "https://127.0.0.1:6399",
+      "daemon_pid": 9284,
+      "records_before": 0,
+      "taskkill_rc": 0,
+      "taskkill_output": "成功: 已终止 PID 为 9284 的进程。",
+      "process_exited": true,
+      "records_after": 0,
+      "matched_record": null,
+      "pass": true
+    }
+  ],
+  "shared_daemon_health_after": {
+    "rc": 0,
+    "body": {
+      "security_profile": "https_mtls_v1",
+      "endpoint": "https://127.0.0.1:6374",
+      "pid": 14316,
+      "git_commit": "26f419f47f42b3d074aab4a95ca0dd40ca03fb47",
+      "schema_version": 61,
+      "worker_status": "disabled_no_compat_routes",
+      "capability_registry_revision": "http-mvp-cap-registry-v1",
+      "cert_expires_in_days": 354
+    }
+  },
+  "summary": {
+    "pass_count": 3,
+    "na_count": 0,
+    "fail_count": 0,
+    "all_pass_or_na": true
+  }
+}
