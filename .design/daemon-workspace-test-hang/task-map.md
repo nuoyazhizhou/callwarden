@@ -165,6 +165,51 @@
 
 `cw task` 无更新 `description` / `steps` 的子命令；`contract-revise` 要求 adjudicator 角色 + lease。→ **本次 scope 修订同样落在设计工件与本记录**，卡 DB 的 step target_file / AC 文本保持不变。**执行方以 `ac-map.md`（AC-v2）与 `scope-revision-e7.md` 为准。**
 
+## 4c. 🔴 step#1 执行阻塞：卡 DB 的 `target_file` 无法更新（需主理人裁决，2026-11-30 01:15）
+
+**事实（我实读代码确认，非推断）**：
+
+`task.report` 的 changes 白名单校验，源码在 `rust_ext/src/daemon/task_collab_lifecycle.rs`：
+```
+let allowed: Vec<String> = target_file.split([',', ';']) ...   // target_file 支持多文件
+if file_path.is_empty() || ... || !allowed.iter().any(|item| item == &file_path) {
+    return Err(E_CHANGE_PATH_NOT_ALLOWED)                      // 逐项精确匹配
+}
+```
+且整段包在 `if !changes.is_empty() { ... }` 内。
+
+**卡 DB 现状**：step#1 的 `target_file` = `rust_ext/src/daemon/workspace.rs`（单文件，建卡时写的）。
+**→ 改 `dispatch.rs` 并带 changes 报 step，必被 `E_CHANGE_PATH_NOT_ALLOWED` 拒绝。**
+
+**我查遍了，无合法路径更新 `task_steps.target_file`**：
+- 所有 `UPDATE task_steps` 语句只改 `status` / `result` / `completed_at`（`rust_ext/src/cli/task.rs:503`、`db/db_tasks.py:991/1361/1730...`）
+- `cw task contract-revise` 改的是 Task Contract envelope，且要求 **adjudicator 角色 + lease + fencing-counter**（planner 无此权限）
+- `cw task create --task-id` 是**创建时指定 id**，非 patch
+- `cw task reopen` 只改 status
+
+**四个选项（我给对比，主理人裁决）**：
+
+| 选项 | 做法 | 合法性 | 审计影响 | 卡结构影响 |
+|---|---|---|---|---|
+| **A（我推荐）** | executor **不带 changes** 报 step（代码确认 `if !changes.is_empty()` 才校验 ⇒ 合法） | ✅ 合代码逻辑 | `change_audit` 无该 step 记录 → **审计缺口**，须以 `git show <commit>` + `wshang-step1-fix-note.md` 的「diff↔锚点」对照代替 | 无变化 |
+| **B** | `cw task create --parent-id T-1795956932379-8a5cda68` 建子卡，子卡 `target_file` 含 `dispatch.rs`，step#1 实做落在子卡 | ✅ 需建单授权 | 完整（子卡正常记 changes） | 父卡 step#1 空心化，追溯链变长 |
+| **C** | 请 **adjudicator 持 lease 走 `contract-revise`** 改 envelope | ✅ 但需确认它能否改 `task_steps.target_file`（我只确认它能改 envelope，**未确认能改 step**） | 完整 | 无变化 |
+| **D** | 只做 M2（仅改 `workspace.rs` 夹具） | ✅ 完全在白名单内 | 完整 | 无变化，**但覆盖不到 `snapshot_state.rs:9402`**，且生产启动 187s 不改善 |
+
+**为什么我不推荐 D**：`snapshot_state.rs:113`（`SnapshotStateDaemon::new`）与 `:123` 是**生产包装构造函数**，测试 `:9402` 经它们调 `WorkspaceDaemonState::with_data_root`。只改 `workspace.rs` 的三个夹具 ⇒ **`snapshot_state` 那条测试仍付全量哈希**，AC-2-1（`over 60 seconds` == 0）**可能仍 FAIL**。**M1 是必需的，不是可选的**（主理人 2026-11-29 已确认此结论）。
+
+**为什么我仍推荐 A 而非 B**：
+1. 代码已确认「不带 changes 报 step」是**合法**的（不是绕过，是 API 设计允许）
+2. 降幅已降为参考，**判决只靠 AC-2-1**，不依赖 `change_audit`
+3. `git commit` 本身是不可篡改的改动记录；`wshang-step1-fix-note.md` 承载「diff ↔ 主因锚点」映射
+4. B 会让卡结构变复杂（父卡 step#1 空心），且子卡的 REQ 追溯需重新挂
+
+**⚠️ 选项 A 的前置条件（须主理人确认）**：**reviewer 必须接受「git diff + 证据文件」作为 `change_audit` 的等价证据**，不得因缺 `change_audit` 记录判「无法验证越界」→ BLOCKED。这条我会写进 `contracts.md` C3 的校验归属。
+
+**未决**：等主理人裁决 A/B/C/D。**在裁决前 step#1 不得开工**（否则要么被 daemon 拒、要么产生无审计改动）。
+
+---
+
 ## 5. 认领与验收流程
 
 1. **executor 开工第一步**：`git rev-parse HEAD` 实读，把开工 HEAD 写进 `wshang-step0-baseline-module.log` 的头部；`git status --short` 快照留档。**不得沿用本文件的 `e0c1ff3`**（其他卡持续提交，见 `design-gate.md` E4）。
