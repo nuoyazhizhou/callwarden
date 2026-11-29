@@ -43,6 +43,101 @@ pub mod build_journal;
 use build_flight::{BuildFlights, BuildProgress};
 use build_journal::BuildEvent;
 
+// ============================== T8/REQ-RG-05：build gate + worker 降档 ==============================
+
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+/// 内存软限 build gate：true=允许新 build，false=拒绝新 build（Pressure 期间）。
+/// cw_daemon 的 resource tick（C6 Pressure 路径）置位/清除；进行中的 build
+/// 不受影响——gate 只在 `flights.begin` **之前**检查（E5）。
+static BUILD_MEMORY_GATE: AtomicBool = AtomicBool::new(true);
+
+/// 运行时 build worker 降档 override（0=无 override，使用跨段裁决基础值）。
+/// 仅在内存中，退出 Pressure 即清除，不写回 daemon.toml（显式值持久化神圣）。
+static BUILD_WORKER_OVERRIDE: AtomicUsize = AtomicUsize::new(0);
+
+/// gate 是否开放（C5）。
+pub fn memory_gate_open() -> bool {
+    BUILD_MEMORY_GATE.load(Ordering::SeqCst)
+}
+
+/// cw_daemon Pressure 路径调用：关闭/恢复 build gate。
+pub fn set_build_memory_gate(open: bool) {
+    BUILD_MEMORY_GATE.store(open, Ordering::SeqCst);
+}
+
+/// cw_daemon Pressure 路径调用：置运行时 worker override（0=清除）。
+pub fn set_build_worker_override(n: usize) {
+    BUILD_WORKER_OVERRIDE.store(n, Ordering::SeqCst);
+}
+
+/// 读取运行时 worker override（None=无 override）。
+pub fn build_worker_override() -> Option<usize> {
+    let n = BUILD_WORKER_OVERRIDE.load(Ordering::SeqCst);
+    if n == 0 {
+        None
+    } else {
+        Some(n)
+    }
+}
+
+/// worker 数公式（C5 / task-map adjacent gap 验收要点①）：
+/// `override.unwrap_or(裁决值).min(available_parallelism).max(1)`。
+fn compute_n_workers(override_value: Option<usize>, base: usize, parallelism: usize) -> usize {
+    override_value.unwrap_or(base).min(parallelism).max(1)
+}
+
+/// build_parse_threads 跨段优先级裁决（权威来源：task-map.md
+/// 「adjacent gap 承接登记（T7→T8）」P1>P2>P3>P4）。纯函数便于组合单测。
+///
+/// - P1：`[build]`（或顶层）显式 `build_parse_threads`（BuildPipelineConfig 现状语义）；
+/// - P2：`[resources]` 显式（T1 explicit_keys 判定，仅 P1 缺失时生效）；
+/// - P3：档位映射值（detect_host_profile → apply_profile，注入 profile 便于测试）；
+/// - P4：内置默认 4（apply_profile 异常产出 0 时兜底，防御性）。
+fn resolve_parse_threads(
+    toml_content: &str,
+    profile: &super::resources::HostProfile,
+) -> usize {
+    use super::resources::{apply_profile, ResourceConfig};
+
+    // P1：与 BuildPipelineConfig::from_toml_str 同款 lookup（顶层优先，其次 [build]）
+    if let Ok(doc) = toml::from_str::<toml::Value>(toml_content) {
+        let p1 = doc
+            .get("build_parse_threads")
+            .and_then(|v| v.as_integer())
+            .or_else(|| {
+                doc.get("build")
+                    .and_then(|t| t.get("build_parse_threads"))
+                    .and_then(|v| v.as_integer())
+            })
+            .filter(|v| *v > 0);
+        if let Some(v) = p1 {
+            return v as usize;
+        }
+    }
+    // P2：[resources] 段显式键（T1 explicit_keys；纯解析不读真实文件）
+    let file_cfg = ResourceConfig::from_toml_str(toml_content);
+    if file_cfg.explicit_keys.contains("build_parse_threads") && file_cfg.build_parse_threads > 0 {
+        return file_cfg.build_parse_threads;
+    }
+    // P3：当前主机档位映射（纯计算）
+    let mut tiered = ResourceConfig::default();
+    apply_profile(&mut tiered, profile);
+    if tiered.build_parse_threads > 0 {
+        return tiered.build_parse_threads;
+    }
+    // P4：内置默认（BuildPipelineConfig::default().parse_threads = 4）
+    build_journal::BuildPipelineConfig::default().parse_threads
+}
+
+/// 生产取值：读真实 daemon.toml + 当前主机侦测 → 统一裁决值。
+fn resolve_parse_threads_now() -> usize {
+    let content = super::resources::ResourceConfig::config_path()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .unwrap_or_default();
+    resolve_parse_threads(&content, &super::resources::detect_host_profile())
+}
+
 /// 可索引的源文件扩展名（文件面扫描白名单，与 db 层解析面一致）。
 const INDEXABLE_EXTS: &[&str] = &[
     "py", "rs", "c", "h", "cpp", "hpp", "cc", "go", "java", "js", "jsx", "ts", "tsx",
@@ -2382,10 +2477,15 @@ fn run_build_graph(
     build_journal::cleanup_expired_shards(&shard_dir, run_id, build_journal::DEFAULT_SHARD_MAX_AGE)
         .map_err(|e| DaemonRpcError::internal_error(format!("过期分片清理失败: {e}")))?;
 
-    let n_workers = cfg
-        .parse_threads
-        .min(std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1))
-        .max(1);
+    // T8/C5 + adjacent gap 必答项：worker 数 = 跨段裁决基础值
+    // （P1 [build] > P2 [resources] 显式 > P3 档位 > P4 默认 4）叠加运行时
+    // Pressure override，再 min(available_parallelism).max(1)；override 仅在
+    // 内存态、退出 Pressure 清除，不写回 daemon.toml。
+    let n_workers = compute_n_workers(
+        build_worker_override(),
+        resolve_parse_threads_now(),
+        std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1),
+    );
     let (job_tx, job_rx) = std::sync::mpsc::sync_channel::<ParseJob>(cfg.channel_depth);
     let job_rx = std::sync::Arc::new(std::sync::Mutex::new(job_rx));
     let fatal: std::sync::Arc<std::sync::Mutex<Option<String>>> =
@@ -2711,6 +2811,16 @@ pub fn handle_build_graph_async(
                  0=不限制）；建议收窄 scan_root 或调大上限",
                 file_count, max_files
             ),
+        ));
+    }
+
+    // T8/REQ-RG-05（C5）：内存软限 gate——只在 flights.begin 之前检查，
+    // 关闭时拒绝新 build（错误码风格照 build_too_large）；进行中的 build
+    // 已过 begin，不受影响（异常矩阵 E5）。
+    if !memory_gate_open() {
+        return Err(DaemonRpcError::new(
+            "build_memory_pressure",
+            "内存软限触发（RSS 超阈值），新 build 暂拒；进行中的 build 不受影响",
         ));
     }
 
@@ -4633,6 +4743,65 @@ pub fn handle_write_commit(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 必答项（task-map adjacent gap 验收要点②③④⑤）：跨段优先级
+    /// P1 [build] > P2 [resources] 显式 > P3 档位 > P4 默认 4。
+    #[test]
+    fn parse_threads_priority_four_layers() {
+        let tier1 = crate::daemon::resources::HostProfile {
+            total_ram_bytes: 16 * 1024 * 1024 * 1024,
+            cpu_cores: 8,
+            disk_type: crate::daemon::resources::DiskType::Ssd,
+        };
+        // 要点②：[build]=8 显式压过档位映射 2
+        assert_eq!(
+            super::resolve_parse_threads("[build]\nbuild_parse_threads = 8\n", &tier1),
+            8
+        );
+        // P1 顶层同款 lookup
+        assert_eq!(
+            super::resolve_parse_threads("build_parse_threads = 7\n", &tier1),
+            7
+        );
+        // 要点③：[build] 缺失 + [resources] 显式 6 → 6（压过档位 2）
+        assert_eq!(
+            super::resolve_parse_threads("[resources]\nbuild_parse_threads = 6\n", &tier1),
+            6
+        );
+        // P1 存在时 P2 不生效（顶层 5 覆盖 [resources] 6）
+        assert_eq!(
+            super::resolve_parse_threads(
+                "build_parse_threads = 5\n[resources]\nbuild_parse_threads = 6\n",
+                &tier1
+            ),
+            5
+        );
+        // 要点④：两层均缺失 → 走档位映射 2
+        assert_eq!(super::resolve_parse_threads("", &tier1), 2);
+        assert_eq!(
+            super::resolve_parse_threads("[resources]\ncache_max_bytes = 123\n", &tier1),
+            2
+        );
+        // 非法值（≤0）不生效，回落到下一优先级
+        assert_eq!(
+            super::resolve_parse_threads(
+                "[build]\nbuild_parse_threads = -1\n[resources]\nbuild_parse_threads = 3\n",
+                &tier1
+            ),
+            3
+        );
+    }
+
+    /// C5 验收要点①：override.unwrap_or(裁决值).min(parallelism).max(1)。
+    #[test]
+    fn compute_n_workers_formula() {
+        assert_eq!(super::compute_n_workers(Some(1), 8, 16), 1);
+        assert_eq!(super::compute_n_workers(Some(4), 8, 16), 4);
+        assert_eq!(super::compute_n_workers(None, 8, 2), 2);
+        assert_eq!(super::compute_n_workers(None, 8, 16), 8);
+        assert_eq!(super::compute_n_workers(None, 8, 0), 1);
+        assert_eq!(super::compute_n_workers(Some(32), 2, 4), 4);
+    }
 
     #[test]
     fn test_anchor_path_to_root_relative_and_absolute() {
