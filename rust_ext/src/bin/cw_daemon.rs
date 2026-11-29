@@ -1288,7 +1288,7 @@ mod unix {
         },
         /// last-gasp 注入 panic 自检（C3，E2(b) 实验专用；hidden 不进 serve 生产路径）
         #[command(hide = true)]
-        LastgaspSelftest,
+        LastgaspPanicSelftest,
     }
 
     /// 入口：返回进程退出码
@@ -1299,7 +1299,7 @@ mod unix {
             Some(Command::SchemaCheck { strict }) => schema_check(*strict, &cli),
             Some(Command::HealthCheck { timeout }) => health_check(*timeout, &cli),
             Some(Command::Pki { action }) => callwarden_core::cli::pki::run(action.clone()),
-            Some(Command::LastgaspSelftest) => {
+            Some(Command::LastgaspPanicSelftest) => {
                 // hook 已在 fn main 首行安装；注入固定标记 panic 后按 panic 语义退出（101）
                 panic!("lastgasp selftest: intentional panic");
             }
@@ -3531,7 +3531,7 @@ mod windows {
         },
         /// last-gasp 注入 panic 自检（C3，E2(b) 实验专用；hidden 不进 serve 生产路径）
         #[command(hide = true)]
-        LastgaspSelftest,
+        LastgaspPanicSelftest,
     }
 
     /// 入口：返回进程退出码
@@ -3542,7 +3542,7 @@ mod windows {
             Some(Command::SchemaCheck { strict }) => schema_check(*strict, &cli),
             Some(Command::HealthCheck { timeout }) => health_check(*timeout, &cli),
             Some(Command::Pki { action }) => callwarden_core::cli::pki::run(action.clone()),
-            Some(Command::LastgaspSelftest) => {
+            Some(Command::LastgaspPanicSelftest) => {
                 // hook 已在 fn main 首行安装；注入固定标记 panic 后按 panic 语义退出（101）
                 panic!("lastgasp selftest: intentional panic");
             }
