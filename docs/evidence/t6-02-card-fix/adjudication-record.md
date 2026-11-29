@@ -50,7 +50,7 @@
 | `.design/t6-02-card-fix/requirements-brief.md` | `12977 B` / `sha256=937c40359cc1a4afabdcf50162df8ccb599ff7190ddd5342b03b9d44c2ce0627` / mtime `2026-11-29 07:55:42` |
 | `step0-misanchor-verification.md` | `57287e2f` |
 | `step1-candidate-ranking.md` | `41ead4aa` |
-| `step2-verification.md` | `311c8dd7`（step#4 report 时）→ `312d11cd`（`0212e97` 后），**哈希漂移见 §八** |
+| `step2-verification.md` | `311c8dd7`（step#4 report 时）→ `312d11cd`（`0212e97` 后）→ `fdc50c63`（缺口 #5 修补后），**哈希漂移见 §八** |
 | `step2-cargo-output.log.txt` | `d08ab810` |
 | `step2-rss-curve.csv` | `b7e745dd` |
 | `step2-sampler.py.txt` | `8057efc3` |
@@ -104,6 +104,7 @@
 | 13:57:51 | `1e5ad85` 提交（step1 → `41ead4aa`）—— **晚于 snapshot** |
 | **14:02:43** | PASS 裁决 `V-7347b28a…`，绑定 snapshot `123f769d44fae400` |
 | 14:12:01 | `0212e97` 提交（step2 → `312d11cd`）—— **晚于 verdict** |
+| 收尾 | 缺口 #5 修补（step2 → `fdc50c63`）—— **晚于 verdict**，见 §8.2 表 |
 | 14:39:21 | apply / close |
 
 **结论**：
@@ -114,7 +115,7 @@
 | `1e5ad85` | ✅ | ❌ **未覆盖**。虽在裁决时刻之前落盘，但 snapshot 已于 13:43:36 冻结，reviewer 的判据 A–G 是在 `52ad456e` 上执行的、未对 `41ead4aa` 复跑 |
 | `0212e97` | ✅ | ❌ 未覆盖（晚于 verdict，主理人代执行，见第七节） |
 
-**因此：关闭态的字节内容（step1=`41ead4aa`、step2=`312d11cd`）未被任何 verdict 覆盖。** 这是事实，不做粉饰。
+**因此：关闭态的字节内容（step1=`41ead4aa`、step2=`fdc50c63`）未被任何 verdict 覆盖。** 这是事实，不做粉饰。
 
 ### 8.2 证据哈希与审查绑定（含缺口总表）
 
@@ -122,19 +123,20 @@
 |---|---|
 | step#4 report 绑定的 `evidence_hash` | `sha256:311c8dd7…`（`step2-verification.md`，report 时刻真值） |
 | verdict 绑定的 snapshot | `123f769d44fae400`（13:43:36 生成） |
-| 现盘 `step2-verification.md` | `312d11cd` |
+| 现盘 `step2-verification.md` | `fdc50c63`（29,877 B） |
 | 现盘 `step1-candidate-ranking.md` | `41ead4aa` |
 
-**缺口总表（final，五项；第四项已撤为假警报，第五项为本轮新增）**：
+**缺口总表（final，五项 + 一条已修项，按 reviewer 编号）**：
 
 | # | 缺口 | 状态 |
 |---|---|---|
-| 1 | **`52ad456e` 未被 pin**：step#4 report 绑 `311c8dd7`、verdict attestation 只说「提交 7503acb」，**没有钉住 step1 的哈希** | 未闭合 |
+| 1 | **基线未被 pin**：step#4 report 绑 `311c8dd7`；attestation 只写「提交 7503acb」，**未钉 step1 的 `52ad456e`**；且「核实过」与「核对过」两词混用 | 未闭合（须 pin 哈希） |
 | 2 | **`1e5ad85` 未被 verdict 覆盖**（snapshot 13:43:36 冻结，晚于其 13:57:51） | 未闭合 |
 | 3 | **`0212e97` 未被 verdict 覆盖**（晚于 verdict 14:02:43） | 未闭合 |
-| ~~4~~ | ~~evidence.append 可补记录~~ → **已撤**：该通道 P1–P5 五处缺陷（§8.5），不构成可行方案 | 撤销（方案否决，非缺口） |
-| **5** | **规格缺陷（F3 fix_condition 自身）**：`fix_condition` 示范写法 `（偏移 +117）` **未限定作用域**，导致 `7503acb` 照抄成「该区块下移 117 行」等块级表述。原版 `82935bf`（`c3c5f9d9`）`117` 字面出现 **0 次** → 偏移叙事是 `7503acb` **首次引入**，`1e5ad85` 收紧为分段常数 | 未闭合（reviewer 主动认责） |
-| — | §8.1 与 §三 曾对同一句子「`1e5ad85` 是否被 PASS 覆盖」持相反结论 | **已修**（两处均改为「未被覆盖」） |
+| 4 | **规格缺陷（F3 fix_condition 自身）**：示范写法 `（偏移 +117）` **未限定作用域**，`7503acb` 照抄成块级表述。原版 `82935bf`（`c3c5f9d9`）`117` 字面 **0 次** → 偏移叙事系 `7503acb` 首次引入，`1e5ad85` 收紧为分段常数 | 未闭合（reviewer 主动认责） |
+| 5 | **`step2-verification.md` §5 判据 `≥ +800s` 未写「test 相对」**，给 n=41，而字面按 `elapsed_s ≥ 800` 筛选得 **n=242 / spread 5,400 KB**，**差 270 倍** | **本提交已修**（`:139`/`:177` 补「test 相对」及反例） |
+| — | §8.1 与 §三 曾对「`1e5ad85` 是否被 PASS 覆盖」持相反结论 | **已修** |
+| ~~4'~~ | ~~evidence.append 可补记录~~ → **已撤**：该通道 P1–P5 五处缺陷（§8.5），不构成可行方案 | 撤销（方案否决，非缺口） |
 
 **关于「3 处全局口吻」的最终定性（三版实测）**：
 
