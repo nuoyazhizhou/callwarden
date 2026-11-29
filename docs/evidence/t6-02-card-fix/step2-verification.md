@@ -259,8 +259,10 @@ kill_via:    ["taskkill rc=0 out="]
 |---|---|---|
 | `step2-rss-curve.csv` | 251,122 B / 2,497 行 | `b6a7708a3a3a3e2060326abe96c6261893350727c7d7fca89ea6047057291853` |
 | `step2-summary.json` | 1,661 B | `f5cb697a7e3e4db9aa12798d88e1f57db70658925014cc5830814813705963eb` |
-| `step2-cargo-output.log` | 215,573 B | `f6df5cead3cdb9235640f5d2784ba3711fc72397436a199021d342d854d52dee` |
+| `step2-cargo-output.log.txt` | 215,573 B | `f6df5cead3cdb9235640f5d2784ba3711fc72397436a199021d342d854d52dee` |
 | `step2-sampler.py.txt` | 11,283 B | `8057efc321c20d291be6e11b7643fb303476c9b05d6b4d47efa61680bbd9909b` |
+
+> **关于日志文件名**：采样器实际写出的文件是 `step2-cargo-output.log`，但仓库 `.gitignore:130` 有 `*.log` 规则，无法入库。故保留同内容副本 **`step2-cargo-output.log.txt`**（sha256 与原件完全一致，已逐一核对）以纳入版本控制。**未使用 `git add -f` 绕过 ignore 规则。**
 
 ## 10. 复现指南
 
