@@ -404,3 +404,32 @@
 ### 3. 边界声明
 
 - 本记录为纯文档追加，零 daemon 写操作、零生产代码；未改写记录 ①–⑬ 任何历史行。部署结果与建卡回执待动作完成后入 ⑮。
+
+---
+
+## 追加记录 ⑮ — G-4 部署实录 + 两卡建卡回执 + T8-R-01 执行启动（2026-11-29，用户执行令下 planner/executor 记账）
+
+### 1. G-4 部署刷新实录（O-2 模式复用）
+
+- **部署源**：master @ `82935bf`（干净 worktree `runs/deploy-g4`，主工作树未提交改动零泄漏）；TaskId `T-1795895017560-df957d88`（T8-R-01，部署为其开工前置环境刷新）。
+- **C3/C5 修复实战生效（本次部署最大收获）**：`Start-DaemonDetached` CreateProcess breakaway 返回 **ERROR_ACCESS_DENIED(5)** → 新逻辑自动改走 **WMI 中介**（WmiPrvSE 代启，不在调用方 job object）→ daemon 启动成功。上次部署（⑫）同路径直接 throw 失败——G-4 缺口已闭合。
+- **evidence status=failed（误报，如实记录）**：回执 `20261129-111436-82935bf1b7f4-32bcfbb8.json` status=failed，error=「daemon 已退出或无法读取 executable path」——健康等待未检测到 WMI 代启的 daemon 进程（脚本拿到的是 cmd 包装 pid 43728）。**daemon 实际存活**（PID 25416，11:42:29 起，health ok / schema 61），换装与启动均已生效，仅脚本的进程检测口径未覆盖 WMI 代启路径（登记回 daemon-liveness 线）。
+- **脚本 nit（登记回 daemon-liveness 线）**：`refresh_shared_runtime.ps1:741` `$coreDeployed.Count` 在 Set-StrictMode 下报 PropertyNotFoundStrict（$coreDeployed 某路径为标量）——证据已写入后触发，不影响部署本体。
+- **铁律三重核验**：① manifest `daemon_binary_sha256` = `60a6786f225794bd…` 与 runtime/current 二进制 sha256 完全一致；② 版本戳 `82935bf1b7f4` = 部署源 master HEAD `82935bf` 前 12 位；③ 运行时行为实证——C3/C5 修复（WMI 中介）在本次部署中实战生效（上条），Rust 侧 REQ-RG 线 9 提交（`c33be11`/`10aa74d`/`0cd5812`/`4b9a9f8`/`e6a5f5f`/`17e8fb3`/`3766ca7`/`eecb31a`/`26da8eb`）随构建带入，全为英文标识无中文字符串（铁律串核验以 hash + 版本戳 + 行为实证替代）。
+- **环境发现（重要，防未来误读）**：daemon 实际使用 registry = `C:/var/lib/callwarden/registry.db`（`CW_DAEMON_DATA_ROOT` 默认路径，workspace_id **1193**，snapshot `b03e240214fb9c78`）；`~/.callwarden/registry.db`（workspace_id **207**，snapshot `64e25edc28019f0f`）是另一份。task.report 的 snapshot 校验用**前者**——传后者报 `E_TASK_REPORT_SNAPSHOT_MISMATCH`。双 registry 并存，写路径一律以 `C:/var/lib/callwarden/registry.db` 为准。
+
+### 2. 建卡回执（两卡 + 一误建留档）
+
+- **G-2/G-3 合并卡 = `T-1795922748200-6a86a970`**（T12）：open，3 steps（G-2 写事务读路径分歧定位 / G-3 `handle_lease_status` 过期判定定位 / 修复方案产出），target `task_collab_verdict.rs` + `task_collab_lease.rs` + 方案文档；三角色合同注入（contract `e591428b…`，revision 1）。action=audit（只定位，修复单另立）。
+- **submit_verdict 映射卡 = `T-1795922837228-250a8a00`**：open，2 steps（fix：phase/overall legacy→v1 映射，复用 `verdict-normalization/v1` 冻结基准；test：全枚举覆盖 + C-1 孪生声明），target `server/tools/tools_collab.py` + `tests/test_http_governance_error_cutover.py`；三角色合同注入（contract `81b17994…`）。决策点已写入卡片：unclear/abstain → UNVERIFIED 非写枚举，处置需 executor/reviewer 裁定。
+- **误建留档 = `T-1795922510703-1e95366c`**（probe）：task.create 参数试探时误建（空 title='probe'，无 steps 无合同），task.supersede 需 superseding_id（无替代卡，语义不符）故留档不删；无 steps 无合同不进定时器，无实际影响。
+
+### 3. T8-R-01 执行启动
+
+- executor 身份注册：`preq-continue-executor` / `inst-preqcont-exec-20261129-01` / `sess-preqcont-20261129-1105` / `sage-s2.1-flash`（五元组齐全，instance 非空）。
+- lease **`L-ec460081b9aca7a3`**（fencing=1，executor）领取成功；step#0（仅并行复现）in_progress：`cargo test --lib daemon::workspace --test-threads=16` 后台运行，日志 `.t8r01_repro_run1.log`。
+- task.report（step#0 in_progress）因 daemon 写事务锁持续超时未落（读路径正常，共享 daemon 资源竞争；T6-02 领取会话同 daemon 执行中）——待锁释放后重试补报，不伪造报告时点。
+
+### 4. 边界声明
+
+- 部署为用户执行令授权动作；建卡为 daemon 写操作（planner 职责，参数经 MCP 工具壳同路径）；本记录为纯文档追加，未改写记录 ①–⑭ 任何历史行。
