@@ -129,3 +129,33 @@ gap 归属 T8，不越 T7 scope 硬接线。三条理由：
 - `task.contract_set` 权限判据虽为 creator/owner_key（T8 creator = `S-1-5-21-1583625257-826939952-3615027596-1001`，当前 peer owner_key 相同），但它改的是 **role contract 的 acceptance_checks**，非 description，且会永久替换合同结构——不是恰当的"描述追加"路径，未擅自调用。
 - **本轮已完成**：本登记表 append-only 固化裁决规则与验收口径（executor 派工必读，等价于卡面补充口径的权威来源）；**未擅自改 DB**。
 - **待主理人裁决**：若必须在 daemon 卡面 description 字段原地追加文本，需由持 adjudicator/reviewer lease 的角色执行 `task.contract_revise`（revision 1→2，envelope 含本登记表口径引用），或授权 planner 以显式身份路径执行。在授权前，本登记表即为 T8 承接 gap 的权威可执行口径，不得静默忽略。
+
+---
+
+# 整改回路追加（BLOCKED，loop_count=1）— 2026-11-29 planner-r8（蓝图远）
+
+> 本节为**追加**记录，上方所有历史节（§批次与任务表/§REQ↔AC↔任务覆盖/§建单回执核验/§交接包清单/§未决项回执/§T3 整改回路/§adjacent gap 承接登记）保持原样，不覆盖、不重排。
+> **评审对象**：T8 原单 `T-1795833067655-097fc648`（REQ-RG-05，MemoryGovernor 内存软限状态机与 build gate 联动）独立评审（reviewer-r8）结论 **BLOCKED**（1 🔴 / 4 🟡 / 4 💭），loop_count=1，findings 由主理人原文转交（一字不改并入卡面 description）。原单 4/4 steps done、review_pending；verdict 入库由主理人统一安排。
+> **REQ 首行**：沿用原单 `REQ-RG-05`。
+> **scope 冻结**（主理人指定）：🔴1 Gate 拒新 build 集成测试 + 🟡2 health RPC dispatch 层四字段断言 + 🟡3 降档/恢复显式数值断言 + 🟡4 evictions_total 全量口径（主理人已裁）+ 💭5/6/7 顺带清理 + 证据落盘；💭8 不修仅登记；不得扩大到其他符号。
+
+## 整改单（1 张，5 steps）
+
+| finding | 处置 | 优先级 | action | 落库 task_id |
+|---|---|---|---|---|
+| 🔴1（AC-RG-05-1 build 返回错误码零断言） | 建单 → step#0 | 🔴 | test | `T-1795933493343-36f731cc` |
+| 🟡2（AC-RG-05-4 RPC 测试断言缺位） | 建单 → step#1 | 🟡 | test | `T-1795933493343-36f731cc` |
+| 🟡3（降档公式无直接单测） | 建单 → step#2（公式数值断言）+ step#3②（ExitPressure 恢复数值断言） | 🟡 | test / fix | `T-1795933493343-36f731cc` |
+| 🟡4（evictions_total 只计 Pressure 路径；主理人已裁全量口径） | 建单 → step#3① | 🟡 | fix | `T-1795933493343-36f731cc` |
+| 💭5/6/7（注释过时 / cfg 未使用 / 日志二次采样） | 建单 → step#3③④⑤（顺带修） | 💭 | fix | `T-1795933493343-36f731cc` |
+| 💭8（同步路径无 gate） | 不修，卡面登记（评审已裁） | 💭 | — | — |
+
+- **title**：`rust_ext/src/daemon/fs_handlers.rs:handle_build_graph_async fix build_memory_pressure gate 断言缺失与 T8 验收证据面（health RPC/降档/evictions_total 全量口径）`（符号锚定，无行号）。
+- **steps**（5 步，短任务模式，每步单文件单符号可独立 commit）：①test fs_handlers.rs/handle_build_graph_async——Gate 拒新 build 集成测试（err.code==build_memory_pressure + flights 未登记 + 复位 gate，复用 test_async_db_unconfigured_no_flight_leak fixture）②test snapshot_state.rs/handle_health——dispatch("health") 层 resources 四字段断言 ③test fs_handlers.rs/pressure_reduced_worker_count——抽可注入纯函数 + base=8→4/3→1/2→1 数值断言 ④fix cw_daemon.rs/run_resource_tick_normal——🟡4 全量口径（Normal idle+budget 驱逐累加同一 AtomicU64）+ 🟡3 恢复数值断言 + 💭5 注释 + 💭6 cfg 清理 + 💭7 日志复用 tick 同一采样 ⑤fix evidence/T-1795833067655-097fc648/t8-remediation-evidence.md——证据落盘。
+- **合并/拆分关系**：🟡3 一条 finding 拆两步（公式断言在 fs_handlers.rs、恢复断言在 cw_daemon.rs bin 测试，按「每步单文件单符号」原则分置 step#2/step#3②，卡面已注明对应关系）；🟡4 与 💭5/6/7 同文件（cw_daemon.rs）合并 step#3；未合并跨文件 step，规避 T8 原单 step#3「跨 crate 支撑超卡面单文件」类偏差登记。
+- **锚定勘误（planner 按代码实证标注，findings 原文保持一字不改）**：①💭6 转文标注 fs_handlers.rs:2839 系笔误（该处为 gate 错误码字符串字面量，无 cfg 参数）；cfg 未使用参数实际位于 cw_daemon.rs `run_resource_tick_pressure` 的 `let _ = cfg;`（评审报告原文即此），step#3④ 按代码实证锚定。②💭7 转文标注 cw_daemon.rs:374-377 与实际二次采样点有偏；实际为双副本主循环 format_pressure_log 调用处（L1611/L3796 附近）重新 `current_rss_bytes()`，step#3⑤ 按代码实证锚定。
+- **loop=2 复评**：同一评审官（reviewer-r8），聚焦三件事——Gate 断言、health RPC 层四字段断言、降档+恢复显式数值断言（对应 step#0 / step#1 / step#2+step#3②），已写进卡面 description。
+- **依赖约束**：本单无前置（原单 T8 已交付，本单在其上补验收证据面与计数口径）；原单 T8 review_pending，verdict 入库由主理人统一安排，本单不依赖其入库时序。
+- provenance：`finding=🔴1,🟡2,🟡3,🟡4 / loop=1 / verdict=BLOCKED / source_task=T-1795833067655-097fc648 / 转交=team-lead（findings 原文一字不改并入 description）`。
+- **建单通道**：`cw task create` CLI（沿用本文件头部记录的先例：MCP task_create 对 steps 数组有序列化问题，走 CLI 直连；payload 存档 `payloads/t8-remediation-steps.json` + `payloads/t8-remediation-desc.txt`）。
+- G6 核验（daemon 回读确认）：title 符号锚定无行号；description 首行 REQ-RG-05；check_items 全部为可读字符串（5 step 抽检，非转义 JSON 数组）；action 只用 test×3 + fix×2（无 fix_defect 等保留值）；steps 非空；三角色合同自动注入（A' 模板）；workspace 配对 1/4baea3ff12c2ea5c（legacy_identity_v1），binding tb-T-1795933493343-36f731cc-4baea3ff12c2ea5c / capture wc-4baea3ff12c2ea5c-927069004 / assignment A-7b36326b449b36292fabea5e；治理状态 READY（next_action=claim_current_step，executor 可直接领取）。
