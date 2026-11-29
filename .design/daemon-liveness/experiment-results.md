@@ -132,3 +132,66 @@ E1 的 `breakaway-ok` 组报 5 而 E1b 同组成功，差异在 E1 的 host 自�
 | `payloads/e1c_outer_job_probe.py` / `e1c-results.json` | E1c 外层 job 探针脚本与结果 |
 | `payloads/e3_passive_watch.py` | E3 观察脚本（planner 提供，未改动） |
 | `payloads/e3-watch.jsonl` | E3 观察原始记录（20 行） |
+| `tests/test_daemon_liveness_experiment.py` | E2 实验自动化壳（step#3 新建；pytest 门控默认 skip，`python` 直跑全量） |
+| `payloads/e2-results.json` | E2 全量结果（schema `cw.e2.daemon-lifecycle.v1`，3 组 × 3 轮） |
+
+---
+
+## 8. E2 隔离 daemon 生命周期实验（step#3）
+
+- **executor**: executor-daemonlive-2
+- **执行时间**: 2026-11-29 10:41–11:26 +0800（冒烟 1 轮 10:41–10:52 + 全量 3 轮 10:53–11:26）
+- **壳**: `tests/test_daemon_liveness_experiment.py`（新建；AC-02-2 / AC-03-2 / AC-04-1）
+- **隔离**（requirements-brief §4 三重隔离）: 每轮独立临时目录 `USERPROFILE=<tmp>` + `CW_DAEMON_TASK_DB=<tmp>\task.db` + `--http-bind 127.0.0.1:6399`；daemon 的 manifest/PKI/DB/日志全落 `<tmp>\.callwarden`；**全程不碰 6374**——实验代码无任何 6374 写操作，实验前后各一次只读 `GET /health` 留痕共享实例（pid 33172 前后一致，未受扰）。
+- **daemon 二进制**: 生产 runtime 同款 `~/.callwarden/runtime/current/cw-daemon.exe`（只读执行）。
+- **轮次**: 每组 3 轮（reviewer observation #1：提高轮次支撑终审归因）；冒烟 1 轮先行验证机制。
+- **观察窗**: legacy-degrade 60s（死后提前结束 + 10s 复核）；broker / breakaway-ok 300s（AC-02-2 要求），30s 间隔采样 alive + /health。
+
+### 8.1 场景设计
+
+| 组 | host 环境 | daemon 启动方式 | 预期（H1/修复预测） |
+|---|---|---|---|
+| (a) legacy-degrade | KILL_ON job（无 BREAKAWAY_OK，`0x2000`）自挂 | 复现修复前生产路径：带 flag spawn → winerror=5 → 无 breakaway 降级 | **死**（连坐；若活即 H1 证伪） |
+| (b) broker | 同款 job（`0x2000`）自挂 | 生产 `_spawn_via_broker_win32`（WMI 中介，WmiPrvSE 代启） | **活** ≥300s 且 /health 可用（AC-02-2） |
+| (c) breakaway-ok | KILL_ON + BREAKAWAY_OK job（`0x2800`）自挂 | 带 flag spawn（F6 保留路径） | **活**（对照） |
+
+每组 host 退出前等 daemon `/health` 就绪（三组 daemon 均达可用态后 host 才退出，保证对照公平）；host 退出即内层 job 最后句柄关闭。
+
+### 8.2 结果（全量 3 轮，e2-results.json）
+
+| 组 | 轮次判定 | daemon_in_host_job | host 退出后 | /health |
+|---|---|---|---|---|
+| (a) legacy-degrade | **died 3/3**（died_at 4.1/4.1/4.2s） | **1**（daemon 留在 host job） | 存活=False | 不可达 |
+| (b) broker | **survived 3/3** | **0**（WmiPrvSE 代启，不在调用方 job） | 存活=True，300s 窗 10 采样点全程 alive | 全程 ok（ready 仅 0.5–0.7s） |
+| (c) breakaway-ok | **survived 3/3** | **0**（breakaway 脱离内层 job） | 存活=True，300s 窗 10 采样点全程 alive | 全程 ok（ready 3.0–9.6s） |
+
+关键原始字段（legacy-degrade 三轮一致）：`first_winerror=5` → `downgraded=true` → `daemon_in_host_job=1` → `died_at≈4.1s`；broker 三轮 `spawn.method=wmi`、`daemon_in_host_job=0`、`alive_after_host_exit=true`、`final_health_ok=true`；breakaway-ok 三轮 `queried_limit_flags=0x2800`、`daemon_in_host_job=0`、存活。
+
+### 8.3 结论
+
+1. **H1 端到端闭合（真实 daemon 层）**：E2(a) 在真实 cw-daemon.exe 上完整复现「job 拒绝 breakaway（winerror=5）→ 静默降级 → daemon 留在调用方 job → host 退出 4.1s 内被 KILL_ON_JOB_CLOSE 连坐」——与 E1b 哑进程层结论（§2/§5）及生产失败 JSON（Win32Error=5）三方一致。H1 作为机制根因成立；可证伪预测未被触发（若降级启动的 daemon 在 host 退出后存活即证伪，实测 3/3 死亡）。
+2. **修复有效（AC-02-2 / AC-03-2 PASS）**：E2(b) 生产 `_spawn_via_broker_win32` 启动的 daemon 在 host 退出后 **3/3 存活 ≥300s 且 /health 全程可用**，且 `daemon_in_host_job=0`（不在调用方 job 中——中介去 job 化的直接证据）。WMI 中介活体链路（Create → cmd.exe /c 包装 → pid 轮询定位）全链验证通过，daemon 就绪仅 0.5–0.7s。
+3. **F6 保留路径不回归（对照）**：E2(c) BREAKAWAY_OK 场景 3/3 存活，与 F6 版本行为一致（AC-02-4）。
+4. **H2/H3 边界（如实声明）**：E2 证明「job 连坐」足以杀死降级启动的 daemon 并被中介根除；不直接排除 H2（宿主按树显式杀）/H3（daemon panic）在存量 93 例中的叠加贡献——那需要 step#1 instrument 的 last-gasp/退出码数据（已落地，待生产数据积累）。
+
+### 8.4 已知限制（如实声明）
+
+1. E2 的 host 是实验进程（python），非生产 spawner（MCP worker / refresh 脚本）；job 机制与 spawn 链与生产同构（同 ctypes 语义、同 `_spawn_via_broker_win32`、同 daemon 二进制），但生产 spawner 的具体 job 形态未逐一枚举。
+2. E2(b) 的 WMI 中介在本机策略下可用；WMI 被组策略禁用的环境走 schtasks 备选（单元测试覆盖其回退逻辑，未做 E2 级活体验证）。
+3. 观察窗 300s 为 AC-02-2 下限；更长窗（小时级）由 §9 的 24h 观察承担。
+
+---
+
+## 9. 24h 跨会话观察（AC-03-3）——PARTIAL
+
+**状态：PARTIAL（观察窗未起算）。** 修复尚未部署上线（`refresh_shared_runtime.ps1` 部署线未执行，共享 daemon 仍是修复前启动的 pid 33172），AC-03-3 要求的「修复上线后 ≥24h、跨 ≥3 个 worker 会话更替、registry 无新增 daemon 条目」观察窗尚未开始。
+
+**当前基线（修复前，E2 实验时点留痕）**：
+- pid 33172（07:27:18 启动）在 2026-11-29 10:53:55 与 11:26:04（E2 全量前后）两次只读探活均健康；自启动起 ~4h，跨多次 worker 会话活动未重启（E3 §4 的 10min 窗 + 本次前后留痕）。
+- registry 93 条 daemon 记录、active 1 条（reviewer 09:40 复核口径）。
+
+**续观察约定**（按 task-map §5：卡 close 后以补充 evidence 形式续记）：
+1. **起算点**: 修复随 `refresh_shared_runtime.ps1` 部署上线、共享 daemon 以新代码重启（或自然更替为新 pid）之日起算 24h。
+2. **判定口径**: registry daemon 角色条目无新增（无重启）；pid 33172 或其后继持续存活；跨 ≥3 个 worker 会话更替（worker 会话进程 pid 变化 ≥3 次）；中位寿命 > 单 worker 会话时长。
+3. **采集方式**: 沿用 E3 被动观察脚本口径（pid+start_time 双键，`is_process_alive` 同源签名），30s 间隔采样落 JSONL + registry 前后快照；只读，零干扰。
+4. **记录位置**: 补充 evidence 追加至本文件 §9（或 `evidence/T-1795912295988-d2241a30/` 下续观察文件）。

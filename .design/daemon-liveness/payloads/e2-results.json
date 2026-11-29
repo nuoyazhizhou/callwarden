@@ -1,0 +1,809 @@
+{
+  "schema": "cw.e2.daemon-lifecycle.v1",
+  "daemon_bin": "C:\\Users\\wanpi\\.callwarden\\runtime\\current\\cw-daemon.exe",
+  "bind": "127.0.0.1:6399",
+  "rounds_per_case": 3,
+  "observe_secs": {
+    "legacy-degrade": 60,
+    "broker": 300,
+    "breakaway-ok": 300
+  },
+  "started_at": "2026-11-29T10:53:55+0800",
+  "finished_at": "2026-11-29T11:26:04+0800",
+  "shared_daemon_health_before": {
+    "ok": true,
+    "pid": 33172,
+    "at": "2026-11-29T10:53:55+0800",
+    "raw": {
+      "security_profile": "https_mtls_v1",
+      "endpoint": "https://127.0.0.1:6374",
+      "pid": 33172,
+      "git_commit": "unknown",
+      "schema_version": 61,
+      "worker_status": "disabled_no_compat_routes",
+      "capability_registry_revision": "http-mvp-cap-registry-v1",
+      "cert_expires_in_days": 354
+    }
+  },
+  "shared_daemon_health_after": {
+    "ok": true,
+    "pid": 33172,
+    "at": "2026-11-29T11:26:04+0800",
+    "raw": {
+      "security_profile": "https_mtls_v1",
+      "endpoint": "https://127.0.0.1:6374",
+      "pid": 33172,
+      "git_commit": "unknown",
+      "schema_version": 61,
+      "worker_status": "disabled_no_compat_routes",
+      "capability_registry_revision": "http-mvp-cap-registry-v1",
+      "cert_expires_in_days": 354
+    }
+  },
+  "cases": [
+    {
+      "case": "legacy-degrade",
+      "round": 0,
+      "host_exit_code": 0,
+      "host": {
+        "mode": "legacy-degrade",
+        "self_in_some_job": 1,
+        "create_job_ok": true,
+        "set_limits_ok": true,
+        "assign_ok": true,
+        "self_in_new_job": 1,
+        "queried_limit_flags": "0x2000",
+        "spawn": {
+          "mode": "legacy-degrade",
+          "ok": true,
+          "first_winerror": 5,
+          "used_breakaway_flag": true,
+          "pid": 24240,
+          "downgraded": true
+        },
+        "health_ready_before_host_exit": true,
+        "health_pid": 24240,
+        "health_ready_secs": 3.3,
+        "daemon_in_host_job": 1
+      },
+      "daemon_pid": 24240,
+      "health_ready_before_host_exit": true,
+      "daemon_in_host_job": 1,
+      "samples": [
+        {
+          "t": 4.2,
+          "alive": false,
+          "health_ok": false,
+          "health_pid": null
+        }
+      ],
+      "died_at_secs": 4.2,
+      "alive_after_host_exit": false,
+      "final_health_ok": false,
+      "verdict": "died",
+      "cleanup": {
+        "killed": false,
+        "confirmed_dead": true,
+        "tmp_removed": true
+      }
+    },
+    {
+      "case": "legacy-degrade",
+      "round": 1,
+      "host_exit_code": 0,
+      "host": {
+        "mode": "legacy-degrade",
+        "self_in_some_job": 1,
+        "create_job_ok": true,
+        "set_limits_ok": true,
+        "assign_ok": true,
+        "self_in_new_job": 1,
+        "queried_limit_flags": "0x2000",
+        "spawn": {
+          "mode": "legacy-degrade",
+          "ok": true,
+          "first_winerror": 5,
+          "used_breakaway_flag": true,
+          "pid": 5484,
+          "downgraded": true
+        },
+        "health_ready_before_host_exit": true,
+        "health_pid": 5484,
+        "health_ready_secs": 3.5,
+        "daemon_in_host_job": 1
+      },
+      "daemon_pid": 5484,
+      "health_ready_before_host_exit": true,
+      "daemon_in_host_job": 1,
+      "samples": [
+        {
+          "t": 4.1,
+          "alive": false,
+          "health_ok": false,
+          "health_pid": null
+        }
+      ],
+      "died_at_secs": 4.1,
+      "alive_after_host_exit": false,
+      "final_health_ok": false,
+      "verdict": "died",
+      "cleanup": {
+        "killed": false,
+        "confirmed_dead": true,
+        "tmp_removed": true
+      }
+    },
+    {
+      "case": "legacy-degrade",
+      "round": 2,
+      "host_exit_code": 0,
+      "host": {
+        "mode": "legacy-degrade",
+        "self_in_some_job": 1,
+        "create_job_ok": true,
+        "set_limits_ok": true,
+        "assign_ok": true,
+        "self_in_new_job": 1,
+        "queried_limit_flags": "0x2000",
+        "spawn": {
+          "mode": "legacy-degrade",
+          "ok": true,
+          "first_winerror": 5,
+          "used_breakaway_flag": true,
+          "pid": 26372,
+          "downgraded": true
+        },
+        "health_ready_before_host_exit": true,
+        "health_pid": 26372,
+        "health_ready_secs": 3.3,
+        "daemon_in_host_job": 1
+      },
+      "daemon_pid": 26372,
+      "health_ready_before_host_exit": true,
+      "daemon_in_host_job": 1,
+      "samples": [
+        {
+          "t": 4.1,
+          "alive": false,
+          "health_ok": false,
+          "health_pid": null
+        }
+      ],
+      "died_at_secs": 4.1,
+      "alive_after_host_exit": false,
+      "final_health_ok": false,
+      "verdict": "died",
+      "cleanup": {
+        "killed": false,
+        "confirmed_dead": true,
+        "tmp_removed": true
+      }
+    },
+    {
+      "case": "broker",
+      "round": 0,
+      "host_exit_code": 0,
+      "host": {
+        "mode": "broker",
+        "self_in_some_job": 1,
+        "create_job_ok": true,
+        "set_limits_ok": true,
+        "assign_ok": true,
+        "self_in_new_job": 1,
+        "queried_limit_flags": "0x2000",
+        "spawn": {
+          "mode": "broker",
+          "ok": true,
+          "pid": 22424,
+          "method": "wmi",
+          "wrapper_pid": 15636,
+          "via": "broker"
+        },
+        "health_ready_before_host_exit": true,
+        "health_pid": 22424,
+        "health_ready_secs": 0.5,
+        "daemon_in_host_job": 0
+      },
+      "daemon_pid": 22424,
+      "health_ready_before_host_exit": true,
+      "daemon_in_host_job": 0,
+      "samples": [
+        {
+          "t": 0.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 22424
+        },
+        {
+          "t": 30.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 22424
+        },
+        {
+          "t": 60.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 22424
+        },
+        {
+          "t": 90.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 22424
+        },
+        {
+          "t": 120.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 22424
+        },
+        {
+          "t": 150.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 22424
+        },
+        {
+          "t": 180.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 22424
+        },
+        {
+          "t": 210.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 22424
+        },
+        {
+          "t": 240.1,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 22424
+        },
+        {
+          "t": 270.1,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 22424
+        }
+      ],
+      "died_at_secs": null,
+      "alive_after_host_exit": true,
+      "final_health_ok": true,
+      "verdict": "survived",
+      "cleanup": {
+        "killed": true,
+        "confirmed_dead": true,
+        "tmp_removed": true
+      }
+    },
+    {
+      "case": "broker",
+      "round": 1,
+      "host_exit_code": 0,
+      "host": {
+        "mode": "broker",
+        "self_in_some_job": 1,
+        "create_job_ok": true,
+        "set_limits_ok": true,
+        "assign_ok": true,
+        "self_in_new_job": 1,
+        "queried_limit_flags": "0x2000",
+        "spawn": {
+          "mode": "broker",
+          "ok": true,
+          "pid": 37768,
+          "method": "wmi",
+          "wrapper_pid": 36780,
+          "via": "broker"
+        },
+        "health_ready_before_host_exit": true,
+        "health_pid": 37768,
+        "health_ready_secs": 0.7,
+        "daemon_in_host_job": 0
+      },
+      "daemon_pid": 37768,
+      "health_ready_before_host_exit": true,
+      "daemon_in_host_job": 0,
+      "samples": [
+        {
+          "t": 0.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 37768
+        },
+        {
+          "t": 30.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 37768
+        },
+        {
+          "t": 60.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 37768
+        },
+        {
+          "t": 90.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 37768
+        },
+        {
+          "t": 120.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 37768
+        },
+        {
+          "t": 150.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 37768
+        },
+        {
+          "t": 180.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 37768
+        },
+        {
+          "t": 210.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 37768
+        },
+        {
+          "t": 240.1,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 37768
+        },
+        {
+          "t": 270.1,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 37768
+        }
+      ],
+      "died_at_secs": null,
+      "alive_after_host_exit": true,
+      "final_health_ok": true,
+      "verdict": "survived",
+      "cleanup": {
+        "killed": true,
+        "confirmed_dead": true,
+        "tmp_removed": true
+      }
+    },
+    {
+      "case": "broker",
+      "round": 2,
+      "host_exit_code": 0,
+      "host": {
+        "mode": "broker",
+        "self_in_some_job": 1,
+        "create_job_ok": true,
+        "set_limits_ok": true,
+        "assign_ok": true,
+        "self_in_new_job": 1,
+        "queried_limit_flags": "0x2000",
+        "spawn": {
+          "mode": "broker",
+          "ok": true,
+          "pid": 19400,
+          "method": "wmi",
+          "wrapper_pid": 36036,
+          "via": "broker"
+        },
+        "health_ready_before_host_exit": true,
+        "health_pid": 19400,
+        "health_ready_secs": 0.5,
+        "daemon_in_host_job": 0
+      },
+      "daemon_pid": 19400,
+      "health_ready_before_host_exit": true,
+      "daemon_in_host_job": 0,
+      "samples": [
+        {
+          "t": 0.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 19400
+        },
+        {
+          "t": 30.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 19400
+        },
+        {
+          "t": 60.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 19400
+        },
+        {
+          "t": 90.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 19400
+        },
+        {
+          "t": 120.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 19400
+        },
+        {
+          "t": 150.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 19400
+        },
+        {
+          "t": 180.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 19400
+        },
+        {
+          "t": 210.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 19400
+        },
+        {
+          "t": 240.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 19400
+        },
+        {
+          "t": 270.1,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 19400
+        }
+      ],
+      "died_at_secs": null,
+      "alive_after_host_exit": true,
+      "final_health_ok": true,
+      "verdict": "survived",
+      "cleanup": {
+        "killed": true,
+        "confirmed_dead": true,
+        "tmp_removed": true
+      }
+    },
+    {
+      "case": "breakaway-ok",
+      "round": 0,
+      "host_exit_code": 0,
+      "host": {
+        "mode": "breakaway-ok",
+        "self_in_some_job": 1,
+        "create_job_ok": true,
+        "set_limits_ok": true,
+        "assign_ok": true,
+        "self_in_new_job": 1,
+        "queried_limit_flags": "0x2800",
+        "spawn": {
+          "mode": "breakaway-ok",
+          "ok": true,
+          "pid": 36944,
+          "used_breakaway_flag": true
+        },
+        "health_ready_before_host_exit": true,
+        "health_pid": 36944,
+        "health_ready_secs": 3.0,
+        "daemon_in_host_job": 0
+      },
+      "daemon_pid": 36944,
+      "health_ready_before_host_exit": true,
+      "daemon_in_host_job": 0,
+      "samples": [
+        {
+          "t": 0.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 36944
+        },
+        {
+          "t": 30.1,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 36944
+        },
+        {
+          "t": 60.1,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 36944
+        },
+        {
+          "t": 90.1,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 36944
+        },
+        {
+          "t": 120.1,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 36944
+        },
+        {
+          "t": 150.1,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 36944
+        },
+        {
+          "t": 180.1,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 36944
+        },
+        {
+          "t": 210.1,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 36944
+        },
+        {
+          "t": 240.2,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 36944
+        },
+        {
+          "t": 270.2,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 36944
+        }
+      ],
+      "died_at_secs": null,
+      "alive_after_host_exit": true,
+      "final_health_ok": true,
+      "verdict": "survived",
+      "cleanup": {
+        "killed": true,
+        "confirmed_dead": true,
+        "tmp_removed": true
+      }
+    },
+    {
+      "case": "breakaway-ok",
+      "round": 1,
+      "host_exit_code": 0,
+      "host": {
+        "mode": "breakaway-ok",
+        "self_in_some_job": 1,
+        "create_job_ok": true,
+        "set_limits_ok": true,
+        "assign_ok": true,
+        "self_in_new_job": 1,
+        "queried_limit_flags": "0x2800",
+        "spawn": {
+          "mode": "breakaway-ok",
+          "ok": true,
+          "pid": 44016,
+          "used_breakaway_flag": true
+        },
+        "health_ready_before_host_exit": true,
+        "health_pid": 44016,
+        "health_ready_secs": 8.9,
+        "daemon_in_host_job": 0
+      },
+      "daemon_pid": 44016,
+      "health_ready_before_host_exit": true,
+      "daemon_in_host_job": 0,
+      "samples": [
+        {
+          "t": 0.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 44016
+        },
+        {
+          "t": 30.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 44016
+        },
+        {
+          "t": 60.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 44016
+        },
+        {
+          "t": 90.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 44016
+        },
+        {
+          "t": 120.1,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 44016
+        },
+        {
+          "t": 150.1,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 44016
+        },
+        {
+          "t": 180.1,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 44016
+        },
+        {
+          "t": 210.1,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 44016
+        },
+        {
+          "t": 240.2,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 44016
+        },
+        {
+          "t": 270.2,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 44016
+        }
+      ],
+      "died_at_secs": null,
+      "alive_after_host_exit": true,
+      "final_health_ok": true,
+      "verdict": "survived",
+      "cleanup": {
+        "killed": true,
+        "confirmed_dead": true,
+        "tmp_removed": true
+      }
+    },
+    {
+      "case": "breakaway-ok",
+      "round": 2,
+      "host_exit_code": 0,
+      "host": {
+        "mode": "breakaway-ok",
+        "self_in_some_job": 1,
+        "create_job_ok": true,
+        "set_limits_ok": true,
+        "assign_ok": true,
+        "self_in_new_job": 1,
+        "queried_limit_flags": "0x2800",
+        "spawn": {
+          "mode": "breakaway-ok",
+          "ok": true,
+          "pid": 33456,
+          "used_breakaway_flag": true
+        },
+        "health_ready_before_host_exit": true,
+        "health_pid": 33456,
+        "health_ready_secs": 9.6,
+        "daemon_in_host_job": 0
+      },
+      "daemon_pid": 33456,
+      "health_ready_before_host_exit": true,
+      "daemon_in_host_job": 0,
+      "samples": [
+        {
+          "t": 0.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 33456
+        },
+        {
+          "t": 30.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 33456
+        },
+        {
+          "t": 60.0,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 33456
+        },
+        {
+          "t": 90.1,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 33456
+        },
+        {
+          "t": 120.1,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 33456
+        },
+        {
+          "t": 150.1,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 33456
+        },
+        {
+          "t": 180.1,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 33456
+        },
+        {
+          "t": 210.1,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 33456
+        },
+        {
+          "t": 240.1,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 33456
+        },
+        {
+          "t": 270.1,
+          "alive": true,
+          "health_ok": true,
+          "health_pid": 33456
+        }
+      ],
+      "died_at_secs": null,
+      "alive_after_host_exit": true,
+      "final_health_ok": true,
+      "verdict": "survived",
+      "cleanup": {
+        "killed": true,
+        "confirmed_dead": true,
+        "tmp_removed": true
+      }
+    }
+  ],
+  "summary": {
+    "legacy-degrade": {
+      "rounds": 3,
+      "verdicts": [
+        "died",
+        "died",
+        "died"
+      ],
+      "h1_or_fix_prediction": "dies",
+      "match": true
+    },
+    "broker": {
+      "rounds": 3,
+      "verdicts": [
+        "survived",
+        "survived",
+        "survived"
+      ],
+      "h1_or_fix_prediction": "survives",
+      "match": true
+    },
+    "breakaway-ok": {
+      "rounds": 3,
+      "verdicts": [
+        "survived",
+        "survived",
+        "survived"
+      ],
+      "h1_or_fix_prediction": "survives",
+      "match": true
+    }
+  }
+}
