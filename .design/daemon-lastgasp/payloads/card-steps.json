@@ -1,0 +1,32 @@
+[
+  {
+    "action": "fix",
+    "target_file": "rust_ext/src/daemon/last_gasp.rs",
+    "target_symbol": "new daemon::last_gasp 模块（C1）：install_panic_hook（幂等 + 链式调用先前 hook）/ record_exit / last_gasp_path（CW_DAEMON_LAST_GASP_PATH env 优先，否则 http_manifest_dir()/runtime/last-gasp.jsonl）/ append_record（Mutex 串行 best-effort）；version=current_git_commit 缓存、exe_sha256 惰性；mod.rs 加 pub mod last_gasp;",
+    "note": "AC-1-1 / AC-1-3；hook 内零 unwrap 全 best-effort（红线：hook 自身 panic 会 abort）"
+  },
+  {
+    "action": "fix",
+    "target_file": "rust_ext/src/bin/cw_daemon.rs",
+    "target_symbol": "fn main 首行 install_panic_hook（平台中立）；windows::serve STOP_FLAG 断点 record_exit(\"signal\")、http_stop 断点 record_exit(\"exit\", \"daemon.shutdown RPC\")；unix::serve 对称接线；新增 hidden 子命令 lastgasp-panic-selftest（C3，hide=true，不进 serve 路径）",
+    "note": "AC-1-1 / AC-1-2 / AC-2-3；serve 其余路径字节级不变；early return 1 不写 last-gasp（边界由 daemon-stderr.log 承载）"
+  },
+  {
+    "action": "test",
+    "target_file": "rust_ext/src/daemon/last_gasp.rs",
+    "target_symbol": "#[cfg(test)] 单测（C4）：record_exit JSONL 字段齐备；CW_DAEMON_LAST_GASP_PATH env 隔离；只读/缺失目录 best-effort 不 panic；panic hook 端到端（catch_unwind + 临时路径 + mutex 串行）",
+    "note": "AC-2-1；cargo test last_gasp 全绿"
+  },
+  {
+    "action": "test",
+    "target_file": ".design/daemon-lastgasp/payloads/e2_lastgasp.py",
+    "target_symbol": "E2 三场景实验壳（C5）：(a) cw daemon stop（RPC 优雅）断言 exit 记录；(b) lastgasp-panic-selftest 注入 panic 断言 panic 记录；(c) taskkill /F 负对照断言无新记录。三重隔离：USERPROFILE=<tmp> + CW_DAEMON_TASK_DB=<tmp>\\task.db + 独立 endpoint；不碰共享实例 pid 3120/12690",
+    "note": "AC-2-2 / AC-3-2；沙箱拦截则记 N/A 留证回报主理人"
+  },
+  {
+    "action": "test",
+    "target_file": ".design/daemon-lastgasp/experiment-results.md",
+    "target_symbol": "E2 三场景 JSON 结果（e2-lastgasp-results.json）+ 结论 + cargo check/测试回归结论（AC-3-1）",
+    "note": "AC-2-2 / AC-3-1；共享实例 health 前后留痕"
+  }
+]

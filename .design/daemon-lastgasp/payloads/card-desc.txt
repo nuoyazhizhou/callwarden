@@ -1,0 +1,13 @@
+REQ: daemon last-gasp 退出记录（REQ-GAP，承接 daemon-liveness 卡 T-1795912295988-d2241a30 终审 F-1；独立复核见 .design/daemon-lastgasp/requirements-brief.md）
+
+背景：daemon-liveness 卡已 closed/completed（终审 PASS，verdict V-30fefc75）。终审 F-1（中）：其 AC-01-2（daemon 进程退出前写 last-gasp 记录）标「必过」，symbol-anchor E12 明列 rust_ext 改动面，但 7 个 commit 零 rust_ext 改动、全仓 grep last-gasp 仅设计文档命中、task-map §2 各 step 均未承载——规划层映射缺口。该卡已落地的是 AC-01-2 另一半（stderr 重定向 daemon-stderr.log，生产实证），本卡只承接 last-gasp 半边，续卡/补强、非 supersede。
+
+现状复核（planner 独立核实，HEAD fb212dc）：Rust daemon 无 panic hook（全仓 grep set_hook 零命中）；优雅退出无埋点（windows serve 主循环两断点：STOP_FLAG 控制台 Ctrl / http_stop daemon.shutdown RPC，断点后 graceful shutdown 返回，无任何退出记录）；cw daemon stop 在 Windows 优先 RPC 优雅路径、失败回退 taskkill /F 硬杀。可复用基建：http_manifest_dir（USERPROFILE/HOME → ~/.callwarden）、current_git_commit（health 端点生产实证）、compute_binary_sha256、sha2 依赖。
+
+方案（A，方案对比与被否决理由见 requirements-brief §3）：进程内 std::panic::set_hook + 优雅退出埋点，向 <runtime>/last-gasp.jsonl 追加结构化记录（ts/pid/reason=panic|exit|signal/message/version=git hash，可选 exe_sha256/location/thread）；hook 链式调用保留默认 stderr 输出（进 C1 的 daemon-stderr.log）。能力边界如实声明：taskkill /F 强杀 hook 不执行、无记录（负对照验收），由 registry 死亡口径（daemon-liveness C4 已落地）+ stderr 文本兜底，两层互补。
+
+步骤：#0 fix（C1 last_gasp 模块：install_panic_hook/record_exit/last_gasp_path/append_record + mod.rs 声明）→ #1 fix（C2 接线：main 馧行装 hook + 两平台 serve 断点埋点；C3 hidden lastgasp-panic-selftest 子命令，仅实验用）→ #2 test（C4 cargo 单测：schema/env 隔离/best-effort/hook 端到端）→ #3 test（C5 E2 三场景实验壳：优雅 RPC 停 / 注入 panic / 强杀负对照，三重隔离不碰共享实例）→ #4 test（E2 结果与回归结论落 experiment-results.md）。串行理由与 target_file 白名单见 .design/daemon-lastgasp/task-map.md §2。
+
+验收摘要（详见 ac-map.md）：panic 可观测（注入 panic 后 last-gasp.jsonl 出现 reason=panic 记录字段齐备）、优雅退出可观测（RPC 停止出现 exit 记录）、强杀无记录即 PASS（能力边界负对照）、零侵入（serve 生产路径除 hook 安装与断点埋点外字节级不变）、共享 daemon（pid 3120/12690）只读不受扰（E2 走 USERPROFILE+DB+endpoint 三重隔离）。
+
+纪律红线：只读查询 daemon；禁止重启/杀共享 daemon；禁止 task.apply/close/supersede；生产代码仅限 task-map §2 白名单；cw_daemon.rs 有 T8 整改并行未提交线，开工前与主理人确认落地顺序。
