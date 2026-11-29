@@ -462,3 +462,33 @@
 ### 4. 边界声明
 
 - 本记录为纯文档追加 + daemon 治理写（lease.release / task.apply / task.close，均持合法 lease 凭证与身份三元组）；未改写记录 ①–⑮ 任何历史行。临时取证脚本 `_t8r01_*.py` 已清理。**批次 4 执行令四项全部落地**：G-4 部署刷新 ✅ / T8-R-01 放行+执行+闭环 ✅ / G-2·G-3 建卡 ✅ / submit_verdict 建卡 ✅。
+
+---
+
+## 追加记录 ⑰ — submit_verdict fix 卡 + G-2/G-3 audit 卡双闭环：两 commit + 两 verdict + 修复单建议（2026-11-29，主理人执行链记账）
+
+### 1. submit_verdict fix 卡（T-1795922837228-250a8a00）全链闭环
+
+- **交付**：commit `9a2d8fe`（fb212dc..9a2d8fe 已 push）——tools_collab.py 常量修正 + `_normalize_verdict_enum` 归一函数 + submit_verdict 接线 + docstring；14 新用例（TestSubmitVerdictEnumNormalization）；i18n 双语 2 key（collab_verdict_overall_unverifiable / collab_verdict_enum_invalid）。测试 426 passed / 0 failed（目标 115 + 直接受关 127 + 受影响全 13 文件 426）。
+- **决策点裁定**：abstain/unclear 本地结构化拒绝（E_VERDICT_OVERALL_INVALID）而非映射 block——UNVERIFIED 是 gate 投影态（非写枚举），把「未定」伪造成「否决」会篡改评审语义；reviewer 必须显式裁定 pass/block。
+- **治理链**：executor（agent-svcard-exec / inst-svcard-exec-7f3a91c2）register→lease L-35cdb3bc8f82265c(fencing=1)→report step#0/step#1→handoff（event 18894）；reviewer（agent-svcard-review / inst-svcard-review-2b8e04d7）独立复核（目标文件 115 用例重跑全绿）→verdict **V-e51b725df57559a584d2572c**（event **958**，blind_first_pass，pass）；adjudicator（agent-svcard-adj / inst-svcard-adj-9c41b3e8）apply（event 序列 applied @1795945325.37）→close（closed @1795945325.48，2 assignments 收口）。
+- **终态**：closed / closed / completed；三租约 released（executor L-35cdb3bc / reviewer L-b84ca263 / adjudicator L-9f830ca2）。
+- **证据**：docs/evidence/t-svcard-step1-test-evidence.md + t-svcard-step1-pytest-final.log（git add -f 全局 *.log 忽略规则）。
+- **Adjacent finding（不阻断）**：mcp_server.py:127 中文字面量先在红（他线 ae78373 引入），未修。
+
+### 2. G-2/G-3 audit 卡（T-1795922748200-6a86a970）全链闭环
+
+- **G-2 定性推翻（本卡核心发现）**：原始定性「WAL 陈旧读」不成立——四场景复现实验（.design/preq/_g2_repro.py）证明单连接 WAL 下 autocommit 读与 BEGIN IMMEDIATE 读从不相悖（s1-s3 一致；s4 仅显式挂起读事务固定旧快照，verdict 不属该形态）。真凶：**http_server.rs `store_result` 对 mutation 方法无论成败都 `UPDATE http_dedup SET response_json`**（verdict.submit 在 PROTECTED_MUTATION_METHODS）——verdict #1 失败响应被缓存，同 request_id 重试被 Replay 重放缓存失败（不真实执行），改参数触发 E_REQUEST_ID_REUSE_MISMATCH。时间线证据：event 18415（review 生效 @1795849732.81）早于 verdict #2 成功（lease #2 窗口 1795849~1795852522）——不存在持久陈旧读；「三度被拒」中至少两次是 dedup 重放/拦截，wal_checkpoint(PASSIVE) 系安慰剂处置。
+- **G-3 定性成立**：handle_lease_status（task_collab_lease.rs:1915）直返 DB status 列（:1991），无 expires_at 与权威时钟比较——写路径 validate_lease_for_mutation 有 E_LEASE_EXPIRED 判定而读路径无，语义分裂。活体复现：lease.status(T10 executor) 返回 active，expires_at=1795844589 已过期约 28.1 小时。
+- **审计文档**：docs/design/daemon-infra-g2g3-audit.md（两病灶定性/复现实验/源码定位/时间线证据/修复方案 A-B-C 风险评估）。
+- **治理链**：executor（agent-g23-audit-exec / inst-g23-audit-exec-5d27c1a9）lease L-293f5133f6db0050(fencing=1)→report step#0/1/2→handoff（event 18906）；reviewer（agent-g23-audit-review / inst-g23-audit-review-8e52f4b1）独立复核（复现实验重跑四场景结论全吻合）→verdict **V-e3121968ade6230bab7fc3ca**（event **959**，blind_first_pass，pass，8 clause_results 全 pass）；adjudicator（agent-g23-audit-adj / inst-g23-audit-adj-1a93c7e5）apply（applied @1795946069.29）→close（closed @1795946069.38，3 assignments 收口）。
+- **终态**：closed / closed / completed；三租约 released（executor L-293f5133 / reviewer L-2fe81901 / adjudicator L-eb7ddc25）。
+
+### 3. 修复单建议（待主理人裁定立单）
+
+1. **G-2-FIX**：http_server.rs `store_result` 失败响应不缓存（方案 A：成功幂等重放 + 失败可重试），附回归测试（mutation 失败后同 request_id 重试须真实执行）。
+2. **G-3-FIX**：task_collab_lease.rs `handle_lease_status` 惰性过期投影（方案 A：expires_at<now 投影 status=expired，只读不改 DB），附测试。
+
+### 4. 边界声明
+
+- 本记录为纯文档追加 + daemon 治理写（report/handoff/verdict/apply/close/lease.release，均持合法 lease 凭证与身份三元组）；未改写记录 ①–⑯ 任何历史行。临时脚本 `_svcard_*.py` / `_g23_*.py` / `_g2_repro.py` 中治理链脚本已清理，`_g2_repro.py` 复现脚本随 commit 入库（.design/preq/）。
