@@ -50,7 +50,7 @@
 | `.design/t6-02-card-fix/requirements-brief.md` | `12977 B` / `sha256=937c40359cc1a4afabdcf50162df8ccb599ff7190ddd5342b03b9d44c2ce0627` / mtime `2026-11-29 07:55:42` |
 | `step0-misanchor-verification.md` | `57287e2f` |
 | `step1-candidate-ranking.md` | `41ead4aa` |
-| `step2-verification.md` | 已由 `0212e97` 更新 |
+| `step2-verification.md` | `311c8dd7`（step#4 report 时）→ `312d11cd`（`0212e97` 后），**哈希漂移见 §八** |
 | `step2-cargo-output.log.txt` | `d08ab810` |
 | `step2-rss-curve.csv` | `b7e745dd` |
 | `step2-sampler.py.txt` | `8057efc3` |
@@ -80,5 +80,31 @@
 ## 七、主理人代执行披露
 
 `0212e97`（R1/R2 两行修正）由主理人在 executor 因 429 额度用尽中断后**代执行并提交**，非 executor 本人所为。裁决者已独立复核该提交内容与上述六项不变量的相容性，并裁定追认。
+
+## 八、daemon 留痕缺口（如实登记）
+
+本卡存在一处**结构性缺口**，由 executor 在收尾时主动上报，主理人裁定「维持现状 + 记账」，不通过 `reopen` 补齐：
+
+| 提交 | git 留痕 | daemon report 留痕 |
+|---|---|---|
+| `7503acb` | ✅ | ✅ `req-t6-02-revise-03`（step#4，`S-eae6b2e80efd38ce09f34edd`） |
+| `1e5ad85` | ✅ | ❌ 未单独 report；但 **14:02:43 的 PASS 裁决 `V-7347b28a…` 审的正是它**（clause S2 + attestation 明文核过分段常数 `+112/+117`、未见全局 `+117` 表述） |
+| `0212e97` | ✅ | ❌ 未 report（见第七节，主理人代执行） |
+
+**证据哈希漂移**：step#4 的 report 绑定 `evidence_hash` 为 `step2-verification.md` 的 `311c8dd7…`（report 时刻真值，不改写）；现盘为 `312d11cd…`。
+
+**为什么不用 `reopen` 补齐**：
+1. 任务已 `closed/completed`（apply event 18853、close event 18854），`reopen` 会把 lifecycle 拉回 `in_progress`，需重走一整轮 review + 新 verdict，代价是为一处 **reviewer 自己开出、裁决者已逐数字复算为真、变更方向收紧**的 2 行文字再跑一次 blind review。
+2. 该缺口不触及 F1/F3 两个 blocker 的任何关闭依据（§13 三条、`:197/:199/:215/:392/:435` 撤销、7 处双锚、数据文件字节）。
+3. `evidence_hash` 的语义是「report 时刻的哈希」，事后改写反而破坏留痕真实性；本文件是本卡**持久裁决记账**，已完整覆盖该缺口。
+4. 与同仓 precedent 一致：`T-1795912295988-d2241a30` 也是以 `adjudication-evidence-*.md` 作持久记账，未为收尾提交补 report。
+
+**向前看（流程项，非本卡缺陷）**：PASS 之后的任何提交也应走一次 report（哪怕 2 行），收尾时 executor 应显式 `lease.release`，避免堆积「`active` 但已过期」的行。此条建议后续入规。
+
+**另一处历史措辞**：step#3 的 daemon `result` 文本仍保留旧表述（「2GB 护栏未触发」等），属已落库的历史记录，**不改写**；正确口径以本卡 `step2-verification.md` 的 §5 / §11 为准。
+
+## 九、本文件的位置说明
+
+本文件放在 `docs/evidence/t6-02-card-fix/`（本卡 7 份证据文件同目录），而非 `evidence/<task_id>/`。理由是裁决记账需与被裁决的证据同目录才能就近追溯；不另建副本，避免双源。
 
 本文件的五、六节为裁决回执正文的落档，其余内容为治理事实记录。
