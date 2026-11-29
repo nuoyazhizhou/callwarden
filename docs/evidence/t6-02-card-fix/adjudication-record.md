@@ -63,7 +63,8 @@
 
 - **900s 窗口内未复现单进程单调递增型泄漏**；测试期峰值 tree `1,921,880 KB`（=1.83 GB，2GB 阈值 **91.64%**）、testbin `1,868,984 KB`（=1.78 GB）
 - 531–545s 出现 1.78 GB 瞬态尖峰（test+18.9s，20 秒内自释放），随后 870 秒恒定在 92–95 MB
-- 主证据为末段平台：`elapsed ≥ +800s`，n=**41**，tree `147,244–147,264 KB`，spread **20 KB**（相对基线约 0.014%）
+- 主证据为末段平台：**test 相对 `elapsed ≥ +800s`**（即 `elapsed_s − 518.585 ≥ 800`），n=**41**，span 101.2s，tree `147,244–147,264 KB`，spread **20 KB**（相对基线约 0.014%）
+  > ⚠️ **口径警示（必须带限定词）**：若按**原始** `elapsed_s ≥ 800` 筛选（不减去 test 阶段起点 518.585s），同一 CSV 得到的是 n=**242**、span 618.3s、tree `145,180–150,580 KB`、spread **5,400 KB** —— 与上表差 270 倍。引用「≥+800s」时必须写明「test 相对」，否则任何人按字面复算都会得出不同结论。
 - 护栏触发的是**超时 901.3s**，不是 RSS
 - 测试集 2188 = 1863 ok + 0 FAILED + 1 ignored + 324 未执行
 - **47 个挂起测试**全在 `daemon::workspace`（`workspace::tests` 41 + `migrate_handler_tests` 6），挂起期间 testbin 仅 92–95 MB → **行为学 hang，与内存无关**
@@ -81,25 +82,69 @@
 
 `0212e97`（R1/R2 两行修正）由主理人在 executor 因 429 额度用尽中断后**代执行并提交**，非 executor 本人所为。裁决者已独立复核该提交内容与上述六项不变量的相容性，并裁定追认。
 
-## 八、daemon 留痕缺口（如实登记）
+## 八、daemon 留痕缺口（如实登记，含一处已更正的事实错误）
 
-本卡存在一处**结构性缺口**，由 executor 在收尾时主动上报，主理人裁定「维持现状 + 记账」，不通过 `reopen` 补齐：
+> ⚠️ **本节曾写错一处，由 reviewer 在收尾时指出、主理人复核后更正**：原文写「`1e5ad85` 已被 PASS 裁决覆盖」。**该结论不成立**，原因是 verdict 绑定的是**不可变 snapshot**，而该 snapshot 生成于 `1e5ad85` 之前。更正后的覆盖分析如下。
 
-| 提交 | git 留痕 | daemon report 留痕 |
+### 8.1 关闭态是否被 verdict 覆盖（逐提交）
+
+时间线（均为 2026-11-29）：
+
+| 时刻 | 事件 |
+|---|---|
+| 13:39:37 | `7503acb` 提交（step1=`52ad456e`、step2=`b16cf195`） |
+| **13:43:36** | step#4 report，绑定 `evidence_hash=311c8dd7`，**生成 snapshot `123f769d44fae400`** |
+| 13:57:51 | `1e5ad85` 提交（step1 → `41ead4aa`）—— **晚于 snapshot** |
+| **14:02:43** | PASS 裁决 `V-7347b28a…`，绑定 snapshot `123f769d44fae400` |
+| 14:12:01 | `0212e97` 提交（step2 → `312d11cd`）—— **晚于 verdict** |
+| 14:39:21 | apply / close |
+
+**结论**：
+
+| 提交 | git 留痕 | verdict 覆盖 |
 |---|---|---|
-| `7503acb` | ✅ | ✅ `req-t6-02-revise-03`（step#4，`S-eae6b2e80efd38ce09f34edd`） |
-| `1e5ad85` | ✅ | ❌ 未单独 report；但 **14:02:43 的 PASS 裁决 `V-7347b28a…` 审的正是它**（clause S2 + attestation 明文核过分段常数 `+112/+117`、未见全局 `+117` 表述） |
-| `0212e97` | ✅ | ❌ 未 report（见第七节，主理人代执行） |
+| `7503acb` | ✅ | ✅ **完整覆盖**（verdict 的 snapshot/evidence_hash 均指向它） |
+| `1e5ad85` | ✅ | ❌ **未覆盖**。虽在裁决时刻之前落盘，但 snapshot 已于 13:43:36 冻结，reviewer 的判据 A–G 是在 `52ad456e` 上执行的、未对 `41ead4aa` 复跑 |
+| `0212e97` | ✅ | ❌ 未覆盖（晚于 verdict，主理人代执行，见第七节） |
 
-**证据哈希漂移**：step#4 的 report 绑定 `evidence_hash` 为 `step2-verification.md` 的 `311c8dd7…`（report 时刻真值，不改写）；现盘为 `312d11cd…`。
+**因此：关闭态的字节内容（step1=`41ead4aa`、step2=`312d11cd`）未被任何 verdict 覆盖。** 这是事实，不做粉饰。
 
-**为什么不用 `reopen` 补齐**：
-1. 任务已 `closed/completed`（apply event 18853、close event 18854），`reopen` 会把 lifecycle 拉回 `in_progress`，需重走一整轮 review + 新 verdict，代价是为一处 **reviewer 自己开出、裁决者已逐数字复算为真、变更方向收紧**的 2 行文字再跑一次 blind review。
-2. 该缺口不触及 F1/F3 两个 blocker 的任何关闭依据（§13 三条、`:197/:199/:215/:392/:435` 撤销、7 处双锚、数据文件字节）。
-3. `evidence_hash` 的语义是「report 时刻的哈希」，事后改写反而破坏留痕真实性；本文件是本卡**持久裁决记账**，已完整覆盖该缺口。
-4. 与同仓 precedent 一致：`T-1795912295988-d2241a30` 也是以 `adjudication-evidence-*.md` 作持久记账，未为收尾提交补 report。
+### 8.2 证据哈希与审查绑定
 
-**向前看（流程项，非本卡缺陷）**：PASS 之后的任何提交也应走一次 report（哪怕 2 行），收尾时 executor 应显式 `lease.release`，避免堆积「`active` 但已过期」的行。此条建议后续入规。
+| 项 | 值 |
+|---|---|
+| step#4 report 绑定的 `evidence_hash` | `sha256:311c8dd7…`（`step2-verification.md`，report 时刻真值） |
+| verdict 绑定的 snapshot | `123f769d44fae400`（13:43:36 生成） |
+| 现盘 `step2-verification.md` | `312d11cd` |
+| 现盘 `step1-candidate-ranking.md` | `41ead4aa` |
+
+### 8.3 为什么不 reopen 补齐
+
+1. **系统设计不支持「close 绑定证据」**：`handle_task_close` / `handle_task_apply` 均不读 `evidence_hash`；`cw task apply|close --help` **无 `--evidence-*` 参数**；全库 12 个已关闭任务的 close 事件**无一绑定 hash**（12/12）。即使 reopen 重走一轮，close 事件仍不会带 hash —— 这是 **gate 层缺陷**，不是本卡可修。
+2. **两项未覆盖改动均为改进，不引入新错误**：`1e5ad85` 把「区块下移 117 行」这类近全局表述改为分段常数（修的是 `7503acb` 里潜在的表述不准）；`0212e97` 执行 reviewer 自己开出的 R1/R2，且变更方向**收紧**（「护栏未触发」→「未观测到越线」）。
+3. **不触及 F1/F3 两个 blocker 的任何关闭依据**（§13 三条、`:197/:199/:215/:392/:435` 撤销、7 处双锚、数据文件字节）。
+4. **`evidence_hash` 语义是「report 时刻的哈希」**，事后改写反而破坏留痕真实性；本文件是**持久裁决记账**，完整登记该缺口。
+5. **同仓 precedent 一致**：`T-1795912295988-d2241a30` 同样以 `adjudication-evidence-*.md` 作持久记账，未为收尾提交补 report。
+
+### 8.4 真正的根因（应单独立卡）
+
+**三条链全断，且断在 gate 层而非操作层**（reviewer 与主理人各自独立验证）：
+
+| 链 | 实测 | 后果 |
+|---|---|---|
+| verdict → 文件哈希 | **workflow 不落**。verdict 只存 `snapshot_id` + `view_manifest_hash`，不存任何 target_file 的 sha256 | 无法回答「关闭态是否 = 被审态」 |
+| snapshot → 文件清单 | **断电**。`workspace_snapshot_map` **全表 0 行**（不限于本卡） | snapshot 只是代码图代数标记，**不携带任何文件内容**，不能充当哈希源 |
+| report → 证据账本 | **双轨**。`task_evidence_events` 全库 241 行、**本卡 0 行**；`artifact_identities` 全库 2 行、**本卡 0 行**。step 级证据只存在于 `task_events.evidence_hash` 的单值字段 | 无逐文件 manifest，无收尾快照机制 |
+
+**因此修正 reviewer 提出的修法**（它原建议「把关闭态各 target_file 的 sha256 与 **verdict 绑定值**比对」——但 verdict 没有绑定值可比）：
+
+> PASS 之后、`close` 之前增加 **mutation_recheck**：由 `report` 阶段写入一份**逐文件 sha256 manifest**（落到 `task_evidence_events.file_hashes` 或等效位置），`close` 时重算并比对，不一致则 fail-closed 要求重新 report + 复评。
+
+**另有一条独立缺陷**：本卡所有 step 的 `target_file` 都是**目录**（`docs/evidence/t6-02-card-fix/`），而 `task_collab_lifecycle.rs:285-316` 对 `changes[].file_path` 做的是**与 `target_file` 完全相等**校验 —— 目录型 target 因此**永远无法做逐文件 change 记账**（executor 实际只能提交一条目录粒度的 change，见其回执）。这条与上面的 manifest 缺口互为因果，应同卡修。
+
+**优先级判断**：这三条比在本卡上补一次 report 有价值得多 —— 补 report 只修一个点，gate 修正修一类。
+
+**向前看（流程项）**：PASS 之后的任何提交也应走一次 report（哪怕 2 行）；收尾时 executor 应显式 `lease.release`，避免堆积「`active` 但已过期」的行。
 
 **另一处历史措辞**：step#3 的 daemon `result` 文本仍保留旧表述（「2GB 护栏未触发」等），属已落库的历史记录，**不改写**；正确口径以本卡 `step2-verification.md` 的 §5 / §11 为准。
 
