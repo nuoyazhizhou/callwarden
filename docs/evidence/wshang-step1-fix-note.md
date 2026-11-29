@@ -1,0 +1,210 @@
+# wshang step#1 —— D+ 最小修复与验收（T-1795956932379-8a5cda68）
+
+- **step**: #1 `fix`，契约 C3（AC-v2.6）
+- **执行**: `callwarden-alm-executor` / `cwalm-exec-inst-wshang-s0-01` / `cwalm-exec-sess-wshang-s0-01`
+- **租约**: `L-b6e76cb4f274f878`（fencing=2）
+- **白名单**: 仅 `rust_ext/src/daemon/workspace.rs`（`dispatch.rs` / `snapshot_state.rs` / `Cargo.toml` 未动）
+
+---
+
+## 1 改了什么（D+：`#[cfg(test)]` 构造函数兜底，测试侧 0 次哈希）
+
+### 1.1 新增私有辅助 `base_for_test_or_prod()`
+
+位置：`impl WorkspaceDaemonState` 内（`new()` 之前），非 `mod tests` 内。
+
+```rust
+#[inline]
+fn base_for_test_or_prod() -> DaemonState {
+    #[cfg(test)]
+    {
+        DaemonState {
+            start_time: Instant::now(),
+            schema_version: super::SCHEMA_VERSION,   // 注意：impl 内用一层 super
+            pid: std::process::id(),
+            task_collab_store: None,
+            authority_id: "test-authority".to_string(),   // 必须非空
+            transport: "named-pipe".to_string(),
+            task_db_fingerprint: String::new(),
+            task_loop_control: None,
+            build_flights: Arc::default(),
+        }
+    }
+    #[cfg(not(test))]
+    {
+        DaemonState::default()   // 生产路径完全不变
+    }
+}
+```
+
+### 1.2 两个构造函数各改一行
+
+| 函数 | 原 | 现 |
+|---|---|---|
+| `WorkspaceDaemonState::new` | `base: DaemonState::default()` | `base: Self::base_for_test_or_prod()` |
+| `WorkspaceDaemonState::with_data_root` | `base: DaemonState::default()` | `base: Self::base_for_test_or_prod()` |
+
+**覆盖范围**：两条入口合计 83 处测试夹具
+（`make_state()` 27 走 `new`，`_with_data_root()` 50 + `_with_file_registry()` 6 走 `with_data_root`），
+外加 `snapshot_state.rs` 经 `with_data_root` 间接构造的测试 —— **`cfg(test)` 对整个 lib crate 的 test 构建生效，故一处改动全覆盖**。
+
+### 1.3 为什么改构造函数而不是改夹具
+
+只改 `workspace.rs` 的 `mod tests` 夹具，**覆盖不到** `snapshot_state.rs` 的
+`make_cold_load_fixture`（它直接调生产构造函数）。A/B 实测该测试同样付 2 次哈希
+（默认 env 74.45 s vs `CW_DAEMON_AUTHORITY_ID=probe` 34.69 s，比值 0.466 ∈ [0.4,0.6]），
+故必须落在构造函数内部。见 step#0 证据 §11.1。
+
+---
+
+## 2 AC-1-9：占位值声明（MASKING 警告）
+
+**测试构建下**（`cfg(test)`），`WorkspaceDaemonState::new` / `with_data_root` 不再走
+`DaemonState::default()`，因此这两个字段为固定占位值：
+
+| 字段 | 占位值 | 说明 |
+|---|---|---|
+| `authority_id` | `"test-authority"` | **必须非空**：`task_loop/preflight.rs` 与 `promotion.rs` 有 `authority_id.is_empty()` 的 fail-closed 检查，空串会改变测试路径 |
+| `transport` | `"named-pipe"` | 与 `dispatch.rs` 的 `mod tests::make_state()` 先例一致 |
+| `task_db_fingerprint` | `String::new()`（空串） | 与 `dispatch.rs` / `http_server.rs` 先例一致 |
+
+> ⚠️ **依赖这两个字段真实值的测试，必须显式构造，或走 AC-1-7 的契约测试。**
+> 否则会出现「测试通过但没测到真实指纹逻辑」的静默失效。
+
+**AC-1-7（防 MASKING 的补偿）**：因为 83 处夹具不再覆盖指纹路径，
+新增 `task_db_fingerprint_is_nonempty_hex_when_env_set` 直接调 `DaemonState::default()` 守住契约。
+
+---
+
+## 3 AC-1-7：指纹契约测试（三层）
+
+位置：`workspace.rs` 的 `mod tests` 内（白名单内）。
+
+| 层 | 设计 | 作用 |
+|---|---|---|
+| **L1** | `TempTaskDbEnv` RAII 守卫设 `CW_DAEMON_TASK_DB` → `tempfile::NamedTempFile`（1 字节级），drop 时恢复原值 | 若指向 ambient 真实库，本测试自己要哈希 1.6 GiB（30–60 s），**反而会撞 libtest 的 60 s watchdog** |
+| **L2** | 指纹为空串 → `eprintln!` 说明原因后 `return`，**不 assert** | 并行套件里 `config.rs::IsolatedDaemonEnv` 会 `remove_var("CW_DAEMON_TASK_DB")` 并清 `HOME`/`USERPROFILE`，导致解析回退到不存在的路径。**并行运行永不 FAIL** |
+| **L3** | 断言 `len() == 64` 且全 `is_ascii_hexdigit()` | **验收必跑项**：`--exact --test-threads=1` 时必须走此分支 |
+
+**L3 实跑证据（本轮实测）**
+
+```
+$ <bin> --exact --test-threads=1 --nocapture \
+    daemon::workspace::tests::task_db_fingerprint_is_nonempty_hex_when_env_set
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2264 filtered out; finished in 0.00s
+```
+
+**无 `[AC-1-7] skipped` 行** ⇒ 走的是 L3 严格断言，不是 grace-skip ✔
+
+---
+
+## 4 AC-1-8：`#[cfg(test)]` 隔离验证（三条机器判据）
+
+### ① `cargo build --lib` 成功
+```
+warning: `callwarden-core` (lib) generated 188 warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 16s
+```
+
+### ② 非 test 产物**不得**含占位字面量
+
+命令原文（`-a` 不可省，否则 grep 对 `.rlib` 可能返回 0 假通过）：
+```bash
+grep -ac "test-authority" /c/Users/wanpi/AppData/Local/Temp/cw_wshang_target/debug/libcallwarden_core.rlib
+```
+结果：**`0`** ✔
+
+**正向对照（防「0 命中 = grep 坏了」）**：
+
+| 搜索串 | `grep -ac` | 来源 |
+|---|---|---|
+| `callwarden` | **110410** | 符号名，遍地都是 ⇒ grep 能检出 |
+| `cli-bridge` | **1** | 生产 doc comment（`dispatch.rs:196`） |
+| `named-pipe` | **1** | **同一处 doc comment**（非占位块） |
+| **`test-authority`** | **0** | 只在 `#[cfg(test)]` 块里 |
+
+**差异对照的意义**：`cli-bridge` 与 `named-pipe` 同在 `dispatch.rs:196` 的 doc comment 中，
+二者均命中 1，而 `test-authority` 为 0 —— 证明 `named-pipe` 的 1 次命中来自**doc 元数据**，
+**不是** `cfg(test)` 占位块漏编。⇒ ② 真通过。
+
+> **一处如实登记**：本轮 `grep -c`（无 `-a`）在该 rlib 上返回 `496769`（未出现
+> `Binary file matches`），但 team-lead 警告的两种假通过形态在其它 `.rlib` 上仍可能发生。
+> **纪律不变：AC-1-8 ② 一律用 `grep -ac`。**
+
+### ③ `cargo test --lib` 通过
+
+```
+test result: ok. 2264 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 72.81s
+rc=0
+```
+
+---
+
+## 5 D+ 效果实测（AC-2-1 预演，非本 step 验收项）
+
+### 5.1 模块级（`cargo test --lib daemon::workspace -- --test-threads=16`）
+
+| 指标 | step#0 baseline | **step#1 D+ 后** | 变化 |
+|---|---|---|---|
+| 墙钟 | 1246.26 s | **8.88 s** | **140×** |
+| `over 60 seconds` 计数 | **94** | **0** | **清零** ✔ |
+| passed | 185 | 186（+AC-1-7） | — |
+| 闭合 | 185+2079=2264 | 186+2079=**2265** | ✔ |
+| failed | 0 | 0 | — |
+
+日志：`docs/evidence/wshang-step1-module-after.log`
+
+### 5.2 全量（`cargo test --lib`）
+
+| 指标 | step#0 baseline | **step#1 D+ 后** | 变化 |
+|---|---|---|---|
+| 墙钟 | 3730.26 s | **72.81 s** | **51×** |
+| `over 60 seconds` 计数 | **147** | **0** | **清零** ✔ |
+| passed / ignored / filtered | 2263 / 1 / 0 | 2264 / 1 / **0** | ✔ |
+| 闭合 vs collected | 2264 / 2264 | **2265 / 2265** | ✔ |
+| rc | 0 | 0 | — |
+
+日志：`docs/evidence/wshang-step1-full-after.log`
+
+### 5.3 AC-v2.5 三条件合取（逐条）
+
+| 条件 | 模块级 | 全量 |
+|---|---|---|
+| ① `grep -c "over 60 seconds"` == 0 | **0** ✔ | **0** ✔ |
+| ② `grep -c "^test result:"` ≥ 1 | 1 ✔ | 1 ✔ |
+| ③ `passed+failed+ignored+filtered == collected` 且 `filtered==0` | 2265==2265，filtered 2079（模块级过滤属正常）✔ | 2265==2265，**filtered 0** ✔ |
+
+> 模块级的 `filtered 2079` 是**模块过滤**（只跑 `daemon::workspace`），不是 skip；
+> 全量 `filtered 0` 才是 AC-3-1 的判据。
+
+### 5.4 单测级对照（4 个原慢测试）
+
+| 测试 | step#0（ambient） | **D+ 后** | 倍率 |
+|---|---|---|---|
+| `test_backup_missing_output_path_param` | 393.90 s | **0.09 s** | **4377×** |
+| `test_backup_creates_valid_db_file` | 131.52 s | **0.14 s** | 939× |
+| `test_connect_assigns_increasing_epoch` | 119.65 s | **0.40 s** | 299× |
+| `test_migrate_dry_run_returns_report_without_writes` | 113.33 s | **0.00 s** | — |
+
+> 单测倍率（数百至数千倍）**不能外推到套件**：套件里还有 100+ 个不做哈希的测试在稀释。
+> 套件级实测 140×（模块）/ 51×（全量），已远超 AC-2-2 的参考阈值，但**降幅不参与判决**。
+
+---
+
+## 6 AC-1-1 / AC-1-2 / AC-1-3 自查
+
+| AC | 判据 | 结果 |
+|---|---|---|
+| **AC-1-1** 改动与主因对应 | 主因 H5（夹具构造期全量哈希）→ 允许锚点：`workspace.rs` 的 `new` / `with_data_root` | ✔ 只改这两行 + 新增一个私有辅助 |
+| **AC-1-2** 不减小覆盖面 | 不删测试、不加 `#[ignore]`、模块级 passed ≥ 185 | ✔ **新增 1 个测试**（186），`#[ignore]` 数不变，passed 185→186 |
+| **AC-1-3** 白名单干净度 | 仅白名单文件被改 | ✔ 代码仅 `workspace.rs`；`dispatch.rs`/`snapshot_state.rs`/`Cargo.toml` 零改动 |
+
+---
+
+## 7 未覆盖 / 残余
+
+1. **生产启动未改善**：D+ 只让测试免付哈希；生产 daemon 启动仍付 2 次（本机 1.6 GiB ≈ 60–75 s）。
+   该收益需改指纹算法（O(size)→O(1)），已登记 **O-06**，本卡不做。
+2. **`#[cfg(test)]` 分支本身未被非 test 构建验证**：只能靠 AC-1-8 ② 的产物 grep 间接证明。
+3. **L2 grace-skip 分支本轮未被触发**（串行运行走了 L3）。并行套件下它是否按预期跳过，仅有代码可读证据。
+4. **`TempTaskDbEnv` 只恢复 `CW_DAEMON_TASK_DB`**，不动 `HOME`/`USERPROFILE`（与 `IsolatedDaemonEnv` 的隔离范围不同）。

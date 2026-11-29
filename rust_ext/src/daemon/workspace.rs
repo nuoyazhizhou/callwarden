@@ -2330,13 +2330,49 @@ pub struct WorkspaceResources {
 }
 
 impl WorkspaceDaemonState {
+    /// 测试构建下**不走** `DaemonState::default()` —— 后者会调
+    /// `task_db_fingerprint_from_env()`，把 `$HOME/.callwarden/callwarden.db`
+    /// 的主库 + `-wal` 全量流式读一遍做 SHA-256（本机实测 1.63 GiB / 单次 30–60 s），
+    /// 而它每次 `default()` 被调 **2 次**（`authority_id_from_env` 内一次 + 字段一次）。
+    ///
+    /// 后果：`daemon::workspace` 的 83 处测试夹具每处付 2 次全量哈希，
+    /// 单测试 60–394 s 且被 libtest 的 60 s watchdog 全部点名（T8-R-01 / H5 根因）。
+    ///
+    /// 生产路径（`cfg(not(test))`）行为**完全不变**。
+    ///
+    /// 占位值取自仓内既有先例 `dispatch.rs` 的 `mod tests::make_state()`：
+    /// - `authority_id` 必须**非空**（`task_loop/preflight.rs` 与 `promotion.rs` 有
+    ///   `authority_id.is_empty()` 的 fail-closed 检查，空串会改变测试路径）。
+    /// - `task_db_fingerprint` 置空串（与 `dispatch.rs` / `http_server.rs` 的先例一致）。
+    #[inline]
+    fn base_for_test_or_prod() -> DaemonState {
+        #[cfg(test)]
+        {
+            DaemonState {
+                start_time: Instant::now(),
+                schema_version: super::SCHEMA_VERSION,
+                pid: std::process::id(),
+                task_collab_store: None,
+                authority_id: "test-authority".to_string(),
+                transport: "named-pipe".to_string(),
+                task_db_fingerprint: String::new(),
+                task_loop_control: None,
+                build_flights: Arc::default(),
+            }
+        }
+        #[cfg(not(test))]
+        {
+            DaemonState::default()
+        }
+    }
+
     pub fn new(registry: WorkspaceRegistry) -> Self {
         // WSHANG_PROBE：与 `with_data_root` 并列的另一条夹具入口（`make_state()` 走这里，
         // 27 / 83 个夹具）。两条路径互不嵌套，各自在最外层记 `other`，
         // 否则归因表会漏掉这 27 处（即「读数缺失伪装成读数为零」的又一形态）。
         let _t_fixture = wshang_probe::ForcedTimer::new(wshang_probe::OTHER);
         Self {
-            base: DaemonState::default(),
+            base: Self::base_for_test_or_prod(),
             registry,
             data_root: std::path::PathBuf::new(),
             resources: HashMap::new(),
@@ -2357,7 +2393,7 @@ impl WorkspaceDaemonState {
         // 使「每测试固定成本」在归因表里有一个直接读数，而不只靠差分实验反推。
         let _t_fixture = wshang_probe::ForcedTimer::new(wshang_probe::OTHER);
         Self {
-            base: DaemonState::default(),
+            base: Self::base_for_test_or_prod(),
             registry,
             data_root,
             resources: HashMap::new(),
@@ -4994,6 +5030,78 @@ mod tests {
     fn make_state() -> WorkspaceDaemonState {
         let registry = WorkspaceRegistry::open_in_memory().unwrap();
         WorkspaceDaemonState::new(registry)
+    }
+
+    /// 临时设置 `CW_DAEMON_TASK_DB` 的 RAII 守卫（drop 时恢复原值）。
+    ///
+    /// 不用 `config.rs` 的 `IsolatedDaemonEnv`：那是 `config` 的 `mod tests` 私有项，
+    /// 且它会 `remove_var` 掉本变量并清 `HOME` —— 与本测试需求相反。
+    struct TempTaskDbEnv {
+        saved: Option<std::ffi::OsString>,
+    }
+
+    impl TempTaskDbEnv {
+        fn set(path: &std::path::Path) -> Self {
+            let saved = std::env::var_os("CW_DAEMON_TASK_DB");
+            std::env::set_var("CW_DAEMON_TASK_DB", path);
+            Self { saved }
+        }
+    }
+
+    impl Drop for TempTaskDbEnv {
+        fn drop(&mut self) {
+            match self.saved.take() {
+                Some(v) => std::env::set_var("CW_DAEMON_TASK_DB", v),
+                None => std::env::remove_var("CW_DAEMON_TASK_DB"),
+            }
+        }
+    }
+
+    /// **AC-1-7：指纹契约测试（防 D+ 造成 MASKING）**
+    ///
+    /// D+ 之后 `workspace.rs` 的 83 处夹具不再走 `DaemonState::default()`，
+    /// 于是 `task_db_fingerprint_from_env()` 在本 crate 内**再无测试覆盖**。
+    /// 本测试直接调 `default()` 守住这条契约，避免「用一个测试盲区换一个性能问题」。
+    ///
+    /// 三层设计（并行安全）：
+    /// - **L1** 自设 `CW_DAEMON_TASK_DB` → 自造临时小文件。若指向 ambient 的真实库，
+    ///   本测试自己要哈希 1.6 GiB（30–60 s），反而会撞 libtest 的 60 s watchdog。
+    /// - **L2** grace-skip：并行套件里 `config.rs::IsolatedDaemonEnv` 会
+    ///   `remove_var("CW_DAEMON_TASK_DB")` 并清 `HOME`/`USERPROFILE`，使本进程
+    ///   指纹解析回退到不存在的路径 → 空串。此时**不 assert**，只打印原因 return，
+    ///   并行运行永不 FAIL。
+    /// - **L3** 严格断言：串行（`--exact --test-threads=1`）时必走此分支。
+    ///   **这是验收必跑项，缺 L3 判 FAIL。**
+    #[test]
+    fn task_db_fingerprint_is_nonempty_hex_when_env_set() {
+        let tmp = tempfile::NamedTempFile::new().unwrap();
+        let _env = TempTaskDbEnv::set(tmp.path());
+
+        let state = DaemonState::default();
+
+        if state.task_db_fingerprint.is_empty() {
+            eprintln!(
+                "[AC-1-7] skipped: CW_DAEMON_TASK_DB raced (likely cleared by \
+                 IsolatedDaemonEnv in a parallel test); run with --test-threads=1 \
+                 to exercise the strict assertion"
+            );
+            return;
+        }
+
+        assert_eq!(
+            state.task_db_fingerprint.len(),
+            64,
+            "task_db_fingerprint 必须是 64 位 hex（sha256），实际长度 {}",
+            state.task_db_fingerprint.len()
+        );
+        assert!(
+            state
+                .task_db_fingerprint
+                .chars()
+                .all(|c| c.is_ascii_hexdigit()),
+            "task_db_fingerprint 必须是纯 ASCII hex，实际: {}",
+            state.task_db_fingerprint
+        );
     }
 
     /// 获取当前测试运行的 uid（Unix: getuid()，Windows: 固定 1000）
