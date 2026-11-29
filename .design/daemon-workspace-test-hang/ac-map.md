@@ -2,10 +2,10 @@
 
 - **feature**: `daemon-workspace-test-hang`
 - **R 阶段**: R0 初版 / R2 复核 / R3 修订（AC-v2）/ **AC-v2.2 终版（本轮冻结，不再改）**
-- **生成时间**: 2026-11-30 01:10 +0800（AC-v2.4）
-- **依据 HEAD**: `633fca6`
+- **生成时间**: 2026-11-30 01:45 +0800（AC-v2.5）
+- **依据 HEAD**: `633fca6`（step#0 完整提交链）
 - **追溯唯一落点**: [`task-map.md`](./task-map.md)
-- **AC 版本**: ~~`AC-v1`~~ ~~`AC-v2`~~ ~~`AC-v2.1`~~ ~~`AC-v2.2`~~ → **`AC-v2.4`（当前有效）**
+- **AC 版本**: ~~v1~~ ~~v2~~ ~~v2.1~~ ~~v2.2~~ ~~v2.4~~ → **`AC-v2.5`（当前有效，第五次也是最后一次修正）**
 
 > **AC-v1 → v2 → v2.1 → v2.2 → v2.3 变更摘要**（**v2.3 为终版**）
 > | AC | v1 | v2.2（终版） |
@@ -14,7 +14,11 @@
 > | AC-0-3 | 三要素 | **六要素**（+DB size 指纹 +S1/S2 档位标尺 +page cache 状态） |
 > | AC-0-4 | 缩放实验三模型 | **取消（N/A）** |
 > | AC-0-6 | — | **新增**：不得依赖 ambient DB 大小 |
+> | AC-1-1 | 触及 H5 两个修复点 | **收窄为仅 `workspace.rs` 构造函数**（`dispatch.rs` 不可达） |
 > | AC-1-4 | — | **新增**：禁止构建剖面逃逸（四条机械检查） |
+> | **AC-1-6** | 键化缓存两条判据 | **N/A（v2.5 作废）**：M2 不引入缓存，要求移交 O-06 |
+> | **AC-1-7** | — | **新增（v2.5）**：防 MASKING，须留指纹契约测试（§0septies 三层设计） |
+> | **AC-1-8** | — | **新增（v2.5）**：`#[cfg(test)]` 隔离验证（产物 grep） |
 > | AC-2-1 | 计数 == 0 | **升为唯一 PASS/FAIL 判据**（档位无关） |
 > | AC-2-2 | ≥10× | **降为参考值，不参与判决**（v2 曾 ≥50×、v2.1 曾 ≥2.5×，均因**档位依赖**作废） |
 > | AC-3-4 | ≥10× | **降为参考值，不参与判决** |
@@ -267,6 +271,49 @@ T6-02 的教训已升级为 `confirmed` 事实（`design-gate.md` C-13）：其�
 
 ---
 
+## 0septies. AC-1-7 的三层设计（防 MASKING，同时防 flaky）
+
+**主理人要求的核心**：固定占位后，`task_db_fingerprint_from_env()` 若坏掉，没有任何测试能发现 ⇒ 必须留一个测试直接走 `DaemonState::default()` 校验指纹格式。
+
+**但我实测到一个会让这个测试变 flaky 的竞态（主理人的方案未覆盖）**：
+
+`daemon/config.rs` 的 `IsolatedDaemonEnv::new()` 除了清 `DAEMON_ENV_KEYS`，**还 `remove_var` 掉 `HOME` 与 `USERPROFILE`**（`HOME_ENV_KEYS`）。
+
+而 `task_db_fingerprint_from_env()` 的路径是：
+```
+CW_DAEMON_TASK_DB 有值 → 用它
+否则取 HOME / USERPROFILE → 拼 ~/.callwarden/callwarden.db
+两者都无 → return String::new()      ← 空串
+```
+
+⇒ **并行套件里，若 config.rs 的测试恰好在「我们 set env」与「我们读」之间清空 env**，我们会拿到**空串**，严格断言「非空 64 hex」**FAIL** → 新造一个 flaky 测试。这正是本卡一直在消灭的东西。
+
+### 三层设计（缺一不可）
+
+| 层 | 内容 | 作用 |
+|---|---|---|
+| **L1 测试自身设 env** | 测试内先 `set_var("CW_DAEMON_TASK_DB", <自造 tempfile>)`，**再**调 `DaemonState::default()` | 让常见路径确定（不 hash ambient 1.6 GiB，**否则本测试自己就会 >60s，直接撞 AC-2-1**） |
+| **L2 grace-skip（防 flaky）** | 若拿到的 fingerprint **为空串** ⇒ 打印 `skipped: env raced (HOME cleared); run serially` 并 **return（不 assert）** | 并行套件内**永不 FAIL**；把不确定性降级为「跳过」而非「失败」 |
+| **L3 串行严格断言（验收证据）** | 验收用 `--exact --test-threads=1` 单独跑该测试；此模式下无并发清 env ⇒ 必走非空分支 ⇒ 严格断言 `len==64 && all hex` | **这才是 AC-1-7 的真正证据**，且它是确定性的 |
+
+### 判据落法
+
+```
+验收命令（AC-1-7 证据）：
+  cargo test --lib daemon::workspace::tests::test_task_db_fingerprint_contract \
+    -- --exact --test-threads=1 --nocapture
+必须 PASS，且 stdout 含：fingerprint_len=64  all_hex=true
+
+并行套件（AC-2-1 的 2264 个测试里）：
+  该测试允许打印 skipped 但不得 FAIL
+```
+
+**为什么 L2 不算「降低标准」**：MASKING 的风险是「指纹逻辑坏掉没人发现」。L3 的串行运行**必然执行**严格断言（它是验收必跑项，不是可选），所以覆盖没有丢失；L2 只是把「并行竞态」这个**与被测逻辑无关的外部干扰**降级，避免它伪装成「指纹坏了」。
+
+**⚠️ 若 executor 认为 L2 的 grace-skip 不可接受**（例如 reviewer 要求并行也严格），则必须改为**给 workspace.rs 加一个 `#[cfg(test)] static ENV_LOCK`** 并与 config.rs 共用 —— 但 config.rs 的 `DAEMON_ENV_LOCK` 是模块私有，共用需改动不可达的 `config.rs`。⇒ **L2 是白名单内唯一可行解**。
+
+---
+
 ## 1. AC 列表
 
 ### 1.1 阶段 0：定因（step#0）
@@ -276,7 +323,7 @@ T6-02 的教训已升级为 `confirmed` 事实（`design-gate.md` C-13）：其�
 | **AC-0-1** | 归因核算存在，且**固定成本模型**能解释实测墙钟（±10%） | 人工读 `docs/evidence/wshang-step0-attribution.md`，复算 `夹具调用点数 × 2 × (主库字节 + wal 字节) ÷ 实测吞吐` vs 实测墙钟；**夹具调用点数必须用 §0bis 的规范命令当场重测**，不得沿用本文档的数字 | \|理论 − 实测\| / 实测 ≤ 10%；且算式里每个因数都附「来源：命令输出 / 实测」标注 | `wshang-step0-attribution.md` |
 | **AC-0-2** | 指认**单一**主因 = **H5「夹具构造期全量 DB 哈希」**（别名 P1），份额 **≥99%** | **主判据用热态 probe 直接测量**：`other`（`ForcedTimer` 包 `with_data_root` 整体）/ 测试墙钟 = 63.6861 / 63.77 = **99.87%**。<br>**交叉验证用冷态差分法**：(393.90 − 0.11) / 393.90 = **99.97%**。<br>**口径定义见 §0sexies**（两法必须并列，不得只报一个） | 主因唯一且为 H5；**主判据 ≥99%**；须同时给出①probe 法数值与定义②差分法数值与定义③二者差异的解释 | 同上 |
 | **AC-0-3** | 在本 revision、本执行环境上产出 **fresh baseline**：模块级一次（全量见 AC-3 说明），且**六要素齐全**：①开工 HEAD 完整 hash **逐字符校验**（**v2.4 例外规则**：两腿 HEAD 不同时，若 `git diff --stat <HEAD1> <HEAD2> -- rust_ext/` 输出为空 ⇒ 视为同一被测版本，本要素判 PASS，但必须把两个 hash 与该 diff 命令的**原样输出**写入证据；见 §0quinquies）；②命令显式含 `--test-threads=16`；③宿主负载说明（**含跑前 `Get-Process` 查有无其他 cargo/rustc**）；④**DB size 指纹**：解析路径 + **主库字节数（主决定项）** + `-wal` 字节数（辅助） + 主库与 wal 的 mtime；⑤**档位标尺 S1+S2**（按 §0quater，须**同一窗口**跑，含 `T_2x`/`T_1x` 与因子自检）；⑥**page cache 状态**（跑前该库文件是否已驻留内存——用同窗口 S1 的 `T_2x` 反推吞吐落档即为其代理指标；也可直接记「首次运行 / 非首次」） | `cargo test --lib daemon::workspace -- --test-threads=16` 的原始日志 + 结果行 + S1/S2 结果 | 结果行齐全 **且六要素逐项在日志头部可查**；**缺任一要素即 AC-0-3 判 FAIL** | `docs/evidence/wshang-step0-baseline-module.log` |
-| **AC-0-4** | ~~缩放实验三模型判定~~ | — | **N/A 作废**（理由见 `scope-revision-e7.md` §4.3：根因是每夹具固定 CPU 成本，与并发模型无关；结论可由公式直接得出，实验需 15 分钟且只确认已知） | — |
+| **AC-0-4** | **非判决项（N/A），但数据留档且支持 H5**（v2.5：v2.3 判「作废」是错的） | executor 实跑两组：`n=16` → `threads=1` 1071.22s / `threads=16` 209.39s，`R=5.12`、`wall(16)/(nT)=0.196`（<3 ⇒ 排除争用放大）；`n=3` → 364.50/131.13，`R=2.78 ≈ n`（⇒ 每测试固定开销）。见 `scope-revision-e7.md` §4.3 | **不作 PASS/FAIL**；但证据文件必须收录这两组读数，并写明「`R=5.12` 与 `R≈n(2.78)` 共同指向每测试固定开销，支持 H5」 | `wshang-step0-attribution.md` §缩放 |
 | **AC-0-5** | 插桩不污染被测路径（若保留插桩） | 同 16 子集开/关墙钟差 | ≤10%；**若插桩已按 §5 移除，本 AC 判 N/A** | — |
 | **AC-0-6** | **验证手段不依赖 ambient DB 大小**：给出可复现脚本/命令，用**测试自造的已知大小文件**（如 512 MiB）验证 `DaemonState::default()` 耗时**不随文件增大而线性增长**（缓存生效）或 ≤ 常数上界 | 脚本 + 两次不同大小文件的实测耗时对比 | 大文件耗时 ≤ 小文件耗时 × 常数（不呈线性）；**且该验证在干净环境可独立跑，不要求预先存在 1.6 GiB 库** | `wshang-step0-attribution.md` §可复现验证 |
 
@@ -325,12 +372,12 @@ T6-02 的教训已升级为 `confirmed` 事实（`design-gate.md` C-13）：其�
 ### 1.2 阶段 1：修复（step#1）
 | AC | 条件 | 证据采集方式 | 判据 | 落盘 |
 |---|---|---|---|---|
-| **AC-1-1** | 改动与 AC-0-2 的主因**一一对应**：diff 必须触及 **H5 的两个修复点** —— ①`dispatch.rs` 的 `task_db_fingerprint_from_env` / `authority_id_from_env`（缓存）；②`workspace.rs` 的三夹具（`#[cfg(test)]` 专用构造） | 人工核对 `git show <commit>` 的 diff vs AC-0-2 结论 | 两个修复点都触及；主因之外的改动须逐条说明理由 | `docs/evidence/wshang-step1-fix-note.md` |
+| **AC-1-1** | 改动与 AC-0-2 的主因**一一对应**（v2.5 已随 M2 收窄）：diff **必须且只允许**触及 `workspace.rs` 内 `impl WorkspaceDaemonState` 的 `new` / `with_data_root` 及其新增私有辅助（`#[cfg(test)]` 分支）。**`dispatch.rs` 不可达**（卡 DB `target_file` 只含 `workspace.rs`，改卡路径已穷举见 `scope-revision-e7.md` §2.1bis） | 人工核对 `git show <commit>` vs `scope-revision-e7.md` §2.1bis 的可达文件集合 | 改动全部落在 `workspace.rs`；**零 `dispatch.rs` 改动**；主因之外的改动须逐条说明理由 | `docs/evidence/wshang-step1-fix-note.md` |
 | **AC-1-2** | 不减小覆盖面：不删测试、不加 `#[ignore]`、不放宽断言；模块级 `passed` ≥ 185 | `git diff` 检查 `#[ignore]` / `#[test]` 数量差；模块级结果行的 passed 数 | `#[test]` 计数不减；新增 `#[ignore]` 数 = 0；passed ≥ 185 | 同上 |
-| **AC-1-3** | `git status` 干净度：仅白名单文件被改；**step#0 的 +229 行插桩不得夹带进 fix 提交** | `git status --short` + `git show --stat` | 白名单外零改动；fix 提交不含插桩代码 | 同上 |
+| **AC-1-3**（v2.5 更新） | `git status` 干净度：仅 `workspace.rs` 被改；**step#0 的插桩已独立提交（`8efea3c` / `633fca6`），fix 提交不得再动它** | `git status --short` + `git show --stat` | 白名单外零改动（**`dispatch.rs` 必须零改动**）；fix 提交 diff 不含插桩块 | 同上 |
 | **AC-1-4**（v2.1 增补机械检查式） | **禁止用构建剖面逃逸** | **四条机械检查，全部要过**：①`git show <commit> -- rust_ext/Cargo.toml` 输出为空；②验收命令文本中不含 `--release` 与 `--profile`；③环境无 `RUSTFLAGS` 含 `-C opt-level`（记录 `echo "$RUSTFLAGS"` 原值）；④**baseline 与验收两次运行的日志头部都记录 `rustc -V` 与「debug 剖面」标识**（如 `cargo test` 未加 `--release` 的完整命令行原文） | 4/4 过；任一失败判 FAIL。**理由**：debug sha2 ≈8.7 MB/s vs 优化实现 ≈707 MB/s（差 81×），用 release 会让 375s→4.8s「问题消失」，属掩盖非修复 | 同上 |
 | **AC-1-5**（v2 新增） | **修正仓内错误注释**：`dispatch.rs:4020-4025` 把成因写成「磁盘 thrash 会拖到 100+s」，实测 IO 仅 1.01s、真实成因是 debug sha2 CPU 且量级 393s。须改为正确成因与量级 | 读 diff 中该注释段 | 注释不再归因于磁盘 thrash；量级不再写「数百 MB / 100+s」 | 同上 |
-| **AC-1-6**（**v2.3 论证已更正 —— 见下方「论据更正」**） | **缓存必须键化（键含解析后的路径），不得用进程级一次性 `OnceLock`** | **两条可验证判据**（reviewer 可直接跑，均不依赖任何未实现的校验）：<br>**① 正确性**：env 指向不同路径时必须重算 —— 用 `CW_DAEMON_TASK_DB` 依次指向两个不同文件，同进程内两次调用 `DaemonState::default()`，两次 `task_db_fingerprint` 必须不同<br>**② 有效性**：键**不得**含 `size`/`mtime`（live daemon 每次写库都会改它们，含入则缓存持续 miss、优化失效）—— 同进程内连续两次调用，第 2 次耗时必须是 0 量级（命中） | 同上 |
+| **AC-1-6** | **N/A（v2.5 作废 —— 本卡不引入任何缓存）**：M2 走 `#[cfg(test)]` 固定占位，测试路径**完全不调用** `task_db_fingerprint_from_env()`，故无「缓存键」可验。原「必须键化、不得用裸 `OnceLock`」的要求**移交给 O-06（指纹算法/生产启动）**，在 M3 选型时按原两条判据（键含路径、键不含 size/mtime）执行 | — | **不作 PASS/FAIL**；证据文件须写明「本卡未引入缓存，AC-1-6 移交 O-06」 | — |
 | **AC-1-6 论据更正（v2.3，务必读）** | 我原先写的理由「`authority_id` 是**身份 pin**，裸 OnceLock 会写坏身份判定」——**该论据的前提在执行层不存在，已作废** | 全仓实查（我自己跑，非转述）：`verify_authority` **0 处**、`E_AUTHORITY_MISMATCH` **0 处**（只有名字不同的 `E_WORKSPACE_AUTHORITY_MISMATCH`，是 workspace binding）、`tests/test_daemon_authority_handshake.py` **文件不存在**、`tests/test_windows_wsl_authority_e2e.py` **文件不存在**、`server/daemon_client.py` 4340 行内 `fingerprint` **仅 1 次**且是 `toolchain_fingerprint` 无关项、`.py` 中 `task_db_fingerprint` **0 次**。**`task_db_fingerprint` 的唯一消费点是 `dispatch.rs:420-421`（health/ping 响应输出），纯信息性。** | — | **正确理由（替代）**：裸 `OnceLock` 会在 `config.rs:694` 那个测试改写 env 的窗口内、被**其他模块**的线程落地为错误路径的指纹（`DAEMON_ENV_LOCK` 只约束 config.rs 模块内），此后**永久**污染 —— 这是**跨模块竞态**（不能靠固定顺序规避），且会被 `authority_id_from_env()` 拼进 `authority_id` 输出。**修复方向不变（键化缓存仍然正确），只是理由从「会被校验器拒绝」换成「会输出错误值且永久」** |
 | **AC-1-6 前置假设（v2.3，必须写入证据）** | 本卡缓存正确性**依赖「当前无消费方校验 fingerprint 新鲜度」这一现状** | 若将来落地 client 侧 `verify_authority`，**必须重新评估缓存失效语义** | 证据文件须含此声明 | 同上 |
 
@@ -338,6 +385,8 @@ T6-02 的教训已升级为 `confirmed` 事实（`design-gate.md` C-13）：其�
 
 | AC | 条件 | 证据采集方式 | 判据 | 落盘 |
 |---|---|---|---|---|
+| **AC-1-7**（v2.5 新增，**防 MASKING，硬判据**） | 固定占位后，**必须保留至少一个测试直接走 `DaemonState::default()` 并校验指纹格式**，否则 `task_db_fingerprint_from_env()` 再无任何测试覆盖 —— 那就等于「用测试盲区换性能」 | 见 §0septies 的三层设计；验收证据 = **串行命令输出**：`cargo test --lib daemon::workspace::tests::test_task_db_fingerprint_contract -- --exact --test-threads=1 --nocapture` | 该命令 must PASS，且输出含 `fingerprint_len=64` 与 `all_hex=true`。**并行套件内该测试必须永不 FAIL**（用 §0septies 的 grace-skip 设计防 HOME 竞态） | `wshang-step1-fix-note.md` |
+| **AC-1-8**（v2.5 新增，**`#[cfg(test)]` 隔离验证**） | 证明 `#[cfg(test)]` 分支**不进生产构建** | ①`cargo build --lib` 成功；②在非 test 构建产物中 grep 不到占位字面量：`grep -ac "test-authority" <target-dir>/debug/lib*.rlib` == **0**；③`cargo test --lib` 通过 | 三条全过。**②是关键** —— 只跑 `cargo build` 成功不能证明分支未编入 | `wshang-step1-fix-note.md` |
 | **AC-G1** | `:memory:` 回退语义未被破坏：`test_restore_rejects_in_memory_db`、`test_registry_open_in_memory_initializes_schema`、`test_registry_open_in_memory_writes_schema_version` 全绿 | 定向运行 + `--exact` 结果 | 3/3 passed | `wshang-step2-module-acceptance.md` |
 | **AC-G2** | 属主守卫语义未被破坏（**v2 降权**：H3 已非主因，本项由「主因护栏」降为「回归护栏」），既有测试全绿 | 定向运行属主相关测试集 | 全绿 | 同上 |
 | **AC-G3**（v2 新增） | **env 隔离未被缓存破坏**：`config.rs` 的 `IsolatedDaemonEnv` 相关测试全绿（含 `test_apply_env_overrides_task_db`） | 定向运行 `cargo test --lib daemon::config` | 全绿；这是 AC-1-6 键化缓存的直接反证面 | 同上 |
@@ -375,4 +424,4 @@ T6-02 的教训已升级为 `confirmed` 事实（`design-gate.md` C-13）：其�
 | G-3 | ~~T6-02 的 1863/2188/324 具体数字仓内无可解析原件~~ **已结清**：原件在 `docs/evidence/t6-02-card-fix/step2-cargo-output.log.txt`，本轮六条命令一次复现，转 `confirmed`（`design-gate.md` C-13） | 不影响本卡 AC；口径陷阱（2188 vs 2253 差 65 个 snapshot_state）已写进红线 R2 |
 | G-4 | 本卡不覆盖 Linux CI 的**执行** | but **v2 更正**：DB 全量哈希是**跨平台**的（`task_db_fingerprint_from_env` 无 `cfg` 分支），所以 hang 在 Linux 同样存在——只是本卡不在 Linux 上取证。→ 记 residual risk，不属 Tester 的 FAIL 依据 |
 | **G-5**（v2 新增） | **本 hang 在干净 CI 上不复现**（无 `~/.callwarden/callwarden.db` → 哈希成本可忽略） | 这是「活到今天没被发现」的原因。→ AC-0-6 强制要求 ambient 无关的验证手段，否则修复无法被 CI 保护 |
-| **G-6**（v2 新增） | 工作树有 executor 的 **+229 行未提交插桩**，我发布过的行号已偏移约 +205 | AC 一律用符号名 + 代码内容锚定，**不得用行号**；AC-1-3 要求 fix 提交不得夹带插桩 |
+| **G-6**（v2.5 更新） | executor 的插桩**已提交**（`8efea3c` / `633fca6`，+229 行），我此前发布的所有行号**已永久偏移约 +205** | AC 一律用符号名 + 代码内容锚定，**不得用行号**；AC-1-3 要求 fix 提交不再动插桩 |

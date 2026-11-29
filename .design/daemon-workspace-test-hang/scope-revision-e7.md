@@ -1,15 +1,21 @@
 # E7 Scope 修订 —— 主因越出白名单（H5 夹具全量哈希）
 
-> ## ⚠️ 本文件 §2.1 是权威白名单。
-> ## ⚠️ 卡 DB 的 `step.target_file` 仍是旧值（只有 `workspace.rs`），因 `cw task` 无更新子命令。
-> ## ⚠️ 只读卡 DB 判「越界」的结论一律无效。
+> ## 🚫 第一优先：本卡 `dispatch.rs` **不可达**，白名单只是「理论范围」
+> **⚠️ 卡 DB 的 `step#1.target_file` 只有 `rust_ext/src/daemon/workspace.rs`。**
+> **⚠️ daemon 的 `changes.file_path` 校验是 `==` 完全相等（`task_collab_lifecycle.rs:302-310`：`!allowed.iter().any(|item| item == &file_path)`）。**
+> **⚠️ 因此 `dispatch.rs` 改动无法 report 到 step#1，即使本文档 §2.1 把它列为白名单。**
+> **⚠️ 已穷举的改卡路径（`reopen` / `split` / `step-resolve` / `contract-revise`）均不能修改 `step.target_file`**（详见 §2.1bis）。
+> **⚠️ 结论：M1（改 `dispatch.rs`）本卡不可达 → 走 M2（`workspace.rs` 内 `#[cfg(test)]` 兜底）。§3 的 M1/M3 仅为 O-06 的设计参考，不是本卡执行方案。**
 
-> **行号来源说明（G-6）**：本文件行号基于 commit `1f22079` 的 HEAD 实读。其后 executor 提交了插桩 commit `8efea3c`（+229 行），**行号已整体漂移约 +205**。→ **任何角色使用本文件时，一律以「符号名 + 代码内容」重新定位，不得直接引用行号；行号仅作「大致位置」参考。**
+> ## ⚠️ 本文件 §2.1 是「理论范围」，**可执行范围见 §2.1bis**
+> ## ⚠️ 只读卡 DB 判「越界」的结论一律无效；只读本文档 §2.1 判「可达」的结论同样无效。
+
+> **行号来源说明（G-6）**：本文件行号基于 commit `1f22079` 的 HEAD 实读。其后插桩 commit `8efea3c`（+229 行）已使行号整体漂移约 +205。→ **任何角色使用本文件时，一律以「符号名 + 代码内容」重新定位，不得直接引用行号。**
 
 - **feature**: `daemon-workspace-test-hang`
-- **R 阶段**: R3 修订（E7 触发后的 scope / AC / 合同变更）
-- **生成时间**: 2026-11-29 22:55 +0800（§1.2 计数口径于 23:35 二次更正：84 → 83，见该节注）
-- **依据 HEAD**: `1f22079`（行号基准）；计数复核于 `8efea3c`
+- **R 阶段**: R3 修订（E7）→ **R4 二次修订（target_file 不可达 → M2 定案）**
+- **生成时间**: 2026-11-30 01:40 +0800（§2.1bis 与 M2 定案加入）
+- **依据 HEAD**: `633fca6`（含 executor step#0 全部提交）
 - **触发**: `design-gate.md` **E7** —— step#0 归因指向 `dispatch.rs`，不在原白名单（原白名单只有 `rust_ext/src/daemon/workspace.rs`）
 - **追溯唯一落点**: [`task-map.md`](./task-map.md)
 - **AC 版本**: `AC-v1`（作废）→ **`AC-v2`**（本文件 §4 冻结）
@@ -127,9 +133,37 @@ debug 构建的 `sha2` 实测约 **8.7 MB/s**（主理人反推，与实测 393.
 
 明确仍**不在**白名单：`rust_ext/Cargo.toml`（禁止改构建剖面）、`peercred.rs`、`replicator.rs`、`cas.rs`。
 
-### 2.2 `snapshot_state.rs` 的处置（我建议不改）
+### 2.1bis 可执行范围（**这才是本卡能动的文件**）
+
+| 文件 | 理论范围（§2.1） | **可执行？** | 说明 |
+|---|---|---|---|
+| `rust_ext/src/daemon/workspace.rs` | ✅ | **✅ 唯一可达** | 卡 DB `target_file` 就是它 |
+| `rust_ext/src/daemon/dispatch.rs` | ✅ | **🚫 不可达** | 改动无法 report 到 step#1（`==` 校验） |
+| `rust_ext/src/daemon/snapshot_state.rs` | ⚠️ 可选 | **🚫 不可达** | 同上；且**不需要改**（见 §3 M2，`cfg(test)` 分支自动覆盖） |
+| `rust_ext/Cargo.toml` | ❌ | ❌ | AC-1-4 禁止构建剖面逃逸 |
+
+**为什么 M2 改 `workspace.rs` 的构造函数就能覆盖 `snapshot_state.rs:9402`**：
+
+`cargo test --lib` 编译整个 crate 时 `cfg(test)` 生效，**所有模块**（含 `snapshot_state.rs`）都在同一 test 构建里。`snapshot_state.rs:9402` 调的是 `WorkspaceDaemonState::with_data_root(...)` —— 只要该函数体内有 `#[cfg(test)]` 分支，**它就自动被覆盖**，无需改 `snapshot_state.rs`。
+
+**⇒ M1 的「一次覆盖全部调用点」优势被 M2 以另一种方式实现了**（M1 靠缓存覆盖，M2 靠 cfg 分支覆盖），**而 M2 不需要出白名单**。这是 M2 优于 M1 的关键点，也是本卡不再需要 `dispatch.rs` 的原因。
+
+**M2 的唯一代价（如实登记）**：M1 顺带把**生产** daemon 启动的哈希次数从 2 降到 1（187s → ~98s）；**M2 对生产零改善**。→ 生产启动成本**只能靠 O-06 解决**，本卡放弃该收益。
 
 `snapshot_state.rs:113`（`SnapshotStateDaemon::new`）与 `:123` 是**生产构造函数**，测试 `:9402` 经它们间接调 `WorkspaceDaemonState::with_data_root`。若走选项 A（在 `dispatch.rs` 内缓存），**无需改本文件**；若只走选项 B（改夹具），则 `:9402` 仍会慢。→ **这是选 A 的第二个结构性理由**。
+
+> **⚠️ 上面这段已被 §2.1bis 取代**：A（`dispatch.rs`）**不可达**；而 M2（改 `workspace.rs` 构造函数 + `cfg(test)`）**同样能覆盖 `:9402`**（cfg 分支对整个 test 构建生效）。故本段只保留作推理留痕。
+
+---
+
+## 2.1ter 为什么 M2 必须改**构造函数**而不是**夹具**
+
+| 做法 | 能否覆盖 `snapshot_state.rs:9402` | 结论 |
+|---|---|---|
+| 只改 `workspace.rs` 的三个测试夹具（`make_state` / `make_state_with_data_root` / `make_state_with_file_registry`） | ❌ `:9402` 不经过它们，直接调生产构造函数 | **不够** |
+| 改 `WorkspaceDaemonState::new` / `with_data_root` 的函数体，加 `#[cfg(test)]` 分支 | ✅ 所有调用点（含 `:9402`）在 test 构建下都走分支 | **必须这样才能达标 AC-2-1** |
+
+**这也是为什么不能只做「夹具改造」** —— 主理人 2026-11-29 已确认「M1 必需」，现在 M2 以构造函数形态承担了同一职责。
 
 ---
 
@@ -137,60 +171,87 @@ debug 构建的 `sha2` 实测约 **8.7 MB/s**（主理人反推，与实测 393.
 
 主理人给了三个选项，我按现有门禁规则重排并补两条他没覆盖的风险。
 
-### M1 —— `dispatch.rs` 内按**解析后路径**缓存（推荐为主修）✅
+### 🚫 M1 —— `dispatch.rs` 内缓存（**本卡不可达，仅 O-06 参考**）
 
-不是裸 `OnceLock<String>`，而是**键化缓存**：
+> **不可执行**：`dispatch.rs` 改动无法 report 到 step#1（§2.1bis）。以下仅保留作 O-06 设计参考。
+
+~~按解析后路径键化缓存~~（原设计：`Mutex<Option<(PathBuf, String)>>`，按 canonical path 命中；**不得用裸 `OnceLock`**，因 `config.rs` 的 `IsolatedDaemonEnv` 会临时改/清 env，裸 OnceLock 会永久缓存错值）。
+
+**保留价值**：若 O-06 选「丙（保持 O(size) + 只做缓存）」，这段设计与两条判据（键含路径、键不含 size/mtime）可直接复用。
+
+### ✅ M2 —— `workspace.rs` 构造函数加 `#[cfg(test)]` 分支（**本卡定案，唯一执行方案**）
+
+**改哪里**（全部在 `workspace.rs`，卡 DB 白名单内）：
+
+`impl WorkspaceDaemonState` 的 **`new`** 与 **`with_data_root`** 两处 `base: DaemonState::default()` → 改为 `base: Self::default_base_for_test_or_prod()`，并新增私有辅助：
 
 ```rust
-// 形态示意（具体实现由 executor 定）
-static FINGERPRINT_CACHE: Mutex<Option<(PathBuf, String)>> = Mutex::new(None);
-// 逻辑：resolve 出 canonical path → 若与缓存 path 相同则直接返回缓存值；不同则重算并覆盖
+impl WorkspaceDaemonState {
+    /// 测试构建下不触碰真实 task DB；生产构建完全走 DaemonState::default()。
+    #[inline]
+    fn default_base_for_test_or_prod() -> DaemonState {
+        #[cfg(test)]
+        {
+            // 照抄 dispatch.rs 既有先例（mod tests::make_state）：
+            // 手动构造 + 固定占位值，避免全量哈希用户库
+            DaemonState {
+                start_time: std::time::Instant::now(),
+                schema_version: super::SCHEMA_VERSION,
+                pid: std::process::id(),
+                task_collab_store: None,
+                authority_id: "test-authority".to_string(),
+                transport: "named-pipe".to_string(),
+                task_db_fingerprint: String::new(),
+                task_loop_control: None,
+                build_flights: std::sync::Arc::default(),
+            }
+        }
+        #[cfg(not(test))]
+        {
+            DaemonState::default()
+        }
+    }
+}
 ```
 
-**为什么不能是裸 `OnceLock`（这是必须防的坑）**：
+**四条好处**
+1. 全在 `workspace.rs` 内 → **不触 target_file 卡点**
+2. `#[cfg(test)]` 只影响测试构建 → **生产语义零变化**（由 AC-1-8 机器验证）
+3. `snapshot_state.rs:9402` 也被覆盖（调同一函数，见 §2.1bis）
+4. 83 处夹具 + snapshot_state 那条**全部免付哈希**
 
-`config.rs:695` 的 `test_apply_env_overrides_task_db` 会在 `DAEMON_ENV_LOCK`（`config.rs:536`）保护下 `env.set("CW_DAEMON_TASK_DB", ...)`。若用**进程级一次性** `OnceLock`：
+**为什么不能只改夹具**：见 §2.1ter（`:9402` 不经夹具）。
 
-- 该测试或任何在锁内改过 env 的测试先跑 → 缓存住的是**测试自造的小文件**的指纹；
-- 之后的 83 处夹具再调 → 拿到的是那个**错误**指纹，而不是真实库的；
-- 而 `DAEMON_ENV_LOCK` **只约束 `config.rs` 模块内的测试**，挡不住别的模块并发读该 env ⇒ 这是**跨模块竞态**（不能靠固定顺序规避），裸 `OnceLock` 一旦在该窗口落地就**永久**持有错路径指纹；
-- 错的指纹会被 `authority_id_from_env()` 拼进 `authority_id`，**污染 health 投影返回的身份标识**。
-  > ⚠️ **注意（v2.3 更正）**：`dispatch.rs:3088` 的注释**声称**「客户端通过比对 ping 返回的 fingerprint … 来拒绝指向不同 task DB 的 daemon」，但**该客户端校验从未实现**（`verify_authority` 全仓 **0 处**、`E_AUTHORITY_MISMATCH` **0 处**、契约声称的两个测试文件**都不存在**，详见 §8bis.1）。**现状是纯信息性字段，不会被任何校验器拒绝。** 所以这条的严重性是「**输出错误值且永久**」，不是「被测拒绝」。
+**必须同时做的两件事**
+- **AC-1-7（防 MASKING）**：留一个测 `DaemonState::default()` 校验指纹格式 —— 否则指纹逻辑再无覆盖。三层设计见 `ac-map.md` §0septies（含我实测到的 `HOME` 竞态与 grace-skip 解法）。
+- **AC-1-8（cfg 隔离）**：`cargo build --lib` 成功 **且** 非 test 产物 grep `test-authority` == 0。
 
-→ **裸 OnceLock 会永久污染 83 处夹具拿到的指纹**，正好是本卡要消灭的那类跨测试污染。
+**⚠️ 字段清单必须与 `DaemonState` 当前定义逐字段对齐**（`dispatch.rs` 的 `impl Default`）。若将来加字段，`default_base_for_test_or_prod` 会编译失败 —— 这实际是**好事**（编译期提醒同步），但要在 fix-note 里写明这点。
 
-**键化缓存（按 canonical path）同时满足两头**：
-- 83 处夹具解析到**同一个** `$HOME/.callwarden/callwarden.db` → 命中缓存，只付 1 次；
-- 测试若把 `CW_DAEMON_TASK_DB` 指向别的文件 → path 不同 → 重算，语义正确、无顺序依赖。
+**⚠️ 部署观察**：这是**在 `pub` 函数体内**加 `#[cfg(test)]`，与 `dispatch.rs:4019` 那个「测试模块内私有辅助」风险不同 —— 前者一旦 `cfg` 失效会污染生产。故 AC-1-8 的项②（产物 grep）是**必需**而非可选。
 
-- **风险（须 reviewer 判，不由我定）**：进程内 DB 内容变化后指纹不变。**真实判据不是「身份 pin 是否被破坏」**（该判据无验证面，见上），而是：**fingerprint 当前无校验消费方**（唯一输出在 `dispatch.rs:420-421` health 投影），且 `reopen()` 只用于 registry DB 不涉 task DB。→ `assumption`，交 reviewer，**验证面是「缓存键是否随 env 变」**。
-- **必须同时修注释**：`dispatch.rs:4020-4025` 那段把成因写成「**磁盘 thrash** 会拖到 100+s」。**这个诊断是错的**（我实测纯读 1.01s，IO 不是瓶颈），且它把量级低估了一个数量级（实际 1.595 GiB / 393s）。留错注释会让后来人继续按 IO 思路查。→ 纳入 step#1 的 check_items。
+### ⏸ M3 —— 让指纹本身变便宜（O(size) → O(1)）**不在本卡，属 O-06**
 
-### M2 —— `workspace.rs` 测试夹具改用 `#[cfg(test)]` 专用构造（推荐为次修）
+见 §8bis.3 四方案（甲/乙/丙/丁）。
 
-照抄 `dispatch.rs:4018-4035` 的**仓内既有先例**（`authority_id: "test-authority"`、`task_db_fingerprint: String::new()`、手动构造字面量）。
 
-- **硬约束**：`WorkspaceDaemonState::new` / `with_data_root` 是**生产函数**，**不得改其行为**（`snapshot_state.rs:113/123` 在生产路径上依赖它们）。
-- 只能用新增 `#[cfg(test)]` 辅助构造，或改三夹具的函数体。
+### 3.1 定案：**M2 单独执行**（v2.5 改写 —— 原「M1+M2」结论已作废）
 
-### M3 —— 让指纹本身变便宜（O(size) → O(1)）⏸ **不在本卡，另立卡**
+> **原结论「M1+M2」的依据是「M2 覆盖不到 `snapshot_state.rs:9402`」。该依据只对「改夹具」形态成立；主理人提出的「改构造函数 + `cfg(test)`」形态**覆盖全部调用点**，故 M1 的必要性消失。**
 
-改语义（`hash(路径+size+mtime+前 64KB)`），且影响 `authority_id` 的碰撞面。**这是语义决策，不是性能优化**，须独立裁决 + 独立 AC。
+| | M1（`dispatch.rs` 缓存） | **M2（构造函数 `cfg(test)`）** |
+|---|---|---|
+| 卡 DB 可达 | 🚫 不可达 | ✅ 可达 |
+| 覆盖 83 处夹具 | ✅ | ✅ |
+| 覆盖 `snapshot_state.rs:9402` | ✅ | ✅（同一 test 构建内） |
+| 生产语义变化 | 有（缓存语义，需 reviewer 判） | **零**（`cfg(not(test))` 原样走 `default()`） |
+| 引入新语义风险 | 需键化，防跨模块竞态 | 无缓存 ⇒ 无缓存风险 |
+| 生产启动改善 | 2 次→1 次（187s→98s） | **无改善** |
+| AC-1-6（键化缓存） | 适用 | **N/A（本卡无缓存）** |
 
-**但我发现一个必须让主理人知道的事实**：本卡修完，**生产 daemon 启动仍要为 1.6 GiB 库付约 187s CPU**（M1 只把 2 次降到 1 次）。这不是测试问题，是**用户可见的启动延迟**，且随库增大线性恶化。→ 建议单独立卡，`open` 登记为 O-06。
+**⇒ 本卡只做 M2。** 唯一代价是放弃生产启动的 2→1 改善 —— 该收益移交 **O-06**（`scope-revision-e7.md` §8bis.3，四方案已备）。
 
-### 3.1 采纳组合
-
-**M1 + M2**。理由：
-
-| | M1 单独 | M2 单独 | **M1+M2** |
-|---|---|---|---|
-| 覆盖 83 处夹具 | ✅ | ✅ | ✅ |
-| 覆盖 `snapshot_state.rs:9402` | ✅（自动） | ❌ | ✅ |
-| 生产 daemon 启动 | 2 次→1 次 | 无改善 | 2 次→1 次 |
-| 语义风险 | 需键化（见上） | 零（只碰测试） | 同上 |
-
-**M2 单独不足**的证据：另一会话实测 `CW_DAEMON_TASK_DB` 指向 193 B 文件时 393.90s → **0.11s**（3581×）。但那是**靠 env 逃逸**，不是 M2 本身；M2 改夹具后同一测试应直接到亚秒级。两者都可证，但覆盖面 M1 更完整。
+**「M2 靠 env 逃逸 0.11s」的说法要更正**：那是把 `CW_DAEMON_TASK_DB` 指向小文件，属**环境逃逸**，不是修复（原 AC-0-6 已禁止用它充数）。M2 生效后，同一测试在**默认 env** 下也应到亚秒级 —— 这才是 AC-2-1 要验的。
 
 ---
 

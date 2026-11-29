@@ -84,24 +84,39 @@
 
 ---
 
-## C3 —— 按主因做的最小修复（step#1）
+## C3 —— 最小修复：`workspace.rs` 构造函数 `#[cfg(test)]` 分支（step#1，v2.5 定案）
 
-- **锚点**：由 C2 主因决定，映射集合预先固定：
-  | 主因 | 允许触及的锚点 | 允许触及的行域（`workspace.rs`，以开工 HEAD 实读为准） |
-  |---|---|---|
-  | H2 conn Mutex | A2 `read_conn`、A1 结构体字段 | `:557–596`、`:689–721` |
-  | H1 文件系统 IO | A3 `init_conn`、A4 `open`、A5 `open_in_memory`、A11 `get_or_init_resources` | `:598–721`、`:2149–2264` |
-  | H3 属主 SID 探测 | A8 `check_path_owner`、A9 `probe_admin_membership`、A10 `get_file_owner_sid` | `:1450–1542`、`:1548–1699` |
-  | H4 跨文件串行点 | **不在本卡 scope** → 触发 E7，停步回 planner |
-- **入参**：C2 的主因结论 + 该主因的 `max_ns` 与 `count`（决定优化方向是「降单次成本」还是「降调用次数」）
-- **出参**：一次单一目标的改动，使该主因对应的类目份额显著下降；改动本身必须是**语义保持**的（见异常路径 1）
+> **v2.5 重写**：主因 H5 的决定性锚点在 `dispatch.rs`，但**卡 DB `step.target_file` 只含 `workspace.rs`**，且 daemon 的 `changes.file_path` 校验是 `==` 完全相等（`task_collab_lifecycle.rs:302-310`）。改卡路径（`reopen`/`split`/`step-resolve`/`contract-revise`）均已穷举，**都不能修改 `step.target_file`**（`scope-revision-e7.md` §2.1bis）。
+> ⇒ **M1（`dispatch.rs`）本卡不可达，方案定为 M2。**
+
+- **允许触及的锚点（唯一集合）**：`workspace.rs` 内 `impl WorkspaceDaemonState` 的
+  - `new`（`base: DaemonState::default()` 那一行）
+  - `with_data_root`（同上）
+  - **新增** 私有辅助 `default_base_for_test_or_prod()`（`#[cfg(test)]` / `#[cfg(not(test))]` 双分支）
+  - `mod tests` 内新增一个指纹契约测试（AC-1-7），以及必要时的既有夹具调整
+- **禁止触及**：`dispatch.rs`（不可达，改动报不进 step#1）、`snapshot_state.rs`（不需要）、`Cargo.toml`（AC-1-4）、`:memory:` 回退语义、`init_conn` 的 PRAGMA、属主判定方向、任何断言放宽
+- **入参**：C2 的主因结论（H5，probe 法 99.87%）+ `other` 类目读数（step#2 复测时应降到 ~0）
+- **出参**：
+  1. `new` / `with_data_root` 在 test 构建下**不再调用** `DaemonState::default()`
+  2. 生产构建行为**逐字节等价**（由 AC-1-8 机器验证）
+  3. `snapshot_state.rs:9402` 路径**自动被覆盖**（同一 test 构建）—— 这是 M2 必须改构造函数而非夹具的原因
+- **语义保持的边界（必须守住）**
+  - `#[cfg(not(test))]` 分支必须**原样** `DaemonState::default()`，不得加任何额外逻辑
+  - 占位字段清单必须与 `DaemonState` 当前定义**逐字段对齐**；将来加字段时该函数会编译失败 → **这是期望行为**（编译期提醒同步），须在 fix-note 写明
+  - `authority_id` 占位用 **`"test-authority"`（非空）**：`task_loop/preflight.rs:183`、`promotion.rs:375` 有 `authority_id.is_empty()` 的 fail-closed 检查；若给空串可能改变测试路径
+  - `task_db_fingerprint` 占位用 `String::new()`（与 `dispatch.rs:4019`、`http_server.rs:6247/7141` 既有先例一致；无消费方断言其非空）
 - **异常路径**
-  1. 修复改动到断言/测试语义 → 一律禁止。`:memory:` 的 `Primary` 回退、`init_conn` 的 `busy_timeout=5000` 与 `journal_mode=WAL` 都是被既有测试锁定的语义，改动它们属于 AC-G1 的否决面。
-  2. 主因锚点在白名单外 → E7，停步回 planner，**不改 scope 自行扩**。
-  3. 修复后墙钟下降但 `grep -c "over 60 seconds"` 不为 0 → 说明只降了平均、没消掉长尾，C3 视为**部分完成**，须继续定位长尾项，不得直接进 step#2 判 PASS。
-  4. 修复需要新增依赖（crate）→ 停步回 planner（会动 `Cargo.toml`，在白名单外）。
-- **校验归属**：「语义保持」由 reviewer 判；「主因对应」由 AC-1-1 的锚点集合比对判；「长尾是否消掉」由 AC-2-1 判，不由 executor 声明。
-- **测试要点**：AC-1-1 / AC-1-2 / AC-1-3 + AC-G1 / AC-G2 五项。特别是若采用「结果缓存」形态（H3 的常见修法），缓存键必须是**进程令牌身份**（进程生命周期内不变），**绝不能**是路径或时间——否则属主判定的新鲜度语义被悄悄改掉。
+  1. 改动落到断言/测试语义 → 禁止（AC-G1 否决面）
+  2. 需要改 `dispatch.rs` 才能达标 → **停步回 planner**（不可达，不是越界；是结构性阻塞）
+  3. 修复后墙钟下降但 `grep -c "over 60 seconds"` 不为 0 → C3 **部分完成**，须定位残留长尾（可能是别的测试，也可能是 `snapshot_state` 路径未被 cfg 覆盖 → 回查）
+  4. 需要新增依赖 → 停步回 planner
+  5. **AC-1-7 的测试在并行套件内偶发拿到空指纹** → 这是 `config.rs` 的 `IsolatedDaemonEnv` 连 `HOME`/`USERPROFILE` 一起 remove 造成的跨模块竞态（我实测确认），**按 `ac-map.md` §0septies 的 grace-skip 处理，不得硬断言**；严格断言只在串行命令里执行
+- **校验归属**：
+  - 「语义保持」← reviewer 判（重点看 `cfg(not(test))` 分支是否原样）
+  - 「cfg 隔离」← AC-1-8 的产物 grep（**机器可判，不靠人眼**）
+  - 「防 MASKING」← AC-1-7 的串行命令输出
+  - 「长尾消掉」← AC-2-1，不由 executor 声明
+- **测试要点**：AC-1-1 / 1-2 / 1-3 / **1-7** / **1-8** + AC-G1 / G2 / G3 / G4。**AC-1-6 判 N/A**（本卡不引入缓存，要求已移交 O-06）。
 
 ---
 
