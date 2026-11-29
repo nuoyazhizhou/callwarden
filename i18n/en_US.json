@@ -2263,6 +2263,8 @@
             "daemon_rpc_failed": "{code}: daemon RPC call failed ({method}): {error}",
             "active_workspace_required": "No active workspace available; refusing to reuse the database context (fail-closed). Pass a workspace path/name explicitly.",
             "collab_json_array_required": "{field} must be a JSON array",
+            "collab_verdict_overall_unverifiable": "overall={value} normalizes to UNVERIFIED per verdict-normalization/v1 (gate projection state, not a writable enum); the reviewer must explicitly decide pass or block before submitting (the tool does not map on their behalf)",
+            "collab_verdict_enum_invalid": "{field}={value} is neither a v1 frozen enum nor a mappable legacy value (fail-closed); allowed: {allowed}",
             "dep_requires_artifact_missing_target": "requires_artifact dependency is missing target_task_id (task={task}, ref={ref})",
             "dep_interface_no_provider": "requires_interface '{ref}' has no matching provider (task={task})",
             "dep_interface_provider_conflict": "interface '{interface}' has multiple providers {providers} but no explicit Planner selection (consumer={consumer})",

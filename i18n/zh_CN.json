@@ -2263,6 +2263,8 @@
             "daemon_rpc_failed": "{code}: daemon RPC 调用失败 ({method}): {error}",
             "active_workspace_required": "没有可用的 active workspace，拒绝复用数据库上下文（fail-closed）；请显式传入 workspace 路径/名称",
             "collab_json_array_required": "{field} 必须是 JSON array",
+            "collab_verdict_overall_unverifiable": "overall={value} 按 verdict-normalization/v1 归一为 UNVERIFIED（gate 投影态，非写枚举）；reviewer 必须显式裁定 pass 或 block 后再提交（工具不代为映射）",
+            "collab_verdict_enum_invalid": "{field}={value} 不是 v1 冻结枚举或可映射的 legacy 值（fail-closed）；允许: {allowed}",
             "dep_requires_artifact_missing_target": "requires_artifact 依赖缺少 target_task_id (task={task}, ref={ref})",
             "dep_interface_no_provider": "requires_interface '{ref}' 无匹配 provider (task={task})",
             "dep_interface_provider_conflict": "interface '{interface}' 有多个 provider {providers} 但无 Planner 显式选择 (consumer={consumer})",

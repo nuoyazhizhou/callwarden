@@ -348,7 +348,10 @@ WRITE_ROUTE_CASES = [
       "identity": {"agent_id": "agent-1", "session_id": "sess-1",
                    "model_id": "model-1", "role": "implementer"}},
      "PROTECTED_MUTATION", False),
-    # collab 写 2（任务 4：daemon 权威薄壳 forwarding）
+    # collab 写 2（任务 4：daemon 权威薄壳 forwarding；T-1795922837228-250a8a00
+    # 起 phase/overall 经 verdict-normalization/v1 归一后下发：默认
+    # phase="PRE_VERDICT" 映射为 "blind_first_pass"；overall="" 空值原样透传，
+    # 缺参由 daemon required() 结构化拒绝）
     ("tools_collab", "submit_verdict",
      {"task_id": "T-1", "step_id": "S-1", "contract_id": "C-1",
       "contract_revision": 1, "contract_hash": "h",
@@ -359,7 +362,7 @@ WRITE_ROUTE_CASES = [
       "contract_revision": 1, "contract_hash": "h",
       "role_contract_id": "RC-1", "role_contract_revision": 1,
       "role_contract_hash": "rh",
-      "phase": "PRE_VERDICT", "overall": "",
+      "phase": "blind_first_pass", "overall": "",
       "clause_results": [], "findings": [],
       "reviewer_identity": "", "view_manifest_hash": "", "snapshot_id": "",
       "attestation": "", "amendment_ref": "", "verdict_id": "",
@@ -749,6 +752,142 @@ class TestCollabWriteParamsHaveNoFlatIdentityKeys:
             assert flat_key not in params, (
                 f"{tool_name} 的 params 顶层不应含扁平 {flat_key}（应仅存在于 "
                 f"identity 嵌套对象），实际 params={params}")
+
+
+class TestSubmitVerdictEnumNormalization:
+    """submit_verdict legacy→v1 枚举归一（T-1795922837228-250a8a00）。
+
+    缺陷：docstring 承诺 legacy→v1 映射但工具体原样透传，legacy 枚举
+    （PRE_VERDICT/approved）被 daemon E_VERDICT_PHASE_INVALID /
+    E_VERDICT_OVERALL_INVALID 拒绝。
+
+    权威基准：daemon 冻结 rule row verdict-normalization/v1
+    （rust_ext/src/sqlite_query.rs:368 RULES_PAYLOAD，schema v57 播种）：
+    - phase_map   {PRE_VERDICT→blind_first_pass, POST_VERDICT→post_reveal_amendment}
+    - overall_map {approved→pass, rejected/needs_changes/request_changes→block,
+      abstain/unclear→UNVERIFIED（gate 投影态，非写枚举）}
+    写枚举（task_collab_verdict.rs:56-65）：phase ∈ {blind_first_pass,
+    post_reveal_amendment}、overall ∈ {pass, block}。
+
+    决策点裁定（executor 提出，待 reviewer 复核）：abstain/unclear **本地结构化
+    拒绝**（E_VERDICT_OVERALL_INVALID），不映射 block——UNVERIFIED 是 gate 投影
+    态，把「未定」静默伪造成「否决」会篡改评审语义；reviewer 必须显式裁定
+    pass 或 block 后再提交。
+
+    孪生件声明（约定 C-1，.design/mcp-identity-wiring/task-map.md §250）：本卡
+    变更 `_route` params 形状（phase/overall 归一后下发）。unsupported 侧孪生
+    文件 tests/test_http_unsupported_error_cutover.py **无 tools_collab 家族
+    用例**（T2 已核实，本卡复核 grep submit_verdict|append_evidence|tools_collab
+    零命中）——按 C-1 显式声明无覆盖，无需成对断言。
+    """
+
+    def _call(self, monkeypatch, **overrides):
+        calls = _route_recorder(monkeypatch, tools_collab, {"ok": True})
+        tools = _register_tools(tools_collab)
+        kwargs = dict(
+            task_id="T-1", step_id="S-1", contract_id="C-1",
+            contract_revision=1, contract_hash="h",
+            role_contract_id="RC-1", role_contract_revision=1,
+            role_contract_hash="rh",
+        )
+        kwargs.update(overrides)
+        tools["submit_verdict"](**kwargs)
+        return calls
+
+    # --- legacy → v1 映射（冻结基准全枚举） ---
+
+    @pytest.mark.parametrize("legacy, v1", [
+        ("PRE_VERDICT", "blind_first_pass"),
+        ("POST_VERDICT", "post_reveal_amendment"),
+    ], ids=["PRE_VERDICT", "POST_VERDICT"])
+    def test_legacy_phase_mapped_to_v1(self, monkeypatch, legacy, v1):
+        calls = self._call(monkeypatch, phase=legacy)
+        assert calls[0][1]["phase"] == v1
+
+    @pytest.mark.parametrize("legacy, v1", [
+        ("approved", "pass"),
+        ("rejected", "block"),
+        ("needs_changes", "block"),
+        ("request_changes", "block"),
+    ], ids=["approved", "rejected", "needs_changes", "request_changes"])
+    def test_legacy_overall_mapped_to_v1(self, monkeypatch, legacy, v1):
+        calls = self._call(monkeypatch, overall=legacy)
+        assert calls[0][1]["overall"] == v1
+
+    # --- 已是 v1 冻结枚举 → 原样通过 ---
+
+    @pytest.mark.parametrize("v1", ["blind_first_pass", "post_reveal_amendment"])
+    def test_v1_phase_passthrough(self, monkeypatch, v1):
+        calls = self._call(monkeypatch, phase=v1)
+        assert calls[0][1]["phase"] == v1
+
+    @pytest.mark.parametrize("v1", ["pass", "block"])
+    def test_v1_overall_passthrough(self, monkeypatch, v1):
+        calls = self._call(monkeypatch, overall=v1)
+        assert calls[0][1]["overall"] == v1
+
+    # --- 空值原样透传（缺参由 daemon required() 结构化拒绝） ---
+
+    def test_empty_phase_and_overall_passthrough(self, monkeypatch):
+        calls = self._call(monkeypatch, phase="", overall="")
+        assert calls[0][1]["phase"] == ""
+        assert calls[0][1]["overall"] == ""
+
+    # --- 值周边空白 trim 后归一（与 daemon 侧 trim 语义对齐） ---
+
+    def test_whitespace_trimmed_before_mapping(self, monkeypatch):
+        calls = self._call(monkeypatch, phase=" PRE_VERDICT ", overall=" approved ")
+        assert calls[0][1]["phase"] == "blind_first_pass"
+        assert calls[0][1]["overall"] == "pass"
+
+    # --- abstain/unclear：归一为 UNVERIFIED（非写枚举）→ 本地拒绝 ---
+
+    @pytest.mark.parametrize("value", ["abstain", "unclear"])
+    def test_unverifiable_overall_rejected_locally(self, monkeypatch, value):
+        calls = _route_recorder(monkeypatch, tools_collab, {"ok": True})
+        tools = _register_tools(tools_collab)
+        with pytest.raises(DaemonRemoteError) as exc_info:
+            tools["submit_verdict"](
+                task_id="T-1", step_id="S-1", contract_id="C-1",
+                contract_revision=1, contract_hash="h",
+                role_contract_id="RC-1", role_contract_revision=1,
+                role_contract_hash="rh", overall=value)
+        assert exc_info.value.code == "E_VERDICT_OVERALL_INVALID"
+        assert "UNVERIFIED" in exc_info.value.message
+        assert calls == [], "本地拒绝必须发生在 _route 之前（不触达 daemon）"
+
+    # --- 未知值 fail-closed：本地结构化拒绝，不触达 daemon ---
+
+    def test_unknown_phase_rejected_locally(self, monkeypatch):
+        calls = _route_recorder(monkeypatch, tools_collab, {"ok": True})
+        tools = _register_tools(tools_collab)
+        with pytest.raises(DaemonRemoteError) as exc_info:
+            tools["submit_verdict"](
+                task_id="T-1", step_id="S-1", contract_id="C-1",
+                contract_revision=1, contract_hash="h",
+                role_contract_id="RC-1", role_contract_revision=1,
+                role_contract_hash="rh", phase="MID_VERDICT")
+        assert exc_info.value.code == "E_VERDICT_PHASE_INVALID"
+        assert calls == []
+
+    def test_unknown_overall_rejected_locally(self, monkeypatch):
+        calls = _route_recorder(monkeypatch, tools_collab, {"ok": True})
+        tools = _register_tools(tools_collab)
+        with pytest.raises(DaemonRemoteError) as exc_info:
+            tools["submit_verdict"](
+                task_id="T-1", step_id="S-1", contract_id="C-1",
+                contract_revision=1, contract_hash="h",
+                role_contract_id="RC-1", role_contract_revision=1,
+                role_contract_hash="rh", overall="maybe")
+        assert exc_info.value.code == "E_VERDICT_OVERALL_INVALID"
+        assert calls == []
+
+    # --- phase/overall 独立归一（同一调用可混用 legacy 与 v1） ---
+
+    def test_phase_and_overall_normalized_independently(self, monkeypatch):
+        calls = self._call(monkeypatch, phase="POST_VERDICT", overall="rejected")
+        assert calls[0][1]["phase"] == "post_reveal_amendment"
+        assert calls[0][1]["overall"] == "block"
 
 
 # ============================================================

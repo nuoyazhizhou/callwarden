@@ -44,6 +44,7 @@ from server.compat_registry import (  # noqa: E402
 )
 
 from ..daemon_client import route_rpc as _route
+from ..daemon_protocol import DaemonRemoteError
 
 
 # ---------------------------------------------------------------------------
@@ -53,7 +54,14 @@ from ..daemon_client import route_rpc as _route
 # 后逐字段透传，所有业务校验/落库全在 Rust daemon，绝不 get_db() 本地写
 # （degraded_mode.GOVERNANCE_WRITE_OPS = fail-closed）。
 #
-# legacy → v1 冻结枚举迁移（§4.2 表；对非 v1 值 fail-closed 拒绝）：
+# legacy → v1 冻结枚举迁移（对非 v1 值 fail-closed 拒绝）。
+# 权威基准 = daemon 冻结 rule row verdict-normalization/v1
+# （rust_ext/src/sqlite_query.rs:368 RULES_PAYLOAD，schema v57 播种）：
+#   phase_map   {PRE_VERDICT→blind_first_pass, POST_VERDICT→post_reveal_amendment}
+#   overall_map {approved→pass, rejected/needs_changes/request_changes→block,
+#                abstain/unclear→UNVERIFIED（gate 投影态，非写枚举）}
+# 写枚举（task_collab_verdict.rs:56-65）：phase ∈ {blind_first_pass,
+# post_reveal_amendment}、overall ∈ {pass, block}。
 _VERDICT_PHASE_V1 = {
     "PRE_VERDICT": "blind_first_pass",
     "POST_VERDICT": "post_reveal_amendment",
@@ -62,8 +70,42 @@ _VERDICT_OVERALL_V1 = {
     "approved": "pass",
     "rejected": "block",
     "needs_changes": "block",
-    "unclear": "block",
+    "request_changes": "block",
 }
+# abstain/unclear 按冻结规则归一为 UNVERIFIED——gate 投影态，不是可提交的
+# verdict 结论（写枚举只有 pass/block）。工具侧裁定（T-1795922837228-250a8a00
+# 决策点）：**本地结构化拒绝**而非映射 block——把「未定」静默伪造成「否决」
+# 会篡改评审语义；reviewer 必须显式裁定 pass 或 block 后再提交。
+_VERDICT_OVERALL_UNVERIFIABLE = ("abstain", "unclear")
+
+
+def _normalize_verdict_enum(value: str, mapping: Dict[str, str], field: str) -> str:
+    """legacy→v1 冻结枚举归一（fail-closed，T-1795922837228-250a8a00）。
+
+    - 空值原样返回：缺参由 daemon ``required()`` 结构化拒绝，保持既有契约；
+    - legacy 拼写（trim 后精确匹配）→ v1（verdict-normalization/v1 冻结映射）；
+    - 已是 v1 冻结枚举 → 原样通过；
+    - abstain/unclear（归一为 UNVERIFIED）与其余未知值 → 本地抛
+      ``DaemonRemoteError``（错误码与 daemon 写路径校验一致），不触达 daemon。
+    """
+    v = (value or "").strip()
+    if not v:
+        return value
+    if v in mapping:
+        return mapping[v]
+    if v in mapping.values():
+        return v
+    if field == "overall" and v in _VERDICT_OVERALL_UNVERIFIABLE:
+        raise DaemonRemoteError(
+            "E_VERDICT_OVERALL_INVALID",
+            t("mcp.messages.collab_verdict_overall_unverifiable", value=repr(v)),
+        )
+    allowed = sorted(set(mapping) | set(mapping.values()))
+    raise DaemonRemoteError(
+        f"E_VERDICT_{field.upper()}_INVALID",
+        t("mcp.messages.collab_verdict_enum_invalid",
+          field=field, value=repr(v), allowed=allowed),
+    )
 # daemon 不可达时的稳定错误码（per method）。
 _WRITE_DAEMON_UNAVAILABLE_CODE = {
     "verdict.submit": "E_VERDICT_DAEMON_UNAVAILABLE",
@@ -190,10 +232,15 @@ def register(mcp: FastMCP) -> None:
             role_contract_id: Role Contract revision id（role_contract_revision_id）
             role_contract_revision: Role Contract revision（正整数）
             role_contract_hash: Role Contract hash
-            phase: Verdict 阶段（legacy PRE_VERDICT/POST_VERDICT，→ v1
-                   blind_first_pass/post_reveal_amendment）
-            overall: 总体结论（legacy approved/rejected/needs_changes/unclear，
-                     → v1 pass/block）
+            phase: Verdict 阶段。legacy PRE_VERDICT/POST_VERDICT 自动映射为 v1
+                   blind_first_pass/post_reveal_amendment（verdict-normalization/v1
+                   冻结基准，模块头 ``_VERDICT_PHASE_V1``）；已是 v1 值原样通过；
+                   未知值 fail-closed（E_VERDICT_PHASE_INVALID，不触达 daemon）
+            overall: 总体结论。legacy approved→pass、rejected/needs_changes/
+                     request_changes→block 自动映射；已是 v1 pass/block 原样通过；
+                     abstain/unclear 按冻结规则归一为 UNVERIFIED（gate 投影态、
+                     非写枚举），工具侧拒绝（E_VERDICT_OVERALL_INVALID）并要求
+                     reviewer 显式裁定，不代为映射 block；未知值 fail-closed
             clause_results: 条款级评审结果 JSON 字符串（可选）
             findings: 发现列表 JSON 字符串（可选）
             reviewer_identity: 评审者身份说明（legacy 兼容，透传仅供参考）
@@ -240,7 +287,12 @@ def register(mcp: FastMCP) -> None:
             "model_id": identity_model_id,
             "role": identity_role,
         }
-        return _route('verdict.submit', {"task_id": task_id, "step_id": step_id, "contract_id": contract_id, "contract_revision": contract_revision, "contract_hash": contract_hash, "role_contract_id": role_contract_id, "role_contract_revision": role_contract_revision, "role_contract_hash": role_contract_hash, "phase": phase, "overall": overall, "clause_results": _json_array(clause_results, "clause_results"), "findings": _json_array(findings, "findings"), "reviewer_identity": reviewer_identity, "view_manifest_hash": view_manifest_hash, "snapshot_id": snapshot_id, "attestation": attestation, "amendment_ref": amendment_ref, "verdict_id": verdict_id, "lease_token": lease_token, "fencing_counter": fencing_counter, "identity": identity, "request_id": request_id}, 'GOVERNANCE_WRITE')
+        # legacy→v1 冻结枚举归一（docstring 承诺的实现；权威基准
+        # verdict-normalization/v1，见模块头 _VERDICT_*_V1 注释）。
+        # 空值原样透传（缺参由 daemon required() 结构化拒绝）。
+        phase_v1 = _normalize_verdict_enum(phase, _VERDICT_PHASE_V1, "phase")
+        overall_v1 = _normalize_verdict_enum(overall, _VERDICT_OVERALL_V1, "overall")
+        return _route('verdict.submit', {"task_id": task_id, "step_id": step_id, "contract_id": contract_id, "contract_revision": contract_revision, "contract_hash": contract_hash, "role_contract_id": role_contract_id, "role_contract_revision": role_contract_revision, "role_contract_hash": role_contract_hash, "phase": phase_v1, "overall": overall_v1, "clause_results": _json_array(clause_results, "clause_results"), "findings": _json_array(findings, "findings"), "reviewer_identity": reviewer_identity, "view_manifest_hash": view_manifest_hash, "snapshot_id": snapshot_id, "attestation": attestation, "amendment_ref": amendment_ref, "verdict_id": verdict_id, "lease_token": lease_token, "fencing_counter": fencing_counter, "identity": identity, "request_id": request_id}, 'GOVERNANCE_WRITE')
 
     @mcp.tool()
     def append_evidence(task_id: str, step_id: str,
