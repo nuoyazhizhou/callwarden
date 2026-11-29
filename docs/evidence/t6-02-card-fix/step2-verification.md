@@ -152,14 +152,14 @@ CARGO_BUILD_JOBS=2 CARGO_TARGET_DIR=C:/Users/wanpi/AppData/Local/Temp/cw_t6_02_t
 
 ### 4.1 挂起测试（本次未能跑完的**真实原因**）
 
-**49 个**测试被标记 `has been running for over 60 seconds`，**全部集中在两个模块**：
+**47 个**测试被标记 `has been running for over 60 seconds`，**全部集中在两个模块**（原始日志行 **3375–3446**，共 47 行、47 个唯一测试名、无重复）：
 
-- `daemon::workspace::tests::*`（约 42 个）
+- `daemon::workspace::tests::*`（**41 个**）
 - `daemon::workspace::migrate_handler_tests::*`（7 个：`test_dispatch_routes_workspace_migrate`、`test_migrate_allows_service_principal`、`test_migrate_dry_run_returns_report_without_writes`、`test_migrate_missing_root_path_is_invalid_params`、`test_migrate_rejects_agent_principal`、`test_migrate_rejects_human_principal` 等）
 
 典型：`test_gc_cas_deletes_stale_entries`、`test_gc_cas_preserves_pending_refs`、`test_connect_then_refresh_full_pipeline`、`test_backup_creates_valid_db_file`、`test_dispatch_mount_*` 系列。
 
-→ 与 T6 manifest 记录的"16 测试挂起 >60s"症状**同型但更广**（本次 49 个）。这是**行为学问题（挂起）**，与内存无关：挂起期间测试二进制仅 92MB。
+→ 与 T6 manifest 记录的"16 测试挂起 >60s"症状**同型但更广**（本次 **47** 个）。这是**行为学问题（挂起）**，与内存无关：挂起期间测试二进制仅 92MB。
 
 ---
 
@@ -175,7 +175,7 @@ CARGO_BUILD_JOBS=2 CARGO_TARGET_DIR=C:/Users/wanpi/AppData/Local/Temp/cw_t6_02_t
 **结论表述（严守边界）**：在 `82935bf` + 独立 worktree + `--skip snapshot_state` + `CARGO_BUILD_JOBS=2` 条件下，**900 秒测试窗口内未复现单进程单调递增型泄漏**。
 
 **但必须同时说明三条限定**（否则"未复现"会被过度解读）：
-- **测试集未跑完**：2188 个中约 324 个未执行（被 49 个挂起测试 + 900s 闸门截断）。**未执行的那部分未观测**。
+- **测试集未跑完**：2188 个中约 324 个未执行（被 47 个挂起测试 + 900s 闸门截断）。**未执行的那部分未观测**。
 - **环境非洁净**：并行 `cargo build`（deploy-*）全程在跑（§7），P-02 前置条件**未满足**。
 - **存在一个真实的 1.78 GB 瞬态尖峰**（§3.3）。虽非泄漏，但它证明"测试二进制可在 8 秒内吃到 1.78 GB"，这个放大器本身值得后续关注。
 
@@ -246,7 +246,7 @@ kill_via:    ["taskkill rc=0 out="]
 1. **测试集未跑完**：约 324/2188 未执行。未执行部分的任何行为均未观测。**"未复现"仅覆盖已执行的 1863 个测试**。
 2. **无法归因那个 1.78 GB 尖峰到具体测试**：`cargo test` 默认 **22 线程并行**（nproc=22），且测试输出无时间戳。合理推测是"首批并发测试同时建库/建 fixture 的聚合峰值"（1.78GB ÷ 22 ≈ 81MB/测试，量级自洽），但**这是推断，未验证**（要验证需 `--test-threads=1` 复跑，不在本 step 授权范围）。
 3. **P-02 未满足**：并行 deploy 构建全程在跑（§7.2），环境非洁净。若主理人要求洁净窗口复跑，需等该构建结束。
-4. **900s 上限截断**：49 个 `daemon::workspace::*` 挂起测试使全量无法在 900s 内完成。要跑完全量需提高上限或先定位挂起原因（属另一个问题）。
+4. **900s 上限截断**：47 个 `daemon::workspace::*` 挂起测试使全量无法在 900s 内完成。要跑完全量需提高上限或先定位挂起原因（属另一个问题）。
 5. **编译期阈值偏离**：见 §6.2，需主理人追认。
 6. **采样器 v1 一处不影响结论的瑕疵**：`kill_tree` 内 `subprocess.run(capture_output=True, text=True)` 对 `taskkill` 的中文 GBK 输出解码时报 `UnicodeDecodeError`（发生在 reader 线程，非主流程）。**未影响终止**：`taskkill rc=0` 已正确记录，且事后 `psutil` 复查确认树已死净。证据文件保留的是**实际运行过的 v1 原样脚本**（未美化），以便复现一致。
 7. **单次样本**：本轮只跑 1 次。原始现象是"间歇性"，单次未复现不能否定间歇性存在（T6 manifest 记录 attempt1 曾 `STATUS_STACK_OVERFLOW`）。要判"是否间歇"需多次重复，不在本 step 范围。
@@ -292,4 +292,74 @@ jq '{killed,kill_reason,compile_peak_tree_kb,test_peak_testbin_kb,test_growth_sl
 
 ## 11. 结论摘要（一句话）
 
-**在 `82935bf` 的独立 worktree 下，`cargo test --lib -- --skip snapshot_state`（2188 tests）运行 23m44s：测试期出现一次 1.78 GB 瞬态尖峰（test+19s，20 秒内自释放），随后 870 秒恒定在 92~95 MB，线性斜率 −161.58 KB/s，**2GB RSS 护栏未触发**；最终因 **49 个 `daemon::workspace::*` 测试挂起** 撞上 **900s 墙钟闸门**被终止（1863 通过 / 0 失败 / 约 324 未执行）。判定 **未复现**（有条件：测试集未跑完 + 并行 deploy 构建使 P-02 未满足）。**
+**在 `82935bf` 的独立 worktree 下，`cargo test --lib -- --skip snapshot_state`（2188 tests）运行 23m44s：测试期出现一次 1.78 GB 瞬态尖峰（test+19s，20 秒内自释放），随后 870 秒恒定在 92~95 MB，线性斜率 −161.58 KB/s，**2GB RSS 护栏未触发**；最终因 **47 个 `daemon::workspace::*` 测试挂起** 撞上 **900s 墙钟闸门**被终止（1863 通过 / 0 失败 / 约 324 未执行）。判定 **未复现**（有条件：测试集未跑完 + 并行 deploy 构建使 P-02 未满足）。**
+
+> **勘误（本次提交）**：初版本文与回执曾把挂起数写作 **49**，经逐行复核实为 **47**（41 + 6，日志行 3375–3446，47 个唯一测试名）。已在 §4.1、§5、§8、§11 四处更正。误差原因：初次为人工目测快速计数，未做唯一性去重。
+
+## 12. 挂起测试全清单（47 个，供 workspace 挂起病灶卡交叉引用）
+
+来源：`step2-cargo-output.log.txt` 第 **3375–3446** 行（47 行，47 个唯一测试名）。
+触发条件：`cargo test --lib -- --skip snapshot_state`，基线 `82935bf`，`CARGO_BUILD_JOBS=2`。
+
+### 12.1 `daemon::workspace::migrate_handler_tests`（6 个）
+
+      1. test daemon::workspace::migrate_handler_tests::test_dispatch_routes_workspace_migrate
+      2. test daemon::workspace::migrate_handler_tests::test_migrate_allows_service_principal
+      3. test daemon::workspace::migrate_handler_tests::test_migrate_dry_run_returns_report_without_writes
+      4. test daemon::workspace::migrate_handler_tests::test_migrate_missing_root_path_is_invalid_params
+      5. test daemon::workspace::migrate_handler_tests::test_migrate_rejects_agent_principal
+      6. test daemon::workspace::migrate_handler_tests::test_migrate_rejects_human_principal
+
+### 12.2 `daemon::workspace::tests`（41 个）
+
+      1. test daemon::workspace::tests::test_admission_barrier_rejects_new_session_over_limit
+      2. test daemon::workspace::tests::test_backup_creates_parent_directory
+      3. test daemon::workspace::tests::test_backup_creates_valid_db_file
+      4. test daemon::workspace::tests::test_backup_missing_output_path_param
+      5. test daemon::workspace::tests::test_connect_appends_register_activate_switch_events
+      6. test daemon::workspace::tests::test_connect_assigns_increasing_epoch
+      7. test daemon::workspace::tests::test_connect_caches_resources_in_state
+      8. test daemon::workspace::tests::test_connect_default_limit_allows_reconnect
+      9. test daemon::workspace::tests::test_connect_fails_when_data_root_empty
+     10. test daemon::workspace::tests::test_connect_missing_agent_session_id_param
+     11. test daemon::workspace::tests::test_connect_missing_workspace_instance_id_param
+     12. test daemon::workspace::tests::test_connect_rejects_non_owner
+     13. test daemon::workspace::tests::test_connect_rejects_unknown_workspace
+     14. test daemon::workspace::tests::test_connect_returns_session_epoch_1_for_first_session
+     15. test daemon::workspace::tests::test_connect_then_refresh_full_pipeline
+     16. test daemon::workspace::tests::test_dispatch_health_returns_workspace_count
+     17. test daemon::workspace::tests::test_dispatch_mount_delete_removes_mapping
+     18. test daemon::workspace::tests::test_dispatch_mount_delete_requires_container_id
+     19. test daemon::workspace::tests::test_dispatch_mount_delete_returns_zero_for_missing
+     20. test daemon::workspace::tests::test_dispatch_mount_list_filters_by_container_id
+     21. test daemon::workspace::tests::test_dispatch_mount_list_returns_all_without_filter
+     22. test daemon::workspace::tests::test_dispatch_mount_list_returns_empty_initially
+     23. test daemon::workspace::tests::test_dispatch_mount_register_default_mapping_type_is_bind
+     24. test daemon::workspace::tests::test_dispatch_mount_register_rejects_invalid_mapping_type
+     25. test daemon::workspace::tests::test_dispatch_mount_register_requires_container_id
+     26. test daemon::workspace::tests::test_dispatch_mount_register_succeeds
+     27. test daemon::workspace::tests::test_dispatch_mount_register_then_upsert
+     28. test daemon::workspace::tests::test_dispatch_register_non_owner_state_unchanged
+     29. test daemon::workspace::tests::test_dispatch_unknown_mount_method_returns_method_not_found
+     30. test daemon::workspace::tests::test_dispatch_workspace_list_returns_empty_for_new_user
+     31. test daemon::workspace::tests::test_dispatch_workspace_recover_returns_workspace_not_found_for_unknown_ws
+     32. test daemon::workspace::tests::test_dispatch_workspace_register_rejects_nonexistent_path
+     33. test daemon::workspace::tests::test_dispatch_workspace_register_requires_client_view_root
+     34. test daemon::workspace::tests::test_dispatch_workspace_register_succeeds_with_real_dir
+     35. test daemon::workspace::tests::test_dispatch_workspace_remove_and_activate_are_owner_only_and_non_destructive
+     36. test daemon::workspace::tests::test_dispatch_workspace_status_rejects_non_owner
+     37. test daemon::workspace::tests::test_dispatch_workspace_status_returns_workspace_for_owner
+     38. test daemon::workspace::tests::test_gc_cas_default_grace_days_is_7
+     39. test daemon::workspace::tests::test_gc_cas_deletes_stale_entries
+     40. test daemon::workspace::tests::test_gc_cas_missing_workspace_instance_id_param
+     41. test daemon::workspace::tests::test_gc_cas_preserves_pending_refs
+
+### 12.3 交叉证据（给 workspace hang 卡）
+
+| 项 | 值 |
+|---|---|
+| 挂起阈值 | libtest 默认 60s 告警（`has been running for over 60 seconds`） |
+| 挂起数 | **47**（41 + 6），全在 `daemon::workspace` 下 |
+| 挂起期间测试二进制 RSS | **92–95 MB**（全程平坦，870s 平台） |
+| 结论 | **与内存无关**：挂起时吃 92MB，远低于 2GB 阈值；这是一条独立的行为学（hang）故障，不是内存泄漏 |
+| 未分离变量 | 同期有并行 `deploy-*` cargo build 占 2GB+/2 rustc，**无法排除**其对挂起时长的影响；洁净窗口复跑观察挂起数是否下降即为天然 A/B |
