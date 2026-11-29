@@ -1,9 +1,15 @@
 # E7 Scope 修订 —— 主因越出白名单（H5 夹具全量哈希）
 
+> ## ⚠️ 本文件 §2.1 是权威白名单。
+> ## ⚠️ 卡 DB 的 `step.target_file` 仍是旧值（只有 `workspace.rs`），因 `cw task` 无更新子命令。
+> ## ⚠️ 只读卡 DB 判「越界」的结论一律无效。
+
+> **行号来源说明（G-6）**：本文件行号基于 commit `1f22079` 的 HEAD 实读。其后 executor 提交了插桩 commit `8efea3c`（+229 行），**行号已整体漂移约 +205**。→ **任何角色使用本文件时，一律以「符号名 + 代码内容」重新定位，不得直接引用行号；行号仅作「大致位置」参考。**
+
 - **feature**: `daemon-workspace-test-hang`
 - **R 阶段**: R3 修订（E7 触发后的 scope / AC / 合同变更）
-- **生成时间**: 2026-11-29 22:55 +0800
-- **依据 HEAD**: `3707243` + 工作树未提交改动（见 §7 警告）
+- **生成时间**: 2026-11-29 22:55 +0800（§1.2 计数口径于 23:35 二次更正：84 → 83，见该节注）
+- **依据 HEAD**: `1f22079`（行号基准）；计数复核于 `8efea3c`
 - **触发**: `design-gate.md` **E7** —— step#0 归因指向 `dispatch.rs`，不在原白名单（原白名单只有 `rust_ext/src/daemon/workspace.rs`）
 - **追溯唯一落点**: [`task-map.md`](./task-map.md)
 - **AC 版本**: `AC-v1`（作废）→ **`AC-v2`**（本文件 §4 冻结）
@@ -37,20 +43,26 @@ workspace.rs 三夹具（无嵌套，各自独立构造）
                     → **无任何缓存、无 size 上限、无 mtime 短路**
 ```
 
-**我额外查到的、主理人报告里没有的一条**：`task_db_fingerprint_from_env()` 在整个仓里只有 **2 个调用者**（`dispatch.rs:218`、`:3070`），且都在 `authority_id_from_env` / `default()` 这条链上。→ **在这一个函数内部加缓存，即可覆盖全部 84 处夹具**，不需要逐个改夹具。这是选项 A 的结构性优势。
+**我额外查到的、主理人报告里没有的一条**：`task_db_fingerprint_from_env()` 在整个仓里只有 **2 个调用者**（`dispatch.rs:218`、`:3070`），且都在 `authority_id_from_env` / `default()` 这条链上。→ **在这一个函数内部加缓存，即可覆盖全部 83 处夹具**，不需要逐个改夹具。这是选项 A 的结构性优势。
 
 ### 1.2 夹具计数（我的口径与主理人略有差异，不影响结论）
 
 `grep -c` 计的是**行数**（含定义行），我按「调用点数」重算：
 
-| 夹具 | 定义 | 行数命中 | **调用点数** |
+| 夹具 | 定义 | 行数命中 | **调用点数（真实）** |
 |---|---|---|---|
-| `make_state()` | `:4903` | 30 | **29** |
+| `make_state()` | `:4903` | 30 | **27** |
 | `make_state_with_data_root()` | `:7223` | 51 | **50** |
-| `make_state_with_file_registry()` | `:9572` | 6 | **5** |
-| 合计 | 3 | 87 | **84** |
+| `make_state_with_file_registry()` | `:9572` | 7 | **6** |
+| 合计 | 3 | 88 | **83** |
 
-主理人报「51 / 7 / 30 = 88」：`make_state_with_file_registry` 我实读是 **6 行 / 5 调用点**（不是 7）。**差额 4 处，量级结论不受影响**，但 AC 里要用可复算的 84，避免又出现 E12 式口径分歧。
+> **⚠️ 本节数字已二次更正（权威口径见 `ac-map.md` §0bis）**
+> 我最初写「84」，主理人 `grep -c` 得 88，executor 也得 88。三个数**都不是真实调用点**。差异已完全交代：
+> **88（全部文本提及）= 83（真实调用点）+ 3（定义行）+ 2（注释提及）**。
+> `make_state()` 的 30 行里有 2 行是注释（其中 1 条由插桩 commit `8efea3c` 加入），所以调用点是 27 不是 29。
+> **AC 要的是「付这笔钱的地方」，故用 83。** 但该数会随其他卡新增测试变化 → **executor 必须用 `ac-map.md` §0bis 的命令当场重测，不得直接引用 83。**
+
+主理人报「51 / 7 / 30 = 88」。**差额 5 处 = 3 定义行 + 2 注释提及，量级结论不受影响**，但 AC 里要用可复算口径，避免又出现 E12 式分歧（见 `ac-map.md` §0bis）。
 
 **三夹具无嵌套**（各自独立 `WorkspaceRegistry::open_in_memory()` / `open()` 后直接调构造函数），所以调用点数即哈希次数，不存在重复计数。
 
@@ -88,7 +100,7 @@ debug 构建的 `sha2` 实测约 **8.7 MB/s**（主理人反推，与实测 393.
 
 `requirements-brief.md` §2.1 事实 F3 我写过「两数据集吞吐相差 14 倍 → 支持争用放大」。**这个解释是错的。**
 
-用现在的根因重算：84 夹具 × 375s ≈ **31,500 线程秒**，是**两次运行都要付的同一笔固定成本**。
+用现在的根因重算：83 夹具 × 375s ≈ **31,500 线程秒**，是**两次运行都要付的同一笔固定成本**。
 
 | 运行 | 固定成本 | 线程 | 理论墙钟 | 实测 | 比值 |
 |---|---|---|---|---|---|
@@ -140,13 +152,13 @@ static FINGERPRINT_CACHE: Mutex<Option<(PathBuf, String)>> = Mutex::new(None);
 `config.rs:695` 的 `test_apply_env_overrides_task_db` 会在 `DAEMON_ENV_LOCK`（`config.rs:536`）保护下 `env.set("CW_DAEMON_TASK_DB", ...)`。若用**进程级一次性** `OnceLock`：
 
 - 该测试或任何在锁内改过 env 的测试先跑 → 缓存住的是**测试自造的小文件**的指纹；
-- 之后的 84 处夹具再调 → 拿到的是那个**错误**指纹，而不是真实库的；
+- 之后的 83 处夹具再调 → 拿到的是那个**错误**指纹，而不是真实库的；
 - 而 `authority_id` 是**身份 pin**（`dispatch.rs:3088` 注释：「客户端通过比对 ping 返回的 fingerprint 与当前任务上下文一致来拒绝指向不同 task DB 的 daemon」）——拿到错指纹 = 身份判定错误。
 
 → **裸 OnceLock 会让 `default()` 的返回值依赖测试执行顺序，制造新的跨测试污染**，正好是本卡要消灭的那类缺陷。
 
 **键化缓存（按 canonical path）同时满足两头**：
-- 84 处夹具解析到**同一个** `$HOME/.callwarden/callwarden.db` → 命中缓存，只付 1 次；
+- 83 处夹具解析到**同一个** `$HOME/.callwarden/callwarden.db` → 命中缓存，只付 1 次；
 - 测试若把 `CW_DAEMON_TASK_DB` 指向别的文件 → path 不同 → 重算，语义正确、无顺序依赖。
 
 - **风险（须 reviewer 判，不由我定）**：进程内 DB 内容变化后指纹不变。但语义上 fingerprint 是**身份 pin 而非内容校验和**（`dispatch.rs:3088-3090` 注释），且 `reopen()` 只用于 registry DB 不涉 task DB。→ `assumption`，交 reviewer。
@@ -171,7 +183,7 @@ static FINGERPRINT_CACHE: Mutex<Option<(PathBuf, String)>> = Mutex::new(None);
 
 | | M1 单独 | M2 单独 | **M1+M2** |
 |---|---|---|---|
-| 覆盖 84 处夹具 | ✅ | ✅ | ✅ |
+| 覆盖 83 处夹具 | ✅ | ✅ | ✅ |
 | 覆盖 `snapshot_state.rs:9402` | ✅（自动） | ❌ | ✅ |
 | 生产 daemon 启动 | 2 次→1 次 | 无改善 | 2 次→1 次 |
 | 语义风险 | 需键化（见上） | 零（只碰测试） | 同上 |
@@ -217,7 +229,7 @@ static FINGERPRINT_CACHE: Mutex<Option<(PathBuf, String)>> = Mutex::new(None);
 
 - 根因是**每夹具固定的 CPU 哈希成本**，与并发模型无关；
 - 该实验要跑 2×16 测试 ≈ 2×375s+ ≈ 15 分钟起（且随 DB 增大而恶化），**它唯一能得出的结论（R≈16）已经被公式直接算出来了**：
-  `84 × 375s` 与 `84 × 375s / threads` 的关系是恒等式，无需实验；
+  `83 × 375s` 与 `83 × 375s / threads` 的关系是恒等式，无需实验；
 - 更关键：**主理人已要求 executor 停止 baseline 作业**，再做缩放实验是花 15 分钟确认已知结论。
 
 → **判 N/A 作废**，省下的时间转投 AC-0-6（见 4.5）。这是预算决策，已计入本修订。
@@ -281,16 +293,16 @@ static FINGERPRINT_CACHE: Mutex<Option<(PathBuf, String)>> = Mutex::new(None);
 
 ## 7. 两条必须先说的风险（我无法自行消除）
 
-### 7.1 ⚠️ 工作树已有 +229 行未提交改动
+### 7.1 ✅ 已处理：+229 行插桩已作为**独立 commit** 提交（`8efea3c`）
 
 ```
-git status: M rust_ext/src/daemon/workspace.rs
-git diff --stat HEAD: 229 insertions(+), 5 deletions(-)
+当时：git status: M rust_ext/src/daemon/workspace.rs，+229 / −5（未提交）
+现在：8efea3c feat(probe): T-1795956932379 step#0 C1 三锚点计时插桩（env 门控，默认关闭）
 ```
 
-这是 executor 的 step#0 插桩。**后果**：我发布的所有行号（本书面 `symbol-anchor.md` 及前几轮消息里的 `:4698` 等）**已偏移约 +205**（`make_state` 从 4698 → 4903）。本文件的行号是我**在当前含改动的工作树**上实读的。
+**处置结果**（符合主理人裁决）：插桩**单独提交**，未夹带进任何 fix 提交 → **AC-1-3 不会判越界**，且这份可复现观测设施得以保留（`CALLWARDEN_WSHANG_PROBE` 默认关闭、已验证无输出）。
 
-→ 建议：**AC 一律用符号名 + 代码内容锚定，不用行号**；executor 提交前必须把插桩**完整移除或明确保留在独立提交**，不能让 229 行插桩混进 fix 提交。
+**遗留影响**：行号从 `1f22079` 基准漂移约 +205 → 见文件头「行号来源说明」。**本文件与所有 AC 一律改用符号名 + 内容锚定。**
 
 ### 7.2 ⚠️ 主因的「量级」依赖活体 daemon 正在写的库
 
@@ -308,7 +320,8 @@ DB 现在 1.595 GiB、mtime 今天 20:59、WAL 733 KB。**库还在长**。所�
 | O-01（主因为何） | **`confirmed` → H5**（夹具构造期全量哈希），份额 ≥99% |
 | O-02（`:memory:` 回退占比） | **作废**（与主轴无关；H2 已非主因） |
 | O-03（Win32 探测耗时） | **降级为 open、不阻塞**（H3 非主因；`check_path_owner` 的实际开销可在 M1/M2 后再评估） |
-| O-04（修复后量级） | **部分确认**：单测试 393.90s → 0.11s（env 逃逸实测）；模块级总体按 §4.4 |
-| O-05（Linux CI） | 保留 open（Linux 无 SID 探测，但 DB 哈希是跨平台的，故 hang 同样存在） |
-| **O-06（新）** | **生产 daemon 启动仍付 O(DB size) 哈希**（1.6 GiB ≈ 187s CPU）。M1 只让 2 次→1 次。建议独立立卡（M3），这是语义决策 |
-| **U-07（新）** | M1 的键化缓存是否影响 `authority_id` 的 pin 语义 —— `assumption`，交 reviewer 判，不由 planner 定 |
+| **O-04（已结清）** | **阈值已二次修正（AC-v2.1）**：原写「≥50× / ≥10×」是**我用单测试比值 3581× 外推套件**的错误，套件级天花板实为 **≈2.9× / ≈2.2×**。→ 阈值定为 **≥2.5× / ≥2×**，推导见 `ac-map.md` §1.1bis。**主判据改为 AC-2-1/AC-3-3（`over 60 seconds` 清零）**，它不受天花板限制 |
+| O-05（Linux CI） | 保留 open（DB 哈希是**跨平台**的，故 hang 同样存在；本卡不在 Linux 取证） |
+| **O-06（新，主理人已裁「立卡但不在本卡」）** | **生产 daemon 启动仍付 O(DB size) 哈希**（1.6 GiB ≈ 187s CPU）。M1 只让 2 次→1 次。主理人裁决：**单独立卡**，理由①M3 改 `authority_id` 碰撞面是语义决策②本卡目标单一（解锁 T6-02）③修 M1 后 187s 仍在但不再 ×2。**等本卡 step#0/1 收敛后派 planner** |
+| **U-07（新，主理人已定为 reviewer 必判项）** | M1 的键化缓存是否影响 `authority_id` 的 pin 语义 —— `assumption`，**交 reviewer 判，不由 planner 定**。planner 的判断是「不影响」（fingerprint 是身份 pin 非内容校验和；`reopen()` 只涉 registry DB），但**必须独立判**：若把 fingerprint 理解为内容校验和，则键化缓存引入「DB 运行期变更但缓存未失效」窗口 |
+| **U-08（新，本轮实测发现）** | **裸 `OnceLock` 会造 flaky 身份 bug**（主理人实读确认，比 planner 初判更严重）：`config.rs:700` 的 `test_apply_env_overrides_task_db` 设的是**不存在的假路径** `/home/user/.callwarden/callwarden.db`。若裸 OnceLock 先被它触发，此后 83 处夹具拿到的 fingerprint 是「不存在文件的哈希」，且会被 `authority_id_from_env()` 拼进 **authority_id（身份 pin）** → **身份判定错误 + 结果依赖测试执行顺序**。→ 已固化为 **AC-1-6（键化缓存，按 canonical path）** + **AC-G3** 反证面 |

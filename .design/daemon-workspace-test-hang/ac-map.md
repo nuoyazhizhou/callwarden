@@ -20,6 +20,40 @@
 
 ---
 
+## 0bis. 夹具调用点数的规范计数口径（主理人要求固化）
+
+**问题**：同一个文件，用不同 `grep` 会得到 88 / 84 / 83 三个数，看起来像「误差」，其实分别对应「全部文本提及 / 含定义行 / 真实调用点」。AC 要的是**付这笔钱的地方有几处**，必须是**真实调用点**。
+
+**三个数的差异已完全交代清楚（当前 HEAD `8efea3c` 实测）**：
+
+| 口径 | 数 | 构成 |
+|---|---|---|
+| 全部文本提及 | **88** | 83 调用 + 3 定义行 + 2 注释提及 |
+| 去掉定义行（含注释） | 85 | 83 调用 + 2 注释 |
+| **真实调用点** | **83** | 27 `make_state()` + 50 `make_state_with_data_root()` + 6 `make_state_with_file_registry()` |
+
+**规范命令（复算必须用这一条，三行都要跑）**：
+
+```bash
+# ① 各夹具的文本命中（含定义与注释，仅用于对账）
+grep -oE 'make_state(_with_data_root|_with_file_registry)?\(' src/daemon/workspace.rs | sort | uniq -c
+# ② 定义行行号（用于剔除）
+grep -nE 'fn +(make_state|make_state_with_data_root|make_state_with_file_registry)\s*\(' src/daemon/workspace.rs
+# ③ 真实调用点 = ①的总数 − ②的条数 − 注释行数
+grep -nE '(make_state|make_state_with_data_root|make_state_with_file_registry)\(' src/daemon/workspace.rs \
+  | grep -vE 'fn +\w+\(' | grep -vE '^\s*[0-9]+:\s*//' | wc -l
+```
+
+**⚠️ 这个数是会变的，必须当场重测，不得沿用本文档写的 83**：
+- 其他卡会新增测试（新增测试就会新增夹具调用）；
+- 插桩 commit `8efea3c` 已让 `make_state()` 的文本命中里多出 1 条注释提及（`// WSHANG_PROBE：测试夹具 make_state() 走这条路…`）。
+
+→ **AC-0-1 的算式必须写「夹具调用点数 = N（命令 ③ 输出，重测时间/HEAD）」，N 由 executor 当场得出。** 本文档的 83 只作量级校验用（用于确认「N 应在 80–90 区间，而不是 200 或 20」）。
+
+**历史留痕**：planner 曾在 `scope-revision-e7.md` §1.2 写 84、主理人 `grep -c` 得 88、executor 得一列表写 88 —— **三个数都不是真实调用点**。已在本节统一，旧的 84 已在本轮全量替换。
+
+---
+
 ## 0. 本 AC 集的四条设计红线
 
 **红线 R1 —— 不用 3117s 作绝对锚。**
@@ -55,7 +89,7 @@ T6-02 的教训已升级为 `confirmed` 事实（`design-gate.md` C-13）：其�
 
 | AC | 条件（原子、可判） | 证据采集方式 | 判据 | 落盘 |
 |---|---|---|---|---|
-| **AC-0-1** | 归因核算存在，且**固定成本模型**能解释实测墙钟（±10%） | 人工读 `docs/evidence/wshang-step0-attribution.md`，复算 `夹具数 × 2 × DB 字节 ÷ 实测吞吐` vs 实测墙钟 | \|理论 − 实测\| / 实测 ≤ 10% | `wshang-step0-attribution.md` |
+| **AC-0-1** | 归因核算存在，且**固定成本模型**能解释实测墙钟（±10%） | 人工读 `docs/evidence/wshang-step0-attribution.md`，复算 `夹具调用点数 × 2 × (主库字节 + wal 字节) ÷ 实测吞吐` vs 实测墙钟；**夹具调用点数必须用 §0bis 的规范命令当场重测**，不得沿用本文档的数字 | \|理论 − 实测\| / 实测 ≤ 10%；且算式里每个因数都附「来源：命令输出 / 实测」标注 | `wshang-step0-attribution.md` |
 | **AC-0-2** | 指认**单一**主因 = **H5「夹具构造期全量 DB 哈希」**，份额 **≥99%** | 同上；份额 = (393.90 − 0.11) / 393.90 = **99.97%** | 主因唯一且为 H5；份额 ≥99%；须给出「夹具数 × 2 × DB 字节数」的实算 | 同上 |
 | **AC-0-3** | 在本 revision、本执行环境上产出 **fresh baseline**：模块级与全量各一次，且**四要素齐全**（①开工 HEAD 完整 hash 逐字符校验；②命令显式含 `--test-threads=16`；③宿主负载说明；④**DB size 指纹：解析路径 + 主库字节数 + `-wal` 字节数 + 两文件 mtime**） | `cargo test --lib daemon::workspace -- --test-threads=16` 与 `cargo test --lib` 的原始日志 + 结果行 | 两条结果行齐全 **且四要素逐项在日志头部可查**；**缺任一要素即 AC-0-3 判 FAIL** | `docs/evidence/wshang-step0-baseline-module.log`、`...-full.log` |
 | **AC-0-4** | ~~缩放实验三模型判定~~ | — | **N/A 作废**（理由见 `scope-revision-e7.md` §4.3：根因是每夹具固定 CPU 成本，与并发模型无关；结论可由公式直接得出，实验需 15 分钟且只确认已知） | — |
@@ -82,12 +116,12 @@ T6-02 的教训已升级为 `confirmed` 事实（`design-gate.md` C-13）：其�
 | 项 | 模块级 | 全量 |
 |---|---|---|
 | 基线墙钟 | 3117.12s | 2690.79s |
-| 夹具调用点数 | 84 | 84（同一批） |
+| 夹具调用点数（口径见 §0bis） | 83 | 83（同一批） |
 | 单夹具哈希 CPU | 393.90s（实测 `test_backup_missing_output_path_param`） | 同 |
-| 哈希 CPU 总量 | 84 × 393.90 = **33,088 s** | 同 33,088 s |
-| 折成墙钟（完美并行） | /16 = **2,068s**（占总 66%） | /22 = **1,504s**（占总 56%） |
-| **修后墙钟下界** | ≈ **1,049s** | ≈ **1,187s** |
-| **降幅天花板** | **≈3.0×** | **≈2.3×** |
+| 哈希 CPU 总量 | 83 × 393.90 = **32,694 s** | 同 32,694 s |
+| 折成墙钟（完美并行） | /16 = **2,043s**（占总 66%） | /22 = **1,486s**（占总 55%） |
+| **修后墙钟下界** | ≈ **1,074s** | ≈ **1,205s** |
+| **降幅天花板** | **≈2.9×** | **≈2.2×** |
 
 → **阈值定为 2.5× / 2×**，均低于天花板留余量。
 
@@ -106,7 +140,7 @@ T6-02 的教训已升级为 `confirmed` 事实（`design-gate.md` C-13）：其�
 | **AC-1-1** | 改动与 AC-0-2 的主因**一一对应**：diff 必须触及 **H5 的两个修复点** —— ①`dispatch.rs` 的 `task_db_fingerprint_from_env` / `authority_id_from_env`（缓存）；②`workspace.rs` 的三夹具（`#[cfg(test)]` 专用构造） | 人工核对 `git show <commit>` 的 diff vs AC-0-2 结论 | 两个修复点都触及；主因之外的改动须逐条说明理由 | `docs/evidence/wshang-step1-fix-note.md` |
 | **AC-1-2** | 不减小覆盖面：不删测试、不加 `#[ignore]`、不放宽断言；模块级 `passed` ≥ 185 | `git diff` 检查 `#[ignore]` / `#[test]` 数量差；模块级结果行的 passed 数 | `#[test]` 计数不减；新增 `#[ignore]` 数 = 0；passed ≥ 185 | 同上 |
 | **AC-1-3** | `git status` 干净度：仅白名单文件被改；**step#0 的 +229 行插桩不得夹带进 fix 提交** | `git status --short` + `git show --stat` | 白名单外零改动；fix 提交不含插桩代码 | 同上 |
-| **AC-1-4**（v2 新增） | **禁止用构建剖面逃逸**：不得改 `rust_ext/Cargo.toml` 的 `[profile.test]` / `opt-level`；不得在验收命令引入 `--release` 充当修复 | `git show <commit> -- rust_ext/Cargo.toml` 无输出；验收命令文本检查 | Cargo.toml 零改动；验收命令无 `--release` | 同上 |
+| **AC-1-4**（v2.1 增补机械检查式） | **禁止用构建剖面逃逸** | **四条机械检查，全部要过**：①`git show <commit> -- rust_ext/Cargo.toml` 输出为空；②验收命令文本中不含 `--release` 与 `--profile`；③环境无 `RUSTFLAGS` 含 `-C opt-level`（记录 `echo "$RUSTFLAGS"` 原值）；④**baseline 与验收两次运行的日志头部都记录 `rustc -V` 与「debug 剖面」标识**（如 `cargo test` 未加 `--release` 的完整命令行原文） | 4/4 过；任一失败判 FAIL。**理由**：debug sha2 ≈8.7 MB/s vs 优化实现 ≈707 MB/s（差 81×），用 release 会让 375s→4.8s「问题消失」，属掩盖非修复 | 同上 |
 | **AC-1-5**（v2 新增） | **修正仓内错误注释**：`dispatch.rs:4020-4025` 把成因写成「磁盘 thrash 会拖到 100+s」，实测 IO 仅 1.01s、真实成因是 debug sha2 CPU 且量级 393s。须改为正确成因与量级 | 读 diff 中该注释段 | 注释不再归因于磁盘 thrash；量级不再写「数百 MB / 100+s」 | 同上 |
 | **AC-1-6**（v2 新增） | **缓存必须键化（按 canonical path），不得用进程级一次性 `OnceLock`** | 读 diff 实现 | 缓存值必须与前一次解析出的路径绑定；`CW_DAEMON_TASK_DB` 变更后必须重算（理由：`config.rs:695` 的测试会在 `DAEMON_ENV_LOCK` 内改该 env，裸 OnceLock 会让 `default()` 返回值依赖测试执行顺序） | 同上 |
 

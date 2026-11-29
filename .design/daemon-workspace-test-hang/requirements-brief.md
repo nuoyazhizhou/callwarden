@@ -77,7 +77,7 @@ v1 原文：「每测试平均占用 ~19 线程秒…主体墙钟在锁/同步/I
 >
 > **数字对，解释错。** 正确解释是「**同一笔固定成本主导了两次运行**」，不是争用放大：
 >
-> 84 处夹具 × 2 次全量哈希 × 1.595 GiB ÷ 8.7 MB/s ≈ **31,500 线程秒** —— 这是**两次运行都要付的同一笔钱**。
+> 83 处夹具 × 2 次全量哈希 × 1.595 GiB ÷ 8.7 MB/s ≈ **31,500 线程秒** —— 这是**两次运行都要付的同一笔钱**。
 >
 > | 运行 | 固定成本 | 线程 | 理论墙钟 | 实测 |
 > |---|---|---|---|---|
@@ -98,7 +98,7 @@ v1 原文：「每测试平均占用 ~19 线程秒…主体墙钟在锁/同步/I
 > **H5 —— 夹具构造期对 task DB 做全量 SHA-256**
 
 ```
-workspace.rs 三夹具（84 处调用点，无嵌套）
+workspace.rs 三夹具（83 处调用点，无嵌套）
   make_state() :4903 / make_state_with_data_root() :7223 / make_state_with_file_registry() :9572
     → WorkspaceDaemonState::new() :2253 / with_data_root() :2269
       → base: DaemonState::default()            dispatch.rs:213
@@ -117,15 +117,15 @@ workspace.rs 三夹具（84 处调用点，无嵌套）
 | 每夹具哈希量 | 2 × 1.595 = **3.19 GiB** |
 | 单测试实测（`test_backup_missing_output_path_param`） | **393.90s** |
 | 反推 debug sha2 吞吐 | 8.7 MB/s |
-| 总固定成本 | 84 × 375s ≈ **31,500 线程秒** |
+| 总固定成本 | 83 × 375s ≈ **31,500 线程秒** |
 
 **IO 已排除（我自己实测）**：纯读 1.595 GiB = **1.01s（1701 MB/s）**；读+sha256（优化 C 实现）= **2.42s（707 MB/s）**。→ 瓶颈是 **debug 构建下 sha2 的 CPU**，不是磁盘。
 
 **两个因子相乘**：F-a 设计缺陷（O(DB size) 进测试热路径，本卡修）× F-b 构建剖面放大（debug 比优化实现慢 **81×**，不可当修复手段）。
 
-**仓内早有同源注释**：`dispatch.rs:4020-4025` 写明「default() 会执行 task_db_fingerprint_from_env()，对 ~/.callwarden/callwarden.db 全量哈希……并行测试下磁盘 thrash 会拖到 100+s」，并说明 `dispatch.rs` 自己的测试**已规避**（手动构造 + 固定占位值）。→ `workspace.rs` 的 84 处没规避。该注释把成因写成「磁盘 thrash」且量级低估一个数量级，step#1 须一并修正。
+**仓内早有同源注释**：`dispatch.rs:4020-4025` 写明「default() 会执行 task_db_fingerprint_from_env()，对 ~/.callwarden/callwarden.db 全量哈希……并行测试下磁盘 thrash 会拖到 100+s」，并说明 `dispatch.rs` 自己的测试**已规避**（手动构造 + 固定占位值）。→ `workspace.rs` 的 83 处没规避。该注释把成因写成「磁盘 thrash」且量级低估一个数量级，step#1 须一并修正。
 
-**夹具数 84 ↔ 慢测试数 94**（模块级），同量级，不是巧合。
+**夹具数 83 ↔ 慢测试数 94**（模块级），同量级，不是巧合。
 
 详见 [`scope-revision-e7.md`](./scope-revision-e7.md)。
 
