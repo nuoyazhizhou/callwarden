@@ -145,6 +145,10 @@ pub mod verifier_exec;
 /// 覆盖 D0 拒绝路径 + 警告码 + 跨类操作 + Independence_Policy + Revocation_Mode
 pub mod error_codes;
 
+/// daemon last-gasp 退出记录（C1，卡 T-1795945067436-04adf1c4）：
+/// panic hook + 优雅退出埋点 → `<runtime>/last-gasp.jsonl` 结构化记录。
+pub mod last_gasp;
+
 /// P1-F Step 4: Parser metrics + doctor 自检（设计 §8 Phase 4）
 /// 提供 `ParserMetrics`（AtomicU64 计数器 + 有界 recent_failures）和
 /// `ParserDoctor`（Rust grammar/ABI 自检），任何 parse 失败可定位到
