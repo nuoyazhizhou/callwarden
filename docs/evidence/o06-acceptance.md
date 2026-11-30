@@ -419,3 +419,54 @@ $ git status --short   # 仅 ac-map.md 被改（另一 M 为其他会话在途�
 ```
 
 历史版本（v1-v2.6 变更摘要、v2.4/v2.5/v2.6 各节原文）零改动。
+
+---
+
+## step#6（S-1795994945595-2e97b1fc / C-O6-7）：全量回归收口
+
+### 全量结果（完整日志：`%TEMP%/wshang/o06_s6_full_suite.log`）
+
+```
+$ cargo test --lib
+running 2278 tests
+...
+test result: ok. 2277 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 76.84s
+exit=0
+```
+
+- **filtered out == 0** ✓（结果行原文：`0 filtered out`）
+- **failed == 0** ✓
+- **计数闭合**：passed 2277 + failed 0 + ignored 1 == collected 2278（`running 2278 tests`）✓
+- **exit 0** ✓
+
+### 60s watchdog 计数
+
+```
+$ grep -c 'has been running for over 60 seconds' %TEMP%/wshang/o06_s6_full_suite.log
+0
+```
+
+（上一卡已清零，本卡未回退。）
+
+### 宿主负载说明与墙钟对比
+
+- 跑前采样：无 cargo/rustc 进程在跑；内存 8.63 GB 可用 / 31.37 GB 总量（Get-CimInstance Win32_OperatingSystem）。
+- 本卡全量墙钟 **76.84s**（默认 test-threads），上一卡 closed 基线（HEAD 0594d07 时代）**209.39s**（`--test-threads=16`）——**同阶或更优**。收益来源：wshang_probe 关闭态开销移除、default() 指纹 2→1（生产/部分测试路径）、宿主档位（无争用窗口）。
+
+### 六步验收结论汇总
+
+| step | AC | 结论 | 提交 | 证据指针 |
+|---|---|---|---|---|
+| #0 | C-O6-1 target_file 白名单 `+` 分隔符 | **PASS** | `1a1c2b6` | 本文件 step#0 段（5 测试，daemon::task_collab 207 passed） |
+| #1 | C-O6-2 applied_pending_close 豁免 | **PASS** | `4844632` | 本文件 step#1 段（4 测试，daemon::task_loop 249 passed） |
+| #2 | C-O6-3 F9 锁共享 | **PASS** | `c4845e0` | 本文件 step#2 段（config 27 + workspace 187 passed；rlib/cdylib DAEMON_ENV_LOCK == 0） |
+| #3 | C-O6-4 default() 指纹 2→1 + 注释订正 | **PASS** | `145d0a9` | 本文件 step#3 段（等价测试 3 个；dispatch 101 passed） |
+| #4 | C-O6-5 wshang_probe 移除 | **PASS** | `8dec861` | 本文件 step#4 段（源码/rlib/cdylib == 0，基线 143；workspace 187 passed） |
+| #5 | C-O6-6 ac-map 冻结名勘误 v2.7 | **PASS** | `f32ff90` | 本文件 step#5 段（旧名仅存于勘误原值引用） |
+| #6 | C-O6-7 全量收口 | **PASS** | 本提交 | 本段（2277/0/1，filtered 0，watchdog 0，76.84s） |
+
+### 红线自查
+
+- 未做指纹算法语义变更（step#3 仅去重调用，字段值逐位不变，等价测试固定）。
+- 未重验内存泄漏、未对 T6-02 泄漏下任何结论。
+- 全量无新 fail（0 failed），无「与本项目无关」豁免情形。
