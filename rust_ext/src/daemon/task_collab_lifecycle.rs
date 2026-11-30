@@ -1074,10 +1074,17 @@ impl TaskCollabStore {
         let tx = conn.unchecked_transaction().map_err(|e| {
             DaemonRpcError::internal_error(format!("开启 resolution 事务失败: {}", e))
         })?;
+        // step-resolve lease 作用域语义化（adjudicator-independence-gap 设计 §4.4/§7-2）：
+        // 本动作属 planner 治理修复，作用域字面由 "implementer" 改为 "planner"，
+        // 从需求端消除 governance 角色反向借用 implementer lease 的动机。
+        // 注意：两者经 canonical_claim_role 均归一为 executor 变体集（C-24 存储
+        // 归一），本改动为作用域语义声明；存储层 planner/implementer lease 行
+        // 不可区分，"implementer scope 单独被拒"需 schema/identity_policy 变更，
+        // 在本任务冻结 scope 的排除项内。
         self.validate_lease_for_mutation(
             &tx,
             task_id,
-            "implementer",
+            "planner",
             &token,
             counter,
             identity.as_ref(),
