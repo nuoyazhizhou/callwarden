@@ -89,3 +89,23 @@ canonical 仓库根 `callwarden_core.pyd` 因部署树不在 canonical，脚本�
 2. **本次 runtime 对应 `6a1d58c`**，而 master 在其后已推进（`ffcb7cf` 等跨角色门禁生产接线）。下次部署会带上这些提交，届时需重新构建。
 3. 部署脚本尚未内置并发控制；`rustc` 偶发 `0xc0000005` 时建议以 `CARGO_BUILD_JOBS=2` 重试（本轮已实证有效）。
 4. 构建产物缓存位于部署树 `rust_ext/target`；部署树属临时物，清理后下次为全量构建。
+
+## 7. 并发部署事件（01:46-02:03，另一会话）
+
+本次部署完成后，另一个会话在 canonical 工作树发起了自己的部署（起点提交 `94e1f9c`，即仅含第一轮修复的脚本版本），与本次运行时发生竞争：
+
+| 时间 | 事件 |
+|---|---|
+| 01:46:20 | 对方部署启动（canonical 工作树，Rust 构建约 12 分钟） |
+| 01:58:46 | 对方完成 `runtime/current` 替换（`previous-20261201-015846`），开始启 daemon |
+| 01:53→02:03 | 本次部署成功后其 daemon（19632）被对方按旧逻辑强杀；对方新 daemon 未派生 |
+| 02:03 | 对方证据落盘：`status=failed`，`rollback=true`，回滚**到本次构建 `530ad5f6`** 并重启 daemon |
+
+对方失败证据（`20261201-014620-94e1f9c54c16-b79f4169.json`）恰好复现了本次报告的两处缺陷：
+
+- `daemon_stops[0].detail = shutdown_rejected: {"ok": true} + {"ok": false, "error": "SystemExit"}` → 4.2 的双行 JSON 缺陷（shutdown 实际已受理却被判未受理）
+- `error = E_HTTP_MANIFEST_STALE: manifest PID 19632 已不存活` → 4.3 的 WMI 包装路径未派生 daemon
+
+结论：并发窗口内，**只有包含 4.2 / 4.3 修复的脚本版本能成功部署**；当前系统最终收敛为本次成功部署的状态（daemon 16180，runtime `530ad5f6`，pyd `53bc46ff`）。
+
+运维建议：部署前应确认无其他会话在跑 `refresh_shared_runtime.ps1`（脚本尚无跨进程互斥），否则两次部署会互相拆掉对方的 daemon。
