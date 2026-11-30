@@ -5,17 +5,26 @@
 //! 受保护写门禁（缺失/失配 fail-closed）与状态迁移 + 事件 + identity 联动、ledger 不
 //! 持久化 raw token。
 
+use std::sync::Arc;
+
 use rusqlite::Connection;
 
+use crate::canonicalize::sha256_hex;
 use crate::sqlite_query::migrate_connection;
+use crate::daemon::clock::AuthoritativeClock;
+use crate::daemon::task_collab::{ActionIdentity, TaskCollabStore};
 use super::create::{
     create_task, CreateTaskInput, LedgerKey as CreateKey, WorkspaceCaptureInput,
 };
 use super::lifecycle_lease::{
     apply_task, close_task, lease_acquire, lease_renew, lease_release, AcquireInput, ApplyInput,
     CloseInput, LedgerKey, LeaseIdentity, ReleaseInput, RenewInput,
-    ERR_CHILD_TASKS_NOT_CLOSED, ERR_LEASE_ACTIVE_EXISTS, ERR_LEASE_FENCING_STALE,
-    ERR_LEASE_NOT_FOUND, ERR_LEASE_TOKEN_MISMATCH, ERR_NO_STEPS,
+    ERR_CHILD_TASKS_NOT_CLOSED, ERR_GOVERNANCE_CROSS_ROLE_INDEPENDENCE, ERR_LEASE_ACTIVE_EXISTS,
+    ERR_LEASE_FENCING_STALE, ERR_LEASE_NOT_FOUND, ERR_LEASE_TOKEN_MISMATCH, ERR_NO_STEPS,
+};
+use super::role_worker::RoleWorkerAuth;
+use super::verdict_evidence_gate::{
+    submit_verdict, ContractTriple, LedgerKey as VerdictLedgerKey, VerdictInput,
 };
 use super::types::FrozenAuthorityInput;
 
@@ -758,4 +767,428 @@ fn c24_recover_accepts_legacy_runtime_role_via_canonical_channel() {
             panic!("recover 历史 implementer lease 不应失败: {err:?}");
         }
     }
+}
+
+// ============================================================================
+// 跨角色独立性门禁（adjudicator-independence-gap 设计 §4.5 调整口径，
+// T-1796043628048-0ec1094d step#2）。负向①-④断言具体错误码；正向⑤-⑦证
+// 不误伤；step-resolve scope 用静态断言 + planner lease 归一行为断言
+//（A3 "implementer scope 被拒"经主理人裁定在 C-24 归一下不可实现，不写
+// 该形态的行为测试，合同 r2 修订中）。
+// ============================================================================
+
+/// 以显式 agent/session acquire（领域入口，非 SQL 直插）。
+fn acquire_with(
+    conn: &mut Connection,
+    task_id: &str,
+    role: &str,
+    agent: &str,
+    session: &str,
+    tag: &str,
+) -> (String, i64) {
+    let resp = lease_acquire(
+        conn,
+        &frozen(),
+        &key("lease.acquire", &format!("req-xgate-{task_id}-{role}-{agent}-{tag}")),
+        &AcquireInput {
+            task_id: task_id.to_string(),
+            role: role.to_string(),
+            ttl_seconds: 3600.0,
+            identity: LeaseIdentity {
+                agent_id: agent.to_string(),
+                session_id: session.to_string(),
+                model_id: "model-1".to_string(),
+                role: role.to_string(),
+            },
+        },
+    )
+    .expect("acquire 应成功");
+    let token = resp["token"].as_str().unwrap().to_string();
+    let counter = resp["fencing_counter"].as_i64().unwrap();
+    (token, counter)
+}
+
+fn release_with(
+    conn: &mut Connection,
+    task_id: &str,
+    role: &str,
+    token: &str,
+    agent: &str,
+    session: &str,
+    tag: &str,
+) {
+    lease_release(
+        conn,
+        &frozen(),
+        &key("lease.release", &format!("req-xrel-{task_id}-{role}-{agent}-{tag}")),
+        &ReleaseInput {
+            task_id: task_id.to_string(),
+            role: role.to_string(),
+            token: token.to_string(),
+            identity: Some(LeaseIdentity {
+                agent_id: agent.to_string(),
+                session_id: session.to_string(),
+                model_id: "model-1".to_string(),
+                role: role.to_string(),
+            }),
+        },
+    )
+    .expect("release 应成功");
+}
+
+/// 直插 task_leases 行（供 TaskCollabStore 校验路径构造 fixture；
+/// workspace_id 固定 1，expires_at 远期）。
+#[allow(clippy::too_many_arguments)]
+fn insert_lease_row(
+    conn: &Connection,
+    task_id: &str,
+    lease_id: &str,
+    role: &str,
+    agent: &str,
+    session: &str,
+    status: &str,
+    fencing: i64,
+    raw_token: Option<&str>,
+) {
+    let token_hash = raw_token
+        .map(|t| sha256_hex(t.as_bytes()))
+        .unwrap_or_else(|| format!("hash-{lease_id}"));
+    // task_leases.workspace_id 带 workspaces FK：fixture 先补父行（幂等）。
+    conn.execute(
+        "INSERT OR IGNORE INTO workspaces (id, name, root_path, created_at, is_active) \
+         VALUES (1, 'test-ws', '/tmp/test-ws', 0.0, 1)",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO task_leases \
+         (workspace_id, lease_id, task_id, role, agent_id, session_id, model_id, \
+          token_hash, fencing_counter, acquired_at, expires_at, status) \
+         VALUES (1, ?1, ?2, ?3, ?4, ?5, 'model-x', ?6, ?7, 0.0, 9999999999.0, ?8)",
+        rusqlite::params![lease_id, task_id, role, agent, session, token_hash, fencing, status],
+    )
+    .unwrap();
+}
+
+/// 注册带 role/instance 的 holder（validate_reviewer_lease_*_adjudication 的
+/// registration 重检需要 role=reviewer 且 session 一致）。
+fn register_holder(
+    conn: &Connection,
+    agent: &str,
+    instance: &str,
+    session: &str,
+    role: &str,
+) {
+    conn.execute(
+        "INSERT INTO agent_registrations \
+         (agent_id, agent_name, owner_key, registered_at, last_heartbeat, status, \
+          session_id, model_id, agent_instance_id, role) \
+         VALUES (?1, ?1, 'test-owner', 0.0, 9999999999.0, 'active', ?2, 'model-x', ?3, ?4) \
+         ON CONFLICT(agent_id) DO UPDATE SET \
+           status = 'active', last_heartbeat = 9999999999.0, \
+           session_id = excluded.session_id, agent_instance_id = excluded.agent_instance_id, \
+           role = excluded.role",
+        rusqlite::params![agent, session, instance, role],
+    )
+    .unwrap();
+}
+
+fn adjudicator_identity() -> ActionIdentity {
+    ActionIdentity {
+        agent_id: "agent-adj".to_string(),
+        agent_instance_id: "inst-adj".to_string(),
+        client_id: "client-adj".to_string(),
+        provider: "test".to_string(),
+        model_id: "model-adj".to_string(),
+        model_mode: String::new(),
+        system_fingerprint: String::new(),
+        session_id: "adj-sess".to_string(),
+        role: "adjudicator".to_string(),
+        runtime_hash: String::new(),
+    }
+}
+
+fn adjudicator_role_worker_auth() -> RoleWorkerAuth {
+    RoleWorkerAuth {
+        role_worker_id: "agent-adjw".to_string(),
+        role_instance_id: "inst-adjw".to_string(),
+        role_session_id: "adjw-sess".to_string(),
+        credential: "cred-adjw".to_string(),
+        runtime: serde_json::json!({}),
+    }
+}
+
+/// 负向①+④：同 agent_id 先 acquire executor → release，再 acquire
+/// reviewer → 拒（E_GOVERNANCE_CROSS_ROLE_INDEPENDENCE）；换 session_id
+/// 规避 → 仍拒；adjudicator 目标同拒。
+#[test]
+fn cross_role_gate_rejects_released_executor_then_governance_acquire() {
+    let mut conn = fresh_db();
+    new_task(&mut conn, "t-xgate-1");
+    let (token, _counter) =
+        acquire_with(&mut conn, "t-xgate-1", "executor", "agent-impl", "sess-impl-1", "a");
+    release_with(&mut conn, "t-xgate-1", "executor", &token, "agent-impl", "sess-impl-1", "a");
+
+    // ① 同 agent 同 session → 拒
+    let err = lease_acquire(
+        &mut conn,
+        &frozen(),
+        &key("lease.acquire", "req-xgate-1-reviewer-same"),
+        &AcquireInput {
+            task_id: "t-xgate-1".to_string(),
+            role: "reviewer".to_string(),
+            ttl_seconds: 3600.0,
+            identity: LeaseIdentity {
+                agent_id: "agent-impl".to_string(),
+                session_id: "sess-impl-1".to_string(),
+                model_id: "model-1".to_string(),
+                role: "reviewer".to_string(),
+            },
+        },
+    )
+    .unwrap_err();
+    assert_eq!(err.code, ERR_GOVERNANCE_CROSS_ROLE_INDEPENDENCE);
+
+    // ④ 换 session_id 规避 → 仍拒（按 agent_id 匹配）
+    let err = lease_acquire(
+        &mut conn,
+        &frozen(),
+        &key("lease.acquire", "req-xgate-1-reviewer-newsess"),
+        &AcquireInput {
+            task_id: "t-xgate-1".to_string(),
+            role: "reviewer".to_string(),
+            ttl_seconds: 3600.0,
+            identity: LeaseIdentity {
+                agent_id: "agent-impl".to_string(),
+                session_id: "sess-impl-2".to_string(),
+                model_id: "model-1".to_string(),
+                role: "reviewer".to_string(),
+            },
+        },
+    )
+    .unwrap_err();
+    assert_eq!(err.code, ERR_GOVERNANCE_CROSS_ROLE_INDEPENDENCE);
+
+    // adjudicator 目标同拒
+    let err = lease_acquire(
+        &mut conn,
+        &frozen(),
+        &key("lease.acquire", "req-xgate-1-adjudicator"),
+        &AcquireInput {
+            task_id: "t-xgate-1".to_string(),
+            role: "adjudicator".to_string(),
+            ttl_seconds: 3600.0,
+            identity: LeaseIdentity {
+                agent_id: "agent-impl".to_string(),
+                session_id: "sess-impl-1".to_string(),
+                model_id: "model-1".to_string(),
+                role: "adjudicator".to_string(),
+            },
+        },
+    )
+    .unwrap_err();
+    assert_eq!(err.code, ERR_GOVERNANCE_CROSS_ROLE_INDEPENDENCE);
+}
+
+/// 负向②：同 agent 有 executor 历史（领域路径产生），verdict.submit
+/// 由该 agent 以 reviewer 身份提交 → 拒（门禁位于 lease 重检之前，
+/// 无需 contract/lease 后续脚手架）。
+#[test]
+fn cross_role_gate_rejects_verdict_by_agent_with_executor_history() {
+    let mut conn = fresh_db();
+    new_task(&mut conn, "t-xgate-v");
+    let (token, _counter) =
+        acquire_with(&mut conn, "t-xgate-v", "executor", "agent-hist", "sess-hist", "a");
+    release_with(&mut conn, "t-xgate-v", "executor", &token, "agent-hist", "sess-hist", "a");
+
+    let input = VerdictInput {
+        task_id: "t-xgate-v".to_string(),
+        step_id: "s-1".to_string(),
+        overall: "pass".to_string(),
+        phase: "blind_first_pass".to_string(),
+        clause_results: "[]".to_string(),
+        findings: "[]".to_string(),
+        task_contract: ContractTriple { id: "TC-x".into(), revision: 1, hash: "h".into() },
+        role_contract: ContractTriple { id: "rcr-x".into(), revision: 1, hash: "h".into() },
+        amendment_ref: String::new(),
+        snapshot_id: String::new(),
+        view_manifest_hash: String::new(),
+        attestation: String::new(),
+        acting_role: "reviewer".to_string(),
+        agent_id: "agent-hist".to_string(),
+        session_id: "sess-hist".to_string(),
+        model_id: "model-1".to_string(),
+        lease_token: "unused".to_string(),
+        fencing_counter: 0,
+        created_by: "test-creator".to_string(),
+    };
+    let err = submit_verdict(
+        &mut conn,
+        &frozen(),
+        &VerdictLedgerKey {
+            workspace_instance_id: "ws-inst-1".to_string(),
+            method: "verdict.submit".to_string(),
+            request_id: "req-xgate-verdict-reject".to_string(),
+        },
+        &input,
+    )
+    .unwrap_err();
+    assert_eq!(err.code, ERR_GOVERNANCE_CROSS_ROLE_INDEPENDENCE);
+}
+
+/// 负向③：legacy adjudication 路径——reviewer lease holder 有本 task
+/// executor 历史 → 拒；正向对照：删除历史后同一 holder 通过。
+#[test]
+fn adjudication_rejects_holder_with_executor_history_and_passes_clean_holder() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = TaskCollabStore::new(dir.path().join("store.db"))
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    let conn = store.conn.lock().unwrap();
+    let token = "reviewer-raw-token-adj";
+    insert_lease_row(&conn, "t-xgate-adj", "l-rev-adj", "reviewer", "agent-rev", "rev-sess", "active", 5, Some(token));
+    insert_lease_row(&conn, "t-xgate-adj", "l-hist-adj", "executor", "agent-rev", "rev-sess", "released", 1, None);
+    register_holder(&conn, "agent-rev", "inst-rev", "rev-sess", "reviewer");
+
+    let err = store
+        .validate_reviewer_lease_for_adjudication(&conn, "t-xgate-adj", token, 5, &adjudicator_identity())
+        .unwrap_err();
+    assert_eq!(err.code, ERR_GOVERNANCE_CROSS_ROLE_INDEPENDENCE);
+
+    // 正向对照：无 executor 历史的同一 holder → 三者分离 + registration 校验通过
+    conn.execute("DELETE FROM task_leases WHERE lease_id = 'l-hist-adj'", []).unwrap();
+    store
+        .validate_reviewer_lease_for_adjudication(&conn, "t-xgate-adj", token, 5, &adjudicator_identity())
+        .expect("无 implementer 历史的 holder 应通过 adjudication 校验");
+}
+
+/// 负向③b：role_worker_v1 server-side proof 路径——holder 有本 task
+/// executor 历史 → 拒（覆盖 step#0 补漏入口）。
+#[test]
+fn reviewer_lease_proof_server_side_rejects_holder_with_executor_history() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = TaskCollabStore::new(dir.path().join("store.db"))
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    let conn = store.conn.lock().unwrap();
+    insert_lease_row(&conn, "t-xgate-proof", "l-rev-proof", "reviewer", "agent-rev", "rev-sess", "active", 5, Some("proof-raw-token"));
+    insert_lease_row(&conn, "t-xgate-proof", "l-hist-proof", "executor", "agent-rev", "rev-sess", "released", 1, None);
+    register_holder(&conn, "agent-rev", "inst-rev", "rev-sess", "reviewer");
+
+    let err = store
+        .validate_reviewer_lease_proof_server_side(
+            &conn,
+            "t-xgate-proof",
+            "l-rev-proof",
+            5,
+            &adjudicator_role_worker_auth(),
+        )
+        .unwrap_err();
+    assert_eq!(err.code, ERR_GOVERNANCE_CROSS_ROLE_INDEPENDENCE);
+}
+
+/// 正向⑤：不同 agent_id 的 executor→reviewer 交接全链通过。
+#[test]
+fn cross_role_gate_allows_different_agent_full_handoff() {
+    let mut conn = fresh_db();
+    new_task(&mut conn, "t-xgate-handoff");
+    let (token, _counter) =
+        acquire_with(&mut conn, "t-xgate-handoff", "executor", "agent-impl", "sess-impl", "a");
+    release_with(&mut conn, "t-xgate-handoff", "executor", &token, "agent-impl", "sess-impl", "a");
+    let (_t2, _c2) =
+        acquire_with(&mut conn, "t-xgate-handoff", "reviewer", "agent-rev", "sess-rev", "b");
+}
+
+/// 正向⑥：无 implementer 历史的 reviewer——acquire 通过；verdict 提交
+/// 不被跨角色门禁拒绝（后续在 lease 重检处按既有语义失败）。
+#[test]
+fn cross_role_gate_allows_clean_reviewer_acquire_and_verdict() {
+    let mut conn = fresh_db();
+    new_task(&mut conn, "t-xgate-clean");
+    let (_t1, _c1) =
+        acquire_with(&mut conn, "t-xgate-clean", "reviewer", "agent-clean", "sess-clean", "a");
+
+    let input = VerdictInput {
+        task_id: "t-xgate-clean".to_string(),
+        step_id: "s-1".to_string(),
+        overall: "pass".to_string(),
+        phase: "blind_first_pass".to_string(),
+        clause_results: "[]".to_string(),
+        findings: "[]".to_string(),
+        task_contract: ContractTriple { id: "TC-x".into(), revision: 1, hash: "h".into() },
+        role_contract: ContractTriple { id: "rcr-x".into(), revision: 1, hash: "h".into() },
+        amendment_ref: String::new(),
+        snapshot_id: String::new(),
+        view_manifest_hash: String::new(),
+        attestation: String::new(),
+        acting_role: "reviewer".to_string(),
+        agent_id: "agent-clean".to_string(),
+        session_id: "sess-clean".to_string(),
+        model_id: "model-1".to_string(),
+        lease_token: "unused".to_string(),
+        fencing_counter: 0,
+        created_by: "test-creator".to_string(),
+    };
+    let err = submit_verdict(
+        &mut conn,
+        &frozen(),
+        &VerdictLedgerKey {
+            workspace_instance_id: "ws-inst-1".to_string(),
+            method: "verdict.submit".to_string(),
+            request_id: "req-xgate-verdict-clean".to_string(),
+        },
+        &input,
+    )
+    .unwrap_err();
+    assert_ne!(
+        err.code, ERR_GOVERNANCE_CROSS_ROLE_INDEPENDENCE,
+        "无 implementer 历史的 reviewer 不得被跨角色门禁拒绝"
+    );
+}
+
+/// 正向⑦：governance→implementer 方向 v1 不拦——agent 先持 reviewer
+/// lease（released），再 acquire executor 类 lease → 通过（step-resolve
+/// 工作流依赖的方向性规则）。
+#[test]
+fn cross_role_gate_does_not_block_governance_to_implementer_direction() {
+    let mut conn = fresh_db();
+    new_task(&mut conn, "t-xgate-g2i");
+    let (token, _counter) =
+        acquire_with(&mut conn, "t-xgate-g2i", "reviewer", "agent-gov", "sess-gov", "a");
+    release_with(&mut conn, "t-xgate-g2i", "reviewer", &token, "agent-gov", "sess-gov", "a");
+    let (_t2, _c2) =
+        acquire_with(&mut conn, "t-xgate-g2i", "executor", "agent-gov", "sess-gov", "b");
+}
+
+/// step-resolve scope 语义化（§4.4/§7-2）：静态断言 handle_task_step_resolve
+/// 传入的作用域字面为 "planner"；行为断言 planner scope 经 C-24 归一命中
+/// executor 类 active lease 行（"implementer scope 被拒"不可实现，见模块注释）。
+#[test]
+fn step_resolve_scope_is_planner_literal_and_resolves_executor_class_lease() {
+    // 静态断言（源码级，Windows CRLF 归一后匹配）
+    let src = include_str!("../task_collab_lifecycle.rs").replace("\r\n", "\n");
+    assert!(
+        src.contains("// step-resolve lease 作用域语义化"),
+        "handle_task_step_resolve 应带作用域语义化注释锚点"
+    );
+    assert!(
+        src.contains("self.validate_lease_for_mutation(\n            &tx,\n            task_id,\n            \"planner\","),
+        "handle_task_step_resolve 的 validate_lease_for_mutation 作用域字面应为 \"planner\""
+    );
+
+    // 行为断言：planner scope 归一后命中 executor 类 active lease
+    let dir = tempfile::tempdir().unwrap();
+    let store = TaskCollabStore::new(dir.path().join("store.db"))
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    let conn = store.conn.lock().unwrap();
+    let token = "planner-scope-raw-token";
+    insert_lease_row(&conn, "t-xgate-scope", "l-planner", "executor", "agent-pl", "pl-sess", "active", 3, Some(token));
+    store
+        .validate_lease_for_mutation(&conn, "t-xgate-scope", "planner", token, 3, None)
+        .expect("planner scope 应命中 C-24 executor 类 active lease 行");
+    let err = store
+        .validate_lease_for_mutation(&conn, "t-xgate-none", "planner", "tok", 1, None)
+        .unwrap_err();
+    assert_eq!(err.code, "E_LEASE_NOT_FOUND");
 }
