@@ -357,6 +357,8 @@ function Owned-Processes {
 # HOTFIX（T-1796049599272-3ba58568 step#0）：每个被停进程的 mechanism 记录
 # （shutdown_rpc / stop_process / force），主流程 finally 写入 evidence JSON。
 $script:DaemonStopLog = @()
+# HOTFIX（T-1796049599272-3ba58568 step#2）：维护通告文件是否已写（E6 finally 收口依据）。
+$script:MaintenanceNoticeWritten = $false
 
 function Stop-Owned([pscustomobject]$Item) {
     if ($Item.pid -eq $PID) { throw "拒绝停止当前脚本进程" }
@@ -498,6 +500,40 @@ function Atomic-Json([string]$Path, [object]$Value) {
     $tmp = "$Path.$([guid]::NewGuid().ToString('N')).tmp"
     $Value | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $tmp -Encoding utf8
     Move-Item -LiteralPath $tmp -Destination $Path -Force
+}
+
+# HOTFIX（T-1796049599272-3ba58568 step#2）：维护通告文件原子写（fail-closed）。
+# 刻意不改用 Atomic-Json：其 Set-Content/Move-Item 无 -ErrorAction Stop，在
+# EAP=Continue 下写失败不会抛（E5 的 fail-closed 语义不成立）；且它是主
+# evidence 写入路径（finally 中新增 throw 会吞掉原始错误）。本函数显式
+# -ErrorAction Stop + 写后回读校验 task_id，写失败即抛 E5（调用方在部署
+# 早期，未停 daemon、未构建——中止安全）。仅作可读通告，daemon 与客户端
+# 本卡不读取它（读取与拒绝写请求属需求 15 后续卡）。
+function Write-MaintenanceNotice {
+    param([string]$NoticeTaskId, [string]$NoticeReason, [string]$NoticeStartedAt)
+    $path = Join-Path $RuntimeRoot "maintenance.json"
+    $tmp = "$path.$([guid]::NewGuid().ToString('N')).tmp"
+    try {
+        $payload = [ordered]@{
+            schema = "cw.runtime_maintenance.v1"
+            task_id = $NoticeTaskId
+            reason = $NoticeReason
+            started_at = $NoticeStartedAt
+            planned_action = "停止健康 daemon（daemon.shutdown 优雅排空优先，失败回退 Stop-Process），替换 runtime/current 后重启新版本 daemon"
+        }
+        $payload | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $tmp -Encoding utf8 -ErrorAction Stop
+        Move-Item -LiteralPath $tmp -Destination $path -Force -ErrorAction Stop
+    } catch {
+        Remove-Item -LiteralPath $tmp -ErrorAction SilentlyContinue
+        throw ("E5_MAINTENANCE_NOTICE_FAILED: maintenance.json 原子写失败（同目录临时文件+rename），fail-closed 中止，未停 daemon、未构建: " + $_.Exception.Message)
+    }
+    try {
+        $verify = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+        if ($verify.task_id -ne $NoticeTaskId) { throw "写后回读 task_id 不一致（疑似半写/并发覆盖）" }
+    } catch {
+        throw ("E5_MAINTENANCE_NOTICE_FAILED: maintenance.json 写后校验失败，fail-closed 中止: " + $_.Exception.Message)
+    }
+    Info "维护通告已写入: $path"
 }
 
 # HOTFIX（T-1796049599272-3ba58568 step#0）：Endpoint 探活 + pid 归属确认。
@@ -738,6 +774,15 @@ try {
     } else {
         Info "无健康运行中 daemon（首次部署/已停机/仅僵尸冗余），无需维护授权"
     }
+    # HOTFIX（T-1796049599272-3ba58568 step#2）：授权后、停 daemon 前写维护
+    # 通告（~/.callwarden/runtime/maintenance.json，E5 写失败 fail-closed 中止）。
+    # 放在预检通过后立即写：构建可能持续数分钟，通告在停 daemon 前的整段
+    # 窗口可被其他 worker 读到。写失败即 throw → 部署早期中止（未停 daemon）。
+    # authorized 而当前无健康 daemon（首启竞态）也写：本运行的维护窗口事实成立。
+    if ($MaintenanceWindow) {
+        Write-MaintenanceNotice -NoticeTaskId $TaskId -NoticeReason $MaintenanceReason -NoticeStartedAt $maintenanceStartedAt
+        $script:MaintenanceNoticeWritten = $true
+    }
     if (-not (Test-Path -LiteralPath $RustManifest -PathType Leaf)) { throw "找不到 Rust manifest: $RustManifest" }
     Resolve-DuplicateEnvKeys
     $pythonRuntime = Require-WindowsPython314
@@ -899,6 +944,23 @@ finally {
     # 无论成功/失败/拒绝，维护窗口记录都有 ended_at；maintenance.json 文件
     # 侧收口见 step#2）。
     if ($null -ne $result.maintenance) { $result.maintenance.ended_at = [DateTime]::UtcNow.ToString("o") }
+    # HOTFIX（T-1796049599272-3ba58568 step#2）：维护通告文件收口（E6——成功/
+    # 失败/回滚都走到 finally）：先标记 ended_at 再删除；删除失败保留标记版
+    # （卡片允许"删除或标记 ended_at"）。finally 内不抛错，避免吞掉原始结果。
+    if ($script:MaintenanceNoticeWritten) {
+        $noticePath = Join-Path $RuntimeRoot "maintenance.json"
+        try {
+            if (Test-Path -LiteralPath $noticePath -PathType Leaf) {
+                $notice = Get-Content -LiteralPath $noticePath -Raw | ConvertFrom-Json
+                $notice | Add-Member -NotePropertyName ended_at -NotePropertyValue ([DateTime]::UtcNow.ToString("o")) -Force
+                $notice | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $noticePath -Encoding utf8 -ErrorAction Stop
+            }
+            Remove-Item -LiteralPath $noticePath -Force -ErrorAction Stop
+            Info "维护通告已删除（维护窗口结束）"
+        } catch {
+            Info "维护通告收口异常（已标记 ended_at 的版本可能保留，可手工删除）: $($_.Exception.Message)"
+        }
+    }
     # HOTFIX（T-1796049599272-3ba58568 step#0）：本脚本次运行所有被停进程的
     # mechanism 台账（含回滚路径，E4 同走 Stop-Owned 自动入账）。
     $result.daemon_stops = @($script:DaemonStopLog)
