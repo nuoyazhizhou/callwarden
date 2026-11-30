@@ -2,11 +2,12 @@
 
 - **feature**: `daemon-workspace-test-hang`
 - **R 阶段**: R0 初版 / R2 复核 / R3 修订（AC-v2）/ **AC-v2.2 终版（本轮冻结，不再改）**
-- **生成时间**: 2026-11-30 02:20 +0800（AC-v2.6）
+- **生成时间**: 2026-11-30 02:20 +0800（AC-v2.6）；**v2.7 勘误** 2026-11-30 15:19 +0800
 - **依据 HEAD**: `633fca6`（step#0 完整提交链）
 - **追溯唯一落点**: [`task-map.md`](./task-map.md)
-- **AC 版本**: ~~v1~~ ~~v2~~ ~~v2.1~~ ~~v2.2~~ ~~v2.4~~ ~~v2.5~~ → **`AC-v2.6`（当前有效）**
+- **AC 版本**: ~~v1~~ ~~v2~~ ~~v2.1~~ ~~v2.2~~ ~~v2.4~~ ~~v2.5~~ ~~v2.6~~ → **`AC-v2.7`（当前有效）**
 - **v2.6 修的两处**：①`h₂` 不可辨识（撤回「便宜 27%」，M1 收益改区间 **1.73×~2.46×**，用同轮墙钟配对）②夹具数 **83 恒定**（撤回「83/85 双口径」，85 是注释行误计）
+- **v2.7 修的一处**：AC-1-7 冻结名勘误——`test_task_db_fingerprint_contract` 从未存在，实读 `workspace.rs`（AC-1-7 契约测试）实际测试名为 `task_db_fingerprint_is_nonempty_hex_when_env_set`，两处引用更正（详见 §0septies 末勘误节；判据强度不变）
 
 > **AC-v1 → v2 → v2.1 → v2.2 → v2.3 变更摘要**（**v2.3 为终版**）
 > | AC | v1 | v2.2（终版） |
@@ -290,8 +291,8 @@ CW_DAEMON_TASK_DB 有值 → 用它
 ### 判据落法
 
 ```
-验收命令（AC-1-7 证据）：
-  cargo test --lib daemon::workspace::tests::test_task_db_fingerprint_contract \
+验收命令（AC-1-7 证据）（v2.7 勘误：测试名以 workspace.rs 实际名为准）：
+  cargo test --lib daemon::workspace::tests::task_db_fingerprint_is_nonempty_hex_when_env_set \
     -- --exact --test-threads=1 --nocapture
 必须 PASS，且 stdout 含：fingerprint_len=64  all_hex=true
 
@@ -302,6 +303,13 @@ CW_DAEMON_TASK_DB 有值 → 用它
 **为什么 L2 不算「降低标准」**：MASKING 的风险是「指纹逻辑坏掉没人发现」。L3 的串行运行**必然执行**严格断言（它是验收必跑项，不是可选），所以覆盖没有丢失；L2 只是把「并行竞态」这个**与被测逻辑无关的外部干扰**降级，避免它伪装成「指纹坏了」。
 
 **⚠️ 若 executor 认为 L2 的 grace-skip 不可接受**（例如 reviewer 要求并行也严格），则必须改为**给 workspace.rs 加一个 `#[cfg(test)] static ENV_LOCK`** 并与 config.rs 共用 —— 但 config.rs 的 `DAEMON_ENV_LOCK` 是模块私有，共用需改动不可达的 `config.rs`。⇒ **L2 是白名单内唯一可行解**。
+
+### v2.7 勘误（2026-11-30 15:19 +0800）：AC-1-7 冻结名更正
+
+- **原冻结名（原值引用）**：`test_task_db_fingerprint_contract`——出现在本文件 §0septies 判据落法的验收命令与 §1.3 AC-1-7 行的 L3 串行命令中。
+- **更正理由**：该名字**从未存在**于任何提交。实读 `rust_ext/src/daemon/workspace.rs` 中 AC-1-7 契约测试的实际名称为 `task_db_fingerprint_is_nonempty_hex_when_env_set`（L1 自设 env + L2 grace-skip + L3 严格断言的三层设计与本节描述一致）。冻结名系 v2.5 新增 AC-1-7 时的笔误，从未被任何测试实现匹配过。
+- **更正内容**：上述两处测试名改为实际名；**判据强度不变**（L3 串行必跑、缺 L3 判 FAIL、输出断言文字均原样保留）。
+- **勘误人/时间**：executor-hang（O-06 step#5 / C-O6-6），2026-11-30 15:19 +0800。
 
 ---
 
@@ -460,7 +468,7 @@ M1 收益 = S1墙钟 / S2墙钟   （同轮配对；恒等式保证 M1后墙钟 
 
 | AC | 条件 | 证据采集方式 | 判据 | 落盘 |
 |---|---|---|---|---|
-| **AC-1-7**（v2.6：**L3 为验收必跑，缺 L3 判 FAIL**） | 固定占位后，**必须保留至少一个测试直接走 `DaemonState::default()` 并校验指纹格式**，否则 `task_db_fingerprint_from_env()` 再无任何测试覆盖 —— 等于「用测试盲区换性能」 | 三层设计见 §0septies。**L3 串行命令为验收必跑项**：`cargo test --lib daemon::workspace::tests::test_task_db_fingerprint_contract -- --exact --test-threads=1 --nocapture` | ①该命令 **must PASS**，输出含 `fingerprint_len=64` / `all_hex=true`；②**L3 证据缺失即判 FAIL**（不得以「并行套件跑过了」替代）；③并行套件内允许 skipped，**不得 FAIL** | `wshang-step1-fix-note.md` |
+| **AC-1-7**（v2.6：**L3 为验收必跑，缺 L3 判 FAIL**；v2.7 勘误测试名） | 固定占位后，**必须保留至少一个测试直接走 `DaemonState::default()` 并校验指纹格式**，否则 `task_db_fingerprint_from_env()` 再无任何测试覆盖 —— 等于「用测试盲区换性能」 | 三层设计见 §0septies。**L3 串行命令为验收必跑项**：`cargo test --lib daemon::workspace::tests::task_db_fingerprint_is_nonempty_hex_when_env_set -- --exact --test-threads=1 --nocapture` | ①该命令 **must PASS**，输出含 `fingerprint_len=64` / `all_hex=true`；②**L3 证据缺失即判 FAIL**（不得以「并行套件跑过了」替代）；③并行套件内允许 skipped，**不得 FAIL** | `wshang-step1-fix-note.md` |
 | **AC-1-8**（v2.6 补 `grep -a` 口径） | 证明 `#[cfg(test)]` 分支**不进生产构建** | ①`cargo build --lib` 成功；②`grep -ac "test-authority" <target-dir>/debug/lib*.rlib` == **0**；③`cargo test --lib` 通过 | 三条全过。<br>**⚠️ `-a` 必须**：不加时 grep 把 `.rlib` 当二进制，可能返回 `Binary file matches` 或 0 命中 —— **两种都造成假通过**。验收证据须含**命令原文**（可见 `-a`）<br>**② 是关键**：分支被移除本身需证据，只跑 build 成功不能证明 | `wshang-step1-fix-note.md` |
 | **AC-1-9**（v2.5 新增，**防测试与生产行为分叉**） | 必须显式声明「测试构建下 `with_data_root` / `new` 不再走 `DaemonState::default()`，故 `task_db_fingerprint` / `authority_id` 为**固定占位值**」，并列出这些占位值 | 读证据文件该声明段 | 声明必须含：①两个字段的占位值原文（`task_db_fingerprint: String::new()` / `authority_id: "test-authority"`）②**明确警告**「任何依赖这两个字段真实值的测试，必须显式构造，或走 AC-1-7 的契约测试」③写明 `authority_id` 非空是**硬要求**（`task_loop/preflight.rs:183`、`promotion.rs:375` 有 `is_empty()` fail-closed） | `wshang-step1-fix-note.md` |
 | **AC-G1** | `:memory:` 回退语义未被破坏：`test_restore_rejects_in_memory_db`、`test_registry_open_in_memory_initializes_schema`、`test_registry_open_in_memory_writes_schema_version` 全绿 | 定向运行 + `--exact` 结果 | 3/3 passed | `wshang-step2-module-acceptance.md` |

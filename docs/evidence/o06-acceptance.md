@@ -388,3 +388,34 @@ test result: ok. 187 passed; 0 failed; 0 ignored; 0 measured; 2091 filtered out;
 - 只删插桩行与模块本体；read_conn / init_conn / 属主探测业务语义零改动
   （canonicalize、Connection::open_with_flags、CheckTokenMembership 等调用原样）。
 - D+ 分支未动；docs/evidence 未改（本文件为各 step 追加，不改历史段落）。
+
+---
+
+## step#5（S-1795994945595-2e978768 / C-O6-6）：ac-map.md 冻结名勘误（v2.7）
+
+### 勘误 diff（纯文档，零源码变更）
+
+`.design/daemon-workspace-test-hang/ac-map.md` 三处：
+
+1. **头部元数据**：AC 版本链追加 ~~v2.6~~ → **AC-v2.7（当前有效）**；新增
+   「v2.7 修的一处」摘要行；生成时间行补勘误时间戳 2026-11-30 15:19 +0800。
+2. **§0septies 判据落法（原 :294）**：验收命令测试名
+   `test_task_db_fingerprint_contract` → `task_db_fingerprint_is_nonempty_hex_when_env_set`。
+3. **§1.3 AC-1-7 行（原 :463）**：L3 串行命令测试名同上更正，判据文字
+   （must PASS / L3 缺失判 FAIL / 并行允许 skipped）原样保留。
+4. **新增「v2.7 勘误」节**（§0septies 末）：原冻结名原值引用 + 更正理由
+   （该名从未存在于任何提交，实读 workspace.rs 实际测试名）+ 更正时间与执行者。
+
+### 验证
+
+```
+$ grep -n 'test_task_db_fingerprint_contract' .design/daemon-workspace-test-hang/ac-map.md
+10:- **v2.7 修的一处**：... `test_task_db_fingerprint_contract` 从未存在 ...
+309:- **原冻结名（原值引用）**：`test_task_db_fingerprint_contract`——...
+（仅出现在勘误「原值引用」语境，符合验收③）
+
+$ git status --short   # 仅 ac-map.md 被改（另一 M 为其他会话在途文件，未触碰）
+ M .design/daemon-workspace-test-hang/ac-map.md
+```
+
+历史版本（v1-v2.6 变更摘要、v2.4/v2.5/v2.6 各节原文）零改动。
