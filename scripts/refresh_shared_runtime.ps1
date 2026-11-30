@@ -719,6 +719,15 @@ function Start-DaemonViaWmiBroker([string]$BinPath, [string]$CmdLine, [string]$L
     if ($r.ReturnValue -ne 0) {
         throw "WMI 中介 Win32_Process.Create 失败 ReturnValue=$($r.ReturnValue)（fail-closed，不降级连坐）"
     }
+    # 直接派生（无 shell）时，WMI 返回的进程就是 daemon 本体：先确认一次，
+    # 命中即可结束定位，避免把 pid_source 误标为包装进程。
+    $imageEarly = Split-Path $BinPath -Leaf
+    Start-Sleep -Milliseconds 300
+    $self = Get-CimInstance -ClassName Win32_Process -Filter "ProcessId=$($r.ProcessId)" -ErrorAction SilentlyContinue
+    if ($null -ne $self -and $self.Name -ieq $imageEarly) {
+        Info "daemon 由 WMI 直接派生 PID=$($r.ProcessId)（无 shell 包装）"
+        return [pscustomobject]@{ action = "start"; pid = [int]$r.ProcessId; detached = $true; via = "wmi-broker"; pid_source = "wmi_direct" }
+    }
     $daemonPid = 0
     $pidSource = "unresolved"
     $image = Split-Path $BinPath -Leaf
@@ -745,11 +754,11 @@ function Start-DaemonViaWmiBroker([string]$BinPath, [string]$CmdLine, [string]$L
         if ($match) { $daemonPid = [int]$match.ProcessId; $pidSource = "path_match"; break }
     }
     if ($daemonPid -eq 0) {
-        # daemon 子进程未定位到（可能启动即退）：回落包装进程 pid 并显式注明。
+        # daemon 子进程未定位到（可能启动即退）：回落 WMI 返回的 pid 并显式注明。
         # 主流程不以该 pid 作最终判据（Endpoint ping 的 pid 为权威）。
         $daemonPid = [int]$r.ProcessId
         $pidSource = "launcher_wrapper"
-        Info "警告：未定位到 daemon 子进程 pid，返回 cmd 包装进程 pid=$daemonPid"
+        Info "警告：未定位到 daemon 进程，回落 WMI 返回 pid=$daemonPid（可能为包装进程）"
     }
     Info "daemon 经 WMI 中介启动 PID=$daemonPid（WmiPrvSE 代启，不在调用方 job 中；pid_source=$pidSource）"
     return [pscustomobject]@{ action = "start"; pid = $daemonPid; detached = $true; via = "wmi-broker"; pid_source = $pidSource }
