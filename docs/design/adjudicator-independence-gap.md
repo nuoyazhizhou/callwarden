@@ -113,22 +113,24 @@ v1 **不做运行时 override**。确需豁免时：走 append-only 治理事件
 | task_leases 历史含 legacy 脏数据（如非数字 workspace_id 时代） | 判定按 `agent_id + task_id` 匹配，与 workspace 脏数据无交集；实现时加回归测试 |
 | governance_exception 事件被伪造 | 事件为 append-only 且要求 adjudicator 身份 + lease；v1 信任该层（与现有 verdict 同级信任） |
 
-## 7. 未决项（需主理人决定）
+## 7. 未决项（已裁决，2026-11-30 20:53 主理人拍板）
 
-1. **已发生事件处置**：采纳 §5 建议追认，还是重评？（本文档推荐追认）
-2. **step-resolve lease scope 语义化**（§4.4）：是否与门禁同批实施？单独实施则门禁 v1 必须包含 §6 的反向放行行。
-3. **身份复用缺口**：另立任务（推荐）或并入本任务。
-4. **实现批准**：§8 白名单含 Rust 重建 + daemon 重启（运行时动作），需主理人批准后建实现任务。
+1. **已发生事件处置**：✅ **追认**（采纳 §5 建议，不作废 V-7dbee7e5 与 r2；governance_exception 留痕随实现批次落地）。
+2. **step-resolve lease scope 语义化**：✅ **同批实施**——与独立性门禁同一实现任务交付，门禁 v1 不需要 §6 的反向放行行作为长期状态（实现期间以测试开关保证既有工作流不回归）。
+3. **身份复用缺口**：✅ **另立任务**（按 §5 处置建议，不并入本任务；F-4 的 19132/19133 事件在该任务处置）。
+4. **实现批准**：✅ **放行**（Rust 重建 + daemon 重启获准，随实现任务的验收步骤执行）。
 
-## 8. 实现任务草案（待批准后建单）
+## 8. 实现任务草案（已获批准，2026-11-30）
 
-- 类型：implement
+- 类型：implement（**同批含 step-resolve lease scope 语义化**）
 - 白名单：
   - `rust_ext/src/daemon/task_loop/lifecycle_lease.rs`（判定函数 + acquire 接入）
   - `rust_ext/src/daemon/task_loop/verdict_evidence_gate.rs`（verdict 接入）
   - `rust_ext/src/daemon/task_collab_lifecycle_ops.rs`（reviewer holder 检查扩展）
+  - `rust_ext/src/daemon/task_collab_lifecycle.rs`（step-resolve lease scope 语义化：implementer 硬编码 → planner，§4.4）
   - `rust_ext/src/daemon/task_loop/lifecycle_lease_test.rs` 及相应测试文件
 - 排除：contract hash 计算、governance projection 展示字段、identity_policy、MCP schema、legacy 模板。
-- 验收命令：`cargo test lifecycle_lease` / `cargo test verdict` 过滤集；§4.5 全组用例；`py -3 cw.py task list` 投影回归。
+- 验收命令：`cargo test lifecycle_lease` / `cargo test verdict` 过滤集；§4.5 全组用例（含 step-resolve 新 scope 的负向/正向）；`py -3 cw.py task list` 投影回归。
 - 证据：命令输出 + sha256 落 evidence 目录。
 - 回滚：revert 单提交；新错误码为增量，旧客户端不受影响。
+- 交付附带：`governance_exception` 留痕事件（F-3 追认，§5）随本批次实现落地。
