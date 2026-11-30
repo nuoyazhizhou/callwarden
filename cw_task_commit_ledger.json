@@ -21,7 +21,7 @@
   },
   "schema_version": 1,
   "description": "Call Warden task_id <-> commit_id 恢复台账（新纪律）。每次完成一个任务即追加/刷新 entry，损失隔离到单任务；不做整批 200+ 重做。",
-  "updated_at": "2026-11-30T16:32:08.684655+00:00",
+  "updated_at": "2026-11-30T16:34:40.053476+00:00",
   "discipline": {
     "rule": "完成一次刷新一次：git commit 后立即把 task_id 与 commit_id 关联写入本台账（并可选同步到 cw 库 task_evidence_events）",
     "loss_isolation": "即便后续 git prune/重建，也能按台账逐任务恢复或重做，而非全部重来"
@@ -2288,6 +2288,15 @@
       "source": "hotfix_deploy_stop_step1_20261201",
       "scope": "scripts/refresh_shared_runtime.ps1",
       "note": "step#1 fix: -MaintenanceWindow/-MaintenanceReason 显式授权 fail-closed 预检 + maintenance evidence 记录（E3 僵尸不要求授权）",
+      "recorded_by": "callwarden-alm-executor/sess_3417aa15-520f-4825-8c36-f42d51f033b3"
+    },
+    {
+      "task_id": "T-1796049599272-3ba58568",
+      "commit_id": "c028a6883658545c9b5737b6fbcb2f827d2c9ce9",
+      "status": "new_in_master",
+      "source": "hotfix_deploy_stop_step2_20261201",
+      "scope": "scripts/refresh_shared_runtime.ps1",
+      "note": "step#2 fix: maintenance.json 维护通告原子写（同目录临时文件+rename + 写后回读校验，E5 fail-closed）+ finally 标记 ended_at 后删除（E6）",
       "recorded_by": "callwarden-alm-executor/sess_3417aa15-520f-4825-8c36-f42d51f033b3"
     }
   ],
