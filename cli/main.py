@@ -4494,6 +4494,17 @@ def _handle_task(args, db):
                                          help="Output raw daemon JSON (machine-readable)")
 
     # superseded：只读查询某任务的替代者（task.superseded_by）
+    # Task Contract 正文只读展示（daemon-authoritative，task.contract_body.get，不读 SQLite）。
+    contract_show_p = sub.add_parser(
+        "contract-show",
+        help="Read-only Task Contract body (envelope) for a task (daemon-authoritative)",
+    )
+    contract_show_p.add_argument("task_id", help="Task ID")
+    contract_show_p.add_argument("--revision", type=int, default=None, metavar="N",
+                                 help="Contract revision (default: latest)")
+    contract_show_p.add_argument("--json", action="store_true",
+                                 help="Output raw daemon JSON (machine-readable)")
+
     superseded_p = sub.add_parser(
         "superseded",
         help=t("cli_task_superseded_desc",
@@ -6484,6 +6495,31 @@ def _handle_task(args, db):
         print()
         return True
 
+    elif opts.action == "contract-show":
+        # Task Contract 正文只读展示（task.contract_body.get，daemon-only，不读 SQLite）。
+        def _local_contract_show_forbidden():
+            raise DaemonUnavailableError(
+                "task.contract_body.get 仅由 daemon 提供；请使用 daemon 模式 "
+                "(cw daemon start) 后重试"
+            )
+
+        contract_params = {"task_id": opts.task_id}
+        if opts.revision is not None:
+            contract_params["revision"] = opts.revision
+        result = route_task_read("task.contract_body.get", contract_params,
+                                 _local_contract_show_forbidden)
+        if isinstance(result, str):
+            result = {"error": result}
+        if "error" in result:
+            cprint(f"task.contract_body.get failed: {result['error']}", "red")
+            sys.exit(1)
+        if opts.json:
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return True
+        print(f"✓ Task Contract：{result.get('contract_id', '-')} r{result.get('revision', '-')} "
+              f"hash={result.get('contract_hash', '-')}")
+        print(json.dumps(result.get("envelope"), ensure_ascii=False, indent=2))
+        return True
     elif opts.action == "governance-projection":
         # P0-G G3：只读 governance projection（Reviewer 权威投影）。
         def _local_governance_projection_forbidden():
