@@ -327,11 +327,22 @@ _QUOTE_MATRIX = [
     # 尾随反斜杠（1 个 / 2 个）
     "C:\\tools\\trailing\\",
     "C:\\tools\\trailing\\\\",
-    # 内嵌引号
-    'C:\\tools\\quote"inside\\cw-daemon.exe',
     # 空参数
     "",
 ]
+
+
+def test_quote_win32_arg_escapes_embedded_quote():
+    """内嵌引号必须整体加引号并转义为 `\\"`（CRT 规则）。
+
+    不能与 `subprocess.list2cmdline` 对照：后者对「只含引号、无空格」的参数
+    不加外层引号（已知实现缺口），而本仓库的 C3 实现会加，属刻意更强契约。
+    """
+    from callwarden.server import daemon_autostart as da
+
+    assert da._quote_win32_arg('C:\\tools\\quote"inside\\cw-daemon.exe') == (
+        '"C:\\tools\\quote\\"inside\\cw-daemon.exe"'
+    )
 
 
 def test_quote_win32_arg_matches_crt_reference_matrix():

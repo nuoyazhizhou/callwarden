@@ -85,10 +85,13 @@ def _install(monkeypatch, client):
 def test_same_root_many_spellings_selects_capture_backed_instance(monkeypatch):
     """5 条同根 active（138/142/149/207/208），仅 208 有 capture → 稳定选中 208。"""
     rows = [
-        _row("C://git_work//callwarden", "inst-138"),
-        _row("c://git_work//callwarden", "inst-142"),
-        _row("C:/git_work/callwarden", "inst-149"),
+        _row("C:\\git_work\\callwarden", "inst-138"),
+        _row("C:/Git_Work/CallWarden", "inst-142"),
+        _row("\\\\?\\C:\\git_work\\callwarden", "inst-149"),
         _row("C:\\git_work\\callwarden\\", "inst-207"),
+        # `//` 重复斜杠不与 `/` 归并（与 Rust normalize_identity_root 同语义）：
+        # 该行是真实的非候选写法，不得被误当成同一 root 的候选。
+        _row("C://git_work//callwarden", "inst-double-slash"),
         _row("c:/git_work/callwarden/", "inst-208"),
     ]
     statuses = {
@@ -104,8 +107,15 @@ def test_same_root_many_spellings_selects_capture_backed_instance(monkeypatch):
     pair = resolve_workspace_pair_from_daemon(r"C:\git_work\callwarden")
 
     assert pair == {"workspace_id": 1102, "workspace_instance_id": "inst-208"}
-    assert [m for m, _ in fake.calls].count("workspace.status") == 5, \
-        "同 root 的全部写法都要被评估（分组后逐行校验），不得 first-match 短路"
+    probed = [
+        params["workspace_instance_id"]
+        for method, params in fake.calls
+        if method == "workspace.status"
+    ]
+    assert len(probed) == 5, \
+        "同 root 的 5 种等价写法都要被逐行校验，不得 first-match 短路"
+    assert "inst-double-slash" not in probed, (
+        "`//` 重复斜杠不与 `/` 归并——Rust/Python 两侧均不折叠，此处锁定同语义")
 
 
 @WIN_ONLY
@@ -190,6 +200,8 @@ def test_norm_root_separators_trailing_slash_and_verbatim():
     # verbatim 前缀与写法差异必须收敛到同一 key
     assert _norm_root("\\\\?\\C:\\Foo\\Bar") == _norm_root("C:/Foo/Bar")
     assert _norm_root("\\??\\C:\\Foo\\Bar") == _norm_root("C:/Foo/Bar")
+    # 与 Rust normalize_identity_root 一致：重复斜杠不折叠（禁止单侧自创规则）
+    assert _norm_root("C://a//b") != _norm_root("C:/a/b")
 
 
 @WIN_ONLY
