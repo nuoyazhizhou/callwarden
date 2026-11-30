@@ -1824,3 +1824,78 @@ fn test_verdict_submit_new_schema_role_contract_triple() {
 // V1 workspace authority fail-closed 契约测试（E_TASK_WORKSPACE_UNBOUND /
 // E_WORKSPACE_AUTHORITY_MISMATCH / E_IDENTITY_NOT_WIRED）
 // ============================================
+
+// 只读 Task Contract 正文：task.contract_body.get 返回 envelope_payload 解析后的正文。
+// 缺省取最新 revision，指定 revision 返回对应版本；不存在的 revision 与非法 revision
+// fail-closed；响应不含 lease token。
+#[test]
+fn test_contract_body_get_returns_envelope_by_revision() {
+    let (_dir, db_path) = temp_db();
+    let store = TaskCollabStore::new(&db_path)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    seed_workspace(&store);
+    seed_task_binding(&store, "T-CB-BODY");
+    {
+        let conn = store.conn.lock().unwrap();
+        for (revision, text) in [(1_i64, "r1-objective"), (2_i64, "r2-objective")] {
+            let envelope = serde_json::json!({
+                "contract_id": "TC-T-CB-BODY",
+                "revision": revision,
+                "objective": {"text": text},
+            })
+            .to_string();
+            conn.execute(
+                "INSERT INTO task_contract_revisions
+                 (contract_id, revision, contract_hash, profile, task_id, workspace_id,
+                  envelope_payload, created_at, created_by)
+                 VALUES ('TC-T-CB-BODY', ?1, ?2, 'review', 'T-CB-BODY', 1, ?3, 1.0, 'test')",
+                params![revision, format!("sha256:{text}"), envelope],
+            )
+            .unwrap();
+        }
+    }
+
+    // 缺省 revision：取最新 r2
+    let latest = store
+        .handle_task_contract_body_get(
+            peer.clone(),
+            &serde_json::json!({"task_id": "T-CB-BODY"}),
+        )
+        .unwrap();
+    assert_eq!(latest["task_id"], "T-CB-BODY");
+    assert_eq!(latest["contract_id"], "TC-T-CB-BODY");
+    assert_eq!(latest["revision"], 2);
+    assert_eq!(latest["contract_hash"], "sha256:r2-objective");
+    assert_eq!(latest["envelope"]["objective"]["text"], "r2-objective");
+    assert!(latest.get("lease_token").is_none());
+
+    // 指定 revision=1：返回 r1 正文
+    let r1 = store
+        .handle_task_contract_body_get(
+            peer.clone(),
+            &serde_json::json!({"task_id": "T-CB-BODY", "revision": 1}),
+        )
+        .unwrap();
+    assert_eq!(r1["revision"], 1);
+    assert_eq!(r1["envelope"]["objective"]["text"], "r1-objective");
+
+    // 不存在的 revision：fail-closed
+    let missing = store
+        .handle_task_contract_body_get(
+            peer.clone(),
+            &serde_json::json!({"task_id": "T-CB-BODY", "revision": 9}),
+        )
+        .unwrap_err();
+    assert_eq!(missing.code, "task_contract_not_found");
+
+    // 非法 revision（0）：invalid_params
+    let invalid = store
+        .handle_task_contract_body_get(
+            peer,
+            &serde_json::json!({"task_id": "T-CB-BODY", "revision": 0}),
+        )
+        .unwrap_err();
+    assert_eq!(invalid.code, "invalid_params");
+}
