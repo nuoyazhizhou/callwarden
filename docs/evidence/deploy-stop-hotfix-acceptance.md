@@ -23,7 +23,7 @@
 | #0 fix | `5ddac7f` | `28bb17a` | Stop-Owned（+新增 Test-DaemonEndpointAlive、Invoke-DaemonShutdownRpc、$script:DaemonStopLog） | 健康且 Endpoint pid 归属确认的 daemon 先走 daemon.shutdown 等价 RPC；E1 拒绝 / E2 超时回退既有 Stop-Process（10s→Force 保留）；mechanism（shutdown_rpc/stop_process/force + detail）台账入 evidence JSON（$result.daemon_stops） |
 | #1 fix | `c48fc38` | `867bc7c` | param + try 首段预检 | -MaintenanceWindow/-MaintenanceReason；健康 daemon 存在且未授权 → MAINTENANCE_WINDOW_REQUIRED 非零退出（先于构建/替换/停止）；maintenance{authorized,reason,task_id,started_at,ended_at} 入 evidence；E3 僵尸不要求授权 |
 | #2 fix | `c028a68` | `66c3d7c` | Atomic-Json 模式（新增 Write-MaintenanceNotice） | maintenance.json（~/.callwarden/runtime/maintenance.json）原子写：同目录临时文件+rename + 写后回读校验 task_id；E5 写失败 fail-closed 中止（未停 daemon）；E6 finally 标记 ended_at 后删除（删除失败保留标记版、不吞原始错误） |
-| #3 test | `7c1b9ae` | `b4c8d5a` | tests/test_refresh_shared_runtime_maintenance.py（new，257 行 15 断言函数） | 静态/解析级验收（绝不执行脚本、不触 daemon/registry） |
+| #3 test | `7c1b9ae` | `b4c8d5a` | tests/test_refresh_shared_runtime_maintenance.py（new，258 行 15 断言函数） | 静态/解析级验收（绝不执行脚本、不触 daemon/registry） |
 | #4 test | 本文件 | （本步台账） | docs/evidence/deploy-stop-hotfix-acceptance.md | 全卡证据 |
 
 ### 三项设计决策声明（Executor 自列，随实现登记）
@@ -54,7 +54,7 @@ python C:/Users/wanpi/AppData/Local/Temp/cw_exec_wt_8ff34791/run_hotfix_step3.py
 
 bootstrap：junction `cw_exec_wt_8ff34791/callwarden` → worktree master-8ff34791；移除 editable path_hooks（`__editable___callwarden_0_2_0_finder`，探测 `__self__.__module__`）；`--import-mode=importlib` 规避根 conftest 在飞导入期被 rebind 清 sys.modules 的 KeyError。callwarden origin 实证解析到 junction 副本。
 
-结果：**74 passed / 0 failed / 0 skipped**（PYTEST_RC=0；新文件 13 + 回归 test_daemon_autostart_windows.py 59 + test_refresh_shared_runtime_task_id.py 2）。
+结果：**74 passed / 0 failed / 0 skipped**（PYTEST_RC=0；新文件 15 + 回归 test_daemon_autostart_windows.py 57 + test_refresh_shared_runtime_task_id.py 2）。
 
 首轮 3 failed 如实记录：均为**测试断言自身缺陷**（①`Stop-Owned $_` 文本首命中是 Ensure-DaemonSingleInstance 函数定义体而非主流程调用点；②`finally {` 全局计数误含各 helper 函数自有 finally；③"daemon stop" 命中实现说明注释文字），修正断言以匹配其文档化意图后全绿——断言对象语义未变，非凑绿改断言；生产脚本零缺陷零改动。
 
@@ -101,6 +101,10 @@ bootstrap：junction `cw_exec_wt_8ff34791/callwarden` → worktree master-8ff347
 | cli/daemon_commands.py stop 语义 | 同上（只调用判定：代码行剥离注释后无 "daemon stop" 调用） | 零改动 ✓ |
 | Atomic-Json 本体 | AST 核对 ATOMIC_JSON_UNCHANGED_OK + test_atomic_json_body_unchanged… | 零改动 ✓ |
 | 真实执行部署 / git add . / -A / stash / 未跟踪文件 | 每步 `git add -f` 精确单文件；worktree 终态干净 | 遵守 ✓ |
+
+## 6.1 计数订正声明
+
+step#3 的 task report 文本（req-d1713b675086）中"257 行，13 用例"与实际不符：tests/test_refresh_shared_runtime_maintenance.py 实为 **258 行、15 个测试函数**（74 = 15 + autostart 57 + task_id 2）。偏差源于撰写 report 时按首轮收集推断未逐文件复核；测试执行与断言内容不受影响，以本文件计数为准。
 
 ## 7. 真实部署未执行声明 + 授权使用说明
 
