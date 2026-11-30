@@ -3620,5 +3620,16 @@
     "tests": "88 passed (49 基线 + 39 新增)，最小充分集含 test_daemon_autostart_windows.py + test_daemon_autostart.py",
     "executor": "callwarden-alm-executor / inst / sess_3417aa15-520f-4825-8c36-f42d51f033b3",
     "updated_at": "2026-11-30"
+  },
+  "t1795584884984_rt_deploy_step1_audit_20261130": {
+    "task_id": "T-1795584884984-81944550",
+    "step_id": "S-1795584885021-83c02b78",
+    "commit_id": "8e86115eb25cd8198d21b68161452ac411737986",
+    "status": "new_in_master",
+    "scope": "evidence/round-trip.md: 部署后构建回执 daemon round-trip 三点补验证据（step#1 audit）",
+    "note": "message 内嵌 task_id；仅 scope 内单一证据文件；三点全过（12字段落库/Broken=0/seq对账MATCH）",
+    "evidence_sha256": "cdfcf8b0fe3fc1c3456a42ec44e851926a1d054c60a08a54a917e1e2aeca95a3",
+    "executor": "callwarden-alm-executor / inst / sess_3417aa15-520f-4825-8c36-f42d51f033b3",
+    "updated_at": "2026-11-30"
   }
 }
