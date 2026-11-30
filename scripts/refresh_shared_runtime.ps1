@@ -47,6 +47,13 @@ $RuntimeRoot = Join-Path $env:USERPROFILE ".callwarden\runtime"
 $VersionRoot = Join-Path $RuntimeRoot "versions"
 $CurrentRoot = Join-Path $RuntimeRoot "current"
 $EvidenceRoot = Join-Path $RuntimeRoot "evidence"
+# 修复（2026-12-01 真实部署实证）：daemon 的 cwd 必须落在跨部署稳定的目录。
+# 原实现传 $RepoRoot——若在临时干净部署树里构建（避开 canonical 在途改动），
+# 守护进程会持有该临时目录作为 cwd；目录一旦清理，daemon 就挂着一个已失效的
+# cwd（本次实证：worktree remove 时因 daemon 占用 cwd 而无法删除目录）。
+# 固定到 ~/.callwarden：不被部署替换、不被版本清理，长期稳定。
+$DaemonCwd = Join-Path $env:USERPROFILE ".callwarden"
+if (-not (Test-Path -LiteralPath $DaemonCwd)) { $DaemonCwd = $RepoRoot }
 if ([string]::IsNullOrWhiteSpace($TargetDir)) {
     $TargetDir = Join-Path $RepoRoot "rust_ext\target\stage-refresh"
 }
@@ -670,13 +677,13 @@ public static class CwDaemonSpawn {
     $flagsNoJob = [uint32](0x00000008 -bor 0x00000200)
     $inheritHandles = ($logHandle -ne [IntPtr]::Zero)
     $ok = [CwDaemonSpawn]::CreateProcess($BinPath, $cmdLine, [IntPtr]::Zero, [IntPtr]::Zero,
-        $inheritHandles, $flagsBreakaway, [IntPtr]::Zero, $RepoRoot, [ref]$si, [ref]$pi)
+        $inheritHandles, $flagsBreakaway, [IntPtr]::Zero, $DaemonCwd, [ref]$si, [ref]$pi)
     if (-not $ok) {
         $err = [System.Runtime.InteropServices.Marshal]::GetLastWin32Error()
         if ($err -eq 801) {  # ERROR_NOT_IN_JOB：调用方不在 job 中，去掉 breakaway 重试
             Info "CreateProcess breakaway 返回 ERROR_NOT_IN_JOB，改用 DETACHED|NEW_PROCESS_GROUP 重试"
             $ok = [CwDaemonSpawn]::CreateProcess($BinPath, $cmdLine, [IntPtr]::Zero, [IntPtr]::Zero,
-                $inheritHandles, $flagsNoJob, [IntPtr]::Zero, $RepoRoot, [ref]$si, [ref]$pi)
+                $inheritHandles, $flagsNoJob, [IntPtr]::Zero, $DaemonCwd, [ref]$si, [ref]$pi)
             if (-not $ok) { throw "CreateProcess 重试失败 Win32Error=$([System.Runtime.InteropServices.Marshal]::GetLastWin32Error())" }
         } elseif ($err -eq 5) {
             # C5：job 拒绝 breakaway（无 BREAKAWAY_OK 权限）→ WMI 中介代启，
@@ -715,7 +722,7 @@ function Start-DaemonViaWmiBroker([string]$BinPath, [string]$CmdLine, [string]$L
     # 改为直接由 WMI 启动二进制本体：无 shell、无引号嵌套，$CmdLine 只有 exe
     # 路径这一层引号。代价：daemon 的 stdout/stderr 不再落盘（WMI 无法传句柄），
     # 诊断改由 Endpoint RPC 与 manifest 承担；$LogPath 保留签名但不参与启动。
-    $r = ([wmiclass]'Win32_Process').Create($CmdLine, $RepoRoot, $startup)
+    $r = ([wmiclass]'Win32_Process').Create($CmdLine, $DaemonCwd, $startup)
     if ($r.ReturnValue -ne 0) {
         throw "WMI 中介 Win32_Process.Create 失败 ReturnValue=$($r.ReturnValue)（fail-closed，不降级连坐）"
     }
