@@ -121,6 +121,40 @@ impl TaskCollabStore {
 
         let mut conn = self.conn.lock().unwrap();
         let tx = begin_immediate_with_retry(&conn, "verdict")?;
+        // 跨角色独立性门禁（adjudicator-independence-gap 设计 §4.2-2/§9.2 生产接线）：
+        // reviewer-role 检查之后、lease/fencing 校验之前，对提交者 agent_id 做历史
+        // 独立性判定——即使 lease 由他人合法持有，有本 task implementer 类历史
+        // （任意 status 含 released）→ E_GOVERNANCE_CROSS_ROLE_INDEPENDENCE。
+        // workspace 缺绑定(None)时按 task_id+agent_id 匹配（设计 §6 legacy 口径）。
+        let bound_workspace_id: Option<i64> = tx
+            .query_row(
+                "SELECT workspace_id FROM task_workspace_bindings WHERE task_id = ?1",
+                params![task_id],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(|e| {
+                DaemonRpcError::internal_error(format!("task workspace binding 查询失败: {e}"))
+            })?;
+        if let Some(code) = crate::daemon::task_loop::lifecycle_lease::cross_role_independence_violation(
+            &tx,
+            bound_workspace_id,
+            task_id,
+            &identity.agent_id,
+            &identity.role,
+        )
+        .map_err(|e| {
+            DaemonRpcError::internal_error(format!("跨角色独立性历史查询失败: {e}"))
+        })? {
+            return Err(DaemonRpcError::new(
+                code,
+                format!(
+                    "verdict 提交者 agent_id={} 在 task {task_id} 有 implementer 类历史 lease；\
+                     同一 agent 不得先实现后评审",
+                    identity.agent_id
+                ),
+            ));
+        }
         // Pre-snapshot 时代兼容判定（事务内，fail-closed）：空 snapshot_id 仅在任务
         // 全事件历史零非空 snapshot 时放行；否则维持"缺少 snapshot_id"拒绝。
         if snapshot_id.is_empty() {

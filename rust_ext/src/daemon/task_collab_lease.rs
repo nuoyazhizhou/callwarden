@@ -1414,6 +1414,31 @@ impl TaskCollabStore {
             }
         }
 
+        // 1.5 跨角色独立性门禁（adjudicator-independence-gap 设计 §4.2-1/§9.2 生产接线）：
+        // 双活/回收检查之后、fencing counter 与 INSERT 之前。governance 类目标角色
+        // （reviewer/adjudicator）且同 task 存在 implementer 类历史 lease（任意
+        // status 含 released）→ E_GOVERNANCE_CROSS_ROLE_INDEPENDENCE，fail-closed。
+        // 按 agent_id 匹配，换 session_id 不构成规避；governance→implementer 方向不拦。
+        if let Some(code) = crate::daemon::task_loop::lifecycle_lease::cross_role_independence_violation(
+            &tx,
+            Some(workspace_id),
+            task_id,
+            &id.agent_id,
+            role,
+        )
+        .map_err(|e| {
+            DaemonRpcError::internal_error(format!("跨角色独立性历史查询失败: {e}"))
+        })? {
+            return Err(DaemonRpcError::new(
+                code,
+                format!(
+                    "task={task_id} agent_id={} 目标角色 {role} 与本 task 的 implementer 类 \
+                     历史 lease 冲突；同一 agent 不得先实现后评审/裁决",
+                    id.agent_id
+                ),
+            ));
+        }
+
         // 2. 单调递增 fencing counter（Req 11.3）：该 task+role 全历史 MAX + 1
         // 变体集聚合（C-24）：历史 implementer/planner 行的 counter 也必须计入。
         let fencing_counter: i64 = {
