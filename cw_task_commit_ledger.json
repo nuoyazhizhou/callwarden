@@ -21,7 +21,7 @@
   },
   "schema_version": 1,
   "description": "Call Warden task_id <-> commit_id 恢复台账（新纪律）。每次完成一个任务即追加/刷新 entry，损失隔离到单任务；不做整批 200+ 重做。",
-  "updated_at": "2026-11-30T16:40:18.610807+00:00",
+  "updated_at": "2026-11-30T16:42:04.358978+00:00",
   "discipline": {
     "rule": "完成一次刷新一次：git commit 后立即把 task_id 与 commit_id 关联写入本台账（并可选同步到 cw 库 task_evidence_events）",
     "loss_isolation": "即便后续 git prune/重建，也能按台账逐任务恢复或重做，而非全部重来"
@@ -2306,6 +2306,15 @@
       "source": "hotfix_deploy_stop_step3_20261201",
       "scope": "tests/test_refresh_shared_runtime_maintenance.py",
       "note": "step#3 test: 静态/解析级验收 13 用例（E1-E6+5 重点+排除项不变量），绝不执行脚本/不触 daemon",
+      "recorded_by": "callwarden-alm-executor/sess_3417aa15-520f-4825-8c36-f42d51f033b3"
+    },
+    {
+      "task_id": "T-1796049599272-3ba58568",
+      "commit_id": "428aec56b51fbe7d363d5b727a8fffb292ec0908",
+      "status": "new_in_master",
+      "source": "hotfix_deploy_stop_step4_20261201",
+      "scope": "docs/evidence/deploy-stop-hotfix-acceptance.md",
+      "note": "step#4 test: 全卡验收证据（基线漂移/三步摘要/3 设计决策/E1-E6 对照/排除项声明/未部署声明+授权说明）",
       "recorded_by": "callwarden-alm-executor/sess_3417aa15-520f-4825-8c36-f42d51f033b3"
     }
   ],
