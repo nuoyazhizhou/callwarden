@@ -707,7 +707,8 @@ def test_spawn_breakaway_job_flags_and_fallback(monkeypatch, tmp_path):
     flags = calls[0][1]
     assert flags & BREAKAWAY, f"flags 缺 breakaway 位: {hex(flags)}"
     assert flags & _BASE_FLAGS == _BASE_FLAGS
-    assert da._WIN32_BREAKAWAY_FALLBACK_ERRORS == frozenset({5, 801})
+    # F-3（T-1795947803585-13de2d74）：降级集合只服务 801；5 由 C3 中介分支前置拦截。
+    assert da._WIN32_BREAKAWAY_FALLBACK_ERRORS == frozenset({801})
 
     # --- (b) 中介路径：winerror=5 (ERROR_ACCESS_DENIED) → 改走中介，不降级 ---
     calls_b = []

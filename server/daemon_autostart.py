@@ -70,9 +70,12 @@ CREATE_NO_WINDOW: int = 0x08000000
 CREATE_BREAKAWAY_FROM_JOB: int = 0x01000000
 _WIN32_DETACHED_BASE_FLAGS: int = (
     DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW)
-# job 未开放 breakaway 权限 / 调用方不在 job 中时 CreateProcess 会失败，降级原 flags 重试。
-# ERROR_ACCESS_DENIED=5（job 无 BREAKAWAY_OK 权限）/ ERROR_NOT_IN_JOB=801（不在 job 中）。
-_WIN32_BREAKAWAY_FALLBACK_ERRORS = frozenset({5, 801})
+# job 未开放 breakaway 权限 / 调用方不在 job 中时 CreateProcess 会失败。
+# ERROR_ACCESS_DENIED=5（job 无 BREAKAWAY_OK 权限）已由 C3 中介分支前置拦截
+# （见 `_popen_detached_win32` 的 `winerror == 5` 分支，走 WMI/schtasks 中介，
+# 不再静默降级）；本集合只服务 ERROR_NOT_IN_JOB=801 的降级重试路径。
+# 5 不得重新加入本集合——那会复活「无 breakaway 的 Popen 降级」连坐路径。
+_WIN32_BREAKAWAY_FALLBACK_ERRORS = frozenset({801})
 
 
 def _degrade_events_path() -> str:
