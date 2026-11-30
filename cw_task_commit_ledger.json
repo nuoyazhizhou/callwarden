@@ -21,7 +21,7 @@
   },
   "schema_version": 1,
   "description": "Call Warden task_id <-> commit_id 恢复台账（新纪律）。每次完成一个任务即追加/刷新 entry，损失隔离到单任务；不做整批 200+ 重做。",
-  "updated_at": "2026-11-26T12:20:00+08:00",
+  "updated_at": "2026-11-30T16:42:55.679619+00:00",
   "discipline": {
     "rule": "完成一次刷新一次：git commit 后立即把 task_id 与 commit_id 关联写入本台账（并可选同步到 cw 库 task_evidence_events）",
     "loss_isolation": "即便后续 git prune/重建，也能按台账逐任务恢复或重做，而非全部重来"
@@ -2271,6 +2271,60 @@
       "review_verdict_id": "V-12852c54a122e45ea31763cd",
       "handoff_event_id": "13378",
       "note": "backlog §35.4 收口：refresh_shared_runtime.ps1 的 $result 首键写入 schema = cw.runtime_refresh.v1；_is_refresh_evidence 由三键存在性改为显式 schema 版本判别（schema 匹配 + status/daemon_runtime/binaries 齐全），缺 schema 或异 schema 一律拒绝；新增三条正负向单测（三键无 schema 拒绝、异 schema 拒绝、显式 schema 接受），原 refresh fixture 补 schema，skip 文案同步。文档同步：§35.2 不改行调整、§35.4 局限改为显式 schema 判别、新增 §35.5 生产方/判别/单测/回归。验证：pytest tests/test_http_daemon_release_acceptance.py -o addopts='' -q → 11 passed / 7 skipped / 0 failed；check_e2e_matrix_closure.py PASS exit 0。A′ 环：executor 4/4 report -> review -> reviewer verdict V-12852c54a122e45ea31763cd pass findings=0（snapshot df0d262757c3973d，view_manifest 08c8688f…）-> reviewer_pass handoff（event 13379）-> adjudicator reviewer-scope lease L-38d4a946fc7b407c f2 apply（13382）/ close（13383）-> closed/completed，executor/reviewer/adjudicator 三条租约均已释放。裁决期 info 残留：(a) 既有真实 refresh evidence 未带 schema，验收用例按前置条件 skip，已在 §35.4 局限记录；(b) step 0 report 文案因 PowerShell 变量展开丢失 $result 前缀，仅影响可读性。message 内嵌 task_id。"
+    },
+    {
+      "task_id": "T-1796049599272-3ba58568",
+      "commit_id": "5ddac7f278cf328e207b084c930c143d0c23bb97",
+      "status": "new_in_master",
+      "source": "hotfix_deploy_stop_step0_20261201",
+      "scope": "scripts/refresh_shared_runtime.ps1",
+      "note": "step#0 fix: Stop-Owned daemon 优雅停止（daemon.shutdown 等价 RPC 优先 + mechanism 台账）",
+      "recorded_by": "callwarden-alm-executor/sess_3417aa15-520f-4825-8c36-f42d51f033b3"
+    },
+    {
+      "task_id": "T-1796049599272-3ba58568",
+      "commit_id": "c48fc381bfc6c37882d07ccced497e47aa333a4d",
+      "status": "new_in_master",
+      "source": "hotfix_deploy_stop_step1_20261201",
+      "scope": "scripts/refresh_shared_runtime.ps1",
+      "note": "step#1 fix: -MaintenanceWindow/-MaintenanceReason 显式授权 fail-closed 预检 + maintenance evidence 记录（E3 僵尸不要求授权）",
+      "recorded_by": "callwarden-alm-executor/sess_3417aa15-520f-4825-8c36-f42d51f033b3"
+    },
+    {
+      "task_id": "T-1796049599272-3ba58568",
+      "commit_id": "c028a6883658545c9b5737b6fbcb2f827d2c9ce9",
+      "status": "new_in_master",
+      "source": "hotfix_deploy_stop_step2_20261201",
+      "scope": "scripts/refresh_shared_runtime.ps1",
+      "note": "step#2 fix: maintenance.json 维护通告原子写（同目录临时文件+rename + 写后回读校验，E5 fail-closed）+ finally 标记 ended_at 后删除（E6）",
+      "recorded_by": "callwarden-alm-executor/sess_3417aa15-520f-4825-8c36-f42d51f033b3"
+    },
+    {
+      "task_id": "T-1796049599272-3ba58568",
+      "commit_id": "7c1b9ae8ddfe00359d91c30366e0fc183e28a695",
+      "status": "new_in_master",
+      "source": "hotfix_deploy_stop_step3_20261201",
+      "scope": "tests/test_refresh_shared_runtime_maintenance.py",
+      "note": "step#3 test: 静态/解析级验收 13 用例（E1-E6+5 重点+排除项不变量），绝不执行脚本/不触 daemon",
+      "recorded_by": "callwarden-alm-executor/sess_3417aa15-520f-4825-8c36-f42d51f033b3"
+    },
+    {
+      "task_id": "T-1796049599272-3ba58568",
+      "commit_id": "428aec56b51fbe7d363d5b727a8fffb292ec0908",
+      "status": "new_in_master",
+      "source": "hotfix_deploy_stop_step4_20261201",
+      "scope": "docs/evidence/deploy-stop-hotfix-acceptance.md",
+      "note": "step#4 test: 全卡验收证据（基线漂移/三步摘要/3 设计决策/E1-E6 对照/排除项声明/未部署声明+授权说明）",
+      "recorded_by": "callwarden-alm-executor/sess_3417aa15-520f-4825-8c36-f42d51f033b3"
+    },
+    {
+      "task_id": "T-1796049599272-3ba58568",
+      "commit_id": "8fd3bc17c65f2c9ba9a0cf4c79a0e15e597b80d8",
+      "status": "new_in_master",
+      "source": "hotfix_deploy_stop_step4_correction_20261201",
+      "scope": "docs/evidence/deploy-stop-hotfix-acceptance.md",
+      "note": "step#4 订正：测试计数 15 用例/258 行（74=15+57+2）+ step#3 report 文本偏差声明",
+      "recorded_by": "callwarden-alm-executor/sess_3417aa15-520f-4825-8c36-f42d51f033b3"
     }
   ],
   "known_commits": {
@@ -3618,6 +3672,17 @@
     "scope": "tests/test_daemon_autostart_windows.py: F-4 WMI cmd 包装边界用例矩阵（step#0 test）",
     "note": "message 内嵌 task_id；仅 scope 内单一测试文件；39 边界用例全绿",
     "tests": "88 passed (49 基线 + 39 新增)，最小充分集含 test_daemon_autostart_windows.py + test_daemon_autostart.py",
+    "executor": "callwarden-alm-executor / inst / sess_3417aa15-520f-4825-8c36-f42d51f033b3",
+    "updated_at": "2026-11-30"
+  },
+  "t1795584884984_rt_deploy_step1_audit_20261130": {
+    "task_id": "T-1795584884984-81944550",
+    "step_id": "S-1795584885021-83c02b78",
+    "commit_id": "8e86115eb25cd8198d21b68161452ac411737986",
+    "status": "new_in_master",
+    "scope": "evidence/round-trip.md: 部署后构建回执 daemon round-trip 三点补验证据（step#1 audit）",
+    "note": "message 内嵌 task_id；仅 scope 内单一证据文件；三点全过（12字段落库/Broken=0/seq对账MATCH）",
+    "evidence_sha256": "cdfcf8b0fe3fc1c3456a42ec44e851926a1d054c60a08a54a917e1e2aeca95a3",
     "executor": "callwarden-alm-executor / inst / sess_3417aa15-520f-4825-8c36-f42d51f033b3",
     "updated_at": "2026-11-30"
   }

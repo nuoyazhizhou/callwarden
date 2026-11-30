@@ -12,6 +12,11 @@ param(
     [switch]$RestartMcp,
     [switch]$RunSmokeTests,
     [switch]$NoPersistDaemonPath,
+    # HOTFIX（T-1796049599272-3ba58568 step#1）：显式维护窗口授权（fail-closed）。
+    # 本机共享单 daemon，部署会中断其上所有 worker 的在途 RPC/lease；
+    # 未授权且存在健康 daemon 时脚本拒绝构建/替换/停进程（预检见 try 首段）。
+    [switch]$MaintenanceWindow,
+    [string]$MaintenanceReason = "",
     [string]$TargetDir = "",
     [int]$KeepVersions = 3
 )
@@ -27,6 +32,13 @@ $ErrorActionPreference = "Continue"
 if ($TaskId -notmatch '^T-[0-9]+-[0-9a-z-]+$') {
     throw "TaskId 必须是实际任务 ID，例如 T-1786346158666-e9316534；禁止使用占位符"
 }
+
+# HOTFIX（T-1796049599272-3ba58568 step#1）：授权必须可追溯——申请维护窗口
+# 必须携带原因，否则 fail-closed 拒绝执行。
+if ($MaintenanceWindow -and [string]::IsNullOrWhiteSpace($MaintenanceReason)) {
+    throw "-MaintenanceWindow 必须搭配 -MaintenanceReason '<原因>'（授权需可追溯）"
+}
+$maintenanceStartedAt = [DateTime]::UtcNow.ToString("o")
 
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $RustManifest = Join-Path $RepoRoot "rust_ext\Cargo.toml"
@@ -342,18 +354,57 @@ function Owned-Processes {
     return @($items)
 }
 
+# HOTFIX（T-1796049599272-3ba58568 step#0）：每个被停进程的 mechanism 记录
+# （shutdown_rpc / stop_process / force），主流程 finally 写入 evidence JSON。
+$script:DaemonStopLog = @()
+# HOTFIX（T-1796049599272-3ba58568 step#2）：维护通告文件是否已写（E6 finally 收口依据）。
+$script:MaintenanceNoticeWritten = $false
+
 function Stop-Owned([pscustomobject]$Item) {
     if ($Item.pid -eq $PID) { throw "拒绝停止当前脚本进程" }
     $process = Get-Process -Id $Item.pid -ErrorAction SilentlyContinue
     if ($null -eq $process) { return }
     Info "停止 Call Warden $($Item.kind): PID $($Item.pid)"
+    $mechanism = "stop_process"
+    $detail = $null
+    if ($Item.kind -eq "daemon" -and (Test-DaemonEndpointAlive $Item)) {
+        # HOTFIX（T-1796049599272-3ba58568 step#0）：健康且可经 Endpoint 探活的
+        # daemon 先走 daemon.shutdown 优雅排空（drain 在途 RPC/lease），仅在
+        # shutdown 未受理（E1：allow_remote 拒绝/旧 daemon 无此方法）或受理后
+        # 超时未退出（E2：drain 期 RPC 不可达 ≠ 进程退出）时回退既有
+        # Stop-Process（保留 10s → -Force 语义）。不可探活的冗余/僵尸实例
+        # 不走此路径（维持既有 Stop-Owned 直接停）。
+        $rpc = Invoke-DaemonShutdownRpc $Item
+        if ($rpc.ok) {
+            Info "daemon.shutdown 已受理 PID $($Item.pid)，等待 drain + 退出（E2：RPC 不可达 ≠ 进程退出）"
+            try { Wait-Process -Id $Item.pid -Timeout 20 -ErrorAction Stop } catch {}
+            if (-not (Get-Process -Id $Item.pid -ErrorAction SilentlyContinue)) {
+                $script:DaemonStopLog += [pscustomobject]@{
+                    pid = [int]$Item.pid; name = [string]$Item.name; kind = [string]$Item.kind
+                    mechanism = "shutdown_rpc"; detail = "drain + 退出确认"
+                }
+                return
+            }
+            Info "shutdown 受理后进程未在 20s 内退出，回退 Stop-Process（保留 10s → Force）"
+            $detail = "shutdown_accepted_then_fallback"
+        } else {
+            # E1：allow_remote 拒绝 / 方法不存在等 → 回退既有路径并记录
+            Info "daemon.shutdown 未受理（$($rpc.detail)），回退 Stop-Process（保留 10s → Force）"
+            $detail = "shutdown_rejected: $($rpc.detail)"
+        }
+    }
     Stop-Process -Id $Item.pid -ErrorAction Stop
     try { Wait-Process -Id $Item.pid -Timeout 10 -ErrorAction Stop }
     catch {
         if (Get-Process -Id $Item.pid -ErrorAction SilentlyContinue) {
             Info "进程未及时退出，精确强制停止 PID $($Item.pid)"
             Stop-Process -Id $Item.pid -Force -ErrorAction Stop
+            $mechanism = "force"
         }
+    }
+    $script:DaemonStopLog += [pscustomobject]@{
+        pid = [int]$Item.pid; name = [string]$Item.name; kind = [string]$Item.kind
+        mechanism = $mechanism; detail = $detail
     }
 }
 
@@ -449,6 +500,94 @@ function Atomic-Json([string]$Path, [object]$Value) {
     $tmp = "$Path.$([guid]::NewGuid().ToString('N')).tmp"
     $Value | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $tmp -Encoding utf8
     Move-Item -LiteralPath $tmp -Destination $Path -Force
+}
+
+# HOTFIX（T-1796049599272-3ba58568 step#2）：维护通告文件原子写（fail-closed）。
+# 刻意不改用 Atomic-Json：其 Set-Content/Move-Item 无 -ErrorAction Stop，在
+# EAP=Continue 下写失败不会抛（E5 的 fail-closed 语义不成立）；且它是主
+# evidence 写入路径（finally 中新增 throw 会吞掉原始错误）。本函数显式
+# -ErrorAction Stop + 写后回读校验 task_id，写失败即抛 E5（调用方在部署
+# 早期，未停 daemon、未构建——中止安全）。仅作可读通告，daemon 与客户端
+# 本卡不读取它（读取与拒绝写请求属需求 15 后续卡）。
+function Write-MaintenanceNotice {
+    param([string]$NoticeTaskId, [string]$NoticeReason, [string]$NoticeStartedAt)
+    $path = Join-Path $RuntimeRoot "maintenance.json"
+    $tmp = "$path.$([guid]::NewGuid().ToString('N')).tmp"
+    try {
+        $payload = [ordered]@{
+            schema = "cw.runtime_maintenance.v1"
+            task_id = $NoticeTaskId
+            reason = $NoticeReason
+            started_at = $NoticeStartedAt
+            planned_action = "停止健康 daemon（daemon.shutdown 优雅排空优先，失败回退 Stop-Process），替换 runtime/current 后重启新版本 daemon"
+        }
+        $payload | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $tmp -Encoding utf8 -ErrorAction Stop
+        Move-Item -LiteralPath $tmp -Destination $path -Force -ErrorAction Stop
+    } catch {
+        Remove-Item -LiteralPath $tmp -ErrorAction SilentlyContinue
+        throw ("E5_MAINTENANCE_NOTICE_FAILED: maintenance.json 原子写失败（同目录临时文件+rename），fail-closed 中止，未停 daemon、未构建: " + $_.Exception.Message)
+    }
+    try {
+        $verify = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+        if ($verify.task_id -ne $NoticeTaskId) { throw "写后回读 task_id 不一致（疑似半写/并发覆盖）" }
+    } catch {
+        throw ("E5_MAINTENANCE_NOTICE_FAILED: maintenance.json 写后校验失败，fail-closed 中止: " + $_.Exception.Message)
+    }
+    Info "维护通告已写入: $path"
+}
+
+# HOTFIX（T-1796049599272-3ba58568 step#0）：Endpoint 探活 + pid 归属确认。
+# 只有 Endpoint 上的健康 daemon 就是本条目 PID 时才走优雅停——否则 cw 侧
+# daemon.shutdown 会打在 Endpoint 的另一实例上（冗余 B 在位、健康 A 在
+# Endpoint 的错杀场景）。ping 失败/输出非 JSON/pid 不匹配一律返回 $false，
+# 调用方维持既有 Stop-Owned 直接停路径（僵尸/冗余不要求优雅）。
+function Test-DaemonEndpointAlive([pscustomobject]$Item) {
+    try {
+        $probe = Ping (Endpoint) ([string]$Item.executable)
+        if (-not $probe.ok) { return $false }
+        $probeJson = $probe.output | ConvertFrom-Json
+        return ([int]$probeJson.pid -eq [int]$Item.pid)
+    } catch { return $false }
+}
+
+# HOTFIX（T-1796049599272-3ba58568 step#0）：等价 RPC——直发 daemon.shutdown，
+# 不经 `cw daemon stop`（其 CLI 在 shutdown 被拒时会内部 taskkill /F 硬停，
+# 抢走脚本层"10s → -Force"的分级语义；E1 要求回退决策留在脚本层记录）。
+# env 护栏沿用 Ping 的保存/恢复模式；PYTHONPATH 注入 RepoRoot 使 inline
+# python 能解析 callwarden 包（python -c 无 cw.py 的路径引导）。
+function Invoke-DaemonShutdownRpc([pscustomobject]$Item) {
+    $py = @'
+import json, sys
+from callwarden.server.daemon_client import HttpDaemonRpcClient
+try:
+    HttpDaemonRpcClient().call("daemon.shutdown", {})
+    print(json.dumps({"ok": True}))
+    sys.exit(0)
+except BaseException as e:
+    print(json.dumps({"ok": False, "error": type(e).__name__, "detail": str(e)[:300]}))
+    sys.exit(1)
+'@
+    $oldEndpoint = $env:CW_DAEMON_ENDPOINT; $oldBinary = $env:CW_DAEMON_BIN
+    $oldPythonPath = $env:PYTHONPATH
+    $env:CW_DAEMON_ENDPOINT = Endpoint
+    $env:CW_DAEMON_BIN = [string]$Item.executable
+    if ([string]::IsNullOrWhiteSpace($oldPythonPath)) { $env:PYTHONPATH = $RepoRoot }
+    else { $env:PYTHONPATH = "$RepoRoot$([IO.Path]::PathSeparator)$oldPythonPath" }
+    try {
+        $output = @(& $PythonExe -c $py 2>&1)
+        $text = ($output -join "`n").Trim()
+        try { return ($text | ConvertFrom-Json) }
+        catch {
+            return [pscustomobject]@{ ok = $false; error = "NonJsonOutput"; detail = $text.Substring(0, [Math]::Min(300, $text.Length)) }
+        }
+    } finally {
+        if ($null -eq $oldEndpoint) { Remove-Item Env:CW_DAEMON_ENDPOINT -ErrorAction SilentlyContinue }
+        else { $env:CW_DAEMON_ENDPOINT = $oldEndpoint }
+        if ($null -eq $oldBinary) { Remove-Item Env:CW_DAEMON_BIN -ErrorAction SilentlyContinue }
+        else { $env:CW_DAEMON_BIN = $oldBinary }
+        if ($null -eq $oldPythonPath) { Remove-Item Env:PYTHONPATH -ErrorAction SilentlyContinue }
+        else { $env:PYTHONPATH = $oldPythonPath }
+    }
 }
 
 # D3 稳定性：daemon 必须以脱离调用方会话/作业对象的方式启动，否则部署脚本
@@ -605,10 +744,45 @@ $result = [ordered]@{
     endpoint = $null; binaries = @(); processes_before = @(); processes_after = @()
     python = $null; pyo3_python = $null; daemon_runtime = $null; core_runtime = @(); authority_cli = $null
     smoke = @(); rollback = $false; error = $null
+    daemon_stops = @()
+    maintenance = $null
 }
 New-Item -ItemType Directory -Force -Path $VersionRoot, $EvidenceRoot | Out-Null
 
 try {
+    # HOTFIX（T-1796049599272-3ba58568 step#1）：任何构建/替换之前的显式维护
+    # 授权预检（fail-closed）。健康判定复用 step#0 的 Test-DaemonEndpointAlive
+    # （Endpoint 探活 + pid 归属确认）：进程在但探活不通 = 僵尸/冗余（E3），
+    # 不要求授权，交由后续既有 Stop-Owned 路径清理；无运行中 daemon（首次
+    # 部署/已停机）同样无需授权。未授权即拒绝：不构建、不替换、不停进程。
+    $result.maintenance = [ordered]@{
+        authorized = [bool]$MaintenanceWindow
+        reason = [string]$MaintenanceReason
+        task_id = $TaskId
+        started_at = $maintenanceStartedAt
+        ended_at = $null
+    }
+    $healthyDaemons = @(Get-AllDaemons | Where-Object { Test-DaemonEndpointAlive $_ })
+    if ($healthyDaemons.Count -gt 0 -and -not $MaintenanceWindow) {
+        throw ("MAINTENANCE_WINDOW_REQUIRED: 检测到健康共享 daemon（PID " +
+            (@($healthyDaemons | ForEach-Object { $_.pid }) -join ',') +
+            "），部署将中断其上所有 worker 的在途 RPC/lease 续约，需用户授权维护窗口：" +
+            "传 -MaintenanceWindow -MaintenanceReason '<原因>' 后重试。本次未构建、未替换、未停止任何进程。")
+    }
+    if ($healthyDaemons.Count -gt 0) {
+        Info "维护窗口已授权（reason=$MaintenanceReason），继续部署"
+    } else {
+        Info "无健康运行中 daemon（首次部署/已停机/仅僵尸冗余），无需维护授权"
+    }
+    # HOTFIX（T-1796049599272-3ba58568 step#2）：授权后、停 daemon 前写维护
+    # 通告（~/.callwarden/runtime/maintenance.json，E5 写失败 fail-closed 中止）。
+    # 放在预检通过后立即写：构建可能持续数分钟，通告在停 daemon 前的整段
+    # 窗口可被其他 worker 读到。写失败即 throw → 部署早期中止（未停 daemon）。
+    # authorized 而当前无健康 daemon（首启竞态）也写：本运行的维护窗口事实成立。
+    if ($MaintenanceWindow) {
+        Write-MaintenanceNotice -NoticeTaskId $TaskId -NoticeReason $MaintenanceReason -NoticeStartedAt $maintenanceStartedAt
+        $script:MaintenanceNoticeWritten = $true
+    }
     if (-not (Test-Path -LiteralPath $RustManifest -PathType Leaf)) { throw "找不到 Rust manifest: $RustManifest" }
     Resolve-DuplicateEnvKeys
     $pythonRuntime = Require-WindowsPython314
@@ -766,6 +940,30 @@ catch {
 }
 finally {
     $result.finished_at = [DateTime]::UtcNow.ToString("o")
+    # HOTFIX（T-1796049599272-3ba58568 step#1）：evidence 维护记录收口（E6——
+    # 无论成功/失败/拒绝，维护窗口记录都有 ended_at；maintenance.json 文件
+    # 侧收口见 step#2）。
+    if ($null -ne $result.maintenance) { $result.maintenance.ended_at = [DateTime]::UtcNow.ToString("o") }
+    # HOTFIX（T-1796049599272-3ba58568 step#2）：维护通告文件收口（E6——成功/
+    # 失败/回滚都走到 finally）：先标记 ended_at 再删除；删除失败保留标记版
+    # （卡片允许"删除或标记 ended_at"）。finally 内不抛错，避免吞掉原始结果。
+    if ($script:MaintenanceNoticeWritten) {
+        $noticePath = Join-Path $RuntimeRoot "maintenance.json"
+        try {
+            if (Test-Path -LiteralPath $noticePath -PathType Leaf) {
+                $notice = Get-Content -LiteralPath $noticePath -Raw | ConvertFrom-Json
+                $notice | Add-Member -NotePropertyName ended_at -NotePropertyValue ([DateTime]::UtcNow.ToString("o")) -Force
+                $notice | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $noticePath -Encoding utf8 -ErrorAction Stop
+            }
+            Remove-Item -LiteralPath $noticePath -Force -ErrorAction Stop
+            Info "维护通告已删除（维护窗口结束）"
+        } catch {
+            Info "维护通告收口异常（已标记 ended_at 的版本可能保留，可手工删除）: $($_.Exception.Message)"
+        }
+    }
+    # HOTFIX（T-1796049599272-3ba58568 step#0）：本脚本次运行所有被停进程的
+    # mechanism 台账（含回滚路径，E4 同走 Stop-Owned 自动入账）。
+    $result.daemon_stops = @($script:DaemonStopLog)
     Atomic-Json $evidencePath $result
     Info "证据已写入: $evidencePath"
 }
