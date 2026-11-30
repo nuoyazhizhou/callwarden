@@ -331,3 +331,60 @@ test result: ok. 101 passed; 0 failed; 0 ignored; 0 measured; 2177 filtered out;
 - 未改 pin 短路语义（pin 态哈希 1 次供字段 + authority 用 pin 值，与改前一致；unpinned 2→1）。
 - 未动 `task_db_fingerprint_from_env` 实现（:3093-3148 原样）。
 - 未引入 OnceLock/全局缓存（U-08 否决面，未触碰）。
+
+---
+
+## step#4（S-1795994945595-2e9760bc / C-O6-5）：wshang_probe 整体移除
+
+### 删除清单（workspace.rs，共 -292 行）
+
+1. **模块体**（原 :580-836）：`WSHANG_PROBE` 注释块 + `pub mod wshang_probe` 全部代码——
+   6 类目常量（CONN_LOCK/FS_OPEN/OWNER_CANON/OWNER_ADMIN/OWNER_SID/OTHER）、
+   STATE/CNT/TOT/MAX/DUMPER/NESTED_AT_ENTRY 静态量、DEPTH thread_local、
+   `enabled()`（含 `CALLWARDEN_WSHANG_PROBE` env 读取）、`start_dumper()`
+   （后台输出线程）、`dump()`（JSON 落盘/stderr）、`depth()`、`ForcedTimer`、`Timer`。
+2. **14 个调用点及其专用注释**（原行号）：
+   :859-860（open）、:878-879（open_in_memory）、:940-941（init_conn）、
+   :968-969（read_conn 内存库分支）、:973-974+976+978（read_conn 锁计时/drop/fs_open）、
+   :990（read_conn _t_relock）、:1629-1630（validate_owned_path）、
+   :1670-1671（validate_owned_path_any）、:1828-1829（get_file_owner_sid）、
+   :1934-1935（probe_admin_membership）、:2370-2373（WorkspaceDaemonState::new）、
+   :2390-2394（with_data_root）、:2481-2484（get_or_init_resources）。
+
+### 保留确认
+
+- **D+ 修复本体 `base_for_test_or_prod`（现 :2053-2088）原样保留**——#[cfg(test)]
+  占位分支 + #[cfg(not(test))] 走 `DaemonState::default()`，hang 修复语义零改动。
+- docs/evidence/ 历史证据（探针归因表等）只读未删。
+
+### 源码零残留
+
+```
+grep -rn wshang_probe rust_ext/src/   → 0 命中
+grep -rn CALLWARDEN_WSHANG rust_ext/src/  → 0 命中
+```
+
+### 产物核验（MSVC 隔离构建 `%TEMP%/cw_o06_s0_target`）
+
+```
+$ cargo build --lib    # Finished dev profile（重建时间戳 2026-11-30 15:17:50）
+$ grep -a -o wshang_probe .../debug/libcallwarden_core.rlib | wc -l
+0                       # 基线实测 143（OPEN-3「143 存疑」就此闭合）
+$ grep -a -o wshang_probe .../debug/callwarden_core.dll | wc -l
+0
+```
+
+### 模块全绿
+
+```
+cargo test --lib daemon::workspace
+test result: ok. 187 passed; 0 failed; 0 ignored; 0 measured; 2091 filtered out; finished in 7.45s
+```
+
+（≥ 上一卡基线 185，无新增 #[ignore]。）
+
+### 禁区自查
+
+- 只删插桩行与模块本体；read_conn / init_conn / 属主探测业务语义零改动
+  （canonicalize、Connection::open_with_flags、CheckTokenMembership 等调用原样）。
+- D+ 分支未动；docs/evidence 未改（本文件为各 step 追加，不改历史段落）。

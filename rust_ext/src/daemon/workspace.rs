@@ -577,264 +577,6 @@ impl std::ops::Deref for ReadGuard<'_> {
     }
 }
 
-// ============================================================================
-// WSHANG_PROBE —— env 门控的计时插桩（默认关闭；关闭时热路径仅一次原子读）
-//
-// 目的：为 daemon::workspace 并行测试 hang 定因（T-1795956932379-8a5cda68 step#0）
-// 取 C1 契约。四条硬约束：
-//   1. 累加器 = per-thread `Cell`（嵌套深度）+ `AtomicU64`（跨线程汇总）；
-//      热路径**无 Mutex / 无 println! / 无 format!**。
-//   2. 默认关闭：`CALLWARDEN_WSHANG_PROBE` 未设或不为 1/true/on/yes → 不插桩。
-//   3. 嵌套只记最外层：外层计时期间内层计时不单独计入（避免同一耗时进两个类目，
-//      归因表份额合计才能 ≤100%）。
-//   4. 关闭态不读时钟：`Timer::new` 在 disabled 时**不调用** `Instant::now()`，
-//      避免给被测路径引入 ~20ns/次的额外开销（AC-0-5 的 ≤10% 判据依赖此点）。
-//
-// 输出：后台线程每 500ms 重写一次完整 JSON 到 `CALLWARDEN_WSHANG_PROBE_OUT`；
-//      未设该 env 则每 10s 写一次 stderr。进程退出时文件最多滞后 500ms。
-// ============================================================================
-pub mod wshang_probe {
-    use std::cell::Cell;
-    use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-
-    pub const NCAT: usize = 6;
-    pub const CONN_LOCK: usize = 0;
-    pub const FS_OPEN: usize = 1;
-    pub const OWNER_CANON: usize = 2;
-    pub const OWNER_ADMIN: usize = 3;
-    pub const OWNER_SID: usize = 4;
-    pub const OTHER: usize = 5;
-
-    const NAMES: [&str; NCAT] = [
-        "conn_lock_wait",
-        "fs_open",
-        "owner_canonicalize",
-        "owner_admin_probe",
-        "owner_sid_lookup",
-        "other",
-    ];
-
-    /// 0 = 尚未探测；1 = 关闭；2 = 开启
-    static STATE: AtomicU64 = AtomicU64::new(0);
-    static CNT: [AtomicU64; NCAT] = [const { AtomicU64::new(0) }; NCAT];
-    static TOT: [AtomicU64; NCAT] = [const { AtomicU64::new(0) }; NCAT];
-    static MAX: [AtomicU64; NCAT] = [const { AtomicU64::new(0) }; NCAT];
-    static DUMPER: AtomicBool = AtomicBool::new(false);
-    /// `ForcedTimer` 在 `depth > 0` 处被调用的次数。
-    ///
-    /// `ForcedTimer` 有意**不受嵌套抑制**（夹具区间必须无条件留痕，否则读数会
-    /// 静默缺失）。但这违反「只记最外层」的一般规则，可能与其它类目重叠。
-    /// 本计数器把「例外」变成**可观测**的：`nested_at_entry == 0` 表示它确实在
-    /// 顶层，读数可直接进归因表；`> 0` 表示与其他类目有重叠，归因表须注明
-    /// 「other 含 X% 与其他类目重叠」，合计允许略超 100%（重叠不可避免）。
-    static NESTED_AT_ENTRY: AtomicU64 = AtomicU64::new(0);
-
-    thread_local! {
-        /// 嵌套深度：>0 表示已处在某个计时区间内 → 内层不再单独计时。
-        static DEPTH: Cell<u32> = const { Cell::new(0) };
-    }
-
-    /// 关闭态：一次 relaxed 原子读（~1ns），不读时钟、不分配。
-    #[inline]
-    pub fn enabled() -> bool {
-        match STATE.load(Ordering::Relaxed) {
-            2 => true,
-            1 => false,
-            _ => {
-                let on = matches!(
-                    std::env::var("CALLWARDEN_WSHANG_PROBE").as_deref(),
-                    Ok("1") | Ok("true") | Ok("on") | Ok("yes")
-                );
-                STATE.store(if on { 2 } else { 1 }, Ordering::Relaxed);
-                if on {
-                    start_dumper();
-                }
-                on
-            }
-        }
-    }
-
-    fn start_dumper() {
-        if DUMPER.swap(true, Ordering::Relaxed) {
-            return;
-        }
-        std::thread::Builder::new()
-            .name("wshang-probe".to_string())
-            .spawn(|| {
-                let to_file = std::env::var_os("CALLWARDEN_WSHANG_PROBE_OUT").is_some();
-                let mut tick: u64 = 0;
-                loop {
-                    std::thread::sleep(std::time::Duration::from_millis(500));
-                    tick += 1;
-                    if to_file || tick % 20 == 0 {
-                        dump();
-                    }
-                }
-            })
-            .ok();
-    }
-
-    /// 只在后台线程调用 → 允许使用 format!/to_string/文件写。
-    fn dump() {
-        let mut s = String::with_capacity(768);
-        s.push_str("{\"probe\":\"wshang\",\"categories\":{");
-        for i in 0..NCAT {
-            if i > 0 {
-                s.push(',');
-            }
-            s.push('"');
-            s.push_str(NAMES[i]);
-            s.push_str("\":{\"count\":");
-            s.push_str(&CNT[i].load(Ordering::Relaxed).to_string());
-            s.push_str(",\"total_ns\":");
-            s.push_str(&TOT[i].load(Ordering::Relaxed).to_string());
-            s.push_str(",\"max_ns\":");
-            s.push_str(&MAX[i].load(Ordering::Relaxed).to_string());
-            s.push('}');
-        }
-        s.push_str("},\"forced_timer_nested_at_entry\":");
-        s.push_str(&NESTED_AT_ENTRY.load(Ordering::Relaxed).to_string());
-        s.push_str("}");
-        if let Some(p) = std::env::var_os("CALLWARDEN_WSHANG_PROBE_OUT") {
-            let _ = std::fs::write(std::path::Path::new(&p), s.as_bytes());
-        } else {
-            eprintln!("[wshang-probe] {}", s);
-        }
-    }
-
-    /// 诊断用：当前线程嵌套深度。
-    pub fn depth() -> u32 {
-        DEPTH.with(|d| d.get())
-    }
-
-    /// 强制计时器：**不受嵌套抑制**，只要 enabled 就记录。
-    ///
-    /// 用于「每测试固定成本」这类必须无条件留痕的最外层区间。
-    /// 注意：若该区间内部还嵌了别的计时器，那些内层仍会被抑制（不重复计入），
-    /// 但本区间自身一定计入 —— 这正是不想让外层泄漏的深度把整条读数吞掉的场景
-    /// （实测 `with_data_root` 进入时已观测到 depth_before=1）。
-    #[must_use = "Timer 必须在作用域结束时 drop 才会记录"]
-    pub struct ForcedTimer {
-        cat: usize,
-        start: std::time::Instant,
-    }
-
-    impl ForcedTimer {
-        #[inline]
-        pub fn new(cat: usize) -> Option<ForcedTimer> {
-            if !enabled() {
-                return None;
-            }
-            // 记录「进入时已在某个计时区间内」的次数：这是本 Timer 与其它类目
-            // 可能重叠的唯一证据，供 reviewer 判断读数能否直接用。
-            let nested = DEPTH.with(|d| {
-                let v = d.get();
-                d.set(v.saturating_add(1));
-                v
-            });
-            if nested > 0 {
-                NESTED_AT_ENTRY.fetch_add(1, Ordering::Relaxed);
-            }
-            Some(ForcedTimer {
-                cat,
-                start: std::time::Instant::now(),
-            })
-        }
-    }
-
-    impl Drop for ForcedTimer {
-        // ForcedTimer 每测试只出现一次（夹具构造），其 drop 通常发生在
-        // 测试结束前数十毫秒内，若只靠 500ms 周期的后台线程落盘，这条读数
-        // 几乎必然丢失（实测：64 MiB / 512 MiB 两档均为 count=0）。
-        // 故此处**在记录之后同步落盘一次**，保证该读数一定可见。
-        #[inline]
-        fn drop(&mut self) {
-            DEPTH.with(|d| d.set(d.get().saturating_sub(1)));
-            let ns = self.start.elapsed().as_nanos() as u64;
-            CNT[self.cat].fetch_add(1, Ordering::Relaxed);
-            TOT[self.cat].fetch_add(ns, Ordering::Relaxed);
-            let mut cur = MAX[self.cat].load(Ordering::Relaxed);
-            while ns > cur {
-                match MAX[self.cat].compare_exchange_weak(
-                    cur,
-                    ns,
-                    Ordering::Relaxed,
-                    Ordering::Relaxed,
-                ) {
-                    Ok(_) => break,
-                    Err(v) => cur = v,
-                }
-            }
-            dump();
-        }
-    }
-
-    /// RAII 计时器。`drop` 时把耗时累加进对应类目。
-    ///
-    /// 关闭态构造后 `armed=false`、`start=None`，析构即返回（无原子写、无时钟读）。
-    #[must_use = "Timer 必须在作用域结束时 drop 才会记录；用 `let _t = ...;` 绑定"]
-    pub struct Timer {
-        cat: usize,
-        start: Option<std::time::Instant>,
-        armed: bool,
-    }
-
-    impl Timer {
-        #[inline]
-        pub fn new(cat: usize) -> Timer {
-            if !enabled() {
-                return Timer {
-                    cat,
-                    start: None,
-                    armed: false,
-                };
-            }
-            // 只有最外层（进入前 depth == 0）才计时；内层仅占位不记录。
-            let outer = DEPTH.with(|d| {
-                let v = d.get();
-                d.set(v.saturating_add(1));
-                v == 0
-            });
-            Timer {
-                cat,
-                start: Some(std::time::Instant::now()),
-                armed: outer,
-            }
-        }
-    }
-
-    impl Drop for Timer {
-        #[inline]
-        fn drop(&mut self) {
-            // 关闭态（start == None）从未递增 DEPTH，直接返回。
-            let Some(t0) = self.start else { return };
-            // 开启态必须在**所有**分支配对递减：构造时无论 armed 与否都 +1，
-            // 若这里只在 armed 分支递减，内层 Timer 会永久泄漏 DEPTH，
-            // 导致同线程后续所有 Timer 都被判为「内层」而不再记录
-            // （C1 自检发现：首版即此 bug，表现为「每线程只记到第一个类目」）。
-            DEPTH.with(|d| d.set(d.get().saturating_sub(1)));
-            if !self.armed {
-                return;
-            }
-            let ns = t0.elapsed().as_nanos() as u64;
-            CNT[self.cat].fetch_add(1, Ordering::Relaxed);
-            TOT[self.cat].fetch_add(ns, Ordering::Relaxed);
-            let mut cur = MAX[self.cat].load(Ordering::Relaxed);
-            while ns > cur {
-                match MAX[self.cat].compare_exchange_weak(
-                    cur,
-                    ns,
-                    Ordering::Relaxed,
-                    Ordering::Relaxed,
-                ) {
-                    Ok(_) => break,
-                    Err(v) => cur = v,
-                }
-            }
-        }
-    }
-}
-
 /// workspace registry：封装 SQLite 连接 + 提供线程安全访问
 ///
 /// 内部用 `std::sync::Mutex`（而非 parking_lot::Mutex）保护 rusqlite Connection，
@@ -856,8 +598,6 @@ pub struct WorkspaceRegistry {
 impl WorkspaceRegistry {
     /// 打开指定路径的 registry DB（不存在则创建并初始化 schema）
     pub fn open(db_path: &str) -> Result<Self, rusqlite::Error> {
-        // WSHANG_PROBE：最外层记 fs_open（init_conn 的内层计时不重复计入）。
-        let _t_open = wshang_probe::Timer::new(wshang_probe::FS_OPEN);
         // 确保父目录存在
         if let Some(parent) = Path::new(db_path).parent() {
             if !parent.as_os_str().is_empty() {
@@ -875,8 +615,6 @@ impl WorkspaceRegistry {
 
     /// 内存数据库（测试用）
     pub fn open_in_memory() -> Result<Self, rusqlite::Error> {
-        // WSHANG_PROBE：测试夹具 make_state() 走这条路，必须单独有读数。
-        let _t_open = wshang_probe::Timer::new(wshang_probe::FS_OPEN);
         let conn = Connection::open_in_memory()?;
         Self::init_conn(&conn)?;
         Ok(Self {
@@ -937,8 +675,6 @@ impl WorkspaceRegistry {
     }
 
     fn init_conn(conn: &Connection) -> Result<(), rusqlite::Error> {
-        // WSHANG_PROBE：PRAGMA + DDL + schema_version 落库（WAL 会触 -wal/-shm 文件创建）。
-        let _t_init = wshang_probe::Timer::new(wshang_probe::FS_OPEN);
         conn.execute_batch("PRAGMA busy_timeout=5000;")?;
         conn.execute_batch("PRAGMA journal_mode=WAL;")?;
         conn.execute_batch(WORKSPACE_REGISTRY_DDL)?;
@@ -965,17 +701,11 @@ impl WorkspaceRegistry {
     /// 上进入不受 busy_timeout 控制的 sleep 循环。
     fn read_conn(&self) -> Result<ReadGuard<'_>, rusqlite::Error> {
         if self.db_path == ":memory:" {
-            // WSHANG_PROBE：内存库读路径排到写连接 Mutex 后面（H2 的窄命题），单独计时。
-            let _t = wshang_probe::Timer::new(wshang_probe::CONN_LOCK);
             return Ok(ReadGuard::Primary(self.conn.lock().unwrap()));
         }
         {
-            // WSHANG_PROBE：只计 read_conn 锁等待；随后的 open 另计 fs_open（先 drop 以重置嵌套层）。
-            let t_lock = wshang_probe::Timer::new(wshang_probe::CONN_LOCK);
             let mut cache = self.read_conn.lock().unwrap();
-            drop(t_lock);
             if cache.is_none() {
-                let _t_open = wshang_probe::Timer::new(wshang_probe::FS_OPEN);
                 use rusqlite::OpenFlags;
                 let conn = Connection::open_with_flags(
                     &self.db_path,
@@ -987,7 +717,6 @@ impl WorkspaceRegistry {
                 *cache = Some(conn);
             }
         }
-        let _t_relock = wshang_probe::Timer::new(wshang_probe::CONN_LOCK);
         Ok(ReadGuard::Readonly(self.read_conn.lock().unwrap()))
     }
 
@@ -1626,8 +1355,6 @@ pub fn validate_owned_path(
     // left: path_forbidden, right: path_not_found）。改为自己做
     // canonicalize + 存在性 + **类型检查**，最后才走 check_path_owner。
     let real_path = {
-        // WSHANG_PROBE：与 owner_admin_probe / owner_sid_lookup 分开计。
-        let _t = wshang_probe::Timer::new(wshang_probe::OWNER_CANON);
         std::fs::canonicalize(path)
     }
     .map_err(|_| DaemonRpcError::new("path_not_found", format!("路径不存在: {}", path)))?;
@@ -1667,8 +1394,6 @@ pub fn validate_owned_path(
 /// 本函数只做 canonicalize + 存在性 + owner ACL，不约束文件/目录类型。
 pub fn validate_owned_path_any(path: &str, peer_uid: u32) -> Result<String, DaemonRpcError> {
     let real_path = {
-        // WSHANG_PROBE：canonicalize 是 IO 不是 Win32，必须与 owner_admin_probe 分开计。
-        let _t = wshang_probe::Timer::new(wshang_probe::OWNER_CANON);
         std::fs::canonicalize(path)
     }
     .map_err(|_| DaemonRpcError::new("path_not_found", format!("路径不存在: {}", path)))?;
@@ -1825,8 +1550,6 @@ fn check_path_owner(real_path_str: &str, peer_uid: u32) -> Result<(), DaemonRpcE
 /// 使用 GetNamedSecurityInfoW + GetSecurityDescriptorOwner 从安全描述符提取 owner SID。
 #[cfg(not(unix))]
 fn get_file_owner_sid(path: &str) -> Result<String, String> {
-    // WSHANG_PROBE：GetNamedSecurityInfo 属安全描述符查询，与令牌组成员解析机理不同。
-    let _t = wshang_probe::Timer::new(wshang_probe::OWNER_SID);
     use std::ffi::c_void;
     use std::ptr;
     use windows_sys::Win32::Foundation::LocalFree;
@@ -1931,8 +1654,6 @@ fn get_file_owner_sid(path: &str) -> Result<String, String> {
 /// **不在本 hunk 范围内**。
 #[cfg(not(unix))]
 fn probe_admin_membership() -> Result<bool, String> {
-    // WSHANG_PROBE：LSA 假设（CheckTokenMembership 序列化）的唯一证伪点，独立计时。
-    let _t = wshang_probe::Timer::new(wshang_probe::OWNER_ADMIN);
     use std::ptr;
     use windows_sys::Win32::Foundation::GetLastError;
     use windows_sys::Win32::Security::{
@@ -2367,10 +2088,6 @@ impl WorkspaceDaemonState {
     }
 
     pub fn new(registry: WorkspaceRegistry) -> Self {
-        // WSHANG_PROBE：与 `with_data_root` 并列的另一条夹具入口（`make_state()` 走这里，
-        // 27 / 83 个夹具）。两条路径互不嵌套，各自在最外层记 `other`，
-        // 否则归因表会漏掉这 27 处（即「读数缺失伪装成读数为零」的又一形态）。
-        let _t_fixture = wshang_probe::ForcedTimer::new(wshang_probe::OTHER);
         Self {
             base: Self::base_for_test_or_prod(),
             registry,
@@ -2387,11 +2104,6 @@ impl WorkspaceDaemonState {
 
     /// 指定 data_root 构造（用于 workspace.recover / workspace.connect / workspace.file.refresh）
     pub fn with_data_root(registry: WorkspaceRegistry, data_root: std::path::PathBuf) -> Self {
-        // WSHANG_PROBE：夹具构造的最外层。`DaemonState::default()` 内部会调
-        // `task_db_fingerprint_from_env()` 两次（全量读 task DB 做 SHA-256），
-        // 该成本落在 dispatch.rs（不在本文件计时范围），故用 OTHER 类目承载，
-        // 使「每测试固定成本」在归因表里有一个直接读数，而不只靠差分实验反推。
-        let _t_fixture = wshang_probe::ForcedTimer::new(wshang_probe::OTHER);
         Self {
             base: Self::base_for_test_or_prod(),
             registry,
@@ -2478,10 +2190,6 @@ impl WorkspaceDaemonState {
         &mut self,
         workspace_instance_id: &str,
     ) -> Result<Arc<WorkspaceResources>, DaemonRpcError> {
-        // WSHANG_PROBE：首次初始化会打开 workspace.db / cas.db / global-cas.db /
-        // staging.log / parse_retry.log / session_events.log（WAL 再各带 -wal/-shm）。
-        // 这是最外层 → 内部 CasStore::open 等嵌套计时不重复计入（契约 C1 异常路径 2）。
-        let _t_init_res = wshang_probe::Timer::new(wshang_probe::FS_OPEN);
         // 已缓存直接返回
         if let Some(res) = self.resources.get(workspace_instance_id) {
             return Ok(Arc::clone(res));
