@@ -32,6 +32,7 @@ use crate::daemon::dispatch::DaemonRpcError;
 use crate::daemon::task_collab::{canonical_claim_role, role_in_match};
 use super::claim::read_current_binding;
 use super::executor::TaskMutationExecutor;
+use super::lifecycle_lease::cross_role_independence_violation;
 use super::types::{
     DomainOutcome, FrozenAuthorityInput, InfrastructureError, InvocationClass,
     StableDomainError, StrictParsedEnvelope, TaskDomainTx,
@@ -451,6 +452,31 @@ fn write_domain(
             input.acting_role,
             runtime_role(&input.acting_role)
         )));
+    }
+
+    // 2.5 跨角色独立性门禁（adjudicator-independence-gap 设计 §4.2-2）：即使
+    // reviewer lease 由他人合法持有（step 3 的 lease/fencing 重检可能通过），
+    // 提交者 agent_id 也不得有本 task 的 implementer 类历史 lease（任意 status，
+    // 含 released）。fail-closed；按 agent_id 匹配，换 session_id 不构成规避。
+    match cross_role_independence_violation(
+        tx,
+        Some(workspace_id),
+        &input.task_id,
+        &input.agent_id,
+        &input.acting_role,
+    ) {
+        Ok(Some(code)) => {
+            return Err(VerdictDomainError::Deterministic {
+                code: code.to_string(),
+                message: format!(
+                    "verdict 提交者 agent_id={} 在 task {} 有 implementer 类历史 lease；\
+                     同一 agent 不得先实现后评审（E_GOVERNANCE_CROSS_ROLE_INDEPENDENCE）",
+                    input.agent_id, input.task_id
+                ),
+            });
+        }
+        Ok(None) => {}
+        Err(e) => return Err(VerdictDomainError::infra_msg(e, "跨角色独立性历史查询失败")),
     }
 
     // 3. reviewer lease/fencing 重检（§4.1；只读 task_leases，不创建/释放）。

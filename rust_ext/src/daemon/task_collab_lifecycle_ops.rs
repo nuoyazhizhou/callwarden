@@ -397,6 +397,44 @@ impl TaskCollabStore {
                 "Adjudicator 不得等于 reviewer lease holder session_id",
             ));
         }
+        // 跨角色独立性门禁（adjudicator-independence-gap 设计 §4.2-3）：在现有
+        // 三者分离（agent/instance/session）之外，reviewer lease holder agent_id
+        // 不得有本 task 的 implementer 类历史 lease（任意 status，含 released）。
+        // fail-closed；按 agent_id 匹配，换 session_id 不构成规避。
+        let bound_workspace_id: Option<i64> = conn
+            .query_row(
+                "SELECT workspace_id FROM task_workspace_bindings WHERE task_id = ?1",
+                params![task_id],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(|e| {
+                DaemonRpcError::new(
+                    "E_TASK_DB_TRANSACTION",
+                    format!("task workspace binding 查询失败: {e}"),
+                )
+            })?;
+        if let Some(code) = crate::daemon::task_loop::lifecycle_lease::cross_role_independence_violation(
+            conn,
+            bound_workspace_id,
+            task_id,
+            &reviewer_agent_id,
+            "reviewer",
+        )
+        .map_err(|e| {
+            DaemonRpcError::new(
+                "E_TASK_DB_TRANSACTION",
+                format!("跨角色独立性历史查询失败: {e}"),
+            )
+        })? {
+            return Err(DaemonRpcError::new(
+                code,
+                format!(
+                    "reviewer lease holder {reviewer_agent_id} 在 task {task_id} 有 \
+                     implementer 类历史 lease；同一 agent 不得先实现后评审/裁决"
+                ),
+            ));
+        }
         Ok(())
     }
 

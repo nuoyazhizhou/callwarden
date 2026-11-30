@@ -57,6 +57,10 @@ pub const ERR_LEASE_HOLDER_MISMATCH: &str = "E_LEASE_HOLDER_MISMATCH";
 pub const ERR_LEASE_ACTIVE_EXISTS: &str = "E_LEASE_ACTIVE_EXISTS";
 /// 确定性拒绝：唯一索引防双活冲突（并发 acquire 竞态，fail-closed）。
 pub const ERR_LEASE_ALREADY_ACTIVE: &str = "E_LEASE_ALREADY_ACTIVE";
+/// 确定性拒绝：跨角色独立性违规——同一 agent_id 在本 task 已有 implementer 类
+/// （executor 类）历史 lease，又试图获取 governance 类（reviewer/adjudicator）
+/// 角色（adjudicator-independence-gap 设计 §4.1，fail-closed）。
+pub const ERR_GOVERNANCE_CROSS_ROLE_INDEPENDENCE: &str = "E_GOVERNANCE_CROSS_ROLE_INDEPENDENCE";
 /// 确定性拒绝：active lease 仍由健康 holder 持有，不允许 recovery 清除。
 pub const ERR_LEASE_RECOVERY_NOT_ELIGIBLE: &str = "E_LEASE_RECOVERY_NOT_ELIGIBLE";
 /// 确定性拒绝：身份不完整（acquire 需要 agent_id/session_id/model_id）。
@@ -985,6 +989,81 @@ fn apply_acquire(
     }
 }
 
+/// 跨角色独立性核心判定（三入口复用：lease acquire / verdict submit / adjudication
+/// reviewer holder 检查；adjudicator-independence-gap 设计 §4.1/§4.2）。
+///
+/// `target_role`（先经 `canonical_claim_role` 归一）属于 governance 类
+/// （reviewer/adjudicator）时，查询 `task_leases` 中同 `workspace_id + task_id +
+/// agent_id` 的历史行（任意 status，含 released）；命中 implementer 类（executor
+/// 治理角色的存储变体集 `executor/planner/implementer/tester/evidence`，对齐
+/// C-24 存储归一与 `runtime_role_variants`）→ 返回
+/// `Some(ERR_GOVERNANCE_CROSS_ROLE_INDEPENDENCE)`。
+///
+/// 方向性：governance→implementer 类方向 v1 **不拦截**（设计 §4.1/§4.4，
+/// step-resolve 工作流依赖）。匹配键为 `agent_id`（注册身份主键）：换
+/// session_id 不构成规避。
+///
+/// `workspace_id` 传 `None` 时按 `task_id + agent_id` 匹配（设计 §6：legacy 脏
+/// 数据与非数字 workspace_id 时代无交集）。infra 失败经 `Err(rusqlite::Error)`
+/// 上抛，由调用侧映射为各自的 Infrastructure 错误。
+pub(crate) fn cross_role_independence_violation(
+    tx: &Connection,
+    workspace_id: Option<i64>,
+    task_id: &str,
+    agent_id: &str,
+    target_role: &str,
+) -> rusqlite::Result<Option<&'static str>> {
+    let canonical = canonical_claim_role(target_role);
+    if canonical != "reviewer" && canonical != "adjudicator" {
+        return Ok(None);
+    }
+    let (role_sql, role_params) = role_in_match("executor");
+    let ws_filter = if workspace_id.is_some() { "AND workspace_id = ?3 " } else { "" };
+    let sql = format!(
+        "SELECT 1 FROM task_leases \
+         WHERE task_id = ?1 AND agent_id = ?2 {ws_filter} AND {role_sql} LIMIT 1"
+    );
+    let mut args: Vec<&dyn rusqlite::ToSql> = vec![&task_id, &agent_id];
+    if let Some(ws) = &workspace_id {
+        args.push(ws);
+    }
+    for v in &role_params {
+        args.push(v);
+    }
+    let hit: Option<i64> = tx
+        .query_row(&sql, rusqlite::params_from_iter(args), |r| r.get(0))
+        .optional()?;
+    if hit.is_some() {
+        Ok(Some(ERR_GOVERNANCE_CROSS_ROLE_INDEPENDENCE))
+    } else {
+        Ok(None)
+    }
+}
+
+/// `lease.acquire` 的跨角色独立性门禁（设计 §4.2-1）：双活检查之后、fencing
+/// counter 计算之前调用；governance 类目标角色且同 task 有 implementer 类历史
+/// → 确定性拒绝，fail-closed。
+fn validate_cross_role_independence(
+    tx: &Connection,
+    workspace_id: i64,
+    task_id: &str,
+    agent_id: &str,
+    target_role: &str,
+) -> Result<(), LifecycleDomainError> {
+    match cross_role_independence_violation(tx, Some(workspace_id), task_id, agent_id, target_role)
+    {
+        Ok(Some(code)) => Err(LifecycleDomainError::det(
+            code,
+            format!(
+                "task={task_id} agent_id={agent_id} 目标角色 {target_role} 与本 task 的 \
+                 implementer 类历史 lease 冲突；同一 agent 不得先实现后评审/裁决"
+            ),
+        )),
+        Ok(None) => Ok(()),
+        Err(e) => Err(LifecycleDomainError::infra_msg(e, "跨角色独立性历史查询失败")),
+    }
+}
+
 /// 在 savepoint 事务内执行原子比较 + 回收 + 插入 + 审计（Req 11.2-11.3，§8.1.6）。
 fn write_acquire(
     tx: &Connection,
@@ -1079,6 +1158,19 @@ fn write_acquire(
             )?;
         }
     }
+
+    // 1.5 跨角色独立性门禁（adjudicator-independence-gap 设计 §4.2-1）：
+    // 双活/回收检查之后、fencing counter 之前。governance 类目标角色
+    // （reviewer/adjudicator）且同 task 存在 implementer 类历史 lease（任意
+    // status，含 released）→ 确定性拒绝，fail-closed。按 agent_id 匹配，
+    // 换 session_id 不构成规避；governance→implementer 方向不拦截。
+    validate_cross_role_independence(
+        tx,
+        workspace_id,
+        &input.task_id,
+        &input.identity.agent_id,
+        &role,
+    )?;
 
     // 2. 单调递增 fencing counter（Req 11.3）：该 task+role 全历史 MAX + 1。
     // 变体集聚合（C-24）：历史 implementer/planner 行的 counter 也必须计入，否则会回退。
