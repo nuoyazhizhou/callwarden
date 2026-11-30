@@ -1,0 +1,53 @@
+{
+  "generated_at": "2026-11-30 07:40:29+0800",
+  "code_revision": "d028e60bb94d3aaaf960b7976f3bab955a52f58b",
+  "worktree": "C:/git_work/callwarden-wt-tester",
+  "worktree_dirty_files": [],
+  "dirty_files": [],
+  "build_artifacts_present": [
+    ".cargo-target/"
+  ],
+  "feature_files_in_scope": [
+    "rust_ext/src/daemon/resources.rs",
+    "rust_ext/src/daemon/snapshot_state.rs",
+    "rust_ext/src/daemon/fs_handlers.rs",
+    "rust_ext/src/daemon/build_flight.rs",
+    "rust_ext/src/daemon/workspace.rs",
+    "rust_ext/src/daemon/health.rs",
+    "rust_ext/src/bin/cw_daemon.rs",
+    "rust_ext/src/snapshot.rs",
+    "rust_ext/src/graph.rs",
+    "rust_ext/src/config.rs",
+    "rust_ext/src/daemon/build_journal.rs",
+    "rust_ext/Cargo.toml"
+  ],
+  "feature_drift": [],
+  "drift_ok": true,
+  "main_repo": "C:/git_work/callwarden",
+  "main_revision": "d028e60bb94d3aaaf960b7976f3bab955a52f58b",
+  "main_dirty_file_count": 67,
+  "main_dirty_sample": [
+    "M deliverables/software-company/server_authority_residue_audit.json",
+    " M rust_ext/src/daemon/task_collab_lifecycle.rs",
+    " M rust_ext/src/daemon/task_collab_tests_core.rs",
+    "?? .design/daemon-build-graph-jsonl-pipeline/",
+    "?? .design/daemon-liveness/payloads/e1-results-sandbox-run1.json",
+    "?? .design/daemon-liveness/payloads/e1-results.json",
+    "?? .design/daemon-liveness/payloads/e1_pid_breakaway-ok_0.json",
+    "?? .design/daemon-liveness/payloads/e1_pid_breakaway-ok_1.json",
+    "?? .design/daemon-liveness/payloads/e1_pid_breakaway-ok_2.json",
+    "?? .design/daemon-liveness/payloads/e1_pid_no-breakaway_0.json",
+    "?? .design/daemon-liveness/payloads/e1_pid_no-breakaway_1.json",
+    "?? .design/daemon-liveness/payloads/e1_pid_no-breakaway_2.json",
+    "?? .design/daemon-liveness/payloads/e1b-results-executor-original.json",
+    "?? .design/daemon-liveness/payloads/e1b-results-reviewer-repro.json",
+    "?? .design/daemon-liveness/payloads/e1b-results.json",
+    "?? .design/daemon-liveness/payloads/e1b_job_diagnose.py",
+    "?? .design/daemon-liveness/payloads/e1c-results.json",
+    "?? .design/daemon-liveness/payloads/e1c_outer_job_probe.py",
+    "?? .design/daemon-liveness/payloads/e3-watch.jsonl",
+    "?? .design/daemon-resource-governance/evidence/revision.json"
+  ],
+  "main_head_equals_worktree": true,
+  "note": "证据 worktree 干净（0 未提交改动）且 HEAD 与 master 一致。"
+}

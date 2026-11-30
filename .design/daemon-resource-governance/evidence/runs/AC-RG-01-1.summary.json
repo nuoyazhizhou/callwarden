@@ -1,0 +1,37 @@
+{
+  "ac": "AC-RG-01-1",
+  "targets": [
+    "bin"
+  ],
+  "run_revision": "d028e60bb94d3aaaf960b7976f3bab955a52f58b",
+  "command": "cargo test -p callwarden-core --bin cw-daemon resources_assembly_tests::ac_rg_01_1_assembly_writes_tier1_resources_to_daemon_toml -- --exact",
+  "selection": "bin:multi_filter_exact",
+  "rc": 0,
+  "collected": 1,
+  "required_count": 1,
+  "passed": 1,
+  "failed": 0,
+  "skipped": 0,
+  "deselected": [],
+  "filtered_out": 16,
+  "elapsed_secs": 2.1,
+  "required": [
+    "bin::resources_assembly_tests::ac_rg_01_1_assembly_writes_tier1_resources_to_daemon_toml"
+  ],
+  "status": {
+    "bin::resources_assembly_tests::ac_rg_01_1_assembly_writes_tier1_resources_to_daemon_toml": "passed"
+  },
+  "missing": [],
+  "extra_collected": [],
+  "fail_first_line": {},
+  "junit": "C:/git_work/callwarden/.design/daemon-resource-governance/evidence\\junit\\AC-RG-01-1.xml",
+  "logs": [
+    "C:/git_work/callwarden/.design/daemon-resource-governance/evidence/runs\\AC-RG-01-1.bin.log"
+  ],
+  "env": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.14",
+    "cargo": "cargo 1.93.1 (083ac5135 2025-12-15)",
+    "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11)"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "ac": "AC-RG-02-6",
+  "targets": [
+    "lib"
+  ],
+  "run_revision": "d028e60bb94d3aaaf960b7976f3bab955a52f58b",
+  "command": "cargo test -p callwarden-core --lib daemon::snapshot_state::tests::test_cold_load_concurrent_single_flight -- --exact",
+  "selection": "lib:multi_filter_exact",
+  "rc": 0,
+  "collected": 1,
+  "required_count": 1,
+  "passed": 1,
+  "failed": 0,
+  "skipped": 0,
+  "deselected": [],
+  "filtered_out": 2264,
+  "elapsed_secs": 3.7,
+  "required": [
+    "lib::daemon::snapshot_state::tests::test_cold_load_concurrent_single_flight"
+  ],
+  "status": {
+    "lib::daemon::snapshot_state::tests::test_cold_load_concurrent_single_flight": "passed"
+  },
+  "missing": [],
+  "extra_collected": [],
+  "fail_first_line": {},
+  "junit": "C:/git_work/callwarden/.design/daemon-resource-governance/evidence\\junit\\AC-RG-02-6.xml",
+  "logs": [
+    "C:/git_work/callwarden/.design/daemon-resource-governance/evidence/runs\\AC-RG-02-6.lib.log"
+  ],
+  "env": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.14",
+    "cargo": "cargo 1.93.1 (083ac5135 2025-12-15)",
+    "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11)"
+  }
+}

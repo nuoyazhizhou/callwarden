@@ -1,0 +1,41 @@
+{
+  "ac": "AC-RG-02-1",
+  "targets": [
+    "lib",
+    "bin"
+  ],
+  "run_revision": "d028e60bb94d3aaaf960b7976f3bab955a52f58b",
+  "command": "cargo test -p callwarden-core --lib snapshot::tests::ac_rg_02_1_evict_idle_short_timeout -- --exact ;; cargo test -p callwarden-core --bin cw-daemon resource_tick_tests::ac_rg_02_1_idle_eviction_shrinks_cache_with_log -- --exact",
+  "selection": "lib:multi_filter_exact,bin:multi_filter_exact",
+  "rc": 0,
+  "collected": 2,
+  "required_count": 2,
+  "passed": 2,
+  "failed": 0,
+  "skipped": 0,
+  "deselected": [],
+  "filtered_out": 2280,
+  "elapsed_secs": 3.3,
+  "required": [
+    "lib::snapshot::tests::ac_rg_02_1_evict_idle_short_timeout",
+    "bin::resource_tick_tests::ac_rg_02_1_idle_eviction_shrinks_cache_with_log"
+  ],
+  "status": {
+    "lib::snapshot::tests::ac_rg_02_1_evict_idle_short_timeout": "passed",
+    "bin::resource_tick_tests::ac_rg_02_1_idle_eviction_shrinks_cache_with_log": "passed"
+  },
+  "missing": [],
+  "extra_collected": [],
+  "fail_first_line": {},
+  "junit": "C:/git_work/callwarden/.design/daemon-resource-governance/evidence\\junit\\AC-RG-02-1.xml",
+  "logs": [
+    "C:/git_work/callwarden/.design/daemon-resource-governance/evidence/runs\\AC-RG-02-1.lib.log",
+    "C:/git_work/callwarden/.design/daemon-resource-governance/evidence/runs\\AC-RG-02-1.bin.log"
+  ],
+  "env": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.14",
+    "cargo": "cargo 1.93.1 (083ac5135 2025-12-15)",
+    "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11)"
+  }
+}

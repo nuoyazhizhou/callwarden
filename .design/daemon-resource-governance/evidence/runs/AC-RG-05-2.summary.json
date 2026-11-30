@@ -1,0 +1,45 @@
+{
+  "ac": "AC-RG-05-2",
+  "targets": [
+    "lib",
+    "bin"
+  ],
+  "run_revision": "d028e60bb94d3aaaf960b7976f3bab955a52f58b",
+  "command": "cargo test -p callwarden-core --lib daemon::resources::tests::governor_action_derives_three_flags -- --exact ; cargo test -p callwarden-core --lib daemon::fs_handlers::tests::pressure_reduced_worker_count_for_direct_values -- --exact ;; cargo test -p callwarden-core --bin cw-daemon resource_tick_tests::pressure_tick_enters_and_exits_with_gate_and_override -- --exact",
+  "selection": "lib:per_nodeid_exact,bin:multi_filter_exact",
+  "rc": 0,
+  "collected": 3,
+  "required_count": 3,
+  "passed": 3,
+  "failed": 0,
+  "skipped": 0,
+  "deselected": [],
+  "filtered_out": 16,
+  "elapsed_secs": 5.1,
+  "required": [
+    "lib::daemon::resources::tests::governor_action_derives_three_flags",
+    "lib::daemon::fs_handlers::tests::pressure_reduced_worker_count_for_direct_values",
+    "bin::resource_tick_tests::pressure_tick_enters_and_exits_with_gate_and_override"
+  ],
+  "status": {
+    "lib::daemon::resources::tests::governor_action_derives_three_flags": "passed",
+    "lib::daemon::fs_handlers::tests::pressure_reduced_worker_count_for_direct_values": "passed",
+    "bin::resource_tick_tests::pressure_tick_enters_and_exits_with_gate_and_override": "passed"
+  },
+  "missing": [],
+  "extra_collected": [],
+  "fail_first_line": {},
+  "junit": "C:/git_work/callwarden/.design/daemon-resource-governance/evidence\\junit\\AC-RG-05-2.xml",
+  "logs": [
+    "C:/git_work/callwarden/.design/daemon-resource-governance/evidence/runs\\AC-RG-05-2.lib.log",
+    "C:/git_work/callwarden/.design/daemon-resource-governance/evidence/runs\\AC-RG-05-2.lib.daemon_resources_tests_governor_action_derives_three_flags.log",
+    "C:/git_work/callwarden/.design/daemon-resource-governance/evidence/runs\\AC-RG-05-2.lib.daemon_fs_handlers_tests_pressure_reduced_worker_count_for_direct_values.log",
+    "C:/git_work/callwarden/.design/daemon-resource-governance/evidence/runs\\AC-RG-05-2.bin.log"
+  ],
+  "env": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.14",
+    "cargo": "cargo 1.93.1 (083ac5135 2025-12-15)",
+    "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11)"
+  }
+}

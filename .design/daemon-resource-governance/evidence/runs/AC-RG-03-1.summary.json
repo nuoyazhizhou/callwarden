@@ -1,0 +1,44 @@
+{
+  "ac": "AC-RG-03-1",
+  "targets": [
+    "bin"
+  ],
+  "run_revision": "d028e60bb94d3aaaf960b7976f3bab955a52f58b",
+  "command": "cargo test -p callwarden-core --bin cw-daemon startup_recover_tests::ac_rg_03_1_zero_pending_workspace_no_snapshot_build -- --exact ; cargo test -p callwarden-core --bin cw-daemon startup_recover_tests::ac_rg_03_1b_empty_staging_log_zero_pending -- --exact ; cargo test -p callwarden-core --bin cw-daemon startup_recover_tests::ac_rg_03_1c_pending_without_publisher_deferred_no_build -- --exact",
+  "selection": "bin:per_nodeid_exact",
+  "rc": 0,
+  "collected": 3,
+  "required_count": 3,
+  "passed": 3,
+  "failed": 0,
+  "skipped": 0,
+  "deselected": [],
+  "filtered_out": 0,
+  "elapsed_secs": 216.1,
+  "required": [
+    "bin::startup_recover_tests::ac_rg_03_1_zero_pending_workspace_no_snapshot_build",
+    "bin::startup_recover_tests::ac_rg_03_1b_empty_staging_log_zero_pending",
+    "bin::startup_recover_tests::ac_rg_03_1c_pending_without_publisher_deferred_no_build"
+  ],
+  "status": {
+    "bin::startup_recover_tests::ac_rg_03_1_zero_pending_workspace_no_snapshot_build": "passed",
+    "bin::startup_recover_tests::ac_rg_03_1b_empty_staging_log_zero_pending": "passed",
+    "bin::startup_recover_tests::ac_rg_03_1c_pending_without_publisher_deferred_no_build": "passed"
+  },
+  "missing": [],
+  "extra_collected": [],
+  "fail_first_line": {},
+  "junit": "C:/git_work/callwarden/.design/daemon-resource-governance/evidence\\junit\\AC-RG-03-1.xml",
+  "logs": [
+    "C:/git_work/callwarden/.design/daemon-resource-governance/evidence/runs\\AC-RG-03-1.bin.log",
+    "C:/git_work/callwarden/.design/daemon-resource-governance/evidence/runs\\AC-RG-03-1.bin.startup_recover_tests_ac_rg_03_1_zero_pending_workspace_no_snapshot_build.log",
+    "C:/git_work/callwarden/.design/daemon-resource-governance/evidence/runs\\AC-RG-03-1.bin.startup_recover_tests_ac_rg_03_1b_empty_staging_log_zero_pending.log",
+    "C:/git_work/callwarden/.design/daemon-resource-governance/evidence/runs\\AC-RG-03-1.bin.startup_recover_tests_ac_rg_03_1c_pending_without_publisher_deferred_no_build.log"
+  ],
+  "env": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.13.14",
+    "cargo": "cargo 1.93.1 (083ac5135 2025-12-15)",
+    "rustc": "rustc 1.93.1 (01f6ddf75 2026-02-11)"
+  }
+}

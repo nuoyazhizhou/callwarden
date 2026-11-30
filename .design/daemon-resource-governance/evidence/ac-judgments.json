@@ -1,0 +1,198 @@
+{
+  "_meta": {
+    "feature": "daemon-resource-governance",
+    "note": "本文件只承载定性判读（AC 断言摘要 / 选集理由 / 覆盖缺口 / 人工审阅记录）。nodeid、collected、passed 等机械事实全部来自 ac_runner.py 的 summary JSON，不在本文件手写。",
+    "ac_map": ".design/daemon-resource-governance/ac-map.md",
+    "symbol_anchor": ".design/daemon-resource-governance/symbol-anchor.md",
+    "test_plan": ".design/daemon-resource-governance/test-plan.md（本 Phase 4 自建，此前不存在）"
+  },
+
+  "AC-RG-01-1": {
+    "req": "REQ-RG-01",
+    "tasks": ["T2"],
+    "title": "16GB 档机器首次启动后 daemon.toml 出现 [resources]，cache_max_bytes=536870912、build_parse_threads=2",
+    "mapping_rationale": "ac-map 要求「临时 HOME + 注入 HostProfile（mock 侦测值）→ 启动 → 读文件断言」。`src/bin/cw_daemon.rs:712 ac_rg_01_1_assembly_writes_tier1_resources_to_daemon_toml` 用 tempfile 注入配置路径（避免 HOME 竞态）+ `tier1_profile()` mock 16GB/8核/SSD 档，走生产装配函数 `assemble_resources_at`，断言 ①写回结果 Written ②文件含 `[resources]` ③文件含 `cache_max_bytes = 536870912` ④文件含 `build_parse_threads = 2` ⑤生效值 effective 同为 536870912/2。五条断言逐字对应 AC 文本，单条即可覆盖，无需补测。",
+    "coverage_gaps": []
+  },
+
+  "AC-RG-01-2": {
+    "req": "REQ-RG-01",
+    "tasks": ["T1"],
+    "title": "显式覆盖优先：文件已有 cache_max_bytes=\"1G\" 时侦测映射不改写该键，生效值=1G",
+    "mapping_rationale": "AC 有两个半句：①「侦测映射不改写显式键」（单测层）②「生效值=1G」（端到端层）。二者分别由两个 target 覆盖：`src/daemon/resources.rs:1645 ac_rg_01_2_explicit_overrides_mapping`（lib，from_toml_str 解析出显式 1G/6 后 apply_profile 断言不被档1 覆盖，且 covered_keys 只含非显式键）对应半句①的配置层语义；`src/bin/cw_daemon.rs:768 ac_rg_01_2_explicit_1g_preserved_and_effective`（bin，预置文件 `cache_max_bytes = \"1G\"` → 装配 SkippedExisting + 文件保持 1G + 不得出现 536870912 + effective=1G + 非显式键仍被映射）对应半句②的端到端语义。两条互补，缺一即半边无证。",
+    "coverage_gaps": []
+  },
+
+  "AC-RG-01-3": {
+    "req": "REQ-RG-01",
+    "tasks": ["T1"],
+    "title": "daemon.toml 损坏/单键非法 → 该键回退默认、启动不失败、日志 WARN",
+    "mapping_rationale": "AC 覆盖两种容错形态，必须两条 nodeid：`src/daemon/resources.rs:1265 ac_rg_01_3_corrupt_toml_falls_back_to_default` 断言三种整文件损坏形态（未闭合数组 / 非 TOML 语法 / 空文件）全部回退 `ResourceConfig::default()`（回溯路径不 panic、不返回 Err）；`src/daemon/resources.rs:1284 single_invalid_key_falls_back_per_key` 断言「单键非法」——cache_max_workspaces=0 仅该键回退默认 32，合法键 build_parse_threads=2 / idle_evict_secs=60 正常解析，且非法的键仍进 explicit_keys（用户表达过偏好）。两条合起来才是 AC 的「损坏 + 单键非法」全集。WARN 日志实现见 `resources.rs:209-212`（整文件）与 `:423-428`（单键），为 eprintln 直出，本轮无断言捕获（见覆盖缺口）。",
+    "coverage_gaps": [
+      "「日志 WARN」半句无自动化断言：`from_toml_str` 用 eprintln! 直出 WARN（resources.rs:209 / :425），libtest 不捕获 stderr，断言需重定向 fd，现有用例未覆盖。容错**行为**（回退默认、不 panic）已被断言，缺的只是日志文本。建议补测：把 WARN 输出改为可注入的 sink（或 `--nocapture` + 子进程捕获 stderr 断言含 `[WARN] resources 配置`）。"
+    ]
+  },
+
+  "AC-RG-01-4": {
+    "req": "REQ-RG-01",
+    "tasks": ["T1"],
+    "title": "侦测 API 失败 → fail-soft 回退 16GB 档 + WARN，进程不 panic",
+    "mapping_rationale": "AC 明确允许「feature 无法 mock 时以返回值兜底分支覆盖」。`src/daemon/resources.rs:1624 apply_profile_detect_failure_takes_tier1` 用 `HostProfile{total_ram_bytes:0, cpu_cores:1, disk_type:Unknown}`（侦测失败的返回值形态）驱动 apply_profile，断言落到 16GB 档（TIER1_CACHE_MAX_BYTES/WORKSPACES/PARSE_THREADS）+ memory_soft_limit 取 2GB 下限（RAM=0 → 20% 为 0 → 下限兜底），即 fail-soft 映射链成立。`src/daemon/resources.rs:1479 detect_host_profile_smoke_current_platform` 断言真实侦测在当前平台不 panic 且返回值域合法（cpu_cores>=1、disk_type ∈ 合法枚举；Windows 上 RAM>0），守住「进程不 panic」半句。二者合成 AC 全貌：失败输入→保守档（确定性单测）+ 真实 API 不炸（平台 smoke）。",
+    "coverage_gaps": [
+      "「+ WARN」半句同样依赖 eprintln（resources.rs:474 GlobalMemoryStatusEx 失败分支 / :1642 apply_profile 0-RAM 判定），无断言捕获；与 AC-RG-01-3 同一类缺口。"
+    ]
+  },
+
+  "AC-RG-01-5": {
+    "req": "REQ-RG-01",
+    "tasks": ["T2"],
+    "title": "write-once：`[resources]` 已存在时二次启动不重写、不改用户值",
+    "mapping_rationale": "`src/bin/cw_daemon.rs:743 ac_rg_01_5_second_start_skips_rewrite` 连续两次调用生产装配函数：第一次 Written；第二次断言 `WriteOutcome::SkippedExisting` + 文件内容逐字不变 + **mtime 不变**（证明未触碰文件，而不只是内容等价）。mtime 断言正是「不重写」的硬证据，覆盖 AC 全部要素。",
+    "coverage_gaps": []
+  },
+
+  "AC-RG-02-1": {
+    "req": "REQ-RG-02",
+    "tasks": ["T3", "T5"],
+    "title": "workspace 空闲超过 idle_evict_secs 后被驱逐，cache.len() 下降，驱逐含日志",
+    "mapping_rationale": "AC 三个断言分两层：cache 层由 `src/snapshot.rs:1463 ac_rg_02_1_evict_idle_short_timeout`（lib）覆盖——注入 10ms 超时、实际空闲 30ms，断言 evicted==[\"A\"] 且 len 由 1 降为 0，即「超时即驱逐 + 长度下降」；tick/日志层由 `src/bin/cw_daemon.rs:905 ac_rg_02_1_idle_eviction_shrinks_cache_with_log`（bin）覆盖——走生产 `run_resource_tick_normal`（idle_secs=0 注入），断言 idle_evicted 命中 ws、`format_resource_tick_log` 产出一条日志且日志含「evict_idle 驱逐 1 个 workspace」+ ws 名 + idle_secs。两条合起来才含「日志」这半句。",
+    "coverage_gaps": []
+  },
+
+  "AC-RG-02-2": {
+    "req": "REQ-RG-02",
+    "tasks": ["T4"],
+    "title": "驱逐后同 workspace 查询自愈：冷加载重建 snapshot 并返回正确结果（不再报 snapshot_not_ready）",
+    "mapping_rationale": "`src/daemon/snapshot_state.rs:9512 test_query_symbol_self_heals_after_eviction` 是三段式端到端：①生产发布路径 build_and_publish_blocking → dispatch query.symbol 断言 ok=true + signature 正确；②`evict_idle(ZERO)` 全量清冷；③再次 dispatch 同一查询 → 断言 ok=true + signature + calls_out[0].target_name 与驱逐前**逐字段一致**。第三段正是自愈证据（旧行为会返回 snapshot_not_ready），且结果正确性有对照基线。",
+    "coverage_gaps": []
+  },
+
+  "AC-RG-02-3": {
+    "req": "REQ-RG-02",
+    "tasks": ["T3"],
+    "title": "驱逐按访问序（修正 FIFO）：持续访问的旧条目不被优先驱逐",
+    "mapping_rationale": "`src/snapshot.rs:1303 ac_rg_02_3_eviction_by_access_order_not_insertion` 精确构造 AC 文本场景：容量 3，插入 A/B/C 后 touch A 两次（list_workspaces 顺序变为 [B,C,A] 证明访问序被跟踪），再插入 D 触发驱逐 → 断言 B 被驱逐、A **仍在**、C/D 都在。FIFO 实现会错杀 A，故此断言是区分 FIFO/LRU 的判别性用例（非等价重写），判别力足够。",
+    "coverage_gaps": []
+  },
+
+  "AC-RG-02-4": {
+    "req": "REQ-RG-02",
+    "tasks": ["T5"],
+    "title": "cache 驻留字节受 cache_max_bytes 约束：超预算时 tick 驱逐最旧直到低于预算",
+    "mapping_rationale": "`src/bin/cw_daemon.rs:932 ac_rg_02_4_budget_eviction_oldest_first_until_under_budget` 走生产 tick：构造两个等规模已发布 store（各 1 符号），预算 = 单 store 字节 + 1，调用 `run_resource_tick_normal(cache, cfg{idle=3600, budget})` → 断言 ①budget_evicted==[\"ws-old\"]（按访问序先驱逐最旧）②bytes_before==total ③bytes_after==one_bytes ④`cache.approx_bytes() <= budget`（「直到低于预算」的终态）⑤日志含「字节预算超支」+ ws 名。预算约束与驱逐顺序两个断言都在，且用真实 approx_bytes 而非 mock，判据可复现。",
+    "coverage_gaps": []
+  },
+
+  "AC-RG-02-5": {
+    "req": "REQ-RG-02",
+    "tasks": ["T3"],
+    "title": "驱逐不破坏 in-flight 查询：查询持有 Guard 期间驱逐，查询正常返回",
+    "mapping_rationale": "`src/snapshot.rs:1528 ac_rg_02_5_guard_survives_evict` 直接复刻 AC 时序：发布 snapshot → `mgr.load()` 取 Guard（模拟 in-flight 查询）→ `cache.evict(\"A\")` 断言 removed.is_some() 且 len==0（驱逐确实发生）→ Guard 侧仍读到 generation==1（数据未被破坏）→ 最后 drop(guard)/drop(mgr)。顺序与 AC 文本一致：先持有、再驱逐、驱逐后仍可读。",
+    "coverage_gaps": []
+  },
+
+  "AC-RG-02-6": {
+    "req": "REQ-RG-02",
+    "tasks": ["T4"],
+    "title": "并发冷加载同一 workspace 不重复 build（单飞）",
+    "mapping_rationale": "`src/daemon/snapshot_state.rs:9559 test_cold_load_concurrent_single_flight` 用 2 线程同时对同一 ws 调 `get_store_or_load`（冷加载生产入口），join 后断言发布的 generation == 1。若发生重复 build，第二次发布必然落到 generation=2，故 generation==1 是单飞的有效判别证据（不是仅断言「两次都成功」这种弱断言）。",
+    "coverage_gaps": []
+  },
+
+  "AC-RG-03-1": {
+    "req": "REQ-RG-03",
+    "tasks": ["T6"],
+    "title": "0 pending staging entries 的 workspace 启动恢复不构建 snapshot（回归锁）",
+    "mapping_rationale": "AC 是回归锁，需要锁住三种「不该构建」的启动形态，故三条 nodeid（全部 bin，全部走生产 `recover_all_workspaces_with_snapshot`）：`src/bin/cw_daemon.rs:597 ac_rg_03_1_zero_pending_workspace_no_snapshot_build`（注册 ws 但无 staging entry → recovered==0 且 cache.get(ws).is_none() 且 len==0）为主锁；`:617 ac_rg_03_1b_empty_staging_log_zero_pending` 锁「staging.log 存在但 0 条 entry」这一形态；`:658 ac_rg_03_1c_pending_without_publisher_deferred_no_build` 锁 deferred 分支（有 pending 但 publisher 不可用 → 不构建、且 pending 保留 3 条不丢数据）。三条覆盖「0-pending 的两种形态 + deferred」全集，任一劣化为启动构建都会红。",
+    "coverage_gaps": []
+  },
+
+  "AC-RG-03-2": {
+    "req": "REQ-RG-03",
+    "tasks": ["T6"],
+    "title": "启动日志逐 workspace 报告 built/reused/skipped 计数",
+    "mapping_rationale": "AC 含「逐 ws 报告」与「三类计数」两部分，三条 bin nodeid 合成：`src/bin/cw_daemon.rs:558 classify_startup_recover_states_and_priority` 断言状态判定互斥且覆盖（0-pending→skipped、applied>0→built、retry 重放→built、cache 已有→reused、deferred/handler 失败→skipped，含「失败即使有计数也不记 built」的防御分支）；`:577 startup_recover_log_line_formats` 断言逐 ws 行含 ws=/status=/applied=/retry_recovered=/pending= 五字段，且**汇总行**含 total=/built=/reused=/skipped= 三类计数（即 AC 的计数报告）；`:638 ac_rg_03_2_cache_prepopulated_is_reused_not_rebuilt` 端到端锁 reused 分支的真实行为（预置 cache → recover 后条目存活、无构建计数）。以日志文本为断言对象，符合 AC 的「日志报告」口径。",
+    "coverage_gaps": []
+  },
+
+  "AC-RG-03-3": {
+    "req": "REQ-RG-03",
+    "tasks": ["T6"],
+    "title": "盘点证据文档存在且覆盖「启动路径无全量加载点」结论与代码位置（文档审阅 / manual）",
+    "mapping_rationale": "本 AC 的证据采集方式在 ac-map 中冻结为「文档审阅（audit）」，不产生自动化 nodeid，故不走六条件门，按人工审阅流程取证：审阅对象 + 判据 + 实读复核结论 + 发现均见下方审阅记录。",
+    "manual": {
+      "verdict": "PASS",
+      "record": "**审阅对象**：`.design/daemon-resource-governance/evidence/startup-load-inventory.md`（4976B 量级，5 章 + 逐项代码位置索引表）。\n\n**审阅判据（3 条，全部要求成立）**：\n1. 文档存在且给出明确结论句（不是只罗列材料）；\n2. 结论覆盖「启动路径无全量加载点」，且有可核验的代码位置支撑；\n3. 代码位置在当前 HEAD 上能被独立复核（函数/分支真实存在且语义与文档一致）。\n\n**实读复核（在证据 worktree d028e60 上逐项核对）**：\n- 判据 1 ✔ §「结论（先行）」首句即「daemon 启动路径不存在『把已有索引全量载入内存』的加载点」。\n- 判据 2 ✔ 五项 check_item 均给出代码位置（①遍历 dispatch ②pending==0 跳过 ③parse_retry 有序才 publish ④结论 ⑤启动日志现状，附 contracts.md L135 对照）。\n- 判据 3 ✔（结论层）实读确认关键分支仍如文档所述：`src/daemon/workspace.rs:4442` `if pending_for_workspace == 0 { ReplicationResult{success:true, ..Default::default()} }` ——0-pending 直接返回空成功结果，不进入 Replicator、不触碰 snapshot publisher，随后 `else if workspace_id_num != 0 && !db_path.is_empty() && self.snapshot_publisher.is_some()` 才走构建分支；`src/snapshot.rs:320 gc_generations` 与 `:492 evict_idle` 存在性一致。启动入口两个平台副本实读存在：`src/bin/cw_daemon.rs:2373`（unix）/ `:4207`（windows），生产调用点 `:1577`（serve@1314）/ `:3803`（serve@3557）。\n\n**审阅发现（不推翻结论，但必须记录）**：\n1. **行号漂移**：文档基准为「commit 64dc1f2 之后」，HEAD d028e60 上多项行号已失效——文档 ①`cw_daemon.rs L1170-1237 / L2847-2914 / 调用点 L442-448` 实为 `L2373 / L4207 / L1577、L3803`；文档 ②`workspace.rs L4105-4109 / L4110-4115` 实为 `L4437 / L4442-4448`。原因：T6 step#1 补日志与其他提交使文件增长。**函数名锚点仍全部有效**，结论不受影响。\n2. **§⑤ 已过期**：文档称「启动路径无逐 ws 日志、无三类计数（gap）」，该 gap 已由 T6 step#1 补齐（HEAD 上 `classify_startup_recover` L119 / `format_startup_recover_ws_line` L138 / `format_startup_recover_summary_line` L153，由 AC-RG-03-2 的用例断言）。\n3. 两处编号笔误：§②正文写「L4105-4109」，同文索引表写「L4105-4109」但结论段引用「workspace.rs L4126-4137」deferred 分支，HEAD 上 deferred 分支实际在 L4452 之后。\n\n**审阅结论**：判据 1/2/3 全部成立 → PASS。行号漂移属文档维护问题，不构成结论失效；建议后续把行号锚改为「函数名 + grep 锚点」以抗漂移（已记入建议，不影响本 AC 判定）。"
+    },
+    "coverage_gaps": [
+      "本 AC 无自动化 nodeid（ac-map 冻结为文档审阅），因此六条件门**不适用**；本 PASS 来自人工审阅 + HEAD 实读复核，可被第三方按上述行号/函数名独立复现，但不产生 junit 记录（junit 段落为空是预期形态，不是漏采）。"
+    ]
+  },
+
+  "AC-RG-04-1": {
+    "req": "REQ-RG-04",
+    "tasks": ["T7"],
+    "title": "cw-build-graph 线程与解析 worker 线程优先级低于 normal（Windows BELOW_NORMAL / Unix nice>0）",
+    "mapping_rationale": "`src/daemon/resources.rs:1845 build_thread_priority_low_is_thread_scoped_and_below_normal`（`#[cfg(windows)]`，当前平台为 Windows 故存在）在**独立线程内**调用 `set_build_thread_priority_low()` 并用 `GetThreadPriority(GetCurrentThread())` 读回，断言 priority < THREAD_PRIORITY_NORMAL。判别力关键：读回用线程级 API，若实现误用进程级 `SetPriorityClass` 本用例会失败（测试注释明示为红线），故能有效区分「线程作用域」与「进程作用域」。",
+    "coverage_gaps": [
+      "Unix 侧（nice>0）在本平台不可执行（`#[cfg(windows)]` 门控），本轮无 Unix 证据；AC 的 Unix 半句在本工作环境属未测（不是测了没过）。若要补齐需 Linux/CI 环境执行同一用例的 unix 变体。"
+    ]
+  },
+
+  "AC-RG-04-2": {
+    "req": "REQ-RG-04",
+    "tasks": ["T7"],
+    "title": "优先级设置失败不阻断 build（fail-soft，返回 false 继续）",
+    "mapping_rationale": "`src/daemon/resources.rs:1870 build_thread_priority_low_never_panics_and_returns_bool` 用 `catch_unwind` 包住调用，断言不 panic 且返回类型为 bool（`let _: bool = ...` 类型级断言）。这正对应 AC 的 fail-soft 契约：调用方只看 bool，无论 true/false 都继续 build，函数本身不得 panic 或改变其他状态。",
+    "coverage_gaps": [
+      "「build 路径不受影响」用的是类型/契约层证据（返回 bool、调用方忽略返回值），无「注入失败后 build 仍成功」的注入式端到端用例。当前平台正常路径返回 true，失败分支不可注入，属结构性论证（symbol-anchor A10 明确 spawn 语句不改结构、fail-soft）。"
+    ]
+  },
+
+  "AC-RG-05-1": {
+    "req": "REQ-RG-05",
+    "tasks": ["T8"],
+    "title": "RSS 连续超软限 → 新 build 被拒（错误码 build_memory_pressure），进行中 build 不受影响",
+    "mapping_rationale": "`src/daemon/fs_handlers.rs:5914 test_async_gate_closed_rejects_build_with_memory_pressure_code` 走真实 RPC 入口 `handle_build_graph_async`：关闭全局 gate → 断言 err.code == \"build_memory_pressure\"，且 `!flights.is_running(root_key)`（begin 前拒绝、不占单飞）、`flights.last(root_key).is_none()`（不写 lastBuild）；随后复位 gate → 断言不再返回该错误码且落到既有「db 未配置」路径（证明拒绝来源确为 gate 而非其他分支）。gate 检查点位置 `fs_handlers.rs:2842`（`if !memory_gate_open()`）确在 `flights.begin` 之前，满足 AC 的「新 build 被拒」与「不打断进行中 build」的时序前提。",
+    "coverage_gaps": [
+      "「进行中 build 不受影响」半句为**结构性覆盖 + 间接断言**：gate 只在 `flights.begin` 前检查（fs_handlers.rs:2842 vs begin 调用 ~:2862），已过 begin 的 build 不会被中断；测试断言了「拒绝路径不占单飞/不写 lastBuild」，但没有「先起一个 build，再关 gate，断言前者仍成功」的并发对撞用例。建议补：并发注入式用例（长 build + 中途关 gate → 前者 rc/结果不变）。属 GAP-RG05-1。",
+      "AC 文本的触发条件是「RSS 连续超软限」，本用例直接操纵 gate（绕过 MemoryGovernor→gate 的因果链）；因果链本身由 AC-RG-05-2/05-3 的 `pressure_tick_enters_and_exits_with_gate_and_override` + `governor_hysteresis_sequence` 覆盖，二者联立才闭合「RSS 超限 → gate 关闭 → 构建被拒」。"
+    ]
+  },
+
+  "AC-RG-05-2": {
+    "req": "REQ-RG-05",
+    "tasks": ["T8"],
+    "title": "软限触发时：空闲 cache 被驱逐 + 下一轮 build worker 数下降（parse_threads/2，下限 1）",
+    "mapping_rationale": "三条 nodeid 覆盖 AC 的三个组成：`src/daemon/resources.rs:1929 governor_action_derives_three_flags`（lib）断言 Pressure 动作三 bool 全 true（reject_new_builds / evict_cold / reduce_workers）、Normal/Exit 全 false——即「驱逐」与「降档」由同一动作驱动；`src/daemon/fs_handlers.rs:4831 pressure_reduced_worker_count_for_direct_values`（lib）逐一断言降档公式 8→4、3→1、2→1、1→1（下限）、9→4，**lower bound 1 有独立断言**；`src/bin/cw_daemon.rs:980 pressure_tick_enters_and_exits_with_gate_and_override`（bin）走生产 tick 路径验证 Enter 时 set gate=false + override 生效（effective_build_worker_count 与 pressure_reduced_worker_count 对齐）与 Exit 时 gate 恢复 + override 清零。三条合起来才是「驱逐 + worker 降档（含下限）」的完整断言。",
+    "coverage_gaps": []
+  },
+
+  "AC-RG-05-3": {
+    "req": "REQ-RG-05",
+    "tasks": ["T8"],
+    "title": "迟滞：单次超限不触发（需连续 2 次采样）；退出 pressure 需低于阈值-10%",
+    "mapping_rationale": "`src/daemon/resources.rs:1899 governor_hysteresis_sequence`（lib）是逐 tick 的状态机序列断言：单次 120→Normal（不需立即触发）→ 回落 80 清零 → 连续 110/115→EnterPressure → 150→Stay → None（采样失败）→Stay（不波动）→ 95/90 仍在迟滞区 Stay → 89→ExitPressure + in_pressure()=false → Exit 后重新计数（120→Normal）。「连续 2 次」与「低于阈值-10%（limit=100 → <90 才退）」两个迟滞边界都有精确断言（90 不退、89 退）。`src/bin/cw_daemon.rs:980 pressure_tick_enters_and_exits_with_gate_and_override`（bin）把同一状态机接到真实 tick 的 gate/override 副作用上，证明迟滞结论在生产装配里生效（而不只存在于纯函数）。",
+    "coverage_gaps": []
+  },
+
+  "AC-RG-05-4": {
+    "req": "REQ-RG-05",
+    "tasks": ["T8"],
+    "title": "health/status RPC 暴露 rss_bytes、pressure 状态、驱逐计数、生效 worker 数",
+    "mapping_rationale": "`src/daemon/snapshot_state.rs:9019 test_handle_health_exposes_resources_section_four_fields` 走真实 RPC dispatch(\"health\") → 断言 result.resources 是 object，且四字段存在且类型正确：rss_bytes u64、pressure bool、evictions_total u64、effective_build_workers u64。字段名与类型逐字对应 AC 的四个观测项。",
+    "coverage_gaps": [
+      "断言的是字段存在 + 类型（契约层），未断言取值随压力变化而变化的联动（联动由 AC-RG-05-2/05-3 的 override/gate 用例从另一侧覆盖）。"
+    ]
+  },
+
+  "AC-RG-05-5": {
+    "req": "REQ-RG-05",
+    "tasks": ["T8"],
+    "title": "RSS 读取跨平台可用（Windows GetProcessMemoryInfo / Linux /proc），失败返回 None 不 panic",
+    "mapping_rationale": "两条 nodeid：`src/daemon/resources.rs:1880 current_rss_bytes_never_panics_on_current_platform` 用 catch_unwind 断言当前平台采样不 panic 且返回 Option<u64>（Some 或 None 都合法，正是 AC 的「失败返回 None 不 panic」契约）；`src/daemon/resources.rs:1889 current_rss_bytes_reads_nonzero_on_windows`（`#[cfg(windows)]`）断言 Windows 一线平台 GetProcessMemoryInfo 读到正数（证明不是恒 None 的空实现）。二者联立可排除「永远 None」与「panic」两种假实现。",
+    "coverage_gaps": [
+      "Linux /proc 分支在本平台（Windows）不可执行，属**未测**（非测了没过）；需 Linux 环境或 CI 矩阵补齐。"
+    ]
+  }
+}
