@@ -1418,7 +1418,8 @@ impl TaskCollabStore {
         let row = match requested_revision {
             Some(revision) => conn
                 .query_row(
-                    "SELECT contract_id, revision, contract_hash, envelope_payload \
+                    "SELECT contract_id, revision, contract_hash, envelope_payload, \
+                     COALESCE(created_by, ''), created_at \
                      FROM task_contract_revisions WHERE task_id = ?1 AND revision = ?2",
                     params![task_id, revision],
                     |r| {
@@ -1427,13 +1428,16 @@ impl TaskCollabStore {
                             r.get::<_, i64>(1)?,
                             r.get::<_, String>(2)?,
                             r.get::<_, String>(3)?,
+                            r.get::<_, String>(4)?,
+                            r.get::<_, f64>(5)?,
                         ))
                     },
                 )
                 .optional(),
             None => conn
                 .query_row(
-                    "SELECT contract_id, revision, contract_hash, envelope_payload \
+                    "SELECT contract_id, revision, contract_hash, envelope_payload, \
+                     COALESCE(created_by, ''), created_at \
                      FROM task_contract_revisions WHERE task_id = ?1 \
                      ORDER BY revision DESC LIMIT 1",
                     params![task_id],
@@ -1443,6 +1447,8 @@ impl TaskCollabStore {
                             r.get::<_, i64>(1)?,
                             r.get::<_, String>(2)?,
                             r.get::<_, String>(3)?,
+                            r.get::<_, String>(4)?,
+                            r.get::<_, f64>(5)?,
                         ))
                     },
                 )
@@ -1452,7 +1458,7 @@ impl TaskCollabStore {
             DaemonRpcError::internal_error(format!("查询 Task Contract 正文失败: {}", e))
         })?;
 
-        let (contract_id, revision, contract_hash, payload) = match row {
+        let (contract_id, revision, contract_hash, payload, created_by, created_at) = match row {
             Some(found) => found,
             None => {
                 return Err(DaemonRpcError::new(
@@ -1469,6 +1475,8 @@ impl TaskCollabStore {
             "contract_id": contract_id,
             "revision": revision,
             "contract_hash": contract_hash,
+            "created_by": created_by,
+            "created_at": created_at,
             "envelope": envelope,
         }))
     }
@@ -1508,7 +1516,8 @@ impl TaskCollabStore {
         // 1) Task Contract：当前 revision + canonical hash + normalization
         let contract = conn
             .query_row(
-                "SELECT contract_id, revision, contract_hash, normalization_version, normalization_rules_hash \
+                "SELECT contract_id, revision, contract_hash, normalization_version, normalization_rules_hash, \
+                 COALESCE(created_by, ''), created_at \
                  FROM task_contract_revisions WHERE task_id = ?1 ORDER BY revision DESC LIMIT 1",
                 params![task_id],
                 |r| Ok(serde_json::json!({
@@ -1517,6 +1526,8 @@ impl TaskCollabStore {
                     "hash": r.get::<_, String>(2)?,
                     "normalization_version": r.get::<_, String>(3)?,
                     "normalization_rules_hash": r.get::<_, String>(4)?,
+                    "created_by": r.get::<_, String>(5)?,
+                    "created_at": r.get::<_, f64>(6)?,
                 })),
             )
             .optional()
