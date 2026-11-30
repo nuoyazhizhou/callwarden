@@ -342,18 +342,55 @@ function Owned-Processes {
     return @($items)
 }
 
+# HOTFIX（T-1796049599272-3ba58568 step#0）：每个被停进程的 mechanism 记录
+# （shutdown_rpc / stop_process / force），主流程 finally 写入 evidence JSON。
+$script:DaemonStopLog = @()
+
 function Stop-Owned([pscustomobject]$Item) {
     if ($Item.pid -eq $PID) { throw "拒绝停止当前脚本进程" }
     $process = Get-Process -Id $Item.pid -ErrorAction SilentlyContinue
     if ($null -eq $process) { return }
     Info "停止 Call Warden $($Item.kind): PID $($Item.pid)"
+    $mechanism = "stop_process"
+    $detail = $null
+    if ($Item.kind -eq "daemon" -and (Test-DaemonEndpointAlive $Item)) {
+        # HOTFIX（T-1796049599272-3ba58568 step#0）：健康且可经 Endpoint 探活的
+        # daemon 先走 daemon.shutdown 优雅排空（drain 在途 RPC/lease），仅在
+        # shutdown 未受理（E1：allow_remote 拒绝/旧 daemon 无此方法）或受理后
+        # 超时未退出（E2：drain 期 RPC 不可达 ≠ 进程退出）时回退既有
+        # Stop-Process（保留 10s → -Force 语义）。不可探活的冗余/僵尸实例
+        # 不走此路径（维持既有 Stop-Owned 直接停）。
+        $rpc = Invoke-DaemonShutdownRpc $Item
+        if ($rpc.ok) {
+            Info "daemon.shutdown 已受理 PID $($Item.pid)，等待 drain + 退出（E2：RPC 不可达 ≠ 进程退出）"
+            try { Wait-Process -Id $Item.pid -Timeout 20 -ErrorAction Stop } catch {}
+            if (-not (Get-Process -Id $Item.pid -ErrorAction SilentlyContinue)) {
+                $script:DaemonStopLog += [pscustomobject]@{
+                    pid = [int]$Item.pid; name = [string]$Item.name; kind = [string]$Item.kind
+                    mechanism = "shutdown_rpc"; detail = "drain + 退出确认"
+                }
+                return
+            }
+            Info "shutdown 受理后进程未在 20s 内退出，回退 Stop-Process（保留 10s → Force）"
+            $detail = "shutdown_accepted_then_fallback"
+        } else {
+            # E1：allow_remote 拒绝 / 方法不存在等 → 回退既有路径并记录
+            Info "daemon.shutdown 未受理（$($rpc.detail)），回退 Stop-Process（保留 10s → Force）"
+            $detail = "shutdown_rejected: $($rpc.detail)"
+        }
+    }
     Stop-Process -Id $Item.pid -ErrorAction Stop
     try { Wait-Process -Id $Item.pid -Timeout 10 -ErrorAction Stop }
     catch {
         if (Get-Process -Id $Item.pid -ErrorAction SilentlyContinue) {
             Info "进程未及时退出，精确强制停止 PID $($Item.pid)"
             Stop-Process -Id $Item.pid -Force -ErrorAction Stop
+            $mechanism = "force"
         }
+    }
+    $script:DaemonStopLog += [pscustomobject]@{
+        pid = [int]$Item.pid; name = [string]$Item.name; kind = [string]$Item.kind
+        mechanism = $mechanism; detail = $detail
     }
 }
 
@@ -449,6 +486,60 @@ function Atomic-Json([string]$Path, [object]$Value) {
     $tmp = "$Path.$([guid]::NewGuid().ToString('N')).tmp"
     $Value | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $tmp -Encoding utf8
     Move-Item -LiteralPath $tmp -Destination $Path -Force
+}
+
+# HOTFIX（T-1796049599272-3ba58568 step#0）：Endpoint 探活 + pid 归属确认。
+# 只有 Endpoint 上的健康 daemon 就是本条目 PID 时才走优雅停——否则 cw 侧
+# daemon.shutdown 会打在 Endpoint 的另一实例上（冗余 B 在位、健康 A 在
+# Endpoint 的错杀场景）。ping 失败/输出非 JSON/pid 不匹配一律返回 $false，
+# 调用方维持既有 Stop-Owned 直接停路径（僵尸/冗余不要求优雅）。
+function Test-DaemonEndpointAlive([pscustomobject]$Item) {
+    try {
+        $probe = Ping (Endpoint) ([string]$Item.executable)
+        if (-not $probe.ok) { return $false }
+        $probeJson = $probe.output | ConvertFrom-Json
+        return ([int]$probeJson.pid -eq [int]$Item.pid)
+    } catch { return $false }
+}
+
+# HOTFIX（T-1796049599272-3ba58568 step#0）：等价 RPC——直发 daemon.shutdown，
+# 不经 `cw daemon stop`（其 CLI 在 shutdown 被拒时会内部 taskkill /F 硬停，
+# 抢走脚本层"10s → -Force"的分级语义；E1 要求回退决策留在脚本层记录）。
+# env 护栏沿用 Ping 的保存/恢复模式；PYTHONPATH 注入 RepoRoot 使 inline
+# python 能解析 callwarden 包（python -c 无 cw.py 的路径引导）。
+function Invoke-DaemonShutdownRpc([pscustomobject]$Item) {
+    $py = @'
+import json, sys
+from callwarden.server.daemon_client import HttpDaemonRpcClient
+try:
+    HttpDaemonRpcClient().call("daemon.shutdown", {})
+    print(json.dumps({"ok": True}))
+    sys.exit(0)
+except BaseException as e:
+    print(json.dumps({"ok": False, "error": type(e).__name__, "detail": str(e)[:300]}))
+    sys.exit(1)
+'@
+    $oldEndpoint = $env:CW_DAEMON_ENDPOINT; $oldBinary = $env:CW_DAEMON_BIN
+    $oldPythonPath = $env:PYTHONPATH
+    $env:CW_DAEMON_ENDPOINT = Endpoint
+    $env:CW_DAEMON_BIN = [string]$Item.executable
+    if ([string]::IsNullOrWhiteSpace($oldPythonPath)) { $env:PYTHONPATH = $RepoRoot }
+    else { $env:PYTHONPATH = "$RepoRoot$([IO.Path]::PathSeparator)$oldPythonPath" }
+    try {
+        $output = @(& $PythonExe -c $py 2>&1)
+        $text = ($output -join "`n").Trim()
+        try { return ($text | ConvertFrom-Json) }
+        catch {
+            return [pscustomobject]@{ ok = $false; error = "NonJsonOutput"; detail = $text.Substring(0, [Math]::Min(300, $text.Length)) }
+        }
+    } finally {
+        if ($null -eq $oldEndpoint) { Remove-Item Env:CW_DAEMON_ENDPOINT -ErrorAction SilentlyContinue }
+        else { $env:CW_DAEMON_ENDPOINT = $oldEndpoint }
+        if ($null -eq $oldBinary) { Remove-Item Env:CW_DAEMON_BIN -ErrorAction SilentlyContinue }
+        else { $env:CW_DAEMON_BIN = $oldBinary }
+        if ($null -eq $oldPythonPath) { Remove-Item Env:PYTHONPATH -ErrorAction SilentlyContinue }
+        else { $env:PYTHONPATH = $oldPythonPath }
+    }
 }
 
 # D3 稳定性：daemon 必须以脱离调用方会话/作业对象的方式启动，否则部署脚本
@@ -605,6 +696,7 @@ $result = [ordered]@{
     endpoint = $null; binaries = @(); processes_before = @(); processes_after = @()
     python = $null; pyo3_python = $null; daemon_runtime = $null; core_runtime = @(); authority_cli = $null
     smoke = @(); rollback = $false; error = $null
+    daemon_stops = @()
 }
 New-Item -ItemType Directory -Force -Path $VersionRoot, $EvidenceRoot | Out-Null
 
@@ -766,6 +858,9 @@ catch {
 }
 finally {
     $result.finished_at = [DateTime]::UtcNow.ToString("o")
+    # HOTFIX（T-1796049599272-3ba58568 step#0）：本脚本次运行所有被停进程的
+    # mechanism 台账（含回滚路径，E4 同走 Stop-Owned 自动入账）。
+    $result.daemon_stops = @($script:DaemonStopLog)
     Atomic-Json $evidencePath $result
     Info "证据已写入: $evidencePath"
 }
