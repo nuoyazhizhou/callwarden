@@ -984,6 +984,11 @@ fn workflow_status_for(task_status: &str, action: &str, next_action: &str) -> &'
             }
         }
         "review" => match action {
+            // REQ-GATE-HOLDER-REPORT：`WAIT` 只表示"存在 active 租约、等待其释放"，
+            // 属于正常生命周期而非治理阻塞。review 分支此前漏了这一臂，导致持租约者
+            // 自己的 `task report` 被 `_governance_gate` 以 governance_blocked 拒绝（自锁）。
+            // 与 `open` 分支的 `WAIT => execution_in_progress` 对齐：只修状态命名，路由不变。
+            "WAIT" => "review_pending",
             "REVIEW" => "review_pending",
             "ADJUDICATE" => "adjudication_pending",
             "REVISE" => "remediation_pending",

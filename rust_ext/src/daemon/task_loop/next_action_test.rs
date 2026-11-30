@@ -477,6 +477,56 @@ fn review_with_reviewer_lease_yields_review_not_waiting() {
 }
 
 #[test]
+fn review_with_non_reviewer_lease_projects_review_pending() {
+    // REQ-GATE-HOLDER-REPORT（AC-1 / AC-2）：
+    // review 状态下若 active lease 由非 reviewer 持有（如执行侧残留），路由仍是
+    // WAITING/wait_for_current_lease，但投影不能落到 governance_blocked —— 那种判定会让
+    // `_governance_gate` 连持有者自己的 `task report` 都拒绝，标准 claim→report 链路自锁。
+    let mut conn = fresh_db();
+    setup_task(&mut conn, "t-1");
+    let rcr = setup_contract(&mut conn, "t-1", "reviewer");
+    setup_task_contract(&conn, "t-1", "tc-t-1");
+    setup_step(&conn, "t-1", 1, "implement", "pending");
+    setup_binding(&mut conn, "t-1", "1", &rcr, "req-c-1");
+    set_task_status(&conn, "t-1", "review");
+    setup_lease(&conn, "L-1", "executor", "token-1", 1, "agent-1", "sess-1", "model-1", 1e18);
+
+    let resp = evaluate_next_action(&conn, "ws-inst-1", "t-1").expect("evaluate 应成功");
+
+    // 路由不变：仍是在等当前租约释放。
+    assert_eq!(resp["decision"], serde_json::json!("WAITING"));
+    assert_eq!(resp["action"], serde_json::json!("WAIT"));
+    assert_eq!(
+        resp["routing"]["next_action"],
+        serde_json::json!("wait_for_current_lease")
+    );
+    // 只修状态命名：租约在途属正常生命周期，不等于治理阻塞。
+    assert_eq!(resp["workflow_status"], serde_json::json!("review_pending"));
+    assert_ne!(
+        resp["workflow_status"],
+        serde_json::json!("governance_blocked")
+    );
+}
+
+#[test]
+fn review_without_contract_still_governance_blocked() {
+    // REQ-GATE-HOLDER-REPORT（AC-4 反向不放松）：本修复不得把"缺合同的裸卡"洗白。
+    // 无 Task/Role Contract 时仍是 BLOCKED/NONE，投影保持 governance_blocked。
+    let mut conn = fresh_db();
+    setup_task(&mut conn, "t-1");
+    set_task_status(&conn, "t-1", "review");
+
+    let resp = evaluate_next_action(&conn, "ws-inst-1", "t-1").expect("evaluate 应成功");
+
+    assert_eq!(resp["decision"], serde_json::json!("BLOCKED"));
+    assert_eq!(resp["action"], serde_json::json!("NONE"));
+    assert_eq!(
+        resp["workflow_status"],
+        serde_json::json!("governance_blocked")
+    );
+}
+
+#[test]
 fn review_without_verdict_ready_review() {
     let mut conn = fresh_db();
     setup_task(&mut conn, "t-1");
