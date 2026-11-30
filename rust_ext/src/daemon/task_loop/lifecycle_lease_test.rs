@@ -1192,3 +1192,274 @@ fn step_resolve_scope_is_planner_literal_and_resolves_executor_class_lease() {
         .unwrap_err();
     assert_eq!(err.code, "E_LEASE_NOT_FOUND");
 }
+
+// ============================================================================
+// 生产入口 store 级负向测试（BLOCKED verdict V-69e1a709 💭 finding；设计 §9.2）：
+// TaskCollabStore 生产 handler 与 task_loop 域层同构异体，门禁必须在生产入口
+// 可达——以下用例直接驱动 store 方法级入口断言 E_GOVERNANCE_CROSS_ROLE_INDEPENDENCE。
+// ============================================================================
+
+fn store_peer() -> crate::daemon::dispatch::PeerCredential {
+    crate::daemon::dispatch::PeerCredential::new_unix(1000, 1000, 4321)
+}
+
+fn store_ident(agent: &str, instance: &str, session: &str, role: &str) -> serde_json::Value {
+    serde_json::json!({
+        "agent_id": agent,
+        "agent_instance_id": instance,
+        "session_id": session,
+        "model_id": "model-store",
+        "role": role,
+    })
+}
+
+/// store DB 预置 workspace（lease FK）+ task 行 + authority capture + 不可变
+/// binding（生产入口解析用；镜像 task_collab_test_support::seed_task_binding 口径）。
+fn store_seed_binding(store: &TaskCollabStore, task_id: &str) {
+    let ts = 1_700_000_000.0_f64;
+    let conn = store.conn.lock().unwrap();
+    conn.execute(
+        "INSERT OR IGNORE INTO workspaces (id, name, root_path, created_at, is_active) \
+         VALUES (1, 'test-ws', '/tmp/test-ws', 0.0, 1)",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT OR IGNORE INTO tasks (id, title, description, creator, status, created_at, updated_at, parent_id) \
+         VALUES (?1, 'test task', '', 'test', 'open', ?2, ?2, '')",
+        rusqlite::params![task_id, ts],
+    )
+    .unwrap();
+    let root_hash = crate::canonicalize::sha256_hex("/tmp/test-ws".as_bytes());
+    let manifest_payload = serde_json::json!({
+        "workspace_id": 1,
+        "workspace_name": "test-ws",
+        "root_path_hash": root_hash,
+        "manifest_format_version": "workspace-manifest-c14n/v1",
+    });
+    let manifest_payload_json = manifest_payload.to_string();
+    let manifest_hash = crate::canonicalize::sha256_hex(manifest_payload_json.as_bytes());
+    let identity_hash = super::create::registry_identity_hash(
+        "ws-inst-test",
+        &root_hash,
+        &root_hash,
+        &manifest_hash,
+    );
+    let registry_payload = serde_json::json!({
+        "workspace_instance_id": "ws-inst-test",
+        "client_view_root_hash": root_hash,
+        "host_real_root_hash": root_hash,
+        "workspace_manifest_hash": manifest_hash,
+    })
+    .to_string();
+    let revision: i64 = conn
+        .query_row(
+            "SELECT COALESCE(MAX(capture_revision), 0) + 1 \
+             FROM workspace_authority_captures WHERE workspace_id = 1",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    conn.execute(
+        "INSERT OR IGNORE INTO workspace_authority_captures \
+         (workspace_capture_id, workspace_id, capture_revision, supersedes_capture_id, \
+          daemon_workspace_id, workspace_instance_id, capture_canonicalization_version, \
+          capture_canonicalization_rules_hash, registry_identity_payload_json, \
+          registry_identity_hash, workspace_manifest_payload_json, workspace_manifest_hash, \
+          client_view_root_hash, host_real_root_hash, created_by, authoritative_created_at) \
+         VALUES (?1, 1, ?2, NULL, 0, 'ws-inst-test', 'workspace-capture-c14n/v1', \
+                 'test-rules-hash', ?3, ?4, ?5, ?6, ?7, ?7, 'test', ?8)",
+        rusqlite::params![
+            format!("cap-store-{task_id}"),
+            revision,
+            registry_payload,
+            identity_hash,
+            manifest_payload_json,
+            manifest_hash,
+            root_hash,
+            ts,
+        ],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT OR IGNORE INTO task_workspace_bindings \
+         (task_id, workspace_id, workspace_binding_id, workspace_capture_id, \
+          created_by, authoritative_created_at) \
+         VALUES (?1, 1, ?2, ?3, 'test', ?4)",
+        rusqlite::params![
+            task_id,
+            format!("tb-store-{task_id}"),
+            format!("cap-store-{task_id}"),
+            ts,
+        ],
+    )
+    .unwrap();
+}
+
+/// 负向（生产入口①）：有 executor 类历史（经生产 handle_lease_acquire 产生并
+/// released）的 agent_id 经 handle_lease_acquire 取 reviewer lease → 拒。
+#[test]
+fn store_lease_acquire_rejects_agent_with_executor_history_for_reviewer() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = TaskCollabStore::new(dir.path().join("store.db"))
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    store_seed_binding(&store, "T-XGATE-STORE-ACQ");
+    let ident = store_ident("agent-store-impl", "inst-store-impl", "sess-store-impl", "implementer");
+    // 生产入口产生 executor 类历史：acquire → release
+    let lease = store
+        .handle_lease_acquire(
+            store_peer(),
+            &serde_json::json!({
+                "task_id": "T-XGATE-STORE-ACQ", "role": "implementer",
+                "ttl_seconds": 3600.0, "identity": ident,
+            }),
+        )
+        .unwrap();
+    store
+        .handle_lease_release(
+            store_peer(),
+            &serde_json::json!({
+                "task_id": "T-XGATE-STORE-ACQ", "role": "implementer",
+                "token": lease["token"], "identity": ident,
+            }),
+        )
+        .unwrap();
+    // 同 agent（换 session 规避）经生产入口取 reviewer lease → 拒
+    let err = store
+        .handle_lease_acquire(
+            store_peer(),
+            &serde_json::json!({
+                "task_id": "T-XGATE-STORE-ACQ", "role": "reviewer",
+                "ttl_seconds": 3600.0,
+                "identity": store_ident("agent-store-impl", "inst-store-impl", "sess-store-impl-2", "reviewer"),
+            }),
+        )
+        .unwrap_err();
+    assert_eq!(err.code, ERR_GOVERNANCE_CROSS_ROLE_INDEPENDENCE);
+    // 正向对照：不同 agent 取 reviewer lease → 通过
+    store
+        .handle_lease_acquire(
+            store_peer(),
+            &serde_json::json!({
+                "task_id": "T-XGATE-STORE-ACQ", "role": "reviewer",
+                "ttl_seconds": 3600.0,
+                "identity": store_ident("agent-store-rev", "inst-store-rev", "sess-store-rev", "reviewer"),
+            }),
+        )
+        .expect("无 implementer 历史的不同 agent 应能经生产入口取 reviewer lease");
+}
+
+/// 负向（生产入口②）：有 executor 类历史的 agent 经 handle_verdict_submit
+/// 以 reviewer 身份提交 → 拒（门禁位于 lease/contract 校验之前，凭证可占位）。
+#[test]
+fn store_verdict_submit_rejects_agent_with_executor_history() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = TaskCollabStore::new(dir.path().join("store.db"))
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    store_seed_binding(&store, "T-XGATE-STORE-VERDICT");
+    // 经生产入口制造 executor 类历史
+    let ident = store_ident("agent-store-hist", "inst-store-hist", "sess-store-hist", "implementer");
+    let lease = store
+        .handle_lease_acquire(
+            store_peer(),
+            &serde_json::json!({
+                "task_id": "T-XGATE-STORE-VERDICT", "role": "implementer",
+                "ttl_seconds": 3600.0, "identity": ident,
+            }),
+        )
+        .unwrap();
+    store
+        .handle_lease_release(
+            store_peer(),
+            &serde_json::json!({
+                "task_id": "T-XGATE-STORE-VERDICT", "role": "implementer",
+                "token": lease["token"], "identity": ident,
+            }),
+        )
+        .unwrap();
+    let err = store
+        .handle_verdict_submit(
+            store_peer(),
+            &serde_json::json!({
+                "task_id": "T-XGATE-STORE-VERDICT",
+                "step_id": "s-1",
+                "contract_id": "TC-x",
+                "contract_hash": "sha256:x",
+                "contract_revision": 1,
+                "role_contract_id": "rcr-x",
+                "role_contract_hash": "sha256:x",
+                "role_contract_revision": 1,
+                "overall": "pass",
+                "phase": "blind_first_pass",
+                "clause_results": [],
+                "findings": [],
+                "attestation": "attest",
+                "view_manifest_hash": "vmh",
+                "request_id": "req-xgate-store-verdict",
+                "lease_token": "unused",
+                "fencing_counter": 0,
+                "identity": store_ident("agent-store-hist", "inst-store-hist", "sess-store-hist", "reviewer"),
+            }),
+        )
+        .unwrap_err();
+    assert_eq!(err.code, ERR_GOVERNANCE_CROSS_ROLE_INDEPENDENCE);
+}
+
+/// 负向（生产入口③）：task.apply 的 reviewer lease holder 有本 task executor
+/// 历史 → 拒（validate_lease_for_mutation 通过后由 holder 历史门禁拒绝）。
+#[test]
+fn store_task_apply_rejects_reviewer_holder_with_executor_history() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = TaskCollabStore::new(dir.path().join("store.db"))
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    store_seed_binding(&store, "T-XGATE-STORE-APPLY");
+    let ident = store_ident("agent-store-hold", "inst-store-hold", "sess-store-hold", "implementer");
+    let lease = store
+        .handle_lease_acquire(
+            store_peer(),
+            &serde_json::json!({
+                "task_id": "T-XGATE-STORE-APPLY", "role": "implementer",
+                "ttl_seconds": 3600.0, "identity": ident,
+            }),
+        )
+        .unwrap();
+    store
+        .handle_lease_release(
+            store_peer(),
+            &serde_json::json!({
+                "task_id": "T-XGATE-STORE-APPLY", "role": "implementer",
+                "token": lease["token"], "identity": ident,
+            }),
+        )
+        .unwrap();
+    // 同 agent 的 reviewer lease：生产 acquire 入口已被门禁①拦截（本批接线），
+    // 因此此处以 fixture 直插模拟"历史遗留/bridge 签发"的 active reviewer lease
+    // ——apply/close 防线正是针对该威胁面（设计 §9.2-3）。
+    insert_lease_row(
+        &store.conn.lock().unwrap(),
+        "T-XGATE-STORE-APPLY",
+        "l-store-apply-rev",
+        "reviewer",
+        "agent-store-hold",
+        "sess-store-hold",
+        "active",
+        5,
+        Some("apply-holder-token"),
+    );
+    // apply：validate_lease_for_mutation 通过（token/fencing 一致，identity 未提供），
+    // 但 holder 有 executor 历史 → E_GOVERNANCE_CROSS_ROLE_INDEPENDENCE
+    let err = store
+        .handle_task_apply(
+            store_peer(),
+            &serde_json::json!({
+                "task_id": "T-XGATE-STORE-APPLY",
+                "lease_token": "apply-holder-token",
+                "fencing_counter": 5,
+            }),
+        )
+        .unwrap_err();
+    assert_eq!(err.code, ERR_GOVERNANCE_CROSS_ROLE_INDEPENDENCE);
+}
