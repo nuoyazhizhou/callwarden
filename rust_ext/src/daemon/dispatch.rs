@@ -1611,6 +1611,18 @@ pub trait DaemonStateExt {
             Err(DaemonRpcError::method_not_found("task.contract_get"))
         }
     }
+
+    fn handle_task_contract_body_get(
+        &mut self,
+        peer: PeerCredential,
+        params: &Value,
+    ) -> Result<Value, DaemonRpcError> {
+        if let Some(ref store) = self.daemon_state().task_collab_store {
+            store.handle_task_contract_body_get(peer, params)
+        } else {
+            Err(DaemonRpcError::method_not_found("task.contract_body.get"))
+        }
+    }
     fn handle_task_bootstrap_executor_evidence(
         &mut self,
         peer: PeerCredential,
@@ -3744,6 +3756,7 @@ fn dispatch_inner<S: DaemonStateExt>(
         "task.contract_bootstrap" => state.handle_task_contract_bootstrap(peer, params),
         "task.contract_revise" => state.handle_task_contract_revise(peer, params),
         "task.contract_get" => state.handle_task_contract_get(peer, params),
+        "task.contract_body.get" => state.handle_task_contract_body_get(peer, params),
         // P0-F：Bootstrap Evidence / Review Bridge（A′ 冷启动治理死锁修复，daemon-only）。
         "task.bootstrap_executor_evidence" => {
             state.handle_task_bootstrap_executor_evidence(peer, params)
