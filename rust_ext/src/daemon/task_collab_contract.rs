@@ -1388,6 +1388,91 @@ impl TaskCollabStore {
         Ok(Value::Object(res))
     }
 
+    /// 只读 Task Contract 正文：返回 `task_contract_revisions.envelope_payload` 解析后的 envelope。
+    ///
+    /// `revision` 缺省时取最新 revision。只读方法，不写库、不返回 lease token；
+    /// binding 反查与 owner ACL 走 governance projection 同一路径。
+    pub fn handle_task_contract_body_get(
+        &self,
+        peer: PeerCredential,
+        params: &Value,
+    ) -> Result<Value, DaemonRpcError> {
+        let task_id = params
+            .get("task_id")
+            .and_then(|v| v.as_str())
+            .ok_or_else(|| DaemonRpcError::invalid_params("缺少 task_id"))?;
+        let requested_revision: Option<i64> = match params.get("revision") {
+            None | Some(Value::Null) => None,
+            Some(v) => match v.as_i64() {
+                Some(n) if n >= 1 => Some(n),
+                _ => return Err(DaemonRpcError::invalid_params("revision 必须为正整数")),
+            },
+        };
+        let workspace_id = {
+            let conn = self.conn.lock().unwrap();
+            read_task_bound_workspace(&conn, task_id, params)?
+        };
+        self.verify_registry_owner_for_workspace_id(peer.uid, workspace_id)?;
+        let conn = self.conn.lock().unwrap();
+
+        let row = match requested_revision {
+            Some(revision) => conn
+                .query_row(
+                    "SELECT contract_id, revision, contract_hash, envelope_payload \
+                     FROM task_contract_revisions WHERE task_id = ?1 AND revision = ?2",
+                    params![task_id, revision],
+                    |r| {
+                        Ok((
+                            r.get::<_, String>(0)?,
+                            r.get::<_, i64>(1)?,
+                            r.get::<_, String>(2)?,
+                            r.get::<_, String>(3)?,
+                        ))
+                    },
+                )
+                .optional(),
+            None => conn
+                .query_row(
+                    "SELECT contract_id, revision, contract_hash, envelope_payload \
+                     FROM task_contract_revisions WHERE task_id = ?1 \
+                     ORDER BY revision DESC LIMIT 1",
+                    params![task_id],
+                    |r| {
+                        Ok((
+                            r.get::<_, String>(0)?,
+                            r.get::<_, i64>(1)?,
+                            r.get::<_, String>(2)?,
+                            r.get::<_, String>(3)?,
+                        ))
+                    },
+                )
+                .optional(),
+        }
+        .map_err(|e| {
+            DaemonRpcError::internal_error(format!("查询 Task Contract 正文失败: {}", e))
+        })?;
+
+        let (contract_id, revision, contract_hash, payload) = match row {
+            Some(found) => found,
+            None => {
+                return Err(DaemonRpcError::new(
+                    "task_contract_not_found",
+                    format!("任务不存在该 Task Contract revision: {}", task_id),
+                ))
+            }
+        };
+        let envelope: Value = serde_json::from_str(&payload).map_err(|e| {
+            DaemonRpcError::internal_error(format!("解析 Task Contract envelope 失败: {}", e))
+        })?;
+        Ok(serde_json::json!({
+            "task_id": task_id,
+            "contract_id": contract_id,
+            "revision": revision,
+            "contract_hash": contract_hash,
+            "envelope": envelope,
+        }))
+    }
+
     /// P0-G G3：只读 governance projection（Reviewer 可用的权威投影）。
     ///
     /// 返回 Task Contract / current step / Reviewer lineage / 审阅输入 / 规则状态 /
