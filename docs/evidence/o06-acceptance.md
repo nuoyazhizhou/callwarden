@@ -246,3 +246,88 @@ test result: ok. 187 passed; 0 failed; 0 ignored; 0 measured; 2088 filtered out;
 - 未改 `IsolatedDaemonEnv` 语义（仅锁来源路径变为共享 mod；save/remove/set 行为原样）。
 - 未引入生产可见的锁（`#[cfg(test)]` 双层门控 + mod 内包裹，rlib/cdylib 实测零残留）。
 - 未引入 OnceLock 指纹缓存（U-08 否决面，未触碰）。
+
+---
+
+## step#3（S-1795994945595-2e973948 / C-O6-4）：DaemonState::default() 指纹 2→1 去重 + :198 注释订正
+
+### diff（hunk 级，仅 dispatch.rs）
+
+1. **:198-199 字段注释订正**——「sha256 of task_db realpath + size」O(1) 表述删去，改为与实现一致的 O(size) 全量内容哈希：
+
+```diff
+-    /// task 数据库指纹（sha256 of task_db realpath + size），用于客户端校验 authority 一致性。
++    /// task 数据库指纹：sha256(主库与 -wal 的规范路径、存在标志、长度与全文件
++    /// 内容)，O(size) 全量内容哈希（C-O6-4 注释订正，与
++    /// `task_db_fingerprint_from_env` 实现一致），用于客户端校验 authority 一致性。
+```
+
+2. **default() 去重**——指纹恰好算一次，authority 从算出的指纹构造：
+
+```diff
+ impl Default for DaemonState {
+     fn default() -> Self {
++        // C-O6-4：O(size) 全量指纹在此**恰好计算一次**，authority 从算出的
++        // 指纹构造（pin 短路语义见 `authority_id_from_fingerprint`），
++        // 消除 unpinned 态下 authority 派生内 + 字段各哈希一次的
++        // 2×O(size) 启动成本（1.6 GiB 库实测单次 30–60 s）。
++        let (authority_id, task_db_fingerprint) = authority_and_fingerprint_from_env();
+         Self {
+             ...
+-            authority_id: authority_id_from_env(),
++            authority_id,
+             transport: transport_from_env(),
+-            task_db_fingerprint: task_db_fingerprint_from_env(),
++            task_db_fingerprint,
+```
+
+3. **辅助函数拆分**（pin 短路逻辑单份化，`authority_id_from_env` 保留为薄委托）：
+
+```rust
+pub fn authority_id_from_env() -> String {
+    let fingerprint = task_db_fingerprint_from_env();
+    authority_id_from_fingerprint(&fingerprint)
+}
+
+fn authority_id_from_fingerprint(fingerprint: &str) -> String {
+    // pin 短路 + <host>/<platform>/<user>/<fp> 派生，逐位同原实现
+}
+
+fn authority_and_fingerprint_from_env() -> (String, String) {
+    let fingerprint = task_db_fingerprint_from_env();  // 恰好 1 次
+    let authority = authority_id_from_fingerprint(&fingerprint);
+    (authority, fingerprint)
+}
+```
+
+结构证据：`default()` 体内对指纹的获取恰好一次（经 `authority_and_fingerprint_from_env`），该辅助内部 `task_db_fingerprint_from_env()` 恰好 1 次调用——由新增结构断言测试 `default_fingerprint_source_appears_exactly_once_structurally` 用 `include_str!` 源码级固定。
+
+### 行为等价测试原文（新增 3 个，持共享 env 锁）
+
+```
+cargo test --lib daemon::dispatch::tests::default_ -- --test-threads=1
+test daemon::dispatch::tests::default_authority_and_fingerprint_match_env_derived_pinned ... ok
+test daemon::dispatch::tests::default_authority_and_fingerprint_match_env_derived_unpinned ... ok
+test daemon::dispatch::tests::default_fingerprint_source_appears_exactly_once_structurally ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 2275 filtered out; finished in 0.01s
+```
+
+- `default_authority_and_fingerprint_match_env_derived_unpinned`：无 pin 时 `default()` 两字段与 `task_db_fingerprint_from_env()` / `authority_id_from_env()` 逐位一致，且 authority 以指纹结尾（派生格式不变）。
+- `default_authority_and_fingerprint_match_env_derived_pinned`：pin 态 authority 用 pin 值（短路语义不变），fingerprint 字段仍与独立派生一致。
+- 测试环境：临时小 task DB（`TempTaskDbEnvGuard`）+ 共享 `DAEMON_ENV_LOCK`（C-O6-3 锁），防 60s watchdog 与跨模块 env 竞态。
+
+### 模块全绿
+
+```
+cargo test --lib daemon::dispatch
+test result: ok. 101 passed; 0 failed; 0 ignored; 0 measured; 2177 filtered out; finished in 0.70s
+```
+
+（既有 98 个测试不降，新增 3 个等价/结构测试；契约「dispatch 62 测试不降」满足。）
+
+### 禁区自查
+
+- 未改指纹算法与 authority_id 派生格式（`<host>/<platform>/<user>/<fingerprint>` 逐位不变，等价测试断言）。
+- 未改 pin 短路语义（pin 态哈希 1 次供字段 + authority 用 pin 值，与改前一致；unpinned 2→1）。
+- 未动 `task_db_fingerprint_from_env` 实现（:3093-3148 原样）。
+- 未引入 OnceLock/全局缓存（U-08 否决面，未触碰）。

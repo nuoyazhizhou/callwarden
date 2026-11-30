@@ -195,7 +195,9 @@ pub struct DaemonState {
     pub authority_id: String,
     /// 本 daemon 使用的 transport（named-pipe / uds / windows-bridge / cli-bridge）。
     pub transport: String,
-    /// task 数据库指纹（sha256 of task_db realpath + size），用于客户端校验 authority 一致性。
+    /// task 数据库指纹：sha256(主库与 -wal 的规范路径、存在标志、长度与全文件
+    /// 内容)，O(size) 全量内容哈希（C-O6-4 注释订正，与
+    /// `task_db_fingerprint_from_env` 实现一致），用于客户端校验 authority 一致性。
     pub task_db_fingerprint: String,
     /// task_loop control-plane 组件（1D3B：gate + Public permit store + daemon generation）。
     /// `None` = 能力未组装，`task_loop.public_promote` 与公共路由一律 fail-closed。
@@ -208,14 +210,19 @@ pub struct DaemonState {
 
 impl Default for DaemonState {
     fn default() -> Self {
+        // C-O6-4：O(size) 全量指纹在此**恰好计算一次**，authority 从算出的
+        // 指纹构造（pin 短路语义见 `authority_id_from_fingerprint`），
+        // 消除 unpinned 态下 authority 派生内 + 字段各哈希一次的
+        // 2×O(size) 启动成本（1.6 GiB 库实测单次 30–60 s）。
+        let (authority_id, task_db_fingerprint) = authority_and_fingerprint_from_env();
         Self {
             start_time: Instant::now(),
             schema_version: super::SCHEMA_VERSION,
             pid: std::process::id(),
             task_collab_store: None,
-            authority_id: authority_id_from_env(),
+            authority_id,
             transport: transport_from_env(),
-            task_db_fingerprint: task_db_fingerprint_from_env(),
+            task_db_fingerprint,
             task_loop_control: None,
             build_flights: std::sync::Arc::default(),
         }
@@ -3053,7 +3060,24 @@ pub fn current_daemon_uid() -> u32 {
 /// 2. 自动派生 `<host-instance>/<platform>/<user-or-service>/<db-fingerprint>`。
 ///
 /// authority_id 不由客户端声称，由 daemon 在 ping/hello 响应中返回。
+///
+/// 独立调用场景（非 `DaemonState::default()`）请直接用本函数；`default()`
+/// 路径应使用 [`authority_and_fingerprint_from_env`] 避免指纹重复计算。
 pub fn authority_id_from_env() -> String {
+    let fingerprint = task_db_fingerprint_from_env();
+    authority_id_from_fingerprint(&fingerprint)
+}
+
+/// 从**已算出**的指纹构造 authority_id（共存契约 §3.1）。
+///
+/// 优先级与 [`authority_id_from_env`] 逐位一致：
+/// 1. 环境变量 `CW_DAEMON_AUTHORITY_ID`（显式 pin，客户端 mismatch 时 fail-closed）；
+/// 2. 自动派生 `<host-instance>/<platform>/<user-or-service>/<db-fingerprint>`。
+///
+/// C-O6-4：与 [`authority_id_from_env`] 的差别仅在指纹来源——本函数接受
+/// 调用方已算出的指纹，使 `DaemonState::default()` 能让全量 O(size) 哈希
+/// 恰好发生一次。pin 短路语义零改动。
+fn authority_id_from_fingerprint(fingerprint: &str) -> String {
     if let Ok(v) = std::env::var("CW_DAEMON_AUTHORITY_ID") {
         if !v.trim().is_empty() {
             return v.trim().to_string();
@@ -3067,9 +3091,20 @@ pub fn authority_id_from_env() -> String {
         "linux"
     };
     let user = current_daemon_owner_key();
-    let fingerprint = task_db_fingerprint_from_env();
     let host = hostname_or_fallback();
     format!("{host}/{platform}/{user}/{fingerprint}")
+}
+
+/// 一次性派生 `(authority_id, task_db_fingerprint)`：全量指纹**恰好计算一次**。
+///
+/// `DaemonState::default()` 专用入口（C-O6-4）：指纹算一次后同时供
+/// `task_db_fingerprint` 字段与 authority 派生复用。pin 态下 authority 仍走
+/// pin 短路（与改前一致：pin 态哈希 1 次供字段，authority 用 pin 值）；
+/// unpinned 态由 2 次哈希降为 1 次，字段值逐位不变。
+fn authority_and_fingerprint_from_env() -> (String, String) {
+    let fingerprint = task_db_fingerprint_from_env();
+    let authority = authority_id_from_fingerprint(&fingerprint);
+    (authority, fingerprint)
 }
 
 /// 获取本 daemon 使用的 transport（ADR-002 单轨：只有 HTTPS + mTLS）。
@@ -5390,5 +5425,177 @@ mod tests {
             &json!({"payload_b64": "/9j/4AAQSkZJRg=="})
         )
         .is_ok());
+    }
+
+    // ---- C-O6-4：default() 指纹 2→1 去重 · 行为等价测试 ----
+
+    /// 临时 task DB 环境守卫（仅 C-O6-4 等价测试使用）。
+    ///
+    /// 持 `config::test_env_lock::DAEMON_ENV_LOCK`（与 config.rs::IsolatedDaemonEnv /
+    /// workspace.rs::TempTaskDbEnv 同一把测试锁）覆盖 guard 全生命周期，env 改写
+    /// 窗口内不被跨模块并发改写。**不可嵌套获取**：该 Mutex 非重入，与
+    /// `IsolatedDaemonEnv` 只能顺序获取（见 workspace.rs::TempTaskDbEnv doc）。
+    ///
+    /// 自设 `CW_DAEMON_TASK_DB` 指向临时小文件：若指向 ambient 真实库，
+    /// 等价断言两侧各要哈希 1.6 GiB（30–60 s），会撞 libtest 的 60 s watchdog。
+    struct TempTaskDbEnvGuard {
+        saved_task_db: Option<std::ffi::OsString>,
+        _lock: std::sync::MutexGuard<'static, ()>,
+    }
+
+    impl TempTaskDbEnvGuard {
+        fn set(path: &std::path::Path) -> Self {
+            let _lock = crate::daemon::config::test_env_lock::DAEMON_ENV_LOCK
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let saved_task_db = std::env::var_os("CW_DAEMON_TASK_DB");
+            std::env::set_var("CW_DAEMON_TASK_DB", path);
+            Self {
+                saved_task_db,
+                _lock,
+            }
+        }
+    }
+
+    impl Drop for TempTaskDbEnvGuard {
+        fn drop(&mut self) {
+            match self.saved_task_db.take() {
+                Some(v) => std::env::set_var("CW_DAEMON_TASK_DB", v),
+                None => std::env::remove_var("CW_DAEMON_TASK_DB"),
+            }
+        }
+    }
+
+    /// 恢复 `CW_DAEMON_AUTHORITY_ID` 的 RAII 守卫（须在
+    /// `TempTaskDbEnvGuard` 的锁窗口内使用）。
+    struct PinEnvGuard {
+        saved: Option<std::ffi::OsString>,
+    }
+
+    impl PinEnvGuard {
+        /// 移除 pin（unpinned 轮用）。
+        fn remove() -> Self {
+            let saved = std::env::var_os("CW_DAEMON_AUTHORITY_ID");
+            std::env::remove_var("CW_DAEMON_AUTHORITY_ID");
+            Self { saved }
+        }
+        /// 设 pin 为固定测试值（pinned 轮用）。
+        fn set(value: &str) -> Self {
+            let saved = std::env::var_os("CW_DAEMON_AUTHORITY_ID");
+            std::env::set_var("CW_DAEMON_AUTHORITY_ID", value);
+            Self { saved }
+        }
+    }
+
+    impl Drop for PinEnvGuard {
+        fn drop(&mut self) {
+            match self.saved.take() {
+                Some(v) => std::env::set_var("CW_DAEMON_AUTHORITY_ID", v),
+                None => std::env::remove_var("CW_DAEMON_AUTHORITY_ID"),
+            }
+        }
+    }
+
+    /// unpinned 轮：`default()` 的两字段必须与两个权威派生函数**逐位一致**
+    /// （等价性不依赖具体指纹值，env 任何状态下都成立；临时小库防 watchdog）。
+    #[test]
+    fn default_authority_and_fingerprint_match_env_derived_unpinned() {
+        let tmp = tempfile::NamedTempFile::new().unwrap();
+        let _env = TempTaskDbEnvGuard::set(tmp.path());
+        let _pin = PinEnvGuard::remove();
+
+        let state = DaemonState::default();
+
+        assert_eq!(
+            state.task_db_fingerprint,
+            task_db_fingerprint_from_env(),
+            "unpinned：default().task_db_fingerprint 必须与独立派生逐位一致"
+        );
+        assert_eq!(
+            state.authority_id,
+            authority_id_from_env(),
+            "unpinned：default().authority_id 必须与独立派生逐位一致"
+        );
+        // authority 派生格式含指纹：非 pin 时 authority 以 fingerprint 结尾
+        assert!(
+            state
+                .authority_id
+                .ends_with(&state.task_db_fingerprint),
+            "unpinned authority 必须以算出的指纹结尾（派生格式 <host>/<platform>/<user>/<fp>）"
+        );
+    }
+
+    /// pinned 轮：`CW_DAEMON_AUTHORITY_ID` 非空时 authority 用 pin 值
+    /// （pin 短路语义不变），fingerprint 字段仍与独立派生一致。
+    #[test]
+    fn default_authority_and_fingerprint_match_env_derived_pinned() {
+        let tmp = tempfile::NamedTempFile::new().unwrap();
+        let _env = TempTaskDbEnvGuard::set(tmp.path());
+        const PIN: &str = "pin-c06o4-test-authority";
+        let _pin = PinEnvGuard::set(PIN);
+
+        let state = DaemonState::default();
+
+        assert_eq!(
+            state.task_db_fingerprint,
+            task_db_fingerprint_from_env(),
+            "pinned：fingerprint 字段仍须与独立派生逐位一致"
+        );
+        assert_eq!(
+            state.authority_id, PIN,
+            "pinned：authority 必须用 pin 值（短路语义不变）"
+        );
+        assert_eq!(
+            state.authority_id,
+            authority_id_from_env(),
+            "pinned：default().authority_id 必须与独立派生逐位一致"
+        );
+    }
+
+    /// 结构证据（源码级）：`default()` 路径对指纹的获取恰好一次——
+    /// 只允许出现 `authority_and_fingerprint_from_env()` 这一个获取点，
+    /// 且该辅助内部恰好一次 `task_db_fingerprint_from_env()`。
+    #[test]
+    fn default_fingerprint_source_appears_exactly_once_structurally() {
+        let src = include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/src/daemon/dispatch.rs"
+        ));
+        let body = src.split("#[cfg(test)]").next().unwrap();
+
+        // default() 体内不得直接调 task_db_fingerprint_from_env / authority_id_from_env
+        let default_body = body
+            .split("impl Default for DaemonState")
+            .nth(1)
+            .unwrap()
+            .split("impl DaemonState")
+            .next()
+            .unwrap();
+        assert!(
+            !default_body.contains("task_db_fingerprint_from_env()"),
+            "default() 体内不得直接调用指纹函数（须经 authority_and_fingerprint_from_env 恰好一次）"
+        );
+        assert!(
+            !default_body.contains("authority_id_from_env()"),
+            "default() 体内不得直接调用 authority_id_from_env（pin 态会绕过指纹复用）"
+        );
+        assert!(
+            default_body.contains("authority_and_fingerprint_from_env()"),
+            "default() 必须经 authority_and_fingerprint_from_env 获取两字段"
+        );
+
+        // 辅助函数体内指纹调用恰好 1 次
+        let helper_body = body
+            .split("fn authority_and_fingerprint_from_env()")
+            .nth(1)
+            .unwrap()
+            .split("\n}")
+            .next()
+            .unwrap();
+        let calls = helper_body.matches("task_db_fingerprint_from_env()").count();
+        assert_eq!(
+            calls, 1,
+            "authority_and_fingerprint_from_env 内指纹调用必须恰好 1 次，实际 {calls}"
+        );
     }
 }
