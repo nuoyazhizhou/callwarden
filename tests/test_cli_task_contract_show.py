@@ -26,6 +26,8 @@ BODY_RESULT = {
     "contract_id": "TC-T-CS-1",
     "revision": 2,
     "contract_hash": "sha256:abc",
+    "created_by": "test-author-agent",
+    "created_at": 1796039000.5,
     "envelope": {"objective": {"text": "只读正文"}, "identity_policy": "legacy_identity_v1"},
 }
 
@@ -92,3 +94,46 @@ def test_contract_show_rejects_non_integer_revision(monkeypatch):
     with pytest.raises(SystemExit) as excinfo:
         cli_main._handle_task(["contract-show", "T-CS-1", "--revision", "abc"], None)
     assert excinfo.value.code == 2
+
+
+def test_contract_show_default_output_prints_author_and_time(monkeypatch, capsys):
+    _run(["contract-show", "T-CS-1"], monkeypatch, BODY_RESULT)
+    out = capsys.readouterr().out
+    assert "created_by: test-author-agent" in out
+    assert "created_at: 1796039000.5" in out
+
+
+def test_contract_show_missing_author_fields_print_dash(monkeypatch, capsys):
+    legacy = {k: v for k, v in BODY_RESULT.items() if k not in ("created_by", "created_at")}
+    _run(["contract-show", "T-CS-1"], monkeypatch, legacy)
+    out = capsys.readouterr().out
+    assert "created_by: -" in out
+    assert "created_at: -" in out
+
+
+def test_contract_show_json_keeps_author_fields(monkeypatch, capsys):
+    _run(["contract-show", "T-CS-1", "--json"], monkeypatch, BODY_RESULT)
+    out = json.loads(capsys.readouterr().out)
+    assert out["created_by"] == "test-author-agent"
+    assert out["created_at"] == 1796039000.5
+    assert out["contract_hash"] == "sha256:abc"
+
+
+def test_governance_projection_prints_task_contract_author(monkeypatch, capsys):
+    projection = {
+        "task_id": "T-CS-1",
+        "lifecycle_status": "review",
+        "workflow_status": "adjudication_pending",
+        "task_contract": {
+            "contract_id": "TC-T-CS-1",
+            "revision": 2,
+            "hash": "sha256:abc",
+            "created_by": "test-author-agent",
+            "created_at": 1796039000.5,
+        },
+    }
+    _run(["governance-projection", "T-CS-1"], monkeypatch, projection)
+    out = capsys.readouterr().out
+    assert "TC-T-CS-1 r2" in out
+    assert "created_by: test-author-agent" in out
+    assert "created_at: 1796039000.5" in out
