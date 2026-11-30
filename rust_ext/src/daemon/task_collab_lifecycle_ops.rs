@@ -552,6 +552,21 @@ impl TaskCollabStore {
         // 三者分离之外，reviewer lease holder agent_id 不得有本 task 的 implementer
         // 类历史 lease（任意 status，含 released）。fail-closed；按 agent_id 匹配，
         // 换 session_id 不构成规避。lease 不存在时上方已按原错误行为拒绝。
+        self.validate_reviewer_holder_cross_role_independence(conn, task_id, &reviewer_agent_id)?;
+        Ok(())
+    }
+
+    /// A1 第三入口生产接线（adjudicator-independence-gap 设计 §4.2-3/§9.2）：
+    /// reviewer lease holder agent_id 不得有本 task 的 implementer 类历史 lease
+    /// （任意 status，含 released）→ E_GOVERNANCE_CROSS_ROLE_INDEPENDENCE。
+    /// apply/close（task_collab_lifecycle_apply.rs）与 adjudication 双路径共用。
+    /// workspace 缺绑定(None)时按 task_id+agent_id 匹配（设计 §6 legacy 口径）。
+    pub(crate) fn validate_reviewer_holder_cross_role_independence(
+        &self,
+        conn: &Connection,
+        task_id: &str,
+        holder_agent_id: &str,
+    ) -> Result<(), DaemonRpcError> {
         let bound_workspace_id: Option<i64> = conn
             .query_row(
                 "SELECT workspace_id FROM task_workspace_bindings WHERE task_id = ?1",
@@ -569,7 +584,7 @@ impl TaskCollabStore {
             conn,
             bound_workspace_id,
             task_id,
-            &reviewer_agent_id,
+            holder_agent_id,
             "reviewer",
         )
         .map_err(|e| {
@@ -581,7 +596,7 @@ impl TaskCollabStore {
             return Err(DaemonRpcError::new(
                 code,
                 format!(
-                    "reviewer lease holder {reviewer_agent_id} 在 task {task_id} 有 \
+                    "reviewer lease holder {holder_agent_id} 在 task {task_id} 有 \
                      implementer 类历史 lease；同一 agent 不得先实现后评审/裁决"
                 ),
             ));

@@ -130,6 +130,31 @@ impl TaskCollabStore {
             counter,
             identity.as_ref(),
         )?;
+        // A1 第三入口生产接线（adjudicator-independence-gap 设计 §4.2-3/§9.2）：
+        // reviewer lease holder agent_id 不得有本 task 的 implementer 类历史 lease
+        // （任意 status，含 released），与 contract-revise 路径同款门禁。
+        let (holder_sql, holder_params) = role_in_match("reviewer");
+        let mut holder_args: Vec<&dyn rusqlite::ToSql> = vec![&task_id];
+        for v in &holder_params {
+            holder_args.push(v);
+        }
+        let reviewer_holder_agent_id: String = tx
+            .query_row(
+                &format!(
+                    "SELECT agent_id FROM task_leases \
+                     WHERE task_id = ?1 AND {holder_sql} AND status = 'active' \
+                     ORDER BY id ASC LIMIT 1"
+                ),
+                rusqlite::params_from_iter(holder_args),
+                |r| r.get(0),
+            )
+            .map_err(|_| {
+                DaemonRpcError::new(
+                    "E_LEASE_NOT_FOUND",
+                    format!("task={task_id} 无 active reviewer lease，task.apply 必须先独立 review"),
+                )
+            })?;
+        self.validate_reviewer_holder_cross_role_independence(&tx, task_id, &reviewer_holder_agent_id)?;
 
         let current_status: String = tx
             .query_row(
@@ -238,6 +263,31 @@ impl TaskCollabStore {
             counter,
             identity.as_ref(),
         )?;
+        // A1 第三入口生产接线（adjudicator-independence-gap 设计 §4.2-3/§9.2）：
+        // reviewer lease holder agent_id 不得有本 task 的 implementer 类历史 lease
+        // （任意 status，含 released），与 contract-revise 路径同款门禁。
+        let (close_holder_sql, close_holder_params) = role_in_match("reviewer");
+        let mut close_holder_args: Vec<&dyn rusqlite::ToSql> = vec![&task_id];
+        for v in &close_holder_params {
+            close_holder_args.push(v);
+        }
+        let close_holder_agent_id: String = tx
+            .query_row(
+                &format!(
+                    "SELECT agent_id FROM task_leases \
+                     WHERE task_id = ?1 AND {close_holder_sql} AND status = 'active' \
+                     ORDER BY id ASC LIMIT 1"
+                ),
+                rusqlite::params_from_iter(close_holder_args),
+                |r| r.get(0),
+            )
+            .map_err(|_| {
+                DaemonRpcError::new(
+                    "E_LEASE_NOT_FOUND",
+                    format!("task={task_id} 无 active reviewer lease，task.close 必须先独立 review"),
+                )
+            })?;
+        self.validate_reviewer_holder_cross_role_independence(&tx, task_id, &close_holder_agent_id)?;
 
         let current_status: String = tx
             .query_row(
