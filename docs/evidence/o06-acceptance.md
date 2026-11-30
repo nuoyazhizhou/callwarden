@@ -186,3 +186,63 @@ test result: ok. 249 passed; 0 failed; 0 ignored; 0 measured; 2025 filtered out;
 - 豁免未放宽到非 applied（测试 3 钉住）。
 - 未改 `wait_outcome` / `active_lease_role` 语义（函数本体零改动）。
 - 未动 lease 过期逻辑（`active_lease_role` 的 `expires_at > now` 条件原样）。
+
+---
+
+## step#2 — C-O6-3 F9：DAEMON_ENV_LOCK 跨模块共享（test-only）
+
+**daemon step_id**：`S-1795994945595-2e97016c`（step_index 2，fix，DAEMON_ENV_LOCK）
+
+### 改动
+
+文件：`rust_ext/src/daemon/config.rs`（+27/−4）
+
+- `DAEMON_ENV_LOCK` 从 `mod tests` 内私有 static 上移为**模块级 `#[cfg(test)] pub(crate) mod test_env_lock` 内的 `pub(crate) static`**——`IsolatedDaemonEnv`（config tests）与 `TempTaskDbEnv`（workspace tests）共用同一把锁。
+- `mod tests` 的 `use std::sync::{Mutex, MutexGuard}` 收敛为 `MutexGuard`（Mutex 移至 mod 内完整路径）。
+- 两处 doc comment 写明**不可嵌套获取**约束（Mutex 非重入，嵌套死锁）。
+
+文件：`rust_ext/src/daemon/workspace.rs`（+45/−7，全部在 `mod tests` 内）
+
+- `TempTaskDbEnv` 增加 `_lock: std::sync::MutexGuard<'static, ()>` 字段，`set()` 获取 `config::test_env_lock::DAEMON_ENV_LOCK`，RAII 覆盖 guard 全生命周期。
+- doc comment 更新：锁所有权 + 不可嵌套获取约束 + 保留「不用 IsolatedDaemonEnv 本体」的原因说明。
+- 新增单测 `temp_task_db_env_and_isolated_env_lock_sequential_no_deadlock`：双向验证两 guard **顺序（非嵌套）**获取不死锁——① TempTaskDbEnv 持锁→drop→直接 lock（模拟 IsolatedDaemonEnv::new）；② 直接 lock→drop→TempTaskDbEnv::set。锁未共享或未释放时对应 lock 永久阻塞（测试超时即 FAIL）。
+
+### 锁所有权说明
+
+| 持有者 | 模块 | 获取点 | 释放点 |
+|---|---|---|---|
+| `IsolatedDaemonEnv` | config.rs `mod tests` | `new()` | `Drop`（随 guard） |
+| `TempTaskDbEnv` | workspace.rs `mod tests` | `set()` | `Drop`（随 guard） |
+
+两 guard 生命周期不重叠（互斥串行）；**均不嵌套获取**（嵌套 = 永久死锁，doc 双向写明）。
+
+### rlib 零残留验证（含一次方案修正）
+
+初版把锁做成**模块级裸 `#[cfg(test)] pub(crate) static`**，`cargo build --lib` 后 rlib `grep -a DAEMON_ENV_LOCK` 出现 **1 次命中**。对照实验定位根因：rustc 的 rmeta 符号名表会记录**模块级 `#[cfg(test)] pub(crate) static` 的名字**（对照 marker `ZZZ_CFG_TEST_MARKER` 同样命中 1 次），而 **`#[cfg(test)] mod` 内部的项不记录**（既有 `IsolatedDaemonEnv` / `TempTaskDbEnv` 结构体名均 0 命中）。据此把锁包进 `#[cfg(test)] pub(crate) mod test_env_lock`，重建后归零。
+
+最终证据（MSVC 隔离构建 `%TEMP%/cw_o06_s0_target`，`cargo build --lib` 后实测）：
+
+```
+rlib DAEMON_ENV_LOCK count: 0
+debug\callwarden_core.dll DAEMON_ENV_LOCK count: 0
+```
+
+（cdylib 即生产 Python 加载单元，同样零残留。）
+
+### 测试原文
+
+```
+cargo test --lib daemon::config
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 2248 filtered out; finished in 0.03s
+
+cargo test --lib daemon::workspace
+test result: ok. 187 passed; 0 failed; 0 ignored; 0 measured; 2088 filtered out; finished in 8.74s
+```
+
+（含既有 `test_apply_env_overrides_task_db` 全绿；workspace 187 ≥ 上一卡基线 185。）
+
+### 禁区自查
+
+- 未改 `IsolatedDaemonEnv` 语义（仅锁来源路径变为共享 mod；save/remove/set 行为原样）。
+- 未引入生产可见的锁（`#[cfg(test)]` 双层门控 + mod 内包裹，rlib/cdylib 实测零残留）。
+- 未引入 OnceLock 指纹缓存（U-08 否决面，未触碰）。

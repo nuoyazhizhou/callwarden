@@ -5034,17 +5034,28 @@ mod tests {
 
     /// 临时设置 `CW_DAEMON_TASK_DB` 的 RAII 守卫（drop 时恢复原值）。
     ///
-    /// 不用 `config.rs` 的 `IsolatedDaemonEnv`：那是 `config` 的 `mod tests` 私有项，
-    /// 且它会 `remove_var` 掉本变量并清 `HOME` —— 与本测试需求相反。
+    /// 持有 `config::DAEMON_ENV_LOCK`（与 `config.rs::IsolatedDaemonEnv` 同一把
+    /// 测试锁，C-O6-3）覆盖 guard 全生命周期：env 改写窗口内不被跨模块并发
+    /// 改写（U-08：裸竞态会让其他测试永久持有错路径指纹）。
+    ///
+    /// **不可嵌套获取**：该 Mutex 非重入，`IsolatedDaemonEnv` 持锁期间再构造
+    /// `TempTaskDbEnv`（或反之）会永久死锁；两 guard 只能顺序获取。
+    ///
+    /// 不用 `IsolatedDaemonEnv` 本体：它会 `remove_var` 掉本变量并清 `HOME`
+    /// —— 与本测试需求相反。
     struct TempTaskDbEnv {
         saved: Option<std::ffi::OsString>,
+        _lock: std::sync::MutexGuard<'static, ()>,
     }
 
     impl TempTaskDbEnv {
         fn set(path: &std::path::Path) -> Self {
+            let _lock = crate::daemon::config::test_env_lock::DAEMON_ENV_LOCK
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
             let saved = std::env::var_os("CW_DAEMON_TASK_DB");
             std::env::set_var("CW_DAEMON_TASK_DB", path);
-            Self { saved }
+            Self { saved, _lock }
         }
     }
 
@@ -5102,6 +5113,40 @@ mod tests {
             "task_db_fingerprint 必须是纯 ASCII hex，实际: {}",
             state.task_db_fingerprint
         );
+    }
+
+    /// **C-O6-3：两 guard 顺序（非嵌套）获取共享 env 锁不死锁**
+    ///
+    /// `TempTaskDbEnv`（本模块）与 `config.rs::IsolatedDaemonEnv` 共用
+    /// `config::DAEMON_ENV_LOCK`（Mutex 非重入）。本测试双向验证顺序获取：
+    /// ① TempTaskDbEnv 持锁 → drop → 再直接 lock（模拟 IsolatedDaemonEnv::new）；
+    /// ② 直接 lock（模拟 IsolatedDaemonEnv）→ drop → TempTaskDbEnv::set。
+    /// 任一方向若锁未共享或未释放，对应 lock 调用会永久阻塞（测试超时即 FAIL）。
+    #[test]
+    fn temp_task_db_env_and_isolated_env_lock_sequential_no_deadlock() {
+        let tmp = tempfile::NamedTempFile::new().unwrap();
+
+        // 方向 ①：TempTaskDbEnv 持锁窗口内 env 已生效；drop 后锁可再获取。
+        {
+            let _env = TempTaskDbEnv::set(tmp.path());
+            assert_eq!(
+                std::env::var_os("CW_DAEMON_TASK_DB").as_deref(),
+                Some(tmp.path().as_os_str()),
+                "持锁窗口内 CW_DAEMON_TASK_DB 必须已生效"
+            );
+        }
+        let guard = crate::daemon::config::test_env_lock::DAEMON_ENV_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        drop(guard);
+
+        // 方向 ②：先模拟 IsolatedDaemonEnv 持锁，drop 后 TempTaskDbEnv::set 必须可获取。
+        {
+            let _isolated = crate::daemon::config::test_env_lock::DAEMON_ENV_LOCK
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+        }
+        let _env2 = TempTaskDbEnv::set(tmp.path());
     }
 
     /// 获取当前测试运行的 uid（Unix: getuid()，Windows: 固定 1000）

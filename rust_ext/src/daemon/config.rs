@@ -516,11 +516,30 @@ fn paths_conflict(a: &std::path::Path, b: &std::path::Path) -> bool {
     false
 }
 
+/// 测试专用：daemon 环境变量隔离的全局锁（`#[cfg(test)]`，生产编译不可见）。
+///
+/// `config.rs` 的 `IsolatedDaemonEnv` 与 `workspace.rs` 的 `TempTaskDbEnv`
+/// 共用同一把锁，保证任一测试的 env 改写窗口内不被跨模块并发改写
+/// （U-08：`CW_DAEMON_TASK_DB` 裸竞态会让其他测试永久持有错路径指纹）。
+///
+/// **不可嵌套获取**：`Mutex` 非重入，同一线程嵌套获取（如 `IsolatedDaemonEnv`
+/// 持锁期间再构造 `TempTaskDbEnv`，或反之）会永久死锁；两 guard 只能
+/// 顺序获取（前一个 drop 释放后再取）。
+///
+/// 锁藏于 test-only 模块内：模块级裸 `#[cfg(test)] pub(crate) static` 的符号名
+/// 会被 rustc 记入生产 rlib 的 rmeta 符号名表（实测），mod 内项则不会——
+/// 满足「生产 rlib grep DAEMON_ENV_LOCK == 0」验收。
+#[cfg(test)]
+pub(crate) mod test_env_lock {
+    /// 见模块级 doc：与 `IsolatedDaemonEnv` / `TempTaskDbEnv` 共用；不可嵌套获取。
+    pub(crate) static DAEMON_ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::ffi::OsString;
-    use std::sync::{Mutex, MutexGuard};
+    use std::sync::MutexGuard;
 
     const DAEMON_ENV_KEYS: [&str; 7] = [
         "CW_DAEMON_SOCKET",
@@ -533,8 +552,12 @@ mod tests {
     ];
     /// 权威任务库路径依赖的主目录环境变量（测试中一并隔离）
     const HOME_ENV_KEYS: [&str; 2] = ["USERPROFILE", "HOME"];
-    static DAEMON_ENV_LOCK: Mutex<()> = Mutex::new(());
 
+    /// 隔离 daemon 环境变量的测试守卫（持 `DAEMON_ENV_LOCK` 覆盖全生命周期）。
+    ///
+    /// **不可嵌套获取**：锁为模块级 `DAEMON_ENV_LOCK`（Mutex 非重入），持锁
+    /// 期间不得再构造任何同锁 guard（含 workspace.rs 的 `TempTaskDbEnv`），
+    /// 否则永久死锁；只能顺序获取。
     struct IsolatedDaemonEnv {
         saved: Vec<(&'static str, Option<OsString>)>,
         _lock: MutexGuard<'static, ()>,
@@ -542,7 +565,7 @@ mod tests {
 
     impl IsolatedDaemonEnv {
         fn new() -> Self {
-            let lock = DAEMON_ENV_LOCK
+            let lock = test_env_lock::DAEMON_ENV_LOCK
                 .lock()
                 .unwrap_or_else(|poisoned| poisoned.into_inner());
             let keys = DAEMON_ENV_KEYS.iter().chain(HOME_ENV_KEYS.iter());
