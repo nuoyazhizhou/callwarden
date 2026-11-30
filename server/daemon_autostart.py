@@ -70,9 +70,10 @@ CREATE_NO_WINDOW: int = 0x08000000
 CREATE_BREAKAWAY_FROM_JOB: int = 0x01000000
 _WIN32_DETACHED_BASE_FLAGS: int = (
     DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW)
-# job 未开放 breakaway 权限 / 调用方不在 job 中时 CreateProcess 会失败，降级原 flags 重试。
-# ERROR_ACCESS_DENIED=5（job 无 BREAKAWAY_OK 权限）/ ERROR_NOT_IN_JOB=801（不在 job 中）。
-_WIN32_BREAKAWAY_FALLBACK_ERRORS = frozenset({5, 801})
+# 调用方不在 job 中时 CreateProcess 返回 ERROR_NOT_IN_JOB=801，此时降级原 flags 重试。
+# ERROR_ACCESS_DENIED=5（job 拒绝 breakaway）已由 C3 中介分支前置拦截（见 _popen_detached_win32），
+# 不在本集合内，不得重新加入，否则会回到静默降级连坐路径。
+_WIN32_BREAKAWAY_FALLBACK_ERRORS = frozenset({801})
 
 
 def _degrade_events_path() -> str:

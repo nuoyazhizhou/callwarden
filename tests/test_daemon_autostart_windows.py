@@ -281,3 +281,14 @@ def test_refresh_script_broker_and_logpath_wiring():
     # 中介路径日志重定向（cmd /c 包装）+ 显式失败语义
     assert "cmd.exe /c" in src, "中介路径缺 cmd /c 日志重定向包装"
     assert "fail-closed" in src, "中介失败应显式 fail-closed（不静默降级）"
+
+
+def test_breakaway_fallback_set_only_801_regression_lock():
+    """回归锁：降级集合只服务 801（ERROR_NOT_IN_JOB）。
+
+    winerror=5 已由 C3 中介分支在 _popen_detached_win32 中前置拦截；若 5 被重新
+    加入集合，会回到静默降级连坐路径，本测试须失败。
+    """
+    from server import daemon_autostart
+
+    assert daemon_autostart._WIN32_BREAKAWAY_FALLBACK_ERRORS == frozenset({801})
