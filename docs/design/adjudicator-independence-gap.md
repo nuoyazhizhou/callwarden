@@ -134,3 +134,42 @@ v1 **不做运行时 override**。确需豁免时：走 append-only 治理事件
 - 证据：命令输出 + sha256 落 evidence 目录。
 - 回滚：revert 单提交；新错误码为增量，旧客户端不受影响。
 - 交付附带：`governance_exception` 留痕事件（F-3 追认，§5）随本批次实现落地。
+
+## 9. 生产接线修订（2026-11-30，BLOCKED verdict 后增补）
+
+- 任务：T-1796043628048-0ec1094d（本设计落地实现任务）
+- 触发：独立 Reviewer BLOCKED verdict **V-69e1a709e952eab563f8c5e8**（contract r2，event 973，3 条 blocker 全部 owner_route=planner）；主理人已独立核验属实（三个生产 store 文件对 `cross_role_independence` 的引用数为 0，2026-11-30 grep 实测）。
+
+### 9.1 三层架构差异（缺口根因）
+
+实现批次把三入口门禁落在了 **task_loop 域层**（`lifecycle_lease.rs::write_acquire`/`verdict_evidence_gate.rs::write_domain`），但 daemon 生产 RPC 实际走 **TaskCollabStore 层**，两套入口同构异体：
+
+| 概念 | task_loop 域层（有门禁） | TaskCollabStore 生产层（无门禁） |
+|---|---|---|
+| lease acquire | `lifecycle_lease.rs:946 lease_acquire` → `:1068 write_acquire`（判定在此） | `dispatch.rs:3789` → `task_collab_lease.rs:1268 handle_lease_acquire`（双活/回收检查 + INSERT，全文无判定） |
+| verdict submit | `verdict_evidence_gate.rs:351 submit_verdict` → `write_domain(:413 起，判定 :461)` | `dispatch.rs:2253/:3798` → `task_collab_verdict.rs:7 handle_verdict_submit`（全文无判定） |
+| 公共路由 | `task_loop/route.rs:52-55` 仅开放 task.create / public_promote；`dispatch.rs:4065` 注明 1D3B 已移除 shim | 生产 `lease.acquire`/`verdict.submit` 全部路由到 store handler |
+
+**后果**：`lease_acquire`/`submit_verdict` 的唯一上游引用均为测试文件（lifecycle_lease_test.rs / verdict_evidence_gate_test.rs / next_action_test.rs）；生产调用方不可达 task_loop 门禁。有本 task implementer 类历史（含 released）的 agent_id 仍可经 `cw lease acquire` 取 reviewer/adjudicator lease、经 `verdict.submit` 提交 verdict——§4.2-1/2 两入口在生产面实质未生效。
+
+### 9.2 §4.2 接入点表修订（真实生产接入点）
+
+| # | §4.2 原接入点（r1/r2 已落） | 生产真实接入点（r3 增补范围） | 修好条件 |
+|---|---|---|---|
+| 1 | `lifecycle_lease.rs` write_acquire（域层，无生产调用方） | `task_collab_lease.rs::handle_lease_acquire`：双活/回收检查之后、INSERT 之前接入同判定；workspace_id 经 `task_bound_workspace_id` 解析，None 时按 task_id+agent_id 匹配（§6） | 生产 RPC `cw lease acquire`：有 executor released 历史的 agent_id acquire reviewer → `E_GOVERNANCE_CROSS_ROLE_INDEPENDENCE` |
+| 2 | `verdict_evidence_gate.rs` write_domain（同上） | `task_collab_verdict.rs::handle_verdict_submit`：reviewer-role 检查之后、validate_lease_for_mutation 之前接入同判定 | 生产 RPC verdict.submit 复现拒绝 |
+| 3 | `validate_reviewer_lease_for_adjudication` 扩展（contract-revise 面，已生效） | `task_collab_lifecycle_apply.rs::handle_task_apply(:125)/handle_task_close(:233)`：现仅 `validate_lease_for_mutation("reviewer")`，从不调 `validate_reviewer_lease_for_adjudication`——改走之或同事务追加 holder agent_id 历史判定 | apply/close 拒绝有 implementer 历史的 reviewer lease holder |
+
+**测试要求（💭 finding）**：现有负向①②断言在 task_loop 域层（无生产调用方），回归防护缺位——修复须对 `handle_lease_acquire`/`handle_verdict_submit` 补 **store/RPC 级**负向用例（同型：released executor→reviewer acquire 拒；executor 历史→verdict 拒）。
+
+### 9.3 相邻缺口与事实修正（非阻塞）
+
+- 🟡 `task_loop/bootstrap_review_bridge.rs:384` 直插 active reviewer lease，独立性仅比 reviewer 与 executor 的 agent_instance_id/session（:340-350），不比 agent_id 历史；该 lease 可直接用于 apply/close。冷启动 legacy 面、`introduced_by_change=no`，随门禁扩展统一覆盖，登记 follow-up。
+- 🟡 `identity_policy_repair` 通道（`task_collab_contract.rs:81`）有 reviewer lease 校验但无跨角色历史检查——role worker 凭证面，同上登记 follow-up。
+- ℹ️ 事实修正：contract-bootstrap 的 legacy 与 role_worker_v1 双路径均无条件经 `task_collab_contract.rs:941` `validate_reviewer_lease_for_adjudication`（该校验在 identity policy 路由 :950 之前）——r1 排除项第 4 条中 bootstrap(:958) 的描述与代码不符，已在评审留痕修正；identity_policy_repair 的排除成立。
+
+### 9.4 scope 修订与执行路由
+
+- **scope**：r3 在 r2 五文件基础上增补 `task_collab_lease.rs`、`task_collab_verdict.rs`、`task_collab_lifecycle_apply.rs`（见 contract r3 envelope；risks 同步增补生产接线回归风险）。
+- **路由**：普通整改沿原任务 fix_defect 流转，不得建 child task（`task_collab_lifecycle.rs:1546-1550`）。执行链：adjudicator 执行 contract-revise r3 → reviewer 以 reviewer lease 发 `cw task handoff --outcome reviewer_blocked --step-id null`（daemon 原子绑定权威 block verdict 并创建 provenance-bound fix_defect，task review→in_progress，`task_collab_lifecycle.rs:1551+`）→ executor 认领 fix_defect（`task_collab_lease.rs:313/:356`：reviewer_blocked 允许 task-level remediation）→ 接线 + store 级负向测试 → report 回审。备选 `task.remediation.create` 为 RPC-only（无 CLI 子命令）且要求非空 source_step_id，本场景为 task-level findings，不首选。
+- pre-cutover 边界：本路由全部走 daemon 既有受支持路径（handoff/remediation/contract-revise），不依赖 `executor_replan_requested` 持久化能力，无治理缺口登记需求。
