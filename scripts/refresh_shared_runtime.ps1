@@ -557,15 +557,14 @@ function Test-DaemonEndpointAlive([pscustomobject]$Item) {
 # python 能解析 callwarden 包（python -c 无 cw.py 的路径引导）。
 function Invoke-DaemonShutdownRpc([pscustomobject]$Item) {
     $py = @'
-import json, sys
+import json
 from callwarden.server.daemon_client import HttpDaemonRpcClient
 try:
     HttpDaemonRpcClient().call("daemon.shutdown", {})
-    print(json.dumps({"ok": True}))
-    sys.exit(0)
-except BaseException as e:
-    print(json.dumps({"ok": False, "error": type(e).__name__, "detail": str(e)[:300]}))
-    sys.exit(1)
+    out = {"ok": True}
+except Exception as e:
+    out = {"ok": False, "error": type(e).__name__, "detail": str(e)[:300]}
+print(json.dumps(out))
 '@
     $oldEndpoint = $env:CW_DAEMON_ENDPOINT; $oldBinary = $env:CW_DAEMON_BIN
     $oldPythonPath = $env:PYTHONPATH
@@ -709,12 +708,14 @@ function Start-DaemonViaWmiBroker([string]$BinPath, [string]$CmdLine, [string]$L
         if ("$($_.Value)" -notmatch '[\r\n]') { "$($_.Key)=$($_.Value)" }
     })
     if ($envPairs.Count -gt 0) { $startup.EnvironmentVariables = [string[]]$envPairs }
-    $inner = $CmdLine
-    if (-not [string]::IsNullOrWhiteSpace($LogPath)) {
-        $inner = "$CmdLine >> `"$LogPath`" 2>&1"
-    }
-    $wrapper = "cmd.exe /c `"$inner`""
-    $r = ([wmiclass]'Win32_Process').Create($wrapper, $RepoRoot, $startup)
+    # 修复（2026-12-01 真实部署实证）：原实现用 shell 包装并在内部追加
+    # ">>log 2>&1"，形成「exe 路径引号 + 外壳引号」的多层嵌套；真实部署时
+    # daemon 未被派生、也无任何启动日志（evidence 20261201-013951：只拿到包装
+    # 进程 pid=26052，无子进程、无日志 → ping 恒 E_HTTP_MANIFEST_STALE）。
+    # 改为直接由 WMI 启动二进制本体：无 shell、无引号嵌套，$CmdLine 只有 exe
+    # 路径这一层引号。代价：daemon 的 stdout/stderr 不再落盘（WMI 无法传句柄），
+    # 诊断改由 Endpoint RPC 与 manifest 承担；$LogPath 保留签名但不参与启动。
+    $r = ([wmiclass]'Win32_Process').Create($CmdLine, $RepoRoot, $startup)
     if ($r.ReturnValue -ne 0) {
         throw "WMI 中介 Win32_Process.Create 失败 ReturnValue=$($r.ReturnValue)（fail-closed，不降级连坐）"
     }
@@ -889,6 +890,40 @@ try {
     $daemonStart = Ensure-DaemonSingleInstance $endpointValue $daemonPath $currentSwappedAt
     $result.daemon_start_action = $daemonStart.action
     $result.daemon_start_pid = $daemonStart.pid
+
+    # 修复（2026-12-01）：启动失败要快速给出确定的根因，而不是在 ping 循环里
+    # 空转 120s 后被 manifest 陈旧错误误导。新起实例时先确认进程真的出现
+    # （按 runtime/current 路径匹配，覆盖 WMI 中介派生、父进程非脚本的情形）。
+    if ($daemonStart.action -eq "start") {
+        $expectedFullPath = [IO.Path]::GetFullPath($daemonPath)
+        $appeared = $false
+        for ($i = 0; $i -lt 100; $i++) {
+            Start-Sleep -Milliseconds 200
+            $live = @(Get-AllDaemons | Where-Object {
+                -not [string]::IsNullOrWhiteSpace([string]$_.executable) -and
+                ([IO.Path]::GetFullPath([string]$_.executable) -ieq $expectedFullPath)
+            })
+            if ($live.Count -gt 0) { $appeared = $true; break }
+        }
+        if (-not $appeared) {
+            throw ("daemon 启动失败：20s 内未出现 $daemonPath 进程" +
+                "（launcher_pid=$($daemonStart.pid)，via=$($daemonStart.via)）；" +
+                "请检查 WMI 中介是否派生进程、6374 端口是否被占用")
+        }
+        # 存活确认：进程出现后 2s 仍在，排除"起来即退"（典型：旧实例未释放
+        # 6374 监听 → bind 失败退出，manifest 不更新 → ping 恒 stale）。
+        $alivePid = $null
+        foreach ($item in @(Get-AllDaemons | Where-Object {
+                    -not [string]::IsNullOrWhiteSpace([string]$_.executable) -and
+                    ([IO.Path]::GetFullPath([string]$_.executable) -ieq $expectedFullPath) })) {
+            $alivePid = [int]$item.pid; break
+        }
+        Start-Sleep -Seconds 2
+        if ($null -eq $alivePid -or $null -eq (Get-Process -Id $alivePid -ErrorAction SilentlyContinue)) {
+            throw ("daemon 启动后立即退出（pid=$alivePid）：疑 6374 端口仍被旧实例占用或" +
+                "单实例锁未释放；本次不宣称 runtime 已切换")
+        }
+    }
 
     $ready = $false; $lastPing = $null
     # P0-L 部署修复：daemon 启动期 recover_all_workspaces_with_snapshot 对大型
