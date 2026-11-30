@@ -4,6 +4,7 @@
 - **阶段**: Phase 6（交付收口；REQ → 卡片 → task_id → AC → evidence → 终态 全链追溯）
 - **设计基线**: `02f761a`（六工件基线，2026-11-28）
 - **收口时间**: 2026-11-30
+- **Phase 4 验收**: tester 纪有据 — 21 条 AC 八段证据（`evidence/AC-RG-*.md`）+ junit 原件（`evidence/junit/`）+ 执行摘要（`evidence/runs/`）+ `test-plan.md`；20 条自动化全 PASS 六条件，RG-03-3 人工审阅 PASS；worktree 基线 `d028e60` 零漂移（`evidence/revision.json`）
 - **workspace 配对**: workspace_id=1 / instance=4baea3ff12c2ea5c（identity_policy=legacy_identity_v1）
 - **编制人**: 主理人钟守一（每项数据均从 daemon 治理投影 / git / evidence 目录独立取证，不采信 teammate 自报）
 
@@ -32,51 +33,53 @@
 
 ## 2. REQ × AC 逐条追溯（21 条 AC，全覆盖）
 
+> 「Phase 4 证据」列路径相对本文件所在目录；每份为 tester 八段证据（头部/环境指纹/命令原文/统计/必需 nodeid 完成表/关键输出/判读/附件指针），junit 原件在 `evidence/junit/AC-RG-*.xml`，执行摘要在 `evidence/runs/`。nodeid 表由脚本生成，不手写。
+
 ### REQ-RG-01 环境侦测自适应配置（5 AC → T1 / T2）
 
-| AC | 承载 | 实际证据（测试名 / 文件:行） | 状态 |
-|---|---|---|---|
-| AC-RG-01-1 16GB 档首启写 `[resources]` | T2 | `ac_rg_01_1_assembly_writes_tier1_resources_to_daemon_toml`（`cw_daemon.rs:712`） | ✅ |
-| AC-RG-01-2 显式覆盖优先（1G 不被改写） | T1 / T2 | `ac_rg_01_2_explicit_overrides_mapping`（`resources.rs:1645`）+ `ac_rg_01_2_explicit_1g_preserved_and_effective`（`cw_daemon.rs:768`） | ✅ |
-| AC-RG-01-3 损坏/非法键回退默认 | T1 | `ac_rg_01_3_corrupt_toml_falls_back_to_default`（`resources.rs:1265`） | ✅ |
-| AC-RG-01-4 侦测失败 fail-soft 回退档 1 | T1 | `apply_profile_detect_failure_takes_tier1`（`resources.rs:1624`）+ `detect_host_profile_smoke_current_platform`（`resources.rs:1479`） | ✅ |
-| AC-RG-01-5 write-once 二次启动不重写 | T2 | `ac_rg_01_5_second_start_skips_rewrite`（`cw_daemon.rs:743`） | ✅ |
+| AC | 承载 | 实际证据（测试名 / 文件:行） | Phase 4 证据 | 状态 |
+|---|---|---|---|---|
+| AC-RG-01-1 16GB 档首启写 `[resources]` | T2 | `ac_rg_01_1_assembly_writes_tier1_resources_to_daemon_toml`（`cw_daemon.rs:712`） | `evidence/AC-RG-01-1.md` | ✅ |
+| AC-RG-01-2 显式覆盖优先（1G 不被改写） | T1 / T2 | `ac_rg_01_2_explicit_overrides_mapping`（`resources.rs:1645`）+ `ac_rg_01_2_explicit_1g_preserved_and_effective`（`cw_daemon.rs:768`） | `evidence/AC-RG-01-2.md` | ✅ |
+| AC-RG-01-3 损坏/非法键回退默认 | T1 | `ac_rg_01_3_corrupt_toml_falls_back_to_default`（`resources.rs:1265`） | `evidence/AC-RG-01-3.md` | ✅ |
+| AC-RG-01-4 侦测失败 fail-soft 回退档 1 | T1 | `apply_profile_detect_failure_takes_tier1`（`resources.rs:1624`）+ `detect_host_profile_smoke_current_platform`（`resources.rs:1479`） | `evidence/AC-RG-01-4.md` | ✅ |
+| AC-RG-01-5 write-once 二次启动不重写 | T2 | `ac_rg_01_5_second_start_skips_rewrite`（`cw_daemon.rs:743`） | `evidence/AC-RG-01-5.md` | ✅ |
 
 ### REQ-RG-02 workspace 局部性缓存（6 AC → T3 / T4 / T5）
 
-| AC | 承载 | 实际证据 | 状态 |
-|---|---|---|---|
-| AC-RG-02-1 空闲超时驱逐 + 日志 | T3 / T5 | `ac_rg_02_1_evict_idle_short_timeout`（`snapshot.rs:1463`）+ `ac_rg_02_1_idle_eviction_shrinks_cache_with_log`（`cw_daemon.rs:905`） | ✅ |
-| AC-RG-02-2 驱逐后查询自愈 | T4 | `test_query_symbol_self_heals_after_eviction`（`snapshot_state.rs:9512`） | ✅ |
-| AC-RG-02-3 按访问序驱逐（修 FIFO） | T3 | `ac_rg_02_3_eviction_by_access_order_not_insertion`（`snapshot.rs:1303`） | ✅ |
-| AC-RG-02-4 字节预算驱逐至低于预算 | T5 | `ac_rg_02_4_budget_eviction_oldest_first_until_under_budget`（`cw_daemon.rs:932`） | ✅ |
-| AC-RG-02-5 驱逐不破坏 in-flight 查询 | T3 | `ac_rg_02_5_guard_survives_evict`（`snapshot.rs:1528`） | ✅ |
-| AC-RG-02-6 并发冷加载单飞 | T4 | `test_cold_load_concurrent_single_flight`（`snapshot_state.rs:9559`） | ✅ |
+| AC | 承载 | 实际证据 | Phase 4 证据 | 状态 |
+|---|---|---|---|---|
+| AC-RG-02-1 空闲超时驱逐 + 日志 | T3 / T5 | `ac_rg_02_1_evict_idle_short_timeout`（`snapshot.rs:1463`）+ `ac_rg_02_1_idle_eviction_shrinks_cache_with_log`（`cw_daemon.rs:905`） | `evidence/AC-RG-02-1.md` | ✅ |
+| AC-RG-02-2 驱逐后查询自愈 | T4 | `test_query_symbol_self_heals_after_eviction`（`snapshot_state.rs:9512`） | `evidence/AC-RG-02-2.md` | ✅ |
+| AC-RG-02-3 按访问序驱逐（修 FIFO） | T3 | `ac_rg_02_3_eviction_by_access_order_not_insertion`（`snapshot.rs:1303`） | `evidence/AC-RG-02-3.md` | ✅ |
+| AC-RG-02-4 字节预算驱逐至低于预算 | T5 | `ac_rg_02_4_budget_eviction_oldest_first_until_under_budget`（`cw_daemon.rs:932`） | `evidence/AC-RG-02-4.md` | ✅ |
+| AC-RG-02-5 驱逐不破坏 in-flight 查询 | T3 | `ac_rg_02_5_guard_survives_evict`（`snapshot.rs:1528`） | `evidence/AC-RG-02-5.md` | ✅ |
+| AC-RG-02-6 并发冷加载单飞 | T4 | `test_cold_load_concurrent_single_flight`（`snapshot_state.rs:9559`） | `evidence/AC-RG-02-6.md` | ✅ |
 
 ### REQ-RG-03 启动加载路径盘点（3 AC → T6）
 
-| AC | 承载 | 实际证据 | 状态 |
-|---|---|---|---|
-| AC-RG-03-1 0-pending 不构建 snapshot（回归锁） | T6 | `ac_rg_03_1_zero_pending_workspace_no_snapshot_build`（`cw_daemon.rs:597`）+ `ac_rg_03_1b_empty_staging_log_zero_pending`（:617）+ `ac_rg_03_1c_pending_without_publisher_deferred_no_build`（:658） | ✅ |
-| AC-RG-03-2 启动日志三类计数 | T6 | `ac_rg_03_2_cache_prepopulated_is_reused_not_rebuilt`（`cw_daemon.rs:638`） | ✅ |
-| AC-RG-03-3 盘点证据文档 | T6 | `.design/daemon-resource-governance/evidence/startup-load-inventory.md`（106 行） | ✅ |
+| AC | 承载 | 实际证据 | Phase 4 证据 | 状态 |
+|---|---|---|---|---|
+| AC-RG-03-1 0-pending 不构建 snapshot（回归锁） | T6 | `ac_rg_03_1_zero_pending_workspace_no_snapshot_build`（`cw_daemon.rs:597`）+ `ac_rg_03_1b_empty_staging_log_zero_pending`（:617）+ `ac_rg_03_1c_pending_without_publisher_deferred_no_build`（:658） | `evidence/AC-RG-03-1.md` | ✅ |
+| AC-RG-03-2 启动日志三类计数 | T6 | `ac_rg_03_2_cache_prepopulated_is_reused_not_rebuilt`（`cw_daemon.rs:638`） | `evidence/AC-RG-03-2.md` | ✅ |
+| AC-RG-03-3 盘点证据文档 | T6 | `.design/daemon-resource-governance/evidence/startup-load-inventory.md`（106 行） | `evidence/AC-RG-03-3.md`（人工审阅，无 junit） | ✅ |
 
 ### REQ-RG-04 build 低优先级（2 AC → T7）
 
-| AC | 承载 | 实际证据 | 状态 |
-|---|---|---|---|
-| AC-RG-04-1 线程优先级低于 normal | T7 | `build_thread_priority_low_is_thread_scoped_and_below_normal`（`resources.rs:1845`） | ✅ |
-| AC-RG-04-2 设置失败不阻断 build | T7 | `build_thread_priority_low_never_panics_and_returns_bool`（`resources.rs:1870`） | ✅ |
+| AC | 承载 | 实际证据 | Phase 4 证据 | 状态 |
+|---|---|---|---|---|
+| AC-RG-04-1 线程优先级低于 normal | T7 | `build_thread_priority_low_is_thread_scoped_and_below_normal`（`resources.rs:1845`） | `evidence/AC-RG-04-1.md` | ✅ |
+| AC-RG-04-2 设置失败不阻断 build | T7 | `build_thread_priority_low_never_panics_and_returns_bool`（`resources.rs:1870`） | `evidence/AC-RG-04-2.md` | ✅ |
 
 ### REQ-RG-05 内存软限（5 AC → T8 / T8-R）
 
-| AC | 承载 | 实际证据 | 状态 |
-|---|---|---|---|
-| AC-RG-05-1 超软限拒新 build（`build_memory_pressure`） | T8 / **T8-R** | `test_async_gate_closed_rejects_build_with_memory_pressure_code`（`53ad47c`，含 flights 未登记 + 复位放行） | ✅（loop=1 时**零断言**，T8-R 补齐） |
-| AC-RG-05-2 触发时驱逐 + worker 降档 | T8 / **T8-R** | `governor_action_derives_three_flags`（`resources.rs:1929`）+ `pressure_reduced_worker_count_for` 数值断言（`fb212dc`：8→4/3→1/2→1/1→1/9→4）+ `pressure_tick_enters_and_exits_with_gate_and_override`（`cw_daemon.rs:980`） | ✅ |
-| AC-RG-05-3 迟滞（连续 2 次 / 退出需低于阈值-10%） | T8 | `governor_hysteresis_sequence`（`resources.rs:1899`）+ `pressure_tick_enters_and_exits_with_gate_and_override`（含 baseline_workers 恢复断言，`1d279d9`） | ✅ |
-| AC-RG-05-4 health/status 暴露四字段 | T8 / **T8-R** | `test_handle_health_exposes_resources_section_four_fields`（`a4f4576`，`dispatch("health")` 层：rss_bytes/evictions_total/effective_build_workers `is_u64`、pressure `is_boolean`） | ✅（loop=1 仅 `resources_health_json()` 单测，T8-R 补 RPC 层） |
-| AC-RG-05-5 RSS 读取跨平台、失败返 None 不 panic | T8 | `current_rss_bytes_never_panics_on_current_platform`（`resources.rs:1880`）+ `current_rss_bytes_reads_nonzero_on_windows`（:1889） | ✅（Windows 实测；Linux 未实机验证，见 §8-3） |
+| AC | 承载 | 实际证据 | Phase 4 证据 | 状态 |
+|---|---|---|---|---|
+| AC-RG-05-1 超软限拒新 build（`build_memory_pressure`） | T8 / **T8-R** | `test_async_gate_closed_rejects_build_with_memory_pressure_code`（`53ad47c`，含 flights 未登记 + 复位放行） | `evidence/AC-RG-05-1.md` | ✅（loop=1 时**零断言**，T8-R 补齐） |
+| AC-RG-05-2 触发时驱逐 + worker 降档 | T8 / **T8-R** | `governor_action_derives_three_flags`（`resources.rs:1929`）+ `pressure_reduced_worker_count_for` 数值断言（`fb212dc`：8→4/3→1/2→1/1→1/9→4）+ `pressure_tick_enters_and_exits_with_gate_and_override`（`cw_daemon.rs:980`） | `evidence/AC-RG-05-2.md` | ✅ |
+| AC-RG-05-3 迟滞（连续 2 次 / 退出需低于阈值-10%） | T8 | `governor_hysteresis_sequence`（`resources.rs:1899`）+ `pressure_tick_enters_and_exits_with_gate_and_override`（含 baseline_workers 恢复断言，`1d279d9`） | `evidence/AC-RG-05-3.md` | ✅ |
+| AC-RG-05-4 health/status 暴露四字段 | T8 / **T8-R** | `test_handle_health_exposes_resources_section_four_fields`（`a4f4576`，`dispatch("health")` 层：rss_bytes/evictions_total/effective_build_workers `is_u64`、pressure `is_boolean`） | `evidence/AC-RG-05-4.md` | ✅（loop=1 仅 `resources_health_json()` 单测，T8-R 补 RPC 层） |
+| AC-RG-05-5 RSS 读取跨平台、失败返 None 不 panic | T8 | `current_rss_bytes_never_panics_on_current_platform`（`resources.rs:1880`）+ `current_rss_bytes_reads_nonzero_on_windows`（:1889） | `evidence/AC-RG-05-5.md` | ✅（Windows 实测；Linux 未实机验证，见 §8-3） |
 
 ### 跨单必答项（T7 adjacent gap → T8 承接）
 
@@ -180,11 +183,37 @@
 
 ---
 
-## 9. 收口结论
+## 9. 评审轮次与整改映射（SOP Phase 6 强制两行）
+
+**评审轮次**：
+
+- **T3（REQ-RG-02）**：`loop_count=2`。loop=1 BLOCKED（F1 🔴 锁序 AB-BA / F2 🟡 TOCTOU，`SnapshotCache::evict_idle`）→ 整改单 `T-1795860336241-ffddc8e8`（4 steps）→ loop=2 PASS `V-87bc5ac78c8432f50c9d3384`；PASS 结论补录原单 `V-5907e34d227337b4eb0e525d`，两单同关。
+- **T8（REQ-RG-05）**：`loop_count=2`。loop=1 BLOCKED（1🔴 4🟡 4💭，报告 `evidence/T-1795833067655-097fc648/reviewer-r8-verdict-report.md` 原文留存）→ 整改单 `T-1795933493343-36f731cc`（5 steps）→ loop=2 PASS `V-99368022aa2d2580ee0891ff`；PASS 结论补录原单 `V-a910a11a9cef129ddeec2d16`（clause_results 7 条全 pass），两单同关。
+- **T1/T2/T4/T5/T6/T7**：`loop_count=1`，首轮 PASS，无整改回路。
+
+**整改映射**：
+
+| finding（轮次#序号） | 原 task_id | 整改 step_id（commit） | 复评结论 |
+|---|---|---|---|
+| T3-loop1#F1（🔴 锁序 AB-BA） | `T-1795832915536-9e838eec` | T3-R step#1（`8590c73`，方案 b：删 `managers` 交集判定，只持 `last_access` 单锁） | loop=2 PASS（同一评审官） |
+| T3-loop1#F2（🟡 TOCTOU） | 同上（与 F1 同文件同函数合并） | T3-R step#2（`68aeb3e`，写锁内重验空闲超限） | loop=2 PASS |
+| T3-loop1#F1/F2 附带（并发回归锁） | 同上 | T3-R step#3（`1daa338`，双线程 evict_idle×get_or_create 冒烟 + TOCTOU 单测） | loop=2 PASS |
+| T3-loop1#F1 附带（证据表述） | 同上 | T3-R step#4（`64dc1f2`，t3-evidence.md L42 表述修正） | loop=2 PASS |
+| T8-loop1#🔴1（AC-RG-05-1 Gate 零断言） | `T-1795833067655-097fc648` | T8-R step#0（`53ad47c`，`test_async_gate_closed_rejects_build_with_memory_pressure_code`：err.code + flights 未登记 + 复位放行） | loop=2 PASS（同一评审官 reviewer-r8） |
+| T8-loop1#🟡2（health RPC 四字段缺位） | 同上 | T8-R step#1（`a4f4576`，`dispatch("health")` 层断言） | loop=2 PASS |
+| T8-loop1#🟡3（降档公式无直接单测） | 同上 | T8-R step#2（`fb212dc`，`pressure_reduced_worker_count_for` 纯函数数值断言）+ step#3②（`1d279d9`，ExitPressure baseline_workers 恢复断言） | loop=2 PASS（一条 finding 拆两步，卡面已注对应关系） |
+| T8-loop1#🟡4（evictions_total 只计 Pressure；裁全量口径） | 同上 | T8-R step#3①（`1d279d9`，Normal idle+budget 驱逐累加同一 AtomicU64） | loop=2 PASS |
+| T8-loop1#💭5/6/7（注释/cfg/日志二次采样） | 同上 | T8-R step#3③④⑤（`1d279d9`，顺带修） | loop=2 PASS |
+| T8-loop1#💭8（同步路径无 gate） | 同上 | **不修**（评审裁决：无生产调用方），登记于 §5 / §8-4 | 裁决关闭 |
+
+---
+
+## 10. 收口结论
 
 - **8 单主链 + 2 整改单全部 closed / completed**，33 steps 全 done，10 条 verdict 全 pass，0 active lease。
-- **21 条 AC 全部有承载任务与自动化证据**，无遗漏、无空挂（§2 逐条列测试名与文件行）。
-- **2 条整改回路（T3-R / T8-R）均闭合**，loop=1 的 BLOCKED findings 全部逐条关闭，findings 原文未改写未删除。
+- **21 条 AC 全部有承载任务与自动化证据**，无遗漏、无空挂（§2 逐条列测试名与文件行 + Phase 4 证据路径）。
+- **Phase 4 独立验收取证完成**（tester 纪有据）：21 份八段证据 + 20 份 junit 原件 + 执行摘要 + test-plan；20 条自动化 AC 全部 rc=0、collected==required、六条件全 PASS，RG-03-3 人工审阅 PASS；覆盖缺口 6 项如实登记于 test-plan.md。
+- **2 条整改回路（T3-R / T8-R）均闭合**，loop=1 的 BLOCKED findings 全部逐条关闭，findings 原文未改写未删除；评审轮次与整改映射见 §9（SOP 强制两行）。
 - **1 条跨单 adjacent gap（T7→T8 build_parse_threads 消费方）已承接落地**，P1-P4 裁决规则固化于 task-map 并在本矩阵单列核验。
 - **6 项链后候选已登记**（§8），均为非阻塞观测/平台覆盖类，不构成 REQ 交付缺口。
 - **8 项断链与偏差已如实登记**（§7），无隐藏、无补白。
