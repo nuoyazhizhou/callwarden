@@ -421,3 +421,103 @@ def test_ps_single_quoted_roundtrip():
         assert quoted.startswith("'") and quoted.endswith("'")
         inner = quoted[1:-1]
         assert inner.replace("''", "'") == value, f"PS 单引号转义不可逆: {value!r}"
+
+
+# ---------------------------------------------------------------------------
+# F-4 step#0（T-1795947804163-364dfa60）：Windows 路径边界用例矩阵
+# ---------------------------------------------------------------------------
+#
+# daemon-liveness 终审 F-4（低，备查项）转执行。本矩阵穷举 Windows 路径常见
+# 边界类别，对「Python 侧包装构造」逐例断言（不启动真实 cmd.exe / PowerShell，
+# 运行时展开语义不在本 step 范围）：
+#   (1) CRT 引用 `_quote_win32_arg`
+#   (2) PowerShell 单引号字面量 `_ps_single_quoted`
+#   (3) WMI 中介 spec `_build_broker_spec` 的 cmdline / schtasks_tr
+#
+# 类别覆盖：无特殊字符 / 空格 / & / ^ / % / 中文 / 尾随反斜杠(1、2 个) /
+# 内嵌引号 / 空串。
+
+_F4_PATH_MATRIX = [
+    ("plain",           r"C:\daemon\cw-daemon.exe"),
+    ("space",           r"C:\Program Files\call warden\cw-daemon.exe"),
+    ("amp",             r"C:\tools\a&b\cw-daemon.exe"),
+    ("caret",           r"C:\tools\a^b\cw-daemon.exe"),
+    ("percent",         r"C:\tools\100%\cw-daemon.exe"),
+    ("cjk",             r"C:\工具\守护进程\cw-daemon.exe"),
+    ("trailing_slash_1", "C:\\tools\\trailing\\"),
+    ("trailing_slash_2", "C:\\tools\\trailing\\\\"),
+    ("embedded_quote",  'C:\\q\\a"b\\cw-daemon.exe'),
+    ("empty",           ""),
+]
+
+_F4_PATH_IDS = [kind for kind, _ in _F4_PATH_MATRIX]
+
+
+@pytest.mark.parametrize("kind,path", _F4_PATH_MATRIX, ids=_F4_PATH_IDS)
+def test_f4_ps_single_quoted_boundary_matrix(kind, path):
+    """PS 单引号字面量：所有边界路径经单引号翻倍后可无损还原。"""
+    from callwarden.server import daemon_autostart as da
+
+    quoted = da._ps_single_quoted(path)
+    assert quoted.startswith("'") and quoted.endswith("'"), (
+        f"[{kind}] 未包裹单引号: {path!r} -> {quoted!r}")
+    assert quoted[1:-1].replace("''", "'") == path, (
+        f"[{kind}] PS 单引号转义不可逆: {path!r} -> {quoted!r}")
+
+
+@pytest.mark.parametrize("kind,path", _F4_PATH_MATRIX, ids=_F4_PATH_IDS)
+def test_f4_quote_win32_arg_boundary_matrix(kind, path):
+    """CRT 引用：无内嵌引号与 stdlib list2cmdline 逐字节一致；内嵌引号按 CRT 转义。"""
+    import re
+    import subprocess
+
+    from callwarden.server import daemon_autostart as da
+
+    actual = da._quote_win32_arg(path)
+    if '"' not in path:
+        assert actual == subprocess.list2cmdline([path]), (
+            f"[{kind}] CRT 规则不一致: {path!r} -> {actual!r}")
+    else:
+        # 内嵌引号路径必被整体加引号；`\"` 为 CRT 转义，还原后应等于原路径。
+        assert actual.startswith('"') and actual.endswith('"'), (
+            f"[{kind}] 内嵌引号未整体加引号: {actual!r}")
+        restored = re.sub(r'\\([\\"])', r'\1', actual[1:-1])
+        assert restored == path, (
+            f"[{kind}] CRT 内嵌引号转义不可逆: {path!r} -> {actual!r}")
+
+
+@pytest.mark.parametrize("kind,path", _F4_PATH_MATRIX, ids=_F4_PATH_IDS)
+def test_f4_broker_cmdline_boundary_matrix(kind, path):
+    """中介 spec.cmdline：每例均等于逐参数 CRT 引用后以空格拼接（含内嵌引号 exe）。"""
+    from callwarden.server import daemon_autostart as da
+
+    spec = da._build_broker_spec([path], {}, "")
+    assert spec["cmdline"] == da._quote_win32_arg(path), (
+        f"[{kind}] cmdline 未按 CRT 规则引用 exe 路径: {spec['cmdline']!r}")
+    assert spec["cmdline"] == " ".join(da._quote_win32_arg(a) for a in [path]), (
+        f"[{kind}] cmdline 拼接规则不一致")
+
+
+# 日志路径不含空串：空日志路径走无重定向分支，不在本矩阵覆盖范围。
+_F4_LOG_MATRIX = [item for item in _F4_PATH_MATRIX if item[0] != "empty"]
+_F4_LOG_IDS = [kind for kind, _ in _F4_LOG_MATRIX]
+
+
+@pytest.mark.parametrize("kind,log_path", _F4_LOG_MATRIX, ids=_F4_LOG_IDS)
+def test_f4_broker_schtasks_tr_log_path_boundary_matrix(kind, log_path):
+    """schtasks_tr 的 cmd.exe /c 包装：每例日志路径都按 CRT 规则引用且结构完整。"""
+    from callwarden.server import daemon_autostart as da
+
+    exe = r"C:\Program Files\cw-daemon.exe"
+    tr = da._build_broker_spec([exe], {}, log_path)["schtasks_tr"]
+    assert tr.startswith('cmd.exe /c "'), f"[{kind}] 缺 cmd.exe /c 包装: {tr!r}"
+    assert tr.endswith('2>&1"'), f"[{kind}] 缺重定向收尾: {tr!r}"
+    assert da._quote_win32_arg(log_path) in tr, (
+        f"[{kind}] 日志路径未按 CRT 规则引用: {tr!r}")
+    if '"' not in log_path:
+        # 无内嵌引号时，外层引号只允许由包装自身提供，内部引号必须成对。
+        assert tr.count('"') % 2 == 0, f"[{kind}] 包装引号未成对: {tr!r}"
+    else:
+        # 内嵌引号日志路径：CRT 引用产生 `\"` 转义形态；cmd.exe 对该形态的
+        # 运行时解析语义（引号奇偶）未在本 step 验证，故只断言转义形态存在。
+        assert '\\"' in tr, f"[{kind}] 内嵌引号未按 CRT 转义: {tr!r}"
