@@ -1311,11 +1311,8 @@ fn test_evidence_append_role_matches_evidence_type() {
         )
         .unwrap();
 
-    let make_params = |evidence_id: &str,
-                       evidence_type: &str,
-                       request_id: &str,
-                       ident: &serde_json::Value,
-                       lease: &serde_json::Value| {
+    let make_params = |evidence_id: &str, evidence_type: &str, request_id: &str,
+                       ident: &serde_json::Value, lease: &serde_json::Value| {
         serde_json::json!({
             "task_id": "T-EVID-ROLE", "step_id": step_id,
             "evidence_id": evidence_id, "evidence_type": evidence_type,
@@ -1328,12 +1325,8 @@ fn test_evidence_append_role_matches_evidence_type() {
 
     // ① reviewer lease 写 reviewer_pass → 成功入账。
     let reviewer_params = make_params(
-        "EV-ROLE-REVIEWER",
-        "reviewer_pass",
-        "req-reviewer-pass",
-        &reviewer_ident,
-        &reviewer_lease,
-    );
+        "EV-ROLE-REVIEWER", "reviewer_pass", "req-reviewer-pass",
+        &reviewer_ident, &reviewer_lease);
     let appended = store
         .handle_evidence_append(peer.clone(), &reviewer_params)
         .unwrap();
@@ -1341,12 +1334,8 @@ fn test_evidence_append_role_matches_evidence_type() {
 
     // ② executor lease 写 executor 域类型（test_run）→ 成功（回归零破坏）。
     let executor_params = make_params(
-        "EV-ROLE-EXECUTOR",
-        "test_run",
-        "req-executor-test-run",
-        &executor_ident,
-        &executor_lease,
-    );
+        "EV-ROLE-EXECUTOR", "test_run", "req-executor-test-run",
+        &executor_ident, &executor_lease);
     let appended = store
         .handle_evidence_append(peer.clone(), &executor_params)
         .unwrap();
@@ -1645,10 +1634,7 @@ fn test_verdict_submit_appends_replays_and_rejects_conflicts() {
             |r| r.get(0),
         )
         .unwrap();
-    assert_eq!(
-        rejected_count, 0,
-        "拒绝的 provenance 不得留下 Verdict Ledger"
-    );
+    assert_eq!(rejected_count, 0, "拒绝的 provenance 不得留下 Verdict Ledger");
     drop(conn);
 
     let first = store
@@ -1699,10 +1685,7 @@ fn test_verdict_submit_appends_replays_and_rejects_conflicts() {
     assert_eq!(task_hash, "sha256:task-contract");
     // P0C-R4 回归：verdict.submit 必须持久化 step_id，否则 reviewer_pass handoff 因
     // source_step_id == verdict.step_id 恒失败（E_HANDOFF_VERDICT_PROVENANCE_MISMATCH）。
-    assert_eq!(
-        persisted_step_id, step_id,
-        "verdict.submit 必须持久化绑定 step_id"
-    );
+    assert_eq!(persisted_step_id, step_id, "verdict.submit 必须持久化绑定 step_id");
     assert!(reviewer_provenance.contains("role_contract"));
     assert!(reviewer_provenance.contains("verdict-native-request-1"));
 }
@@ -1743,14 +1726,7 @@ fn test_verdict_submit_new_schema_role_contract_triple() {
         )
         .unwrap();
 
-    let (
-        step_id,
-        role_contract_id,
-        role_contract_revision,
-        role_contract_revision_id,
-        legacy_role_contract_id,
-        role_contract_hash,
-    ) = {
+    let (step_id, role_contract_id, role_contract_revision, role_contract_revision_id, legacy_role_contract_id, role_contract_hash) = {
         let conn = store.conn.lock().unwrap();
         conn.execute(
             "UPDATE tasks SET status = 'review' WHERE id = 'T-VERDICT-NEWSCHEMA'",
@@ -1938,7 +1914,10 @@ fn test_contract_body_get_returns_envelope_by_revision() {
 
     // 缺省 revision：取最新 r2
     let latest = store
-        .handle_task_contract_body_get(peer.clone(), &serde_json::json!({"task_id": "T-CB-BODY"}))
+        .handle_task_contract_body_get(
+            peer.clone(),
+            &serde_json::json!({"task_id": "T-CB-BODY"}),
+        )
         .unwrap();
     assert_eq!(latest["task_id"], "T-CB-BODY");
     assert_eq!(latest["contract_id"], "TC-T-CB-BODY");

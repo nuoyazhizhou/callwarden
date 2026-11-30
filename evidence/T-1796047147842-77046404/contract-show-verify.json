@@ -1,0 +1,51 @@
+{
+  "task_id": "T-1795947803585-13de2d74",
+  "contract_id": "TC-T-1795947803585-13de2d74",
+  "revision": 2,
+  "contract_hash": "sha256:1cb61be28ed812df224196929fa0c9bc10ce7fa3f99d0d77e71941634a39900b",
+  "created_by": "callwarden-alm-adjudicator",
+  "created_at": 1796034972.322605,
+  "envelope": {
+    "acceptance_clauses": [
+      "A1 scope 璁板綍闂悎锛歳2 allowed_edit_scope 鍚?tests/test_host_process_registry.py锛屼笖 revision=2 / supersedes_revision=1 / supersedes_contract_hash 閿氬畾 r1 hash",
+      "A2 contract lineage 杩炵画锛歛ppend-only 杩藉姞 r2锛宺1 hash 涓嶅彉锛宔xpected_previous_hash=r1 hash",
+      "A3 鏂囦欢鎵€鏈夋潈鏈彉锛氭彁浜?5e68c11 瀵?tests/test_host_process_registry.py:710 浠呮敼涓€琛屾柇瑷€ {5,801}->{801}锛岀幇鐢?r2 scope 杩借",
+      "A4 鍐荤粨鑼冨洿鍏ㄧ豢锛歱ytest tests/test_daemon_autostart_windows.py tests/test_host_process_registry.py = 47 passed rc=0",
+      "鍏冲崟闂ㄧ锛歠inding 2 鍙︾敱 step-resolve 娓呴櫎 S-1795947803597-148b3528 鐨?failed 鏍囪锛屾湰 envelope 涓嶈鐩栬鍔ㄤ綔"
+    ],
+    "allowed_edit_scope": [
+      "server/daemon_autostart.py",
+      "tests/test_daemon_autostart_windows.py",
+      "tests/test_host_process_registry.py"
+    ],
+    "contract_id": "TC-T-1795947803585-13de2d74",
+    "dependencies": [
+      "supersedes: Task Contract r1 hash=sha256:a6683f4abdd71cf15b8957e1a1f32b32df527f646aebceae7151e3f29a3aba82",
+      "verdict: V-613470bb03c74dc39f44227d finding 1 (owner_route=planner)",
+      "authority: workspace_id=1 / workspace_instance_id=4baea3ff12c2ea5c",
+      "evidence: evidence/T-1795947803585-13de2d74/scope-revision-evidence.json"
+    ],
+    "identity_policy": "legacy_identity_v1",
+    "interfaces": [
+      "cw task contract-revise (adjudicator, reviewer lease)",
+      "cw task step-resolve (implementer lease)",
+      "task.contract_revise",
+      "task.step.resolve"
+    ],
+    "objective": "REQ锛氬湪 Task Contract r1 鍩虹涓婁粎杩藉姞 scope 淇锛屽舰鎴?append-only 鐨?r2銆備换鍔℃湰浣擄紙_WIN32_BREAKAWAY_FALLBACK_ERRORS 鏀剁獎涓?frozenset({801}) + 鍥炲綊閿侊級浠ｇ爜涓庢祴璇曞凡瀹屾垚锛歝ommit 4889d8c锛堥泦鍚堟敹绐?鍥炲綊閿侊級銆?e68c11锛堝悓姝?tests/test_host_process_registry.py:710 鏃ф柇瑷€ {5,801}->{801}锛夛紝鍐荤粨鑼冨洿 pytest 47 passed rc=0銆傛湰娆′慨璁㈠彧鎶?tests/test_host_process_registry.py 绾冲叆 allowed_edit_scope锛屼互鍏抽棴 reviewer verdict V-613470bb03c74dc39f44227d 鐨?finding 1锛坰cope 璁板綍缂洪櫡锛夈€備笉鏂板闇€姹傘€佷笉鏀归獙鏀剁洰鏍囥€佷笉鏀?lineage銆?,
+    "profile": "code_change",
+    "revision": 2,
+    "risks": [
+      "partial projection is forbidden锛歳2 鍙ˉ scope 璁板綍锛屼笉寰楀€熸満鎵╁ぇ鍒板叾瀹冩枃浠?,
+      "scope 杩借涓嶅緱琚В璇讳负鎺堟潈鏂板瀹炵幇鏀瑰姩锛?e68c11 涓烘棦鏈夋彁浜わ紝r2 鍙拷璁や笉閲嶅仛",
+      "lease/identity 鍓嶇疆锛歝ontract-revise 闇€ reviewer lease + adjudicator 浜斿瓧娈佃韩浠斤紱step-resolve 闇€ implementer-scope lease锛坉aemon 纭紪鐮侊級"
+    ],
+    "rollback": [
+      "append-only锛歳1 鍙婃洿鏃?revision 涓嶄慨鏀广€佷笉鍒犻櫎锛涘け璐ヤ簨鍔℃暣浣撳洖婊?,
+      "鑻?r2 鏍￠獙澶辫触锛屾寜 daemon 杩斿洖鐨?E_TASK_CONTRACT_REVISE_* 瑁滈綈鍓嶇疆鍚庣敤鍚屼竴 request_id 閲嶆斁锛堝箓绛夛級"
+    ],
+    "source_provenance": "planner scope revision r2 (pre-cutover 鍐呴儴娌荤悊妗ユ帴)锛涗緷鎹?reviewer verdict V-613470bb03c74dc39f44227d finding 1 owner_route=planner锛涚敤鎴?chat 宸叉壒鍑嗘妸 tests/test_host_process_registry.py 绾冲叆鑼冨洿锛沝aemon allowed_edit_scope r1 瀹炴祴浠呭惈 server/daemon_autostart.py 涓?tests/test_daemon_autostart_windows.py銆俥vidence: evidence/T-1795947803585-13de2d74/scope-revision-evidence.json銆?,
+    "supersedes_contract_hash": "sha256:a6683f4abdd71cf15b8957e1a1f32b32df527f646aebceae7151e3f29a3aba82",
+    "supersedes_revision": 1
+  }
+}
