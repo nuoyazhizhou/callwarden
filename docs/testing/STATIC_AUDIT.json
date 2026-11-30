@@ -1,6 +1,6 @@
 {
   "schema_version": "static-planning-audit/v1",
-  "supplied_source_revision": "dc6d060aa069a4849f61af5d0ce7cd76f11dde2b",
+  "supplied_source_revision": "fb212dc37e6a3093df5dd376b0e3d853cefe83bc",
   "revision_note": "Externally verified HEAD; input hashes (LF-normalized, EOL-independent) bind content, not HEAD alone, not working-tree line endings.",
   "execution_status": "NOT_RUN",
   "runtime_inventory_status": "NOT_VERIFIED",
@@ -13,7 +13,7 @@
   },
   "inventory": {
     "cli_categories": 21,
-    "cli_top_levels": 86,
+    "cli_top_levels": 87,
     "cli_snapshot_leaves": 233,
     "cli_extracted": 232,
     "cli_unextracted": [
@@ -38,32 +38,32 @@
     }
   },
   "static_tests": {
-    "python_definitions": 7370,
-    "python_source_files": 706,
+    "python_definitions": 7590,
+    "python_source_files": 723,
     "convergence_definitions": 58,
     "skip_calls": {
       "pytest.importorskip": 25,
-      "pytest.mark.skipif": 227,
-      "pytest.skip": 214
+      "pytest.mark.skipif": 229,
+      "pytest.skip": 217
     },
-    "classic_skip_sites": 441,
-    "classic_skip_files": 134,
+    "classic_skip_sites": 446,
+    "classic_skip_files": 137,
     "parser_contract_classic_sites": 44,
     "core_not_installed_exact_sites": 46,
     "core_not_built_exact_sites": 4,
     "parser_core_not_installed_exact_sites": 18,
-    "reason_literal_sites": 277,
-    "reason_expression_sites": 166,
+    "reason_literal_sites": 281,
+    "reason_expression_sites": 167,
     "reason_absent_sites": 23,
-    "reason_nonliteral_or_absent_sites": 189,
+    "reason_nonliteral_or_absent_sites": 190,
     "root_cause_reviewed_sites": 0,
-    "rust_src_attributes": 2207,
-    "rust_src_cfg_test_files": 123
+    "rust_src_attributes": 2388,
+    "rust_src_cfg_test_files": 129
   },
   "inputs": [
     {
       "path": "cli/categories.py",
-      "sha256": "ed115c7f64ab9c5143e8c24e1928df1d8f86de005f2302c088e8e6e1c8826847"
+      "sha256": "e65ea778a0696b2f1d977d8a6906395f2cc22be3cb24accad3cdeebfb769b87a"
     },
     {
       "path": "deliverables/software-company/tool_migration_matrix.json",
@@ -115,7 +115,7 @@
     },
     {
       "path": "rust_ext/src/bin/cw_daemon.rs",
-      "sha256": "ea1f01dc80fe8daaa15abc097218479fc079f4e5a971e6fad2f4b509ddf4033e"
+      "sha256": "a4a1537ce0187b84ce851c2dc0e655503d2e178b0732dd4c0cd68736bb126580"
     },
     {
       "path": "rust_ext/src/canonicalize.rs",
@@ -266,6 +266,14 @@
       "sha256": "750a3766cf31f477d47d1726410344738c186d19ecf2fab59979237480ba14d2"
     },
     {
+      "path": "rust_ext/src/daemon/build_flight.rs",
+      "sha256": "10cb299aae683a7e916a57446ca9d537c55ed1e51bc1148cdf884ea8b021e1e5"
+    },
+    {
+      "path": "rust_ext/src/daemon/build_journal.rs",
+      "sha256": "e63736ff5a60cd323e5cb6cce6cbb11509c4520f3dcc3ba7a610951f35fdae9a"
+    },
+    {
       "path": "rust_ext/src/daemon/cas.rs",
       "sha256": "24b9f027faa63c288b4969d5e02769ab1c177900a92ba8980da53090c0c0e149"
     },
@@ -327,7 +335,7 @@
     },
     {
       "path": "rust_ext/src/daemon/dispatch.rs",
-      "sha256": "0f72d9dcff0bae98cded64f4895d8dd198b84115409e4268f83cfd919bbafcc5"
+      "sha256": "a94ce0a9b25372fec34f91c1b98bd83be0e9af92ea3906cce9e08320f7d170ea"
     },
     {
       "path": "rust_ext/src/daemon/durable_staging_handlers.rs",
@@ -343,7 +351,7 @@
     },
     {
       "path": "rust_ext/src/daemon/fs_handlers.rs",
-      "sha256": "d25c8fa10f2a3d82745970edb8d1f54df21dc7b0f936d28d4b944c0406d78e34"
+      "sha256": "d9b2857cddb2d06421d6388e63858b60907ac6448584503122f039209f167646"
     },
     {
       "path": "rust_ext/src/daemon/gate_session.rs",
@@ -359,7 +367,7 @@
     },
     {
       "path": "rust_ext/src/daemon/http_server.rs",
-      "sha256": "4a50a270136fd63fb5daf0e4be16acb8c32c817b6fb4f69d5700928c223befa4"
+      "sha256": "cab1f4f3dded190838ea311f4e3a9526234c33da1eb1bc34f2b5c67adca6ff4b"
     },
     {
       "path": "rust_ext/src/daemon/job_executor_handlers.rs",
@@ -375,7 +383,7 @@
     },
     {
       "path": "rust_ext/src/daemon/mod.rs",
-      "sha256": "0037b37cd2f36ec274ae2524c2cd491fe408765c98c998141c1eeca21ddbe64e"
+      "sha256": "b1da3012312a031fe983be613e1e36752c413ee189e0c7ae23c47b46a2779af5"
     },
     {
       "path": "rust_ext/src/daemon/parse_retry_log.rs",
@@ -422,6 +430,10 @@
       "sha256": "6be5bc9a5392d87c74e8edf8901f3d8728c86439b47741fc82e8a109520e028c"
     },
     {
+      "path": "rust_ext/src/daemon/resources.rs",
+      "sha256": "8df8b552c8035e60e6e071d178b7c9e16543fa9a058032e4727d8f2ff7999c4c"
+    },
+    {
       "path": "rust_ext/src/daemon/route_matrix.rs",
       "sha256": "9ab9dc08830859d85b574bd53d1d28319ecd05feb4af68d0f5ffc8e86186669e"
     },
@@ -442,6 +454,10 @@
       "sha256": "bba069867719ff507e8aef3dbaf9cd055453826c3e58fc5a1d6f938385aeb9b9"
     },
     {
+      "path": "rust_ext/src/daemon/session_store.rs",
+      "sha256": "d1259445fb28eec7026bdc149f037b3fc4fab0fa93c25bb96d9dcb62c69e8874"
+    },
+    {
       "path": "rust_ext/src/daemon/single_instance.rs",
       "sha256": "8c9c8077d33cc0baee074f190b8fac8867e48c729efd0b0068e2167bb5d295f0"
     },
@@ -455,7 +471,7 @@
     },
     {
       "path": "rust_ext/src/daemon/snapshot_state.rs",
-      "sha256": "10821bf480c4e1149bd9c9661b1b3a73dce6818f160724e678672856b5d6e856"
+      "sha256": "061c68639624646f9d413f726bc16c4c8a006279d63ac9de24862d330f36b620"
     },
     {
       "path": "rust_ext/src/daemon/stage_toggle.rs",
@@ -487,7 +503,7 @@
     },
     {
       "path": "rust_ext/src/daemon/task_collab_evidence.rs",
-      "sha256": "07fcc51b18fb51fbbdcd20fd5b2e903228210275c158a0ec61c41cd5094fc3bb"
+      "sha256": "4c195b1e0bd6a51529a88fdfdf12efbecec0f90fb15da1c5aba56cf0688292d9"
     },
     {
       "path": "rust_ext/src/daemon/task_collab_governance.rs",
@@ -499,11 +515,11 @@
     },
     {
       "path": "rust_ext/src/daemon/task_collab_lease.rs",
-      "sha256": "120290cb460dfd874c1f9c48cbefbde86645502e9351838278005c165e3aaca6"
+      "sha256": "202086d14d77d572f11b5ba076e1dea2d6d312f378f8adfe09f81a2ad00fa1d0"
     },
     {
       "path": "rust_ext/src/daemon/task_collab_lifecycle.rs",
-      "sha256": "35d720cbd6874ee0c5a4b56a9b7d4dd0795468f61cb16914368ea30d5905dae1"
+      "sha256": "5696ac902d88800bf7281bdb6d8cada51089d4c64af7cde4900632be2afce475"
     },
     {
       "path": "rust_ext/src/daemon/task_collab_lifecycle_apply.rs",
@@ -519,11 +535,11 @@
     },
     {
       "path": "rust_ext/src/daemon/task_collab_query.rs",
-      "sha256": "b30d0e0c0c131c45e181d0caf96c84c16becff31e6b3a9cd4c4c50c75ff4be01"
+      "sha256": "617c877e6190fc6e24e69386bfffe5f0adcd7b45091fc610b1b0d2e67ed50a13"
     },
     {
       "path": "rust_ext/src/daemon/task_collab_shared.rs",
-      "sha256": "fdb4bf3a46a495130fd7e60d43603e6444da746eca9871efb23c1d5e50a8f5a0"
+      "sha256": "cd0c080c668b0e1a88def24fa8a65c64cef1af045f29bf93268c1aa0ca6b9288"
     },
     {
       "path": "rust_ext/src/daemon/task_collab_symbol.rs",
@@ -535,7 +551,7 @@
     },
     {
       "path": "rust_ext/src/daemon/task_collab_tests.rs",
-      "sha256": "7cb0980253ff1188bbcaae9e04c9da756bad93095517668f32211c5892c36153"
+      "sha256": "9f474de45cad2534339c2a9b47001ba80a0d411a23b599d33e84aee47772b6d7"
     },
     {
       "path": "rust_ext/src/daemon/task_collab_tests_bridge.rs",
@@ -547,15 +563,15 @@
     },
     {
       "path": "rust_ext/src/daemon/task_collab_tests_core.rs",
-      "sha256": "ed3fc978f77c5402a92537f7537667a4ed0090856c7cf47a71cfa24654347338"
+      "sha256": "edb6b2aa8906724397c0496a9132db080a8a5c76858cec69ff22c20ad147d3fa"
     },
     {
       "path": "rust_ext/src/daemon/task_collab_tests_governance.rs",
-      "sha256": "2522a071b4d4823b34ebb754390267aeb64cf17071fc260b739bb91963016bba"
+      "sha256": "7c006b784eb38a99b399b7277af214716e66d36402b8d102e8341b41bbbd0396"
     },
     {
       "path": "rust_ext/src/daemon/task_collab_tests_lease.rs",
-      "sha256": "5213c7224f506951feb5bc908c4d863619135b4ce25ad010252dcd133dcb4a15"
+      "sha256": "e7bbc362a8b558dc35e9785f4ddcc2d88b7c3212dd5b02b891bdbd67ef39bb37"
     },
     {
       "path": "rust_ext/src/daemon/task_collab_tests_owner_acl.rs",
@@ -570,8 +586,12 @@
       "sha256": "0b17903b8aa585e7d707182c39ce924de1da2361921ffdd82612fa5bd0f9ac1a"
     },
     {
+      "path": "rust_ext/src/daemon/task_collab_tests_prerequisites.rs",
+      "sha256": "adf6fa609bc9e3eb3df00e3b18f41d7c48762d4c1a02c21e45848986d2f1bb4c"
+    },
+    {
       "path": "rust_ext/src/daemon/task_collab_tests_projection.rs",
-      "sha256": "9a5b8f91fc77f855d03c409bf5dd87b3b60eccf6a4d11c3b1c55aa253b2c04c8"
+      "sha256": "bddd1c76736f741869901c76b6ff79be260d4d36ce8c8c00942283dd0bf5e4a2"
     },
     {
       "path": "rust_ext/src/daemon/task_collab_tests_verdict_compat.rs",
@@ -611,11 +631,11 @@
     },
     {
       "path": "rust_ext/src/daemon/task_loop/claim.rs",
-      "sha256": "105fe1164207e6ebdddecb916eefc661d1e98ffbac5054efc5beba61eb890a9f"
+      "sha256": "05efa7895eb8214e9a5c23b76b09897a6fec9f8941f1e2b50ca4c20b688ba978"
     },
     {
       "path": "rust_ext/src/daemon/task_loop/claim_test.rs",
-      "sha256": "d62feced4037ff491cc501c681959373430920baa1219d1700f530217656ba2b"
+      "sha256": "a76cb4e2e30a85978b393bcfbff9b225cc65d60d7f25fca4581825f7633bb34a"
     },
     {
       "path": "rust_ext/src/daemon/task_loop/contract_set.rs",
@@ -655,15 +675,15 @@
     },
     {
       "path": "rust_ext/src/daemon/task_loop/mod.rs",
-      "sha256": "4b232b6808530c703455814d0465114c749a55de2fc78d9032cbde20b23637c3"
+      "sha256": "45782ec4f1b15b9d44927d25f351243f18812a7519bd856e0e519f6ab82b21fc"
     },
     {
       "path": "rust_ext/src/daemon/task_loop/next_action.rs",
-      "sha256": "ab743cdb37eb842572d9a5abb8d4d28a5418d6360e6a118c908951fac84072a1"
+      "sha256": "e0fdd5b1ed4959e93fc41faef8571c120100a91ef86ead3675930102637da01f"
     },
     {
       "path": "rust_ext/src/daemon/task_loop/next_action_test.rs",
-      "sha256": "54a29648cb77649891f8ebd37f24f8b3352df6a76325637bbe287cb6599caef8"
+      "sha256": "399bce780da1255e4cc395380af1735480b5c468857d0433f150f66ed646f128"
     },
     {
       "path": "rust_ext/src/daemon/task_loop/operation_store.rs",
@@ -672,6 +692,10 @@
     {
       "path": "rust_ext/src/daemon/task_loop/preflight.rs",
       "sha256": "b0a4071eab32f9ec8aad9d7bbbee7740014aee1586955b8120105a5f002564ae"
+    },
+    {
+      "path": "rust_ext/src/daemon/task_loop/prerequisites.rs",
+      "sha256": "ec7e8d954175e3ecc9449d05338ba2d10929a006823a5be44edeaefb7c836944"
     },
     {
       "path": "rust_ext/src/daemon/task_loop/promotion.rs",
@@ -815,7 +839,7 @@
     },
     {
       "path": "rust_ext/src/daemon/workspace.rs",
-      "sha256": "3115d39546ccb5ef7e95c3cf6b39ef17b175208b7776739a4ff86c6b64132436"
+      "sha256": "22eed863fb3b575e75d9e63b63098501e1d41b9bca4f23a8b2c96f35b4d794c8"
     },
     {
       "path": "rust_ext/src/daemon/workspace_migration.rs",
@@ -851,7 +875,7 @@
     },
     {
       "path": "rust_ext/src/graph.rs",
-      "sha256": "ef400e887780e14d7be502ebf1441441ac2420abb7a8c5a9dc6fac9a73a83f7d"
+      "sha256": "6d6272c4ec0f46dbb8ed5a04c2acaf5602970326e1abfc56a450e256095f2f52"
     },
     {
       "path": "rust_ext/src/hash_diff.rs",
@@ -959,7 +983,7 @@
     },
     {
       "path": "rust_ext/src/snapshot.rs",
-      "sha256": "6efebb9debea249417ed0f1c618d3f328d87412217a2dde29ed6cbd968d36129"
+      "sha256": "740718b3f0d36a67e626c34f5aea5c0a9e2cce154d4acf40c71d04db322883c0"
     },
     {
       "path": "rust_ext/src/sqlite_query.rs",
@@ -991,7 +1015,7 @@
     },
     {
       "path": "server/tools/__init__.py",
-      "sha256": "bf54f769fc1e8621704b7001a2add312e98599c25ffa5ce26e300132c28e21d7"
+      "sha256": "363a637a55090899be617d100bcbf26ddacdf59ba0c10bba081137c39d00e763"
     },
     {
       "path": "server/tools/_categories.py",
@@ -999,7 +1023,7 @@
     },
     {
       "path": "server/tools/tools_collab.py",
-      "sha256": "1ca2653ee8669cc1efc116f4818e186b14666a1c3c4ee1576d63c5395a6a190c"
+      "sha256": "e7f141c20649e96ac06ca920dd0e9073c9465a3412d74c4038f3200ad94b60ab"
     },
     {
       "path": "server/tools/tools_dependency_graph.py",
@@ -1011,7 +1035,7 @@
     },
     {
       "path": "server/tools/tools_lease.py",
-      "sha256": "588707440da8114657dcd5722317ea8a88bf736f2a4ab8e31f386d35ccea68d6"
+      "sha256": "66d1df0f34e37464b39169285c995e7c6ec578318fa5d81032ffc6e890d5ad73"
     },
     {
       "path": "server/tools/tools_query.py",
@@ -1023,7 +1047,7 @@
     },
     {
       "path": "server/tools/tools_security.py",
-      "sha256": "378a89be3a93514b4a6b65af9a2d886350496a69af8f82d8a79e5f304ebdea1f"
+      "sha256": "8ebb0a333ade115bc196f1d02264a580dd65258a60de4e3640b000c4c3f27bd2"
     },
     {
       "path": "server/tools/tools_semantic.py",
@@ -1035,7 +1059,7 @@
     },
     {
       "path": "server/tools/tools_task.py",
-      "sha256": "e5513b0c9be8848fe939cba4412a7609f8e4fd913772fbac23f75eff4e7576f3"
+      "sha256": "0d745faa79b7a313da007187c67111a3b93bbf963f49ee3bb31dc94f2cf90e85"
     },
     {
       "path": "server/tools/tools_task_prompt.py",
@@ -1043,7 +1067,7 @@
     },
     {
       "path": "server/tools/tools_workspace.py",
-      "sha256": "0cf40b5cf6533bfe6c1db55c266a079f97ed733828e3774322b40e705f02228c"
+      "sha256": "2595f0e5768e25f98b7a5e98d5251563b7b6f35668e1638847878008867c2392"
     },
     {
       "path": "tests/_bench_10m_progressive.py",
@@ -1287,11 +1311,11 @@
     },
     {
       "path": "tests/acceptance/inventory/cli/extract_cli_tree.py",
-      "sha256": "70b2d553b489fae70686ba41dd83bad81cfe0d30cb6df75a6ae70e25065c9b30"
+      "sha256": "db7bdb3886997cd8ff0c16b2e50a5315a2ba792b2f7436936d41d8b041d5ebdc"
     },
     {
       "path": "tests/acceptance/inventory/cli/test_cli_tree.py",
-      "sha256": "fe2c3ac2c5332fbe3b867b9e27a32f8f5112f841f4a4046fb033859037eed26d"
+      "sha256": "b2981d50473a04e8738e78f557484fce058ff9bb4623b6e5ebde11ed48816778"
     },
     {
       "path": "tests/acceptance/inventory/mcp/extract_mcp_tools.py",
@@ -1300,6 +1324,10 @@
     {
       "path": "tests/acceptance/inventory/mcp/test_mcp_tools.py",
       "sha256": "bbaf14897d7cbeb5b7345fc62010a3bc752c7470e7524246373ea9e9448382b2"
+    },
+    {
+      "path": "tests/acceptance/mcp/mcp_http_gateway_evidence.py",
+      "sha256": "30e80e0db9d61191a0f73448f851c49bcd17385e95c8ad331f20564ea8dcf6c6"
     },
     {
       "path": "tests/acceptance/mcp/mcp_wire_harness.py",
@@ -1331,7 +1359,7 @@
     },
     {
       "path": "tests/convergence/conftest.py",
-      "sha256": "e197365077589cb773e43757e7ea7db7d51e00da15de0b85b36ab3ac0c0f03af"
+      "sha256": "f029fecd4b5675c383026599f0921f187a60f61eb6ba6247d6219047b956e8d6"
     },
     {
       "path": "tests/convergence/fixtures/audit_mcp_inventory.json",
@@ -1595,7 +1623,7 @@
     },
     {
       "path": "tests/test_b_p7b_integration.py",
-      "sha256": "ddf5b4877aa0d2fceed759af0acc3c70ab9e4355177d8394649a570721a960c4"
+      "sha256": "0e3092ac48e50a1f92ae182bebdbe853672be03c31935f14b3365f65e2a7cabc"
     },
     {
       "path": "tests/test_b_p7b_mcp_concurrency.py",
@@ -1630,6 +1658,10 @@
       "sha256": "9a748c2f3f3fa6c967bcada139dbb3708595ed987d44209a6eca9fcdd0785143"
     },
     {
+      "path": "tests/test_build_graph_async_client.py",
+      "sha256": "f183ad8bca6dee23565412580195b927489f3ee2eb4144794b1bb8ebb2207250"
+    },
+    {
       "path": "tests/test_build_read_rpc_http.py",
       "sha256": "a5c5cfa2ddf5e87b383caf251e68027021b2a9e1a9ecdf47369f83e153480165"
     },
@@ -1647,11 +1679,11 @@
     },
     {
       "path": "tests/test_c17_admin_route_workspace_authority.py",
-      "sha256": "5d08cdeba2fcb60cea3f56f4c2a681d0bf60174ce6e94e726debf59045727a57"
+      "sha256": "9f504e0c5aa9327d2d8d1c77d20b9256a5f727b854bccb519c4cd23eccfdd745"
     },
     {
       "path": "tests/test_c21_edit_rule_route_workspace_authority.py",
-      "sha256": "cfdb51a2ebdb0decd6818f6e326134848955a74526f46a97b717d3526e9836da"
+      "sha256": "534ff813e8fa70cc00506dc45546419fd54b31651d513947d0d915292c5bcaba"
     },
     {
       "path": "tests/test_c3_cas_facade_diff.py",
@@ -1679,7 +1711,7 @@
     },
     {
       "path": "tests/test_category_source.py",
-      "sha256": "d914e0ccaee11d7c4919ef6ecc5925fbe0ac5e77d34130bb1e58a7012a119398"
+      "sha256": "83075e47a5d33d24e920da6e666341648008087373361c285141b78871dde48d"
     },
     {
       "path": "tests/test_cert_expiry_monitor.py",
@@ -1695,7 +1727,7 @@
     },
     {
       "path": "tests/test_cli02_search_daemon_only.py",
-      "sha256": "f9e90813238ece848fef3a4ae5fed3c5481640af7ad30a1fc97a12d4692a7a71"
+      "sha256": "8ac1f1c46c8a629eb960c4505809b6588d46010a5eabb6ed6c9f61594215a840"
     },
     {
       "path": "tests/test_cli03_task_read_authority.py",
@@ -1703,7 +1735,7 @@
     },
     {
       "path": "tests/test_cli_004_http_rpc.py",
-      "sha256": "7951a68387b05468110c52a69955d3d329ee93858abed7a15298557af97a649f"
+      "sha256": "ddd9b58e8878dc6ff026aaa3169a9331e448520021eb6456b35ed096ec90d2ac"
     },
     {
       "path": "tests/test_cli_005_http_rpc.py",
@@ -1807,7 +1839,7 @@
     },
     {
       "path": "tests/test_cli_02_http_rpc.py",
-      "sha256": "10769287d59df70b0701ce31c2e8ff3e6d05f58fd8eb602324b0346f46bb2c27"
+      "sha256": "cbb5ca1e06e4ead518282d4ae13008107baefde76e28c0a99927a29fe0b17f60"
     },
     {
       "path": "tests/test_cli_030_http_rpc.py",
@@ -1911,7 +1943,7 @@
     },
     {
       "path": "tests/test_cli_054_http_rpc.py",
-      "sha256": "01211de4b75a50f9d94e308e3fc5458e1751e6bc661a99e65e87bc2e1771f712"
+      "sha256": "afc4f039b70771ca33b1a79246da477561e5643adcbffdbefa9d5b637c55c596"
     },
     {
       "path": "tests/test_cli_055_http_rpc.py",
@@ -1919,7 +1951,7 @@
     },
     {
       "path": "tests/test_cli_056_http_rpc.py",
-      "sha256": "a492a74055aa4f133194499efe148415b220cb54d30e37f84432931daab68199"
+      "sha256": "e33990dcc1f7cf9e0d5c64b5fb1c2a30d8b3d6b1c31b77ed2d8088b133c202d5"
     },
     {
       "path": "tests/test_cli_057_http_rpc.py",
@@ -1939,7 +1971,7 @@
     },
     {
       "path": "tests/test_cli_061_http_rpc.py",
-      "sha256": "c1138f73cf8fb4a1b1cde44baa6cd8dfde4f59a2768d351bc627bf3af2852f9b"
+      "sha256": "0363a4b93254022ccce3e35577393529e83d96f29cb66ecb060f9ba154b56567"
     },
     {
       "path": "tests/test_cli_062_http_rpc.py",
@@ -1951,7 +1983,7 @@
     },
     {
       "path": "tests/test_cli_064_http_rpc.py",
-      "sha256": "833dd22324316f230b55660a49fefc35e71b9e8d53e8fc215a8b3b44863d973e"
+      "sha256": "6218b007c1cd4273d91da8bf2204bc310aa4bc860012bbb26bc6ef0d2244d266"
     },
     {
       "path": "tests/test_cli_065_http_rpc.py",
@@ -2126,8 +2158,12 @@
       "sha256": "ab521bbef0ee1b81af06d686c895160a3bffd2d49f950c7f58216a33d6d47b56"
     },
     {
+      "path": "tests/test_cli_journal.py",
+      "sha256": "0e4072b4e5015cec0d89fa9d94aaaf3d6efc32a22a83e6d7929de191eb8d9ce6"
+    },
+    {
       "path": "tests/test_cli_main_help.py",
-      "sha256": "1a5e5885408c8aa89b7ec5eaed24444aa128ad22654660b62a7ea904f92ac6ac"
+      "sha256": "6739a09781b92dca29093767b7c07e8fc2660655ef0d0c8b256cba5571fdda05"
     },
     {
       "path": "tests/test_cli_reference_sections.py",
@@ -2135,7 +2171,7 @@
     },
     {
       "path": "tests/test_cli_refresh_multi_path.py",
-      "sha256": "64169da784078b3c93c74da7abf469ad648de1d8f83ed01cd7cb2641931efd3f"
+      "sha256": "cc1d85dc3e4b69ca3add45e4af31fe74d83e5daf6c14ad8a799583b87cb47828"
     },
     {
       "path": "tests/test_cli_subcommand_e2e.py",
@@ -2147,7 +2183,7 @@
     },
     {
       "path": "tests/test_cli_task_c9_subcommands.py",
-      "sha256": "7689a98ff5de5f9edc8398cfc16f27123363d9bddb8f042e23700870fde479d8"
+      "sha256": "7df5449213adef6bd342e3d2e718c775b40a21df0088f39e440675e2c0b5fcf0"
     },
     {
       "path": "tests/test_cli_task_claim_recover.py",
@@ -2222,16 +2258,28 @@
       "sha256": "d76afd641f3991ac21890b5edeec8a3f93983372b95497b05161bc9eaceef708"
     },
     {
+      "path": "tests/test_d2_concurrent_read_during_long_write.py",
+      "sha256": "dc3f37d96c3baffc51239869430acdeb71590c0eb559dd3f60b7daba84c7c27e"
+    },
+    {
+      "path": "tests/test_d3_real_process_spawn_guard.py",
+      "sha256": "a00cc1c44adb36a48274039de17576c0feccd25e5edc3a86478dcad13e1f5773"
+    },
+    {
       "path": "tests/test_daemon_autostart.py",
-      "sha256": "38bd8c6116eaca46c5fa65512e24c659f6289866ba453a139b379f692452b6ab"
+      "sha256": "05b571c10c3ebc8e591235d8b40c4cd0db4fc3d7b45c7b248b955004dbe3268d"
     },
     {
       "path": "tests/test_daemon_autostart_windows.py",
-      "sha256": "368a055bb460de96096f9bc9774072c70b72eab2ffc2ebc4c97c25a9afada7f6"
+      "sha256": "d93feafb06d735b09beea38e2b7bd4207dd032ff8eb0d79ead4347a7627d4d79"
     },
     {
       "path": "tests/test_daemon_identity_routing.py",
       "sha256": "717ca3e52b1baead5866c98868d5dbbcf1e070f70f511838e43d66629a87ce3b"
+    },
+    {
+      "path": "tests/test_daemon_liveness_experiment.py",
+      "sha256": "14e83c8638b3db25c559d3ed069c2a4909373b99d9256dffaf6c06302e7bc09b"
     },
     {
       "path": "tests/test_daemon_mutex.py",
@@ -2244,6 +2292,10 @@
     {
       "path": "tests/test_db_fk_orphans.py",
       "sha256": "7f141882ebfa72d6ecfe419303816cc4bb2df551eaf00cc77987fa610eaf195d"
+    },
+    {
+      "path": "tests/test_db_risk.py",
+      "sha256": "1849a2a9dce8d54f2dbc249b4b0fddc407ceec885f3aadd28ca03cf3d0c9eb30"
     },
     {
       "path": "tests/test_db_task_contracts.py",
@@ -2354,6 +2406,14 @@
       "sha256": "65cd25291c7b6a911620f72523f7571613fa0f53cc1a6478a84463c14a1cff52"
     },
     {
+      "path": "tests/test_host_process_registry.py",
+      "sha256": "110f2ffd07effb84b2d87e67c324b9b51802bdd885554c6e5fb63ac6225efdd8"
+    },
+    {
+      "path": "tests/test_http_autostart_selfheal.py",
+      "sha256": "9347d85446a3f651c4948790ca54c1316213ed03727b07a3ab9f8907ecf00862"
+    },
+    {
       "path": "tests/test_http_capability_registry.py",
       "sha256": "3757f356e0b0c366b62d7e3403793b69c0d652f5c7c19d3d93837bb4118d9283"
     },
@@ -2403,7 +2463,7 @@
     },
     {
       "path": "tests/test_http_governance_error_cutover.py",
-      "sha256": "0dc7251cfec72a50f4204cb5a13c961974c292949db157d947b5cc982c91b414"
+      "sha256": "cc5bb1a0cfba3fad7c61fed6e2ee7327bdbdbd9d4eaea1f4afa7964db4c9a74a"
     },
     {
       "path": "tests/test_http_index_job_cutover.py",
@@ -2419,11 +2479,11 @@
     },
     {
       "path": "tests/test_http_unsupported_error_cutover.py",
-      "sha256": "57d3dc1753e278e73a9d4c2a744c890003f6a1d4de10d5e8277544376c36f5a5"
+      "sha256": "51c7036f831a0c1989c10ea8b01eb342940b7e9c65b69a49b54dfc901cebfd27"
     },
     {
       "path": "tests/test_i18n_cleanup_c5.py",
-      "sha256": "4bfed2805c1b9af9a20af6a4619eb9c7f64d220b125f7a6cd93e82af5feb1894"
+      "sha256": "2395a84def21ed5878bc3632598a8c324fdc5eea4807f9dfac4b6ecd9c849ef3"
     },
     {
       "path": "tests/test_i18n_key_existence.py",
@@ -2468,6 +2528,10 @@
     {
       "path": "tests/test_job_read_rpc_http.py",
       "sha256": "609e5535f73087e6d651ddc7e4a275be451bab0894401a17b206eb56edb5fcf9"
+    },
+    {
+      "path": "tests/test_journal.py",
+      "sha256": "d3466ecfb96fc85484fbf3c34ac226ff9694592f4c4633e3f9adc5ca9514978b"
     },
     {
       "path": "tests/test_k2_audit_fix.py",
@@ -2554,6 +2618,10 @@
       "sha256": "e761a2841a6adcaedf70c8cd8a3ef5968cabfb04abe4c2d5dc63f201c778b896"
     },
     {
+      "path": "tests/test_mcp_collab_identity_wiring.py",
+      "sha256": "f96a254839861f85279f7290a12125a4a8bbf5ccb61b48ce41cf67058026fa8f"
+    },
+    {
       "path": "tests/test_mcp_compat_identity-lease-small_http_rpc.py",
       "sha256": "61117a84210d3306e6c1a60ac75aca2e3eeaa0906cdf6ba8ac3c58442bac46cf"
     },
@@ -2563,7 +2631,7 @@
     },
     {
       "path": "tests/test_mcp_compat_tools_security_http_rpc.py",
-      "sha256": "587e7d4f3cde3122ca3df0c76c2f88f287d03aef141a4933a36662b3dac2cce0"
+      "sha256": "e1b29139c6c8480e60a40b3e70123e5b8d4042ef6390abc4983788aff3736cf7"
     },
     {
       "path": "tests/test_mcp_compat_tools_semantic_http_rpc.py",
@@ -2571,7 +2639,7 @@
     },
     {
       "path": "tests/test_mcp_compat_tools_summary_http_rpc.py",
-      "sha256": "617436432bd14748cb72198824b1bae549abbf9be4c3d53c20d74eed8389eb88"
+      "sha256": "ab46328e7d9e3974a6b7256403ef17cdc3775c0d5e5e0024d83363a4e6310b27"
     },
     {
       "path": "tests/test_mcp_compat_tools_task_http_rpc.py",
@@ -2623,7 +2691,7 @@
     },
     {
       "path": "tests/test_mcp_find_similar_functions_http_rpc.py",
-      "sha256": "371864195143850d071269e104c1910dc41ed7df5139bedb099035e0f1ba4b46"
+      "sha256": "78935972a76827cbefa1c1bc557682ff5d256ec53911a3bff0f0dc1dd36f56b0"
     },
     {
       "path": "tests/test_mcp_get_action_identity_http_rpc.py",
@@ -2687,7 +2755,7 @@
     },
     {
       "path": "tests/test_mcp_get_project_dependencies_http_rpc.py",
-      "sha256": "ce0a74c9b63b8eb8e1abbf20bdf88c845a49fe7012a7268c748ce8b3dafd80d0"
+      "sha256": "5d7974b7ca5e417bf737cd2a1b363e82115f2b430756077a1b0cc16413562601"
     },
     {
       "path": "tests/test_mcp_get_recent_changes_http_rpc.py",
@@ -2740,6 +2808,10 @@
     {
       "path": "tests/test_mcp_hotspot_evolution_http_rpc.py",
       "sha256": "96f98d1171f1614a7f58a447f67a4d0aa1999db560ca5cf8a89539a27cfcae3f"
+    },
+    {
+      "path": "tests/test_mcp_http_gateway.py",
+      "sha256": "d68f4457545360bee5296091cd8c040d29f8704f513d437a5a7eccfbe7bd93e3"
     },
     {
       "path": "tests/test_mcp_i18n_messages.py",
@@ -2795,7 +2867,7 @@
     },
     {
       "path": "tests/test_mcp_parse_codeowners_http_rpc.py",
-      "sha256": "7cfe8a2e8baee12a7e85bb90763965d0d1c0c3feb3abc4af685cc98897bab33a"
+      "sha256": "e4d5c68e0b5b6713e1e2802266a57573ffc43d64fa6d9c8c597080acfce803ba"
     },
     {
       "path": "tests/test_mcp_project_brief_http_rpc.py",
@@ -2804,6 +2876,10 @@
     {
       "path": "tests/test_mcp_repo_map_http_rpc.py",
       "sha256": "03617a6048d8e3e13f4bddd57d8a92778e8cf3e15e298dc2040af0d632c39c2a"
+    },
+    {
+      "path": "tests/test_mcp_response_budget.py",
+      "sha256": "df80e594037480518c7c60562a1bc164e383c713514b408085080fb8941c8bc6"
     },
     {
       "path": "tests/test_mcp_review_readiness_http_rpc.py",
@@ -2832,6 +2908,10 @@
     {
       "path": "tests/test_mcp_test_impact_selection_http_rpc.py",
       "sha256": "3e42135be72f7dd5215991375349f24779cc2b98452548c482f78fee20ac3a27"
+    },
+    {
+      "path": "tests/test_mcp_tools_lease_identity.py",
+      "sha256": "0642107229f08740422334747bfcf0c504ab2d7369ac27719d6741df41e35b5e"
     },
     {
       "path": "tests/test_mcp_tools_naming.py",
@@ -3167,7 +3247,7 @@
     },
     {
       "path": "tests/test_phase4_daemon_client.py",
-      "sha256": "49c92238ed40934d697ce0410efc5e3b107d83a916e18519a2f2d171d99bf451"
+      "sha256": "f4cb091a157bedeb090d6eedf9a4f63cf47954b39d06c2c203feb6aabe74b1e9"
     },
     {
       "path": "tests/test_phase4_diff.py",
@@ -3463,15 +3543,15 @@
     },
     {
       "path": "tests/test_query_file_rpc.py",
-      "sha256": "3c0cd463bd63201afbc64019391e8e2bcb35790472483e6700b35be9db551ca5"
+      "sha256": "46279d001cd33a0a2d5970617e34e69024ec949b5165fc2849013679088783e9"
     },
     {
       "path": "tests/test_query_grep_rpc.py",
-      "sha256": "4a986dd68235690156256335802f81166e055bd0a8396a976ae3e9266746da6a"
+      "sha256": "cffd7e123ef1776c0ecb33a04ea0226055f474f170ece45ce911059bbb6e90b7"
     },
     {
       "path": "tests/test_query_issues_rpc.py",
-      "sha256": "5b17301caa8b058db3547edfea71193f377c92090f80c03810cf29951d064905"
+      "sha256": "609c1db21039bd95cab5cc19068c6a46fd8bd541ff4e3180eea38b1b113c8bf1"
     },
     {
       "path": "tests/test_query_stats_rpc_http.py",
@@ -3479,11 +3559,23 @@
     },
     {
       "path": "tests/test_query_symbol_rpc.py",
-      "sha256": "50de582a8a27748cc967c424d4550cf2d1155cfbd0d2e2a9136a4e2d3662fdb5"
+      "sha256": "559b481d2b2d0c3160e8416f2885fe32548b7dc2bb8e6bbc4a39afce42bb3780"
     },
     {
       "path": "tests/test_query_tests_rpc.py",
-      "sha256": "3656f2e281b599a9b98e0278b0e94254a5e28ded43ff3e33ed7e21f9061cc23d"
+      "sha256": "184a7e72e755f98203b7f911099decd0e8621ecd36fe369643638734d3e379a6"
+    },
+    {
+      "path": "tests/test_rationale_extraction.py",
+      "sha256": "0149bcddd81c59981df4167fe36c4686de5cf0a6686ba0388310e9581f9416ef"
+    },
+    {
+      "path": "tests/test_rationale_storage.py",
+      "sha256": "495c07a9099db08a03c2a047a5415d5c0afbd009d6e5121ca635fe4462910b9c"
+    },
+    {
+      "path": "tests/test_refresh_build_availability.py",
+      "sha256": "626214cb8010447e33395c1fa95e54f33daa236e65d8c5a926dda07848a4f862"
     },
     {
       "path": "tests/test_refresh_shared_runtime_task_id.py",
@@ -3543,7 +3635,7 @@
     },
     {
       "path": "tests/test_rust_cli_diff.py",
-      "sha256": "ef78c86f1a473840f8ec4010de31fa7546c7b926beb8ae2b713a5150f2905cf7"
+      "sha256": "c3668c728c2dc16a8f75d389f3d0821c715005f9ff87f614b5d13a63c16236d5"
     },
     {
       "path": "tests/test_rust_only_parser_boundary.py",
@@ -3576,10 +3668,6 @@
     {
       "path": "tests/test_single_track_kernel.py",
       "sha256": "52f30361151ddc72f2b552ab0493cdb37faa71f471b1e57b0dda6700c2d10cba"
-    },
-    {
-      "path": "tests/test_skill_packages_guard.py",
-      "sha256": "f95f49fa42d992fe238121e66991f1dfd28a9adb2258e104d596c0a1771a48d8"
     },
     {
       "path": "tests/test_slow_rpc_watchdog.py",
@@ -3707,7 +3795,7 @@
     },
     {
       "path": "tests/test_task_create_subtask_steps.py",
-      "sha256": "aa3462fece7385367814ece29937251183346b67d4b7960008250eddc23e64f6"
+      "sha256": "d3431f3faea5683d00bdb1905c0beaecf8626b0eb66d78d80b6745b42e54556e"
     },
     {
       "path": "tests/test_task_create_warning.py",
@@ -3731,7 +3819,7 @@
     },
     {
       "path": "tests/test_task_next_action_e2e.py",
-      "sha256": "6e36556d8b1ddadf5b5bd0ca398551ef0fef408eec9baf519035fffdd9dd8f22"
+      "sha256": "9cf0f2de6d38ca60b13afe3faad84e97423384568779a7bade363aaea51cc8d9"
     },
     {
       "path": "tests/test_task_no_steps_fix.py",
@@ -3839,7 +3927,7 @@
     },
     {
       "path": "tests/test_task_verdict_mcp.py",
-      "sha256": "fb3cbcc28bfdac1d3ecfee294995133d39a812b2fbd59c2061f414e8482381c8"
+      "sha256": "deb62da7d543050d5354b834ace16fdd86e851b0deb718271d6b4f19631dbe56"
     },
     {
       "path": "tests/test_task_write_client_contract.py",
@@ -3847,7 +3935,7 @@
     },
     {
       "path": "tests/test_tools_task_create_workspace_params.py",
-      "sha256": "709aa263fdfb7057590d1a375c4e9d669405c5f870663153f1331abd4d01c46a"
+      "sha256": "a5791969c18c48ee894312ee1c9c4934c8df9627b48c8c27a78c68556d5e690b"
     },
     {
       "path": "tests/test_tp49_false_positive_probe.py",
@@ -3867,7 +3955,7 @@
     },
     {
       "path": "tests/test_workspace_rpc_http.py",
-      "sha256": "8c9ad1d9c2ead769afdf9097d44bd2337e5b8a6a0dd61a16b582f8a097b80bbd"
+      "sha256": "4fe971f43491365e48fa88da1d6cb095cd10aa48c5bf09a99b11d82c3c072d4f"
     },
     {
       "path": "tests/test_workspace_snapshot_binding.py",
@@ -3875,11 +3963,15 @@
     },
     {
       "path": "tests/test_workspace_snapshot_rpc_http.py",
-      "sha256": "3306132addd2f7d370a04718deeec763f8d4aaad9fab3f4b62607f43530132d1"
+      "sha256": "166545723e925ed48abe81447864cf44349f3ac49a091b47207046d98a2b0f1f"
     },
     {
       "path": "tests/test_workspace_write_rpc_http.py",
-      "sha256": "39c00680d82145c55c859d24ea16bd180ea5fba68e3ede50bf18fe986e7f8834"
+      "sha256": "7e25d5268fd1220ad80a9f37c57beb9a721137ac7b0d7d9ebf7ea8f464cf8b10"
+    },
+    {
+      "path": "tests/test_worktree_identity_e2e.py",
+      "sha256": "76fd113c7515a9a0d75015676cfac0e2c4780138272d464546c52f99b094f07d"
     }
   ]
 }

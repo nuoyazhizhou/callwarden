@@ -906,11 +906,19 @@ impl WorkspaceRegistry {
 
     /// CR7：在同 owner 下查找归一化 root 相同、可收编的存量行（自愈目标）。
     ///
-    /// 选行顺序：
-    /// 1. `preferred` 中出现在候选里的行（task-DB 权威 capture 绑定，按
-    ///    capture 数降序传入）——保证图谱/快照/任务绑定面连续；
-    /// 2. 兜底取注册最早的行（确定性）。
-    /// 行数量级为个位数～几十，Rust 侧逐行归一化比较即可，无需 SQL 函数。
+    /// 候选消歧（T-1795509949652-43b41898）：
+    /// 1. 候选按 `normalize_identity_root(host_real_root)` 分组，只保留与本次
+    ///    归一化 root 相同的行——同一物理 checkout 的任意写法差异（`\\?\`
+    ///    前缀、`\`/`/`、盘符大小写、尾斜杠）在此收敛为同一组；
+    /// 2. 组内命中 `preferred` 的行优先。`preferred` 由调用方从 task-DB
+    ///    `workspace_authority_captures`（按归一化 root hash）与 active
+    ///    reconciliation alias 派生，按权威度降序传入——这是 registry 单库
+    ///    视角看不到的跨库证据，因此「有 capture / 有 active alias」的判定
+    ///    只能由调用方注入，本函数不臆造；
+    /// 3. 无 `preferred` 命中时，只对 `status='active'` 的行按 `last_active_at`
+    ///    降序（并列按 `registered_at` 升序、instance id 升序）取最近活跃行，
+    ///    避免陈旧归档行压过当前实例；排序键全序，保证同一输入稳定选中同一行；
+    /// 4. 组内为空返回 None（调用方走新身份注册）。
     fn find_adoptable_instance(
         &self,
         owner_uid: u32,
@@ -920,28 +928,57 @@ impl WorkspaceRegistry {
         // D2：只读路径走独立只读连接（文件库）；内存库回退主 conn。
         let conn = self.read_conn()?;
         let mut stmt = conn.prepare(
-            "SELECT workspace_instance_id, host_real_root FROM daemon_workspaces
-             WHERE owner_uid = ?1 ORDER BY registered_at ASC",
+            "SELECT workspace_instance_id, host_real_root, status, \
+                    last_active_at, registered_at \
+             FROM daemon_workspaces WHERE owner_uid = ?1",
         )?;
         let rows = stmt.query_map(params![owner_uid], |row| {
-            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+                row.get::<_, f64>(3)?,
+                row.get::<_, f64>(4)?,
+            ))
         })?;
-        let mut matching: Vec<String> = Vec::new();
+        // (is_active, last_active_at, registered_at, instance_id)
+        let mut matching: Vec<(bool, f64, f64, String)> = Vec::new();
         for row in rows {
-            let (instance_id, root) = row?;
-            if normalize_identity_root(&root) == norm_root {
-                matching.push(instance_id);
+            let (instance_id, root, status, last_active_at, registered_at) = row?;
+            if normalize_identity_root(&root) != norm_root {
+                continue;
             }
+            matching.push((
+                status == "active",
+                last_active_at,
+                registered_at,
+                instance_id,
+            ));
         }
         if matching.is_empty() {
             return Ok(None);
         }
         for p in preferred {
-            if matching.iter().any(|m| m == p) {
+            if matching.iter().any(|(_, _, _, m)| m == p) {
                 return Ok(Some(p.clone()));
             }
         }
-        Ok(Some(matching.remove(0)))
+        matching.sort_by(|a, b| {
+            b.0.cmp(&a.0)
+                .then_with(|| {
+                    b.1.partial_cmp(&a.1)
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                })
+                .then_with(|| {
+                    a.2.partial_cmp(&b.2)
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                })
+                .then_with(|| a.3.cmp(&b.3))
+        });
+        Ok(matching
+            .into_iter()
+            .next()
+            .map(|(_, _, _, instance)| instance))
     }
 
     /// 列出 workspace（对应 Python list_workspaces）
@@ -5565,6 +5602,57 @@ mod tests {
             other["status"].as_str().unwrap(),
             "active",
             "不同 root 的行不受影响"
+        );
+    }
+
+    #[test]
+    fn test_find_adoptable_prefers_active_and_recent_row() {
+        // 同 owner + 同归一化 root 多行、且无跨库 preferred 时：
+        // active 优先于 archived；同为 active 时 last_active_at 最新的优先。
+        let registry = WorkspaceRegistry::open_in_memory().unwrap();
+        // 平台无关：以同一归一化函数产出的 key 查询，避免 POSIX 大小写敏感差异。
+        let norm_cv = normalize_identity_root("C:/tmp/cv");
+        let norm_other = normalize_identity_root("C:/other");
+        {
+            let conn = registry.conn.lock().unwrap();
+            for (instance, status, last_active_at) in [
+                ("stale-archived", "archived", 900.0),
+                ("active-old", "active", 100.0),
+                ("active-recent", "active", 500.0),
+            ] {
+                conn.execute(
+                    "INSERT INTO daemon_workspaces \
+                     (workspace_instance_id, snapshot_id, owner_uid, git_remote_url, \
+                      git_head_commit_sha, client_view_root, host_real_root, \
+                      toolchain_fingerprint, registered_at, last_active_at, status) \
+                     VALUES (?1, NULL, 1000, '', '', 'C:/tmp/cv', 'C:/tmp/cv', '', ?2, ?3, ?4)",
+                    params![instance, last_active_at, last_active_at, status],
+                )
+                .unwrap();
+            }
+        }
+        assert_eq!(
+            registry
+                .find_adoptable_instance(1000, &norm_cv, &[])
+                .unwrap()
+                .as_deref(),
+            Some("active-recent"),
+            "无 capture 偏好时必须由 active + 最近活跃确定性消歧"
+        );
+        assert_eq!(
+            registry
+                .find_adoptable_instance(1000, &norm_cv, &["stale-archived".to_string()])
+                .unwrap()
+                .as_deref(),
+            Some("stale-archived"),
+            "capture/alias 偏好（preferred）优先于活跃度排序"
+        );
+        assert_eq!(
+            registry
+                .find_adoptable_instance(1000, &norm_other, &[])
+                .unwrap(),
+            None,
+            "不同归一化 root 不得被收编"
         );
     }
 

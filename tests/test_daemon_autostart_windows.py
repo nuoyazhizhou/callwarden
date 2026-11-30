@@ -163,6 +163,21 @@ def test_winerror_801_degrade_compat_with_event(monkeypatch, broker_runtime_tmp)
     assert rec["downgraded"] is True
 
 
+def test_breakaway_fallback_errors_narrowed_to_801():
+    """F-3（T-1795947803585-13de2d74）：降级集只服务 801；5 必须由中介分支拦截。
+
+    回归锁：若有人把 5 重新加入集合，winerror=5 会在 C3 中介分支之后再次命中
+    降级分支，复活「无 breakaway 的 Popen 降级」连坐路径。
+    """
+    from callwarden.server import daemon_autostart as da
+
+    assert da._WIN32_BREAKAWAY_FALLBACK_ERRORS == frozenset({801}), (
+        "降级集合只能是 {801}；5 属于 C3 中介 fail-closed 路径，不得静默降级"
+    )
+    assert 5 not in da._WIN32_BREAKAWAY_FALLBACK_ERRORS
+    assert 801 in da._WIN32_BREAKAWAY_FALLBACK_ERRORS
+
+
 def test_broker_wmi_success_returns_popen_like(monkeypatch, broker_runtime_tmp):
     """C2：WMI 中介成功 → 返回 Popen 兼容对象（至少含 .pid），PS 层 mock。"""
     import re
@@ -281,6 +296,10 @@ def test_refresh_script_broker_and_logpath_wiring():
     # 中介路径日志重定向（cmd /c 包装）+ 显式失败语义
     assert "cmd.exe /c" in src, "中介路径缺 cmd /c 日志重定向包装"
     assert "fail-closed" in src, "中介失败应显式 fail-closed（不静默降级）"
+    # F-4（T-1795947804163-364dfa60）：PS 侧 cmd 包装与 Python 侧同款规则——
+    # `cmd.exe /c "<inner>"` 且日志路径以双引号包裹后再重定向。
+    assert 'cmd.exe /c `"$inner`"' in src, "PS 中介缺 cmd.exe /c \"$inner\" 包装"
+    assert '>> `"$LogPath`" 2>&1' in src, "PS 中介日志路径未被双引号包裹"
 
 
 def test_breakaway_fallback_set_only_801_regression_lock():
@@ -292,3 +311,113 @@ def test_breakaway_fallback_set_only_801_regression_lock():
     from server import daemon_autostart
 
     assert daemon_autostart._WIN32_BREAKAWAY_FALLBACK_ERRORS == frozenset({801})
+
+
+# ---------------------------------------------------------------------------
+# F-4（T-1795947804163-364dfa60）：cmd 包装多层引号边界矩阵
+# ---------------------------------------------------------------------------
+#
+# 已知残余风险（终审备查，不属本矩阵回归锁）：cmd.exe 对双引号字符串内的
+# `%VAR%` 仍做环境变量展开；本仓库 daemon 路径/日志路径不含 `%字面量%` 形态，
+# 且 WMI 中介 spec 走 base64 注入、env 过滤换行，故判风险低。若未来路径可能
+# 含 `%...%`，必须单独立项处理，不能靠 `_quote_win32_arg`（它是 CRT 规则，
+# 不负责 cmd.exe 元字符）。
+
+_QUOTE_MATRIX = [
+    # 无特殊字符
+    r"C:\daemon\cw-daemon.exe",
+    # 空格
+    r"C:\Program Files\cw-daemon.exe",
+    r"C:\Program Files (x86)\call warden\cw-daemon.exe",
+    # cmd 元字符（CRT 层不加引号，交给外层 cmd 包装处理）
+    r"C:\tools\a&b\cw-daemon.exe",
+    r"C:\tools\a^b\cw-daemon.exe",
+    r"C:\tools\100%\cw-daemon.exe",
+    # 中文路径
+    r"C:\工具\守护进程\cw-daemon.exe",
+    # 尾随反斜杠（1 个 / 2 个）
+    "C:\\tools\\trailing\\",
+    "C:\\tools\\trailing\\\\",
+    # 空参数
+    "",
+]
+
+
+def test_quote_win32_arg_escapes_embedded_quote():
+    """内嵌引号必须整体加引号并转义为 `\\"`（CRT 规则）。
+
+    不能与 `subprocess.list2cmdline` 对照：后者对「只含引号、无空格」的参数
+    不加外层引号（已知实现缺口），而本仓库的 C3 实现会加，属刻意更强契约。
+    """
+    from callwarden.server import daemon_autostart as da
+
+    assert da._quote_win32_arg('C:\\tools\\quote"inside\\cw-daemon.exe') == (
+        '"C:\\tools\\quote\\"inside\\cw-daemon.exe"'
+    )
+
+
+def test_quote_win32_arg_matches_crt_reference_matrix():
+    """`_quote_win32_arg` 必须与 CRT 规则（stdlib list2cmdline）逐字节一致。"""
+    import subprocess
+
+    from callwarden.server import daemon_autostart as da
+
+    for arg in _QUOTE_MATRIX:
+        expected = subprocess.list2cmdline([arg])
+        actual = da._quote_win32_arg(arg)
+        assert actual == expected, (
+            f"CRT 引号规则不一致 arg={arg!r}: got {actual!r}, expected {expected!r}")
+
+
+def test_quote_win32_arg_leaves_cmd_metachars_unquoted():
+    """`& ^ %` 与中文不触发 CRT 引号（无空格/引号），由外层 cmd 包装负责。"""
+    from callwarden.server import daemon_autostart as da
+
+    for arg in (r"C:\tools\a&b\x.exe", r"C:\tools\a^b\x.exe",
+                r"C:\tools\100%\x.exe", r"C:\工具\守护\x.exe"):
+        assert da._quote_win32_arg(arg) == arg
+
+
+def test_broker_spec_wrapper_quotes_special_log_paths():
+    """`schtasks_tr` 的 cmd.exe /c 包装必须把含空格/元字符/中文/尾斜杠的日志路径加引号。"""
+    from callwarden.server import daemon_autostart as da
+
+    cmd = [r"C:\Program Files\cw-daemon.exe"]
+    for log_path in (
+        r"C:\logs dir\带 空格 & % 的 daemon.log",
+        "C:\\logs dir\\trailing\\\\",
+        r"C:\logs\plain.log",
+    ):
+        tr = da._build_broker_spec(cmd, {}, log_path)["schtasks_tr"]
+        assert tr.startswith('cmd.exe /c "'), tr
+        assert tr.endswith('2>&1"'), tr
+        quoted_log = da._quote_win32_arg(log_path)
+        assert quoted_log in tr, f"日志路径未按 CRT 规则加引号: {tr!r}"
+        # 外层引号只允许由包装自身提供：内部引号必须成对（偶数）
+        assert tr.count('"') % 2 == 0, f"包装引号未成对: {tr!r}"
+
+
+def test_broker_env_pairs_reject_multiline_values():
+    """env 过滤：换行/回车值必须被剔除（base64 注入前的注入面收窄）。"""
+    from callwarden.server import daemon_autostart as da
+
+    pairs = da._broker_env_pairs({
+        "OK": "1",
+        "CRLF": "a\r\nb",
+        "LF": "a\nb",
+        "BADKEY\n": "x",
+        "NONE": None,
+    })
+    assert pairs == ["OK=1"], pairs
+
+
+def test_ps_single_quoted_roundtrip():
+    """`_ps_single_quoted` 单引号翻倍后可无损还原。"""
+    from callwarden.server import daemon_autostart as da
+
+    for value in (r"C:\plain\path.txt", r"C:\it's here\a.log",
+                  "含 中文 ' 引号' 的路径", ""):
+        quoted = da._ps_single_quoted(value)
+        assert quoted.startswith("'") and quoted.endswith("'")
+        inner = quoted[1:-1]
+        assert inner.replace("''", "'") == value, f"PS 单引号转义不可逆: {value!r}"

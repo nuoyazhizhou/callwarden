@@ -299,19 +299,18 @@ def derive_workspace_instance_id(
 
 
 def _norm_root(root_path: str) -> str:
-    """规范化 root_path 作映射缓存 key（对齐 config.norm_path：正斜杠 + 盘符小写）。
+    """规范化 root_path 作映射缓存 key（复用 `_normalize_identity_root`）。
 
-    W1-2（T-1786808777379-15702f0c）：避免 `C:\foo` 与 `c:/foo` 在
+    W1-2（T-1786808777379-15702f0c）：避免 `C:\\foo` 与 `c:/foo` 在
     `_workspace_instance_by_root` 缓存中分裂为两个 key。
+
+    T-1795509949652-43b41898：此处曾自带一份「只小写盘符」的实现，与 Rust
+    `normalize_identity_root`（Windows 全路径 ASCII 小写）语义不一致，会让
+    `resolve_workspace_pair_from_daemon` 把大小写不同的同一 root 判为 0 匹配
+    fail-closed。现不再复制规则，直接委托 `_normalize_identity_root`，保证
+    与 Rust 侧及 CR7 身份键三处同源。
     """
-    if not root_path:
-        return root_path
-    normalized = root_path.replace("\\", "/")
-    if len(normalized) > 1 and normalized.endswith("/"):
-        normalized = normalized.rstrip("/")
-    if len(normalized) >= 2 and normalized[1] == ":" and normalized[0].isalpha():
-        normalized = normalized[0].lower() + normalized[1:]
-    return normalized
+    return _normalize_identity_root(root_path)
 
 
 def _workspace_snapshot_metadata(project_root: str) -> Dict[str, str]:
@@ -3601,10 +3600,21 @@ def resolve_workspace_pair_from_daemon(project_root: Optional[str] = None) -> di
             continue
         if not isinstance(status, dict):
             continue
+        # T-1795509949652-43b41898：daemon `workspace.status` 只读暴露
+        # `has_authority_capture`；显式 False（仅 registry active、task-DB 零证据
+        # 的陈旧行）直接排除。旧 daemon 不返回该键时保持下方严格条件兜底。
+        if status.get("has_authority_capture") is False:
+            continue
         registry_id = status.get("registry_workspace_id")
         registry_instance = status.get("registry_instance_id")
         task_db_id = status.get("task_db_workspace_id")
         task_db_instance = status.get("task_db_instance_id")
+        # T-1795509949652-43b41898：`task_db_*` 非空即代表存在 authority
+        # capture 或 active reconciliation alias（`workspace.status` 只在
+        # task-DB 侧有权威证据时才回填这两个字段）。因此下面要求
+        # `task_db_id > 0` 且 `task_db_instance == instance_id` 的条件，等价于
+        # 「active 且确实有 capture/alias」——同 root 其余零 capture 的陈旧
+        # active 行会在此被排除，不会参与 `matches`。
         if (
             not isinstance(registry_id, int)
             or registry_id <= 0

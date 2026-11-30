@@ -11,7 +11,7 @@
 
 | 门禁腿 | 状态 | 说明 |
 |---|---|---|
-| 静态清单自洽（`gen_test_cases.py --check`） | 🟢 | 三账本与被扫描源码树 `dc6d060a` 字节自洽（2026-11-22 续检 HEAD `dc6d060a`，上游末 12 个输入文件未重生致账本落后，本机备份 + stash + ff pull 后按 HEAD 重生；revision==HEAD、`--check` PASS） |
+| 静态清单自洽（`gen_test_cases.py --check`） | 🟢 | 三账本与被扫描源码树 `fb212dc3` 字节自洽（2026-11-29 续检 HEAD `fb212dc3`，账本落后，本机备份后按 HEAD 重生；revision==HEAD、`--check` PASS） |
 | 提交树 CI 比对（远端） | 🔴 | 本机已与 origin/master 同步（0/0）、账本 `--check` PASS；🔴 仅指 **CI 侧实跑未复验**（DEF-01 待 owner 以 CI 结果销项） |
 | CRLF 稳定性 | 🟢 | DEF-02 已根治：三账本 + 输入作用域 `eol=lf`（a8002cc/5ecf7db）+ `digest()` LF 归一化（554ac20）；本机 6 文件 CRLF=0、`--check` PASS |
 | 团队终审（`full_stack_review_20261024.md`） | 🔴 | 结论**不通过**；T-1~T-12 已于 2026-11-14 全部销项（T-12 最后收口：gen_coverage_manifest.py 脚本行为单测 20 用例入库）；T-13（2026-11-16 新登记的同族越权写）已销项 |
@@ -41,8 +41,8 @@
 | T-11 | 真空伪测试 `test_uid_isolation` | P1 | Security/Test | **DONE**（1c2533c：真空双 UID 隔离实现，2026-11-11） |
 | T-12 | 门禁脚本零单测 | P1 | CI/Gate | **DONE**（2026-11-14 销项：gen_coverage_manifest.py 脚本行为单测 20 用例入库全绿（9b9a698），回归 25 用例绿，真实脚本 --print-summary exit 0，详见 §3 T-12） |
 | T-13 | 同族越权写：export/rule-sync/restore 4 入口无 workspace 根约束 | P0 | Security | **DONE**（2026-11-16 销项：4 入口统一 `_is_within_workspace` 前置校验（ebb1f8e），12 用例负向全部 failed 不落盘 + 正向不回归，Rust 侧无同漏，详见 §3 T-13） |
-| GAP-16 | skip 站点 root_cause 0/466 复核（reason 字面量 277 / 表达式 166 / 缺省 23） | 已知未知 | Audit | OPEN |
-| GATE-VSKIP | `validate_skip.py --self-check` 23 pass / 4 fail（468≠466 站点集、2 项基线哈希未刷新、`conftest.py` 1 条 file_sha256 漂移） | P1 | CI/Gate | OPEN（2026-11-15 新增登记） |
+| GAP-16 | skip 站点 root_cause 0/471 复核（reason 字面量 281 / 表达式 167 / 缺省 23） | 已知未知 | Audit | OPEN |
+| GATE-VSKIP | `validate_skip.py --self-check` 23 pass / 4 fail（468≠471 站点集、2 项基线哈希未刷新、`conftest.py` 1 条 file_sha256 漂移） | P1 | CI/Gate | OPEN（2026-11-15 新增登记） |
 | D-MATRIX | D 专项矩阵未写 | 已知未知 | Test Design | OPEN |
 | DEBT-LEDGER | 技术债账本 4 项漏登 | 已知未知 | Audit | OPEN |
 | STASH-0 | 原 review-edits stash 已清；`e741-prod-wip` 为上游另一工作副本观察，本机无此条；本机 2026-11-15 实况为两条冲突备份 stash（`local-1114-conflict-merge` / `local-1113-ledger-alignment`），已文件级备份至 `E:/tmp/local_backup_1115/` | 已知未知 | Repo Hygiene | OPEN（待 owner 决定丢弃或保留） |
@@ -313,3 +313,33 @@
 - **GATE-VSKIP 复核（2026-11-22 实跑）**：`validate_skip.py --self-check` **仍 23 pass / 4 fail / 0 warn**（exit 1）——`skip_sites_id_set_equal` ledger 468≠SKIP 466、`skip_sites_hash_baseline` 与 `generator_hash_baseline` 两处 `source_baseline.json` 硬编码哈希未刷新、`file_sha256_disk_match` `tests/conftest.py:22:8:pytest.skip` 1 条不一致。root_cause 466 条全 `UNREVIEWED`。本轮 31 提交未触及该项，状态不变。
 - **不可复跑项（诚实标注）**：本机自备 Python 3.13.12 无 pytest、无项目 venv，上游 §45/§48 新增测试均 **NOT_RUN**，本轮采信上游提交证据与入库文件，未做独立实跑验证。
 - **门禁裁决（不变）**：**红，不能发**。T-1~T-13 全部销项仅是必要条件；`full_stack_review_20261024.md` 结论仍「不通过」且本轮 31 提交未改该文档，须 owner 复审改判。另 GAP-16（0/466）、D-MATRIX、DEBT-LEDGER、GATE-VSKIP 均未闭。两条早期冲突备份 stash（`local-1114-conflict-merge` / `local-1113-ledger-alignment`）仍在，未动。本轮为对齐提交另建 `local-1122-alignment-before-ff`（已取用文档、遗留待 owner 处置）。
+
+### 11-24 复查（HEAD `70d1e3d7`，本地 fe474ba5 与上游 merge；账本落后已重生）
+- **仓库状态**：上次对齐提交 `fe474ba5` 后工作树干净、领先 origin；期间上游推进到 `9496098e`（orca/goodbuddy/hermes-agent 实现级深读回填、`1cca6aa1` build_flight 前置固化、`9496098e` build_graph 三出口审计回执），本地以 merge `70d1e3d7` 合入，工作树仍干净、本地领先 origin **2 提交（未推送）**、落后 0。
+- **账本落后已重生**：记录 revision `dc6d060a`..HEAD 有 30 个输入作用域文件真变化（server/mcp_http_gateway.py +536、tests/test_db_risk.py +1035、tests/test_mcp_http_gateway.py +367、tests/test_worktree_identity_e2e.py +418 等），记录 revision `--check` 报三账本全不一致；已备份三账本至 `/e/tmp/callwarden_ledger_backup_20261124_181116/`，按 HEAD 完整 SHA `70d1e3d7` 重生三账本，`--check` PASS、CRLF 0、revision==HEAD。
+- **真值**：python 定义 **7482** / py 文件 **716** / rust 属性 **2234** / cfg **125** / skip **470**（classic 445·136 文件）/ reason 字面量 **280**·表达式 **167**·缺省 **23** / CLI top **87**（cat 21 / leaves 233）/ MCP **244** / schema 漂移 **0** / root_cause **0/470**。本轮变化：python +112 / py +10 / rust +27 / cfg +2 / skip +4 / reason 280·167·23（上轮 277·166·23）/ CLI top 86→87。
+- **门禁裁决（不变）**：**红，不能发**。`validate_skip.py --self-check` 11-24 实跑**仍 23 pass / 4 fail**（ledger 468≠470 站点集、2 项 `source_baseline.json` 哈希基线未刷新、`conftest.py` 1 条 file_sha256 不一致），与上轮同性质。`full_stack_review_20261024.md`「不通过」本轮未改判；GAP-16（0/470）、D-MATRIX、DEBT-LEDGER、GATE-VSKIP 均未闭。本机无 pytest，新增大批量测试 NOT_RUN，未独立实跑验证。三条 stash（`local-1122-alignment-before-ff` / `local-1114-conflict-merge` / `local-1113-ledger-alignment`）仍在，未动。
+
+### 11-25 复查（HEAD `563de22c`，FTS5 中文检索修复 + CLI/workspace 契约对齐；账本落后已重生）
+- **仓库状态**：上游推进到 `3fc3687f`（`73461dfa` FTS5 中文子串检索修复、`ec085839`/`1782b51d` FTS5 查询面与幂等迁移固化、`cbe13e58` workspace.status 断言对齐、`3fc3687f` CLI-004 拒绝码对齐 fail-closed、`f595dac9` daemon build_graph open 失败 fail-fast），本地以 merge `563de22c` 合入，工作树干净、领先 origin **3 提交（未推送）**、落后 0。
+- **账本落后已重生**：记录 revision `70d1e3d7`..HEAD 有 8 个输入作用域文件真变化（workspace.rs +586、fs_handlers.rs +194、db_sessions.py、test_db_risk.py 等），记录 revision `--check` 报 STATIC_AUDIT/SKIP_SITES 不一致；已备份三账本至 `/e/tmp/callwarden_ledger_backup_20261125_172104/`，按 HEAD 完整 SHA `563de22c` 重生，`--check` PASS、CRLF 0、revision==HEAD。
+- **真值**：python 定义 **7484** / py 文件 **716** / rust 属性 **2243** / cfg **125** / skip **470**（classic 445·136 文件）/ reason 字面量 **280**·表达式 **167**·缺省 **23** / CLI top **87**（cat 21 / leaves 233）/ MCP **244** / schema 漂移 **0** / root_cause **0/470**。本轮仅 python +2 / rust +9，其余全部不变。
+- **门禁裁决（不变）**：**红，不能发**。`validate_skip.py --self-check` 11-25 实跑**仍 23 pass / 4 fail**（ledger 468≠470 站点集、2 项哈希基线未刷新、`conftest.py` 1 条 sha 不一致），与上轮同性质。`full_stack_review_20261024.md`「不通过」本轮未改判；GAP-16（0/470）、D-MATRIX、DEBT-LEDGER、GATE-VSKIP 均未闭。本机无 pytest，新增测试 NOT_RUN，未独立实跑验证。三条 stash 仍在，未动。
+
+### 11-26 复查（HEAD `9337df8d`，task-loop 前置判定引擎 + 分叉收口；账本落后已重生）
+- **仓库状态**：上游主线为 task-loop 前置满足分层判定引擎与 capability 声明（`e133f34e`）、next_action 投影 prerequisites 字段（`40a21d4c`）、MCP 网关 token 累计 fail-closed 预算（`9add67dd`）、build_graph 等待移出全局状态锁（`21a8e102`），经 `50a778e8` 完成本地 8 提交 × origin 58 提交分叉收口，HEAD `9337df8d`。本机 3 个旧提交均已成为 HEAD 祖先、本地与 origin 恢复 **0/0**（不再领先）。上游未触及终审文档与本地 3 对齐文档。
+- **账本落后已重生**：记录 revision `563de22c`..HEAD 有 53 个输入作用域文件真变化（107 文件 +5665/−3506；task_loop/*、response_budget.py、大量 HTTP RPC 测试），记录 revision `--check` 报 STATIC_AUDIT/SKIP_SITES 不一致；已备份三账本至 `/e/tmp/callwarden_ledger_backup_20261126_183953/`，按 HEAD 完整 SHA `9337df8d` 重生，`--check` PASS、CRLF 0、revision==HEAD。
+- **真值**：python 定义 **7508** / py 文件 **717** / rust 属性 **2268** / cfg **126** / skip **470**（classic 445·136 文件）/ reason 字面量 **280**·表达式 **167**·缺省 **23** / CLI top **87**（cat 21 / leaves 233）/ MCP **244** / schema 漂移 **0** / root_cause **0/470**。本轮 python +24 / py +1 / rust +25 / cfg +1，其余全部不变（SKIP_SITES 行号/哈希漂移 390 行，站点集与分布无增减）。
+- **门禁裁决（不变）**：**红，不能发**。`validate_skip.py --self-check` 11-26 实跑**仍 23 pass / 4 fail**（ledger 468≠470 站点集、2 项哈希基线未刷新、`conftest.py` 1 条 sha 不一致），连续多轮同性质。`full_stack_review_20261024.md`「不通过」本轮未改判；GAP-16（0/470）、D-MATRIX、DEBT-LEDGER、GATE-VSKIP 均未闭。本机无 pytest，新增测试 NOT_RUN。三条 stash 仍在，未动。
+
+### 11-28 复查（HEAD `58d59b0a`，daemon 资源治理/snapshot LRU/整改闭环；账本落后已重生）
+- **仓库状态**：上游 `9337df8d..58d59b0a` 合 59 提交、101 文件 +14151/−259，主线为 preq 治理建单与 T1~T6 整改闭环、daemon 资源治理（ResourceConfig/HostProfile/apply_profile，REQ-RG-01）、GraphStore approx_bytes + SnapshotCache 真 LRU + evict_idle 死锁/TOCTOU 整改（REQ-RG-02）、build_graph 两阶段 jsonl 流水线、host 进程注册表 + host 级锁 + 探活失败不拉第二实例、F1~F8 fix、REQ-07 性能验收。本地与 origin 0/0，上游未触及终审文档与本地 3 对齐文档。
+- **账本落后已重生**：记录 revision `9337df8d`..HEAD 有 22 个输入作用域文件真变化，记录 revision `--check` 报 STATIC_AUDIT 不一致；已备份三账本至 `/e/tmp/callwarden_ledger_backup_20261128_214640/`，按 HEAD 完整 SHA `58d59b0a` 重生，`--check` PASS、CRLF 0、revision==HEAD。
+- **真值**：python 定义 **7539** / py 文件 **720** / rust 属性 **2335** / cfg **129** / skip **470**（classic 445·136 文件）/ reason 字面量 **280**·表达式 **167**·缺省 **23** / CLI top **87**（cat 21 / leaves 233）/ MCP **244** / schema 漂移 **0** / root_cause **0/470**。本轮 python +31 / py +3 / rust +67 / cfg +3，其余全部不变（SKIP_SITES 行号/哈希漂移 390 行，站点集与分布无增减）。
+- **门禁裁决（不变）**：**红，不能发**。`validate_skip.py --self-check` 11-28 实跑**仍 23 pass / 4 fail**（ledger 468≠470 站点集、2 项哈希基线未刷新、`conftest.py` 1 条 sha 不一致），连续多轮同性质。`full_stack_review_20261024.md`「不通过」本轮未改判；GAP-16（0/470）、D-MATRIX、DEBT-LEDGER、GATE-VSKIP 均未闭。本机无 pytest，新增测试 NOT_RUN。三条 stash 仍在，未动。
+
+### 11-29 复查（HEAD `fb212dc3`，daemon 存活性根修 + 资源治理整改 T8 + MCP identity 装配修复；账本落后已重生）
+- **仓库状态**：上游 `58d59b0a..fb212dc3` 一次 fast-forward、约 80 提交 / 114 文件 +29866/−145，主线为 daemon 反复被回收根修（降级事件持久化、WMI/schtasks 中介启动、registry 死亡口径、refresh 脚本修复，E1/E2/E3 存活性实验 + 24h 观察 PARTIAL）、资源治理 T5~T8（RSS 采样、MemoryGovernor 迟滞状态机、build memory gate、低优先级线程注入、health resources 段）、MCP 协作三工具 identity 扁平键→嵌套装配修复、task-loop work_next 前置硬阻断、T6-02/T10/T8-R01 大量证据裁决文档。本地与 origin 0/0，上游触及 `docs/mcp_tools.md` 与新增测试，未触及终审文档与本地 3 对齐文档。
+- **账本落后已重生**：记录 revision `58d59b0a` 下 `--check` 报三账本全不一致；已备份至 `/e/tmp/callwarden_ledger_backup_20261129_172914/`，按 HEAD 完整 SHA `fb212dc3` 重生，`--check` PASS、CRLF 0、revision==HEAD。
+- **真值**：python 定义 **7590** / py 文件 **723** / rust 属性 **2388** / cfg **129** / skip **471**（classic 446·137 文件，pytest.skip 217 / skipif 229 / importorskip 25）/ reason 字面量 **281**·表达式 **167**·缺省 **23** / CLI top **87**（cat 21 / leaves 233）/ MCP **244** / schema 漂移 **0** / root_cause **0/471**。本轮 python +51 / py +3 / rust +53 / skip +1 / 字面量 +1；skip +1 为 `test_daemon_liveness_experiment.py:565` E2 重实验 skipif 新增，`test_http_governance_error_cutover.py` 一处 pytest.skip 行号 874→1031 属漂移抵消。另据实修正 COVERAGE_AUDIT §2 既有偏差 op_class 161/78→160/79、CLI 顶层 86→87（与账本对齐）。
+- **门禁裁决（不变）**：**红，不能发**。`validate_skip.py --self-check` 11-29 实跑**仍 23 pass / 4 fail**（ledger 468≠471 站点集、2 项哈希基线未刷新、`conftest.py` 1 条 sha 不一致），连续多轮同性质。`full_stack_review_20261024.md`「不通过」本轮未改判；GAP-16（0/471）、D-MATRIX、DEBT-LEDGER、GATE-VSKIP 均未闭。本机无 pytest，新增测试 NOT_RUN。三条 stash 仍在，未动。
