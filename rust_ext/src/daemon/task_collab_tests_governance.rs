@@ -405,6 +405,61 @@ fn test_orphan_claim_recovery_rejects_fresh_owner() {
     assert_eq!(err.code, "E_CLAIM_OWNER_ACTIVE");
 }
 
+// 合同修订作者字段：task.contract_body.get 与 governance projection 都必须回显
+// created_by（非空）与 created_at（正数），供独立 Reviewer 核验合同来源。
+#[test]
+fn test_contract_author_fields_returned_by_body_and_projection() {
+    let (_dir, db_path) = temp_db();
+    let store = TaskCollabStore::new(&db_path)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    seed_workspace(&store);
+    seed_task_binding(&store, "T-AUTHOR-FIELDS");
+    {
+        let conn = store.conn.lock().unwrap();
+        let envelope = serde_json::json!({
+            "contract_id": "TC-T-AUTHOR-FIELDS",
+            "revision": 1,
+            "objective": {"text": "author-fields"},
+        })
+        .to_string();
+        conn.execute(
+            "INSERT INTO task_contract_revisions
+             (contract_id, revision, contract_hash, profile, task_id, workspace_id,
+              envelope_payload, created_at, created_by)
+             VALUES ('TC-T-AUTHOR-FIELDS', 1, 'sha256:author-fields', 'review', 'T-AUTHOR-FIELDS', 1, ?1, 1234.5, 'planner-author')",
+            params![envelope],
+        )
+        .unwrap();
+    }
+
+    let body = store
+        .handle_task_contract_body_get(
+            peer.clone(),
+            &serde_json::json!({"task_id": "T-AUTHOR-FIELDS"}),
+        )
+        .unwrap();
+    assert_eq!(body["created_by"], "planner-author");
+    assert!(!body["created_by"].as_str().unwrap_or("").is_empty());
+    assert!(body["created_at"].as_f64().unwrap_or(0.0) > 0.0);
+    assert_eq!(body["created_at"], 1234.5);
+
+    let proj = store
+        .handle_task_governance_projection_get(
+            peer,
+            &serde_json::json!({"task_id": "T-AUTHOR-FIELDS"}),
+        )
+        .unwrap();
+    assert_eq!(proj["task_contract"]["created_by"], "planner-author");
+    assert!(!proj["task_contract"]["created_by"]
+        .as_str()
+        .unwrap_or("")
+        .is_empty());
+    assert!(proj["task_contract"]["created_at"].as_f64().unwrap_or(0.0) > 0.0);
+    assert_eq!(proj["task_contract"]["created_at"], 1234.5);
+}
+
 // P0-G G3：只读 governance projection 对无投影任务返回稳定 diagnosis，
 // 对缺失 normalization 不崩溃，且绝不返回 lease raw token。
 #[test]
@@ -1256,8 +1311,11 @@ fn test_evidence_append_role_matches_evidence_type() {
         )
         .unwrap();
 
-    let make_params = |evidence_id: &str, evidence_type: &str, request_id: &str,
-                       ident: &serde_json::Value, lease: &serde_json::Value| {
+    let make_params = |evidence_id: &str,
+                       evidence_type: &str,
+                       request_id: &str,
+                       ident: &serde_json::Value,
+                       lease: &serde_json::Value| {
         serde_json::json!({
             "task_id": "T-EVID-ROLE", "step_id": step_id,
             "evidence_id": evidence_id, "evidence_type": evidence_type,
@@ -1270,8 +1328,12 @@ fn test_evidence_append_role_matches_evidence_type() {
 
     // ① reviewer lease 写 reviewer_pass → 成功入账。
     let reviewer_params = make_params(
-        "EV-ROLE-REVIEWER", "reviewer_pass", "req-reviewer-pass",
-        &reviewer_ident, &reviewer_lease);
+        "EV-ROLE-REVIEWER",
+        "reviewer_pass",
+        "req-reviewer-pass",
+        &reviewer_ident,
+        &reviewer_lease,
+    );
     let appended = store
         .handle_evidence_append(peer.clone(), &reviewer_params)
         .unwrap();
@@ -1279,8 +1341,12 @@ fn test_evidence_append_role_matches_evidence_type() {
 
     // ② executor lease 写 executor 域类型（test_run）→ 成功（回归零破坏）。
     let executor_params = make_params(
-        "EV-ROLE-EXECUTOR", "test_run", "req-executor-test-run",
-        &executor_ident, &executor_lease);
+        "EV-ROLE-EXECUTOR",
+        "test_run",
+        "req-executor-test-run",
+        &executor_ident,
+        &executor_lease,
+    );
     let appended = store
         .handle_evidence_append(peer.clone(), &executor_params)
         .unwrap();
@@ -1579,7 +1645,10 @@ fn test_verdict_submit_appends_replays_and_rejects_conflicts() {
             |r| r.get(0),
         )
         .unwrap();
-    assert_eq!(rejected_count, 0, "拒绝的 provenance 不得留下 Verdict Ledger");
+    assert_eq!(
+        rejected_count, 0,
+        "拒绝的 provenance 不得留下 Verdict Ledger"
+    );
     drop(conn);
 
     let first = store
@@ -1630,7 +1699,10 @@ fn test_verdict_submit_appends_replays_and_rejects_conflicts() {
     assert_eq!(task_hash, "sha256:task-contract");
     // P0C-R4 回归：verdict.submit 必须持久化 step_id，否则 reviewer_pass handoff 因
     // source_step_id == verdict.step_id 恒失败（E_HANDOFF_VERDICT_PROVENANCE_MISMATCH）。
-    assert_eq!(persisted_step_id, step_id, "verdict.submit 必须持久化绑定 step_id");
+    assert_eq!(
+        persisted_step_id, step_id,
+        "verdict.submit 必须持久化绑定 step_id"
+    );
     assert!(reviewer_provenance.contains("role_contract"));
     assert!(reviewer_provenance.contains("verdict-native-request-1"));
 }
@@ -1671,7 +1743,14 @@ fn test_verdict_submit_new_schema_role_contract_triple() {
         )
         .unwrap();
 
-    let (step_id, role_contract_id, role_contract_revision, role_contract_revision_id, legacy_role_contract_id, role_contract_hash) = {
+    let (
+        step_id,
+        role_contract_id,
+        role_contract_revision,
+        role_contract_revision_id,
+        legacy_role_contract_id,
+        role_contract_hash,
+    ) = {
         let conn = store.conn.lock().unwrap();
         conn.execute(
             "UPDATE tasks SET status = 'review' WHERE id = 'T-VERDICT-NEWSCHEMA'",
@@ -1859,10 +1938,7 @@ fn test_contract_body_get_returns_envelope_by_revision() {
 
     // 缺省 revision：取最新 r2
     let latest = store
-        .handle_task_contract_body_get(
-            peer.clone(),
-            &serde_json::json!({"task_id": "T-CB-BODY"}),
-        )
+        .handle_task_contract_body_get(peer.clone(), &serde_json::json!({"task_id": "T-CB-BODY"}))
         .unwrap();
     assert_eq!(latest["task_id"], "T-CB-BODY");
     assert_eq!(latest["contract_id"], "TC-T-CB-BODY");
