@@ -3609,5 +3609,16 @@
     "verdict_id": "V-31af5018ca7de54ebcc97900",
     "governance_card": "T-1789083808963-caacecc4",
     "updated_at": "2026-09-11T09:35:01"
+  },
+  "t1795947804163_f4_step0_test_20261130": {
+    "task_id": "T-1795947804163-364dfa60",
+    "step_id": "S-1795947804174-36f9c930",
+    "commit_id": "9d63fb8dad172012b8b870494b9fc7dc165c6890",
+    "status": "new_in_master",
+    "scope": "tests/test_daemon_autostart_windows.py: F-4 WMI cmd 包装边界用例矩阵（step#0 test）",
+    "note": "message 内嵌 task_id；仅 scope 内单一测试文件；39 边界用例全绿",
+    "tests": "88 passed (49 基线 + 39 新增)，最小充分集含 test_daemon_autostart_windows.py + test_daemon_autostart.py",
+    "executor": "callwarden-alm-executor / inst / sess_3417aa15-520f-4825-8c36-f42d51f033b3",
+    "updated_at": "2026-11-30"
   }
 }
