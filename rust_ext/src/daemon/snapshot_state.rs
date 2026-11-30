@@ -1035,24 +1035,37 @@ impl DaemonStateExt for SnapshotDaemonState {
                 .get("workspace_id")
                 .and_then(|v| v.as_i64())),
             None => {
-                // 回落默认实现（task-DB capture 精确匹配 / ws-{id} 约定）
+                // 回落（T-1795509949652-43b41898，与 dispatch 默认实现同序）：
+                // task-DB authority capture → active reconciliation alias →
+                // ws-{id} 约定。alias 是 append-only 跨库对齐证据，与 capture
+                // 同为权威来源；两者皆无的 registry-only 陈旧实例仍 fail-closed。
                 let store = self.daemon_state().task_collab_store.clone();
                 let Some(store) = store else {
-                    return Ok(instance
-                        .strip_prefix("ws-")
-                        .and_then(|rest| rest.parse::<i64>().ok()));
+                    return Ok(
+                        super::dispatch::instance_convention_workspace_id(instance)
+                    );
                 };
                 store.with_conn(|conn| {
                     match conn.query_row(
                         "SELECT workspace_id FROM workspace_authority_captures \
-                         WHERE workspace_instance_id = ?1 LIMIT 1",
+                         WHERE workspace_instance_id = ?1 \
+                         ORDER BY capture_revision DESC LIMIT 1",
                         [instance],
                         |row| row.get::<_, i64>(0),
                     ) {
                         Ok(ws_id) => Ok(Some(ws_id)),
-                        Err(rusqlite::Error::QueryReturnedNoRows) => Ok(instance
-                            .strip_prefix("ws-")
-                            .and_then(|rest| rest.parse::<i64>().ok())),
+                        Err(rusqlite::Error::QueryReturnedNoRows) => {
+                            if let Some(ws_id) =
+                                super::dispatch::active_reconciliation_alias_workspace_id(
+                                    conn, instance,
+                                )?
+                            {
+                                return Ok(Some(ws_id));
+                            }
+                            Ok(super::dispatch::instance_convention_workspace_id(
+                                instance,
+                            ))
+                        }
                         Err(e) => Err(DaemonRpcError::internal_error(format!(
                             "workspace_instance_id 解析失败: {e}"
                         ))),

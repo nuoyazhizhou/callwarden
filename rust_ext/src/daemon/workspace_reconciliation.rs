@@ -200,6 +200,10 @@ pub struct UnifiedAuthority {
     pub registry_owner_uid: Option<i64>,
     pub task_db_workspace_id: Option<i64>,
     pub task_db_instance_id: Option<String>,
+    /// task-DB 侧是否存在权威证据（authority capture，或经 active reconciliation
+    /// alias 对齐）。`workspace.status` 的只读观测字段（T-1795509949652-43b41898）：
+    /// 客户端据此排除「仅 registry active、task-DB 零证据」的陈旧注册行。
+    pub has_authority_capture: bool,
     pub client_view_root: Option<String>,
     pub status: Option<String>,
 }
@@ -222,6 +226,7 @@ pub fn resolve_status_authority(
         registry_owner_uid: None,
         task_db_workspace_id: None,
         task_db_instance_id: None,
+        has_authority_capture: false,
         client_view_root: None,
         status: None,
     };
@@ -317,6 +322,9 @@ pub fn resolve_status_authority(
     }
 
     if found {
+        // task-DB 侧一旦解析出数字权威（直接 capture 或经 active alias 对齐），
+        // 即视为「有 authority capture」；registry-only 孤儿保持 false。
+        out.has_authority_capture = out.task_db_workspace_id.is_some();
         Ok(Some(out))
     } else {
         Ok(None)
@@ -724,6 +732,7 @@ mod tests {
         assert_eq!(auth.registry_instance_id.as_deref(), Some("4baea3ff12c2ea5c"));
         assert_eq!(auth.task_db_workspace_id, Some(1));
         assert_eq!(auth.task_db_instance_id.as_deref(), Some("4baea3ff12c2ea5c"));
+        assert!(auth.has_authority_capture, "经 capture/alias 对齐后应报告有权威证据");
 
         // 重启后 instance 键同样一致（稳定性对照）
         let auth2 = resolve_status_authority(&conn, &registry, "4baea3ff12c2ea5c").unwrap().unwrap();
@@ -770,6 +779,7 @@ mod tests {
         assert_eq!(auth.registry_instance_id.as_deref(), Some("orphan-inst-zz"));
         assert!(auth.task_db_workspace_id.is_none(), "registry-only 不得合成 task-DB 侧");
         assert!(auth.task_db_instance_id.is_none());
+        assert!(!auth.has_authority_capture, "registry-only 孤儿不得报告有 capture");
 
         let _ = std::fs::remove_dir_all(&dir);
     }

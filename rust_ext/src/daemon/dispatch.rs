@@ -13,6 +13,7 @@
 use super::peercred::PrincipalIdentity;
 use super::protocol::{make_error_response, make_ok_response};
 use super::snapshot_guard::looks_like_path;
+use rusqlite::OptionalExtension;
 use serde_json::{Map, Value};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
@@ -308,6 +309,56 @@ fn now_ts() -> f64 {
         .unwrap_or(0.0)
 }
 
+/// `ws-{id}` legacy 约定解析（安全取证 #5 补充，T-1795509949652-43b41898）。
+///
+/// 仅作为最后一级回落：instance 形态必须严格是 `ws-<十进制整数>`，
+/// 其余形态返回 None（调用方 fail-closed）。
+pub(crate) fn instance_convention_workspace_id(instance: &str) -> Option<i64> {
+    instance
+        .strip_prefix("ws-")
+        .and_then(|rest| rest.parse::<i64>().ok())
+}
+
+/// active reconciliation alias 解析（安全取证 #5 补充，T-1795509949652-43b41898）。
+///
+/// 历史注册行可能只有 append-only 别名（`workspace_reconciliation_aliases`）
+/// 而没有 authority capture；别名是 registry↔task-DB 的显式对齐证据，与
+/// capture 同为权威来源，必须排在 `ws-{id}` 约定之前。
+///
+/// 返回 task-DB 数字 id——与 capture 路径、principal grant 空间一致
+/// （`workspace_principal_grants.workspace_id` 记录 task-DB 侧数字 id）。
+///
+/// 老库尚未建 alias 表时视为「无别名」而非解析失败：缺表不是环境错误，
+/// 仍须允许回落到 `ws-{id}` 约定；只有查询本身失败（锁/损坏）才 fail-closed。
+pub(crate) fn active_reconciliation_alias_workspace_id(
+    conn: &rusqlite::Connection,
+    instance: &str,
+) -> Result<Option<i64>, DaemonRpcError> {
+    let has_table: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM sqlite_master \
+             WHERE type = 'table' AND name = 'workspace_reconciliation_aliases'",
+            [],
+            |row| row.get(0),
+        )
+        .map_err(|e| {
+            DaemonRpcError::internal_error(format!("reconciliation alias 表探测失败: {e}"))
+        })?;
+    if has_table == 0 {
+        return Ok(None);
+    }
+    conn.query_row(
+        "SELECT task_db_workspace_id FROM workspace_reconciliation_aliases \
+         WHERE (registry_instance_id = ?1 OR task_db_instance_id = ?1) \
+           AND reconciliation_status = 'active' \
+         ORDER BY rowid DESC LIMIT 1",
+        [instance],
+        |row| row.get::<_, i64>(0),
+    )
+    .optional()
+    .map_err(|e| DaemonRpcError::internal_error(format!("reconciliation alias 解析失败: {e}")))
+}
+
 /// daemon 状态扩展 trait（高级方法 handler 由 R4-R6 实现）
 ///
 /// 默认实现返回 method_not_found，避免 R3 阶段编译失败。
@@ -359,24 +410,34 @@ pub trait DaemonStateExt {
         &self,
         instance: &str,
     ) -> Result<Option<i64>, DaemonRpcError> {
+        // 候选优先级（fail-closed，T-1795509949652-43b41898）：
+        // 1. task-DB authority capture（精确权威）；
+        // 2. active reconciliation alias（append-only 跨库对齐证据）；
+        // 3. `ws-{id}` legacy 约定。
+        // 「仅 registry active、既无 capture 又无 alias」的陈旧实例不在此层放行，
+        // 保持 E_PRINCIPAL_WORKSPACE_REQUIRED 的 fail-closed 语义。
         const CAPTURE_SQL: &str =
             "SELECT workspace_id FROM workspace_authority_captures \
-             WHERE workspace_instance_id = ?1 LIMIT 1";
+             WHERE workspace_instance_id = ?1 \
+             ORDER BY capture_revision DESC LIMIT 1";
         let instance = instance.trim();
         if instance.is_empty() {
             return Ok(None);
         }
         let Some(ref store) = self.daemon_state().task_collab_store else {
-            return Ok(instance
-                .strip_prefix("ws-")
-                .and_then(|rest| rest.parse::<i64>().ok()));
+            return Ok(instance_convention_workspace_id(instance));
         };
         store.with_conn(|conn| {
             match conn.query_row(CAPTURE_SQL, [instance], |row| row.get::<_, i64>(0)) {
                 Ok(ws_id) => Ok(Some(ws_id)),
-                Err(rusqlite::Error::QueryReturnedNoRows) => Ok(instance
-                    .strip_prefix("ws-")
-                    .and_then(|rest| rest.parse::<i64>().ok())),
+                Err(rusqlite::Error::QueryReturnedNoRows) => {
+                    if let Some(ws_id) =
+                        active_reconciliation_alias_workspace_id(conn, instance)?
+                    {
+                        return Ok(Some(ws_id));
+                    }
+                    Ok(instance_convention_workspace_id(instance))
+                }
                 Err(e) => Err(DaemonRpcError::internal_error(format!(
                     "workspace_instance_id 解析失败: {e}"
                 ))),
@@ -4341,6 +4402,59 @@ mod tests {
             response["error"]["code"],
             "E_PRINCIPAL_WORKSPACE_FORBIDDEN"
         );
+    }
+
+    // ── T-1795509949652-43b41898：instance → workspace 消歧补充 ──────────
+
+    #[test]
+    fn test_active_reconciliation_alias_resolution() {
+        // alias 是 capture 之外的第二级权威：active 行参与解析，归档/过期行不参与。
+        let conn = rusqlite::Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE workspace_reconciliation_aliases (\
+                alias_id TEXT PRIMARY KEY, registry_workspace_id INTEGER NOT NULL, \
+                registry_instance_id TEXT NOT NULL, task_db_workspace_id INTEGER NOT NULL, \
+                task_db_instance_id TEXT NOT NULL, root_path_hash TEXT NOT NULL, \
+                reconciliation_status TEXT NOT NULL DEFAULT 'active', \
+                created_by TEXT NOT NULL, authoritative_created_at REAL NOT NULL);",
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO workspace_reconciliation_aliases VALUES \
+             ('wa-a', 144, 'inst-canonical', 1, 'inst-canonical', 'h', 'active', 'test', 0)",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO workspace_reconciliation_aliases VALUES \
+             ('wa-b', 145, 'inst-archived', 2, 'inst-archived', 'h', 'superseded', 'test', 0)",
+            [],
+        )
+        .unwrap();
+        assert_eq!(
+            active_reconciliation_alias_workspace_id(&conn, "inst-canonical").unwrap(),
+            Some(1),
+            "active alias 必须按 task-DB 数字 id 解析（与 capture/grant 空间一致）"
+        );
+        assert_eq!(
+            active_reconciliation_alias_workspace_id(&conn, "inst-archived").unwrap(),
+            None,
+            "非 active alias 不得参与解析"
+        );
+        // 缺表（老库）：无别名而非报错，调用方继续回落 ws-{id} 约定。
+        let empty = rusqlite::Connection::open_in_memory().unwrap();
+        assert_eq!(
+            active_reconciliation_alias_workspace_id(&empty, "inst-canonical").unwrap(),
+            None
+        );
+    }
+
+    #[test]
+    fn test_instance_convention_rejects_non_legacy_shapes() {
+        assert_eq!(instance_convention_workspace_id("ws-7"), Some(7));
+        assert_eq!(instance_convention_workspace_id("ws-"), None);
+        assert_eq!(instance_convention_workspace_id("ws-abc"), None);
+        assert_eq!(instance_convention_workspace_id("4baea3ff12c2ea5c"), None);
     }
 
     #[test]
