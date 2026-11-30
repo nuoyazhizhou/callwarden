@@ -12,6 +12,11 @@ param(
     [switch]$RestartMcp,
     [switch]$RunSmokeTests,
     [switch]$NoPersistDaemonPath,
+    # HOTFIX（T-1796049599272-3ba58568 step#1）：显式维护窗口授权（fail-closed）。
+    # 本机共享单 daemon，部署会中断其上所有 worker 的在途 RPC/lease；
+    # 未授权且存在健康 daemon 时脚本拒绝构建/替换/停进程（预检见 try 首段）。
+    [switch]$MaintenanceWindow,
+    [string]$MaintenanceReason = "",
     [string]$TargetDir = "",
     [int]$KeepVersions = 3
 )
@@ -27,6 +32,13 @@ $ErrorActionPreference = "Continue"
 if ($TaskId -notmatch '^T-[0-9]+-[0-9a-z-]+$') {
     throw "TaskId 必须是实际任务 ID，例如 T-1786346158666-e9316534；禁止使用占位符"
 }
+
+# HOTFIX（T-1796049599272-3ba58568 step#1）：授权必须可追溯——申请维护窗口
+# 必须携带原因，否则 fail-closed 拒绝执行。
+if ($MaintenanceWindow -and [string]::IsNullOrWhiteSpace($MaintenanceReason)) {
+    throw "-MaintenanceWindow 必须搭配 -MaintenanceReason '<原因>'（授权需可追溯）"
+}
+$maintenanceStartedAt = [DateTime]::UtcNow.ToString("o")
 
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $RustManifest = Join-Path $RepoRoot "rust_ext\Cargo.toml"
@@ -697,10 +709,35 @@ $result = [ordered]@{
     python = $null; pyo3_python = $null; daemon_runtime = $null; core_runtime = @(); authority_cli = $null
     smoke = @(); rollback = $false; error = $null
     daemon_stops = @()
+    maintenance = $null
 }
 New-Item -ItemType Directory -Force -Path $VersionRoot, $EvidenceRoot | Out-Null
 
 try {
+    # HOTFIX（T-1796049599272-3ba58568 step#1）：任何构建/替换之前的显式维护
+    # 授权预检（fail-closed）。健康判定复用 step#0 的 Test-DaemonEndpointAlive
+    # （Endpoint 探活 + pid 归属确认）：进程在但探活不通 = 僵尸/冗余（E3），
+    # 不要求授权，交由后续既有 Stop-Owned 路径清理；无运行中 daemon（首次
+    # 部署/已停机）同样无需授权。未授权即拒绝：不构建、不替换、不停进程。
+    $result.maintenance = [ordered]@{
+        authorized = [bool]$MaintenanceWindow
+        reason = [string]$MaintenanceReason
+        task_id = $TaskId
+        started_at = $maintenanceStartedAt
+        ended_at = $null
+    }
+    $healthyDaemons = @(Get-AllDaemons | Where-Object { Test-DaemonEndpointAlive $_ })
+    if ($healthyDaemons.Count -gt 0 -and -not $MaintenanceWindow) {
+        throw ("MAINTENANCE_WINDOW_REQUIRED: 检测到健康共享 daemon（PID " +
+            (@($healthyDaemons | ForEach-Object { $_.pid }) -join ',') +
+            "），部署将中断其上所有 worker 的在途 RPC/lease 续约，需用户授权维护窗口：" +
+            "传 -MaintenanceWindow -MaintenanceReason '<原因>' 后重试。本次未构建、未替换、未停止任何进程。")
+    }
+    if ($healthyDaemons.Count -gt 0) {
+        Info "维护窗口已授权（reason=$MaintenanceReason），继续部署"
+    } else {
+        Info "无健康运行中 daemon（首次部署/已停机/仅僵尸冗余），无需维护授权"
+    }
     if (-not (Test-Path -LiteralPath $RustManifest -PathType Leaf)) { throw "找不到 Rust manifest: $RustManifest" }
     Resolve-DuplicateEnvKeys
     $pythonRuntime = Require-WindowsPython314
@@ -858,6 +895,10 @@ catch {
 }
 finally {
     $result.finished_at = [DateTime]::UtcNow.ToString("o")
+    # HOTFIX（T-1796049599272-3ba58568 step#1）：evidence 维护记录收口（E6——
+    # 无论成功/失败/拒绝，维护窗口记录都有 ended_at；maintenance.json 文件
+    # 侧收口见 step#2）。
+    if ($null -ne $result.maintenance) { $result.maintenance.ended_at = [DateTime]::UtcNow.ToString("o") }
     # HOTFIX（T-1796049599272-3ba58568 step#0）：本脚本次运行所有被停进程的
     # mechanism 台账（含回滚路径，E4 同走 Stop-Owned 自动入账）。
     $result.daemon_stops = @($script:DaemonStopLog)
