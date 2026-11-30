@@ -21,7 +21,7 @@
   },
   "schema_version": 1,
   "description": "Call Warden task_id <-> commit_id 恢复台账（新纪律）。每次完成一个任务即追加/刷新 entry，损失隔离到单任务；不做整批 200+ 重做。",
-  "updated_at": "2026-11-26T12:20:00+08:00",
+  "updated_at": "2026-11-30T16:29:06.884234+00:00",
   "discipline": {
     "rule": "完成一次刷新一次：git commit 后立即把 task_id 与 commit_id 关联写入本台账（并可选同步到 cw 库 task_evidence_events）",
     "loss_isolation": "即便后续 git prune/重建，也能按台账逐任务恢复或重做，而非全部重来"
@@ -2271,6 +2271,15 @@
       "review_verdict_id": "V-12852c54a122e45ea31763cd",
       "handoff_event_id": "13378",
       "note": "backlog §35.4 收口：refresh_shared_runtime.ps1 的 $result 首键写入 schema = cw.runtime_refresh.v1；_is_refresh_evidence 由三键存在性改为显式 schema 版本判别（schema 匹配 + status/daemon_runtime/binaries 齐全），缺 schema 或异 schema 一律拒绝；新增三条正负向单测（三键无 schema 拒绝、异 schema 拒绝、显式 schema 接受），原 refresh fixture 补 schema，skip 文案同步。文档同步：§35.2 不改行调整、§35.4 局限改为显式 schema 判别、新增 §35.5 生产方/判别/单测/回归。验证：pytest tests/test_http_daemon_release_acceptance.py -o addopts='' -q → 11 passed / 7 skipped / 0 failed；check_e2e_matrix_closure.py PASS exit 0。A′ 环：executor 4/4 report -> review -> reviewer verdict V-12852c54a122e45ea31763cd pass findings=0（snapshot df0d262757c3973d，view_manifest 08c8688f…）-> reviewer_pass handoff（event 13379）-> adjudicator reviewer-scope lease L-38d4a946fc7b407c f2 apply（13382）/ close（13383）-> closed/completed，executor/reviewer/adjudicator 三条租约均已释放。裁决期 info 残留：(a) 既有真实 refresh evidence 未带 schema，验收用例按前置条件 skip，已在 §35.4 局限记录；(b) step 0 report 文案因 PowerShell 变量展开丢失 $result 前缀，仅影响可读性。message 内嵌 task_id。"
+    },
+    {
+      "task_id": "T-1796049599272-3ba58568",
+      "commit_id": "5ddac7f278cf328e207b084c930c143d0c23bb97",
+      "status": "new_in_master",
+      "source": "hotfix_deploy_stop_step0_20261201",
+      "scope": "scripts/refresh_shared_runtime.ps1",
+      "note": "step#0 fix: Stop-Owned daemon 优雅停止（daemon.shutdown 等价 RPC 优先 + mechanism 台账）",
+      "recorded_by": "callwarden-alm-executor/sess_3417aa15-520f-4825-8c36-f42d51f033b3"
     }
   ],
   "known_commits": {
