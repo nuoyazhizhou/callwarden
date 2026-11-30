@@ -6518,6 +6518,8 @@ def _handle_task(args, db):
             return True
         print(f"✓ Task Contract：{result.get('contract_id', '-')} r{result.get('revision', '-')} "
               f"hash={result.get('contract_hash', '-')}")
+        print(f"  created_by: {result.get('created_by') or '-'}  "
+              f"created_at: {result.get('created_at', '-')}")
         print(json.dumps(result.get("envelope"), ensure_ascii=False, indent=2))
         return True
     elif opts.action == "governance-projection":
@@ -6552,6 +6554,7 @@ def _handle_task(args, db):
             print(f"  blocking_reason: {reason}")
         tc = result.get("task_contract") or {}
         print(f"  Task Contract: {tc.get('contract_id', '-')} r{tc.get('revision', '-')} hash={str(tc.get('hash', '-'))[:16]}...")
+        print(f"    created_by: {tc.get('created_by') or '-'}  created_at: {tc.get('created_at', '-')}")
         st = result.get("current_step") or {}
         print(f"  Current step: {st.get('step_id', '-')} ({st.get('action', '-')})")
         rc = result.get("reviewer_role_contract") or {}
