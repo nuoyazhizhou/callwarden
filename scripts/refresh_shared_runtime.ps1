@@ -573,14 +573,22 @@ except BaseException as e:
     $env:CW_DAEMON_BIN = [string]$Item.executable
     if ([string]::IsNullOrWhiteSpace($oldPythonPath)) { $env:PYTHONPATH = $RepoRoot }
     else { $env:PYTHONPATH = "$RepoRoot$([IO.Path]::PathSeparator)$oldPythonPath" }
+    # 修复（2026-12-01 真实部署实证）：PowerShell 5.1 把脚本内容作为 -c 参数传给
+    # 原生 python 时会吞掉内层双引号——call("daemon.shutdown", {}) 实际到达解释器
+    # 变成 call(daemon.shutdown, {}) → NameError，优雅停止恒走 E1 回退（真实部署
+    # 证据 20261201-012257：shutdown_rejected: NameError）。改为写临时 .py 文件再
+    # 执行，彻底规避引号转义；文件在 finally 删除。
+    $pyFile = Join-Path ([IO.Path]::GetTempPath()) ("cw_daemon_shutdown_{0}.py" -f [guid]::NewGuid().ToString("N"))
+    Set-Content -LiteralPath $pyFile -Value $py -Encoding utf8
     try {
-        $output = @(& $PythonExe -c $py 2>&1)
+        $output = @(& $PythonExe $pyFile 2>&1)
         $text = ($output -join "`n").Trim()
         try { return ($text | ConvertFrom-Json) }
         catch {
             return [pscustomobject]@{ ok = $false; error = "NonJsonOutput"; detail = $text.Substring(0, [Math]::Min(300, $text.Length)) }
         }
     } finally {
+        Remove-Item -LiteralPath $pyFile -Force -ErrorAction SilentlyContinue
         if ($null -eq $oldEndpoint) { Remove-Item Env:CW_DAEMON_ENDPOINT -ErrorAction SilentlyContinue }
         else { $env:CW_DAEMON_ENDPOINT = $oldEndpoint }
         if ($null -eq $oldBinary) { Remove-Item Env:CW_DAEMON_BIN -ErrorAction SilentlyContinue }
@@ -711,20 +719,39 @@ function Start-DaemonViaWmiBroker([string]$BinPath, [string]$CmdLine, [string]$L
         throw "WMI 中介 Win32_Process.Create 失败 ReturnValue=$($r.ReturnValue)（fail-closed，不降级连坐）"
     }
     $daemonPid = 0
+    $pidSource = "unresolved"
     $image = Split-Path $BinPath -Leaf
-    for ($i = 0; $i -lt 10; $i++) {
+    $launchStartedAt = (Get-Date).AddSeconds(-3)
+    $expectedFull = [IO.Path]::GetFullPath($BinPath)
+    # 修复（2026-12-01 真实部署实证）：cmd.exe /c 包装层数不定，仅查「包装进程
+    # 直接子进程」在 2s 窗口内经常定位不到真实 daemon（证据 20261201-012257：
+    # 返回已退出的 cmd 包装 pid=37604，后续 Get-Process 查不到 → 误判
+    # "daemon 已退出" 触发回滚，而实际新 daemon 已就绪并通过 ping）。
+    # 改为双策略 + 更长窗口：① 直接子进程；② 按「镜像名 + 本次构建路径 +
+    # 启动时间晚于本次创建」定位（覆盖多套一层 shell 的情况）。
+    for ($i = 0; $i -lt 30; $i++) {
         Start-Sleep -Milliseconds 200
         $child = Get-CimInstance -ClassName Win32_Process -Filter "ParentProcessId=$($r.ProcessId)" |
             Where-Object { $_.Name -ieq $image } | Select-Object -First 1
-        if ($child) { $daemonPid = $child.ProcessId; break }
+        if ($child) { $daemonPid = [int]$child.ProcessId; $pidSource = "direct_child"; break }
+        $match = Get-CimInstance -ClassName Win32_Process -Filter "Name='$image'" |
+            Where-Object {
+                $_.ProcessId -ne $r.ProcessId -and
+                -not [string]::IsNullOrWhiteSpace([string]$_.ExecutablePath) -and
+                ([IO.Path]::GetFullPath([string]$_.ExecutablePath) -ieq $expectedFull) -and
+                ([DateTime]$_.CreationDate) -ge $launchStartedAt
+            } | Select-Object -First 1
+        if ($match) { $daemonPid = [int]$match.ProcessId; $pidSource = "path_match"; break }
     }
     if ($daemonPid -eq 0) {
-        # daemon 子进程未定位到（可能启动即退）：回落包装进程 pid 并显式注明
-        $daemonPid = $r.ProcessId
+        # daemon 子进程未定位到（可能启动即退）：回落包装进程 pid 并显式注明。
+        # 主流程不以该 pid 作最终判据（Endpoint ping 的 pid 为权威）。
+        $daemonPid = [int]$r.ProcessId
+        $pidSource = "launcher_wrapper"
         Info "警告：未定位到 daemon 子进程 pid，返回 cmd 包装进程 pid=$daemonPid"
     }
-    Info "daemon 经 WMI 中介启动 PID=$daemonPid（WmiPrvSE 代启，不在调用方 job 中）"
-    return [pscustomobject]@{ action = "start"; pid = $daemonPid; detached = $true; via = "wmi-broker" }
+    Info "daemon 经 WMI 中介启动 PID=$daemonPid（WmiPrvSE 代启，不在调用方 job 中；pid_source=$pidSource）"
+    return [pscustomobject]@{ action = "start"; pid = $daemonPid; detached = $true; via = "wmi-broker"; pid_source = $pidSource }
 }
 
 
@@ -872,12 +899,41 @@ try {
         if ($lastPing.ok) { $ready = $true; break }
     }
     if (-not $ready) { throw "daemon 未通过 ping：$($lastPing.output)" }
-    $runningDaemon = Get-Process -Id $daemonStart.pid -ErrorAction SilentlyContinue
-    if ($null -eq $runningDaemon -or [string]::IsNullOrWhiteSpace($runningDaemon.Path)) {
-        throw "daemon 已退出或无法读取 executable path；拒绝宣称 runtime 已切换"
-    }
-    $runningPath = [IO.Path]::GetFullPath($runningDaemon.Path)
+    # 修复（2026-12-01 真实部署实证）：启动器返回的 pid 可能是已退出的 cmd 包装
+    # 进程（WMI 中介路径），而 daemon 本体已就绪并通过 ping。判据改为：
+    # ① 启动器 pid 可用则用之；② 否则以 Endpoint ping 的 pid 为权威；
+    # ③ 再否则按 runtime/current 路径在全部 daemon 中定位。三者都不成立才
+    # fail-closed（真·daemon 未起或起来就跑的是旧路径）。
     $expectedPath = [IO.Path]::GetFullPath($daemonPath)
+    $livePid = [int]$daemonStart.pid
+    $runningDaemon = Get-Process -Id $livePid -ErrorAction SilentlyContinue
+    if ($null -eq $runningDaemon -or [string]::IsNullOrWhiteSpace($runningDaemon.Path)) {
+        $runningDaemon = $null
+        try {
+            $pingJson = $lastPing.output | ConvertFrom-Json
+            if ($null -ne $pingJson.pid) {
+                $livePid = [int]$pingJson.pid
+                $runningDaemon = Get-Process -Id $livePid -ErrorAction SilentlyContinue
+                Info "启动器 pid 不可用，改用 Endpoint daemon pid=$livePid 作判据"
+            }
+        } catch { $runningDaemon = $null }
+    }
+    if ($null -eq $runningDaemon -or [string]::IsNullOrWhiteSpace($runningDaemon.Path)) {
+        $candidate = @(Get-AllDaemons | Where-Object {
+            -not [string]::IsNullOrWhiteSpace([string]$_.executable) -and
+            ([IO.Path]::GetFullPath([string]$_.executable) -ieq $expectedPath)
+        } | Sort-Object created_at -Descending | Select-Object -First 1)
+        if ($candidate.Count -gt 0) {
+            $livePid = [int]$candidate[0].pid
+            $runningDaemon = Get-Process -Id $livePid -ErrorAction SilentlyContinue
+            if ($null -ne $runningDaemon) { Info "按 runtime/current 路径定位 daemon pid=$livePid" }
+        }
+    }
+    if ($null -eq $runningDaemon -or [string]::IsNullOrWhiteSpace($runningDaemon.Path)) {
+        throw "daemon 已退出或无法读取 executable path；拒绝宣称 runtime 已切换（launcher_pid=$($daemonStart.pid)）"
+    }
+    $result.daemon_pid_resolved = $runningDaemon.Id
+    $runningPath = [IO.Path]::GetFullPath($runningDaemon.Path)
     if (-not $runningPath.Equals($expectedPath, [StringComparison]::OrdinalIgnoreCase)) {
         throw "运行 daemon 路径不等于 runtime/current：$runningPath"
     }
