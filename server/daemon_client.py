@@ -299,33 +299,18 @@ def derive_workspace_instance_id(
 
 
 def _norm_root(root_path: str) -> str:
-    """规范化 root_path 作映射缓存 key（与 Rust `normalize_identity_root` 同语义）。
+    """规范化 root_path 作映射缓存 key（复用 `_normalize_identity_root`）。
 
     W1-2（T-1786808777379-15702f0c）：避免 `C:\\foo` 与 `c:/foo` 在
     `_workspace_instance_by_root` 缓存中分裂为两个 key。
 
-    T-1795509949652-43b41898：此前只小写盘符，Rust 侧（`normalize_identity_root`
-    在 Windows 上 `to_ascii_lowercase`）是小写全路径；两侧语义不一致会让
-    `resolve_workspace_pair_from_daemon` 把大小写不同的同一 root 判为不匹配
-    （0 匹配 fail-closed）。现按 Rust 规则统一：
-    1. strip canonicalize 产生的 `\\\\?\\` / `\\??\\` verbatim 前缀；
-    2. `\\` → `/`；
-    3. Windows 上全路径小写（NTFS 默认大小写不敏感）；
-    4. strip 尾部 `/`（保留根 `/`）。
+    T-1795509949652-43b41898：此处曾自带一份「只小写盘符」的实现，与 Rust
+    `normalize_identity_root`（Windows 全路径 ASCII 小写）语义不一致，会让
+    `resolve_workspace_pair_from_daemon` 把大小写不同的同一 root 判为 0 匹配
+    fail-closed。现不再复制规则，直接委托 `_normalize_identity_root`，保证
+    与 Rust 侧及 CR7 身份键三处同源。
     """
-    if not root_path:
-        return root_path
-    normalized = root_path.strip()
-    for prefix in ("\\\\?\\", "\\??\\"):
-        if normalized.startswith(prefix):
-            normalized = normalized[len(prefix):]
-            break
-    normalized = normalized.replace("\\", "/")
-    if os.name == "nt":
-        normalized = normalized.lower()
-    while len(normalized) > 1 and normalized.endswith("/"):
-        normalized = normalized[:-1]
-    return normalized
+    return _normalize_identity_root(root_path)
 
 
 def _workspace_snapshot_metadata(project_root: str) -> Dict[str, str]:
