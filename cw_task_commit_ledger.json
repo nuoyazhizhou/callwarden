@@ -4025,5 +4025,15 @@
     "note": "tasks.md 4.9 CP-03 属性测试",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-02"
+  },
+  "T-1796109444933-22f97638:s4.10": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109444972-254a4ca0",
+    "commit_id": "0e73bd9c4c7a1dbcf714c36bcf0f00465885ebe0",
+    "status": "new_in_branch",
+    "scope": "rust_ext/tests/register_integration.rs",
+    "note": "tasks.md 4.10 真实 git 登记集成测试 CP-04..CP-07（5 用例）",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
   }
 }
