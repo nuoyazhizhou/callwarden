@@ -3735,5 +3735,15 @@
     "note": "message 内嵌 task_id；commit 在独立 worktree 分支 run/adr-s0-task1，未合并 master。关闭语义：TimingSpan::begin 在标志关闭时返回 None，结构性保证不采集 sql_statements（Req 13.3）。验证：cargo check -p callwarden-core 通过；cargo test --no-default-features --features sqlite-bundled --lib daemon::diagnostics::timing → 6 passed / 0 failed。Scope 缺口（已登记未越界）：check_items 要求的 HTTP 层最小接入点需 http_server.rs 四个锚点与 db_conn.rs 的 rusqlite profile 回调，均不在冻结 allowed_edit_scope；注册 diagnostics 模块是为满足同任务 1.11 集成测试可见性的最小必要条件",
     "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
     "updated_at": "2026-12-01"
+  },
+  "t1796109168740_step1_3_20261201": {
+    "task_id": "T-1796109168740-d49b904c",
+    "step_id": "S-1796109168756-d587b56c",
+    "commit_id": "a5600e95422fd4582281f69741531932a08a41c8",
+    "status": "new_in_branch",
+    "scope": "cli/timing_option.py（新增）+ cli/main.py（单点挂接 + --timing 注册）：--timing flag 与 CW_TIMING=1 转成 X-CW-Timing 请求头、S1/S2 客户端段采集、S3/S4 由 daemon TimingReport 派生、退出时输出一行 JSON",
+    "note": "message 内嵌 task_id；commit 在 worktree 分支 run/adr-s0-task1，未合并 master。验证：py_compile 通过；cw --timing --version 输出 trigger=flag 的一行 JSON；CW_TIMING=1 输出 trigger=env；未启用无输出；内联断言覆盖 consume_global_flag 三位置、request_headers 开关、S3/S4 派生、reset。Scope 缺口：传输层 server/daemon_client.py 不在本 step 白名单，请求头附加与 mark_request_sent/mark_response_received 尚未接线；tests/** 亦不在白名单，未新增 Python 用例",
+    "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
+    "updated_at": "2026-12-01"
   }
 }
