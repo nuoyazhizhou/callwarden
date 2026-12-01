@@ -3885,5 +3885,15 @@
     "note": "只读清单 rel_path/kind/size/mtime/sha256; 缺失根 exists=false; 3 tests 通过; message includes task_id",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-02"
+  },
+  "s1_t1_step4_test_client_guard_20261202": {
+    "task_id": "T-1796109368305-4b93bb88",
+    "step_id": "S-1796109368339-4da7c518",
+    "commit_id": "4e6b85b1aabe215a66192a41e12f05dfb73ebc42",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/guards/test_client_guard.rs (+guards/mod.rs, daemon/mod.rs, dispatch.rs 接线，超出 step 白名单)",
+    "note": "production+test+写拒绝 E_TEST_CLIENT_ON_PRODUCTION; 未知 method fail-closed; 8 tests 通过; message includes task_id",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
   }
 }
