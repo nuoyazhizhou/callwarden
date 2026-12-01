@@ -3755,5 +3755,15 @@
     "note": "message 内嵌 task_id；worktree 分支 run/adr-s0-task1，未合并 master。验证：cargo test --no-default-features --features sqlite-bundled --lib daemon::diagnostics:: → 14 passed / 0 failed（db_stats 8 项）。Scope 缺口：diagnostics/mod.rs 不在 step 白名单（编译必要声明，同 step 1.2）；rusqlite hooks feature 未启用（Cargo.toml 不在白名单），预算只能逐语句前检查，无法硬中断已在执行的语句",
     "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
     "updated_at": "2026-12-01"
+  },
+  "1.5": {
+    "task_id": "T-1796109168740-d49b904c",
+    "step_id": "S-1796109168756-d5886aac",
+    "commit_id": "c44ac5f4eceec2c1905835dbbec0f1c37a2a031e",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/diagnostics/workspace_distribution.rs (+ diagnostics/mod.rs 声明)",
+    "note": "workspace 分布表与三项指标（Req 13.6）",
+    "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
+    "updated_at": "2026-12-01"
   }
 }
