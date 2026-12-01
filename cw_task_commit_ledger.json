@@ -3915,5 +3915,15 @@
     "note": "session autouse fixture 断言生产数据根无新增/修改; 忽略 sidecar/runtime/log; 行为自测 OK; pytest 在 worktree 因根 __init__.py 包布局无法运行，已在 report 说明; message includes task_id",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-02"
+  },
+  "s1_t1_step7_cp19_props_20261202": {
+    "task_id": "T-1796109368305-4b93bb88",
+    "step_id": "S-1796109368340-4da947d0",
+    "commit_id": "1b33ed23627f88cc13f6e05707de0337d2290496",
+    "status": "new_in_branch",
+    "scope": "rust_ext/tests/data_root_guard.rs",
+    "note": "CP-19 4 tests 通过 (128 迭代); 拒绝路径不改库(SHA-256 相等); message includes task_id",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
   }
 }
