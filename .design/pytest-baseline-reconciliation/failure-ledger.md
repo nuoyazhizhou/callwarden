@@ -78,3 +78,24 @@
 - **A 类合计**：实测 33 具名 FAILED → 修复 28 / 豁免 5 / 删除 0；生产代码零改动。
 - **exemptions.md 已回填 6 项**（4 处 marker 位点，`-m baseline_exempt --collect-only` 集合已核对相等，AC-2）。
 - 沙箱注意：本轮 batch 内 schtasks.exe 拦截告警再次出现（daemon-unavailable 家族），豁免理由已逐一登记可检索。
+
+## step#2 B 类处置结论（2026-12-02，executor-c-step2，开工 HEAD d01d47e）
+
+开工时点 HEAD 已自 c3350b0 前移至 d01d47e（并行单 T-1796143096089 两笔 step#3/#4 审计提交），按派工纪律登记不覆盖；逐文件以实测为准（B 类归簇登记允许个位数漂移）。
+
+| 文件 | 基线/ledger 登记 | 实测（d01d47e） | 处置 | 明细与理由 |
+|---|---|---|---|---|
+| tests/test_task_create_parent_governance.py | 11F | **0F（20 passed）** | 实测已绿，无需处置 | ledger「漂移甄别」已登记第三方并行提交修复转绿（-11）；不为凑数硬改 |
+| tests/test_task_create_workspace_binding.py | 7F（实测残 1F） | **0F（全绿）** | 实测已绿，无需处置 | 残留 1F（test_create_resolves_caller_project_root）亦已随第三方提交转绿 |
+| tests/test_workspace_snapshot_binding.py | 1F | **0F** | 实测已绿，无需处置 | 同上（-1 已登记） |
+| tests/test_task_close_gate.py | 4F | **0F（9 passed）** | 实测已绿，无需处置 | step#1 已修 1F（HEAD 前移暴露项），其余第三方转绿 |
+| tests/test_task_split_steps.py | 1F | **0F** | 实测已绿，无需处置 | 同上 |
+| tests/test_task_create_subtask_steps.py | 1F | **0F** | 实测已绿，无需处置 | 同上 |
+| tests/test_mcp_i18n_messages.py | 1F | **1F** | **豁免 ×1** | `test_converted_module_has_no_runtime_chinese_literals[server/mcp_server.py]`：门禁测试语义正确，失败根因是生产 i18n 回潮——ae78373（T-1795507699058-41d9fcbc step3）在 server/mcp_server.py L127 引入硬编码中文 fallback「spawn 未就绪且无存活的权威 daemon」（作 t() 的 error 实参）。非环境性假阳性、非用例漂移，但生产代码不在本 step 冻结 File 清单（禁改），按显式豁免登记（pytest.param + baseline_exempt，reason 可检索）防全量红；**需另立生产修复单 t() 化该文案（补 mcp.messages key）后移除标记**。复跑 8 passed + 1 baseline_exempt skipped |
+| tests/test_lease_gate_empirical.py | 18F | **0F（回归确认）** | step#1 已处置，回归绿 | 20 passed |
+| tests/test_cli_task_lease_parity.py | 11F | **0F（回归确认）** | step#1 已处置，回归绿 | 9 passed + 3 baseline_exempt skipped（既有登记） |
+
+- **B 类合计**：实测 17 项登记中 16 项已随第三方并行提交转绿（无需处置）；1 项（mcp_i18n）为生产回潮显式豁免 ×1，修复/删除 ×0，生产代码零改动。
+- **上报项**：mcp_server.py L127 中文 fallback 建议另立生产修复单（补 `mcp.messages.*` key 到 zh_CN/en_US 双 catalog + `t()` 调用），修复后移除 exemptions.md #7 标记恢复 i18n 门禁。
+- AC-2 复核：`-m baseline_exempt --collect-only` 集合 = exemptions.md 7 行（step#1 6 行 + step#2 1 行）。
+- **合并复跑证据**：step#2 九文件清单单进程合并跑 rc=0（`evidence/step2-combined-rerun.txt`，102 passed + 4 skipped，具名 FAILED = 0；末行 summary 缺失为本单已登记的沙箱 exit guard 已知伪影，进度行零 F/E 字符佐证）。
