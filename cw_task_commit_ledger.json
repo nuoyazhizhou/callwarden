@@ -3815,5 +3815,15 @@
     "note": "PyO3 调用点清单 181/23 grep 与 87/19 调用点双口径",
     "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
     "updated_at": "2026-12-01"
+  },
+  "1.11": {
+    "task_id": "T-1796109168740-d49b904c",
+    "step_id": "S-1796109168756-d58af254",
+    "commit_id": "4af7756a94bcf14ecb0425f53d3631febaaab9f8",
+    "status": "new_in_branch",
+    "scope": "docs/design/adr-003|004|005|006-*.md",
+    "note": "四份 ADR 落档（Req 1.6），内容取自 design §2",
+    "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
+    "updated_at": "2026-12-01"
   }
 }
