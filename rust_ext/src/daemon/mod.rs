@@ -161,6 +161,11 @@ pub mod parser_metrics;
 /// `timing.rs` 成为从未参与编译的死代码（仓库已有同类事故，见下方 semgrep_handlers 注）。
 pub mod diagnostics;
 
+/// 迁移基础设施（design §8）：治理表摘要 `governance_table_digest`（tasks.md 1.6）。
+/// 声明是 1.6/1.13 的必要条件：1.13 `rust_ext/tests/digest_props.rs` 需要
+/// `callwarden_core::daemon::migration::digest` 对集成测试可见。
+pub mod migration;
+
 /// 3.14: 路由矩阵——239 工具单一真相源 Rust 镜像（T01 收敛架构）
 /// 数据来自 deliverables/software-company/tool_migration_matrix.json
 /// （由 scripts/gen_route_matrix.py --emit-json 生成，禁止手改）。
