@@ -8926,7 +8926,7 @@ def cmd_workspace_migrate(args, db) -> bool:
     """
     import json as _json
 
-    from ..server.daemon_client import _workspace_snapshot_metadata
+    from ..server.daemon_client import workspace_snapshot_metadata
 
     roots: List[str] = []
     seen = set()
@@ -8954,7 +8954,7 @@ def cmd_workspace_migrate(args, db) -> bool:
 
     entries = []
     for root in roots:
-        meta = _workspace_snapshot_metadata(root) or {}
+        meta = workspace_snapshot_metadata(root) or {}
         entries.append({
             "root_path": root,
             "git_remote_url": meta.get("git_remote_url", ""),
@@ -8975,7 +8975,8 @@ def cmd_workspace_migrate(args, db) -> bool:
     prefix = "[dry-run] " if dry_run else ""
     print(f"{prefix}workspace identity migration")
     print(f"  scanned:       {report.get('scanned', 0)}")
-    print(f"  identity groups: {report.get('groups', 0)}")
+    print(f"  total groups:  {report.get('total_groups', 0)}")
+    print(f"  merged groups: {report.get('groups', 0)}")
     print(f"  merged rows:   {report.get('merged_rows', 0)}")
     print(f"  pl06 cleaned:  {report.get('pl06_cleaned', 0)}")
     for table, count in sorted((report.get("rewired") or {}).items()):
@@ -9038,9 +9039,12 @@ def _handle_workspace(args, db):
 
     migrate_p = sub.add_parser(
         "migrate",
-        help="Migrate legacy checkout-scoped workspace identities to repo-level identity")
+        help="One-shot migration: merge legacy checkout-scoped workspace "
+        "identities into repo-level identity. Idempotent (safe to re-run); "
+        "auto-backup before migration.")
     migrate_p.add_argument("--dry-run", action="store_true",
-                           help="Preview the migration report without writing")
+                           help="Preview the migration report without writing "
+                           "(dry-run skips the backup)")
     migrate_p.add_argument("--root", action="append", default=[], metavar="PATH",
                            help="Extra checkout root to include (repeatable)")
     migrate_p.add_argument("--json", action="store_true",

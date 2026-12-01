@@ -364,6 +364,11 @@ def _workspace_snapshot_metadata(project_root: str) -> Dict[str, str]:
     return metadata
 
 
+# 公有别名：CLI 等跨包调用方应导入此公有名，不导入下划线私有名
+# （评审 MIG-R1-004）。私有名保留供 daemon_client 内部与既有测试使用。
+workspace_snapshot_metadata = _workspace_snapshot_metadata
+
+
 # ----------------------------------------------------------------------
 # DaemonClient
 # ----------------------------------------------------------------------
