@@ -3403,6 +3403,15 @@ fn dispatch_inner<S: DaemonStateExt>(
     params: &Value,
     inline_payload: Option<InlinePayload<'_>>,
 ) -> Result<Value, DaemonRpcError> {
+    // ADR 阶段 1（tasks.md 3.4 / Req 11.2）：测试客户端对生产数据根的写 RPC 必须
+    // 在任何 handler 之前 fail-closed 返回 E_TEST_CLIENT_ON_PRODUCTION，且不改变
+    // 任何表。判定口径见 `daemon::guards::test_client_guard`。
+    if let Some(violation) =
+        super::guards::test_client_guard::violation_for_request(method, params)
+    {
+        return Err(DaemonRpcError::new(violation.code, violation.message));
+    }
+
     // ADR-002 §5.4：mTLS 连接的 workspace 授权按 principal grant 判定。
     // 请求显式携带 `workspace_id` 时，principal 必须被授予该 workspace；
     // 未认证 principal（legacy UDS/管道）不在此拦截，保持既有 OS ACL 语义。
