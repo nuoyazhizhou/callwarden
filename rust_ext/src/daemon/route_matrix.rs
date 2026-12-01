@@ -405,9 +405,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_coverage_is_244() {
-        assert_eq!(TOOL_ROUTES.len(), 244);
-        assert!(ToolRegistry::validate_coverage(244).is_ok());
+    fn test_coverage_is_245() {
+        // 244 + query_write_audit_events（T-1795584884815-7777ebbc MCP 读面）
+        assert_eq!(TOOL_ROUTES.len(), 245);
+        assert!(ToolRegistry::validate_coverage(245).is_ok());
     }
 
     #[test]
@@ -446,6 +447,6 @@ mod tests {
     #[test]
     fn test_meta_tools_length() {
         let v = ToolRegistry::meta_tools_value();
-        assert_eq!(v.as_array().map(|a| a.len()), Some(244));
+        assert_eq!(v.as_array().map(|a| a.len()), Some(245));
     }
 }
