@@ -6354,6 +6354,33 @@ def _handle_task(args, db):
         if not isinstance(_revise_envelope, dict):
             cprint("task.contract_revise envelope 必须是 JSON object", "red")
             raise SystemExit(2)
+
+        # REQ-REVISE-IDENTITY-POLICY：CLI 预检 fail-fast——与 daemon
+        # envelope_has_policy_slot + parse_identity_policy 同语义（键存在且为
+        # 合法非空字符串值，identity_policies 数组须恰好 1 个元素）。缺失/非法
+        # → RC=2 E_CONTRACT_IDENTITY_POLICY_MISSING，不发 RPC、不落库。
+        # 权威判定仍在 daemon；两层语义一致，不允许 CLI 放行而 daemon 拒绝。
+        def _revise_policy_parseable(envelope: dict) -> bool:
+            slots = [key for key in ("identity_policy", "identity_policies") if key in envelope]
+            if len(slots) != 1:
+                return False
+            value = envelope[slots[0]]
+            if isinstance(value, list):
+                if len(value) != 1:
+                    return False
+                value = value[0]
+            return isinstance(value, str) and value.strip() in (
+                "legacy_identity_v1",
+                "role_worker_v1",
+            )
+
+        if not _revise_policy_parseable(_revise_envelope):
+            _identity_reason_output({
+                "code": "E_CONTRACT_IDENTITY_POLICY_MISSING",
+                "message_key": "daemon_errors.error.identity_not_wired",
+                "detail": "task.contract_revise envelope 缺少可解析的 identity_policy 槽位（zero policy fail-closed）；请在 envelope 显式声明 identity_policy：健康 legacy 链带 legacy_identity_v1，broken（Unresolved）链可显式声明 legacy_identity_v1 重锚，role_worker_v1 升级走既有 worker 凭据门禁",
+            }, False)
+            raise SystemExit(2)
         _revise_params = {
             "task_id": opts.task_id,
             "envelope": _revise_envelope,
