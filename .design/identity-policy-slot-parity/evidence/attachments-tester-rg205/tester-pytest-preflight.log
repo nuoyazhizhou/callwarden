@@ -1,0 +1,11 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.3, pytest-9.0.2, pluggy-1.6.0
+rootdir: C:\git_work\cw_tester_rg205
+configfile: pyproject.toml
+plugins: timeout-2.4.0, xdist-3.8.0, anyio-4.12.1
+collected 7 items
+
+tests\test_cli_contract_revise_preflight.py .......                      [100%]
+
+- generated xml file: C:\git_work\cw_tester_rg205\tester-pytest-preflight.xml -
+============================== 7 passed in 1.55s ==============================
