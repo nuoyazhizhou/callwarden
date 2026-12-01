@@ -1491,6 +1491,295 @@ use super::support::*;
         assert_eq!(revisions, vec![1, 2], "降级拒绝后不得新增 revision");
     }
 
+    // ===== REQ-REVISE-IDENTITY-POLICY：contract-revise identity_policy 槽位硬门禁 =====
+    // AC-1：current=Some(legacy)+new 缺槽位 → E_CONTRACT_IDENTITY_POLICY_MISSING 且
+    //       revision 链零污染；AC-2：current=Unresolved+new 缺槽位 → 同码拒绝，
+    //       显式 legacy_identity_v1 重锚 → 落库且 policy state 转 Declared，
+    //       显式 role_worker_v1 → 既有 worker 凭据门禁（升级路径不因重锚豁免而放松）；
+    // AC-5：current=Some(legacy)+new=legacy 显式 → 成功且 contract_hash 链续接。
+    #[test]
+    fn test_contract_revise_identity_policy_slot_gate() {
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path)
+            .unwrap()
+            .with_clock(Arc::new(AuthoritativeClock::new()));
+        let peer = PeerCredential::new_unix(1000, 1000, 1234);
+
+        // ---- 任务 A：健康 legacy 链（revision 1 显式 legacy_identity_v1）----
+        let task_a = "T-RIP-HEALTH";
+        let lease_a = p0l_seed_governance_task(&store, &peer, task_a);
+        let v1_envelope = |policy: Option<&str>| {
+            let mut envelope = serde_json::json!({
+                "contract_id": format!("c-{task_a}"), "revision": 1, "profile": "code_change",
+                "objective": "identity gate baseline", "source_provenance": "rip-v1",
+                "interfaces": ["cli"], "allowed_edit_scope": ["src/"],
+                "acceptance_clauses": ["tests pass"], "risks": ["low"],
+                "rollback": ["revert"], "dependencies": ["none"],
+            });
+            if let Some(policy) = policy {
+                envelope.as_object_mut().unwrap().insert(
+                    "identity_policy".to_string(),
+                    serde_json::Value::String(policy.to_string()),
+                );
+            }
+            envelope
+        };
+        let boot = store
+            .handle_task_contract_bootstrap(
+                peer.clone(),
+                &serde_json::json!({
+                    "task_id": task_a,
+                    "envelope": v1_envelope(Some("legacy_identity_v1")),
+                    "workspace_id": 1, "workspace_instance_id": "ws-inst-test",
+                    "request_id": "rip-boot-a",
+                    "evidence_path": "ev/path", "evidence_hash": "ev-hash",
+                    "lease_token": lease_a["token"], "fencing_counter": lease_a["fencing_counter"],
+                    "identity": {"agent_id": format!("{task_a}-adj"), "agent_instance_id": "rw-adj-inst",
+                                 "client_id": "t", "provider": "t", "model_id": "m",
+                                 "session_id": "rw-adj-sess", "role": "adjudicator"},
+                }),
+            )
+            .unwrap();
+        let v1_hash = boot["contract_hash"].as_str().unwrap().to_string();
+        let lease_token_a = lease_a["token"].as_str().unwrap();
+        let fencing_a = lease_a["fencing_counter"].as_i64().unwrap();
+
+        let revise_a = |request_id: &str, envelope: serde_json::Value| {
+            serde_json::json!({
+                "task_id": task_a,
+                "envelope": envelope,
+                "expected_previous_hash": v1_hash,
+                "workspace_id": 1, "workspace_instance_id": "ws-inst-test",
+                "request_id": request_id,
+                "evidence_path": "ev/path2", "evidence_hash": "ev-hash2",
+                "lease_token": lease_token_a, "fencing_counter": fencing_a,
+                "identity": {"agent_id": format!("{task_a}-adj"), "agent_instance_id": "rw-adj-inst",
+                             "client_id": "t", "provider": "t", "model_id": "m",
+                             "session_id": "rw-adj-sess", "role": "adjudicator"},
+            })
+        };
+        let revisions_of = |store: &TaskCollabStore, task_id: &str| -> Vec<i64> {
+            let conn = store.conn.lock().unwrap();
+            let mut stmt = conn
+                .prepare(
+                    "SELECT revision FROM task_contract_revisions \
+                     WHERE task_id = ?1 ORDER BY revision ASC",
+                )
+                .unwrap();
+            stmt.query_map(params![task_id], |r| r.get::<_, i64>(0))
+                .unwrap()
+                .flatten()
+                .collect()
+        };
+
+        // AC-1：current=Some(legacy)+new 缺槽位 → E_CONTRACT_IDENTITY_POLICY_MISSING；
+        // 完整合法 legacy 凭据在场也被拒，证明槽位门禁先于授权分流。
+        let err = store
+            .handle_task_contract_revise(
+                peer.clone(),
+                &revise_a("rip-a-miss", v1_envelope(None)),
+            )
+            .unwrap_err();
+        assert_eq!(err.code, "E_CONTRACT_IDENTITY_POLICY_MISSING");
+        assert_eq!(
+            revisions_of(&store, task_a),
+            vec![1],
+            "AC-1 拒绝后 revision 链零污染"
+        );
+
+        // AC-5：current=Some(legacy)+new=legacy 显式 → 成功落库，hash 链续接。
+        let v2_envelope = |policy: &str| {
+            let mut envelope = serde_json::json!({
+                "contract_id": format!("c-{task_a}"),
+                "revision": 2,
+                "supersedes_revision": 1,
+                "supersedes_contract_hash": v1_hash,
+                "profile": "code_change",
+                "objective": "explicit legacy re-anchor",
+                "source_provenance": "rip-v2",
+                "interfaces": ["cli"],
+                "allowed_edit_scope": ["src/"],
+                "acceptance_clauses": ["tests pass"],
+                "risks": ["low"],
+                "rollback": ["revert"],
+                "dependencies": ["none"],
+            });
+            envelope.as_object_mut().unwrap().insert(
+                "identity_policy".to_string(),
+                serde_json::Value::String(policy.to_string()),
+            );
+            envelope
+        };
+        let rev = store
+            .handle_task_contract_revise(
+                peer.clone(),
+                &revise_a("rip-a-ok", v2_envelope("legacy_identity_v1")),
+            )
+            .unwrap();
+        assert_eq!(rev["previous_revision"], 1);
+        assert_eq!(rev["revision"], 2);
+        let v2_hash = rev["contract_hash"].as_str().unwrap().to_string();
+        assert!(!v2_hash.is_empty() && v2_hash != v1_hash, "AC-5 contract_hash 链续接");
+        {
+            let conn = store.conn.lock().unwrap();
+            assert_eq!(
+                get_current_task_contract_policy(&conn, task_a).unwrap().as_deref(),
+                Some("legacy_identity_v1")
+            );
+        }
+        assert_eq!(revisions_of(&store, task_a), vec![1, 2]);
+
+        // 设计决策 2：健康 legacy 链显式声明 role_worker_v1 → 升级走既有 worker
+        // 凭据门禁（缺 role_worker_auth → fail-closed，重锚豁免不放松升级路径）。
+        let v3_envelope = serde_json::json!({
+            "contract_id": format!("c-{task_a}"),
+            "revision": 3,
+            "supersedes_revision": 2,
+            "supersedes_contract_hash": v2_hash,
+            "profile": "code_change",
+            "objective": "attempted worker upgrade",
+            "source_provenance": "rip-v3",
+            "interfaces": ["cli"],
+            "allowed_edit_scope": ["src/"],
+            "acceptance_clauses": ["tests pass"],
+            "risks": ["low"],
+            "rollback": ["revert"],
+            "dependencies": ["none"],
+            "identity_policy": "role_worker_v1",
+        });
+        let err = store
+            .handle_task_contract_revise(
+                peer.clone(),
+                &serde_json::json!({
+                    "task_id": task_a,
+                    "envelope": v3_envelope,
+                    "expected_previous_hash": v2_hash,
+                    "workspace_id": 1, "workspace_instance_id": "ws-inst-test",
+                    "request_id": "rip-a-worker",
+                    "evidence_path": "ev/path3", "evidence_hash": "ev-hash3",
+                    "reviewer_lease_id": lease_a["lease_id"],
+                    "fencing_counter": fencing_a,
+                }),
+            )
+            .unwrap_err();
+        assert_eq!(err.code, "E_TASK_IDENTITY_POLICY_REQUIRED");
+        assert_eq!(
+            revisions_of(&store, task_a),
+            vec![1, 2],
+            "升级凭据拒绝后 revision 链零污染"
+        );
+
+        // ---- 任务 B：broken 链（revision 1 无槽位 → current=Unresolved）----
+        let task_b = "T-RIP-BROKEN";
+        let lease_b = p0l_seed_governance_task(&store, &peer, task_b);
+        let b1_envelope = serde_json::json!({
+            "contract_id": format!("c-{task_b}"), "revision": 1, "profile": "code_change",
+            "objective": "legacy v1 no slot", "source_provenance": "rip-b1",
+            "interfaces": ["cli"], "allowed_edit_scope": ["src/"],
+            "acceptance_clauses": ["tests pass"], "risks": ["low"],
+            "rollback": ["revert"], "dependencies": ["none"],
+        });
+        let boot_b = store
+            .handle_task_contract_bootstrap(
+                peer.clone(),
+                &serde_json::json!({
+                    "task_id": task_b,
+                    "envelope": b1_envelope,
+                    "workspace_id": 1, "workspace_instance_id": "ws-inst-test",
+                    "request_id": "rip-boot-b",
+                    "evidence_path": "ev/path", "evidence_hash": "ev-hash",
+                    "lease_token": lease_b["token"], "fencing_counter": lease_b["fencing_counter"],
+                    "identity": {"agent_id": format!("{task_b}-adj"), "agent_instance_id": "rw-adj-inst",
+                                 "client_id": "t", "provider": "t", "model_id": "m",
+                                 "session_id": "rw-adj-sess", "role": "adjudicator"},
+                }),
+            )
+            .unwrap();
+        let b1_hash = boot_b["contract_hash"].as_str().unwrap().to_string();
+        let lease_token_b = lease_b["token"].as_str().unwrap();
+        let fencing_b = lease_b["fencing_counter"].as_i64().unwrap();
+        {
+            let conn = store.conn.lock().unwrap();
+            assert_eq!(
+                get_current_task_contract_policy_state(&conn, task_b).unwrap(),
+                TaskContractPolicyState::Unresolved,
+                "前置：broken 链当前态为 Unresolved"
+            );
+        }
+        let revise_b = |request_id: &str, envelope: serde_json::Value| {
+            serde_json::json!({
+                "task_id": task_b,
+                "envelope": envelope,
+                "expected_previous_hash": b1_hash,
+                "workspace_id": 1, "workspace_instance_id": "ws-inst-test",
+                "request_id": request_id,
+                "evidence_path": "ev/path2", "evidence_hash": "ev-hash2",
+                "lease_token": lease_token_b, "fencing_counter": fencing_b,
+                "identity": {"agent_id": format!("{task_b}-adj"), "agent_instance_id": "rw-adj-inst",
+                             "client_id": "t", "provider": "t", "model_id": "m",
+                             "session_id": "rw-adj-sess", "role": "adjudicator"},
+            })
+        };
+        let b2_base = |policy: Option<&str>| {
+            let mut envelope = serde_json::json!({
+                "contract_id": format!("c-{task_b}"),
+                "revision": 2,
+                "supersedes_revision": 1,
+                "supersedes_contract_hash": b1_hash,
+                "profile": "code_change",
+                "objective": "broken chain repair",
+                "source_provenance": "rip-b2",
+                "interfaces": ["cli"],
+                "allowed_edit_scope": ["src/"],
+                "acceptance_clauses": ["tests pass"],
+                "risks": ["low"],
+                "rollback": ["revert"],
+                "dependencies": ["none"],
+            });
+            if let Some(policy) = policy {
+                envelope.as_object_mut().unwrap().insert(
+                    "identity_policy".to_string(),
+                    serde_json::Value::String(policy.to_string()),
+                );
+            }
+            envelope
+        };
+
+        // AC-2a：current=Unresolved+new 缺槽位 → E_CONTRACT_IDENTITY_POLICY_MISSING。
+        let err = store
+            .handle_task_contract_revise(
+                peer.clone(),
+                &revise_b("rip-b-miss", b2_base(None)),
+            )
+            .unwrap_err();
+        assert_eq!(err.code, "E_CONTRACT_IDENTITY_POLICY_MISSING");
+        assert_eq!(
+            revisions_of(&store, task_b),
+            vec![1],
+            "AC-2a 拒绝后 revision 链零污染"
+        );
+
+        // AC-2b：current=Unresolved+new=legacy 显式重锚 → 落库且 claim 侧
+        // policy state 转 Declared(legacy_identity_v1)。
+        let rev_b = store
+            .handle_task_contract_revise(
+                peer.clone(),
+                &revise_b("rip-b-reanchor", b2_base(Some("legacy_identity_v1"))),
+            )
+            .unwrap();
+        assert_eq!(rev_b["previous_revision"], 1);
+        assert_eq!(rev_b["revision"], 2);
+        {
+            let conn = store.conn.lock().unwrap();
+            assert_eq!(
+                get_current_task_contract_policy_state(&conn, task_b).unwrap(),
+                TaskContractPolicyState::Declared("legacy_identity_v1".to_string()),
+                "AC-2b 重锚后 claim 侧 policy state 转 Declared"
+            );
+        }
+        assert_eq!(revisions_of(&store, task_b), vec![1, 2]);
+    }
+
     // ===== P0-L step3：next_action 投影 + task.claim policy 强制负矩阵 =====
     // check_items：next_action 返回 structured requirements/blocker；claim 在同一事务、
     // 任何 step/contract binding 前验证 expected 角色稳定 worker、policy、separation、

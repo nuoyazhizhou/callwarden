@@ -611,6 +611,9 @@ fn test_contract_revise_appends_revision_n_plus_1_via_handler() {
     let v1_hash = boot["contract_hash"].as_str().unwrap().to_string();
 
     // revise n+1
+    // REQ-REVISE-IDENTITY-POLICY 兼容声明：健康 legacy 链 revise 须显式声明
+    // identity_policy=legacy_identity_v1 槽位（缺槽位 → E_CONTRACT_IDENTITY_POLICY_MISSING，
+    // 有意收紧，与 create 侧 fail-closed 口径对齐）。
     let v2_envelope = serde_json::json!({
         "contract_id": "c-g2",
         "revision": 2,
@@ -625,6 +628,7 @@ fn test_contract_revise_appends_revision_n_plus_1_via_handler() {
         "risks": ["low", "medium"],
         "rollback": ["revert", "git revert"],
         "dependencies": ["none"],
+        "identity_policy": "legacy_identity_v1",
     });
     let rev = store
         .handle_task_contract_revise(
