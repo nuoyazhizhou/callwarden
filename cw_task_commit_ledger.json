@@ -3975,5 +3975,15 @@
     "note": "tasks.md 4.4 登记入口接入 canonicalize_root + decide_registration；191 用例通过",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-02"
+  },
+  "T-1796109444933-22f97638:s4.5": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109444972-25489b6c",
+    "commit_id": "a65dbaf44ea75ab18e2e03999e199d94ca6c2f40",
+    "status": "new_in_branch",
+    "scope": "server/daemon_client.py",
+    "note": "tasks.md 4.5 根类相对路径按客户端 cwd 绝对化",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
   }
 }
