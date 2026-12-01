@@ -3925,5 +3925,15 @@
     "note": "CP-19 4 tests 通过 (128 迭代); 拒绝路径不改库(SHA-256 相等); message includes task_id",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-02"
+  },
+  "s1_t1_step8_stage1_switches_20261202": {
+    "task_id": "T-1796109368305-4b93bb88",
+    "step_id": "S-1796109368340-4daa5238",
+    "commit_id": "9d6977c4b6a60f3f96f71b0ac06f36936dab2715",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/stage1_switches.rs (+daemon/mod.rs, guards/test_client_guard.rs 开关消费，超出 step 白名单)",
+    "note": "4 switches default-enabled, 0/false/off 关闭, unknown fail-safe; authority_pin; 4 unit tests + CP-19 rerun 4 tests 通过; message includes task_id",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
   }
 }
