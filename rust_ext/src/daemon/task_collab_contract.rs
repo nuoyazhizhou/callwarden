@@ -3,9 +3,9 @@
 //! 保持既有 `TaskCollabStore::handle_task_contract_*` RPC 方法签名与事务语义；
 //! 共享状态和基础 helper 由父 `task_collab` 模块提供。
 
+use super::task_collab_contract_repair::normalize_p0l_repair_envelope;
 use super::*;
 use crate::daemon::task_loop::task_contract_bootstrap::bind_step_to_executor_role_contract;
-use super::task_collab_contract_repair::normalize_p0l_repair_envelope;
 
 impl TaskCollabStore {
     /// P0-L 自举修复：正式 Reviewer 提交 `reviewer_blocked` 后，daemon 在同一
@@ -93,9 +93,7 @@ impl TaskCollabStore {
                 params![task_id],
                 |r| r.get(0),
             )
-            .map_err(|_| {
-                DaemonRpcError::new("task_not_found", format!("任务不存在: {task_id}"))
-            })?;
+            .map_err(|_| DaemonRpcError::new("task_not_found", format!("任务不存在: {task_id}")))?;
 
         // workspace binding：任务必须已有权威 binding；若调用方携带 workspace_id
         // 则必须一致（防止跨 workspace 误修）。
@@ -127,8 +125,9 @@ impl TaskCollabStore {
                 DaemonRpcError::internal_error(format!("读取 P0-L repair ledger 失败: {e}"))
             })?;
         for row in replay_rows {
-            let raw = row
-                .map_err(|e| DaemonRpcError::internal_error(format!("读取 P0-L repair event 失败: {e}")))?;
+            let raw = row.map_err(|e| {
+                DaemonRpcError::internal_error(format!("读取 P0-L repair event 失败: {e}"))
+            })?;
             let value = serde_json::from_str::<Value>(&raw).unwrap_or(Value::Null);
             if value.get("request_id").and_then(Value::as_str) == Some(request_id.as_str()) {
                 if value.get("request_fingerprint").and_then(Value::as_str)
@@ -148,9 +147,15 @@ impl TaskCollabStore {
                 );
                 replay.insert(
                     "remediation_step_id".into(),
-                    value.get("remediation_step_id").cloned().unwrap_or(Value::Null),
+                    value
+                        .get("remediation_step_id")
+                        .cloned()
+                        .unwrap_or(Value::Null),
                 );
-                replay.insert("lifecycle_status".into(), Value::String("in_progress".into()));
+                replay.insert(
+                    "lifecycle_status".into(),
+                    Value::String("in_progress".into()),
+                );
                 replay.insert(
                     "workflow_status".into(),
                     Value::String("remediation_pending".into()),
@@ -170,8 +175,12 @@ impl TaskCollabStore {
         }
 
         // 从 Verdict Ledger 绑定最新 block verdict 及其 findings。
-        let (source_verdict_id, source_findings_raw, source_reviewer_raw): (String, String, String) =
-            tx.query_row(
+        let (source_verdict_id, source_findings_raw, source_reviewer_raw): (
+            String,
+            String,
+            String,
+        ) = tx
+            .query_row(
                 "SELECT verdict_id, findings, reviewer_identity
                  FROM task_verdict_events
                  WHERE task_id = ?1 AND overall = 'block'
@@ -226,15 +235,20 @@ impl TaskCollabStore {
                  WHERE task_id = ?1 AND action = 'fix_defect'
                  ORDER BY step_index ASC",
             )
-            .map_err(|e| DaemonRpcError::internal_error(format!("查询 P0-L repair step 失败: {e}")))?;
+            .map_err(|e| {
+                DaemonRpcError::internal_error(format!("查询 P0-L repair step 失败: {e}"))
+            })?;
         let step_rows = existing_steps
             .query_map(params![task_id], |row| {
                 Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
             })
-            .map_err(|e| DaemonRpcError::internal_error(format!("读取 P0-L repair step 失败: {e}")))?;
+            .map_err(|e| {
+                DaemonRpcError::internal_error(format!("读取 P0-L repair step 失败: {e}"))
+            })?;
         for row in step_rows {
-            let (_existing_id, raw) = row
-                .map_err(|e| DaemonRpcError::internal_error(format!("读取 P0-L repair step 失败: {e}")))?;
+            let (_existing_id, raw) = row.map_err(|e| {
+                DaemonRpcError::internal_error(format!("读取 P0-L repair step 失败: {e}"))
+            })?;
             let value = serde_json::from_str::<Value>(&raw).unwrap_or(Value::Null);
             if value.get("source_verdict_id").and_then(Value::as_str)
                 == Some(source_verdict_id.as_str())
@@ -308,8 +322,13 @@ impl TaskCollabStore {
               role, monotonic_seq, authoritative_timestamp, workspace_id)
              VALUES (?1, 'review', 'in_progress', 'p0l_repair_created', ?2, ?3, ?4, ?5, ?6, ?7)",
             params![
-                task_id, audit, owner_key, identity.role,
-                seq, ts, bound_workspace
+                task_id,
+                audit,
+                owner_key,
+                identity.role,
+                seq,
+                ts,
+                bound_workspace
             ],
         )
         .map_err(|e| DaemonRpcError::internal_error(format!("P0-L repair 审计写入失败: {e}")))?;
@@ -336,9 +355,18 @@ impl TaskCollabStore {
         res.insert("ok".into(), Value::Bool(true));
         res.insert("task_id".into(), Value::String(task_id));
         res.insert("verdict_id".into(), Value::String(source_verdict_id));
-        res.insert("remediation_step_id".into(), Value::String(remediation_step_id));
-        res.insert("lifecycle_status".into(), Value::String("in_progress".into()));
-        res.insert("workflow_status".into(), Value::String("remediation_pending".into()));
+        res.insert(
+            "remediation_step_id".into(),
+            Value::String(remediation_step_id),
+        );
+        res.insert(
+            "lifecycle_status".into(),
+            Value::String("in_progress".into()),
+        );
+        res.insert(
+            "workflow_status".into(),
+            Value::String("remediation_pending".into()),
+        );
         res.insert("replayed".into(), Value::Bool(false));
         Ok(Value::Object(res))
     }
@@ -437,7 +465,9 @@ impl TaskCollabStore {
             } => (rules, canonical_params_hash),
         };
         let tx = conn.unchecked_transaction().map_err(|error| {
-            DaemonRpcError::internal_error(format!("开启 P0-L identity policy repair 事务失败: {error}"))
+            DaemonRpcError::internal_error(format!(
+                "开启 P0-L identity policy repair 事务失败: {error}"
+            ))
         })?;
         let provenance = LedgerProvenance {
             workspace_id: Some(workspace_id),
@@ -628,7 +658,9 @@ impl TaskCollabStore {
             &response,
         )?;
         tx.commit().map_err(|error| {
-            DaemonRpcError::internal_error(format!("提交 P0-L identity policy repair 事务失败: {error}"))
+            DaemonRpcError::internal_error(format!(
+                "提交 P0-L identity policy repair 事务失败: {error}"
+            ))
         })?;
         Ok(response)
     }
@@ -1685,7 +1717,8 @@ impl TaskCollabStore {
 
         let mut res = Map::new();
         res.insert("task_id".to_string(), Value::String(task_id.to_string()));
-        let governance = super::task_collab_query::tree_governance_projection(&conn, task_id, &status);
+        let governance =
+            super::task_collab_query::tree_governance_projection(&conn, task_id, &status);
         res.insert("status".to_string(), Value::String(status));
         for key in [
             "lifecycle_status",
@@ -1827,12 +1860,16 @@ impl TaskCollabStore {
         };
         let task_id = text_field("task_id")?;
         let request_id = text_field("request_id")?;
-        let steps = params.get("steps").and_then(Value::as_array).cloned().ok_or_else(|| {
-            DaemonRpcError::new(
-                "E_STEPS_BOOTSTRAP_STEPS_REQUIRED",
-                "task.steps.bootstrap_legacy 必须携带 steps 数组",
-            )
-        })?;
+        let steps = params
+            .get("steps")
+            .and_then(Value::as_array)
+            .cloned()
+            .ok_or_else(|| {
+                DaemonRpcError::new(
+                    "E_STEPS_BOOTSTRAP_STEPS_REQUIRED",
+                    "task.steps.bootstrap_legacy 必须携带 steps 数组",
+                )
+            })?;
         if steps.is_empty() {
             return Err(DaemonRpcError::new(
                 "E_STEPS_BOOTSTRAP_STEPS_REQUIRED",
@@ -1989,9 +2026,8 @@ impl TaskCollabStore {
         for (idx, step) in normalized.iter().enumerate() {
             let step_id = format!(
                 "S-{}",
-                &sha256_hex(
-                    format!("{}:legacy-steps:{}:{}", task_id, idx, request_id).as_bytes()
-                )[..24]
+                &sha256_hex(format!("{}:legacy-steps:{}:{}", task_id, idx, request_id).as_bytes())
+                    [..24]
             );
             tx.execute(
                 "INSERT INTO task_steps
@@ -2003,9 +2039,15 @@ impl TaskCollabStore {
                     task_id,
                     idx,
                     step.get("action").and_then(Value::as_str).unwrap_or(""),
-                    step.get("target_file").and_then(Value::as_str).unwrap_or(""),
-                    step.get("target_symbol").and_then(Value::as_str).unwrap_or(""),
-                    step.get("check_items").and_then(Value::as_str).unwrap_or(""),
+                    step.get("target_file")
+                        .and_then(Value::as_str)
+                        .unwrap_or(""),
+                    step.get("target_symbol")
+                        .and_then(Value::as_str)
+                        .unwrap_or(""),
+                    step.get("check_items")
+                        .and_then(Value::as_str)
+                        .unwrap_or(""),
                     ts,
                 ],
             )
@@ -2031,12 +2073,27 @@ impl TaskCollabStore {
               actor_identity, agent_session_id, role, monotonic_seq, authoritative_timestamp)
              VALUES (?1, ?2, '', '', 'steps_bootstrapped', ?3, ?4, ?5, ?6, ?7, ?8)",
             params![
-                task_id, bound_workspace, audit, identity.agent_id,
-                identity.session_id, identity.role, seq, ts
+                task_id,
+                bound_workspace,
+                audit,
+                identity.agent_id,
+                identity.session_id,
+                identity.role,
+                seq,
+                ts
             ],
         )
-        .map_err(|e| DaemonRpcError::internal_error(format!("steps_bootstrapped 审计写入失败: {e}")))?;
-        record_action_identity(&tx, &task_id, &identity, "task.steps.bootstrap_legacy", seq, ts)?;
+        .map_err(|e| {
+            DaemonRpcError::internal_error(format!("steps_bootstrapped 审计写入失败: {e}"))
+        })?;
+        record_action_identity(
+            &tx,
+            &task_id,
+            &identity,
+            "task.steps.bootstrap_legacy",
+            seq,
+            ts,
+        )?;
         tx.commit().map_err(|e| {
             DaemonRpcError::internal_error(format!("提交 steps bootstrap 事务失败: {e}"))
         })?;
@@ -2044,8 +2101,14 @@ impl TaskCollabStore {
         let mut res = serde_json::Map::new();
         res.insert("ok".into(), Value::Bool(true));
         res.insert("task_id".into(), Value::String(task_id));
-        res.insert("workspace_id".into(), Value::Number(serde_json::Number::from(bound_workspace)));
-        res.insert("step_count".into(), Value::Number(serde_json::Number::from(step_ids.len() as u64)));
+        res.insert(
+            "workspace_id".into(),
+            Value::Number(serde_json::Number::from(bound_workspace)),
+        );
+        res.insert(
+            "step_count".into(),
+            Value::Number(serde_json::Number::from(step_ids.len() as u64)),
+        );
         res.insert("step_ids".into(), Value::Array(step_ids));
         res.insert("replayed".into(), Value::Bool(false));
         Ok(Value::Object(res))
