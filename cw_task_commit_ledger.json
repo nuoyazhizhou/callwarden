@@ -3905,5 +3905,15 @@
     "note": "detect_client_class + _apply_client_class; call/call_multipart 均声明; production params 不变; py_compile OK + 手工三态验证; message includes task_id",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-02"
+  },
+  "s1_t1_step6_prod_root_guard_20261202": {
+    "task_id": "T-1796109368305-4b93bb88",
+    "step_id": "S-1796109368340-4da8cf80",
+    "commit_id": "3a4b97c08c0b4cc9bed09659a64a441e855f7ec4",
+    "status": "new_in_branch",
+    "scope": "tests/convergence/conftest.py",
+    "note": "session autouse fixture 断言生产数据根无新增/修改; 忽略 sidecar/runtime/log; 行为自测 OK; pytest 在 worktree 因根 __init__.py 包布局无法运行，已在 report 说明; message includes task_id",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
   }
 }
