@@ -3825,5 +3825,15 @@
     "note": "四份 ADR 落档（Req 1.6），内容取自 design §2",
     "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
     "updated_at": "2026-12-01"
+  },
+  "1.12": {
+    "task_id": "T-1796109168740-d49b904c",
+    "step_id": "S-1796109168756-d58b4718",
+    "commit_id": "594cda68f2cc592db5403d6f6042fbea4c1cbaad",
+    "status": "new_in_branch",
+    "scope": "rust_ext/tests/timing_flag.rs",
+    "note": "计时开关 6 个集成测试（Req 13.1/13.3）",
+    "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
+    "updated_at": "2026-12-01"
   }
 }
