@@ -3865,5 +3865,15 @@
     "note": "E_STAGE1_PREREQ_MISSING fail-closed; 6 个单测通过; message includes task_id",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-02"
+  },
+  "s1_t1_step2_data_root_20261202": {
+    "task_id": "T-1796109368305-4b93bb88",
+    "step_id": "S-1796109368339-4da673fc",
+    "commit_id": "6fd9a13aa242a3fa83a1f6a0d80679e498881b31",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/data_root.rs + config.rs (+daemon/mod.rs 模块声明，超出 step 白名单)",
+    "note": "data_root.json 缺失按 production 创建且不覆盖已有 test 标记; Windows 默认 %USERPROFILE%/.callwarden/daemon; data_root 4 tests + config 27 tests 通过; message includes task_id",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
   }
 }
