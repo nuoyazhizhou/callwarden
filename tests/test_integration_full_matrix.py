@@ -330,7 +330,20 @@ class TestCLISmokeRun:
         "install-hook": [],
     }
 
-    @pytest.mark.parametrize("subcmd", CLI_SUBCOMMANDS)
+    @pytest.mark.parametrize(
+        "subcmd",
+        [
+            pytest.param(
+                "grep",
+                marks=pytest.mark.baseline_exempt(
+                    reason="本机未安装 ripgrep（shutil.which('rg')=None），cw grep 回退 "
+                           "Python os.walk 全仓扫描，沙箱 I/O 监控下超过测试内 120s "
+                           "subprocess 超时；环境性假阳性（REQ-PYTEST-BASELINE step#1，"
+                           "无 rg/无沙箱环境已实证转绿，见 failure-ledger E 项定性）",
+                ),
+            ),
+        ] + [s for s in CLI_SUBCOMMANDS if s != "grep"],
+    )
     def test_cli_subcommand_run(self, subcmd, w3_live):
         """每个子命令用最小参数集真实调用，验证 exit code ∈ {0, 2}
 
