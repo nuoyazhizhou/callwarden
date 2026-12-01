@@ -1,0 +1,4 @@
+.....F...................ssssssssss.....                                 [100%]
+=========================== short test summary info ===========================
+FAILED tests/test_task_create_workspace_binding.py::test_create_resolves_caller_project_root
+EXIT=1

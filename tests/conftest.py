@@ -25,6 +25,41 @@ if sys.platform == "win32":
 _REAL_PKI_DIR = _cw_config.get_pki_dir()
 
 
+def pytest_configure(config):
+    """注册 baseline_exempt marker（REQ-PYTEST-BASELINE 测试基建）。
+
+    豁免用例统一 `@pytest.mark.baseline_exempt(reason="...")` 标记；reason
+    必填，且须与 .design/pytest-baseline-reconciliation/exemptions.md 清单
+    同步登记（AC-2：marker / 清单 / collect-only 三方集合相等）。
+    本文件属测试基建，非生产代码；marker 不入 pyproject.toml（AC-4）。
+    """
+    config.addinivalue_line(
+        "markers",
+        "baseline_exempt(reason): 历史基线红对账显式豁免（REQ-PYTEST-BASELINE）。"
+        "reason 必填，与 .design/pytest-baseline-reconciliation/exemptions.md 同步登记。",
+    )
+
+
+def pytest_collection_modifyitems(config, items):
+    """collection 阶段按 reason 跳过 baseline_exempt 用例（显式豁免，可检索）。
+
+    跳过原因统一带 `baseline_exempt:` 前缀，全量报告中与裸 skip 可区分；
+    禁止在测试文件内使用裸 `pytest.mark.skip` 掩盖基线红项。
+    """
+    for item in items:
+        marker = item.get_closest_marker("baseline_exempt")
+        if marker is None:
+            continue
+        reason = ""
+        if marker.kwargs:
+            reason = str(marker.kwargs.get("reason") or "").strip()
+        if not reason:
+            reason = "（reason 未填写，见 exemptions.md）"
+        item.add_marker(
+            pytest.mark.skip(reason=f"baseline_exempt: {reason}")
+        )
+
+
 @pytest.fixture(scope="module")
 def w3_live(tmp_path_factory):
     """W3 家族共享隔离 daemon 权威栈（模块级，退出 kill proc）。

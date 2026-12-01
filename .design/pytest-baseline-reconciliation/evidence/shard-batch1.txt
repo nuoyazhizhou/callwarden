@@ -1,0 +1,52 @@
+FFFFFFFFFFFFFFFFFF......................FFFFFFFFFFF.                     [100%]
+=========================== short test summary info ===========================
+FAILED tests/test_lease_gate_empirical.py::TestLeaseGateSuccessPath::test_apply_close_full_success_with_lease_identity_events
+FAILED tests/test_lease_gate_empirical.py::TestLeaseGateApplyRejections::test_apply_rejects_missing_lease_token
+FAILED tests/test_lease_gate_empirical.py::TestLeaseGateApplyRejections::test_apply_rejects_missing_fencing_counter
+FAILED tests/test_lease_gate_empirical.py::TestLeaseGateApplyRejections::test_apply_rejects_partial_lease_token_only
+FAILED tests/test_lease_gate_empirical.py::TestLeaseGateApplyRejections::test_apply_rejects_wrong_token
+FAILED tests/test_lease_gate_empirical.py::TestLeaseGateApplyRejections::test_apply_rejects_stale_fencing_counter
+FAILED tests/test_lease_gate_empirical.py::TestLeaseGateApplyRejections::test_apply_rejects_expired_lease
+FAILED tests/test_lease_gate_empirical.py::TestLeaseGateApplyRejections::test_apply_rejects_wrong_holder_identity
+FAILED tests/test_lease_gate_empirical.py::TestLeaseGateCloseRejections::test_close_rejects_missing_lease_token
+FAILED tests/test_lease_gate_empirical.py::TestLeaseGateCloseRejections::test_close_rejects_missing_fencing_counter
+FAILED tests/test_lease_gate_empirical.py::TestLeaseGateCloseRejections::test_close_rejects_wrong_token
+FAILED tests/test_lease_gate_empirical.py::TestLeaseGateCloseRejections::test_close_rejects_stale_fencing_counter
+FAILED tests/test_lease_gate_empirical.py::TestLeaseGateCloseRejections::test_close_rejects_expired_lease
+FAILED tests/test_lease_gate_empirical.py::TestLeaseGateCloseRejections::test_close_rejects_wrong_holder_identity
+FAILED tests/test_lease_gate_empirical.py::TestLeaseGateExtraGates::test_request_id_replay_no_duplicate_events
+FAILED tests/test_lease_gate_empirical.py::TestLeaseGateExtraGates::test_single_active_reviewer_holder_competition
+FAILED tests/test_lease_gate_empirical.py::TestLeaseGateExtraGates::test_close_keeps_child_gate
+FAILED tests/test_lease_gate_empirical.py::TestLeaseGateExtraGates::test_apply_close_business_error_not_wrapped_as_connection_failure
+FAILED tests/test_cli_task_lease_parity.py::TestCliLeasePayloadParity::test_full_chain_create_claim_report_acquire_apply_close
+FAILED tests/test_cli_task_lease_parity.py::TestCliLeasePayloadParity::test_apply_missing_lease_fail_closed
+FAILED tests/test_cli_task_lease_parity.py::TestCliLeasePayloadParity::test_apply_partial_lease_token_only_fail_closed
+FAILED tests/test_cli_task_lease_parity.py::TestCliLeasePayloadParity::test_apply_empty_lease_fail_closed
+FAILED tests/test_cli_task_lease_parity.py::TestCliLeasePayloadParity::test_apply_wrong_token_fail_closed
+FAILED tests/test_cli_task_lease_parity.py::TestCliLeasePayloadParity::test_apply_stale_fencing_counter_fail_closed
+FAILED tests/test_cli_task_lease_parity.py::TestCliLeasePayloadParity::test_close_missing_lease_fail_closed
+FAILED tests/test_cli_task_lease_parity.py::TestCliIdentitySessionParity::test_claim_report_same_session_success
+FAILED tests/test_cli_task_lease_parity.py::TestCliIdentitySessionParity::test_claim_report_session_parity_events
+FAILED tests/test_cli_task_lease_parity.py::TestCliDaemonUnavailableFailClosed::test_enterprise_apply_daemon_unavailable_no_local_fallback
+FAILED tests/test_cli_task_lease_parity.py::TestCliDaemonUnavailableFailClosed::test_enterprise_close_daemon_unavailable_no_local_fallback
+[safe-delete][SAFE_DELETE_BULK_CONFIRM_REQUIRED] {"count":222,"threshold":50,"scope":"turn","targets":["\\\\?\\C:\\Users\\wanpi\\AppData\\Local\\Temp\\pytest-of-wanpi\\garbage-c403ea42-fe0f-45f4-be58-ff94c35d3a04"],"targetCount":1}
+Exception ignored in atexit callback <function cleanup_numbered_dir at 0x000002A1AD4DF530>:
+Traceback (most recent call last):
+  File "C:\Python314\Lib\site-packages\_pytest\pathlib.py", line 370, in cleanup_numbered_dir
+    try_cleanup(path, consider_lock_dead_if_created_before)
+  File "C:\Python314\Lib\site-packages\_pytest\pathlib.py", line 341, in try_cleanup
+    maybe_delete_a_numbered_dir(path)
+  File "C:\Python314\Lib\site-packages\_pytest\pathlib.py", line 293, in maybe_delete_a_numbered_dir
+    rm_rf(garbage)
+  File "C:\Python314\Lib\site-packages\_pytest\pathlib.py", line 168, in rm_rf
+    shutil.rmtree(str(path), onexc=onerror)
+  File "C:\Users\wanpi\AppData\Local\Programs\WorkBuddy\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1362, in _safe_shutil_rmtree
+    _try_trash(abs_path, recursive=True)
+  File "C:\Users\wanpi\AppData\Local\Programs\WorkBuddy\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1129, in _try_trash
+    _check_bulk_delete_guard(abs_path)
+  File "C:\Users\wanpi\AppData\Local\Programs\WorkBuddy\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1005, in _check_bulk_delete_guard
+    _exit_bulk_guard_control(
+  File "C:\Users\wanpi\AppData\Local\Programs\WorkBuddy\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 978, in _exit_bulk_guard_control
+    raise SystemExit(1)
+SystemExit: 1
+EXIT=1

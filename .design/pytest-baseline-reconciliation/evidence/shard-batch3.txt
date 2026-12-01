@@ -1,0 +1,15 @@
+sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss. [ 36%]
+.....F...F...sssssssFFsssss..FF......................................F.F [ 73%]
+.F.................................s............F...                     [100%]
+=========================== short test summary info ===========================
+FAILED tests/test_query_symbol_rpc.py::TestHttpClientWorkspaceInjection::test_http_get_symbol_registers_and_injects_instance_id
+FAILED tests/test_query_symbol_rpc.py::TestHttpClientWorkspaceInjection::test_http_get_symbol_location_registers_and_injects_instance_id
+FAILED tests/test_p2h_enterprise_real_workspaces.py::test_smb_fixture_script_exists
+FAILED tests/test_p2h_enterprise_real_workspaces.py::test_vscode_remote_fixture_script_exists
+FAILED tests/test_legacy_write_jobs_baseline.py::TestWriteToolsRegistered::test_tools_route_to_daemon_rpc[tools_workspace.py]
+FAILED tests/test_legacy_write_jobs_baseline.py::TestWriteToolsRegistered::test_build_graph_routes_to_daemon_native
+FAILED tests/convergence/test_m2_client_purity.py::TestHardPurity::test_check_client_purity_script_exit_zero
+FAILED tests/convergence/test_m2_client_purity.py::TestThinShellSpotCheck::test_tools_workspace_shells_are_passthrough
+FAILED tests/acceptance/inventory/cli/test_cli_tree.py::test_cli_tree_no_unreviewed_drift
+FAILED tests/test_task_next_action_e2e.py::TestNextActionCliProcess::test_cli_enterprise_daemon_unavailable_fail_closed
+EXIT=1

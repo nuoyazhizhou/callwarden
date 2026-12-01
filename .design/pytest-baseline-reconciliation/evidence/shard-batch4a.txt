@@ -1,0 +1,9 @@
+..........ssssssss....F..........sssssss....F.......sssssssss...F....sss [ 78%]
+ssss...F...F........                                                     [100%]
+=========================== short test summary info ===========================
+FAILED tests/test_query_tests_rpc.py::TestHttpClientWorkspaceInjection::test_http_query_tests_registers_and_injects_instance_id
+FAILED tests/test_query_issues_rpc.py::TestHttpClientWorkspaceInjection::test_http_query_issues_registers_and_injects_instance_id
+FAILED tests/test_query_grep_rpc.py::TestHttpClientWorkspaceInjection::test_http_query_grep_registers_and_injects_instance_id
+FAILED tests/test_query_file_rpc.py::TestHttpClientWorkspaceInjection::test_http_get_file_symbols_registers_and_injects_instance_id
+FAILED tests/test_mcp_i18n_messages.py::test_converted_module_has_no_runtime_chinese_literals[server/mcp_server.py]
+EXIT=1
