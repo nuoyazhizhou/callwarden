@@ -3775,5 +3775,15 @@
     "note": "governance_table_digest，CP-14 布局无关（Req 16.1）",
     "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
     "updated_at": "2026-12-01"
+  },
+  "1.7": {
+    "task_id": "T-1796109168740-d49b904c",
+    "step_id": "S-1796109168756-d5890368",
+    "commit_id": "8062d8cc9dec609211477f12e89c42c6b7336675",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/migration/baseline_backup.rs (+ migration/mod.rs 声明)",
+    "note": "阶段 0 备份 + SHA-256 + integrity_check + 摘要/分布清单（Req 15.1）",
+    "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
+    "updated_at": "2026-12-01"
   }
 }
