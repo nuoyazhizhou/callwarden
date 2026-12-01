@@ -3745,5 +3745,15 @@
     "note": "message 内嵌 task_id；commit 在 worktree 分支 run/adr-s0-task1，未合并 master。验证：py_compile 通过；cw --timing --version 输出 trigger=flag 的一行 JSON；CW_TIMING=1 输出 trigger=env；未启用无输出；内联断言覆盖 consume_global_flag 三位置、request_headers 开关、S3/S4 派生、reset。Scope 缺口：传输层 server/daemon_client.py 不在本 step 白名单，请求头附加与 mark_request_sent/mark_response_received 尚未接线；tests/** 亦不在白名单，未新增 Python 用例",
     "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
     "updated_at": "2026-12-01"
+  },
+  "t1796109168740_step1_4_20261201": {
+    "task_id": "T-1796109168740-d49b904c",
+    "step_id": "S-1796109168756-d58816b0",
+    "commit_id": "2e54ec78c3eec451ddf8c05ae2174cf33eb89904",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/diagnostics/db_stats.rs（新增）+ diagnostics/mod.rs（+1 行 pub mod）：只读连接（mode=ro + READ_ONLY + query_only=1）、逐表单语句行数统计与 30 秒预算、页统计、副本上的 dbstat 占用与生产库隔离校验",
+    "note": "message 内嵌 task_id；worktree 分支 run/adr-s0-task1，未合并 master。验证：cargo test --no-default-features --features sqlite-bundled --lib daemon::diagnostics:: → 14 passed / 0 failed（db_stats 8 项）。Scope 缺口：diagnostics/mod.rs 不在 step 白名单（编译必要声明，同 step 1.2）；rusqlite hooks feature 未启用（Cargo.toml 不在白名单），预算只能逐语句前检查，无法硬中断已在执行的语句",
+    "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
+    "updated_at": "2026-12-01"
   }
 }
