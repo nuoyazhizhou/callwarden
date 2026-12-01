@@ -6,6 +6,7 @@
 
 pub mod git_probe;
 pub mod path_canon;
+pub mod register_decision;
 
 /// 身份服务共享错误类型（`PathError` 结构同时承载 git 探测与登记判定错误码）。
 pub use path_canon::PathError as IdentityError;
