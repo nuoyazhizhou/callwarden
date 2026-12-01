@@ -9931,3 +9931,183 @@ mod hotspot_evolution_limit_tests {
         assert_eq!(arr[0]["qualified_name"], "fn_5");
     }
 }
+
+#[cfg(test)]
+mod write_audit_query_tests {
+    use super::*;
+
+    /// 最小 write_audit_events 库（schema 与 db_base.py 一致，含 append-only
+    /// 触发器，验证本 handler 纯读不触碰写入路径）。
+    fn receipt_db() -> Connection {
+        let conn = Connection::open_in_memory().expect("memory db");
+        conn.execute_batch(
+            r#"
+            CREATE TABLE write_audit_events (
+                event_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                workspace_id INTEGER NOT NULL,
+                db_workspace_id INTEGER NOT NULL DEFAULT 0,
+                event_type TEXT NOT NULL CHECK(event_type IN ('grant','commit','reject')),
+                outcome TEXT NOT NULL CHECK(outcome IN ('allow','deny')),
+                grant_id TEXT NOT NULL DEFAULT '',
+                principal_id TEXT NOT NULL DEFAULT '',
+                task_id TEXT NOT NULL DEFAULT '',
+                step_id TEXT NOT NULL DEFAULT '',
+                path TEXT NOT NULL DEFAULT '',
+                base_hash TEXT NOT NULL DEFAULT '',
+                new_hash TEXT NOT NULL DEFAULT '',
+                reason_code TEXT NOT NULL DEFAULT '',
+                request_id TEXT NOT NULL DEFAULT '',
+                detail_json TEXT NOT NULL DEFAULT '{}',
+                audit_record_id TEXT NOT NULL DEFAULT '',
+                recorded_at REAL NOT NULL
+            );
+            CREATE TRIGGER trg_write_audit_events_no_delete
+            BEFORE DELETE ON write_audit_events
+            BEGIN
+                SELECT RAISE(ABORT, 'write_audit_events is append-only');
+            END;
+            "#,
+        )
+        .unwrap();
+        conn
+    }
+
+    /// 插入一条 build_receipt 行（借壳 event_type=commit，同 append_build_receipt）。
+    fn insert_receipt(conn: &Connection, ws: i64, recorded_at: f64, build_seq: i64) {
+        let detail = json!({
+            "kind": "build_receipt",
+            "build_seq": build_seq,
+            "root": "c:/ws/proj",
+            "scanned": 42,
+            "inserted": 3,
+            "unchanged": 38,
+            "deleted": 1,
+            "elapsed_ms": 1234,
+            "ok": true,
+            "error": Value::Null,
+            "message": "done",
+            "completed_at": recorded_at,
+        });
+        conn.execute(
+            "INSERT INTO write_audit_events(\
+                 workspace_id, db_workspace_id, event_type, outcome, grant_id, principal_id, \
+                 task_id, step_id, path, base_hash, new_hash, reason_code, request_id, \
+                 detail_json, recorded_at\
+             ) VALUES (?1, ?2, 'commit', 'allow', '', 'build_graph', '', '', 'c:/ws/proj', \
+                       '', '', 'build_receipt_ok', '', ?3, ?4)",
+            rusqlite::params![ws, 99, serde_json::to_string(&detail).unwrap(), recorded_at],
+        )
+        .unwrap();
+    }
+
+    /// 插入一条普通 grant 行（detail_json 非 build_receipt）。
+    fn insert_grant(conn: &Connection, ws: i64, recorded_at: f64) {
+        let detail = json!({"kind": "grant", "note": "plain"});
+        conn.execute(
+            "INSERT INTO write_audit_events(\
+                 workspace_id, db_workspace_id, event_type, outcome, grant_id, principal_id, \
+                 task_id, step_id, path, base_hash, new_hash, reason_code, request_id, \
+                 detail_json, recorded_at\
+             ) VALUES (?1, 99, 'grant', 'allow', 'G-1', 'agent-x', '', '', 'a.py', \
+                       '', '', 'ok', 'req-1', ?2, ?3)",
+            rusqlite::params![ws, serde_json::to_string(&detail).unwrap(), recorded_at],
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn test_query_write_audit_events_basic_and_receipt_expansion() {
+        let conn = receipt_db();
+        insert_receipt(&conn, 1, 100.0, 7);
+        insert_grant(&conn, 1, 90.0);
+        let rows = handle_query_write_audit_events(&conn, 1, &json!({})).unwrap();
+        let arr = rows.as_array().unwrap();
+        assert_eq!(arr.len(), 2);
+        // 倒序：最新在前
+        assert_eq!(arr[0]["recorded_at"], json!(100.0));
+        // build_receipt 行展开回执字段到行顶层（12 键）
+        let r = &arr[0];
+        assert_eq!(r["kind"], "build_receipt");
+        assert_eq!(r["build_seq"], json!(7));
+        assert_eq!(r["root"], "c:/ws/proj");
+        assert_eq!(r["scanned"], json!(42));
+        assert_eq!(r["inserted"], json!(3));
+        assert_eq!(r["unchanged"], json!(38));
+        assert_eq!(r["deleted"], json!(1));
+        assert_eq!(r["elapsed_ms"], json!(1234));
+        assert_eq!(r["ok"], json!(true));
+        assert_eq!(r["message"], "done");
+        assert_eq!(r["principal_id"], "build_graph");
+        // 非 build_receipt 行保留嵌套 detail（kind 区分键）
+        let g = &arr[1];
+        assert_eq!(g["event_type"], "grant");
+        assert_eq!(g["detail"]["kind"], "grant");
+        assert_eq!(g["detail"]["note"], "plain");
+        assert!(g.get("build_seq").is_none(), "非回执行不得展开回执字段");
+    }
+
+    #[test]
+    fn test_query_write_audit_events_time_bounds() {
+        let conn = receipt_db();
+        insert_receipt(&conn, 1, 100.0, 1);
+        insert_receipt(&conn, 1, 110.0, 2);
+        insert_receipt(&conn, 1, 120.0, 3);
+        // start 含端点：>= start（100.0 命中）
+        let rows =
+            handle_query_write_audit_events(&conn, 1, &json!({"start": 100.0, "end": 120.0}))
+                .unwrap();
+        let arr = rows.as_array().unwrap();
+        assert_eq!(arr.len(), 2, "start 含端点、end 不含端点（半开区间）");
+        assert_eq!(arr[0]["build_seq"], json!(2));
+        assert_eq!(arr[1]["build_seq"], json!(1));
+    }
+
+    #[test]
+    fn test_query_write_audit_events_workspace_filter() {
+        let conn = receipt_db();
+        insert_receipt(&conn, 1, 100.0, 1);
+        insert_receipt(&conn, 2, 110.0, 2);
+        insert_receipt(&conn, 1, 120.0, 3);
+        let rows = handle_query_write_audit_events(&conn, 1, &json!({})).unwrap();
+        let arr = rows.as_array().unwrap();
+        assert_eq!(arr.len(), 2, "只命中目标 workspace");
+        assert!(arr.iter().all(|r| r["workspace_id"] == json!(1)));
+    }
+
+    #[test]
+    fn test_query_write_audit_events_limit_semantics() {
+        let conn = receipt_db();
+        insert_receipt(&conn, 1, 100.0, 1);
+        insert_receipt(&conn, 1, 110.0, 2);
+        insert_receipt(&conn, 1, 120.0, 3);
+        // limit 生效：1 条且为最新
+        let rows = handle_query_write_audit_events(&conn, 1, &json!({"limit": 1})).unwrap();
+        let arr = rows.as_array().unwrap();
+        assert_eq!(arr.len(), 1);
+        assert_eq!(arr[0]["build_seq"], json!(3));
+        // limit=0 → 空结果（对齐 audit_verify_chain）
+        let rows = handle_query_write_audit_events(&conn, 1, &json!({"limit": 0})).unwrap();
+        assert!(rows.as_array().unwrap().is_empty());
+        // limit<0 → fail-closed invalid_params
+        let err = handle_query_write_audit_events(&conn, 1, &json!({"limit": -1})).unwrap_err();
+        assert_eq!(err.code, "invalid_params");
+    }
+
+    #[test]
+    fn test_query_write_audit_events_readonly_idempotent() {
+        let conn = receipt_db();
+        insert_receipt(&conn, 1, 100.0, 1);
+        insert_receipt(&conn, 1, 110.0, 2);
+        let first = handle_query_write_audit_events(&conn, 1, &json!({})).unwrap();
+        let second = handle_query_write_audit_events(&conn, 1, &json!({})).unwrap();
+        assert_eq!(first, second, "重复读幂等");
+        // 纯读无副作用：行数不变且 append-only 触发器仍在
+        let count: i64 = conn
+            .query_row("SELECT COUNT(*) FROM write_audit_events", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(count, 2);
+        // DELETE 被 append-only 触发器拒绝（handler 未触碰写入路径的旁证）
+        let del = conn.execute("DELETE FROM write_audit_events", []);
+        assert!(del.is_err(), "append-only 触发器必须仍然生效");
+    }
+}
