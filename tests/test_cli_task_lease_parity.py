@@ -235,11 +235,35 @@ def _claim_via_cli(tmpdir: str, endpoint: str, task_id: str, session: str) -> st
     return match.group(0)
 
 
+def _report_evidence_args(tmpdir: str, task_id: str) -> list:
+    """生成 task.report 进 review 所需的 evidence 参数。
+
+    daemon E_REPORT_EVIDENCE_REQUIRED 门禁（rust_ext/src/daemon/
+    task_collab_lifecycle.rs）要求推进 review 的 task.report 携带非空
+    evidence_path/evidence_hash；CLI 已透传 --evidence-path/--evidence-hash。
+    写一份最小证据清单到隔离临时目录并计算 sha256，满足门禁而不改变
+    被测的 lease payload parity 断言语义。
+    """
+    import hashlib
+    evidence = {
+        "task_id": task_id,
+        "kind": "step_report_evidence",
+        "summary": "cli lease parity test report evidence",
+    }
+    evidence_path = os.path.join(tmpdir, f"report_evidence_{task_id}.json")
+    with open(evidence_path, "w", encoding="utf-8") as f:
+        json.dump(evidence, f, ensure_ascii=False, indent=2)
+    with open(evidence_path, "rb") as f:
+        evidence_hash = "sha256:" + hashlib.sha256(f.read()).hexdigest()
+    return ["--evidence-path", evidence_path, "--evidence-hash", evidence_hash]
+
+
 def _report_via_cli(tmpdir: str, endpoint: str, task_id: str, step_id: str, session: str):
     args = ["task", "report", task_id, step_id, "--result", "done"]
     # daemon task.report 要求携带与绑定 workspace authority 一致的 snapshot_id。
     if _PARITY_SNAPSHOT_ID:
         args += ["--snapshot-id", _PARITY_SNAPSHOT_ID]
+    args += _report_evidence_args(tmpdir, task_id)
     proc = _run_cw_cli(args, _cli_env(endpoint, tmpdir, session=session), tmpdir)
     _assert_ok(proc, f"task report {task_id} session={session}")
     return proc
@@ -497,6 +521,19 @@ class TestCliDaemonUnavailableFailClosed:
     残留后台进程）。断言输出含 "daemon 连接失败" —— 本地 SQLite fallback 不可能
     产生该消息，从而证明未回退本地库。
     """
+
+    # REQ-PYTEST-BASELINE（T-1796112148603-2a733bcc step#1）豁免：沙箱程序黑名单
+    # 拦截 schtasks.exe，CLI daemon 自愈中介启动（WMI→schtasks 备选）被拒，失败
+    # 文案为「daemon 自愈失败（ensure/spawn 均未就绪）」而非断言的「无法连接
+    # daemon」。fail-closed 本身仍成立（E_HTTP_DAEMON_UNAVAILABLE 且无本地 SQLite
+    # 回退），属环境性假阳性；且 auto lease acquire 项在整文件跑与单跑间抖动
+    # （沙箱拦截时序不定）。与 failure-ledger autostart_windows 1F 同口径。
+    pytestmark = pytest.mark.baseline_exempt(
+        reason="沙箱黑名单拦截 schtasks.exe 致 daemon 自愈中介失败，错误文案与断言"
+               "「无法连接 daemon」不符；fail-closed 本身成立（E_HTTP_DAEMON_UNAVAILABLE"
+               "无本地回退），属环境性假阳性（REQ-PYTEST-BASELINE step#1，"
+               "同 failure-ledger autostart_windows 1F 口径）",
+    )
 
     def _fake_endpoint(self):
         return "https://127.0.0.1:1"

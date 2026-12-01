@@ -267,9 +267,19 @@ _IDENTITY = [
 ]
 
 
-def _acquire_lease(task_id: str, role: str) -> list:
+# reviewer 独立身份：daemon 职责分离门禁要求同一 agent 不得先实现后评审/裁决
+# （E_LEASE_ROLE_CONFLICT 族），S5 成功路径需用与 implementer 不同的 agent。
+_REVIEWER_IDENTITY = [
+    "--agent-id", "agent-close-e2e-reviewer",
+    "--session-id", "session-close-e2e-reviewer",
+    "--model-id", "model-close-e2e",
+]
+
+
+def _acquire_lease(task_id: str, role: str, identity: list = None) -> list:
     """按 P4 受保护写契约领取 lease，返回 --lease-token/--fencing-counter 参数。"""
-    r = _run_cw(["lease", "acquire", task_id, "--role", role, *_IDENTITY, "--json"])
+    r = _run_cw(["lease", "acquire", task_id, "--role", role,
+                 *(identity or _IDENTITY), "--json"])
     assert r.returncode == 0, f"lease acquire 失败: {r.stdout} {r.stderr}"
     data = json.loads(r.stdout)
     assert data.get("ok") and data.get("token"), f"lease acquire 未返回 token: {data}"
@@ -279,11 +289,11 @@ def _acquire_lease(task_id: str, role: str) -> list:
     ]
 
 
-def _close_with_lease(task_id: str, role: str = "reviewer"):
+def _close_with_lease(task_id: str, role: str = "reviewer", identity: list = None):
     """携带结构化身份 + 有效 lease 执行 close（P3/P4 治理契约）。"""
     return _run_cw([
-        "task", "close", task_id, "--role", role, *_IDENTITY,
-        *_acquire_lease(task_id, role),
+        "task", "close", task_id, "--role", role, *(identity or _IDENTITY),
+        *_acquire_lease(task_id, role, identity),
     ])
 
 
@@ -354,20 +364,32 @@ def test_cli_close_succeeds_after_steps_done(isolated_daemon):
     assert len(step_ids) == 1
 
     # 领取并回报唯一步骤为 done（P3 结构化身份 + P4 受保护写 lease）
+    # daemon E_REPORT_EVIDENCE_REQUIRED 门禁要求推进 review 的 report 携带
+    # evidence_path/evidence_hash；写一份最小证据清单满足门禁（REQ-PYTEST-BASELINE
+    # step#1 适配，不改生产代码、不改 close 门禁断言语义）。
+    import hashlib
+    evidence_path = os.path.join(isolated_daemon["tmp"], f"report_evidence_{task_id}.json")
+    with open(evidence_path, "w", encoding="utf-8") as f:
+        json.dump({"task_id": task_id, "kind": "step_report_evidence",
+                   "summary": "close gate step report evidence"},
+                  f, ensure_ascii=False, indent=2)
+    with open(evidence_path, "rb") as f:
+        evidence_hash = "sha256:" + hashlib.sha256(f.read()).hexdigest()
     impl_lease = _acquire_lease(task_id, "implementer")
     r2 = _run_cw(["task", "next", task_id, "--role", "implementer", *_IDENTITY])
     assert r2.returncode == 0, f"task next 失败: {r2.stdout} {r2.stderr}"
     r3 = _run_cw([
         "task", "report", task_id, step_ids[0], "--result", "ok",
         "--role", "implementer", *_IDENTITY, *impl_lease,
+        "--evidence-path", evidence_path, "--evidence-hash", evidence_hash,
     ])
     assert r3.returncode == 0, f"task report 失败: {r3.stdout} {r3.stderr}"
 
     # report 后任务进入 review 态：预置 pass verdict 满足 verdict 关闭门禁
     _seed_pass_verdict(isolated_daemon["task_db"], task_id)
 
-    # 步骤全部 done 后允许关闭
-    r4 = _close_with_lease(task_id)
+    # 步骤全部 done 后允许关闭（reviewer 用独立身份：同一 agent 不得先实现后评审）
+    r4 = _close_with_lease(task_id, identity=_REVIEWER_IDENTITY)
     assert r4.returncode == 0, f"task close 失败: {r4.stdout} {r4.stderr}"
 
     # closed_at 非零

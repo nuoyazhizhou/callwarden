@@ -26,6 +26,8 @@ E_LEASE_FENCING_STALE / E_LEASE_HOLDER_MISMATCH）。
    归一为前置缺失并 skip。
 """
 
+import hashlib
+import json
 import os
 import shutil
 import sqlite3
@@ -214,6 +216,27 @@ def _implementer_identity(session: str = "session-impl") -> dict:
     }
 
 
+def _write_report_evidence(tmp_dir: str, task_id: str) -> tuple:
+    """生成 task.report 进 review 所需的 evidence 临时产物。
+
+    daemon E_REPORT_EVIDENCE_REQUIRED 门禁（rust_ext/src/daemon/
+    task_collab_lifecycle.rs）要求推进 review 的 task.report 携带非空
+    evidence_path/evidence_hash。这里写一份最小证据清单 JSON 到隔离临时
+    目录并计算 sha256，满足门禁而不改变被测断言语义。
+    """
+    evidence = {
+        "task_id": task_id,
+        "kind": "step_report_evidence",
+        "summary": "lease-gate empirical test report evidence",
+    }
+    evidence_path = os.path.join(tmp_dir, f"report_evidence_{task_id}.json")
+    with open(evidence_path, "w", encoding="utf-8") as f:
+        json.dump(evidence, f, ensure_ascii=False, indent=2)
+    with open(evidence_path, "rb") as f:
+        evidence_hash = "sha256:" + hashlib.sha256(f.read()).hexdigest()
+    return evidence_path, evidence_hash
+
+
 def _prepare_task_review(lease_env, task_id: str, session: str = "session-impl",
                          steps: list = None) -> dict:
     """create(open) → claim(in_progress) → report(review)。返回 claim 响应。
@@ -223,6 +246,7 @@ def _prepare_task_review(lease_env, task_id: str, session: str = "session-impl",
     """
     client = lease_env[0]
     ws = lease_env[4]
+    evidence_path, evidence_hash = _write_report_evidence(lease_env[1], task_id)
     client.call("task.create", {
         "task_id": task_id,
         "title": f"lease-gate-{task_id}",
@@ -240,7 +264,9 @@ def _prepare_task_review(lease_env, task_id: str, session: str = "session-impl",
     })
     report_params = {"task_id": task_id, "summary": "done", "agent_session_id": session,
                      "success": True,
-                     "snapshot_id": ws["snapshot_id"]}
+                     "snapshot_id": ws["snapshot_id"],
+                     "evidence_path": evidence_path,
+                     "evidence_hash": evidence_hash}
     if claim.get("step_id"):
         report_params["step_id"] = claim["step_id"]
     client.call("task.report", report_params)
