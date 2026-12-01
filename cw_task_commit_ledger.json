@@ -3985,5 +3985,15 @@
     "note": "tasks.md 4.5 根类相对路径按客户端 cwd 绝对化",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-02"
+  },
+  "T-1796109444933-22f97638:s4.6": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109444972-2548ff08",
+    "commit_id": "3264ae178d5b38f32a28795c35d7cf10595e9e84",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/identity/rel_path_guard.rs,rust_ext/src/daemon/identity/mod.rs,rust_ext/src/daemon/workspace.rs",
+    "note": "tasks.md 4.6 rel_path 守卫 + 接入 validate_refresh_rel_path",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
   }
 }
