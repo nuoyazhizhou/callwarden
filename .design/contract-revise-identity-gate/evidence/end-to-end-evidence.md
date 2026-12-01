@@ -103,7 +103,7 @@
 
 - 全量 pytest 的失败项为历史基线红（约 83 项）+ 单 C（T-1796112148603-2a733bcc）并行修复中的在途项 + 3 项疑负载相关新增失败（§4）；本 audit 只记录不裁决，失败归类由该并行单与后续 review 裁决。
 - 部署期间共享 daemon 重启一次（16:42–17:02 维护窗口），在途 RPC 由 graceful drain 排空；本单 lease 与治理状态无损（authority CLI 核验 active）。
-- open-01（被拒 revise 的 operation ledger 精确记录语义）由 step#1 report 核实；本 audit 的 live probe 未观察到副作用（链与任务状态均不变）。
+- open-01（被拒 revise 的 operation ledger 精确记录语义）：step#1 report 核实之外，本 audit 获得一条**实证补充**——handoff 首次提交因 lease 过期被拒（E_LEASE_EXPIRED）后，同 request_id 携带新 lease 参数重试得到 `E_REQUEST_ID_REUSE_MISMATCH: request_id reused with different params`，即**被拒请求也写入 operation ledger dedupe 记录**，重试必须换新 request_id（本 audit 改用 req-rip-audit-handoff-r2 成功）。被拒的 task.contract_revise probe（req-rip-audit-rt1-missingslot）同属此语义，未观察到任何业务副作用（链与任务状态均不变）。
 - 前任 step#1-4 的 5 个代码提交未在 `cw_task_commit_ledger.json` 登记（本 audit 核实为空）；本 step 仅按 §7 规程登记自己的证据提交，不代为补登他人提交（如实披露，交 review 核对）。
 
 ## 6. 证据文件清单（本 step 产出）
