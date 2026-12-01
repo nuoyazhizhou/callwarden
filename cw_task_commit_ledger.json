@@ -3945,5 +3945,15 @@
     "note": "tasks.md 4.1 路径规范化 R1-R6/P1-P3 + 9 个单测通过",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-02"
+  },
+  "T-1796109444933-22f97638:s4.2": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109444971-253b3e54",
+    "commit_id": "e61229a9e3de1929792945dd05df99bd57da86c7",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/identity/git_probe.rs,rust_ext/src/daemon/identity/mod.rs,rust_ext/src/daemon/identity/path_canon.rs",
+    "note": "tasks.md 4.2 git 探测/identify_repo；identity 15 用例通过",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
   }
 }
