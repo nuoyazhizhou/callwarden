@@ -3935,5 +3935,15 @@
     "note": "4 switches default-enabled, 0/false/off 关闭, unknown fail-safe; authority_pin; 4 unit tests + CP-19 rerun 4 tests 通过; message includes task_id",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-02"
+  },
+  "T-1796109444933-22f97638:s4.1": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109444970-25377aa8",
+    "commit_id": "e36fee643e2754533ea57a7449c9dd60551fea96",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/identity/path_canon.rs,rust_ext/src/daemon/identity/mod.rs,rust_ext/src/daemon/mod.rs",
+    "note": "tasks.md 4.1 路径规范化 R1-R6/P1-P3 + 9 个单测通过",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
   }
 }
