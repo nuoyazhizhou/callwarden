@@ -219,3 +219,93 @@ def test_supersede_parser_exposes_agent_instance_id(cli_main):
     )
     # role 仍严格限定 adjudicator（P0-H 权限边界不得回归）
     assert 'choices=["adjudicator"]' in block, "supersede --role 必须仍只允许 adjudicator"
+
+
+# ---------------------------------------------------------------------------
+# REQ-GATE-OBS-2A（T-1796102750284-57abfb81）：superseded 拒绝臂直接单测
+#
+# 背景：T-1796090376982-888a4f2c AC-6 在 `_governance_gate` 增加了 superseded
+# 拒绝臂（cli/main.py :16080-16085，提交 2e8d991）：被替代卡（权威终态
+# workflow_status=superseded）禁止 executor 写通道（lease acquire / task
+# report），daemon claim 权威防线为主，本臂为附加防线；reviewer 前置票放行
+# 先于投影查询（:16055-16057 本地短路）。本组用例直接 import 命中 gate 逻辑，
+# 无 daemon 端到端依赖。
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("action_label", ["lease acquire", "task report"])
+def test_gate_blocks_executor_on_superseded_task(cli_main, monkeypatch, action_label):
+    """superseded + executor 语义（role=None 与 role="executor"）→ 拒绝（AC-1）。"""
+    _stub_daemon_client(
+        monkeypatch, cli_main,
+        projection={
+            "workflow_status": "superseded",
+            "blocking_reason": "已被后继卡 T-successor 收编",
+        },
+    )
+    for role in (None, "executor"):
+        reason = cli_main._governance_gate("T-superseded", action_label, role=role)
+        assert reason is not None, f"role={role!r} 的 {action_label} 必须被拒"
+        assert reason["code"] == "E_TASK_SUPERSEDED_WRITE_FORBIDDEN"
+        assert reason["workflow_status"] == "superseded"
+        # 两通道标签均透传进拒绝消息，便于调用方定位是哪个写通道被拦
+        assert action_label in reason["message"]
+        # blocking_reason 透传（与 test_gate_reads_blocking_reasons_list 风格一致）
+        assert reason["blocking_reason"] == "已被后继卡 T-successor 收编"
+
+
+def test_gate_superseded_rejection_reads_blocking_reasons_list(cli_main, monkeypatch):
+    """superseded 拒绝臂同样识别 blocking_reasons（复数）并透传。"""
+    _stub_daemon_client(
+        monkeypatch, cli_main,
+        projection={
+            "workflow_status": "superseded",
+            "blocking_reasons": ["已被后继卡 T-successor 收编（task_supersede_relations 指针存在）"],
+        },
+    )
+    reason = cli_main._governance_gate("T-superseded", "task report")
+    assert reason is not None
+    assert reason["code"] == "E_TASK_SUPERSEDED_WRITE_FORBIDDEN"
+    assert "已被后继卡 T-successor 收编" in str(reason["blocking_reason"])
+
+
+def test_gate_allows_reviewer_on_superseded_before_projection_query(cli_main, monkeypatch):
+    """reviewer / independent_reviewer 放行是本地短路，先于投影查询（AC-2）。
+
+    哨兵：替身客户端一旦被调用即记录方法名。若 gate 在 role 判定前就发起
+    `task.governance_projection.get` RPC，queried 非空且返回 reason 非 None，
+    双重断言均失败。
+    """
+    client_mod = importlib.import_module("callwarden.server.daemon_client")
+
+    queried = []
+
+    class _SentinelClient:
+        def call(self, method, params):
+            queried.append(method)
+            return {"workflow_status": "superseded"}
+
+        def call_with_autostart(self, method, params):
+            return self.call(method, params)
+
+    class _SentinelCls:
+        @staticmethod
+        def get_instance():
+            return _SentinelClient()
+
+    monkeypatch.setattr(cli_main, "get_daemon_mode", lambda: "auto")
+    monkeypatch.setattr(client_mod, "HttpDaemonRpcClient", _SentinelCls, raising=False)
+    monkeypatch.setattr(client_mod, "is_http_transport_enabled", lambda: False, raising=False)
+
+    for role, label in (
+        ("reviewer", "lease acquire"),
+        ("reviewer", "task report"),
+        ("independent_reviewer", "lease acquire"),
+        ("independent_reviewer", "task report"),
+    ):
+        assert cli_main._governance_gate("T-superseded", label, role=role) is None, (
+            f"role={role} 的 {label} 必须放行（治理修复前置票）"
+        )
+    assert queried == [], (
+        "reviewer 放行不得触发 task.governance_projection.get（本地短路须先于投影查询）"
+    )
