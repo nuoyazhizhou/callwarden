@@ -4005,5 +4005,15 @@
     "note": "tasks.md 4.7 忽略规则唯一实现",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-02"
+  },
+  "T-1796109444933-22f97638:s4.8": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109444972-2549a958",
+    "commit_id": "d0f491f8e6392e17f6404df9d5f58eebbfabd899",
+    "status": "new_in_branch",
+    "scope": "rust_ext/tests/path_canon_props.rs",
+    "note": "tasks.md 4.8 CP-01/CP-02 属性测试（4 用例 128 轮）",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
   }
 }
