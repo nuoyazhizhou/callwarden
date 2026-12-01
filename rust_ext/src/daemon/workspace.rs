@@ -1980,20 +1980,13 @@ fn parse_generation_fields(generation: &str) -> (i64, i64) {
     (epoch, seq)
 }
 
+/// 校验 manifest / 写入链路的 rel_path（design §5.3 P1–P3，Req 9.3, 9.4）。
+///
+/// 唯一实现已收敛到 `identity::rel_path_guard`（tasks.md 4.6），本函数只是错误类型
+/// 适配：`E_REL_PATH_*` 直接透传给客户端，不再包装成 `invalid_params`。
 fn validate_refresh_rel_path(value: &str) -> Result<String, DaemonRpcError> {
-    let normalized = value.replace('\\', "/");
-    if normalized.is_empty()
-        || normalized.starts_with('/')
-        || normalized.contains('\0')
-        || normalized
-            .split('/')
-            .any(|part| part.is_empty() || part == "." || part == ".." || part.ends_with(':'))
-    {
-        return Err(DaemonRpcError::invalid_params(format!(
-            "非法 workspace 相对路径: {value}"
-        )));
-    }
-    Ok(normalized)
+    super::identity::rel_path_guard::validate_write_rel_path(value)
+        .map_err(DaemonRpcError::from)
 }
 
 fn load_refresh_tracked_files(
@@ -8710,7 +8703,8 @@ mod tests {
                 "files": [{"rel_path": "../escape.rs", "content_hash": "b".repeat(64)}]
             }),
         );
-        assert_eq!(unsafe_path["error"]["code"], "invalid_params");
+        // ADR 阶段 1（Req 9.4）：traversal rel_path 使用稳定错误码 E_REL_PATH_TRAVERSAL
+        assert_eq!(unsafe_path["error"]["code"], "E_REL_PATH_TRAVERSAL");
     }
 
     #[test]
