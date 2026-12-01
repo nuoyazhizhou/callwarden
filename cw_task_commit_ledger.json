@@ -3895,5 +3895,15 @@
     "note": "production+test+写拒绝 E_TEST_CLIENT_ON_PRODUCTION; 未知 method fail-closed; 8 tests 通过; message includes task_id",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-02"
+  },
+  "s1_t1_step5_client_class_20261202": {
+    "task_id": "T-1796109368305-4b93bb88",
+    "step_id": "S-1796109368340-4da854d8",
+    "commit_id": "6f87afecd991226b5146979fe24c6d68fe640067",
+    "status": "new_in_branch",
+    "scope": "server/daemon_client.py",
+    "note": "detect_client_class + _apply_client_class; call/call_multipart 均声明; production params 不变; py_compile OK + 手工三态验证; message includes task_id",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
   }
 }
