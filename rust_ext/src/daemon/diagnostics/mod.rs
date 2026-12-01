@@ -5,5 +5,7 @@
 //!
 //! 子模块：
 //! - [`timing`]：命令耗时四段拆分与 `TimingReport`（tasks.md 1.2）
+//! - [`db_stats`]：只读数据库统计（行数 / 页 / 副本上的 dbstat 占用，tasks.md 1.4）
 
+pub mod db_stats;
 pub mod timing;
