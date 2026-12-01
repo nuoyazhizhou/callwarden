@@ -1958,3 +1958,163 @@ fn test_contract_body_get_returns_envelope_by_revision() {
         .unwrap_err();
     assert_eq!(invalid.code, "invalid_params");
 }
+
+// ===== identity-policy-slot-parity：显式 bootstrap 数组槽位 envelope =====
+
+#[test]
+fn test_contract_bootstrap_array_slot_envelope_resolves_declared_policy_state() {
+    // 数组槽位（identity_policies 恰 1 元素）显式 bootstrap：落库后 claim 侧
+    // policy state 为 Declared（修复前 read None → Unresolved → claim fail-closed）；
+    // 0/≥2 元素数组在 bootstrap 门禁臂 parse 段 fail-closed 拒绝。
+    fn seed_bootstrap_task(store: &TaskCollabStore, task_id: &str) -> serde_json::Value {
+        let peer = PeerCredential::new_unix(1000, 1000, 1234);
+        seed_workspace(store);
+        seed_task_binding(store, task_id);
+        {
+            let conn = store.conn.lock().unwrap();
+            conn.execute(
+                "INSERT INTO task_steps (id, task_id, step_index, action, target_file, \
+                 target_symbol, check_items, status, result, created_at, completed_at) \
+                 VALUES (?1, ?2, 0, 'audit', 'a.rs', '', '', 'pending', '', 0, NULL)",
+                params![format!("{}-s1", task_id), task_id],
+            )
+            .unwrap();
+            for role in ["executor", "reviewer", "adjudicator"] {
+                conn.execute(
+                    "INSERT INTO role_contracts
+                     (contract_id, task_id, step_id, role, skill_id, skill_version,
+                      prompt_template_id, prompt_hash, allowed_paths, forbidden_paths,
+                      commands, acceptance_checks, required_evidence, handoff_to,
+                      independence, revision, is_current, created_at, created_by)
+                     VALUES (?1, ?2, '', ?3, '', '', '', '', '', '', '', '', '', '', '{}', 1, 1, 0, 'test')",
+                    params![format!("RC-{task_id}-{role}"), task_id, role],
+                )
+                .unwrap();
+            }
+        }
+        register_agent_with_identity(
+            store,
+            &peer,
+            &format!("{task_id}-rev"),
+            "g-arr-r-inst",
+            "g-arr-r-sess",
+            "reviewer",
+        );
+        register_agent_with_identity(
+            store,
+            &peer,
+            &format!("{task_id}-adj"),
+            "g-arr-a-inst",
+            "g-arr-a-sess",
+            "adjudicator",
+        );
+        store
+            .handle_lease_acquire(
+                peer.clone(),
+                &serde_json::json!({
+                    "task_id": task_id, "role": "reviewer",
+                    "identity": {"agent_id": format!("{task_id}-rev"), "agent_instance_id": "g-arr-r-inst",
+                                 "client_id": "t", "provider": "t", "model_id": "m",
+                                 "session_id": "g-arr-r-sess", "role": "reviewer"},
+                }),
+            )
+            .unwrap()
+    }
+    let boot_request = |request_id: &str,
+                        task_id: &str,
+                        envelope: serde_json::Value,
+                        lease: &serde_json::Value|
+     -> serde_json::Value {
+        serde_json::json!({
+            "task_id": task_id,
+            "envelope": envelope,
+            "workspace_id": 1, "workspace_instance_id": "ws-inst-test",
+            "request_id": request_id,
+            "evidence_path": "ev/path", "evidence_hash": "ev-hash",
+            "lease_token": lease["token"], "fencing_counter": lease["fencing_counter"],
+            "identity": {"agent_id": format!("{task_id}-adj"), "agent_instance_id": "g-arr-a-inst",
+                         "client_id": "t", "provider": "t", "model_id": "m",
+                         "session_id": "g-arr-a-sess", "role": "adjudicator"},
+        })
+    };
+    let base_envelope = |task_id: &str, slot: serde_json::Value| -> serde_json::Value {
+        let mut envelope = serde_json::json!({
+            "contract_id": format!("c-{task_id}"), "revision": 1, "profile": "code_change",
+            "objective": "array slot bootstrap", "source_provenance": "parity-g",
+            "interfaces": ["cli"], "allowed_edit_scope": ["src/"],
+            "acceptance_clauses": ["tests pass"], "risks": ["low"],
+            "rollback": ["revert"], "dependencies": ["none"],
+        });
+        if !slot.is_null() {
+            envelope
+                .as_object_mut()
+                .unwrap()
+                .insert("identity_policies".to_string(), slot);
+        }
+        envelope
+    };
+
+    // 正向：单元素数组槽位 bootstrap → 落库 + policy state Declared。
+    let (_dir, db_path) = temp_db();
+    let store = TaskCollabStore::new(&db_path)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    let lease = seed_bootstrap_task(&store, "T-G2-ARRAY-OK");
+    store
+        .handle_task_contract_bootstrap(
+            peer.clone(),
+            &boot_request(
+                "g-arr-boot-ok",
+                "T-G2-ARRAY-OK",
+                base_envelope("T-G2-ARRAY-OK", serde_json::json!(["legacy_identity_v1"])),
+                &lease,
+            ),
+        )
+        .unwrap();
+    {
+        let conn = store.conn.lock().unwrap();
+        assert_eq!(
+            get_current_task_contract_policy_state(&conn, "T-G2-ARRAY-OK").unwrap(),
+            TaskContractPolicyState::Declared("legacy_identity_v1".to_string()),
+            "数组槽位 bootstrap 落库后 policy state 必须 Declared"
+        );
+    }
+
+    // 负向：0 元素 / 2 元素数组 bootstrap → parse 臂 fail-closed。
+    let (_dir2, db_path2) = temp_db();
+    let store2 = TaskCollabStore::new(&db_path2)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    let lease2 = seed_bootstrap_task(&store2, "T-G2-ARRAY-BAD");
+    for (request_id, slot) in [
+        ("g-arr-boot-zero", serde_json::json!([])),
+        (
+            "g-arr-boot-two",
+            serde_json::json!(["legacy_identity_v1", "role_worker_v1"]),
+        ),
+    ] {
+        let err = store2
+            .handle_task_contract_bootstrap(
+                peer.clone(),
+                &boot_request(
+                    request_id,
+                    "T-G2-ARRAY-BAD",
+                    base_envelope("T-G2-ARRAY-BAD", slot),
+                    &lease2,
+                ),
+            )
+            .unwrap_err();
+        assert_eq!(err.code, "E_TASK_IDENTITY_POLICY_REQUIRED");
+        let conn = store2.conn.lock().unwrap();
+        let count: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM task_contract_revisions WHERE task_id = 'T-G2-ARRAY-BAD'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        drop(conn);
+        assert_eq!(count, 0, "非法数组 bootstrap 拒绝后 revision 链零污染");
+    }
+}

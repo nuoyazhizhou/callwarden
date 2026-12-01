@@ -1780,6 +1780,251 @@ use super::support::*;
         assert_eq!(revisions_of(&store, task_b), vec![1, 2]);
     }
 
+    // ===== identity-policy-slot-parity：数组槽位 revise 恢复 + 非法数组拒绝 =====
+
+    #[test]
+    fn test_contract_revise_array_slot_recovers_policy_state_and_rejects_malformed_arrays() {
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path)
+            .unwrap()
+            .with_clock(Arc::new(AuthoritativeClock::new()));
+        let peer = PeerCredential::new_unix(1000, 1000, 1234);
+
+        // broken-chain 前置：revision 1 无槽位 → Unresolved（复用单 B 夹具形态）。
+        let task_id = "T-RIP-ARRAY";
+        let lease = p0l_seed_governance_task(&store, &peer, task_id);
+        let boot_envelope = serde_json::json!({
+            "contract_id": format!("c-{task_id}"), "revision": 1, "profile": "code_change",
+            "objective": "array slot baseline", "source_provenance": "parity-a1",
+            "interfaces": ["cli"], "allowed_edit_scope": ["src/"],
+            "acceptance_clauses": ["tests pass"], "risks": ["low"],
+            "rollback": ["revert"], "dependencies": ["none"],
+        });
+        let boot = store
+            .handle_task_contract_bootstrap(
+                peer.clone(),
+                &serde_json::json!({
+                    "task_id": task_id,
+                    "envelope": boot_envelope,
+                    "workspace_id": 1, "workspace_instance_id": "ws-inst-test",
+                    "request_id": "parity-boot-1",
+                    "evidence_path": "ev/path", "evidence_hash": "ev-hash",
+                    "lease_token": lease["token"], "fencing_counter": lease["fencing_counter"],
+                    "identity": {"agent_id": format!("{task_id}-adj"), "agent_instance_id": "rw-adj-inst",
+                                 "client_id": "t", "provider": "t", "model_id": "m",
+                                 "session_id": "rw-adj-sess", "role": "adjudicator"},
+                }),
+            )
+            .unwrap();
+        let r1_hash = boot["contract_hash"].as_str().unwrap().to_string();
+        {
+            let conn = store.conn.lock().unwrap();
+            assert_eq!(
+                get_current_task_contract_policy_state(&conn, task_id).unwrap(),
+                TaskContractPolicyState::Unresolved,
+                "前置：无槽位 revision 落库后为 Unresolved"
+            );
+        }
+        let lease_token = lease["token"].as_str().unwrap().to_string();
+        let fencing = lease["fencing_counter"].as_i64().unwrap();
+        let revise_params = |request_id: &str,
+                             envelope: serde_json::Value,
+                             previous_hash: &str|
+         -> serde_json::Value {
+            serde_json::json!({
+                "task_id": task_id,
+                "envelope": envelope,
+                "expected_previous_hash": previous_hash,
+                "workspace_id": 1, "workspace_instance_id": "ws-inst-test",
+                "request_id": request_id,
+                "evidence_path": "ev/path2", "evidence_hash": "ev-hash2",
+                "lease_token": lease_token, "fencing_counter": fencing,
+                "identity": {"agent_id": format!("{task_id}-adj"), "agent_instance_id": "rw-adj-inst",
+                             "client_id": "t", "provider": "t", "model_id": "m",
+                             "session_id": "rw-adj-sess", "role": "adjudicator"},
+            })
+        };
+        let base_envelope = |revision: i64, previous_hash: &str| -> serde_json::Value {
+            serde_json::json!({
+                "contract_id": format!("c-{task_id}"),
+                "revision": revision,
+                "supersedes_revision": revision - 1,
+                "supersedes_contract_hash": previous_hash,
+                "profile": "code_change",
+                "objective": "array slot revise",
+                "source_provenance": "parity-revise",
+                "interfaces": ["cli"],
+                "allowed_edit_scope": ["src/"],
+                "acceptance_clauses": ["tests pass"],
+                "risks": ["low"],
+                "rollback": ["revert"],
+                "dependencies": ["none"],
+            })
+        };
+        let revisions_of = |store: &TaskCollabStore, task: &str| -> Vec<i64> {
+            let conn = store.conn.lock().unwrap();
+            let mut stmt = conn
+                .prepare("SELECT revision FROM task_contract_revisions WHERE task_id = ?1 ORDER BY revision ASC")
+                .unwrap();
+            stmt.query_map(params![task], |r| r.get::<_, i64>(0))
+                .unwrap()
+                .flatten()
+                .collect()
+        };
+
+        // AC-①：revise r2 数组槽位 ["legacy_identity_v1"] → 门禁放行落库，
+        // claim 侧 policy state 转 Declared（修复前 read None → Unresolved）。
+        let mut r2 = base_envelope(2, &r1_hash);
+        r2.as_object_mut().unwrap().insert(
+            "identity_policies".to_string(),
+            serde_json::json!(["legacy_identity_v1"]),
+        );
+        let rev_r2 = store
+            .handle_task_contract_revise(
+                peer.clone(),
+                &revise_params("parity-rev-2", r2, &r1_hash),
+            )
+            .unwrap();
+        assert_eq!(rev_r2["previous_revision"], 1);
+        assert_eq!(rev_r2["revision"], 2);
+        let r2_hash = rev_r2["contract_hash"].as_str().unwrap().to_string();
+        {
+            let conn = store.conn.lock().unwrap();
+            assert_eq!(
+                get_current_task_contract_policy_state(&conn, task_id).unwrap(),
+                TaskContractPolicyState::Declared("legacy_identity_v1".to_string()),
+                "数组槽位 revision 落库后 policy state 必须 Declared"
+            );
+        }
+        assert_eq!(revisions_of(&store, task_id), vec![1, 2]);
+
+        // AC-③（负）：0 元素 / ≥2 元素数组 revise 仍被门禁臂 parse 段拒绝
+        //（E_TASK_IDENTITY_POLICY_REQUIRED，来自 :1191-1215 的 parse_identity_policy
+        // fail-closed 臂；revision 链零污染）。
+        for (request_id, slot) in [
+            ("parity-rev-zero", serde_json::json!([])),
+            (
+                "parity-rev-two",
+                serde_json::json!(["legacy_identity_v1", "role_worker_v1"]),
+            ),
+        ] {
+            let mut bad = base_envelope(3, &r2_hash);
+            bad.as_object_mut()
+                .unwrap()
+                .insert("identity_policies".to_string(), slot);
+            let err = store
+                .handle_task_contract_revise(
+                    peer.clone(),
+                    &revise_params(request_id, bad, &r2_hash),
+                )
+                .unwrap_err();
+            assert_eq!(err.code, "E_TASK_IDENTITY_POLICY_REQUIRED");
+            assert_eq!(
+                revisions_of(&store, task_id),
+                vec![1, 2],
+                "非法数组拒绝后 revision 链零污染"
+            );
+        }
+
+        // AC-③（正）：健康 legacy 链数组槽位 revise 续接（hash 链 + append-only）。
+        let mut r3 = base_envelope(3, &r2_hash);
+        r3.as_object_mut().unwrap().insert(
+            "identity_policies".to_string(),
+            serde_json::json!(["legacy_identity_v1"]),
+        );
+        let rev_r3 = store
+            .handle_task_contract_revise(
+                peer.clone(),
+                &revise_params("parity-rev-3", r3, &r2_hash),
+            )
+            .unwrap();
+        assert_eq!(rev_r3["revision"], 3);
+        let r3_hash = rev_r3["contract_hash"].as_str().unwrap().to_string();
+
+        // AC-④：字符串槽位回归——既有行为零影响，继续落库为 Declared。
+        let mut r4 = base_envelope(4, &r3_hash);
+        r4.as_object_mut().unwrap().insert(
+            "identity_policy".to_string(),
+            serde_json::Value::String("legacy_identity_v1".to_string()),
+        );
+        let rev_r4 = store
+            .handle_task_contract_revise(
+                peer.clone(),
+                &revise_params("parity-rev-4", r4, &r3_hash),
+            )
+            .unwrap();
+        assert_eq!(rev_r4["revision"], 4);
+        {
+            let conn = store.conn.lock().unwrap();
+            assert_eq!(
+                get_current_task_contract_policy_state(&conn, task_id).unwrap(),
+                TaskContractPolicyState::Declared("legacy_identity_v1".to_string()),
+            );
+        }
+        assert_eq!(revisions_of(&store, task_id), vec![1, 2, 3, 4]);
+    }
+
+    #[test]
+    fn test_task_create_array_slot_envelope_persists_policy_without_readback_misreject() {
+        // AC-②：create 携带 identity_policies 数组槽位 envelope → 回读臂
+        //（task_collab.rs exact match）不再以 E_TASK_IDENTITY_POLICY_MISMATCH 误拒，
+        // bootstrap 成功且 policy 三态为 Declared。
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path).unwrap();
+        let peer = PeerCredential::new_unix(1000, 1000, 1234);
+        seed_workspace(&store);
+        let envelope = serde_json::json!({
+            "contract_id": "TC-T-PARITY-CREATE",
+            "revision": 1,
+            "profile": "code_change",
+            "identity_policies": ["legacy_identity_v1"],
+            "objective": {"statement": "array slot create", "description": "canonical envelope", "source": "task.create"},
+            "interfaces": {"rpc": "task.create", "task_id": "T-PARITY-CREATE"},
+            "allowed_edit_scope": {"files": ["a.rs"], "symbols": [], "generated_from": "task steps"},
+            "acceptance_clauses": [],
+            "risks": [],
+            "rollback": {"strategy": "append-only"},
+            "dependencies": [],
+            "handoff": {"from": "executor", "to": "reviewer", "independence_requirement": "required"},
+            "source": {"kind": "task.create", "task_id": "T-PARITY-CREATE"}
+        });
+        let created = store
+            .handle_task_create(
+                peer,
+                &serde_json::json!({
+                    "workspace_id": 1, "workspace_instance_id": "ws-inst-test",
+                    "task_id": "T-PARITY-CREATE",
+                    "title": "array slot ok",
+                    "steps": [{"action":"implement", "target_file":"a.rs"}],
+                    "task_contract_envelope": envelope,
+                    "role_contracts": p0l_governance_roles()
+                }),
+            )
+            .unwrap();
+        assert_eq!(
+            created["governance_projection"]["identity_policy"],
+            serde_json::json!("legacy_identity_v1"),
+            "governance_projection 回显数组槽位解析出的 policy"
+        );
+        let conn = store.conn.lock().unwrap();
+        let payload: String = conn
+            .query_row(
+                "SELECT envelope_payload FROM task_contract_revisions WHERE task_id = 'T-PARITY-CREATE' ORDER BY revision DESC LIMIT 1",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert!(
+            payload.contains("identity_policies"),
+            "持久化 envelope 必须原样保留 caller 数组槽位（无归一化改写）"
+        );
+        assert_eq!(
+            get_current_task_contract_policy_state(&conn, "T-PARITY-CREATE").unwrap(),
+            TaskContractPolicyState::Declared("legacy_identity_v1".to_string()),
+            "create 落库后 claim 侧 policy state 为 Declared（修复前 Unresolved）"
+        );
+    }
+
     // ===== P0-L step3：next_action 投影 + task.claim policy 强制负矩阵 =====
     // check_items：next_action 返回 structured requirements/blocker；claim 在同一事务、
     // 任何 step/contract binding 前验证 expected 角色稳定 worker、policy、separation、
