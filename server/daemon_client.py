@@ -31,7 +31,7 @@ import urllib.parse
 import urllib.request
 import uuid
 from contextlib import contextmanager
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Tuple
 
 # 3.28: 自动唤起 + 互斥 + 降级分流接线
 from callwarden.server.daemon_autostart import (
@@ -1402,6 +1402,46 @@ def _apply_client_class(envelope: Dict[str, Any]) -> Dict[str, Any]:
     return envelope
 
 
+# ADR 阶段 1（tasks.md 4.5 / Req 9.7）：客户端负责把相对路径参数解析为绝对路径。
+#
+# daemon 收到相对路径会直接拒绝（design §5.3 R1：`E_PATH_NOT_ABSOLUTE`），且绝不
+# 用 daemon 自身 cwd 解析。因此客户端必须在发送前用**自己的 cwd** 绝对化。
+#
+# 只对「文件系统根」语义的键生效：`path` / `file_path` / `rel_path` 等键表示
+# workspace 内的相对路径（P1 语义），绝对化会直接破坏它们，故刻意不在列表内。
+ABSOLUTE_ROOT_PARAMS: Tuple[str, ...] = (
+    "client_view_root",
+    "project_root",
+    "workspace_root",
+    "scan_root",
+    "build_root",
+    "root_path",
+    "git_main_root",
+    "host_real_root",
+)
+
+
+def _absolutize_root_params(params: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """把根类参数中的相对路径按本进程 cwd 解析为绝对路径（Req 9.7）。
+
+    无改动时返回原对象；有改动时返回浅拷贝（不修改调用方传入的 dict）。
+    空串与非字符串值保持原样，交由 daemon 做参数校验。
+    """
+    if not isinstance(params, dict) or not params:
+        return params
+    changed = False
+    out = dict(params)
+    for key in ABSOLUTE_ROOT_PARAMS:
+        value = out.get(key)
+        if not isinstance(value, str) or not value.strip():
+            continue
+        if os.path.isabs(value):
+            continue
+        out[key] = os.path.abspath(value)
+        changed = True
+    return out if changed else params
+
+
 class HttpDaemonRpcClient:
     """Python 3.14 thin HTTP/JSON-RPC client（H0-frozen protocol）。
 
@@ -1888,7 +1928,8 @@ class HttpDaemonRpcClient:
             "id": rid,
             "protocol_version": HTTP_PROTOCOL_VERSION,
             "method": method,
-            "params": params if params is not None else {},
+            # ADR 阶段 1（Req 9.7）：根类相对路径按本进程 cwd 绝对化后再发送
+            "params": _absolutize_root_params(params) if params is not None else {},
         }
         # 暴露原始出向信封（便于测试断言 frozen envelope 结构）
         # ADR 阶段 1：声明 client_class（test 时同时注入 params，供 daemon guard 读取）
@@ -2178,7 +2219,8 @@ class HttpDaemonRpcClient:
             "id": rid,
             "protocol_version": HTTP_PROTOCOL_VERSION,
             "method": method,
-            "params": params if params is not None else {},
+            # ADR 阶段 1（Req 9.7）：根类相对路径按本进程 cwd 绝对化后再发送
+            "params": _absolutize_root_params(params) if params is not None else {},
         }
         # ADR 阶段 1：声明 client_class（test 时同时注入 params，供 daemon guard 读取）
         self.last_request_body = _apply_client_class(envelope)
