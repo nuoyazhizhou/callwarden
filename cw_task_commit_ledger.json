@@ -3835,5 +3835,15 @@
     "note": "计时开关 6 个集成测试（Req 13.1/13.3）",
     "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
     "updated_at": "2026-12-01"
+  },
+  "1.13": {
+    "task_id": "T-1796109168740-d49b904c",
+    "step_id": "S-1796109168756-d58b8aac",
+    "commit_id": "0c8dc3bd1fb9fcba6ded1a0b8d367429503b5f76",
+    "status": "new_in_branch",
+    "scope": "rust_ext/tests/digest_props.rs",
+    "note": "CP-14 摘要属性测试 6 项（Req 16.1/16.2）",
+    "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
+    "updated_at": "2026-12-01"
   }
 }
