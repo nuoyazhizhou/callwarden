@@ -198,6 +198,14 @@ windows-sys = { version = "0.59", features = [
 [dev-dependencies]
 tempfile = "3"
 
+# ADR 阶段 0（tasks.md 1.8）：Benchmark_Harness 只在测试构建中编译。
+# 源码位于 `benches/harness/`（step 冻结白名单就是该目录），Cargo 的 benches 自动发现
+# 只认 `benches/*.rs`，所以这里用显式 `[[test]]` 把它编成测试目标 `adr_harness`：
+# `cargo test --test adr_harness` 即可运行框架自检，且不会进入发布产物。
+[[test]]
+name = "adr_harness"
+path = "benches/harness/mod.rs"
+
 [profile.release]
 opt-level = 3
 lto = true
