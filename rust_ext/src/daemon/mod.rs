@@ -133,6 +133,9 @@ pub mod stage1_switches;
 /// 登记判定 / rel_path 校验（design §5.3–§5.4、§6.1–§6.4；Req 9、Req 10）
 pub mod identity;
 
+/// ADR 阶段 1（tasks.md 4.7）：忽略规则唯一实现（含 `.venv*/`、`venv*/` 基线，Req 7.6）
+pub mod ignore_rules;
+
 /// REQ-RG-01: daemon 资源治理面——[resources] 配置解析 + 主机环境侦测 + 档位映射
 /// 契约：.design/daemon-resource-governance/contracts.md C1.1-C1.4
 pub mod resources;
