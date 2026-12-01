@@ -5,6 +5,8 @@
 //! 子模块：
 //! - [`baseline_backup`]：阶段 0 备份与基线清单（tasks.md 1.7 / design §8.1）
 //! - [`digest`]：治理表摘要 `governance_table_digest`（tasks.md 1.6 / design §8.2）
+//! - [`stage_prereq`]：阶段 1 前置检查 `E_STAGE1_PREREQ_MISSING`（tasks.md 3.1）
 
 pub mod baseline_backup;
 pub mod digest;
+pub mod stage_prereq;
