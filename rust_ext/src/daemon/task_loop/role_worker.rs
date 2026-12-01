@@ -1032,4 +1032,104 @@ mod tests {
         assert!(policy_from_envelope_payload("not-json").is_none());
         assert!(policy_from_envelope_payload(r#"{"identity_policy": ""}"#).is_none());
     }
+
+    // ===== identity-policy-slot-parity：read 侧判定矩阵（与 parse 侧共享 helper 同源）=====
+
+    #[test]
+    fn policy_from_envelope_payload_reject_matrix_matches_parse_direction() {
+        // 判定矩阵 fail-closed 各行：read None ⇔ parse Err，方向一致。
+        // 1) 无槽位（zero）；2) 字符串槽位空白（empty）；3) 槽位非字符串（malformed）；
+        // 4) identity_policies 0 元素；5) ≥2 元素；6) 双槽位同现（multiple）；
+        // 7) 非法 JSON / 非 object payload。
+        let none_cases = [
+            r#"{"contract_id":"TC-x"}"#,
+            r#"{"identity_policy":"   "}"#,
+            r#"{"identity_policy":42}"#,
+            r#"{"identity_policy":{}}"#,
+            r#"{"identity_policies":[]}"#,
+            r#"{"identity_policies":["legacy_identity_v1","role_worker_v1"]}"#,
+            r#"{"identity_policy":"legacy_identity_v1","identity_policies":["role_worker_v1"]}"#,
+            "not-json",
+            r#"["legacy_identity_v1"]"#,
+        ];
+        for payload in none_cases {
+            assert!(
+                policy_from_envelope_payload(payload).is_none(),
+                "read 侧应 Unresolved fail-closed: {payload}"
+            );
+        }
+    }
+
+    #[test]
+    fn policy_from_envelope_payload_accepts_single_element_array() {
+        // 核心修复：identity_policies 恰 1 元素非空字符串数组 → Some(policy)。
+        let payload = serde_json::to_string(&json!({
+            "identity_policies": ["legacy_identity_v1"], "revision": 2
+        }))
+        .unwrap();
+        assert_eq!(
+            policy_from_envelope_payload(&payload).as_deref(),
+            Some(POLICY_LEGACY_IDENTITY_V1)
+        );
+        // trim 语义与 parse 侧一致。
+        let padded =
+            serde_json::to_string(&json!({"identity_policies": ["  role_worker_v1  "]})).unwrap();
+        assert_eq!(
+            policy_from_envelope_payload(&padded).as_deref(),
+            Some(POLICY_ROLE_WORKER_V1)
+        );
+        // 数组元素空白 / 非字符串 → None（Unresolved fail-closed）。
+        assert!(policy_from_envelope_payload(r#"{"identity_policies":["   "]}"#).is_none());
+        assert!(policy_from_envelope_payload(r#"{"identity_policies":[42]}"#).is_none());
+        assert!(policy_from_envelope_payload(r#"{"identity_policies":[null]}"#).is_none());
+    }
+
+    #[test]
+    fn policy_read_and_parse_parity_on_shared_slot_matrix() {
+        // parity 断言：同一 envelope 输入，parse Ok ⇔ read Some(同值)；parse Err ⇔ read None。
+        let ok_cases = [
+            json!({"identity_policy": "legacy_identity_v1"}),
+            json!({"identity_policy": "  role_worker_v1  "}),
+            json!({"identity_policies": ["legacy_identity_v1"]}),
+        ];
+        for envelope in &ok_cases {
+            let parsed = parse_identity_policy(envelope).unwrap();
+            let read = policy_from_envelope_payload(&envelope.to_string()).unwrap();
+            assert_eq!(parsed, read, "parse/read 同输入必须同结论: {envelope}");
+        }
+        let err_cases = [
+            json!({"contract_id": "TC-x"}),
+            json!({"identity_policy": ""}),
+            json!({"identity_policy": 42}),
+            json!({"identity_policies": []}),
+            json!({"identity_policies": ["a", "b"]}),
+            json!({"identity_policy": "legacy_identity_v1", "identity_policies": ["role_worker_v1"]}),
+        ];
+        for envelope in &err_cases {
+            assert!(parse_identity_policy(envelope).is_err(), "parse 应 fail-closed: {envelope}");
+            assert!(
+                policy_from_envelope_payload(&envelope.to_string()).is_none(),
+                "read 应 Unresolved: {envelope}"
+            );
+        }
+    }
+
+    #[test]
+    fn policy_read_side_unknown_value_is_declared_for_caller_fail_closed() {
+        // 未知值（gate-card 异常场景 7）：parse Err(MISMATCH)；read 侧 Some(unknown)
+        // 由调用方（task_collab_lease 对 Declared(unknown) fail-closed）处置——
+        // 与既有字符串槽位行为完全一致，read 侧不做枚举校验。
+        let unknown = json!({"identity_policy": "role_worker_v2"});
+        assert_eq!(parse_identity_policy(&unknown).unwrap_err().code, ERR_POLICY_MISMATCH);
+        assert_eq!(
+            policy_from_envelope_payload(&unknown.to_string()).as_deref(),
+            Some("role_worker_v2")
+        );
+        let unknown_array = json!({"identity_policies": ["role_worker_v2"]});
+        assert_eq!(parse_identity_policy(&unknown_array).unwrap_err().code, ERR_POLICY_MISMATCH);
+        assert_eq!(
+            policy_from_envelope_payload(&unknown_array.to_string()).as_deref(),
+            Some("role_worker_v2")
+        );
+    }
 }
