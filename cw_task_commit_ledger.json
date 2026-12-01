@@ -3715,5 +3715,15 @@
       "cargo-test-lease-module-r2.log": "d8ee8dc23e9acd6ca4851fd108dd222acf6becfe23044a5f2dd0ef78cc8b13b9",
       "cargo-test-task-loop-module-r2.log": "9ad14d78230f8880e302702d6815d069267b53d8d4ed26b7892b3942ed5aaa36"
     }
+  },
+  "t1796109168740_step1_1_20261201": {
+    "task_id": "T-1796109168740-d49b904c",
+    "step_id": "S-1796109168755-d583eb80",
+    "commit_id": "92546c2854cd8bb9cf268b658edd04933b574d6e",
+    "status": "new_in_branch",
+    "scope": "scripts/ci/check_migration_freeze.py + scripts/ci/baselines/python_authority_refs.txt + scripts/ci/baselines/cargo_bins.txt: 迁移冻结 CI 门禁（no-new/zero 双模式，四类 Python 双实现信号 + Cargo bin 数量/autobins 冻结）",
+    "note": "message 内嵌 task_id；commit 在独立 worktree 分支 run/adr-s0-task1，尚未合并 master。验证：--write-baseline 生成 22 组命中基线，no-new RC=0；插入 cli/_freeze_probe_tmp.py（import callwarden_core）后 RC=1 且定位该文件，删除探针后 RC=0；zero 模式按阶段 4 预期 RC=1（23 条 Python 命中 + autobins/cdylib）",
+    "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
+    "updated_at": "2026-12-01"
   }
 }
