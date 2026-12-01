@@ -116,5 +116,6 @@
 
 - **C+D+E 类合计**：修复 6 处（t1/t2 脚手架 2 + autostart 断言 1 + p2h helper 1 + rust_cli_diff helper 1）；豁免 ×0（exemptions.md 集合不变仍 7 行）；删除 ×0；实测已绿登记 ×3（t2/http_governance/workspace_write）。生产代码零改动。
 - **对派工预判的两处实测差异（如实登记）**：① autostart_windows 的 schtasks 沙箱假阳性豁免**未落实**——该预判失败项本轮沙箱内已转绿，实测红项根因是 F-4 回归锁未同步 84625be 直启策略，按「以实测为准、不为凑数硬改」纪律走修复而非豁免；② p2h 2F 走脚手架修复而非 baseline_exempt——测试自身已有显式「WSL 不可用」skip 设计，本次是 helper 捕获族缺口，补齐即与其自身设计一致，无需新豁免行。
+- **白名单遗漏全披露登记（主理人裁定：全披露绕行，不走 contract-revise）**：tests/convergence/conftest.py 为 step#3 规划白名单遗漏——共享 fixture 是 t1/t2 唯一合理落点，但建单时未列入 File 清单；产品无 step-amend 机制（task_steps.target_file 创建后不可修订，全库无治理修订路径；contract-revise 只改 envelope 不触 step 白名单，report 门禁 task_collab_lifecycle.rs:273-316 只读 target_file）。本文件改动已入库（12192f7），report changes 数组按门禁现状只列白名单内文件；此行即全披露留痕，**交 reviewer 复评对照处置**。
 - **合并复跑证据**：step#3 七文件清单单进程合并跑（`evidence/step3-combined-rerun.txt`），进度行零 F/E 字符，具名 FAILED = 0（仅既有 s skip / x xfail）；豁免项以 baseline_exempt skipped 呈现于既有登记文件（不在本 step 清单内）。
 - AC-2 复核：`-m baseline_exempt --collect-only` 集合 7 项 = exemptions.md 7 行，不变。
