@@ -4035,5 +4035,15 @@
     "note": "tasks.md 4.10 真实 git 登记集成测试 CP-04..CP-07（5 用例）",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-02"
+  },
+  "T-1796109444933-22f97638:s4.11": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109444972-254a9de0",
+    "commit_id": "d30edd6a7c65549943dd5726e65274d69c4be61c",
+    "status": "new_in_branch",
+    "scope": "rust_ext/tests/register_errors.rs",
+    "note": "tasks.md 4.11 错误码单元测试（6 用例）",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
   }
 }
