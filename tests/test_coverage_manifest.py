@@ -4,7 +4,7 @@
 
 闸门语义：命令/工具增删若未重新生成 manifest（或未归类）直接挂测试。
 
-- CLI 顶层集合 == cli.categories.COMMAND_CATEGORIES 展开（当前 86）
+- CLI 顶层集合 == cli.categories.COMMAND_CATEGORIES 展开（当前 87）
 - MCP 集合 == server.tools._categories.TOOL_CATEGORIES
            == scripts.gen_route_matrix.build_matrix() 工具集（当前 244）
 - op_class 三值枚举合法；id 全局唯一；cli_leaf.parent 必须是已登记顶层
@@ -121,10 +121,10 @@ def test_cli_top_matches_source_of_truth(entries: list) -> None:
     assert not mismatched, f"顶层命令分类不一致: {mismatched}"
 
 
-def test_cli_top_count_is_86(entries: list) -> None:
-    """当前事实锚点：86 顶层。增减命令时本用例与真相源同步更新。"""
+def test_cli_top_count_is_87(entries: list) -> None:
+    """当前事实锚点：87 顶层。增减命令时本用例与真相源同步更新。"""
     n = sum(1 for e in entries if e["kind"] == "cli_top")
-    assert n == 86, f"CLI 顶层命令数漂移: {n} != 86（若为合法增减，"
+    assert n == 87, f"CLI 顶层命令数漂移: {n} != 87（若为合法增减，"
     "请同步 cli/categories.py 与本锚点）"
 
 

@@ -150,4 +150,11 @@ class TestThinShellSpotCheck:
         for name in targets:
             assert name in found, f"未找到工具 {name}"
             route_calls = [c for c in found[name] if c == "_route"]
-            assert len(route_calls) == 1, f"{name} 应恰好 1 次 _route 调用: {found[name]}"
+            # build_graph 自 1cca6aa 起含 dry_run 前置探测分支：工具体内恰好
+            # 2 次 _route（dry_run 探测 READ_ONLY + 默认 mutation
+            # PROTECTED_MUTATION，见 scripts/gen_route_matrix.py 权威 op_class），
+            # 仍为纯透传薄壳；其余工具保持恰好 1 次。
+            expected_routes = 2 if name == "build_graph" else 1
+            assert len(route_calls) == expected_routes, (
+                f"{name} 应恰好 {expected_routes} 次 _route 调用: {found[name]}"
+            )

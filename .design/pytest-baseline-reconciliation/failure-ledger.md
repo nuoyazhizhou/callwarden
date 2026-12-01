@@ -119,3 +119,28 @@
 - **白名单遗漏全披露登记（主理人裁定：全披露绕行，不走 contract-revise）**：tests/convergence/conftest.py 为 step#3 规划白名单遗漏——共享 fixture 是 t1/t2 唯一合理落点，但建单时未列入 File 清单；产品无 step-amend 机制（task_steps.target_file 创建后不可修订，全库无治理修订路径；contract-revise 只改 envelope 不触 step 白名单，report 门禁 task_collab_lifecycle.rs:273-316 只读 target_file）。本文件改动已入库（12192f7），report changes 数组按门禁现状只列白名单内文件；此行即全披露留痕，**交 reviewer 复评对照处置**。
 - **合并复跑证据**：step#3 七文件清单单进程合并跑（`evidence/step3-combined-rerun.txt`），进度行零 F/E 字符，具名 FAILED = 0（仅既有 s skip / x xfail）；豁免项以 baseline_exempt skipped 呈现于既有登记文件（不在本 step 清单内）。
 - AC-2 复核：`-m baseline_exempt --collect-only` 集合 7 项 = exemptions.md 7 行，不变。
+
+## step#4 D/E/F 类处置结论（2026-12-02，executor-c-step4，开工 HEAD 6736396）
+
+开工时点 HEAD 673639602d0a76cb801a9358b7199329595ab038（step#0-3 入库后）。逐文件以实测为准（HEAD 前移存在第三方修复漂移），全程生产代码零改动（仅改测试断言/锚点 + 授权补冻 fixture manifest）。
+
+| 文件 | ledger 登记 | 实测（6736396） | 处置 | 明细与理由 |
+|---|---|---|---|---|
+| tests/test_rust_cli_diff.py | 2F（step#3 已修复） | **0F** | 实测已绿，回归确认 | step#3 信封族 helper 修复后保持绿（含既有 xfail/skip） |
+| tests/test_query_symbol_rpc.py | 2F | **0F（20 passed）** | 实测已绿，无需处置 | 随第三方提交转绿，不为凑数硬改 |
+| tests/test_query_tests_rpc.py | 1F | **0F（23 passed）** | 实测已绿，无需处置 | 同上 |
+| tests/test_query_grep_rpc.py | 1F | **0F（17 passed）** | 实测已绿，无需处置 | 同上 |
+| tests/test_query_file_rpc.py | 1F | **0F（14 passed）** | 实测已绿，无需处置 | 同上 |
+| tests/test_query_issues_rpc.py | 1F | **0F（19 passed）** | 实测已绿，无需处置 | 同上 |
+| tests/test_coverage_manifest.py | 11E（fixture 级，step#0 定性疑 bba4939 计数漂移） | **1F（其余 10 项绿）** | **修复 ×1** | 实测根因：磁盘 outputs/coverage_manifest.json 过期（cli_top=86），真相源 cli/categories.py 已 87（72488f7 新增 journal 顶层命令后未重生成 manifest；MCP 集合无漂移，bba4939 预判未命中实测）。处置：重生成 manifest（gitignored 工件，87/202/244，双真相源断言通过）+ 测试锚点 `test_cli_top_count_is_86`→`_87` 与 docstring 同步（fixture 级计数同步，非洗白）。复跑 **11 passed** |
+| tests/test_legacy_write_jobs_baseline.py | 2F（write tools route） | **2F** | **修复 ×1** | build_graph 自 1cca6aa 起工具体内恰有 2 次 `_route`（dry_run 前置探测分支 READ_ONLY 在前 + 默认 mutation 路径 PROTECTED_MUTATION 在后），`_route_call` 取首个正则匹配命中的是探测分支 → 断言过期。修复：提取逻辑改取最后一个匹配（默认路径），单一 `_route` 工具 last==first 不受影响；权威依据 `scripts/gen_route_matrix.py:225` build_graph op=PROTECTED_MUTATION 不变，语义不弱化。复跑 **30 passed** |
+| tests/acceptance/inventory/cli/test_cli_tree.py | 1F（稳定红） | **1F** | **修复 ×1（manifest 补冻，主理人授权全披露绕行）** | 冻结 manifest docs/testing/manifests/cli/cli_tree.json 缺 8c78c08 新增的 `task contract-show` 子命令——第三方 feature commit 漏更 manifest（先例 72488f7 为命令与 manifest 同 commit 同步），测试「未审漂移阻断」设计本意即重新冻结。主理人裁定按 step#3 conftest 先例全披露绕行：重跑 extract_cli_tree.py（top_level=87 nested=147 errors=0，diff 新增条目仅 contract-show，余为序列化重排）入库。复跑 **12 passed** |
+| tests/convergence/test_m2_client_purity.py | 2F（稳定红） | **2F** | **修复 ×1 + 生产缺陷 GAP ×1（保持红）** | ① `test_tools_workspace_shells_are_passthrough`：build_graph 计数 1→2（同 legacy_write_jobs 的 dry_run 分支根因，纯透传语义不变），复跑通过；② `test_check_client_purity_script_exit_zero` **保持红**：scripts/check_client_purity.py 软门禁退出码 1，`cli/journal.py:18 import sqlite3` 为 72488f7 journal 命令引入的白名单外新违例——journal.db 自述为非权威旁路可见性记录（不参与任务状态机），与纯净度门禁「cli/ 新违例一律拒绝（只减不加）」的立法本意冲突，疑似生产侧策略违例。主理人裁定 b：登记 GAP 保持红、另立生产修复单，不修不豁免（豁免即洗白真回归，违反合同 misexempt 条款）。该文件复跑 **10 passed + 1 FAILED** |
+| tests/test_daemon_autostart_windows.py | 1F（step#0 定性沙箱 schtasks 假阳性） | **0F（57 passed）** | 实测已绿，回归确认 | step#3 WMI 直启接线修复回归绿；step#0 预判的沙箱豁免未落实（实测已绿，不为凑数落实预判豁免，同 step#3 口径） |
+
+- **D/E/F 类合计**：修复 4 处（coverage_manifest 锚点+manifest 重生成 1 / legacy_write_jobs `_route_call` 提取 1 / m2_purity 薄壳计数 1 / cli_tree manifest 补冻 1）；豁免 ×0（**exemptions.md 无涉**，baseline_exempt 集合仍 7 项）；删除 ×0；实测已绿登记 ×7（query 族 5 + rust_cli_diff + autostart）。
+- **生产缺陷 GAP 登记（待另立单，主理人裁定 2026-12-02）**：`cli/journal.py:18 import sqlite3`（72488f7 引入）触发 check_client_purity.py 软门禁 → `tests/convergence/test_m2_client_purity.py::test_check_client_purity_script_exit_zero` 保持具名 FAILED。AC-3 收口口径：「已解释的生产缺陷红，绑新单关闭」；与 mcp_server.py L127 中文 fallback 回潮（ae78373，step#2 已登记）一并打包为「第三方并行遗留修复」批次。step#4 合并复跑该文件具名 FAILED=1，非环境假阳性、非用例漂移，本单禁改生产代码故停手上报。
+- **白名单遗漏全披露登记 1（主理人裁定：全披露绕行，同 step#3 conftest 先例）**：docs/testing/manifests/cli/cli_tree.json 为 step#4 白名单遗漏——cli_tree 漂移修复的唯一合理落点是补冻该冻结 manifest，但建单时未列入 File 清单（产品无 step-amend 机制，report 门禁只读 task_steps.target_file）。本文件改动已入库，report changes 数组按门禁现状不列示；此行即全披露留痕，**交 reviewer 对照处置**。
+- **step#1 marker 位点补登全披露（主理人裁定，step#1 已 done 但位点未入库）**：tests/convergence/test_t5_llm_understandability.py 与 tests/test_task_next_action_e2e.py 两个 baseline_exempt marker 位点系 step#1 规划白名单遗漏（AC-2 新 clone 会缺集合），经 step#4 补登入库（白名单规划遗漏位点，全披露，reviewer 对照）；内容为 step#1 原始 marker 增量（与本 ledger step#1 表逐项对应），step#4 未做任何改写。**两文件不在 step#4 白名单，report changes 不列示**。
+- AC-2 复核：`-m baseline_exempt --collect-only` 集合 7 项 = exemptions.md 7 行，不变。
+- **合并复跑证据**：step#4 十一文件清单单进程合并跑（`evidence/T-1796112148603-2a733bcc/step4-combined-rerun.txt`），具名 FAILED = 1（仅 test_check_client_purity_script_exit_zero，即上述已解释 GAP），其余全绿（既有 skip/xfail 为既有登记，无新增豁免）。

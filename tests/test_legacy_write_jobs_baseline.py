@@ -112,13 +112,19 @@ def _route_call(src: str, tool: str) -> tuple:
 
     A 桶薄客户端契约：工具体已收敛为一行式透传（参数→daemon RPC→结果原样返回，
     见 `server/daemon_client.py::route_rpc`），本地实现细节不可再断言。
+
+    多 `_route` 工具体取最后一个匹配：build_graph 自 1cca6aa 起在默认 mutation
+    路径之前新增 dry_run 前置探测分支（`return _route('workspace.build_graph',
+    ..., 'READ_ONLY')`），首个匹配命中的是探测分支而非默认路径；权威默认
+    op_class 见 `scripts/gen_route_matrix.py`（build_graph → PROTECTED_MUTATION）。
+    其余工具均为单一 `_route` 调用，last == first 不受影响。
     """
     body = _tool_body(src, tool)
-    m = re.search(
+    matches = re.findall(
         r"_route\(\s*'([^']+)'\s*,\s*(.*?)\s*,\s*'([A-Z_]+)'\s*\)", body, re.S
     )
-    assert m, f"{tool} 未走 _route(...) 薄客户端路由"
-    return m.group(1), m.group(2), m.group(3)
+    assert matches, f"{tool} 未走 _route(...) 薄客户端路由"
+    return matches[-1]
 
 
 # ----------------------------------------------------------------------
