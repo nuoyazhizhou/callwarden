@@ -125,6 +125,10 @@ pub mod data_root;
 /// ADR 阶段 1（tasks.md 3.4）：请求级护栏（测试客户端写生产数据根拒绝，Req 11.2）
 pub mod guards;
 
+/// ADR 阶段 1（tasks.md 3.8）：阶段 1 变更开关与 `CW_DAEMON_AUTHORITY_ID` 过渡 pin
+/// （Req 15.3）
+pub mod stage1_switches;
+
 /// REQ-RG-01: daemon 资源治理面——[resources] 配置解析 + 主机环境侦测 + 档位映射
 /// 契约：.design/daemon-resource-governance/contracts.md C1.1-C1.4
 pub mod resources;

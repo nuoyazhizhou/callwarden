@@ -181,8 +181,14 @@ pub fn violation(
 
 /// 请求级判定：解析数据根/客户端分类后调用 [`violation`]。
 ///
-/// 供 `dispatch_inner` 入口调用，先于任何 handler。
+/// 供 `dispatch_inner` 入口调用，先于任何 handler。阶段 1 开关
+/// `CW_STAGE1_TEST_ISOLATION=0` 可整体回滚本门禁（Req 15.3）。
 pub fn violation_for_request(method: &str, params: &Value) -> Option<GuardViolation> {
+    if !crate::daemon::stage1_switches::is_enabled(
+        crate::daemon::stage1_switches::Stage1Switch::TestIsolation,
+    ) {
+        return None;
+    }
     violation(
         daemon_data_class(),
         classify_client(params, env_is_test()),
