@@ -3845,5 +3845,15 @@
     "note": "CP-14 摘要属性测试 6 项（Req 16.1/16.2）",
     "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
     "updated_at": "2026-12-01"
+  },
+  "1.14": {
+    "task_id": "T-1796109168740-d49b904c",
+    "step_id": "S-1796109168756-d58bcb20",
+    "commit_id": "64d7d5bb8d02e2095420be4f23374173e561d572",
+    "status": "new_in_branch",
+    "scope": "rust_ext/tests/baseline_backup.rs",
+    "note": "备份工具 6 个集成测试（Req 15.1/16.2）",
+    "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
+    "updated_at": "2026-12-01"
   }
 }
