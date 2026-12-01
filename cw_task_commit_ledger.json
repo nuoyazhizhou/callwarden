@@ -3855,5 +3855,15 @@
     "note": "备份工具 6 个集成测试（Req 15.1/16.2）",
     "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
     "updated_at": "2026-12-01"
+  },
+  "s1_t1_step1_stage_prereq_20261202": {
+    "task_id": "T-1796109368305-4b93bb88",
+    "step_id": "S-1796109368339-4da25934",
+    "commit_id": "9a5fd3addab5120266c31ac4de8d7bcb2550e3dd",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/migration/stage_prereq.rs (+migration/mod.rs 模块声明，超出 step 白名单)",
+    "note": "E_STAGE1_PREREQ_MISSING fail-closed; 6 个单测通过; message includes task_id",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
   }
 }
