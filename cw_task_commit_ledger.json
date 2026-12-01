@@ -4015,5 +4015,15 @@
     "note": "tasks.md 4.8 CP-01/CP-02 属性测试（4 用例 128 轮）",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-02"
+  },
+  "T-1796109444933-22f97638:s4.9": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109444972-2549fc8c",
+    "commit_id": "f3e4269c9e65e89359890fd312e075bb330ceb17",
+    "status": "new_in_branch",
+    "scope": "rust_ext/tests/rel_path_props.rs",
+    "note": "tasks.md 4.9 CP-03 属性测试",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
   }
 }
