@@ -1200,6 +1200,19 @@ impl TaskCollabStore {
             let downgrade_message = "task 当前 identity_policy=role_worker_v1，修订必须显式声明 role_worker_v1；禁止显式或隐式降级回 legacy";
             reject!(ERR_POLICY_MISMATCH, downgrade_message);
         }
+        // REQ-REVISE-IDENTITY-POLICY：槽位硬门禁（fail-closed，位于既有 role_worker
+        // 降级臂之后，保持其 E_TASK_IDENTITY_POLICY_MISMATCH 口径不变）。
+        // 缺 identity_policy 槽位的 revise envelope 一律拒绝：claim 侧只认最新
+        // revision 的可解析 policy，缺槽位 revision 落库即制造 Unresolved →
+        // claim fail-closed。处置指引：补显式槽位——健康 legacy 链声明
+        // legacy_identity_v1；broken（Unresolved）链可显式声明 legacy_identity_v1
+        // 重锚；role_worker_v1 升级走既有 worker 凭据门禁。
+        if new_policy.is_none() {
+            reject!(
+                "E_CONTRACT_IDENTITY_POLICY_MISSING",
+                "task.contract_revise envelope 缺少可解析的 identity_policy 槽位（zero policy fail-closed）；请在 envelope 显式声明 identity_policy：健康 legacy 链带 legacy_identity_v1，broken（Unresolved）链可显式声明 legacy_identity_v1 重锚，role_worker_v1 升级走既有 worker 凭据门禁"
+            );
+        }
         // P0-L R1/R2：按 policy 分流授权、reviewer proof 与事件归属。
         // - worker 路径：Role Worker credential 是唯一授权锚点（enforce 内以 authority
         //   库登记角色为锚）；reviewer proof 为 server-side reference
