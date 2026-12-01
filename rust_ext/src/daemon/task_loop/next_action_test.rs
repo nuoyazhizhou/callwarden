@@ -30,8 +30,9 @@ use super::create::{
     WorkspaceCaptureInput,
 };
 use super::next_action::{
-    evaluate_next_action, NextActionInput, ERR_TASK_NOT_FOUND_OR_UNAUTHORIZED,
-    ERR_WORKSPACE_AUTHORITY_MISMATCH, ERR_WORKSPACE_AUTHORITY_UNAVAILABLE,
+    evaluate_next_action, NextActionInput, ERR_TASK_DB_TRANSACTION,
+    ERR_TASK_NOT_FOUND_OR_UNAUTHORIZED, ERR_WORKSPACE_AUTHORITY_MISMATCH,
+    ERR_WORKSPACE_AUTHORITY_UNAVAILABLE,
 };
 use super::types::FrozenAuthorityInput;
 use super::verdict_evidence_gate::{
@@ -824,6 +825,124 @@ fn non_terminal_without_binding_still_fails_closed() {
     let err = evaluate_next_action(&conn, "ws-inst-1", "t-open")
         .expect_err("非终态缺 binding 必须 fail-closed");
     assert_eq!(err.code, ERR_WORKSPACE_AUTHORITY_UNAVAILABLE);
+}
+
+/// 直插受治理 supersede 指针（`task.supersede` 权威写路径的最小镜像，测试专用）。
+fn setup_supersede_pointer(conn: &Connection, superseded: &str, superseding: &str) {
+    conn.execute(
+        "INSERT INTO task_supersede_relations
+         (superseded_task_id, superseding_task_id, reason, actor, created_at, workspace_id,
+          supersedence_id, reason_code, actor_agent_id, actor_session_id, actor_model_id,
+          actor_role, request_id, lease_id, fencing_counter, evidence_path, evidence_hash,
+          authoritative_timestamp)
+         VALUES (?1, ?2, 'test supersede', 'test', 1.0, 1, ?3, 'governance_supersede',
+                 'test-agent', 'sess-test', 'model-test', 'adjudicator', ?4, 'L-test', 1,
+                 'ev.json', 'sha256:test', 1.0)",
+        rusqlite::params![
+            superseded,
+            superseding,
+            format!("SUP-test-{superseded}"),
+            format!("req-sup-{superseded}")
+        ],
+    )
+    .unwrap();
+}
+
+#[test]
+fn supersede_pointer_yields_superseded_terminal_projection() {
+    // REQ-SUPERSEDE-TERMINAL：指针存在即权威终态——缺合同/缺 binding 的历史裸卡
+    // 也不得再走规则 1/3/4 被误报为 governance_blocked 或 authority unavailable。
+    let conn = fresh_db();
+    conn.execute(
+        "INSERT INTO tasks (id, title, description, creator, status, created_at, updated_at, parent_id)
+         VALUES ('t-old', 'superseded card', '', 'test', 'open', 1.0, 1.0, '')",
+        [],
+    )
+    .unwrap();
+    setup_supersede_pointer(&conn, "t-old", "t-new");
+
+    let resp = evaluate_next_action(&conn, "ws-inst-1", "t-old").expect("指针短路必须成功投影");
+    assert_eq!(resp["decision"], serde_json::json!("COMPLETE"));
+    assert_eq!(resp["action"], serde_json::json!("NONE"));
+    assert_eq!(resp["workflow_status"], serde_json::json!("superseded"));
+    assert_eq!(resp["next_action"], serde_json::json!("finalize"));
+    assert_eq!(resp["routing"]["next_role"], serde_json::json!("superseded"));
+    assert_eq!(resp["blocking_conditions"], serde_json::json!([]));
+    assert_eq!(resp["blocking_reasons"], serde_json::json!([]));
+    assert_eq!(resp["prerequisites"], serde_json::json!([]));
+    let reason = resp["routing"]["reason"][0].as_str().expect("reason 是数组");
+    assert!(reason.contains("t-new"), "routing.reason 必须含 superseding_task_id: {reason}");
+}
+
+#[test]
+fn supersede_pointer_takes_precedence_over_binding_and_contract() {
+    // 命中指针即返回，不解析 contract / binding / verdict（与既有终态短路同理）。
+    let mut conn = fresh_db();
+    setup_task(&mut conn, "t-1");
+    let rcr = setup_contract(&mut conn, "t-1", "implementer");
+    setup_task_contract(&conn, "t-1", "tc-t-1");
+    setup_step(&conn, "t-1", 1, "implement", "pending");
+    setup_binding(&mut conn, "t-1", "1", &rcr, "req-c-1");
+    setup_supersede_pointer(&conn, "t-1", "t-successor");
+
+    let resp = evaluate_next_action(&conn, "ws-inst-1", "t-1").expect("指针短路必须成功投影");
+    assert_eq!(resp["decision"], serde_json::json!("COMPLETE"));
+    assert_eq!(resp["workflow_status"], serde_json::json!("superseded"));
+    assert_eq!(resp["task_contract"], serde_json::Value::Null);
+}
+
+#[test]
+fn supersede_pointer_reason_transfers_non_ascii_id_verbatim() {
+    // 边界值：非 ASCII / 超长 superseding_task_id 只做 JSON 字符串透传，
+    // 无截断、无 SQL 拼接。
+    let conn = fresh_db();
+    conn.execute(
+        "INSERT INTO tasks (id, title, description, creator, status, created_at, updated_at, parent_id)
+         VALUES ('t-old', 'superseded card', '', 'test', 'open', 1.0, 1.0, '')",
+        [],
+    )
+    .unwrap();
+    let long_id = format!("T-{}-0123456789abcdef0123456789abcdef", "後継-🎄-कार्य");
+    setup_supersede_pointer(&conn, "t-old", &long_id);
+
+    let resp = evaluate_next_action(&conn, "ws-inst-1", "t-old").expect("指针短路必须成功投影");
+    let reason = resp["routing"]["reason"][0].as_str().expect("reason 是数组");
+    assert!(reason.contains(&long_id), "非 ASCII/超长 id 必须原样透传: {reason}");
+}
+
+#[test]
+fn supersede_pointer_query_failure_is_infra_error_not_blocked() {
+    // 失败分支：指针查询 DB 失败必须 infra_error 上抛整体失败，
+    // 绝不静默降级为 BLOCKED（防洗白）。
+    let conn = fresh_db();
+    conn.execute(
+        "INSERT INTO tasks (id, title, description, creator, status, created_at, updated_at, parent_id)
+         VALUES ('t-old', 'superseded card', '', 'test', 'open', 1.0, 1.0, '')",
+        [],
+    )
+    .unwrap();
+    conn.execute("DROP TABLE task_supersede_relations", []).unwrap();
+
+    let err = evaluate_next_action(&conn, "ws-inst-1", "t-old")
+        .expect_err("指针查询失败必须上抛 infra_error");
+    assert_eq!(err.code, ERR_TASK_DB_TRANSACTION);
+}
+
+#[test]
+fn no_pointer_missing_task_contract_still_governance_blocked() {
+    // 反向不放松：无指针 + 无 Task Contract（有 binding）仍 BLOCKED/governance_blocked；
+    // 同时验证指针查询不跨任务误命中（只有他卡的指针不生效）。
+    let mut conn = fresh_db();
+    setup_task(&mut conn, "t-1");
+    setup_supersede_pointer(&conn, "t-other", "t-successor");
+
+    let resp = evaluate_next_action(&conn, "ws-inst-1", "t-1").expect("evaluate 应成功");
+    assert_eq!(resp["decision"], serde_json::json!("BLOCKED"));
+    assert_eq!(resp["action"], serde_json::json!("NONE"));
+    assert_eq!(
+        resp["workflow_status"],
+        serde_json::json!("governance_blocked")
+    );
 }
 
 #[test]
