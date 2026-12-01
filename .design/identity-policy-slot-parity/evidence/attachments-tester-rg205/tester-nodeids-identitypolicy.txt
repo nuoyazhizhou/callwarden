@@ -1,0 +1,11 @@
+test daemon::task_loop::role_worker::tests::identity_policy_unknown_value_is_mismatch_error .
+test daemon::task_loop::role_worker::tests::identity_policy_accepts_only_canonical_enum .
+test daemon::task_loop::role_worker::tests::identity_policy_zero_malformed_multiple_are_required_errors .
+test daemon::task_collab::tests::p0l_repair::p0l_identity_policy_repair_rejects_non_allowlisted_task .
+test daemon::task_collab::tests::projection::test_task_create_missing_identity_policy_fail_closed_and_rolls_back .
+test daemon::task_collab::tests::p0l_repair::p0l_identity_policy_bootstrap_repair_rejects_wrong_worker_and_secret_fields .
+test daemon::task_collab::tests::projection::governed_create_with_identity_policy_and_empty_contracts_is_rejected_before_write .
+test daemon::task_collab::tests::parent_create::parent_aware_task_create_rejects_unresolved_identity_policy .
+test daemon::task_collab::tests::p0l_repair::p0l_identity_policy_bootstrap_repair_is_owner_scoped_one_shot_and_secret_free .
+test daemon::task_collab::tests::p0l_repair::p0l_identity_policy_repair_is_allowlisted_atomic_and_idempotent .
+test daemon::task_collab::tests::projection::test_contract_revise_identity_policy_slot_gate .
