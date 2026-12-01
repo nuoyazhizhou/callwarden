@@ -3875,5 +3875,15 @@
     "note": "data_root.json 缺失按 production 创建且不覆盖已有 test 标记; Windows 默认 %USERPROFILE%/.callwarden/daemon; data_root 4 tests + config 27 tests 通过; message includes task_id",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-02"
+  },
+  "s1_t1_step3_legacy_inventory_20261202": {
+    "task_id": "T-1796109368305-4b93bb88",
+    "step_id": "S-1796109368339-4da73bfc",
+    "commit_id": "9e2ca935d878cd4fe5f4513b2669b8f6cba1bf27",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/migration/legacy_root_inventory.rs (+migration/mod.rs 模块声明，超出 step 白名单)",
+    "note": "只读清单 rel_path/kind/size/mtime/sha256; 缺失根 exists=false; 3 tests 通过; message includes task_id",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
   }
 }
