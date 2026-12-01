@@ -1,0 +1,37 @@
+........F..............F..............................................   [100%]
+================================== FAILURES ===================================
+__________________ test_cli_close_succeeds_after_steps_done ___________________
+tests\test_task_close_gate.py:364: in test_cli_close_succeeds_after_steps_done
+    assert r3.returncode == 0, f"task report 失败: {r3.stdout} {r3.stderr}"
+E   AssertionError: task report 失败: [task-report] E_REPORT_EVIDENCE_REQUIRED: E_REPORT_EVIDENCE_REQUIRED: task.report 缺少后续 handoff 必需的 evidence_path/evidence_hash（任务将进入 review），已拒绝且未推进状态；请补带 evidence_path/evidence_hash 的 task.report（生成新 request_id）后重试
+E      
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['C:\\Python314\\python.exe', 'C:\\git_work\\callwarden\\cw.py', 'task', 'report', 'T-1796108704...h/evidence_hash（任务将进入 review），已拒绝且未推进状态；请补带 evidence_path/evidence_hash 的 task.report（生成新 request_id）后重试\n', stderr='').returncode
+________________ test_refresh_script_broker_and_logpath_wiring ________________
+tests\test_daemon_autostart_windows.py:301: in test_refresh_script_broker_and_logpath_wiring
+    assert 'cmd.exe /c `"$inner`"' in src, "PS 中介缺 cmd.exe /c \"$inner\" 包装"
+E   AssertionError: PS 中介缺 cmd.exe /c "$inner" 包装
+E   assert 'cmd.exe /c `"$inner`"' in '#!/usr/bin/env pwsh\n\n[CmdletBinding()]\nparam(\n    # The task engine invokes this script automatically only for th....FullName -Recurse -Force\n        }\n    }\nWrite-Host "Runtime refresh completed: $version" -ForegroundColor Green\n'
+=========================== short test summary info ===========================
+FAILED tests/test_task_close_gate.py::test_cli_close_succeeds_after_steps_done
+FAILED tests/test_daemon_autostart_windows.py::test_refresh_script_broker_and_logpath_wiring
+[safe-delete][SAFE_DELETE_BULK_GUARD_ERROR] state lock timeout
+Exception ignored in atexit callback <function cleanup_numbered_dir at 0x0000028FF4E4F530>:
+Traceback (most recent call last):
+  File "C:\Python314\Lib\site-packages\_pytest\pathlib.py", line 370, in cleanup_numbered_dir
+    try_cleanup(path, consider_lock_dead_if_created_before)
+  File "C:\Python314\Lib\site-packages\_pytest\pathlib.py", line 341, in try_cleanup
+    maybe_delete_a_numbered_dir(path)
+  File "C:\Python314\Lib\site-packages\_pytest\pathlib.py", line 293, in maybe_delete_a_numbered_dir
+    rm_rf(garbage)
+  File "C:\Python314\Lib\site-packages\_pytest\pathlib.py", line 168, in rm_rf
+    shutil.rmtree(str(path), onexc=onerror)
+  File "C:\Users\wanpi\AppData\Local\Programs\WorkBuddy\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1362, in _safe_shutil_rmtree
+    _try_trash(abs_path, recursive=True)
+  File "C:\Users\wanpi\AppData\Local\Programs\WorkBuddy\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1129, in _try_trash
+    _check_bulk_delete_guard(abs_path)
+  File "C:\Users\wanpi\AppData\Local\Programs\WorkBuddy\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1005, in _check_bulk_delete_guard
+    _exit_bulk_guard_control(
+  File "C:\Users\wanpi\AppData\Local\Programs\WorkBuddy\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 978, in _exit_bulk_guard_control
+    raise SystemExit(1)
+SystemExit: 1
