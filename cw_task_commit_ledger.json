@@ -3805,5 +3805,15 @@
     "note": "性能定性 + 指纹消费方 + 待测项分类（Req 12.11/13.7/13.8）",
     "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
     "updated_at": "2026-12-01"
+  },
+  "1.10": {
+    "task_id": "T-1796109168740-d49b904c",
+    "step_id": "S-1796109168756-d589dc98",
+    "commit_id": "9c9e036a130fcb0c8e3d7c46e8665f1b02cb1a82",
+    "status": "new_in_branch",
+    "scope": "docs/design/pyo3-callsite-inventory.md",
+    "note": "PyO3 调用点清单 181/23 grep 与 87/19 调用点双口径",
+    "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
+    "updated_at": "2026-12-01"
   }
 }
