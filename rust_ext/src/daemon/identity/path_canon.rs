@@ -52,7 +52,8 @@ pub struct PathError {
 }
 
 impl PathError {
-    fn new(code: &'static str, message: impl Into<String>) -> Self {
+    /// 构造身份服务错误（`identity` 各子模块共用同一错误结构，错误码由调用方给定）。
+    pub fn new(code: &'static str, message: impl Into<String>) -> Self {
         Self {
             code,
             message: message.into(),
