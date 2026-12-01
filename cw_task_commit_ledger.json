@@ -3725,5 +3725,15 @@
     "note": "message 内嵌 task_id；commit 在独立 worktree 分支 run/adr-s0-task1，尚未合并 master。验证：--write-baseline 生成 22 组命中基线，no-new RC=0；插入 cli/_freeze_probe_tmp.py（import callwarden_core）后 RC=1 且定位该文件，删除探针后 RC=0；zero 模式按阶段 4 预期 RC=1（23 条 Python 命中 + autobins/cdylib）",
     "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
     "updated_at": "2026-12-01"
+  },
+  "t1796109168740_step1_2_20261201": {
+    "task_id": "T-1796109168740-d49b904c",
+    "step_id": "S-1796109168756-d586f988",
+    "commit_id": "e88cc3f88cc30b4ac414c7e4f8c7afd00f286c3e",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/diagnostics/timing.rs（新增）+ diagnostics/mod.rs（新增）+ daemon/mod.rs（6 行 pub mod 声明）：X-CW-Timing 标志解析、TimingSpan 四段时间点采集、SQL 指纹聚合、design §3.1 TimingReport 九字段",
+    "note": "message 内嵌 task_id；commit 在独立 worktree 分支 run/adr-s0-task1，未合并 master。关闭语义：TimingSpan::begin 在标志关闭时返回 None，结构性保证不采集 sql_statements（Req 13.3）。验证：cargo check -p callwarden-core 通过；cargo test --no-default-features --features sqlite-bundled --lib daemon::diagnostics::timing → 6 passed / 0 failed。Scope 缺口（已登记未越界）：check_items 要求的 HTTP 层最小接入点需 http_server.rs 四个锚点与 db_conn.rs 的 rusqlite profile 回调，均不在冻结 allowed_edit_scope；注册 diagnostics 模块是为满足同任务 1.11 集成测试可见性的最小必要条件",
+    "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
+    "updated_at": "2026-12-01"
   }
 }
