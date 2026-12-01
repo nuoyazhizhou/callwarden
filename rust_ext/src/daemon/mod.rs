@@ -129,6 +129,10 @@ pub mod guards;
 /// （Req 15.3）
 pub mod stage1_switches;
 
+/// ADR 阶段 1（tasks.md 4.1–4.7）：Identity_Service——路径规范化 / git 探测 /
+/// 登记判定 / rel_path 校验（design §5.3–§5.4、§6.1–§6.4；Req 9、Req 10）
+pub mod identity;
+
 /// REQ-RG-01: daemon 资源治理面——[resources] 配置解析 + 主机环境侦测 + 档位映射
 /// 契约：.design/daemon-resource-governance/contracts.md C1.1-C1.4
 pub mod resources;
