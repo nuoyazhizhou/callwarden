@@ -47,6 +47,15 @@
 - **C 类（环境/隔离）**：query_*_rpc workspace injection 6 项（symbol/tests/issues/grep/file + mcp_i18n? 待逐项定性）、m2_client_purity 2、p2h fixture 2、legacy_write_jobs 2、cli_tree 1、autostart_windows 1、next_action_e2e 1。
 - **逐项处置结论（修复/豁免/上报 + 一句话理由）由 step#1-4 按本表驱动落账**；本文件 step#0 只冻结清单与实测口径。
 
+## E 项盲区定性（step#0 收尾后主理人复核，2026-12-02 00:55）
+
+无沙箱环境（escalation-approved）重跑 batch4b 五文件：
+
+- **tests/test_coverage_manifest.py：11 ERROR（fixture 级）**——"manifest 不…"校验失败，11 用例同一根因（fixture 挂则全 E）。疑与第三方 route_matrix 计数同步提交（bba4939，244→245）相关，step#4 F 类逐项定性。
+- **tests/test_daemon_autostart_windows.py：重跑转绿**——基线/分片时的 1F 判定为**沙箱黑名单拦截 schtasks.exe 的假阳性**（测试需真调计划任务）；无沙箱环境该用例通过。处置倾向：环境性豁免（baseline_exempt，理由=沙箱黑名单环境约束）。
+- 其余 3 文件（integration_full_matrix / http_governance_error_cutover / t5_llm_understandability）无 ERROR/FAILED 行，转绿确认。
+- **口径修正**：实测清单 = 45 具名 FAILED + test_coverage_manifest 11E（fixture 根因 ×1）+ autostart_windows 1F（沙箱假阳性，转绿）。稳定红主体仍为 A/C 两类，step#1-4 驱动输入以本节为准叠加原表。
+
 ## 采集证据
 
 - shard-batch1.txt（29F：lease_gate 18 + lease_parity 11）
@@ -54,3 +63,18 @@
 - shard-batch3.txt（10F）
 - shard-batch4a.txt（5F）/ shard-batch4b.txt（1F）
 - 绿区抽样：test_task_supersede / test_lease_rpc / test_task_close / test_workspace_identity = 66 passed；test_cli_governance_gate 15/15（worktree 验证跑）
+
+## step#1 A 类处置结论（2026-12-02，executor-c-step1，开工 HEAD ad990d6）
+
+| 文件 | 实测失败 | 处置 | 明细与理由 |
+|---|---|---|---|
+| tests/test_lease_gate_empirical.py | 18F | **修复 ×18** | 共用 helper `_prepare_task_review` 补 evidence 临时产物（写最小证据清单 JSON + sha256），整簇一次修复；负向拒绝用例断言语义未动。复跑 20 passed |
+| tests/test_cli_task_lease_parity.py | 11F（整文件跑）| **修复 ×9 + 豁免 ×3** | 修复：`_report_via_cli` 补 `--evidence-path/--evidence-hash`（CLI 已有 flag，纯 input 适配）。豁免：`TestCliDaemonUnavailableFailClosed` 全类 3 项——沙箱黑名单拦截 schtasks.exe，daemon 自愈中介失败文案与断言「无法连接 daemon」不符；fail-closed 本身成立；auto_acquire 项整文件跑/单跑间抖动，同 autostart_windows 1F 口径。复跑 9 passed + 3 baseline_exempt skipped |
+| tests/test_task_close_gate.py | 1F（HEAD 自采集点前移暴露）| **修复 ×1** | `test_cli_close_succeeds_after_steps_done`：report 补 evidence 参数 + reviewer 改用独立身份（daemon 职责分离门禁：同一 agent 不得先实现后评审/裁决，实现/评审身份分离为策略正确演进，测试适配）。复跑 9 passed |
+| tests/test_integration_full_matrix.py | 1F | **豁免 ×1** | `[grep]` 参数项：本机无 ripgrep → `cw grep` 回退 Python os.walk 全仓扫描，沙箱 I/O 监控下超 120s（faulthandler 实证挂死点 `_handle_grep` L9979 open 行）。step#0 无沙箱复跑已确认转绿。复跑全绿 + 1 baseline_exempt skipped |
+| tests/test_task_next_action_e2e.py | 1F | **豁免 ×1** | `test_cli_enterprise_daemon_unavailable_fail_closed`：与 lease_parity DaemonUnavailable 同根因（沙箱拦截 schtasks.exe → 自愈失败文案），E_DAEMON_UNAVAILABLE 不回退本地 SQLite。复跑 14 passed + 1 skipped |
+| tests/convergence/test_t5_llm_understandability.py | 1F | **豁免 ×1** | DeepSeek API 402 Payment Required（账户余额耗尽），10 意图全 HTTPStatusError；外部付费依赖不可用，非可理解性回退；step#0 余额充足时已实证转绿。复跑 1 baseline_exempt skipped |
+
+- **A 类合计**：实测 33 具名 FAILED → 修复 28 / 豁免 5 / 删除 0；生产代码零改动。
+- **exemptions.md 已回填 6 项**（4 处 marker 位点，`-m baseline_exempt --collect-only` 集合已核对相等，AC-2）。
+- 沙箱注意：本轮 batch 内 schtasks.exe 拦截告警再次出现（daemon-unavailable 家族），豁免理由已逐一登记可检索。
