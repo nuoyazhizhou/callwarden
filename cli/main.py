@@ -16027,7 +16027,7 @@ def _method_accepts_identity_routed(db, method_name: str) -> bool:
 
 
 def _governance_gate(task_id, action_label, role=None):
-    """治理前置门禁：workflow_status=governance_blocked 时拒绝治理写。
+    """治理前置门禁：workflow_status ∈ {governance_blocked, superseded} 时拒绝治理写。
 
     背景：daemon 的 role prompt 权威会正确判 `BLOCKED / valid_for_claim=false`，
     但 CLI 写通道过去没有任何硬门禁，外部 agent 会试错式推进（lease acquire →
@@ -16040,6 +16040,13 @@ def _governance_gate(task_id, action_label, role=None):
     `task.contract-revise`、`task.attest-legacy-workspace-binding` 与
     `task.supersede` 均要求该卡上的 reviewer lease token + fencing_counter。
     若在此一并拦截，会把 governance_blocked 的裸卡焊死为**不可修复**（自锁死锁）。
+
+    superseded 拒绝臂（REQ-SUPERSEDE-TERMINAL / AC-6 附加防线）：supersede 指针
+    短路后旧卡投影 `workflow_status=superseded`（非 governance_blocked），方案 A
+    会解除本门禁让 executor 重领被替代卡。daemon claim 已在 status 检查后查指针
+    命中即拒（E_TASK_SUPERSEDED_CLAIM_FORBIDDEN，权威防线）；本臂是附加防线
+    （非单点，daemon 不可达时 fail-open 由权威防线兜底），对 superseded 也拒绝
+    executor 的 lease.acquire / task report。reviewer 前置票放行不变。
 
     仅对非 local 模式生效（local 模式保留既有行为，避免破坏离线调试）。
     """
@@ -16070,6 +16077,24 @@ def _governance_gate(task_id, action_label, role=None):
         return None
     workflow_status = str(projection.get("workflow_status") or "")
     blocking = projection.get("blocking_reason") or projection.get("blocking_reasons")
+    if workflow_status == "superseded":
+        # REQ-SUPERSEDE-TERMINAL（AC-6 附加防线）：被替代卡（权威终态）禁止
+        # executor 重领；daemon claim 权威防线为主，本臂为附加防线。
+        return {
+            "code": "E_TASK_SUPERSEDED_WRITE_FORBIDDEN",
+            "message": (
+                f"任务 {task_id} 已被 supersede（workflow_status=superseded，权威终态），"
+                f"{action_label} 被拒绝（附加防线；daemon claim 权威防线为主）"
+            ),
+            "detail": (
+                f"blocking_reason: {blocking}. "
+                "处置：该卡已被后继卡收编（task_supersede_relations 指针存在），"
+                "应在后继卡上推进工作；治理修复（supersede/contract-bootstrap/"
+                "contract-revise/attest-legacy-workspace-binding）仍可用 reviewer lease 前置票。"
+            ),
+            "workflow_status": workflow_status,
+            "blocking_reason": blocking,
+        }
     if workflow_status != "governance_blocked":
         return None
     return {
