@@ -13480,6 +13480,11 @@ def create_parser() -> argparse.ArgumentParser:
     parser.add_argument("--workspace", metavar="ROOT",
                         help=get_arg_help("workspace"))
     parser.add_argument("--root", metavar="ROOT", help=get_arg_help("root"))
+    # --timing：诊断开关（tasks.md 1.3 / design §3.1），输出一行 JSON 计时报告。
+    # 实现集中在 cli/timing_option.py，此处只做单点注册；子命令模式下由 main()
+    # 的全局前缀预扫描处理（见 main() 顶部）。
+    from .timing_option import add_timing_argument as _add_timing_argument
+    _add_timing_argument(parser)
     # --force：供首次自动配置（_check_auto_setup）复用，仍保留为顶层全局 flag
     parser.add_argument("--force", action="store_true",
                         help=get_arg_help("force"))
@@ -13498,6 +13503,17 @@ def main():
     # 强制 UTF-8 输出，避免 Windows GBK 控制台无法输出 Unicode 字符（↳ ✓ ⚠ 等）
     from .console import ensure_utf8_output
     ensure_utf8_output()
+
+    # 诊断开关单点挂接（tasks.md 1.3 / design §3.1）：`cw --timing <子命令> ...`
+    # 与 `CW_TIMING=1` 等价，启用后进程退出时输出一行 JSON（S1/S2 + daemon TimingReport）。
+    # `--timing` 与 `--workspace` 同为全局前缀语义：在子命令关键字之前提取并移除，
+    # 避免子命令 argparse 把它当未知参数；子命令模式（cw task / cw refresh 等）同样生效。
+    from . import timing_option as _timing_option
+    _timing_trigger = "flag" if _timing_option.consume_global_flag(sys.argv) else None
+    if _timing_trigger is None and _timing_option.env_enabled():
+        _timing_trigger = "env"
+    if _timing_trigger is not None:
+        _timing_option.activate(_timing_trigger)
 
     # daemon 必须绕过本地 CodeGraphDB 初始化，所有状态均通过 UDS/registry 管理。
     if len(sys.argv) > 1 and sys.argv[1] == "daemon":
@@ -13589,6 +13605,11 @@ def main():
     # 第二阶段：用正确的语言创建完整 parser 并解析所有参数
     parser = create_parser()
     args = parser.parse_args()
+
+    # 兼容 flag 模式尾部写法（如 `cw --task-list --timing`）：前缀预扫描未能提取时
+    # 由 argparse 收敛到 args.timing，此处补齐启用（activate 幂等）。
+    if getattr(args, "timing", False):
+        _timing_option.activate("flag")
 
     # 确定工作区根目录
     workspace_root = None
