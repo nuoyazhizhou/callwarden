@@ -4045,5 +4045,15 @@
     "note": "tasks.md 4.11 错误码单元测试（6 用例）",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-02"
+  },
+  "T-1796109518274-366cc9e8:s5.1": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109518291-37716394",
+    "commit_id": "e166782f39217325fb8173a817c01f775515f214",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/authority_service.rs,rust_ext/src/daemon/mod.rs",
+    "note": "tasks.md 5.1 AuthorityService 指纹（7 用例）",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
   }
 }
