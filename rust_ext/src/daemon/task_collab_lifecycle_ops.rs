@@ -192,11 +192,21 @@ impl TaskCollabStore {
         })?;
         let now = clock.now_secs() as f64;
 
-        // 2. 查找 active lease（同一 task+role 只允许一个 active lease，按获取先后取最早）
+        // 2. 查找 active lease（同一 task+role 只允许一个 active lease）
         // C-14：role 按治理角色变体集匹配（canonical_claim_role 归一化后新 lease 恒以
         // 治理角色落库——如 implementer→executor；历史行可能仍是 runtime 名称）。
-        // 精确字符串匹配会让 implementer 调用方永远查不到 C-24 归一化后的 executor 行。
-        let (role_sql, role_params) = role_in_match(&canonical_claim_role(role));
+        // REQ-LEASE-AMBIGUOUS-ACTIVE：历史行与归一化行可各留一条 active，变体集会同时
+        // 命中两条；取 id 最早那条会遮蔽高 fencing 新行，故先 fail-closed 检测歧义。
+        let canonical_role = canonical_claim_role(role);
+        if active_lease_is_ambiguous(conn, task_id, None, canonical_role).map_err(|e| {
+            DaemonRpcError::internal_error(format!("歧义租约检测失败: {e}"))
+        })? {
+            return Err(DaemonRpcError::new(
+                ERR_LEASE_AMBIGUOUS_ACTIVE,
+                ambiguous_lease_message(task_id, role),
+            ));
+        }
+        let (role_sql, role_params) = role_in_match(canonical_role);
         let mut lookup_params: Vec<&dyn rusqlite::ToSql> = vec![&task_id];
         for v in &role_params {
             lookup_params.push(v);

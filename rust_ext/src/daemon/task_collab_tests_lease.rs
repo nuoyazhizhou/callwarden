@@ -2614,3 +2614,127 @@ fn claim_identity(
         );
         assert_eq!(resp["next_action"], serde_json::json!("work"));
     }
+
+// ===== REQ-LEASE-AMBIGUOUS-ACTIVE：变体集歧义 active 租约 fail-closed =====
+
+fn seed_lease_row_for_ambiguity(
+    store: &TaskCollabStore,
+    task_id: &str,
+    lease_id: &str,
+    role: &str,
+    token: &str,
+    fencing: i64,
+) {
+    let conn = store.conn.lock().unwrap();
+    conn.execute(
+        "INSERT INTO task_leases
+         (workspace_id, lease_id, task_id, role, agent_id, session_id, model_id,
+          token_hash, fencing_counter, acquired_at, expires_at, status)
+         VALUES (1, ?1, ?2, ?3, 'amb-agent', 'amb-session', 'amb-model', ?4, ?5, 1700000000.0, 1893456000.0, 'active')",
+        rusqlite::params![
+            lease_id,
+            task_id,
+            role,
+            sha256_hex(token.as_bytes()),
+            fencing
+        ],
+    )
+    .unwrap();
+}
+
+#[test]
+fn ambiguous_active_lease_rejected_by_validate_for_mutation() {
+    let (_dir, db_path) = temp_db();
+    let store = TaskCollabStore::new(&db_path)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    seed_workspace(&store);
+    seed_task_binding(&store, "T-AMB-validate");
+
+    // 归一化行（executor, fencing=3）与历史变体行（implementer, fencing=5）双活
+    seed_lease_row_for_ambiguity(&store, "T-AMB-validate", "L-amb-1", "executor", "tok-old", 3);
+    seed_lease_row_for_ambiguity(&store, "T-AMB-validate", "L-amb-2", "implementer", "tok-new", 5);
+
+    let conn = store.conn.lock().unwrap();
+    // 旧 token + 旧 counter：修复前会通过，修复后必须歧义拒绝
+    let old = store.validate_lease_for_mutation(
+        &conn, "T-AMB-validate", "implementer", "tok-old", 3, None,
+    ).unwrap_err();
+    assert_eq!(old.code, ERR_LEASE_AMBIGUOUS_ACTIVE);
+    // 新 token + 新 counter：同样拒绝，不静默选新行
+    let new = store.validate_lease_for_mutation(
+        &conn, "T-AMB-validate", "executor", "tok-new", 5, None,
+    ).unwrap_err();
+    assert_eq!(new.code, ERR_LEASE_AMBIGUOUS_ACTIVE);
+
+    // 无写入发生：两行 token_hash / counter / status 不变
+    let rows: Vec<(String, i64, String)> = conn.prepare(
+        "SELECT token_hash, fencing_counter, status FROM task_leases WHERE task_id='T-AMB-validate' ORDER BY id",
+    ).unwrap().query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).unwrap()
+        .collect::<Result<Vec<_>, _>>().unwrap();
+    assert_eq!(rows.len(), 2);
+    assert!(rows.iter().all(|(_, _, s)| s == "active"));
+    assert_eq!(rows[0].1, 3);
+    assert_eq!(rows[1].1, 5);
+}
+
+#[test]
+fn ambiguous_active_lease_rejected_by_helper_directly() {
+    let (_dir, db_path) = temp_db();
+    let store = TaskCollabStore::new(&db_path)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    seed_workspace(&store);
+    seed_task_binding(&store, "T-AMB-helper");
+
+    let conn = store.conn.lock().unwrap();
+    assert!(!active_lease_is_ambiguous(&conn, "T-AMB-helper", Some(1), "executor").unwrap());
+
+    // 单行历史 runtime role：不算歧义（AC-4 兼容历史）
+    conn.execute(
+        "INSERT INTO task_leases (workspace_id, lease_id, task_id, role, agent_id, session_id, model_id, token_hash, fencing_counter, acquired_at, expires_at, status)
+         VALUES (1, 'L-amb-3', 'T-AMB-helper', 'implementer', 'a', 's', 'm', ?1, 1, 1700000000.0, 1893456000.0, 'active')",
+        rusqlite::params![sha256_hex("tok-1".as_bytes())],
+    ).unwrap();
+    assert!(!active_lease_is_ambiguous(&conn, "T-AMB-helper", Some(1), "executor").unwrap());
+    assert!(store.validate_lease_for_mutation(&conn, "T-AMB-helper", "implementer", "tok-1", 1, None).is_ok());
+
+    // 补第二条 active（executor）：变体集双行 → 歧义
+    conn.execute(
+        "INSERT INTO task_leases (workspace_id, lease_id, task_id, role, agent_id, session_id, model_id, token_hash, fencing_counter, acquired_at, expires_at, status)
+         VALUES (1, 'L-amb-4', 'T-AMB-helper', 'executor', 'a', 's', 'm', ?1, 2, 1700000001.0, 1893456000.0, 'active')",
+        rusqlite::params![sha256_hex("tok-2".as_bytes())],
+    ).unwrap();
+    assert!(active_lease_is_ambiguous(&conn, "T-AMB-helper", Some(1), "executor").unwrap());
+}
+
+#[test]
+fn cross_role_active_leases_are_not_ambiguous() {
+    let (_dir, db_path) = temp_db();
+    let store = TaskCollabStore::new(&db_path)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    seed_workspace(&store);
+    seed_task_binding(&store, "T-AMB-cross");
+    seed_lease_row_for_ambiguity(&store, "T-AMB-cross", "L-cross-1", "executor", "tok-x", 1);
+    seed_lease_row_for_ambiguity(&store, "T-AMB-cross", "L-cross-2", "reviewer", "tok-y", 1);
+
+    let conn = store.conn.lock().unwrap();
+    assert!(!active_lease_is_ambiguous(&conn, "T-AMB-cross", Some(1), "executor").unwrap());
+    assert!(!active_lease_is_ambiguous(&conn, "T-AMB-cross", Some(1), "reviewer").unwrap());
+}
+
+#[test]
+fn no_active_lease_still_reports_not_found() {
+    let (_dir, db_path) = temp_db();
+    let store = TaskCollabStore::new(&db_path)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    seed_workspace(&store);
+    seed_task_binding(&store, "T-AMB-none");
+    let conn = store.conn.lock().unwrap();
+    let err = store.validate_lease_for_mutation(
+        &conn, "T-AMB-none", "executor", "tok-any", 1, None,
+    ).unwrap_err();
+    assert_eq!(err.code, "E_LEASE_NOT_FOUND");
+}

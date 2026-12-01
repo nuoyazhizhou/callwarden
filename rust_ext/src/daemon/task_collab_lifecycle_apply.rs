@@ -133,6 +133,14 @@ impl TaskCollabStore {
         // A1 第三入口生产接线（adjudicator-independence-gap 设计 §4.2-3/§9.2）：
         // reviewer lease holder agent_id 不得有本 task 的 implementer 类历史 lease
         // （任意 status，含 released），与 contract-revise 路径同款门禁。
+        if active_lease_is_ambiguous(&tx, task_id, None, "reviewer").map_err(|e| {
+            DaemonRpcError::internal_error(format!("歧义租约检测失败: {e}"))
+        })? {
+            return Err(DaemonRpcError::new(
+                ERR_LEASE_AMBIGUOUS_ACTIVE,
+                ambiguous_lease_message(task_id, "reviewer"),
+            ));
+        }
         let (holder_sql, holder_params) = role_in_match("reviewer");
         let mut holder_args: Vec<&dyn rusqlite::ToSql> = vec![&task_id];
         for v in &holder_params {
@@ -266,6 +274,14 @@ impl TaskCollabStore {
         // A1 第三入口生产接线（adjudicator-independence-gap 设计 §4.2-3/§9.2）：
         // reviewer lease holder agent_id 不得有本 task 的 implementer 类历史 lease
         // （任意 status，含 released），与 contract-revise 路径同款门禁。
+        if active_lease_is_ambiguous(&tx, task_id, None, "reviewer").map_err(|e| {
+            DaemonRpcError::internal_error(format!("歧义租约检测失败: {e}"))
+        })? {
+            return Err(DaemonRpcError::new(
+                ERR_LEASE_AMBIGUOUS_ACTIVE,
+                ambiguous_lease_message(task_id, "reviewer"),
+            ));
+        }
         let (close_holder_sql, close_holder_params) = role_in_match("reviewer");
         let mut close_holder_args: Vec<&dyn rusqlite::ToSql> = vec![&task_id];
         for v in &close_holder_params {

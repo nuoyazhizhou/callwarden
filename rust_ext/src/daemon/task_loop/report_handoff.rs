@@ -33,7 +33,10 @@ use rusqlite::{Connection, OptionalExtension};
 use sha2::{Digest, Sha256};
 
 use crate::daemon::dispatch::DaemonRpcError;
-use crate::daemon::task_collab::{canonical_claim_role, role_in_match};
+use crate::daemon::task_collab::{
+    active_lease_is_ambiguous, ambiguous_lease_message, canonical_claim_role, role_in_match,
+    ERR_LEASE_AMBIGUOUS_ACTIVE,
+};
 use super::claim::read_current_binding;
 use super::executor::TaskMutationExecutor;
 use super::types::{
@@ -690,6 +693,14 @@ fn check_lease(
     // （implementer 等），归一到治理角色后再查 task_leases，兼容历史落库行。
     let role = canonical_claim_role(role);
     // 查找侧变体集（C-24）：历史行可能以 runtime role（如 independent_reviewer）落库。
+    if active_lease_is_ambiguous(tx, task_id, None, role).map_err(|e| {
+        HandoffDomainError::infra_msg(e, "歧义租约检测失败")
+    })? {
+        return Err(HandoffDomainError::lease(
+            ERR_LEASE_AMBIGUOUS_ACTIVE,
+            ambiguous_lease_message(task_id, role),
+        ));
+    }
     let (role_sql, role_params) = role_in_match(role);
     let mut lookup_params: Vec<&dyn rusqlite::ToSql> = vec![&task_id];
     for v in &role_params {

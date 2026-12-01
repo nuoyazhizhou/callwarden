@@ -1322,6 +1322,14 @@ impl TaskCollabStore {
         // 1. 原子比较当前 active lease（Req 11.2）
         // 查找侧变体集（C-24）：历史行可能以 runtime role（如 implementer）落库，
         // 治理角色查询须命中其变体集，否则 acquire 会误判无持有者。
+        if active_lease_is_ambiguous(&tx, task_id, Some(workspace_id), role).map_err(|e| {
+            DaemonRpcError::internal_error(format!("歧义租约检测失败: {e}"))
+        })? {
+            return Err(DaemonRpcError::new(
+                ERR_LEASE_AMBIGUOUS_ACTIVE,
+                ambiguous_lease_message(task_id, role),
+            ));
+        }
         let (role_sql, role_params) = role_in_match(role);
         let mut lookup_params: Vec<&dyn rusqlite::ToSql> = vec![&workspace_id, &task_id];
         for v in &role_params {
@@ -1588,6 +1596,14 @@ impl TaskCollabStore {
             task_bound_workspace_id(&tx, task_id, optional_workspace_id_param(params))?;
 
         // 查找侧变体集（C-24）：命中以 runtime role 落库的历史 active 行。
+        if active_lease_is_ambiguous(&tx, task_id, Some(workspace_id), role).map_err(|e| {
+            DaemonRpcError::internal_error(format!("歧义租约检测失败: {e}"))
+        })? {
+            return Err(DaemonRpcError::new(
+                ERR_LEASE_AMBIGUOUS_ACTIVE,
+                ambiguous_lease_message(task_id, role),
+            ));
+        }
         let (role_sql, role_params) = role_in_match(role);
         let mut lookup_params: Vec<&dyn rusqlite::ToSql> = vec![&workspace_id, &task_id];
         for v in &role_params {
@@ -1779,7 +1795,15 @@ impl TaskCollabStore {
         let workspace_id =
             task_bound_workspace_id(&tx, task_id, optional_workspace_id_param(params))?;
 
-        // 1. 查 active lease（变体集，C-24）
+        // 1. 查 active lease（变体集，C-24）；先做歧义检测再取行。
+        if active_lease_is_ambiguous(&tx, task_id, Some(workspace_id), role).map_err(|e| {
+            DaemonRpcError::internal_error(format!("歧义租约检测失败: {e}"))
+        })? {
+            return Err(DaemonRpcError::new(
+                ERR_LEASE_AMBIGUOUS_ACTIVE,
+                ambiguous_lease_message(task_id, role),
+            ));
+        }
         let (role_sql, role_params) = role_in_match(role);
         let mut lookup_params: Vec<&dyn rusqlite::ToSql> = vec![&workspace_id, &task_id];
         for v in &role_params {

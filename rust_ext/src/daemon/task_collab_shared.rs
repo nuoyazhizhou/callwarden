@@ -384,6 +384,65 @@ pub(crate) fn role_in_match(canonical: &str) -> (String, Vec<String>) {
     (format!("role IN ({placeholders})"), variants)
 }
 
+/// 歧义租约错误码（REQ-LEASE-AMBIGUOUS-ACTIVE）。
+///
+/// 同一 task + 同一治理角色的变体集内出现 >1 条 active 行时，读取侧不再静默取
+/// `ORDER BY id ASC LIMIT 1` 的最早行（那会遮蔽后签发的高 fencing 租约），而是
+/// fail-closed 返回本码，要求先清理历史双行。
+pub(crate) const ERR_LEASE_AMBIGUOUS_ACTIVE: &str = "E_LEASE_AMBIGUOUS_ACTIVE";
+
+/// 检测变体集内是否存在歧义 active 租约（>1 行）。
+///
+/// 背景：C-24 后新行以治理角色落库，但历史行仍可能是 `implementer` /
+/// `independent_reviewer` 等 runtime 名称；唯一索引 `idx_task_leases_active_unique`
+/// 的键是 raw role 字符串，因此 `executor` 与 `implementer` 可各留一条 active 行。
+/// C-14 把读取改成变体集匹配后，`ORDER BY id ASC LIMIT 1` 会永远取最早那条，
+/// 使新 token 被拒、旧 token 反而通过。本函数在所有此类取行点之前做 fail-closed 检测。
+///
+/// `workspace_id` 为 `None` 时不按 workspace 过滤（兼容 `validate_lease_for_mutation`
+/// 等只按 task_id 定位的历史查询路径）。
+pub(crate) fn active_lease_is_ambiguous(
+    conn: &rusqlite::Connection,
+    task_id: &str,
+    workspace_id: Option<i64>,
+    canonical_role: &str,
+) -> rusqlite::Result<bool> {
+    let role_params = runtime_role_variants(canonical_role);
+    let mut clauses: Vec<String> = Vec::new();
+    let mut args: Vec<&dyn rusqlite::ToSql> = Vec::new();
+
+    if let Some(ws) = workspace_id.as_ref() {
+        args.push(ws);
+        clauses.push(format!("workspace_id = ?{}", args.len()));
+    }
+    args.push(&task_id);
+    clauses.push(format!("task_id = ?{}", args.len()));
+    let mut role_placeholders = Vec::new();
+    for v in &role_params {
+        args.push(v);
+        role_placeholders.push(format!("?{}", args.len()));
+    }
+    clauses.push(format!("role IN ({})", role_placeholders.join(", ")));
+    clauses.push("status = 'active'".to_string());
+
+    let sql = format!(
+        "SELECT COUNT(*) FROM (SELECT 1 FROM task_leases WHERE {} LIMIT 2)",
+        clauses.join(" AND ")
+    );
+    conn.query_row(&sql, rusqlite::params_from_iter(args), |r| {
+        r.get::<_, i64>(0)
+    })
+    .map(|n| n > 1)
+}
+
+/// 把歧义检测结果转成带诊断信息的错误描述（调用方按自身错误类型包装）。
+pub(crate) fn ambiguous_lease_message(task_id: &str, role: &str) -> String {
+    format!(
+        "task={task_id} role={role} 的变体集存在多条 active lease，拒绝静默选行；\
+         请先清理历史歧义租约行（REQ-LEASE-AMBIGUOUS-ACTIVE）"
+    )
+}
+
 pub(crate) fn rand_val() -> u32 {
     let ts = SystemTime::now()
         .duration_since(UNIX_EPOCH)

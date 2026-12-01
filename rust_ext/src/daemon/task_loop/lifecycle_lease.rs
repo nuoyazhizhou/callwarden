@@ -29,7 +29,10 @@ use rusqlite::{Connection, OptionalExtension};
 use sha2::{Digest, Sha256};
 
 use crate::daemon::dispatch::DaemonRpcError;
+use crate::daemon::task_collab::active_lease_is_ambiguous;
+use crate::daemon::task_collab::ambiguous_lease_message;
 use crate::daemon::task_collab::canonical_claim_role;
+use crate::daemon::task_collab::ERR_LEASE_AMBIGUOUS_ACTIVE;
 use crate::daemon::task_collab::role_in_match;
 use super::executor::TaskMutationExecutor;
 use super::types::{
@@ -350,6 +353,14 @@ fn validate_lease_for_mutation(
     // 查找侧归一（C-24）：历史行可能以 runtime role（如 implementer）落库，
     // 治理角色查询须匹配其变体集，否则会误报 E_LEASE_NOT_FOUND。
     let role = canonical_claim_role(role);
+    if active_lease_is_ambiguous(tx, task_id, Some(workspace_id), role).map_err(|e| {
+        LifecycleDomainError::infra_msg(e, "歧义租约检测失败")
+    })? {
+        return Err(LifecycleDomainError::det(
+            ERR_LEASE_AMBIGUOUS_ACTIVE,
+            ambiguous_lease_message(task_id, role),
+        ));
+    }
     let (role_sql, role_params) = role_in_match(role);
     let mut lookup_params: Vec<&dyn rusqlite::ToSql> = vec![&workspace_id, &task_id];
     for v in &role_params {
@@ -522,6 +533,14 @@ pub(crate) fn recover_orphaned_lease_for_task(
     // 查找侧归一（C-24）：历史 lease 可能以 runtime role（implementer 等）落库，
     // 归一到治理角色后按全部 runtime 变体集匹配，使旧行亦可被定位与恢复。
     let role = canonical_claim_role(role);
+    if active_lease_is_ambiguous(tx, task_id, Some(workspace_id), role).map_err(|e| {
+        DaemonRpcError::internal_error(format!("歧义租约检测失败: {e}"))
+    })? {
+        return Err(DaemonRpcError::new(
+            ERR_LEASE_AMBIGUOUS_ACTIVE,
+            ambiguous_lease_message(task_id, role),
+        ));
+    }
     let (role_sql, role_params) = role_in_match(role);
     let mut params: Vec<&dyn rusqlite::ToSql> = vec![&workspace_id, &task_id];
     for v in &role_params {
@@ -1079,6 +1098,14 @@ fn write_acquire(
     let expires_at = now + ttl;
 
     // 1. 原子比较当前 active lease（Req 11.2）。
+    if active_lease_is_ambiguous(tx, &input.task_id, Some(workspace_id), &role).map_err(|e| {
+        LifecycleDomainError::infra_msg(e, "歧义租约检测失败")
+    })? {
+        return Err(LifecycleDomainError::det(
+            ERR_LEASE_AMBIGUOUS_ACTIVE,
+            ambiguous_lease_message(&input.task_id, &role),
+        ));
+    }
     let (role_sql, role_params) = role_in_match(&role);
     let mut lookup_params: Vec<&dyn rusqlite::ToSql> = vec![&workspace_id, &input.task_id];
     for v in &role_params {
@@ -1302,6 +1329,14 @@ fn write_renew(tx: &Connection, input: &RenewInput) -> Result<DomainWriteOk, Lif
     let ttl = if input.ttl_seconds > 0.0 { input.ttl_seconds } else { DEFAULT_LEASE_TTL };
 
     // 查找侧变体集（C-24）：命中以 runtime role 落库的历史 active 行。
+    if active_lease_is_ambiguous(tx, &input.task_id, Some(workspace_id), &role).map_err(|e| {
+        LifecycleDomainError::infra_msg(e, "歧义租约检测失败")
+    })? {
+        return Err(LifecycleDomainError::det(
+            ERR_LEASE_AMBIGUOUS_ACTIVE,
+            ambiguous_lease_message(&input.task_id, &role),
+        ));
+    }
     let (role_sql, role_params) = role_in_match(&role);
     let mut lookup_params: Vec<&dyn rusqlite::ToSql> = vec![&workspace_id, &input.task_id];
     for v in &role_params {
@@ -1470,6 +1505,14 @@ fn write_release(tx: &Connection, input: &ReleaseInput) -> Result<DomainWriteOk,
     let workspace_id = workspace_id_of(tx, &input.task_id)?;
     let now = now_unix();
 
+    if active_lease_is_ambiguous(tx, &input.task_id, Some(workspace_id), &role).map_err(|e| {
+        LifecycleDomainError::infra_msg(e, "歧义租约检测失败")
+    })? {
+        return Err(LifecycleDomainError::det(
+            ERR_LEASE_AMBIGUOUS_ACTIVE,
+            ambiguous_lease_message(&input.task_id, &role),
+        ));
+    }
     let (role_sql, role_params) = role_in_match(&role);
     let mut lookup_params: Vec<&dyn rusqlite::ToSql> = vec![&workspace_id, &input.task_id];
     for v in &role_params {
