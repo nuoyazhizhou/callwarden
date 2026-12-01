@@ -1,0 +1,24 @@
+# 迁移冻结 Python 基线：<模式>\t<相对路径>\t<出现次数>
+# 阶段 0 采集（ADR-003 决定 5 / Requirement 3、19）。新增行必须经评审。
+CodeGraphDB(	cicd/bootstrap_check.py	1
+CodeGraphDB(	cicd/github_action.py	1
+sqlite3.connect(	cli/journal.py	2
+from callwarden_core	cli/main.py	2
+CodeGraphDB(	server/_mcp_common.py	3
+from callwarden_core	server/agent_watcher.py	1
+import callwarden_core	server/agent_watcher.py	1
+import callwarden_core	server/backup_restore.py	1
+sqlite3.connect(	server/compat_worker.py	1
+import callwarden_core	server/daemon_protocol.py	1
+sqlite3.connect(	server/durable_staging.py	1
+sqlite3.connect(	server/health_check.py	4
+sqlite3.connect(	server/job_executor.py	1
+import callwarden_core	server/metrics.py	1
+import callwarden_core	server/query_budget.py	1
+from callwarden_core	server/replicator.py	3
+import callwarden_core	server/replicator.py	1
+from callwarden_core	server/snapshot_manager.py	1
+import callwarden_core	server/staging_log.py	1
+sqlite3.connect(	server/toolchain_store.py	1
+CodeGraphDB(	server/tools/tools_workspace.py	1
+from callwarden_core	server/watcher.py	1

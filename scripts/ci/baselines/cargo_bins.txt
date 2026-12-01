@@ -1,0 +1,3 @@
+# 迁移冻结 Cargo 基线（阶段 0 采集）
+bin_count=3
+autobins=absent
