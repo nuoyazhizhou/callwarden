@@ -713,6 +713,13 @@ class TestNextActionCliProcess:
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
+    @pytest.mark.baseline_exempt(
+        reason="沙箱黑名单拦截 schtasks.exe，enterprise 模式 CLI daemon 自愈中介启动"
+               "（WMI→schtasks 备选）被拒，失败文案为「daemon 自愈失败（ensure/spawn "
+               "均未就绪）」而非断言的「连接失败/无法连接」；fail-closed 本身成立"
+               "（E_DAEMON_UNAVAILABLE 不回退本地 SQLite），属环境性假阳性"
+               "（REQ-PYTEST-BASELINE step#1，同 failure-ledger autostart_windows 1F 口径）",
+    )
     def test_cli_enterprise_daemon_unavailable_fail_closed(self):
         """enterprise 模式 daemon 不可用：fail-closed，不回退本地 SQLite。"""
         tmp = tempfile.mkdtemp(prefix="cw_5d_unavail_")

@@ -26,10 +26,22 @@ from llm_channel import LLMChannel, llm_available
 _FIXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
 _SCHEMA = os.path.join(_FIXTURES, "mcp_full_schema.json")
 
-pytestmark = pytest.mark.skipif(
-    not llm_available(),
-    reason="未配置 OPENAI_API_KEY/OPENAI_BASE_URL(.env);T5 LLM 可理解性测试跳过",
-)
+pytestmark = [
+    pytest.mark.skipif(
+        not llm_available(),
+        reason="未配置 OPENAI_API_KEY/OPENAI_BASE_URL(.env);T5 LLM 可理解性测试跳过",
+    ),
+    # REQ-PYTEST-BASELINE（T-1796112148603-2a733bcc step#1）豁免：DeepSeek API
+    # 返回 402 Payment Required（账户余额耗尽），10 个意图全部
+    # <error:HTTPStatusError>，工具选对率 0.00。外部付费 LLM 依赖不可用属环境性
+    # 失败，非工具文档可理解性回退；step#0 无沙箱复跑（余额充足时）已确认该用例
+    # 转绿（failure-ledger E 项定性）。余额恢复后移除本标记即可回归。
+    pytest.mark.baseline_exempt(
+        reason="DeepSeek API 402 Payment Required（账户余额耗尽），外部付费 LLM 依赖"
+               "不可用；非可理解性回退，step#0 余额充足时已实证转绿"
+               "（REQ-PYTEST-BASELINE step#1）",
+    ),
+]
 
 
 def _load_schema():
