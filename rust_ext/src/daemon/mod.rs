@@ -155,6 +155,12 @@ pub mod last_gasp;
 /// workspace/file/generation/language
 pub mod parser_metrics;
 
+/// Diagnostics 组件（design §3 组件 7）：计时诊断 `TimingReport`（tasks.md 1.2）。
+/// 声明是 tasks.md 1.2 的必要条件：1.11 `rust_ext/tests/timing_flag.rs` 需要
+/// `callwarden_core::daemon::diagnostics::timing` 对集成测试可见；不声明会让
+/// `timing.rs` 成为从未参与编译的死代码（仓库已有同类事故，见下方 semgrep_handlers 注）。
+pub mod diagnostics;
+
 /// 3.14: 路由矩阵——239 工具单一真相源 Rust 镜像（T01 收敛架构）
 /// 数据来自 deliverables/software-company/tool_migration_matrix.json
 /// （由 scripts/gen_route_matrix.py --emit-json 生成，禁止手改）。
