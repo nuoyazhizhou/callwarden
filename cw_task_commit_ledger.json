@@ -3965,5 +3965,15 @@
     "note": "tasks.md 4.3 登记判定 checkout/scoped_view/plain + 容器与不合格根拒绝",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-02"
+  },
+  "T-1796109444933-22f97638:s4.4": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109444972-2547f310",
+    "commit_id": "1203613a761685f11ffff87b2d5628d811ae1109",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/workspace.rs",
+    "note": "tasks.md 4.4 登记入口接入 canonicalize_root + decide_registration；191 用例通过",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
   }
 }
