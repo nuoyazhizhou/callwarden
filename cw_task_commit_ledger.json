@@ -3765,5 +3765,15 @@
     "note": "workspace 分布表与三项指标（Req 13.6）",
     "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
     "updated_at": "2026-12-01"
+  },
+  "1.6": {
+    "task_id": "T-1796109168740-d49b904c",
+    "step_id": "S-1796109168756-d588b73c",
+    "commit_id": "e609837fee3331555cd775db9dd3f6c05ee651a2",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/migration/digest.rs (+ migration/mod.rs, daemon/mod.rs 声明)",
+    "note": "governance_table_digest，CP-14 布局无关（Req 16.1）",
+    "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
+    "updated_at": "2026-12-01"
   }
 }
