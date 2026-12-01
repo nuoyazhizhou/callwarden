@@ -21,7 +21,7 @@
   },
   "schema_version": 1,
   "description": "Call Warden task_id <-> commit_id 恢复台账（新纪律）。每次完成一个任务即追加/刷新 entry，损失隔离到单任务；不做整批 200+ 重做。",
-  "updated_at": "2026-12-01T18:45:00+08:00",
+  "updated_at": "2026-12-02T00:30:00+08:00",
   "discipline": {
     "rule": "完成一次刷新一次：git commit 后立即把 task_id 与 commit_id 关联写入本台账（并可选同步到 cw 库 task_evidence_events）",
     "loss_isolation": "即便后续 git prune/重建，也能按台账逐任务恢复或重做，而非全部重来"
@@ -2341,6 +2341,51 @@
       "source": "revise_identity_policy_step5_audit_addendum_20261201",
       "scope": ".design/contract-revise-identity-gate/evidence/end-to-end-evidence.md",
       "note": "step#5 证据补遗：open-01 实证（被拒请求写 dedupe，重试须换 request_id）；report/handoff 时点 hash=b49b9f57…，补遗后 hash=3bd63a9a…，如实披露"
+    },
+    {
+      "task_id": "T-1796102753284-fb28ec7c",
+      "commit_id": "4dec94289066d0fc069de42ac9f601d0b980349f",
+      "status": "new_in_master",
+      "source": "revise_identity_policy_step1_prestyle_backfill_20261202",
+      "scope": "rust_ext/src/daemon/task_collab_contract.rs",
+      "note": "step#1 前置卫生提交（RG2-03 补登）：rustfmt/import 重排历史遗留收编，无语义变化；主理人已核实纯重排",
+      "recorded_by": "callwarden-alm-team-lead/rg2-03-backfill"
+    },
+    {
+      "task_id": "T-1796102753284-fb28ec7c",
+      "commit_id": "198a10ca7b3489edaf6d8c131a4dfb29c7917e17",
+      "status": "new_in_master",
+      "source": "revise_identity_policy_step1_fix_backfill_20261202",
+      "scope": "rust_ext/src/daemon/task_collab_contract.rs",
+      "note": "step#1 fix（RG2-03 补登）：daemon 拒绝臂 E_CONTRACT_IDENTITY_POLICY_MISSING——槽位硬门禁 + 显式 legacy 重锚豁免，role_worker 降级臂口径不变，append-only 链零污染",
+      "recorded_by": "callwarden-alm-team-lead/rg2-03-backfill"
+    },
+    {
+      "task_id": "T-1796102753284-fb28ec7c",
+      "commit_id": "6541401e9bccd50ddc37f9552df443faeb228dfa",
+      "status": "new_in_master",
+      "source": "revise_identity_policy_step2_test_backfill_20261202",
+      "scope": "rust_ext/src/daemon/task_collab_tests_projection.rs + rust_ext/src/daemon/task_collab_tests_governance.rs",
+      "note": "step#2 test（RG2-03 补登）：6 臂负矩阵 + governance 正例 envelope 补显式槽位（input-only 适配，主理人裁决接受、reviewer RG2-02 追认，断言零修改）",
+      "recorded_by": "callwarden-alm-team-lead/rg2-03-backfill"
+    },
+    {
+      "task_id": "T-1796102753284-fb28ec7c",
+      "commit_id": "18f4f2134827f8d2f8eb43aa3be098b3cfdd5610",
+      "status": "new_in_master",
+      "source": "revise_identity_policy_step3_cli_backfill_20261202",
+      "scope": "cli/main.py",
+      "note": "step#3 fix（RG2-03 补登）：CLI contract-revise 分支 identity_policy 槽位预检——RC=2 fail-fast，route_task_write 前拦截不发 RPC，与 daemon 同语义",
+      "recorded_by": "callwarden-alm-team-lead/rg2-03-backfill"
+    },
+    {
+      "task_id": "T-1796102753284-fb28ec7c",
+      "commit_id": "d7758325e61a2a36f9445d182e4b5a4fecbe4962",
+      "status": "new_in_master",
+      "source": "revise_identity_policy_step4_test_backfill_20261202",
+      "scope": "tests/test_cli_contract_revise_preflight.py",
+      "note": "step#4 test（RG2-03 补登）：CLI 预检 7 用例（缺槽位/空值/非字符串/多槽位 RC=2 且 route 未调用，显式 legacy/role_worker/数组槽位放行）",
+      "recorded_by": "callwarden-alm-team-lead/rg2-03-backfill"
     }
   ],
   "known_commits": {
