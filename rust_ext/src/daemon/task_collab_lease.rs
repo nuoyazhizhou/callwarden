@@ -276,6 +276,33 @@ impl TaskCollabStore {
             ));
         }
 
+        // REQ-SUPERSEDE-TERMINAL（AC-6 权威防线）：supersede 指针命中即拒绝 claim。
+        // 被替代卡的 tasks.status 仍为 open/in_progress（`task.supersede` 按设计只写
+        // 指针不改 status），投影层虽已产出 workflow_status=superseded，但投影标签
+        // 不进写门禁——此处是权威防线：`task_supersede_relations` 仅由受治理的
+        // `task.supersede` 写入，指针存在即权威终态，命中即拒。查询失败 →
+        // internal_error 上抛整体失败，绝不静默放行（fail-closed）。
+        let superseding: Option<String> = tx
+            .query_row(
+                "SELECT superseding_task_id FROM task_supersede_relations \
+                 WHERE superseded_task_id = ?1 LIMIT 1",
+                params![task_id],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(|e| {
+                DaemonRpcError::internal_error(format!("task_supersede_relations 查询失败: {}", e))
+            })?;
+        if let Some(superseding_task_id) = superseding {
+            return Err(DaemonRpcError::new(
+                "E_TASK_SUPERSEDED_CLAIM_FORBIDDEN",
+                format!(
+                    "Task {} 已被 {} supersede（权威终态），禁止 claim",
+                    task_id, superseding_task_id
+                ),
+            ));
+        }
+
         let required_remediation = required_remediation_step(&tx, task_id)?;
         if let Some((required_step_id, required_metadata)) = required_remediation {
             if requested_remediation_step_id.is_empty() {
@@ -2332,4 +2359,146 @@ pub fn handle_assignment_show(
         }
     }
 }
+}
+
+/// REQ-SUPERSEDE-TERMINAL（AC-6 权威防线）claim 侧守卫测试。
+///
+/// 放在本文件内嵌 `#[cfg(test)]` mod（而非新建独立测试文件）以避免触碰
+/// allowed_edit_scope 之外的测试接线（task_collab.rs / task_collab_tests.rs）；
+/// helper 自包含（不复用 tests::support，其可见性不达本模块）。
+#[cfg(test)]
+mod supersede_claim_guard_tests {
+    use super::super::task_collab_types::TaskCollabStore;
+    use crate::daemon::dispatch::PeerCredential;
+    use rusqlite::params;
+    use serde_json::Value;
+
+    fn governance_identity(agent: &str, instance: &str, session: &str, role: &str) -> Value {
+        serde_json::json!({
+            "agent_id": agent,
+            "agent_instance_id": instance,
+            "client_id": "trae",
+            "provider": "anthropic",
+            "model_id": "model-test",
+            "model_mode": "agent",
+            "system_fingerprint": "fp-1",
+            "session_id": session,
+            "role": role,
+            "runtime_hash": "deadbeef",
+        })
+    }
+
+    fn seed_workspace_row(store: &TaskCollabStore) {
+        let conn = store.conn.lock().unwrap();
+        conn.execute(
+            "INSERT OR IGNORE INTO workspaces (id, name, root_path, created_at, is_active) \
+             VALUES (1, 'test-ws', '/tmp/test-ws', ?1, 1)",
+            params![1_700_000_000.0_f64],
+        )
+        .unwrap();
+    }
+
+    /// 与 task.supersede 权威写路径同列的最小指针镜像（测试专用）。
+    fn insert_supersede_pointer(store: &TaskCollabStore, superseded: &str, superseding: &str) {
+        let conn = store.conn.lock().unwrap();
+        conn.execute(
+            "INSERT INTO task_supersede_relations
+             (superseded_task_id, superseding_task_id, reason, actor, created_at, workspace_id,
+              supersedence_id, reason_code, actor_agent_id, actor_session_id, actor_model_id,
+              actor_role, request_id, lease_id, fencing_counter, evidence_path, evidence_hash,
+              authoritative_timestamp)
+             VALUES (?1, ?2, 'test supersede', 'test', 1.0, 1, ?3, 'governance_supersede',
+                     'test-agent', 'sess-test', 'model-test', 'adjudicator', ?4, 'L-test', 1,
+                     'ev.json', 'sha256:test', 1.0)",
+            params![
+                superseded,
+                superseding,
+                format!("SUP-test-{superseded}"),
+                format!("req-sup-{superseded}")
+            ],
+        )
+        .unwrap();
+    }
+
+    fn setup_governance_task(store: &TaskCollabStore, peer: &PeerCredential, task_id: &str) {
+        store
+            .handle_task_create(
+                peer.clone(),
+                &serde_json::json!({
+                    "identity_policy": "legacy_identity_v1",
+                    "role_contracts": serde_json::json!([
+                        {"role": "executor", "independence": "{}"},
+                        {"role": "reviewer", "independence": "{}"},
+                        {"role": "adjudicator", "independence": "{}"}
+                    ]),
+                    "workspace_id": 1,
+                    "workspace_instance_id": "ws-inst-test",
+                    "task_id": task_id,
+                    "title": format!("supersede guard {task_id}"),
+                }),
+            )
+            .unwrap();
+        store
+            .handle_agent_register(
+                peer.clone(),
+                &serde_json::json!({
+                    "agent_id": "guard-agent",
+                    "agent_name": "agent-guard-agent",
+                    "capabilities": ["code"],
+                    "identity": governance_identity("guard-agent", "guard-inst", "sess-guard", "executor"),
+                }),
+            )
+            .unwrap();
+    }
+
+    fn temp_db_path() -> (tempfile::TempDir, std::path::PathBuf) {
+        let dir = tempfile::tempdir().unwrap();
+        let db_path = dir.path().join("supersede_guard.db");
+        (dir, db_path)
+    }
+
+    fn claim_params(task_id: &str) -> Value {
+        serde_json::json!({
+            "task_id": task_id,
+            "agent_session_id": "sess-guard",
+            "identity": governance_identity("guard-agent", "guard-inst", "sess-guard", "executor"),
+        })
+    }
+
+    #[test]
+    fn claim_rejected_when_supersede_pointer_present() {
+        // AC-6 权威防线：指针命中 + status 仍 open -> claim 必须拒，
+        // 错误码稳定为 E_TASK_SUPERSEDED_CLAIM_FORBIDDEN 且含 superseding_task_id。
+        let (_dir, db_path) = temp_db_path();
+        let store = TaskCollabStore::new(&db_path).unwrap();
+        let peer = PeerCredential::new_unix(1000, 1000, 1234);
+        seed_workspace_row(&store);
+        setup_governance_task(&store, &peer, "T-SUP-G1");
+        insert_supersede_pointer(&store, "T-SUP-G1", "T-SUP-G1-NEW");
+
+        let err = store
+            .handle_task_claim(peer, &claim_params("T-SUP-G1"))
+            .expect_err("supersede 指针命中必须拒绝 claim");
+        assert_eq!(err.code, "E_TASK_SUPERSEDED_CLAIM_FORBIDDEN");
+        assert!(
+            err.message.contains("T-SUP-G1-NEW"),
+            "拒绝信息必须含 superseding_task_id: {}",
+            err.message
+        );
+    }
+
+    #[test]
+    fn claim_unaffected_for_card_without_pointer() {
+        // AC-6 反向：无指针裸卡 claim 行为零变化（防线只拦指针命中的卡）。
+        let (_dir, db_path) = temp_db_path();
+        let store = TaskCollabStore::new(&db_path).unwrap();
+        let peer = PeerCredential::new_unix(1000, 1000, 1234);
+        seed_workspace_row(&store);
+        setup_governance_task(&store, &peer, "T-SUP-G2");
+
+        let claim = store
+            .handle_task_claim(peer, &claim_params("T-SUP-G2"))
+            .expect("无指针卡 claim 必须照常成功");
+        assert_eq!(claim["status"], "in_progress");
+    }
 }
