@@ -21,7 +21,7 @@
   },
   "schema_version": 1,
   "description": "Call Warden task_id <-> commit_id 恢复台账（新纪律）。每次完成一个任务即追加/刷新 entry，损失隔离到单任务；不做整批 200+ 重做。",
-  "updated_at": "2026-11-30T16:42:55.679619+00:00",
+  "updated_at": "2026-12-01T11:56:26",
   "discipline": {
     "rule": "完成一次刷新一次：git commit 后立即把 task_id 与 commit_id 关联写入本台账（并可选同步到 cw 库 task_evidence_events）",
     "loss_isolation": "即便后续 git prune/重建，也能按台账逐任务恢复或重做，而非全部重来"
@@ -3685,5 +3685,19 @@
     "evidence_sha256": "cdfcf8b0fe3fc1c3456a42ec44e851926a1d054c60a08a54a917e1e2aeca95a3",
     "executor": "callwarden-alm-executor / inst / sess_3417aa15-520f-4825-8c36-f42d51f033b3",
     "updated_at": "2026-11-30"
+  },
+  "t1796091515334_r2_fixdefect_20261201": {
+    "task_id": "T-1796091515334-939d4a7c",
+    "step_id": "S-ba8cb6705b0b3136590bc52a",
+    "commit_id": "6a08d60761593568830d5b8c00021da1b1c19715",
+    "status": "new_in_master",
+    "scope": "rust_ext/src/daemon/task_collab_tests_lease.rs + rust_ext/src/daemon/task_loop/lifecycle_lease_test.rs + .design/lease-role-canonical/end-to-end-evidence.md: fix_defect R2 整改——五入口行为级取证 12 条测试 + AC-1 覆盖订正（纯测试+证据，实现代码零改动）",
+    "note": "message 内嵌 task_id；仅 scope 内三个文件；lease 模块 58 passed、task_loop 273 passed",
+    "source_verdict_id": "V-1784680fc241f4e03b3137db",
+    "tests": "cargo test --lib daemon::task_collab::tests::lease = 58 passed / 0 failed；cargo test --lib daemon::task_loop = 273 passed / 0 failed",
+    "log_sha256": {
+      "cargo-test-lease-module-r2.log": "d8ee8dc23e9acd6ca4851fd108dd222acf6becfe23044a5f2dd0ef78cc8b13b9",
+      "cargo-test-task-loop-module-r2.log": "9ad14d78230f8880e302702d6815d069267b53d8d4ed26b7892b3942ed5aaa36"
+    }
   }
 }
