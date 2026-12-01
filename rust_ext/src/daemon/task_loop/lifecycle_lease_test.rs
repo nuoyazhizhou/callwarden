@@ -12,15 +12,20 @@ use rusqlite::Connection;
 use crate::canonicalize::sha256_hex;
 use crate::sqlite_query::migrate_connection;
 use crate::daemon::clock::AuthoritativeClock;
-use crate::daemon::task_collab::{ActionIdentity, TaskCollabStore};
+use crate::daemon::task_collab::{ActionIdentity, TaskCollabStore, ERR_LEASE_AMBIGUOUS_ACTIVE};
 use super::create::{
     create_task, CreateTaskInput, LedgerKey as CreateKey, WorkspaceCaptureInput,
 };
 use super::lifecycle_lease::{
-    apply_task, close_task, lease_acquire, lease_renew, lease_release, AcquireInput, ApplyInput,
+    apply_task, close_task, lease_acquire, lease_renew, lease_release, recover_orphaned_lease_for_task,
+    AcquireInput, ApplyInput,
     CloseInput, LedgerKey, LeaseIdentity, ReleaseInput, RenewInput,
     ERR_CHILD_TASKS_NOT_CLOSED, ERR_GOVERNANCE_CROSS_ROLE_INDEPENDENCE, ERR_LEASE_ACTIVE_EXISTS,
     ERR_LEASE_FENCING_STALE, ERR_LEASE_NOT_FOUND, ERR_LEASE_TOKEN_MISMATCH, ERR_NO_STEPS,
+};
+use super::report_handoff::{
+    submit_handoff, ContractTriple as HandoffContractTriple, HandoffInput,
+    LedgerKey as HandoffLedgerKey,
 };
 use super::role_worker::RoleWorkerAuth;
 use super::verdict_evidence_gate::{
@@ -1462,4 +1467,263 @@ fn store_task_apply_rejects_reviewer_holder_with_executor_history() {
         )
         .unwrap_err();
     assert_eq!(err.code, ERR_GOVERNANCE_CROSS_ROLE_INDEPENDENCE);
+}
+
+// ============================================================================
+// REQ-LEASE-AMBIGUOUS-ACTIVE R2 行为级取证（T-1796091515334-939d4a7c /
+// verdict V-1784680fc241f4e03b3137db 🔴）：task_loop 领域路径五处检测点
+// （validate :356 / recover :536 / write_acquire :1101 / write_renew :1332 /
+// write_release :1508）与 task.handoff source 授权重检（report_handoff
+// ::check_lease）逐一构造双 active 行断言 E_LEASE_AMBIGUOUS_ACTIVE 且零写入。
+// 纯测试补充，实现代码零改动。
+// ============================================================================
+
+/// 直插同 task 的双 active 行（executor 治理角色的 runtime 变体集两行）。
+#[allow(clippy::too_many_arguments)]
+fn seed_double_active(
+    conn: &Connection,
+    task_id: &str,
+    lease_a: &str,
+    role_a: &str,
+    tok_a: &str,
+    fence_a: i64,
+    lease_b: &str,
+    role_b: &str,
+    tok_b: &str,
+    fence_b: i64,
+) {
+    insert_lease_row(conn, task_id, lease_a, role_a, "amb-agent", "amb-sess", "active", fence_a, Some(tok_a));
+    insert_lease_row(conn, task_id, lease_b, role_b, "amb-agent", "amb-sess", "active", fence_b, Some(tok_b));
+}
+
+/// 断言该 task 恰好两行、全部 active、counter 与 token_hash 未被写入。
+fn assert_double_rows_untouched(conn: &Connection, task_id: &str, fence_a: i64, fence_b: i64, tok_a: &str, tok_b: &str) {
+    let rows: Vec<(String, i64, String)> = conn
+        .prepare(&format!(
+            "SELECT token_hash, fencing_counter, status FROM task_leases WHERE task_id = '{task_id}' ORDER BY id"
+        ))
+        .unwrap()
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    assert_eq!(rows.len(), 2, "恰好两行（无新增第三行、无回收）");
+    assert_eq!(rows[0].0, sha256_hex(tok_a.as_bytes()));
+    assert_eq!(rows[0].1, fence_a);
+    assert_eq!(rows[0].2, "active");
+    assert_eq!(rows[1].0, sha256_hex(tok_b.as_bytes()));
+    assert_eq!(rows[1].1, fence_b);
+    assert_eq!(rows[1].2, "active");
+}
+
+/// write_acquire 检测点（lifecycle_lease.rs :1101）：双 active 行下 task_loop
+/// acquire 必须 fail-closed，不新增第三行、不回收任何一行。
+#[test]
+fn ambiguous_active_rejected_by_task_loop_write_acquire() {
+    let mut conn = fresh_db();
+    new_task(&mut conn, "t-amb-acq");
+    seed_double_active(&conn, "t-amb-acq", "L-ta1", "implementer", "tok-old", 3, "L-ta2", "executor", "tok-new", 5);
+
+    let err = lease_acquire(
+        &mut conn,
+        &frozen(),
+        &key("lease.acquire", "req-amb-acq"),
+        &AcquireInput {
+            task_id: "t-amb-acq".to_string(),
+            role: "implementer".to_string(),
+            ttl_seconds: 3600.0,
+            identity: LeaseIdentity {
+                agent_id: "amb-agent".to_string(),
+                session_id: "amb-sess".to_string(),
+                model_id: "model-x".to_string(),
+                role: "implementer".to_string(),
+            },
+        },
+    )
+    .unwrap_err();
+    assert_eq!(err.code, ERR_LEASE_AMBIGUOUS_ACTIVE, "双 active 行下 task_loop acquire 必须 fail-closed");
+    assert_double_rows_untouched(&conn, "t-amb-acq", 3, 5, "tok-old", "tok-new");
+}
+
+/// write_renew 检测点（:1332）：双 active 行下 renew 拒绝且零写入。
+#[test]
+fn ambiguous_active_rejected_by_task_loop_write_renew() {
+    let mut conn = fresh_db();
+    new_task(&mut conn, "t-amb-ren");
+    seed_double_active(&conn, "t-amb-ren", "L-tr1", "implementer", "tok-old", 3, "L-tr2", "executor", "tok-new", 5);
+
+    let err = lease_renew(
+        &mut conn,
+        &frozen(),
+        &key("lease.renew", "req-amb-ren"),
+        &RenewInput {
+            task_id: "t-amb-ren".to_string(),
+            role: "implementer".to_string(),
+            token: "tok-old".to_string(),
+            ttl_seconds: 3600.0,
+            fencing_counter: Some(3),
+            identity: None,
+        },
+    )
+    .unwrap_err();
+    assert_eq!(err.code, ERR_LEASE_AMBIGUOUS_ACTIVE, "双 active 行下 task_loop renew 必须 fail-closed");
+    assert_double_rows_untouched(&conn, "t-amb-ren", 3, 5, "tok-old", "tok-new");
+    let renew_events: i64 = conn
+        .query_row("SELECT COUNT(*) FROM task_lease_events WHERE event_type = 'renew'", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(renew_events, 0, "renew 拒绝不得追加审计事件");
+}
+
+/// write_release 检测点（:1508）：双 active 行下 release 拒绝，任何一行不得被置 released。
+#[test]
+fn ambiguous_active_rejected_by_task_loop_write_release() {
+    let mut conn = fresh_db();
+    new_task(&mut conn, "t-amb-rel");
+    seed_double_active(&conn, "t-amb-rel", "L-trel1", "implementer", "tok-old", 3, "L-trel2", "executor", "tok-new", 5);
+
+    let err = lease_release(
+        &mut conn,
+        &frozen(),
+        &key("lease.release", "req-amb-rel"),
+        &ReleaseInput {
+            task_id: "t-amb-rel".to_string(),
+            role: "implementer".to_string(),
+            token: "tok-old".to_string(),
+            identity: None,
+        },
+    )
+    .unwrap_err();
+    assert_eq!(err.code, ERR_LEASE_AMBIGUOUS_ACTIVE, "双 active 行下 task_loop release 必须 fail-closed");
+    assert_double_rows_untouched(&conn, "t-amb-rel", 3, 5, "tok-old", "tok-new");
+}
+
+/// recover 检测点（:536）：双 active 行下 task-scoped recovery 必须 fail-closed，
+/// 不回收任何一行、不追加 expire 事件。
+#[test]
+fn ambiguous_active_rejected_by_task_loop_recover() {
+    let mut conn = fresh_db();
+    new_task(&mut conn, "t-amb-rec");
+    seed_double_active(&conn, "t-amb-rec", "L-trec1", "implementer", "tok-old", 3, "L-trec2", "executor", "tok-new", 5);
+
+    let tx = conn.transaction().unwrap();
+    let err = recover_orphaned_lease_for_task(
+        &tx,
+        1,
+        "t-amb-rec",
+        "executor",
+        &identity("adjudicator"),
+        now_unix_test(),
+    )
+    .unwrap_err();
+    assert_eq!(err.code, ERR_LEASE_AMBIGUOUS_ACTIVE, "双 active 行下 recovery 必须 fail-closed");
+    drop(tx); // 无写入，回滚无副作用
+    assert_double_rows_untouched(&conn, "t-amb-rec", 3, 5, "tok-old", "tok-new");
+    let expire_events: i64 = conn
+        .query_row("SELECT COUNT(*) FROM task_lease_events WHERE event_type = 'expire'", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(expire_events, 0, "recover 拒绝不得追加 expire 事件");
+}
+
+/// validate_lease_for_mutation 检测点（:356）经 task_loop apply/close 受保护写
+/// 入口触达：reviewer 变体集双 active 行下 apply 与 close 均 fail-closed。
+#[test]
+fn ambiguous_active_rejected_by_task_loop_apply_and_close_validate() {
+    let mut conn = fresh_db();
+    new_task(&mut conn, "t-amb-adj");
+    seed_double_active(&conn, "t-amb-adj", "L-tadj1", "reviewer", "tok-r1", 1, "L-tadj2", "independent_reviewer", "tok-r2", 2);
+
+    let err = apply_task(
+        &mut conn,
+        &frozen(),
+        &key("task.apply", "req-amb-adj"),
+        &ApplyInput {
+            task_id: "t-amb-adj".to_string(),
+            reviewer: "reviewer".to_string(),
+            lease_token: "tok-r1".to_string(),
+            fencing_counter: 1,
+            identity: Some(identity("reviewer")),
+        },
+    )
+    .unwrap_err();
+    assert_eq!(err.code, ERR_LEASE_AMBIGUOUS_ACTIVE, "双 active reviewer 变体行下 task_loop apply 必须 fail-closed");
+
+    let err = close_task(
+        &mut conn,
+        &frozen(),
+        &key("task.close", "req-amb-close"),
+        &CloseInput {
+            task_id: "t-amb-adj".to_string(),
+            reviewer: "reviewer".to_string(),
+            lease_token: "tok-r2".to_string(),
+            fencing_counter: 2,
+            identity: Some(identity("reviewer")),
+        },
+    )
+    .unwrap_err();
+    assert_eq!(err.code, ERR_LEASE_AMBIGUOUS_ACTIVE, "双 active reviewer 变体行下 task_loop close 必须 fail-closed");
+
+    assert_double_rows_untouched(&conn, "t-amb-adj", 1, 2, "tok-r1", "tok-r2");
+    let status: String = conn
+        .query_row("SELECT status FROM tasks WHERE id = 't-amb-adj'", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(status, "open", "apply/close 校验失败不得改变 task data");
+}
+
+/// task.report/handoff 写入校验（report_handoff.rs::check_lease，workspace_id=None
+/// 检测点）：双 active 行下 source 授权重检必须 fail-closed，零写入、无 handoff 事件。
+#[test]
+fn ambiguous_active_rejected_by_task_handoff_lease_recheck() {
+    let mut conn = fresh_db();
+    new_task(&mut conn, "t-amb-report");
+    seed_double_active(&conn, "t-amb-report", "L-trep1", "implementer", "tok-old", 3, "L-trep2", "executor", "tok-new", 5);
+
+    let input = HandoffInput {
+        task_id: "t-amb-report".to_string(),
+        step_id: "1".to_string(),
+        source_role: "executor".to_string(),
+        target_role: "reviewer".to_string(),
+        reason: "已完成，请求评审".to_string(),
+        outcome: "executor_ready_for_review".to_string(),
+        task_contract: HandoffContractTriple {
+            id: "tc-1".to_string(),
+            revision: 1,
+            hash: "sha256:t".to_string(),
+        },
+        role_contract: HandoffContractTriple {
+            id: "rcr-1".to_string(),
+            revision: 1,
+            hash: "sha256:r".to_string(),
+        },
+        required_new_instance: false,
+        required_new_session: false,
+        acting_role: "implementer".to_string(),
+        agent_id: "amb-agent".to_string(),
+        session_id: "amb-sess".to_string(),
+        model_id: "model-x".to_string(),
+        lease_token: "tok-old".to_string(),
+        fencing_counter: 3,
+        created_by: "test-handoff".to_string(),
+    };
+    let err = submit_handoff(
+        &mut conn,
+        &frozen(),
+        &HandoffLedgerKey {
+            workspace_instance_id: "ws-inst-1".to_string(),
+            method: "task.handoff".to_string(),
+            request_id: "req-amb-handoff".to_string(),
+        },
+        &input,
+    )
+    .unwrap_err();
+    assert_eq!(err.code, ERR_LEASE_AMBIGUOUS_ACTIVE, "双 active 行下 task.report/handoff 授权重检必须 fail-closed");
+
+    assert_double_rows_untouched(&conn, "t-amb-report", 3, 5, "tok-old", "tok-new");
+    let handoff_events: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM task_events WHERE reason_code = 'handoff_structured'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(handoff_events, 0, "校验失败不得追加 handoff 事件");
 }

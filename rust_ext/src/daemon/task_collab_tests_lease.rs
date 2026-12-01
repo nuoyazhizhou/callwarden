@@ -2738,3 +2738,362 @@ fn no_active_lease_still_reports_not_found() {
     ).unwrap_err();
     assert_eq!(err.code, "E_LEASE_NOT_FOUND");
 }
+
+// ===== R2 整改（T-1796091515334-939d4a7c / verdict V-1784680fc241f4e03b3137db 🔴）=====
+// AC-1 五入口行为级取证补全：legacy RPC acquire/release/extend 与 task.apply/
+// task.close reviewer holder 入口，在双 active 行下必须整体返回
+// E_LEASE_AMBIGUOUS_ACTIVE 且零写入（两行 token_hash/counter/status 不变；
+// acquire 另断言不新增第三行）。实现代码零改动，纯测试补充。
+
+#[test]
+fn ambiguous_active_lease_rejected_by_legacy_acquire() {
+    let (_dir, db_path) = temp_db();
+    let store = TaskCollabStore::new(&db_path)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    seed_workspace(&store);
+    seed_task_binding(&store, "T-AMB-acq");
+    seed_lease_row_for_ambiguity(&store, "T-AMB-acq", "L-amb-acq-1", "executor", "tok-old", 3);
+    seed_lease_row_for_ambiguity(&store, "T-AMB-acq", "L-amb-acq-2", "implementer", "tok-new", 5);
+
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    let err = store
+        .handle_lease_acquire(
+            peer,
+            &serde_json::json!({
+                "task_id": "T-AMB-acq",
+                "role": "implementer",
+                "ttl_seconds": 3600.0,
+                "identity": lease_identity("agent-amb-acq", "sess-amb-acq", "model-amb", "implementer"),
+            }),
+        )
+        .unwrap_err();
+    assert_eq!(err.code, ERR_LEASE_AMBIGUOUS_ACTIVE, "双 active 行下 legacy acquire 必须 fail-closed");
+
+    // 不新增第三行；两行 token_hash/counter/status 不变
+    let conn = store.conn.lock().unwrap();
+    let rows: Vec<(String, i64, String)> = conn
+        .prepare("SELECT token_hash, fencing_counter, status FROM task_leases WHERE task_id = 'T-AMB-acq' ORDER BY id")
+        .unwrap()
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    assert_eq!(rows.len(), 2, "acquire 不得新增第三行");
+    assert_eq!(rows[0].0, sha256_hex("tok-old".as_bytes()));
+    assert_eq!(rows[0].1, 3);
+    assert_eq!(rows[0].2, "active");
+    assert_eq!(rows[1].0, sha256_hex("tok-new".as_bytes()));
+    assert_eq!(rows[1].1, 5);
+    assert_eq!(rows[1].2, "active");
+}
+
+#[test]
+fn ambiguous_active_lease_rejected_by_legacy_release() {
+    let (_dir, db_path) = temp_db();
+    let store = TaskCollabStore::new(&db_path)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    seed_workspace(&store);
+    seed_task_binding(&store, "T-AMB-rel");
+    seed_lease_row_for_ambiguity(&store, "T-AMB-rel", "L-amb-rel-1", "executor", "tok-old", 3);
+    seed_lease_row_for_ambiguity(&store, "T-AMB-rel", "L-amb-rel-2", "implementer", "tok-new", 5);
+
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    // 旧 token（修复前会静默命中最早行并释放）必须歧义拒绝
+    let err = store
+        .handle_lease_release(
+            peer.clone(),
+            &serde_json::json!({"task_id": "T-AMB-rel", "role": "implementer", "token": "tok-old"}),
+        )
+        .unwrap_err();
+    assert_eq!(err.code, ERR_LEASE_AMBIGUOUS_ACTIVE, "双 active 行下 legacy release 必须 fail-closed");
+    // 新 token 同样拒绝
+    let err = store
+        .handle_lease_release(
+            peer,
+            &serde_json::json!({"task_id": "T-AMB-rel", "role": "executor", "token": "tok-new"}),
+        )
+        .unwrap_err();
+    assert_eq!(err.code, ERR_LEASE_AMBIGUOUS_ACTIVE);
+
+    // 两行均未被释放：token_hash/counter/status 不变
+    let conn = store.conn.lock().unwrap();
+    let rows: Vec<(String, i64, String)> = conn
+        .prepare("SELECT token_hash, fencing_counter, status FROM task_leases WHERE task_id = 'T-AMB-rel' ORDER BY id")
+        .unwrap()
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    assert_eq!(rows.len(), 2);
+    assert!(rows.iter().all(|(_, _, s)| s == "active"), "release 歧义拒绝时不得释放任何一行");
+    assert_eq!(rows[0].1, 3);
+    assert_eq!(rows[1].1, 5);
+}
+
+#[test]
+fn ambiguous_active_lease_rejected_by_legacy_extend() {
+    let (_dir, db_path) = temp_db();
+    let store = TaskCollabStore::new(&db_path)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    seed_workspace(&store);
+    seed_task_binding(&store, "T-AMB-ext");
+    seed_lease_row_for_ambiguity(&store, "T-AMB-ext", "L-amb-ext-1", "executor", "tok-old", 3);
+    seed_lease_row_for_ambiguity(&store, "T-AMB-ext", "L-amb-ext-2", "implementer", "tok-new", 5);
+
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    let err = store
+        .handle_lease_extend(
+            peer,
+            &serde_json::json!({
+                "task_id": "T-AMB-ext",
+                "role": "implementer",
+                "token": "tok-new",
+                "ttl_seconds": 3600.0,
+            }),
+        )
+        .unwrap_err();
+    assert_eq!(err.code, ERR_LEASE_AMBIGUOUS_ACTIVE, "双 active 行下 legacy extend 必须 fail-closed");
+
+    // 两行 token_hash/counter/status 不变（续租未发生）
+    let conn = store.conn.lock().unwrap();
+    let rows: Vec<(String, i64, String)> = conn
+        .prepare("SELECT token_hash, fencing_counter, status FROM task_leases WHERE task_id = 'T-AMB-ext' ORDER BY id")
+        .unwrap()
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    assert_eq!(rows.len(), 2);
+    assert!(rows.iter().all(|(_, _, s)| s == "active"));
+    assert_eq!(rows[0].1, 3);
+    assert_eq!(rows[1].1, 5);
+}
+
+#[test]
+fn ambiguous_active_lease_rejected_by_task_apply_reviewer_holder() {
+    let (_dir, db_path) = temp_db();
+    let store = TaskCollabStore::new(&db_path)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    seed_task(&store, "T-AMB-apply", "", "review", true);
+    seed_workspace(&store);
+    seed_task_binding(&store, "T-AMB-apply");
+    // reviewer 变体集双活：reviewer(fencing=1) + 历史 independent_reviewer(fencing=2)
+    seed_lease_row_for_ambiguity(&store, "T-AMB-apply", "L-amb-apply-1", "reviewer", "tok-r1", 1);
+    seed_lease_row_for_ambiguity(&store, "T-AMB-apply", "L-amb-apply-2", "independent_reviewer", "tok-r2", 2);
+
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    let err = store
+        .handle_task_apply(
+            peer,
+            &serde_json::json!({"task_id": "T-AMB-apply", "lease_token": "tok-r1", "fencing_counter": 1}),
+        )
+        .unwrap_err();
+    assert_eq!(err.code, ERR_LEASE_AMBIGUOUS_ACTIVE, "双 active reviewer 变体行下 task.apply 必须 fail-closed");
+
+    // 零写入：两行不变，task 仍是 review
+    let conn = store.conn.lock().unwrap();
+    let rows: Vec<(String, i64, String)> = conn
+        .prepare("SELECT token_hash, fencing_counter, status FROM task_leases WHERE task_id = 'T-AMB-apply' ORDER BY id")
+        .unwrap()
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    assert_eq!(rows.len(), 2);
+    assert!(rows.iter().all(|(_, _, s)| s == "active"));
+    assert_eq!(rows[0].1, 1);
+    assert_eq!(rows[1].1, 2);
+    let status: String = conn
+        .query_row("SELECT status FROM tasks WHERE id = 'T-AMB-apply'", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(status, "review", "apply 校验失败不得改变 task data");
+}
+
+#[test]
+fn ambiguous_active_lease_rejected_by_task_close_reviewer_holder() {
+    let (_dir, db_path) = temp_db();
+    let store = TaskCollabStore::new(&db_path)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    seed_task(&store, "T-AMB-close", "", "review", true);
+    seed_workspace(&store);
+    seed_task_binding(&store, "T-AMB-close");
+    seed_lease_row_for_ambiguity(&store, "T-AMB-close", "L-amb-close-1", "reviewer", "tok-r1", 1);
+    seed_lease_row_for_ambiguity(&store, "T-AMB-close", "L-amb-close-2", "independent_reviewer", "tok-r2", 2);
+
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    let err = store
+        .handle_task_close(
+            peer,
+            &serde_json::json!({"task_id": "T-AMB-close", "lease_token": "tok-r2", "fencing_counter": 2}),
+        )
+        .unwrap_err();
+    assert_eq!(err.code, ERR_LEASE_AMBIGUOUS_ACTIVE, "双 active reviewer 变体行下 task.close 必须 fail-closed");
+
+    let conn = store.conn.lock().unwrap();
+    let rows: Vec<(String, i64, String)> = conn
+        .prepare("SELECT token_hash, fencing_counter, status FROM task_leases WHERE task_id = 'T-AMB-close' ORDER BY id")
+        .unwrap()
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    assert_eq!(rows.len(), 2);
+    assert!(rows.iter().all(|(_, _, s)| s == "active"));
+    let status: String = conn
+        .query_row("SELECT status FROM tasks WHERE id = 'T-AMB-close'", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(status, "review", "close 校验失败不得改变 task data");
+}
+
+/// AC-2 反向不放松（异常矩阵三行，🟡）：单条 active 行时，legacy
+/// release/extend/acquire 的既有负向语义与业务码映射不变——新增歧义检测
+/// 插在取行前，不得干扰单行路径。
+#[test]
+fn legacy_single_row_negative_semantics_unchanged() {
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+
+    // (1) release：单行 active + token 不匹配 → E_LEASE_TOKEN_MISMATCH，行不被释放
+    {
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path)
+            .unwrap()
+            .with_clock(Arc::new(AuthoritativeClock::new()));
+        seed_workspace(&store);
+        seed_task_binding(&store, "T-AMB-neg-rel");
+        seed_lease_row_for_ambiguity(&store, "T-AMB-neg-rel", "L-amb-neg-1", "implementer", "tok-real", 3);
+        let err = store
+            .handle_lease_release(
+                peer.clone(),
+                &serde_json::json!({"task_id": "T-AMB-neg-rel", "role": "implementer", "token": "tok-wrong"}),
+            )
+            .unwrap_err();
+        assert_eq!(err.code, "E_LEASE_TOKEN_MISMATCH", "单行 + token 不匹配语义不变");
+        let conn = store.conn.lock().unwrap();
+        let (hash, counter, status): (String, i64, String) = conn
+            .query_row(
+                "SELECT token_hash, fencing_counter, status FROM task_leases WHERE task_id = 'T-AMB-neg-rel'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .unwrap();
+        assert_eq!(status, "active", "token 不匹配不得释放该行");
+        assert_eq!(counter, 3);
+        assert_eq!(hash, sha256_hex("tok-real".as_bytes()));
+        drop(conn);
+    }
+
+    // (2) extend：单行 active 已过期 + 正确 token → E_LEASE_EXPIRED（回收语义不变）
+    {
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path)
+            .unwrap()
+            .with_clock(Arc::new(AuthoritativeClock::new()));
+        seed_workspace(&store);
+        seed_task_binding(&store, "T-AMB-neg-ext");
+        {
+            let conn = store.conn.lock().unwrap();
+            conn.execute(
+                "INSERT INTO task_leases
+                 (workspace_id, lease_id, task_id, role, agent_id, session_id, model_id,
+                  token_hash, fencing_counter, acquired_at, expires_at, status)
+                 VALUES (1, 'L-amb-neg-2', 'T-AMB-neg-ext', 'implementer', 'a', 's', 'm', ?1, 4, 1.0, 1000.0, 'active')",
+                rusqlite::params![sha256_hex("tok-exp".as_bytes())],
+            )
+            .unwrap();
+        }
+        let err = store
+            .handle_lease_extend(
+                peer.clone(),
+                &serde_json::json!({"task_id": "T-AMB-neg-ext", "role": "implementer", "token": "tok-exp", "ttl_seconds": 3600.0}),
+            )
+            .unwrap_err();
+        assert_eq!(err.code, "E_LEASE_EXPIRED", "单行 + 过期语义不变");
+        let conn = store.conn.lock().unwrap();
+        let (counter, status): (i64, String) = conn
+            .query_row(
+                "SELECT fencing_counter, status FROM task_leases WHERE task_id = 'T-AMB-neg-ext'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(status, "active", "过期拒绝时该行保持原状");
+        assert_eq!(counter, 4);
+        drop(conn);
+    }
+
+    // (3) extend：单行 active + 旧持有者旧 counter → E_LEASE_FENCING_STALE（映射不变）
+    {
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path)
+            .unwrap()
+            .with_clock(Arc::new(AuthoritativeClock::new()));
+        seed_workspace(&store);
+        seed_task_binding(&store, "T-AMB-neg-fc");
+        seed_lease_row_for_ambiguity(&store, "T-AMB-neg-fc", "L-amb-neg-3", "implementer", "tok-fc", 7);
+        let err = store
+            .handle_lease_extend(
+                peer.clone(),
+                &serde_json::json!({
+                    "task_id": "T-AMB-neg-fc", "role": "implementer", "token": "tok-fc",
+                    "ttl_seconds": 3600.0, "fencing_counter": 3,
+                }),
+            )
+            .unwrap_err();
+        assert_eq!(err.code, "E_LEASE_FENCING_STALE", "单行 + counter 过期语义不变");
+        let conn = store.conn.lock().unwrap();
+        let (counter, status): (i64, String) = conn
+            .query_row(
+                "SELECT fencing_counter, status FROM task_leases WHERE task_id = 'T-AMB-neg-fc'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(counter, 7);
+        assert_eq!(status, "active");
+        drop(conn);
+    }
+
+    // (4) acquire：单行未过期 active 仍挡住新 acquire → E_LEASE_ACTIVE_EXISTS（旧行挡 acquire 语义不变）
+    {
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path)
+            .unwrap()
+            .with_clock(Arc::new(AuthoritativeClock::new()));
+        seed_workspace(&store);
+        seed_task_binding(&store, "T-AMB-neg-acq");
+        seed_lease_row_for_ambiguity(&store, "T-AMB-neg-acq", "L-amb-neg-4", "implementer", "tok-d", 7);
+        // holder 必须注册且新鲜，否则 acquire 会走 orphan recovery 而非 E_LEASE_ACTIVE_EXISTS
+        register_agent_with_identity(
+            &store,
+            &peer,
+            "amb-agent",
+            "inst-amb-neg",
+            "amb-session",
+            "implementer",
+        );
+        let err = store
+            .handle_lease_acquire(
+                peer,
+                &serde_json::json!({
+                    "task_id": "T-AMB-neg-acq", "role": "implementer", "ttl_seconds": 3600.0,
+                    "identity": lease_identity("agent-amb-neg", "sess-amb-neg", "model-amb", "implementer"),
+                }),
+            )
+            .unwrap_err();
+        assert_eq!(err.code, "E_LEASE_ACTIVE_EXISTS", "单行 active 仍应挡住新 acquire");
+        let conn = store.conn.lock().unwrap();
+        let total: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM task_leases WHERE task_id = 'T-AMB-neg-acq'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(total, 1, "单行路径不得新增第二行");
+    }
+}
