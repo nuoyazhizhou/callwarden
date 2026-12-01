@@ -997,6 +997,11 @@ fn workflow_status_for(task_status: &str, action: &str, next_action: &str) -> &'
         "applied" => "applied_pending_close",
         "closed" => "completed",
         "reverted" => "reverted",
+        // REQ-SUPERSEDE-TERMINAL：`superseded` 是投影终态标签（由 supersede 指针
+        // 短路产出），并非 `tasks.status` 的取值。与相邻单 `review + WAIT =>
+        // review_pending` 臂互不干扰；NONE+none 的 governance_blocked 判定已在
+        // 函数最前，裸卡 blocked() 输出不会被本臂吞掉（防止用状态标签洗白裸卡）。
+        "superseded" => "superseded",
         _ => "unknown",
     }
 }
@@ -1506,6 +1511,42 @@ fn terminal_outcome(task_id: &str, task_status: &str) -> Result<Value, DaemonRpc
     Ok(value)
 }
 
+/// supersede 指针终态的只读投影（与 `terminal_outcome` 同构）。
+///
+/// REQ-SUPERSEDE-TERMINAL：supersede 指针（`task_supersede_relations`）是权威终态
+/// 信号——该表仅由 `task.supersede` 受治理写入（adjudicator role + reviewer lease +
+/// evidence_hash + ledger），区别于裸 `tasks.status`（指针存在即权威，status 不回填）。
+/// 传 `"superseded"` 给 `render` 是为了让 `workflow_status` 有稳定的终态标签供
+/// CLI gate / 客户端识别，而不是沿用原 `tasks.status`（open/in_progress 会误导
+/// 派工）。替代卡自身被再次替代时仍只引用直接 `superseding_task_id`，不递归解析，
+/// 防止环路导致无限递归。
+fn superseded_outcome(task_id: &str, superseding_task_id: &str) -> Result<Value, DaemonRpcError> {
+    let r = Rendered {
+        decision: "COMPLETE",
+        action: "NONE",
+        required_role: None,
+        step_id: None,
+        task_contract: None,
+        role_contract: None,
+        verdict_eligibility: "not_evaluated",
+        blocking_conditions: Vec::new(),
+        // 终态无后续派工，前置告知恒为空数组（字段仍必须存在）。
+        prerequisites: serde_json::json!([]),
+        revision_hint: None,
+        next_role: Some("superseded".to_string()),
+        next_action: "finalize",
+        routing_reason: vec![format!("已被 {superseding_task_id} 替代（终态）")],
+        next_session: None,
+        review_verdict_id: None,
+        review_findings_count: None,
+    };
+    let mut value = render(&r, "superseded");
+    if let Value::Object(m) = &mut value {
+        m.insert("task_id".to_string(), Value::String(task_id.to_string()));
+    }
+    Ok(value)
+}
+
 /// 纯只读派工 evaluator：计算 task 的下一合法动作（cw-role-handoff-task-loop.md §3.2）。
 ///
 /// 调用方保证只读连接（`TaskCollabStore.with_conn`）；本函数不做任何写入。
@@ -1543,6 +1584,26 @@ fn evaluate_next_action_inner(
     }
     if task_status == "reverted" {
         return terminal_outcome(task_id, &task_status);
+    }
+
+    // REQ-SUPERSEDE-TERMINAL：supersede 指针终态短路（先于规则 1 binding 查询）。
+    // `task_supersede_relations` 仅由 `task.supersede` 受治理写入，指针存在即权威；
+    // 被替代卡（尤其缺合同/缺 binding 的历史裸卡）不应再走规则 1/3/4 被误报为
+    // governance_blocked 或 E_WORKSPACE_AUTHORITY_UNAVAILABLE。命中即返回
+    // superseded 投影，不解析 contract / binding / verdict——与既有终态短路同理。
+    // 查询失败 → infra_error 上抛整体失败，绝不静默降级为 BLOCKED（防洗白）；
+    // 未命中（Ok(None)）→ 落回原规则 1/3/4 路径，fail-closed 语义不变。
+    let superseding_task_id: Option<String> = conn
+        .query_row(
+            "SELECT superseding_task_id FROM task_supersede_relations \
+             WHERE superseded_task_id = ?1 LIMIT 1",
+            [task_id],
+            |row| row.get(0),
+        )
+        .optional()
+        .map_err(|e| infra_error(&format!("task_supersede_relations 读取失败: {e}")))?;
+    if let Some(superseding_task_id) = superseding_task_id {
+        return superseded_outcome(task_id, &superseding_task_id);
     }
 
     // 规则 1/3：不可变 workspace binding + capture 链复核。
