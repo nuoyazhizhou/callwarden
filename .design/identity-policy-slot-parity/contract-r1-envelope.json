@@ -1,0 +1,47 @@
+{
+  "contract_id": "TC-T-1796143096089-fd12897d",
+  "revision": 1,
+  "profile": "code_change",
+  "objective": "REQ-IDENTITY-SLOT-PARITY | must | identity policy parse/read 两侧槽位语义不一致（单 B 评审 V-444fd55f9f9d4acc3baa71d7 finding RG2-05，fail-closed 方向非绕过）：parse/门禁侧 parse_identity_policy（rust_ext/src/daemon/task_loop/role_worker.rs:54-93）显式接受 identity_policies 单元素数组等价单 policy（P0-L 有意设计，单测 :963-1013 固化），revise 门禁臂（task_collab_contract.rs:1190-1215）与 CLI 预检（cli/main.py:6359-6383）同口径放行；但 read/claim 侧 policy_from_envelope_payload（role_worker.rs:114-124）只读 identity_policy 字符串键 → 数组槽位 revision 落库（bootstrap task_contract_bootstrap.rs:157-180/:255 与 revise task_contract_revise.rs:130-155 均原样序列化，无归一化）后 get_current_task_contract_policy_state（task_collab.rs:1292-1316）解析为 None → Unresolved → claim fail-closed，浪费一轮编排；create 侧同根因表现为回读臂（task_collab.rs:3499-3509）对数组槽位 envelope 误拒（E_TASK_IDENTITY_POLICY_MISMATCH 误导性信息）。\n修复采用方案 A（read 侧对齐，方向裁决与 B/C 否决理由见 .design/identity-policy-slot-parity/gate-card.md）：①role_worker.rs 槽位提取抽共享纯 helper，parse_identity_policy（Err 语义与错误信息逐字不变，既有单测零修改全绿为硬断言）与 policy_from_envelope_payload 共同消费；后者判定矩阵对齐 parse 侧——单元素非空字符串数组 → Some(policy)，0/≥2 元素、双槽位、非法元素 → None（Unresolved fail-closed），字符串槽位与非法 JSON 路径字节级不变；调用点零改动（签名不变），CLI 预检零改动，claim/next_action/P0-L repair 路由方零改动；②单测矩阵（role_worker.rs）+ 集成测试（revise 数组槽位落库后 Declared、create 回读臂不再误拒、0/2 元素仍拒、字符串槽位回归，task_collab_tests_projection.rs/task_collab_tests_governance.rs）；③既有库只读审计（最新 revision 含 identity_policies 键的任务清单，方案 A 下自愈 Declared(policy) 无需迁移，0 条亦须记录）→ evidence/db-audit-array-slot-tasks.md；④cargo 相关域回归 + pytest 基线对账（与 REQ-PYTEST-BASELINE failure-ledger 比对无新增红）。\n硬约束：不改 parse_identity_policy 语义/错误信息；不改 CLI（cli/main.py 零 diff，AC-4 硬判据）；不改 claim 调用方与门禁臂 :1190-1215 结构；字符串槽位任务行为零影响；实施开工时点重新 git rev-parse 登记实际 HEAD（open-03 confirmed），不得覆盖并行提交；pytest 全量对账放行前提=基线采集（T-1796112148603-2a733bcc）完成（open-02）。验收 AC-1..AC-6，见 .design/identity-policy-slot-parity/ac-map.md。",
+  "source_provenance": "planner-精简链 2026-12-01：主理人派工（单 B T-1796102753284-fb28ec7c 评审 verdict V-444fd55f9f9d4acc3baa71d7 finding RG2-05 的治理单，只建单不派实施）。本角色只读核实（HEAD dcc461b）：role_worker.rs:54-93/:114-124/:963-1013、task_collab.rs:826-833/:1128/:1273/:1292-1316/:3499-3509、task_collab_contract.rs:559/:1190-1215、task_contract_bootstrap.rs:157-180/:255、task_contract_revise.rs:130-155、cli/main.py:6359-6383、task_collab_lease.rs:104、task_collab_query.rs:1083、task_prompt/context.rs:190。方案三选一（A read 对齐 / B 门禁收紧 / C 落库归一化），裁决 A，B/C 否决理由见 gate-card.md。",
+  "interfaces": [
+    "policy_from_envelope_payload",
+    "parse_identity_policy",
+    "get_current_task_contract_policy_state",
+    "get_current_task_contract_policy",
+    "envelope_has_policy_slot",
+    "handle_task_contract_revise"
+  ],
+  "allowed_edit_scope": [
+    "rust_ext/src/daemon/task_loop/role_worker.rs",
+    "rust_ext/src/daemon/task_collab_tests_projection.rs",
+    "rust_ext/src/daemon/task_collab_tests_governance.rs",
+    ".design/identity-policy-slot-parity/evidence/db-audit-array-slot-tasks.md",
+    ".design/identity-policy-slot-parity/evidence/end-to-end-evidence.md"
+  ],
+  "acceptance_clauses": [
+    "AC-1 Given identity_policies 单元素数组（合法枚举值），When policy_from_envelope_payload 解析，Then 返回 Some(同 policy) 且与 parse_identity_policy 同输入同结论（单测矩阵全绿，role_worker.rs 既有 :1007-1013 断言零修改通过）",
+    "AC-2 Given 0/≥2 元素数组、双槽位同现、非法元素，When read 侧解析，Then 返回 None（Unresolved fail-closed）与门禁 Err 方向一致；无新增错误码、调用点零改动",
+    "AC-3 Given revise envelope 带 identity_policies 数组槽位，When 门禁放行落库，Then get_current_task_contract_policy_state=Declared(声明 policy)；Given create envelope 带数组槽位，Then 回读臂不再误拒；Given 0/2 元素数组 revise，Then 仍被门禁臂拒绝；字符串槽位既有集成断言零修改全绿",
+    "AC-4 CLI 预检（cli/main.py）零 diff 且既有预检测试全绿——CLI 本就同 parse 语义（接受数组），daemon read 侧修复后双层一致",
+    "AC-5 cargo test -p cw_daemon task_collab/task_loop/policy 域全绿；pytest 与 REQ-PYTEST-BASELINE failure-ledger 对账无本单新增红（放行前提：基线采集 T-1796112148603-2a733bcc 完成，open-02）",
+    "AC-6 只读审计产出 db-audit-array-slot-tasks.md：最新 revision payload 含 identity_policies 键的任务逐条登记修复后 claim 行为（方案 A 自愈 Declared，无迁移）；0 条结论亦须显式记录（证真/证伪 open-01）"
+  ],
+  "risks": [
+    "drift: parse/read 两套解析逻辑若不共享 helper 将再次漂移 → 硬约束：槽位提取抽单一共享纯函数，双侧共同消费",
+    "compatibility: 字符串槽位路径任何行为变化均超范围 → AC-1 既有断言零修改 + AC-5 回归双重锚定",
+    "declared-unknown: 数组槽位未知 policy 值修复后为 Declared(unknown) 而非 Unresolved → 调用方对未知值既有口径本就 fail-closed，方向不变，评审专项复核",
+    "parallel: HEAD 并行前移（query_compat_handlers.rs 有在途 M，非本单范围）→ 开工时点重登记 HEAD，diff 限 allowed_edit_scope",
+    "baseline: pytest 全量对账与基线采集单并行冲突 → step#5 放行前提 open-02，主理人协调"
+  ],
+  "rollback": [
+    "方案 A 为只读解析路径变化，单 commit 独立可 revert，无数据回滚需求（append-only 落库不变）",
+    "若实施回归，revert 单 commit 即恢复 read 侧现状（数组槽位回到 Unresolved fail-closed，不劣于修复前）"
+  ],
+  "dependencies": [
+    "无前序单；与 T-1796112148603-2a733bcc（REQ-PYTEST-BASELINE）仅 step#5 回归窗口协调，无代码依赖",
+    "P0-L repair 路径（task_collab.rs:1128 / task_collab_contract.rs:559，既有，本单不改）",
+    "实施开工时点 HEAD 登记（open-03）"
+  ],
+  "identity_policy": "legacy_identity_v1"
+}
