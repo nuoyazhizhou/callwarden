@@ -1,10 +1,10 @@
 {
  "schema": "cli-tree/v1",
  "card": "TP-08C",
- "source_revision": "444c04595befa0af3390703ae2239c7d76636273",
- "generated_at": "2026-11-23T13:58:16",
+ "source_revision": "673639602d0a76cb801a9358b7199329595ab038",
+ "generated_at": "2026-12-02T05:08:50",
  "top_level_count": 87,
- "nested_total": 146,
+ "nested_total": 147,
  "standalone_entries": {
   "cw-client": {
    "parser": {
@@ -33,7 +33,7 @@
    "category": "workspace_database",
    "top_parser": {
     "prog": "cw workspace",
-    "description": "工作区管理（list/register/set/delete）",
+    "description": "Workspace management (list/register/set/delete)",
     "usage": "usage: cw workspace [-h]\n                    {list,register,set,delete,scan,generate-ignore,migrate} ...",
     "arguments": [
      {
@@ -166,7 +166,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "工作区名称",
+        "help": "Workspace name",
         "metavar": null
        },
        {
@@ -177,7 +177,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "工作区根路径",
+        "help": "Workspace root path",
         "metavar": null
        }
       ],
@@ -213,7 +213,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "工作区 ID 或名称",
+        "help": "Workspace ID or name",
         "metavar": null
        }
       ],
@@ -249,7 +249,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "工作区 ID 或名称",
+        "help": "Workspace ID or name",
         "metavar": null
        }
       ],
@@ -411,7 +411,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "Preview the migration report without writing",
+        "help": "Preview the migration report without writing (dry-run skips the backup)",
         "metavar": null
        },
        {
@@ -452,7 +452,7 @@
    "category": "workspace_database",
    "top_parser": {
     "prog": "cw refresh",
-    "description": "刷新代码图谱（增量或按文件）",
+    "description": "Refresh code graph (incremental or by file)",
     "usage": "usage: cw refresh [-h] [--all] [--force] [paths ...]",
     "arguments": [
      {
@@ -479,7 +479,7 @@
       "default": false,
       "type": "",
       "choices": null,
-      "help": "刷新工作区内的所有文件",
+      "help": "Refresh all files in the workspace",
       "metavar": null
      },
      {
@@ -492,7 +492,7 @@
       "default": false,
       "type": "",
       "choices": null,
-      "help": "强制全量重建（仅配合 --all）",
+      "help": "Force full rebuild (only with --all)",
       "metavar": null
      },
      {
@@ -503,7 +503,7 @@
       "default": null,
       "type": "",
       "choices": null,
-      "help": "待刷新的文件路径",
+      "help": "File paths to refresh",
       "metavar": null
      }
     ],
@@ -517,7 +517,7 @@
    "category": "workspace_database",
    "top_parser": {
     "prog": "cw stats",
-    "description": "显示数据库统计信息",
+    "description": "Show database statistics",
     "usage": "usage: cw stats [-h]",
     "arguments": [
      {
@@ -545,7 +545,7 @@
    "category": "workspace_database",
    "top_parser": {
     "prog": "cw status",
-    "description": "显示完整状态概览",
+    "description": "Show full status overview",
     "usage": "usage: cw status [-h]",
     "arguments": [
      {
@@ -995,7 +995,7 @@
    "category": "query_search",
    "top_parser": {
     "prog": "cw search",
-    "description": "搜索符号",
+    "description": "Search symbols",
     "usage": "usage: cw search [-h] [--kind KIND] [--limit LIMIT] query",
     "arguments": [
      {
@@ -1020,7 +1020,7 @@
       "default": null,
       "type": "",
       "choices": null,
-      "help": "搜索查询",
+      "help": "Search query",
       "metavar": null
      },
      {
@@ -1033,7 +1033,7 @@
       "default": null,
       "type": "",
       "choices": null,
-      "help": "按类型过滤",
+      "help": "Filter by kind",
       "metavar": null
      },
      {
@@ -1046,7 +1046,7 @@
       "default": 50,
       "type": "int",
       "choices": null,
-      "help": "最大结果数（默认 50）",
+      "help": "Max results (default 50)",
       "metavar": null
      }
     ],
@@ -1164,7 +1164,7 @@
    "category": "query_search",
    "top_parser": {
     "prog": "cw symbol",
-    "description": "显示符号详情",
+    "description": "Show symbol detail",
     "usage": "usage: cw symbol [-h] name",
     "arguments": [
      {
@@ -1189,7 +1189,7 @@
       "default": null,
       "type": "",
       "choices": null,
-      "help": "限定符号名",
+      "help": "Qualified symbol name",
       "metavar": null
      }
     ],
@@ -1203,7 +1203,7 @@
    "category": "query_search",
    "top_parser": {
     "prog": "cw file",
-    "description": "列出文件中的符号",
+    "description": "List symbols in a file",
     "usage": "usage: cw file [-h] path",
     "arguments": [
      {
@@ -1228,7 +1228,7 @@
       "default": null,
       "type": "",
       "choices": null,
-      "help": "文件路径",
+      "help": "File path",
       "metavar": null
      }
     ],
@@ -1242,7 +1242,7 @@
    "category": "query_search",
    "top_parser": {
     "prog": "cw query",
-    "description": "查询符号位置",
+    "description": "Query symbol location",
     "usage": "usage: cw query [-h] name file",
     "arguments": [
      {
@@ -1267,7 +1267,7 @@
       "default": null,
       "type": "",
       "choices": null,
-      "help": "符号名",
+      "help": "Symbol name",
       "metavar": null
      },
      {
@@ -1278,7 +1278,7 @@
       "default": null,
       "type": "",
       "choices": null,
-      "help": "文件路径",
+      "help": "File path",
       "metavar": null
      }
     ],
@@ -1292,7 +1292,7 @@
    "category": "query_search",
    "top_parser": {
     "prog": "cw brief",
-    "description": "显示项目简介",
+    "description": "Show project brief",
     "usage": "usage: cw brief [-h]",
     "arguments": [
      {
@@ -1320,7 +1320,7 @@
    "category": "query_search",
    "top_parser": {
     "prog": "cw map",
-    "description": "显示仓库模块图",
+    "description": "Show repo module map",
     "usage": "usage: cw map [-h] [--format {text,mermaid}]",
     "arguments": [
      {
@@ -1350,7 +1350,7 @@
        "text",
        "mermaid"
       ],
-      "help": "输出格式（默认 text）",
+      "help": "Output format (default text)",
       "metavar": null
      }
     ],
@@ -1364,7 +1364,7 @@
    "category": "query_search",
    "top_parser": {
     "prog": "cw fts",
-    "description": "FTS5 全文索引维护（rebuild/status）",
+    "description": "FTS5 full-text index maintenance (rebuild/status)",
     "usage": "usage: cw fts [-h] {rebuild,status} ...",
     "arguments": [
      {
@@ -1471,7 +1471,7 @@
    "category": "query_search",
    "top_parser": {
     "prog": "cw semantic-search",
-    "description": "对符号做向量语义搜索",
+    "description": "Vector semantic search over symbols",
     "usage": "usage: cw semantic-search [-h] [--top-k TOP_K] query",
     "arguments": [
      {
@@ -1496,7 +1496,7 @@
       "default": null,
       "type": "",
       "choices": null,
-      "help": "搜索查询",
+      "help": "Search query",
       "metavar": null
      },
      {
@@ -1509,7 +1509,7 @@
       "default": 10,
       "type": "int",
       "choices": null,
-      "help": "最大结果数（默认 10）",
+      "help": "Max results (default 10)",
       "metavar": null
      }
     ],
@@ -1523,7 +1523,7 @@
    "category": "query_search",
    "top_parser": {
     "prog": "cw similar",
-    "description": "查找与给定符号相似的函数",
+    "description": "Find functions similar to a given symbol",
     "usage": "usage: cw similar [-h] [--threshold THRESHOLD] name",
     "arguments": [
      {
@@ -1548,7 +1548,7 @@
       "default": null,
       "type": "",
       "choices": null,
-      "help": "符号名",
+      "help": "Symbol name",
       "metavar": null
      },
      {
@@ -1561,7 +1561,7 @@
       "default": 0.7,
       "type": "float",
       "choices": null,
-      "help": "相似度阈值（默认 0.7）",
+      "help": "Similarity threshold (default 0.7)",
       "metavar": null
      }
     ],
@@ -1575,7 +1575,7 @@
    "category": "query_search",
    "top_parser": {
     "prog": "cw embed",
-    "description": "为符号生成向量嵌入",
+    "description": "Generate vector embeddings for symbols",
     "usage": "usage: cw embed [-h] [--force]",
     "arguments": [
      {
@@ -1602,7 +1602,7 @@
       "default": false,
       "type": "",
       "choices": null,
-      "help": "强制重新嵌入全部（默认增量）",
+      "help": "Force re-embed all (default incremental)",
       "metavar": null
      }
     ],
@@ -1616,7 +1616,7 @@
    "category": "query_search",
    "top_parser": {
     "prog": "cw diff",
-    "description": "按哈希比较两个符号内容版本",
+    "description": "Diff two symbol content versions by hash",
     "usage": "usage: cw diff [-h] hash1 hash2",
     "arguments": [
      {
@@ -1641,7 +1641,7 @@
       "default": null,
       "type": "",
       "choices": null,
-      "help": "第一个内容哈希",
+      "help": "First content hash",
       "metavar": null
      },
      {
@@ -1652,7 +1652,7 @@
       "default": null,
       "type": "",
       "choices": null,
-      "help": "第二个内容哈希",
+      "help": "Second content hash",
       "metavar": null
      }
     ],
@@ -1666,7 +1666,7 @@
    "category": "query_search",
    "top_parser": {
     "prog": "cw changes",
-    "description": "最近变更的文件与函数",
+    "description": "Recently changed files and functions",
     "usage": "usage: cw changes [-h] [--detail] [since]",
     "arguments": [
      {
@@ -1691,7 +1691,7 @@
       "default": "1h",
       "type": "",
       "choices": null,
-      "help": "时间窗口（如 30m/1h/1d；默认 1h）",
+      "help": "Time window (e.g. 30m/1h/1d; default 1h)",
       "metavar": null
      },
      {
@@ -1704,7 +1704,7 @@
       "default": false,
       "type": "",
       "choices": null,
-      "help": "显示前后哈希详情",
+      "help": "Show prev/curr hash detail",
       "metavar": null
      }
     ],
@@ -1718,7 +1718,7 @@
    "category": "call_chain",
    "top_parser": {
     "prog": "cw callers",
-    "description": "显示符号的调用方",
+    "description": "Show callers of a symbol",
     "usage": "usage: cw callers [-h] [--qualified QUALIFIED] name",
     "arguments": [
      {
@@ -1743,7 +1743,7 @@
       "default": null,
       "type": "",
       "choices": null,
-      "help": "符号名",
+      "help": "Symbol name",
       "metavar": null
      },
      {
@@ -1770,7 +1770,7 @@
    "category": "call_chain",
    "top_parser": {
     "prog": "cw callees",
-    "description": "显示符号的被调用方",
+    "description": "Show callees of a symbol",
     "usage": "usage: cw callees [-h] [--qualified QUALIFIED] name",
     "arguments": [
      {
@@ -1795,7 +1795,7 @@
       "default": null,
       "type": "",
       "choices": null,
-      "help": "符号名",
+      "help": "Symbol name",
       "metavar": null
      },
      {
@@ -1822,7 +1822,7 @@
    "category": "call_chain",
    "top_parser": {
     "prog": "cw call-chain",
-    "description": "显示向下调用链",
+    "description": "Show call chain down",
     "usage": "usage: cw call-chain [-h] [--depth DEPTH] name",
     "arguments": [
      {
@@ -1847,7 +1847,7 @@
       "default": null,
       "type": "",
       "choices": null,
-      "help": "符号名",
+      "help": "Symbol name",
       "metavar": null
      },
      {
@@ -1860,7 +1860,7 @@
       "default": 10,
       "type": "int",
       "choices": null,
-      "help": "最大深度（默认 10）",
+      "help": "Max depth (default 10)",
       "metavar": null
      }
     ],
@@ -1874,7 +1874,7 @@
    "category": "call_chain",
    "top_parser": {
     "prog": "cw topo",
-    "description": "拓扑顺序",
+    "description": "Topological order",
     "usage": "usage: cw topo [-h] [--limit LIMIT]",
     "arguments": [
      {
@@ -1901,7 +1901,7 @@
       "default": 50,
       "type": "int",
       "choices": null,
-      "help": "最大结果数（默认 50）",
+      "help": "Max results (default 50)",
       "metavar": null
      }
     ],
@@ -1915,7 +1915,7 @@
    "category": "call_chain",
    "top_parser": {
     "prog": "cw impact",
-    "description": "变更影响半径分析",
+    "description": "Change impact radius analysis",
     "usage": "usage: cw impact [-h] [--depth DEPTH] symbol_hash",
     "arguments": [
      {
@@ -1940,7 +1940,7 @@
       "default": null,
       "type": "",
       "choices": null,
-      "help": "源符号 hash",
+      "help": "Source symbol hash",
       "metavar": null
      },
      {
@@ -1953,7 +1953,7 @@
       "default": 3,
       "type": "int",
       "choices": null,
-      "help": "BFS 遍历最大深度（默认 3）",
+      "help": "Maximum BFS traversal depth (default: 3)",
       "metavar": null
      }
     ],
@@ -1967,7 +1967,7 @@
    "category": "call_chain",
    "top_parser": {
     "prog": "cw deepest",
-    "description": "调用链最深的函数",
+    "description": "Functions with the deepest call chains",
     "usage": "usage: cw deepest [-h] [--module MODULE] [limit]",
     "arguments": [
      {
@@ -1992,7 +1992,7 @@
       "default": 20,
       "type": "int",
       "choices": null,
-      "help": "最大结果数（默认 20）",
+      "help": "Max results (default 20)",
       "metavar": null
      },
      {
@@ -2005,7 +2005,7 @@
       "default": "",
       "type": "",
       "choices": null,
-      "help": "模块过滤（前缀）",
+      "help": "Module filter (prefix)",
       "metavar": null
      }
     ],
@@ -2019,7 +2019,7 @@
    "category": "call_chain",
    "top_parser": {
     "prog": "cw module-calls",
-    "description": "模块间调用统计",
+    "description": "Inter-module call statistics",
     "usage": "usage: cw module-calls [-h] [limit]",
     "arguments": [
      {
@@ -2044,7 +2044,7 @@
       "default": 20,
       "type": "int",
       "choices": null,
-      "help": "最大结果数（默认 20）",
+      "help": "Max results (default 20)",
       "metavar": null
      }
     ],
@@ -2058,7 +2058,7 @@
    "category": "call_chain",
    "top_parser": {
     "prog": "cw detect-cycles",
-    "description": "检测函数调用图中的循环调用",
+    "description": "Detect cyclic calls in the function call graph",
     "usage": "usage: cw detect-cycles [-h] [--depth DEPTH] [--fail-on-findings]",
     "arguments": [
      {
@@ -2085,7 +2085,7 @@
       "default": 10,
       "type": "int",
       "choices": null,
-      "help": "循环检测最大深度（默认 10）",
+      "help": "Max cycle detection depth (default 10)",
       "metavar": null
      },
      {
@@ -2098,7 +2098,7 @@
       "default": false,
       "type": "",
       "choices": null,
-      "help": "有 findings 时以退出码 3 终止（CI 门禁）",
+      "help": "Exit with code 3 when findings are reported (CI gate)",
       "metavar": null
      }
     ],
@@ -2112,7 +2112,7 @@
    "category": "call_chain",
    "top_parser": {
     "prog": "cw export-module-graph",
-    "description": "导出模块依赖图（mermaid 或 dot）",
+    "description": "Export module dependency graph (mermaid or dot)",
     "usage": "usage: cw export-module-graph [-h] [--format {mermaid,dot}] [--output OUTPUT]",
     "arguments": [
      {
@@ -2142,7 +2142,7 @@
        "mermaid",
        "dot"
       ],
-      "help": "输出格式（默认 mermaid）",
+      "help": "Output format (default mermaid)",
       "metavar": null
      },
      {
@@ -2155,7 +2155,7 @@
       "default": "",
       "type": "",
       "choices": null,
-      "help": "输出文件（默认标准输出）",
+      "help": "Output file (default stdout)",
       "metavar": null
      }
     ],
@@ -2169,7 +2169,7 @@
    "category": "call_chain",
    "top_parser": {
     "prog": "cw call-heatmap",
-    "description": "按模块或文件的调用频率热力图",
+    "description": "Call frequency heatmap by module or file",
     "usage": "usage: cw call-heatmap [-h] [--by {module,file}] [--limit LIMIT]",
     "arguments": [
      {
@@ -2199,7 +2199,7 @@
        "module",
        "file"
       ],
-      "help": "按模块或文件分组（默认 module）",
+      "help": "Group by module or file (default module)",
       "metavar": null
      },
      {
@@ -2212,7 +2212,7 @@
       "default": 20,
       "type": "int",
       "choices": null,
-      "help": "前 N 条结果（默认 20）",
+      "help": "Top N results (default 20)",
       "metavar": null
      }
     ],
@@ -2226,7 +2226,7 @@
    "category": "call_chain",
    "top_parser": {
     "prog": "cw top-callers",
-    "description": "按调用方数量排序的函数",
+    "description": "Functions ranked by number of callers",
     "usage": "usage: cw top-callers [-h] [--module MODULE] [limit]",
     "arguments": [
      {
@@ -2251,7 +2251,7 @@
       "default": 20,
       "type": "int",
       "choices": null,
-      "help": "最大结果数（默认 20）",
+      "help": "Max results (default 20)",
       "metavar": null
      },
      {
@@ -2264,7 +2264,7 @@
       "default": "",
       "type": "",
       "choices": null,
-      "help": "模块过滤（前缀）",
+      "help": "Module filter (prefix)",
       "metavar": null
      }
     ],
@@ -2278,7 +2278,7 @@
    "category": "call_chain",
    "top_parser": {
     "prog": "cw orphan-symbols",
-    "description": "无调用关系的符号",
+    "description": "Symbols with no call relationships",
     "usage": "usage: cw orphan-symbols [-h] [--module MODULE] [--limit LIMIT]\n                         [--fail-on-findings]\n                         [kind]",
     "arguments": [
      {
@@ -2303,7 +2303,7 @@
       "default": "fn",
       "type": "",
       "choices": null,
-      "help": "符号类型（默认 fn）",
+      "help": "Symbol kind (default fn)",
       "metavar": null
      },
      {
@@ -2316,7 +2316,7 @@
       "default": "",
       "type": "",
       "choices": null,
-      "help": "模块过滤（前缀）",
+      "help": "Module filter (prefix)",
       "metavar": null
      },
      {
@@ -2329,7 +2329,7 @@
       "default": 50,
       "type": "int",
       "choices": null,
-      "help": "最大结果数（默认 50）",
+      "help": "Max results (default 50)",
       "metavar": null
      },
      {
@@ -2342,7 +2342,7 @@
       "default": false,
       "type": "",
       "choices": null,
-      "help": "有 findings 时以退出码 3 终止（CI 门禁）",
+      "help": "Exit with code 3 when findings are reported (CI gate)",
       "metavar": null
      }
     ],
@@ -2356,7 +2356,7 @@
    "category": "call_chain",
    "top_parser": {
     "prog": "cw journal",
-    "description": "SQLite 可查询运行日志（append/list；独立 run-journal.db）",
+    "description": "Queryable run journal backed by SQLite (append/list; dedicated run-journal.db)",
     "usage": "usage: cw journal [-h] {append,list} ...",
     "arguments": [
      {
@@ -2434,7 +2434,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "事件名（如 run_start / claim_ok / push_ok）",
+        "help": "Event name (e.g. run_start / claim_ok / push_ok)",
         "metavar": "EVENT"
        },
        {
@@ -2447,7 +2447,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "运行标识（如 run 目录名）",
+        "help": "Run identifier (e.g. run directory name)",
         "metavar": "ID"
        },
        {
@@ -2460,7 +2460,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "关联任务 ID（可空）",
+        "help": "Related task ID (optional)",
         "metavar": "ID"
        },
        {
@@ -2473,7 +2473,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "一句话详情",
+        "help": "One-line detail",
         "metavar": "TEXT"
        },
        {
@@ -2486,7 +2486,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "事件时间 ISO8601（默认当前本地时间）",
+        "help": "Event timestamp in ISO8601 (defaults to current local time)",
         "metavar": "ISO8601"
        },
        {
@@ -2499,7 +2499,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "JSON 输出",
+        "help": "JSON output",
         "metavar": null
        }
       ],
@@ -2537,7 +2537,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "按运行标识过滤",
+        "help": "Run identifier (e.g. run directory name)",
         "metavar": "ID"
        },
        {
@@ -2550,7 +2550,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "按事件名过滤",
+        "help": "Event name (e.g. run_start / claim_ok / push_ok)",
         "metavar": "EVENT"
        },
        {
@@ -2563,7 +2563,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "按任务 ID 过滤",
+        "help": "Related task ID (optional)",
         "metavar": "ID"
        },
        {
@@ -2576,7 +2576,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "仅返回该 ISO8601 时刻之后的记录（含等于）",
+        "help": "Only return records at or after this ISO8601 instant (inclusive)",
         "metavar": "ISO8601"
        },
        {
@@ -2589,7 +2589,7 @@
         "default": 0,
         "type": "int",
         "choices": null,
-        "help": "最多返回 N 条（0 = 不限）",
+        "help": "Return at most N records (0 = unlimited)",
         "metavar": "N"
        },
        {
@@ -2602,7 +2602,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "JSON 输出",
+        "help": "JSON output",
         "metavar": null
        }
       ],
@@ -2617,7 +2617,7 @@
    "category": "code_health",
    "top_parser": {
     "prog": "cw metrics",
-    "description": "显示代码度量摘要",
+    "description": "Show code metrics summary",
     "usage": "usage: cw metrics [-h]",
     "arguments": [
      {
@@ -2645,7 +2645,7 @@
    "category": "code_health",
    "top_parser": {
     "prog": "cw complexity",
-    "description": "显示复杂度热点",
+    "description": "Show complexity hotspots",
     "usage": "usage: cw complexity [-h] [--module MODULE] [limit]",
     "arguments": [
      {
@@ -2670,7 +2670,7 @@
       "default": 20,
       "type": "int",
       "choices": null,
-      "help": "最大结果数（默认 20）",
+      "help": "Max results (default 20)",
       "metavar": null
      },
      {
@@ -2683,7 +2683,7 @@
       "default": null,
       "type": "",
       "choices": null,
-      "help": "按模块过滤",
+      "help": "Filter by module",
       "metavar": null
      }
     ],
@@ -2697,7 +2697,7 @@
    "category": "code_health",
    "top_parser": {
     "prog": "cw coupling",
-    "description": "显示模块耦合分析",
+    "description": "Show module coupling analysis",
     "usage": "usage: cw coupling [-h]",
     "arguments": [
      {
@@ -2725,7 +2725,7 @@
    "category": "code_health",
    "top_parser": {
     "prog": "cw largest-fns",
-    "description": "显示最大的函数",
+    "description": "Show largest functions",
     "usage": "usage: cw largest-fns [-h] [limit]",
     "arguments": [
      {
@@ -2750,7 +2750,7 @@
       "default": 20,
       "type": "int",
       "choices": null,
-      "help": "最大结果数（默认 20）",
+      "help": "Max results (default 20)",
       "metavar": null
      }
     ],
@@ -2764,7 +2764,7 @@
    "category": "code_health",
    "top_parser": {
     "prog": "cw coupled-fns",
-    "description": "显示耦合度最高的函数",
+    "description": "Show most coupled functions",
     "usage": "usage: cw coupled-fns [-h] [limit]",
     "arguments": [
      {
@@ -2789,7 +2789,7 @@
       "default": 20,
       "type": "int",
       "choices": null,
-      "help": "最大结果数（默认 20）",
+      "help": "Max results (default 20)",
       "metavar": null
      }
     ],
@@ -2803,7 +2803,7 @@
    "category": "code_health",
    "top_parser": {
     "prog": "cw fn-metrics",
-    "description": "显示函数度量",
+    "description": "Show function metrics",
     "usage": "usage: cw fn-metrics [-h] name",
     "arguments": [
      {
@@ -2828,7 +2828,7 @@
       "default": null,
       "type": "",
       "choices": null,
-      "help": "函数名",
+      "help": "Function name",
       "metavar": null
      }
     ],
@@ -2842,7 +2842,7 @@
    "category": "code_health",
    "top_parser": {
     "prog": "cw evolution",
-    "description": "=== 函数变更频率 ===",
+    "description": "=== Function Change Frequency ===",
     "usage": "usage: cw evolution [-h] [--window WINDOW] [--defects] qualified_name",
     "arguments": [
      {
@@ -2867,7 +2867,7 @@
       "default": null,
       "type": "",
       "choices": null,
-      "help": "函数限定名",
+      "help": "Function qualified name",
       "metavar": null
      },
      {
@@ -2880,7 +2880,7 @@
       "default": "",
       "type": "",
       "choices": null,
-      "help": "时间窗口（如 30d/90d/1y）",
+      "help": "Time window (for example 30d/90d/1y)",
       "metavar": null
      },
      {
@@ -2907,7 +2907,7 @@
    "category": "code_health",
    "top_parser": {
     "prog": "cw hotspot",
-    "description": "=== 热点函数排名 ===",
+    "description": "=== Hotspot Function Ranking ===",
     "usage": "usage: cw hotspot [-h] [--module MODULE] [--limit LIMIT]",
     "arguments": [
      {
@@ -2934,7 +2934,7 @@
       "default": "",
       "type": "",
       "choices": null,
-      "help": "模块路径前缀过滤",
+      "help": "Filter by module path prefix",
       "metavar": null
      },
      {
@@ -2947,7 +2947,7 @@
       "default": 20,
       "type": "int",
       "choices": null,
-      "help": "显示数量（默认 20）",
+      "help": "Number of items to show (default: 20)",
       "metavar": null
      }
     ],
@@ -2961,7 +2961,7 @@
    "category": "code_health",
    "top_parser": {
     "prog": "cw churn",
-    "description": "=== 代码流失分析 ===",
+    "description": "=== Code Churn Analysis ===",
     "usage": "usage: cw churn [-h] [--module MODULE] [--window WINDOW]",
     "arguments": [
      {
@@ -2988,7 +2988,7 @@
       "default": "",
       "type": "",
       "choices": null,
-      "help": "模块路径前缀过滤",
+      "help": "Filter by module path prefix",
       "metavar": null
      },
      {
@@ -3001,7 +3001,7 @@
       "default": "90d",
       "type": "",
       "choices": null,
-      "help": "时间窗口（默认 90d）",
+      "help": "Time window (default: 90d)",
       "metavar": null
      }
     ],
@@ -3162,8 +3162,8 @@
    "category": "task",
    "top_parser": {
     "prog": "cw task",
-    "description": "任务管理",
-    "usage": "usage: cw task [-h]\n               {create,next,next-action,prompt,assignment-status,assignment-heartbeat,report,handoff,step-resolve,rollback,apply,close,cascade-close,reopen,claim-recover,capture-diff,findings,resolve-finding,list,show,completion-review,split,status-tree,supersede,attest-legacy-workspace-binding,contract-bootstrap,contract-revise,bootstrap-executor-evidence,bootstrap-reviewer-pass,governance-projection,superseded} ...",
+    "description": "Task management",
+    "usage": "usage: cw task [-h]\n               {create,next,next-action,prompt,assignment-status,assignment-heartbeat,report,handoff,step-resolve,rollback,apply,close,cascade-close,reopen,claim-recover,capture-diff,findings,resolve-finding,list,show,completion-review,split,status-tree,supersede,attest-legacy-workspace-binding,contract-bootstrap,contract-revise,bootstrap-executor-evidence,bootstrap-reviewer-pass,governance-projection,contract-show,superseded} ...",
     "arguments": [
      {
       "option_strings": [
@@ -3217,6 +3217,7 @@
        "bootstrap-executor-evidence",
        "bootstrap-reviewer-pass",
        "governance-projection",
+       "contract-show",
        "superseded"
       ],
       "help": "",
@@ -3252,6 +3253,7 @@
        "bootstrap-executor-evidence",
        "bootstrap-reviewer-pass",
        "governance-projection",
+       "contract-show",
        "superseded"
       ],
       "is_subparsers": true
@@ -3380,6 +3382,10 @@
       "help": ""
      },
      {
+      "name": "contract-show",
+      "help": ""
+     },
+     {
       "name": "superseded",
       "help": ""
      }
@@ -3416,7 +3422,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "任务标题",
+        "help": "Task title",
         "metavar": null
        },
        {
@@ -3429,7 +3435,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "任务描述",
+        "help": "Task description",
         "metavar": null
        },
        {
@@ -3442,7 +3448,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "步骤 JSON 数组，例如 [{\"action\":\"annotate\",\"target_file\":\"a.py\"}]",
+        "help": "Step JSON array, for example [{\"action\":\"annotate\",\"target_file\":\"a.py\"}]",
         "metavar": null
        },
        {
@@ -3455,7 +3461,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "角色契约对象的 JSON 数组（字段: role、skill_id、skill_version、prompt_template_id、prompt_hash、allowed_paths、forbidden_paths、commands、acceptance_checks、required_evidence、handoff_to、independence）。省略时使用 A' 标准三角色（executor/reviewer/adjudicator）旧版契约模板。任务绝不会在无契约的情况下创建。",
+        "help": "JSON array of role contract objects (keys: role, skill_id, skill_version, prompt_template_id, prompt_hash, allowed_paths, forbidden_paths, commands, acceptance_checks, required_evidence, handoff_to, independence). If omitted, the A' standard three-role (executor/reviewer/adjudicator) legacy contract template is used. Tasks are never created without contracts.",
         "metavar": null
        },
        {
@@ -3468,7 +3474,7 @@
         "default": 0,
         "type": "int",
         "choices": null,
-        "help": "显式 daemon workspace id（缺省从 daemon 解析，fail-closed）",
+        "help": "Explicit daemon workspace id (default: resolved from daemon, fail-closed)",
         "metavar": null
        },
        {
@@ -3481,7 +3487,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "显式 daemon workspace 权威 capture instance id（缺省经 workspace.status 从 daemon 解析）",
+        "help": "Explicit daemon workspace authority capture instance id (default: resolved from daemon via workspace.status)",
         "metavar": null
        },
        {
@@ -3494,7 +3500,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "父任务 ID；须显式提供 daemon workspace 配对与合同",
+        "help": "Parent task ID; requires explicit daemon workspace pair and contracts",
         "metavar": null
        },
        {
@@ -3507,7 +3513,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "显式 daemon 身份策略；治理创建不推断默认策略",
+        "help": "Explicit daemon identity policy (no inferred default for governed create)",
         "metavar": null
        },
        {
@@ -3520,7 +3526,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "Task Contract JSON envelope，原样传给 daemon",
+        "help": "Task Contract JSON envelope, forwarded unchanged to the daemon",
         "metavar": null
        },
        {
@@ -3533,7 +3539,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "与所提供 Task Contract envelope 一致的显式任务 ID",
+        "help": "Explicit task ID matching the supplied Task Contract envelope",
         "metavar": null
        }
       ],
@@ -3569,7 +3575,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "任务 ID",
+        "help": "Task ID",
         "metavar": null
        },
        {
@@ -3582,7 +3588,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "显式指定要领取的 daemon 下发的 fix_defect 步骤 ID",
+        "help": "Explicit daemon-issued fix_defect step ID to claim",
         "metavar": null
        },
        {
@@ -3595,7 +3601,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Agent ID（P3 结构化身份，Req 10.1）",
+        "help": "Agent ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -3608,7 +3614,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Session ID（P3 结构化身份，Req 10.1）",
+        "help": "Session ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -3621,7 +3627,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Model ID（P3 结构化身份，Req 10.1）",
+        "help": "Model ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -3634,7 +3640,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "角色（planner/implementer/reviewer/tester）",
+        "help": "Role (planner/implementer/reviewer/tester)",
         "metavar": "ROLE"
        },
        {
@@ -3647,7 +3653,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Agent 实例 ID（P3 身份，可选；非空时必须与注册信息一致）",
+        "help": "Agent instance ID (P3 Identity, optional; must match registration if non-empty)",
         "metavar": "ID"
        }
       ],
@@ -3683,7 +3689,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "任务 ID",
+        "help": "Task ID",
         "metavar": null
        },
        {
@@ -3696,7 +3702,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "工作区权威捕获实例 ID（daemon 绑定键）",
+        "help": "Workspace authority capture instance id (daemon binding key)",
         "metavar": null
        },
        {
@@ -3709,7 +3715,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "输出 daemon 原始 JSON（机器可读）",
+        "help": "Output raw daemon JSON (machine-readable)",
         "metavar": null
        }
       ],
@@ -4050,7 +4056,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "任务 ID",
+        "help": "Task ID",
         "metavar": null
        },
        {
@@ -4061,7 +4067,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "步骤 ID（可选，留空则做任务级审查）",
+        "help": "Step ID (optional, task-level review if empty)",
         "metavar": null
        },
        {
@@ -4074,7 +4080,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "执行结果描述",
+        "help": "Result description",
         "metavar": null
        },
        {
@@ -4087,7 +4093,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "标记为失败（默认成功）",
+        "help": "Mark as failed (default: success)",
         "metavar": null
        },
        {
@@ -4152,7 +4158,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Agent ID（P3 结构化身份，Req 10.1）",
+        "help": "Agent ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -4165,7 +4171,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Session ID（P3 结构化身份，Req 10.1）",
+        "help": "Session ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -4178,7 +4184,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Model ID（P3 结构化身份，Req 10.1）",
+        "help": "Model ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -4191,7 +4197,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "角色（planner/implementer/reviewer/tester）",
+        "help": "Role (planner/implementer/reviewer/tester)",
         "metavar": "ROLE"
        },
        {
@@ -4204,7 +4210,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Agent 实例 ID（P3 身份，可选；非空时必须与注册信息一致）",
+        "help": "Agent instance ID (P3 Identity, optional; must match registration if non-empty)",
         "metavar": "ID"
        },
        {
@@ -4217,7 +4223,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "租约原始令牌（P4）",
+        "help": "Lease raw token (P4)",
         "metavar": "TOKEN"
        },
        {
@@ -4230,7 +4236,7 @@
         "default": -1,
         "type": "int",
         "choices": null,
-        "help": "Fencing 计数器（P4）",
+        "help": "Fencing counter (P4)",
         "metavar": "N"
        }
       ],
@@ -4422,7 +4428,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Agent ID（P3 结构化身份，Req 10.1）",
+        "help": "Agent ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -4435,7 +4441,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Session ID（P3 结构化身份，Req 10.1）",
+        "help": "Session ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -4448,7 +4454,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Model ID（P3 结构化身份，Req 10.1）",
+        "help": "Model ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -4461,7 +4467,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "角色（planner/implementer/reviewer/tester）",
+        "help": "Role (planner/implementer/reviewer/tester)",
         "metavar": "ROLE"
        },
        {
@@ -4474,7 +4480,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Agent 实例 ID（P3 身份，可选；非空时必须与注册信息一致）",
+        "help": "Agent instance ID (P3 Identity, optional; must match registration if non-empty)",
         "metavar": "ID"
        },
        {
@@ -4487,7 +4493,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "租约原始令牌（P4）",
+        "help": "Lease raw token (P4)",
         "metavar": "TOKEN"
        },
        {
@@ -4500,7 +4506,7 @@
         "default": -1,
         "type": "int",
         "choices": null,
-        "help": "Fencing 计数器（P4）",
+        "help": "Fencing counter (P4)",
         "metavar": "N"
        }
       ],
@@ -4621,7 +4627,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Agent ID（P3 结构化身份，Req 10.1）",
+        "help": "Agent ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -4634,7 +4640,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Session ID（P3 结构化身份，Req 10.1）",
+        "help": "Session ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -4647,7 +4653,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Model ID（P3 结构化身份，Req 10.1）",
+        "help": "Model ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -4660,7 +4666,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "角色（planner/implementer/reviewer/tester）",
+        "help": "Role (planner/implementer/reviewer/tester)",
         "metavar": "ROLE"
        },
        {
@@ -4673,7 +4679,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Agent 实例 ID（P3 身份，可选；非空时必须与注册信息一致）",
+        "help": "Agent instance ID (P3 Identity, optional; must match registration if non-empty)",
         "metavar": "ID"
        },
        {
@@ -4686,7 +4692,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "租约原始令牌（P4）",
+        "help": "Lease raw token (P4)",
         "metavar": "TOKEN"
        },
        {
@@ -4699,7 +4705,7 @@
         "default": -1,
         "type": "int",
         "choices": null,
-        "help": "Fencing 计数器（P4）",
+        "help": "Fencing counter (P4)",
         "metavar": "N"
        }
       ],
@@ -4735,7 +4741,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "任务 ID",
+        "help": "Task ID",
         "metavar": null
        },
        {
@@ -4746,7 +4752,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "步骤 ID（作为 change_id 定位回滚范围）",
+        "help": "Step ID (used as change_id to locate rollback scope)",
         "metavar": null
        }
       ],
@@ -4782,7 +4788,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "任务 ID",
+        "help": "Task ID",
         "metavar": null
        },
        {
@@ -4795,7 +4801,7 @@
         "default": "reviewer",
         "type": "",
         "choices": null,
-        "help": "审核人标识",
+        "help": "Reviewer identity",
         "metavar": null
        },
        {
@@ -4808,7 +4814,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Agent ID（P3 结构化身份，Req 10.1）",
+        "help": "Agent ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -4821,7 +4827,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Session ID（P3 结构化身份，Req 10.1）",
+        "help": "Session ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -4834,7 +4840,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Model ID（P3 结构化身份，Req 10.1）",
+        "help": "Model ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -4847,7 +4853,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "角色（planner/implementer/reviewer/tester）",
+        "help": "Role (planner/implementer/reviewer/tester)",
         "metavar": "ROLE"
        },
        {
@@ -4860,7 +4866,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Agent 实例 ID（P3 身份，可选；非空时必须与注册信息一致）",
+        "help": "Agent instance ID (P3 Identity, optional; must match registration if non-empty)",
         "metavar": "ID"
        },
        {
@@ -4873,7 +4879,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "租约原始令牌（P4）",
+        "help": "Lease raw token (P4)",
         "metavar": "TOKEN"
        },
        {
@@ -4886,7 +4892,7 @@
         "default": -1,
         "type": "int",
         "choices": null,
-        "help": "Fencing 计数器（P4）",
+        "help": "Fencing counter (P4)",
         "metavar": "N"
        }
       ],
@@ -4922,7 +4928,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "任务 ID",
+        "help": "Task ID",
         "metavar": null
        },
        {
@@ -4935,7 +4941,7 @@
         "default": "reviewer",
         "type": "",
         "choices": null,
-        "help": "审核人标识",
+        "help": "Reviewer identity",
         "metavar": null
        },
        {
@@ -4948,7 +4954,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Agent ID（P3 结构化身份，Req 10.1）",
+        "help": "Agent ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -4961,7 +4967,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Session ID（P3 结构化身份，Req 10.1）",
+        "help": "Session ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -4974,7 +4980,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Model ID（P3 结构化身份，Req 10.1）",
+        "help": "Model ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -4987,7 +4993,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "角色（planner/implementer/reviewer/tester）",
+        "help": "Role (planner/implementer/reviewer/tester)",
         "metavar": "ROLE"
        },
        {
@@ -5000,7 +5006,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Agent 实例 ID（P3 身份，可选；非空时必须与注册信息一致）",
+        "help": "Agent instance ID (P3 Identity, optional; must match registration if non-empty)",
         "metavar": "ID"
        },
        {
@@ -5013,7 +5019,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "租约原始令牌（P4）",
+        "help": "Lease raw token (P4)",
         "metavar": "TOKEN"
        },
        {
@@ -5026,7 +5032,7 @@
         "default": -1,
         "type": "int",
         "choices": null,
-        "help": "Fencing 计数器（P4）",
+        "help": "Fencing counter (P4)",
         "metavar": "N"
        }
       ],
@@ -5062,7 +5068,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "任务 ID",
+        "help": "Task ID",
         "metavar": null
        },
        {
@@ -5075,7 +5081,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Agent ID（P3 结构化身份，Req 10.1）",
+        "help": "Agent ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -5088,7 +5094,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Session ID（P3 结构化身份，Req 10.1）",
+        "help": "Session ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -5101,7 +5107,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Model ID（P3 结构化身份，Req 10.1）",
+        "help": "Model ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -5114,7 +5120,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "角色（planner/implementer/reviewer/tester）",
+        "help": "Role (planner/implementer/reviewer/tester)",
         "metavar": "ROLE"
        },
        {
@@ -5127,7 +5133,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Agent 实例 ID（P3 身份，可选；非空时必须与注册信息一致）",
+        "help": "Agent instance ID (P3 Identity, optional; must match registration if non-empty)",
         "metavar": "ID"
        }
       ],
@@ -5163,7 +5169,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "任务 ID",
+        "help": "Task ID",
         "metavar": null
        },
        {
@@ -5176,7 +5182,7 @@
         "default": "reviewer",
         "type": "",
         "choices": null,
-        "help": "审核人标识",
+        "help": "Reviewer identity",
         "metavar": null
        },
        {
@@ -5189,7 +5195,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "重新打开原因（可选）",
+        "help": "Reason for reopening (optional)",
         "metavar": null
        },
        {
@@ -5202,7 +5208,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Agent ID（P3 结构化身份，Req 10.1）",
+        "help": "Agent ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -5215,7 +5221,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Session ID（P3 结构化身份，Req 10.1）",
+        "help": "Session ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -5228,7 +5234,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Model ID（P3 结构化身份，Req 10.1）",
+        "help": "Model ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -5241,7 +5247,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "角色（planner/implementer/reviewer/tester）",
+        "help": "Role (planner/implementer/reviewer/tester)",
         "metavar": "ROLE"
        },
        {
@@ -5254,7 +5260,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Agent 实例 ID（P3 身份，可选；非空时必须与注册信息一致）",
+        "help": "Agent instance ID (P3 Identity, optional; must match registration if non-empty)",
         "metavar": "ID"
        },
        {
@@ -5267,7 +5273,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "租约原始令牌（P4）",
+        "help": "Lease raw token (P4)",
         "metavar": "TOKEN"
        },
        {
@@ -5280,7 +5286,7 @@
         "default": -1,
         "type": "int",
         "choices": null,
-        "help": "Fencing 计数器（P4）",
+        "help": "Fencing counter (P4)",
         "metavar": "N"
        }
       ],
@@ -5316,7 +5322,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "任务 ID",
+        "help": "Task ID",
         "metavar": null
        },
        {
@@ -5355,7 +5361,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Agent ID（P3 结构化身份，Req 10.1）",
+        "help": "Agent ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -5368,7 +5374,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Session ID（P3 结构化身份，Req 10.1）",
+        "help": "Session ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -5381,7 +5387,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Model ID（P3 结构化身份，Req 10.1）",
+        "help": "Model ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -5394,7 +5400,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "角色（planner/implementer/reviewer/tester）",
+        "help": "Role (planner/implementer/reviewer/tester)",
         "metavar": "ROLE"
        },
        {
@@ -5407,7 +5413,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Agent 实例 ID（P3 身份，可选；非空时必须与注册信息一致）",
+        "help": "Agent instance ID (P3 Identity, optional; must match registration if non-empty)",
         "metavar": "ID"
        },
        {
@@ -5420,7 +5426,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "租约原始令牌（P4）",
+        "help": "Lease raw token (P4)",
         "metavar": "TOKEN"
        },
        {
@@ -5433,7 +5439,7 @@
         "default": -1,
         "type": "int",
         "choices": null,
-        "help": "Fencing 计数器（P4）",
+        "help": "Fencing counter (P4)",
         "metavar": "N"
        }
       ],
@@ -5469,7 +5475,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "任务 ID",
+        "help": "Task ID",
         "metavar": null
        },
        {
@@ -5482,7 +5488,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "关联步骤 ID（可选）",
+        "help": "Associated step ID (optional)",
         "metavar": null
        },
        {
@@ -5495,7 +5501,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "基线 commit（空串 = 最近一次扫描基线）",
+        "help": "Base commit (empty = latest scan baseline)",
         "metavar": null
        },
        {
@@ -5508,7 +5514,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "dry-run 模式：只返回计划，不写库",
+        "help": "Dry-run mode: only return plan, do not write to DB",
         "metavar": null
        },
        {
@@ -5521,7 +5527,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "自动模式：检测 in_progress 任务，使用 HEAD~1 作为 base，自动 apply（fail-soft，不阻断 git commit）",
+        "help": "Auto mode: detect in_progress task, use HEAD~1 as base, auto apply (fail-soft, does not block git commit)",
         "metavar": null
        },
        {
@@ -5534,7 +5540,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "跳过 run_task_completion_review（Semgrep + 5 个扩展检查器）。自动模式始终跳过；手动模式默认 False。",
+        "help": "Skip run_task_completion_review (Semgrep + 5 extension checkers). Auto mode always skips; manual mode defaults to False.",
         "metavar": null
        },
        {
@@ -5547,7 +5553,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "用于任务↔提交三角定位的来源提交哈希",
+        "help": "Source commit hash for task↔commit triangulation",
         "metavar": null
        }
       ],
@@ -5583,7 +5589,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "任务 ID",
+        "help": "Task ID",
         "metavar": null
        },
        {
@@ -5596,7 +5602,7 @@
         "default": "open",
         "type": "",
         "choices": null,
-        "help": "状态过滤（open/resolved/wontfix/all）",
+        "help": "Status filter (open/resolved/wontfix/all)",
         "metavar": null
        },
        {
@@ -5609,7 +5615,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "严重度过滤（info/warn/error/block）",
+        "help": "Severity filter (info/warn/error/block)",
         "metavar": null
        }
       ],
@@ -5645,7 +5651,7 @@
         "default": null,
         "type": "int",
         "choices": null,
-        "help": "发现 ID",
+        "help": "Finding ID",
         "metavar": null
        },
        {
@@ -5658,7 +5664,7 @@
         "default": "fixed",
         "type": "",
         "choices": null,
-        "help": "解决方式（fixed/wontfix/false_positive）",
+        "help": "Resolution (fixed/wontfix/false_positive)",
         "metavar": null
        },
        {
@@ -5671,7 +5677,7 @@
         "default": "agent",
         "type": "",
         "choices": null,
-        "help": "解决者（agent/human/system）",
+        "help": "Resolver (agent/human/system)",
         "metavar": null
        }
       ],
@@ -5709,7 +5715,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "仅显示有阻塞发现的任务",
+        "help": "Only show tasks with blocking findings",
         "metavar": null
        },
        {
@@ -5722,7 +5728,7 @@
         "default": 200,
         "type": "int",
         "choices": null,
-        "help": "最多列出的任务数量（默认 200）",
+        "help": "Maximum number of tasks to list (default: 200)",
         "metavar": null
        },
        {
@@ -5735,7 +5741,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "状态过滤（open/in_progress/review/applied/closed/reverted）",
+        "help": "Status filter (open/in_progress/review/applied/closed/reverted)",
         "metavar": null
        },
        {
@@ -5748,7 +5754,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "扁平展示（不按树形缩进）",
+        "help": "Flat list (no tree indentation)",
         "metavar": null
        }
       ],
@@ -5784,7 +5790,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "任务 ID",
+        "help": "Task ID",
         "metavar": null
        },
        {
@@ -5797,7 +5803,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "扁平模式（不递归展示子任务）",
+        "help": "Flat mode (do not show subtasks recursively)",
         "metavar": null
        }
       ],
@@ -5833,7 +5839,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "任务 ID",
+        "help": "Task ID",
         "metavar": null
        },
        {
@@ -5846,7 +5852,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "步骤 ID（可选，留空则做任务级审查）",
+        "help": "Step ID (optional, task-level review if empty)",
         "metavar": null
        }
       ],
@@ -5882,7 +5888,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "任务 ID",
+        "help": "Task ID",
         "metavar": null
        },
        {
@@ -5895,7 +5901,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "Markdown 计划文件路径",
+        "help": "Markdown plan file path",
         "metavar": null
        },
        {
@@ -5908,7 +5914,7 @@
         "default": "legacy_identity_v1",
         "type": "",
         "choices": null,
-        "help": "子任务身份策略（默认 legacy_identity_v1）",
+        "help": "Subtask identity policy (default legacy_identity_v1)",
         "metavar": null
        }
       ],
@@ -5944,7 +5950,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "任务 ID",
+        "help": "Task ID",
         "metavar": null
        }
       ],
@@ -5980,7 +5986,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "被替代的任务 ID（旧任务）",
+        "help": "Task ID being superseded (old)",
         "metavar": null
        },
        {
@@ -5991,7 +5997,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "替代的任务 ID（新任务）",
+        "help": "Task ID superseding (new)",
         "metavar": null
        },
        {
@@ -6004,7 +6010,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "替代原因（仅追加记录）",
+        "help": "Reason for superseding (recorded append-only)",
         "metavar": null
        },
        {
@@ -6017,7 +6023,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "用于幂等重放的稳定请求 ID（为空时自动生成）",
+        "help": "Stable request id for idempotent replay (auto-generated if empty)",
         "metavar": "ID"
        },
        {
@@ -6030,7 +6036,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "证据清单路径（治理替代时必填）",
+        "help": "Evidence manifest path (required for governance supersede)",
         "metavar": "PATH"
        },
        {
@@ -6043,7 +6049,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "证据清单 sha256（治理替代时必填）",
+        "help": "Evidence manifest sha256 (required for governance supersede)",
         "metavar": "HASH"
        },
        {
@@ -6056,7 +6062,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "源任务（被替代任务）的 reviewer 租约令牌",
+        "help": "Reviewer lease token for the source (superseded) task",
         "metavar": "TOKEN"
        },
        {
@@ -6069,7 +6075,7 @@
         "default": -1,
         "type": "int",
         "choices": null,
-        "help": "reviewer 租约 fencing 计数器（必须等于当前值）",
+        "help": "Reviewer lease fencing counter (must equal current value)",
         "metavar": "N"
        },
        {
@@ -6082,7 +6088,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Agent ID（P3 结构化身份，Req 10.1）",
+        "help": "Agent ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -6095,7 +6101,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Session ID（P3 结构化身份，Req 10.1）",
+        "help": "Session ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -6108,7 +6114,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Model ID（P3 结构化身份，Req 10.1）",
+        "help": "Model ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -6123,7 +6129,7 @@
         "choices": [
          "adjudicator"
         ],
-        "help": "角色（planner/implementer/reviewer/tester）",
+        "help": "Role (planner/implementer/reviewer/tester)",
         "metavar": "ROLE"
        },
        {
@@ -6136,7 +6142,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Agent 实例 ID（P3 身份，可选；非空时必须与注册信息一致）",
+        "help": "Agent instance ID (P3 Identity, optional; must match registration if non-empty)",
         "metavar": "ID"
        }
       ],
@@ -7148,6 +7154,68 @@
       "subparsers": []
      }
     },
+    "contract-show": {
+     "parser": {
+      "prog": "cw task contract-show",
+      "description": "",
+      "usage": "usage: cw task contract-show [-h] [--revision N] [--json] task_id",
+      "arguments": [
+       {
+        "option_strings": [
+         "-h",
+         "--help"
+        ],
+        "dest": "help",
+        "nargs": 0,
+        "required": false,
+        "default": "==SUPPRESS==",
+        "type": "",
+        "choices": null,
+        "help": "show this help message and exit",
+        "metavar": null
+       },
+       {
+        "option_strings": [],
+        "dest": "task_id",
+        "nargs": null,
+        "required": true,
+        "default": null,
+        "type": "",
+        "choices": null,
+        "help": "Task ID",
+        "metavar": null
+       },
+       {
+        "option_strings": [
+         "--revision"
+        ],
+        "dest": "revision",
+        "nargs": null,
+        "required": false,
+        "default": null,
+        "type": "int",
+        "choices": null,
+        "help": "Contract revision (default: latest)",
+        "metavar": "N"
+       },
+       {
+        "option_strings": [
+         "--json"
+        ],
+        "dest": "json",
+        "nargs": 0,
+        "required": false,
+        "default": false,
+        "type": "",
+        "choices": null,
+        "help": "Output raw daemon JSON (machine-readable)",
+        "metavar": null
+       }
+      ],
+      "mutually_exclusive_groups": [],
+      "subparsers": []
+     }
+    },
     "superseded": {
      "parser": {
       "prog": "cw task superseded",
@@ -7176,7 +7244,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "任务 ID",
+        "help": "Task ID",
         "metavar": null
        }
       ],
@@ -7191,7 +7259,7 @@
    "category": "rule_memory",
    "top_parser": {
     "prog": "cw rule",
-    "description": "Agent 规则记忆：候选 / 审核 / 生效 / 同步",
+    "description": "Agent Rule Memory: candidate / accept / active / sync",
     "usage": "usage: cw rule [-h]\n               {candidate,list,applicable,sync,insert-block,extract,seed-bootstrap,cleanup-sync-log} ...",
     "arguments": [
      {
@@ -7372,7 +7440,7 @@
         "default": "active",
         "type": "",
         "choices": null,
-        "help": "状态：active/deprecated/removed，空串=所有",
+        "help": "Status: active/deprecated/removed, empty = all",
         "metavar": null
        },
        {
@@ -7385,7 +7453,7 @@
         "default": 100,
         "type": "int",
         "choices": null,
-        "help": "返回数量上限（默认 100）",
+        "help": "Maximum count (default 100)",
         "metavar": null
        }
       ],
@@ -7423,7 +7491,7 @@
         "default": "{}",
         "type": "",
         "choices": null,
-        "help": "上下文 JSON，例如 {\"languages\":[\"python\"],\"actions\":[\"edit\"]}",
+        "help": "Context JSON, e.g. {\"languages\":[\"python\"],\"actions\":[\"edit\"]}",
         "metavar": null
        },
        {
@@ -7436,7 +7504,7 @@
         "default": 10,
         "type": "int",
         "choices": null,
-        "help": "返回数量上限（默认 10）",
+        "help": "Maximum count (default 10)",
         "metavar": null
        }
       ],
@@ -7474,7 +7542,7 @@
         "default": "AGENTS.md",
         "type": "",
         "choices": null,
-        "help": "目标 AGENTS.md 路径（相对 workspace 或绝对）",
+        "help": "Target AGENTS.md path (relative to workspace or absolute)",
         "metavar": null
        },
        {
@@ -7487,7 +7555,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "实际写入文件（默认 dry-run）",
+        "help": "Actually write to file (default: dry-run)",
         "metavar": null
        },
        {
@@ -7500,7 +7568,7 @@
         "default": "agent",
         "type": "",
         "choices": null,
-        "help": "操作者标识",
+        "help": "Actor identifier",
         "metavar": null
        }
       ],
@@ -7538,7 +7606,7 @@
         "default": "AGENTS.md",
         "type": "",
         "choices": null,
-        "help": "目标 AGENTS.md 路径",
+        "help": "Target AGENTS.md path",
         "metavar": null
        },
        {
@@ -7551,7 +7619,7 @@
         "default": "agent",
         "type": "",
         "choices": null,
-        "help": "操作者标识",
+        "help": "Actor identifier",
         "metavar": null
        }
       ],
@@ -7589,7 +7657,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "任务 ID（空串=扫描所有任务）",
+        "help": "Task ID (empty = scan all tasks)",
         "metavar": null
        },
        {
@@ -7602,7 +7670,7 @@
         "default": 2,
         "type": "int",
         "choices": null,
-        "help": "最小出现次数阈值（默认 2）",
+        "help": "Min occurrences threshold (default 2)",
         "metavar": null
        }
       ],
@@ -7640,7 +7708,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "实际写入 agent_rules 表（默认 dry-run）",
+        "help": "Actually write to agent_rules table (default: dry-run)",
         "metavar": null
        }
       ],
@@ -7678,7 +7746,7 @@
         "default": 90,
         "type": "int",
         "choices": null,
-        "help": "超过多少天的记录进入候选（默认 90）",
+        "help": "Records older than N days (default 90)",
         "metavar": null
        },
        {
@@ -7691,7 +7759,7 @@
         "default": 100,
         "type": "int",
         "choices": null,
-        "help": "保留最近多少条记录不删除（默认 100）",
+        "help": "Keep latest N records (default 100)",
         "metavar": null
        },
        {
@@ -7704,7 +7772,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "实际执行删除（默认 dry-run）",
+        "help": "Actually delete records (default: dry-run)",
         "metavar": null
        }
       ],
@@ -7719,7 +7787,7 @@
    "category": "audit_bootstrap",
    "top_parser": {
     "prog": "cw audit",
-    "description": "审计签名链验证与签名密钥轮换",
+    "description": "Audit chain verification and signing key rotation",
     "usage": "usage: cw audit [-h] {verify,rotate-key,keys} ...",
     "arguments": [
      {
@@ -7805,7 +7873,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "按表名过滤（空串 = 全部表）",
+        "help": "Filter by table name (empty = all tables)",
         "metavar": null
        },
        {
@@ -7818,7 +7886,7 @@
         "default": 1000,
         "type": "int",
         "choices": null,
-        "help": "最大验证记录数（默认 1000）",
+        "help": "Maximum records to verify (default 1000)",
         "metavar": null
        }
       ],
@@ -7856,7 +7924,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "新密钥标识（唯一，如 'key-2026-07'）",
+        "help": "New key identifier (unique, e.g. 'key-2026-07')",
         "metavar": null
        },
        {
@@ -7869,7 +7937,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "新密钥内容（省略时自动生成 32 字节随机密钥）",
+        "help": "New key secret (omit to auto-generate a 32-byte random secret)",
         "metavar": null
        }
       ],
@@ -7909,7 +7977,7 @@
    "category": "audit_bootstrap",
    "top_parser": {
     "prog": "cw bootstrap",
-    "description": "自举健康摘要",
+    "description": "Bootstrap health summary",
     "usage": "usage: cw bootstrap [-h] {status} ...",
     "arguments": [
      {
@@ -7985,7 +8053,7 @@
    "category": "audit_bootstrap",
    "top_parser": {
     "prog": "cw check-gate",
-    "description": "检查门禁（F6）",
+    "description": "Check gate (F6)",
     "usage": "usage: cw check-gate [-h] [--resolve] [--step-id STEP_ID] task_id",
     "arguments": [
      {
@@ -8010,7 +8078,7 @@
       "default": null,
       "type": "",
       "choices": null,
-      "help": "任务 ID",
+      "help": "Task ID",
       "metavar": null
      },
      {
@@ -8023,7 +8091,7 @@
       "default": false,
       "type": "",
       "choices": null,
-      "help": "标记该任务的门禁发现为已解决（Agent 修复后调用）",
+      "help": "Mark gate findings for this task as resolved (call after agent fix)",
       "metavar": null
      },
      {
@@ -8036,7 +8104,7 @@
       "default": "",
       "type": "",
       "choices": null,
-      "help": "关联步骤 ID（可选）",
+      "help": "Related step ID (optional)",
       "metavar": null
      }
     ],
@@ -8050,7 +8118,7 @@
    "category": "audit_bootstrap",
    "top_parser": {
     "prog": "cw guardrail",
-    "description": "生产安全护栏",
+    "description": "Production safety guardrails",
     "usage": "usage: cw guardrail [-h] {scan,rules} ...",
     "arguments": [
      {
@@ -8130,7 +8198,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "文件路径前缀过滤",
+        "help": "Filter by file path prefix",
         "metavar": null
        },
        {
@@ -8143,7 +8211,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "按类别过滤（db_safety/api_compat/incident）",
+        "help": "Filter by category (db_safety/api_compat/incident)",
         "metavar": null
        }
       ],
@@ -8181,7 +8249,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "按类别过滤",
+        "help": "Filter by category",
         "metavar": null
        }
       ],
@@ -8196,7 +8264,7 @@
    "category": "git",
    "top_parser": {
     "prog": "cw git",
-    "description": "Git 集成（import/log/show/stats）",
+    "description": "Git integration (import/log/show/stats)",
     "usage": "usage: cw git [-h]\n              {import,log,show,stats,check-task,check-push,check-ref-transaction,destructive-log} ...",
     "arguments": [
      {
@@ -8310,7 +8378,7 @@
         "default": 100,
         "type": "int",
         "choices": null,
-        "help": "最大提交数（默认 100）",
+        "help": "Max commits (default 100)",
         "metavar": null
        }
       ],
@@ -8346,7 +8414,7 @@
         "default": 20,
         "type": "int",
         "choices": null,
-        "help": "最大提交数（默认 20）",
+        "help": "Max commits (default 20)",
         "metavar": null
        }
       ],
@@ -8382,7 +8450,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "提交哈希",
+        "help": "Commit hash",
         "metavar": null
        }
       ],
@@ -8570,7 +8638,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "ref 事务标志（如 'forced'）",
+        "help": "ref-transaction flags (e.g. 'forced')",
         "metavar": null
        }
       ],
@@ -8606,7 +8674,7 @@
         "default": 20,
         "type": "int",
         "choices": null,
-        "help": "最大结果数（默认 20）",
+        "help": "Max results (default 20)",
         "metavar": null
        },
        {
@@ -8619,7 +8687,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "按操作类型过滤（force_push/reset_hard/checkout_clean）",
+        "help": "Filter by operation type (force_push/reset_hard/checkout_clean)",
         "metavar": null
        }
       ],
@@ -8634,7 +8702,7 @@
    "category": "git",
    "top_parser": {
     "prog": "cw symbol-history",
-    "description": "符号 Git 变更历史",
+    "description": "Symbol Git change history",
     "usage": "usage: cw symbol-history [-h] [--limit LIMIT] symbol_hash",
     "arguments": [
      {
@@ -8659,7 +8727,7 @@
       "default": null,
       "type": "",
       "choices": null,
-      "help": "符号内容 hash",
+      "help": "Symbol content hash",
       "metavar": null
      },
      {
@@ -8672,7 +8740,7 @@
       "default": 20,
       "type": "int",
       "choices": null,
-      "help": "返回数量限制（默认 20）",
+      "help": "Result limit (default: 20)",
       "metavar": null
      }
     ],
@@ -8686,7 +8754,7 @@
    "category": "semgrep_defects",
    "top_parser": {
     "prog": "cw semgrep",
-    "description": "Semgrep 静态分析（scan/list/stats）",
+    "description": "Semgrep static analysis (scan/list/stats)",
     "usage": "usage: cw semgrep [-h] {scan,list,stats} ...",
     "arguments": [
      {
@@ -8770,7 +8838,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "目标路径（留空则扫描工作区根）",
+        "help": "Target paths (empty for workspace root)",
         "metavar": null
        },
        {
@@ -8783,7 +8851,7 @@
         "default": "p/default",
         "type": "",
         "choices": null,
-        "help": "Semgrep 配置（默认 p/default）",
+        "help": "Semgrep config (default p/default)",
         "metavar": null
        },
        {
@@ -8796,7 +8864,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "限定语言",
+        "help": "Limit to languages",
         "metavar": null
        },
        {
@@ -8809,7 +8877,7 @@
         "default": 180,
         "type": "int",
         "choices": null,
-        "help": "超时秒数（默认 180）",
+        "help": "Timeout seconds (default 180)",
         "metavar": null
        },
        {
@@ -8822,7 +8890,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "将发现保存到数据库",
+        "help": "Save findings to database",
         "metavar": null
        },
        {
@@ -8835,7 +8903,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "快速摘要扫描",
+        "help": "Quick summary scan",
         "metavar": null
        },
        {
@@ -8848,7 +8916,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "增量扫描: 仅扫描 git diff 变更文件并清理过期发现",
+        "help": "Incremental scan: only scan git diff changed files and clean stale findings",
         "metavar": null
        },
        {
@@ -8861,7 +8929,7 @@
         "default": "main",
         "type": "",
         "choices": null,
-        "help": "增量扫描的基准分支（默认 main）",
+        "help": "Base branch for incremental scan (default main)",
         "metavar": null
        },
        {
@@ -8874,7 +8942,7 @@
         "default": "HEAD",
         "type": "",
         "choices": null,
-        "help": "增量扫描的 head ref（默认 HEAD）",
+        "help": "Head ref for incremental scan (default HEAD)",
         "metavar": null
        },
        {
@@ -8887,7 +8955,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "有 findings 时以退出码 3 终止（CI 门禁）",
+        "help": "Exit with code 3 when findings are reported (CI gate)",
         "metavar": null
        }
       ],
@@ -8923,7 +8991,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "规则 ID 过滤",
+        "help": "Rule id filter",
         "metavar": null
        },
        {
@@ -8936,7 +9004,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "按严重程度过滤",
+        "help": "Filter by severity",
         "metavar": null
        },
        {
@@ -8949,7 +9017,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "按语言过滤",
+        "help": "Filter by language",
         "metavar": null
        },
        {
@@ -8962,7 +9030,7 @@
         "default": 50,
         "type": "int",
         "choices": null,
-        "help": "最大结果数（默认 50）",
+        "help": "Max results (default 50)",
         "metavar": null
        }
       ],
@@ -9002,7 +9070,7 @@
    "category": "semgrep_defects",
    "top_parser": {
     "prog": "cw defect",
-    "description": "缺陷知识库",
+    "description": "Defect knowledge base",
     "usage": "usage: cw defect [-h] {search,suggest,learn,stats,build} ...",
     "arguments": [
      {
@@ -9100,7 +9168,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "类别过滤（前缀匹配）",
+        "help": "Category filter (prefix match)",
         "metavar": null
        },
        {
@@ -9113,7 +9181,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "严重度过滤（error/warning/info）",
+        "help": "Severity filter (error/warning/info)",
         "metavar": null
        },
        {
@@ -9126,7 +9194,7 @@
         "default": 20,
         "type": "int",
         "choices": null,
-        "help": "显示数量",
+        "help": "Number of items to show",
         "metavar": null
        }
       ],
@@ -9162,7 +9230,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "符号内容 hash",
+        "help": "Symbol content hash",
         "metavar": null
        },
        {
@@ -9175,7 +9243,7 @@
         "default": 0,
         "type": "int",
         "choices": null,
-        "help": "具体 finding ID",
+        "help": "Specific finding ID",
         "metavar": null
        }
       ],
@@ -9211,7 +9279,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "修复提交的 commit hash",
+        "help": "Fix commit hash",
         "metavar": null
        }
       ],
@@ -9276,7 +9344,7 @@
    "category": "semgrep_defects",
    "top_parser": {
     "prog": "cw vuln-blast",
-    "description": "漏洞爆炸半径分析",
+    "description": "Vulnerability blast radius analysis",
     "usage": "usage: cw vuln-blast [-h] [--finding-id FINDING_ID] [--severity SEVERITY]\n                     [--depth DEPTH]",
     "arguments": [
      {
@@ -9303,7 +9371,7 @@
       "default": 0,
       "type": "int",
       "choices": null,
-      "help": "指定 Semgrep finding ID（默认扫描全部）",
+      "help": "Specify Semgrep finding ID (default: scan all)",
       "metavar": null
      },
      {
@@ -9316,7 +9384,7 @@
       "default": "",
       "type": "",
       "choices": null,
-      "help": "严重度过滤（ERROR/WARN/INFO）",
+      "help": "Severity filter (ERROR/WARN/INFO)",
       "metavar": null
      },
      {
@@ -9329,7 +9397,7 @@
       "default": 3,
       "type": "int",
       "choices": null,
-      "help": "调用图反向遍历深度（默认 3）",
+      "help": "Reverse call graph traversal depth (default: 3)",
       "metavar": null
      }
     ],
@@ -9343,7 +9411,7 @@
    "category": "semgrep_defects",
    "top_parser": {
     "prog": "cw review",
-    "description": "=== 审查就绪报告 ===",
+    "description": "=== Review Readiness Report ===",
     "usage": "usage: cw review [-h] symbol_hash",
     "arguments": [
      {
@@ -9368,7 +9436,7 @@
       "default": null,
       "type": "",
       "choices": null,
-      "help": "源符号 hash",
+      "help": "Source symbol hash",
       "metavar": null
      }
     ],
@@ -9433,7 +9501,7 @@
       "default": false,
       "type": "",
       "choices": null,
-      "help": "有 findings 时以退出码 3 终止（CI 门禁）",
+      "help": "Exit with code 3 when findings are reported (CI gate)",
       "metavar": null
      }
     ],
@@ -9447,7 +9515,7 @@
    "category": "semgrep_defects",
    "top_parser": {
     "prog": "cw function-issues",
-    "description": "显示函数问题",
+    "description": "Show function issues",
     "usage": "usage: cw function-issues [-h] [--type TYPE] [--module MODULE] [--limit LIMIT]\n                          [--summary] [--fail-on-findings]\n                          [fn]",
     "arguments": [
      {
@@ -9472,7 +9540,7 @@
       "default": "",
       "type": "",
       "choices": null,
-      "help": "函数名（留空为列表模式）",
+      "help": "Function name (empty for list mode)",
       "metavar": null
      },
      {
@@ -9485,7 +9553,7 @@
       "default": null,
       "type": "",
       "choices": null,
-      "help": "按问题类型过滤",
+      "help": "Filter by issue type",
       "metavar": null
      },
      {
@@ -9498,7 +9566,7 @@
       "default": null,
       "type": "",
       "choices": null,
-      "help": "按模块过滤",
+      "help": "Filter by module",
       "metavar": null
      },
      {
@@ -9511,7 +9579,7 @@
       "default": 30,
       "type": "int",
       "choices": null,
-      "help": "最大结果数（默认 30）",
+      "help": "Max results (default 30)",
       "metavar": null
      },
      {
@@ -9524,7 +9592,7 @@
       "default": false,
       "type": "",
       "choices": null,
-      "help": "按严重程度汇总全项目问题",
+      "help": "Project-wide issue summary by severity",
       "metavar": null
      },
      {
@@ -9537,7 +9605,7 @@
       "default": false,
       "type": "",
       "choices": null,
-      "help": "有 findings 时以退出码 3 终止（CI 门禁）",
+      "help": "Exit with code 3 when findings are reported (CI gate)",
       "metavar": null
      }
     ],
@@ -9551,7 +9619,7 @@
    "category": "coverage_ownership",
    "top_parser": {
     "prog": "cw coverage",
-    "description": "覆盖率导入与查询（import/fn/uncovered）",
+    "description": "Coverage import and query (import/fn/uncovered)",
     "usage": "usage: cw coverage [-h] {import,fn,uncovered,test} ...",
     "arguments": [
      {
@@ -9641,7 +9709,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "覆盖率报告文件",
+        "help": "Coverage report file",
         "metavar": null
        },
        {
@@ -9657,7 +9725,7 @@
          "lcov",
          "cobertura"
         ],
-        "help": "报告格式（默认 lcov）",
+        "help": "Report format (default lcov)",
         "metavar": null
        }
       ],
@@ -9693,7 +9761,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "函数名",
+        "help": "Function name",
         "metavar": null
        }
       ],
@@ -9901,7 +9969,7 @@
    "category": "coverage_ownership",
    "top_parser": {
     "prog": "cw test-impact",
-    "description": "测试影响选择",
+    "description": "Test impact selection",
     "usage": "usage: cw test-impact [-h] qualified_name",
     "arguments": [
      {
@@ -9926,7 +9994,7 @@
       "default": null,
       "type": "",
       "choices": null,
-      "help": "被修改函数的限定名",
+      "help": "Qualified name of the modified function",
       "metavar": null
      }
     ],
@@ -9940,7 +10008,7 @@
    "category": "coverage_ownership",
    "top_parser": {
     "prog": "cw comment-coverage",
-    "description": "显示注释覆盖率",
+    "description": "Show comment coverage",
     "usage": "usage: cw comment-coverage [-h] [--by GROUP_BY]",
     "arguments": [
      {
@@ -9967,7 +10035,7 @@
       "default": "module",
       "type": "",
       "choices": null,
-      "help": "分组方式（默认 module）",
+      "help": "Group by (default module)",
       "metavar": null
      }
     ],
@@ -9981,7 +10049,7 @@
    "category": "coverage_ownership",
    "top_parser": {
     "prog": "cw uncommented",
-    "description": "显示未注释的符号",
+    "description": "Show uncommented symbols",
     "usage": "usage: cw uncommented [-h] [--module MODULE] [--limit LIMIT] [kind]",
     "arguments": [
      {
@@ -10006,7 +10074,7 @@
       "default": "fn",
       "type": "",
       "choices": null,
-      "help": "符号类型（默认 fn）",
+      "help": "Symbol kind (default fn)",
       "metavar": null
      },
      {
@@ -10019,7 +10087,7 @@
       "default": null,
       "type": "",
       "choices": null,
-      "help": "按模块过滤",
+      "help": "Filter by module",
       "metavar": null
      },
      {
@@ -10032,7 +10100,7 @@
       "default": 50,
       "type": "int",
       "choices": null,
-      "help": "最大结果数（默认 50）",
+      "help": "Max results (default 50)",
       "metavar": null
      }
     ],
@@ -10046,7 +10114,7 @@
    "category": "coverage_ownership",
    "top_parser": {
     "prog": "cw restore-comment",
-    "description": "从历史版本恢复符号注释",
+    "description": "Restore a symbol's comment from a historical version",
     "usage": "usage: cw restore-comment [-h] [--preview] spec",
     "arguments": [
      {
@@ -10071,7 +10139,7 @@
       "default": null,
       "type": "",
       "choices": null,
-      "help": "规格: file:symbol@version 或 file:line",
+      "help": "Spec: file:symbol@version or file:line",
       "metavar": null
      },
      {
@@ -10084,7 +10152,7 @@
       "default": false,
       "type": "",
       "choices": null,
-      "help": "仅预览，不写入",
+      "help": "Preview only, do not write",
       "metavar": null
      }
     ],
@@ -10098,7 +10166,7 @@
    "category": "coverage_ownership",
    "top_parser": {
     "prog": "cw restore-all-comments",
-    "description": "从历史恢复所有符号的注释",
+    "description": "Restore comments for all symbols from history",
     "usage": "usage: cw restore-all-comments [-h] [--preview] [--file-filter FILE_FILTER]",
     "arguments": [
      {
@@ -10125,7 +10193,7 @@
       "default": false,
       "type": "",
       "choices": null,
-      "help": "仅预览，不写入",
+      "help": "Preview only, do not write",
       "metavar": null
      },
      {
@@ -10138,7 +10206,7 @@
       "default": "",
       "type": "",
       "choices": null,
-      "help": "仅恢复匹配此前缀的文件",
+      "help": "Restore only files matching this prefix",
       "metavar": null
      }
     ],
@@ -10152,7 +10220,7 @@
    "category": "coverage_ownership",
    "top_parser": {
     "prog": "cw who",
-    "description": "显示文件负责人（该问谁）",
+    "description": "Show file owner (who to ask)",
     "usage": "usage: cw who [-h] file",
     "arguments": [
      {
@@ -10177,7 +10245,7 @@
       "default": null,
       "type": "",
       "choices": null,
-      "help": "文件路径",
+      "help": "File path",
       "metavar": null
      }
     ],
@@ -10191,7 +10259,7 @@
    "category": "coverage_ownership",
    "top_parser": {
     "prog": "cw ownership-map",
-    "description": "显示归属映射",
+    "description": "Show ownership map",
     "usage": "usage: cw ownership-map [-h]",
     "arguments": [
      {
@@ -10219,7 +10287,7 @@
    "category": "gc",
    "top_parser": {
     "prog": "cw gc",
-    "description": "代码图谱 GC（归档/复活/清除被 ignore 的文件）",
+    "description": "Code graph GC (archive/restore/purge ignored files)",
     "usage": "usage: cw gc [-h]\n             {archive,restore,status,purge,policy,retention,archive-list,archive-inspect,audit-list,audit-show,archive-import,db-cleanup} ...",
     "arguments": [
      {
@@ -10359,7 +10427,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "Full GC：扫描所有活跃文件（默认只扫描 pending）",
+        "help": "Full GC: scan all active files (default: only pending)",
         "metavar": null
        },
        {
@@ -10372,7 +10440,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "预演：只统计不实际归档",
+        "help": "Dry run: only report counts, do not archive",
         "metavar": null
        }
       ],
@@ -10410,7 +10478,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "要复活的文件相对路径（为空则扫描所有归档文件）",
+        "help": "Relative path to restore (empty scans all archived files)",
         "metavar": null
        },
        {
@@ -10423,7 +10491,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "即使仍命中 ignore 也强制复活",
+        "help": "Restore even if still matched by ignore rules",
         "metavar": null
        }
       ],
@@ -10486,7 +10554,7 @@
         "default": 30,
         "type": "int",
         "choices": null,
-        "help": "归档超过多少天才清除（默认 30）",
+        "help": "Purge files archived more than this many days (default: 30)",
         "metavar": null
        }
       ],
@@ -10577,7 +10645,7 @@
         "default": null,
         "type": "int",
         "choices": null,
-        "help": "清理早于多少天的文件版本（不传则使用数据库策略）",
+        "help": "Prune file versions older than this many days (uses database policy when omitted)",
         "metavar": null
        },
        {
@@ -10590,7 +10658,7 @@
         "default": null,
         "type": "int",
         "choices": null,
-        "help": "每个文件至少保留最近多少个版本（不传则使用数据库策略）",
+        "help": "Keep at least this many recent versions per file (uses database policy when omitted)",
         "metavar": null
        },
        {
@@ -10604,7 +10672,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "同时清理长期未 seen/used 的外部包符号",
+        "help": "Also prune external package symbols not seen/used for a long time",
         "metavar": null
        },
        {
@@ -10617,7 +10685,7 @@
         "default": null,
         "type": "int",
         "choices": null,
-        "help": "外部包冷数据阈值天数（不传则使用数据库策略）",
+        "help": "External package stale threshold in days (uses database policy when omitted)",
         "metavar": null
        },
        {
@@ -10631,7 +10699,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "清理前创建压缩数据库备份",
+        "help": "Create compressed database backup before pruning",
         "metavar": null
        },
        {
@@ -10645,7 +10713,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "清理后运行 VACUUM 释放磁盘空间",
+        "help": "Run VACUUM after pruning to release disk space",
         "metavar": null
        },
        {
@@ -10658,7 +10726,7 @@
         "default": true,
         "type": "",
         "choices": null,
-        "help": "预演：只统计不修改数据库",
+        "help": "Preview only; do not modify database",
         "metavar": null
        },
        {
@@ -10671,7 +10739,7 @@
         "default": true,
         "type": "",
         "choices": null,
-        "help": "执行清理；默认只预演",
+        "help": "Apply pruning; default is dry run",
         "metavar": null
        },
        {
@@ -10684,7 +10752,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "将本次传入的策略参数保存到数据库",
+        "help": "Persist provided policy options to the database",
         "metavar": null
        }
       ],
@@ -10731,7 +10799,7 @@
         "default": 20,
         "type": "int",
         "choices": null,
-        "help": "最多显示多少条（默认 20）",
+        "help": "Maximum number of entries to show (default 20)",
         "metavar": null
        }
       ],
@@ -10767,7 +10835,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "备份文件路径（.db.gz，支持相对 gc_archives 目录的简写）",
+        "help": "Backup file path (.db.gz, supports shorthand relative to gc_archives directory)",
         "metavar": null
        }
       ],
@@ -10805,7 +10873,7 @@
         "default": 20,
         "type": "int",
         "choices": null,
-        "help": "最多显示多少条（默认 20）",
+        "help": "Maximum number of entries to show (default 20)",
         "metavar": null
        },
        {
@@ -10818,7 +10886,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "按操作类型过滤（retention/archive/purge）",
+        "help": "Filter by operation type (retention/archive/purge)",
         "metavar": null
        }
       ],
@@ -10854,7 +10922,7 @@
         "default": null,
         "type": "int",
         "choices": null,
-        "help": "审计记录 ID",
+        "help": "Audit record ID",
         "metavar": null
        }
       ],
@@ -10890,7 +10958,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "备份文件路径（.db.gz，支持相对 gc_archives 目录的简写）",
+        "help": "Backup file path (.db.gz, supports shorthand relative to gc_archives directory)",
         "metavar": null
        },
        {
@@ -10903,7 +10971,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "要导入的文件相对路径（如 src/a.py）",
+        "help": "Relative file path to import (e.g. src/a.py)",
         "metavar": null
        },
        {
@@ -10916,7 +10984,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "要导入的外部包名",
+        "help": "External package name to import",
         "metavar": null
        },
        {
@@ -10929,7 +10997,7 @@
         "default": true,
         "type": "",
         "choices": null,
-        "help": "预演：只统计不修改数据库（默认）",
+        "help": "Preview only; do not modify database (default)",
         "metavar": null
        },
        {
@@ -10942,7 +11010,7 @@
         "default": true,
         "type": "",
         "choices": null,
-        "help": "执行导入；默认只预演",
+        "help": "Apply import; default is dry run",
         "metavar": null
        }
       ],
@@ -10980,7 +11048,7 @@
         "default": true,
         "type": "",
         "choices": null,
-        "help": "仅预览（默认）；不删除",
+        "help": "Preview only (default); do not delete",
         "metavar": null
        },
        {
@@ -10993,7 +11061,7 @@
         "default": true,
         "type": "",
         "choices": null,
-        "help": "实际删除孤儿数据库；默认仅演练",
+        "help": "Actually delete orphan databases; default is dry run",
         "metavar": null
        },
        {
@@ -11006,7 +11074,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "将除当前工作区外的所有数据库标记为孤儿",
+        "help": "Mark all databases except current workspace as orphan",
         "metavar": null
        }
       ],
@@ -11021,7 +11089,7 @@
    "category": "diagnostics",
    "top_parser": {
     "prog": "cw doctor",
-    "description": "环境诊断与维护",
+    "description": "Environment diagnostics and maintenance",
     "usage": "usage: cw doctor [-h] [--add-defender-exclusion]",
     "arguments": [
      {
@@ -11048,7 +11116,7 @@
       "default": false,
       "type": "",
       "choices": null,
-      "help": "添加 .callwarden 目录到 Windows Defender 排除项（需管理员权限）",
+      "help": "Add .callwarden directory to Windows Defender exclusions (requires admin privileges)",
       "metavar": null
      }
     ],
@@ -11062,7 +11130,7 @@
    "category": "diagnostics",
    "top_parser": {
     "prog": "cw clone",
-    "description": "重复代码检测（Type-1/2/3 克隆）",
+    "description": "Duplicate code detection (Type-1/2/3 clones)",
     "usage": "usage: cw clone [-h] {detect,list,stats,clear} ...",
     "arguments": [
      {
@@ -11154,7 +11222,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "文件路径前缀过滤（如 'src/core/'），留空扫描全部",
+        "help": "File path prefix filter (e.g. 'src/core/'), empty for all",
         "metavar": null
        },
        {
@@ -11167,7 +11235,7 @@
         "default": 5,
         "type": "int",
         "choices": null,
-        "help": "最小符号行数（默认 5，跳过更短的符号）",
+        "help": "Minimum symbol line count (default: 5, skip shorter symbols)",
         "metavar": null
        },
        {
@@ -11180,7 +11248,7 @@
         "default": 0.8,
         "type": "float",
         "choices": null,
-        "help": "Type-3 相似度阈值 [0,1]（默认 0.8）",
+        "help": "Type-3 similarity threshold [0,1] (default: 0.8)",
         "metavar": null
        },
        {
@@ -11193,7 +11261,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "有 findings 时以退出码 3 终止（CI 门禁）",
+        "help": "Exit with code 3 when findings are reported (CI gate)",
         "metavar": null
        }
       ],
@@ -11236,7 +11304,7 @@
          2,
          3
         ],
-        "help": "克隆类型过滤（0=全部，1/2/3=Type-N）",
+        "help": "Clone type filter (0=all, 1/2/3=Type-N)",
         "metavar": null
        },
        {
@@ -11249,7 +11317,7 @@
         "default": 0.0,
         "type": "float",
         "choices": null,
-        "help": "最低相似度过滤（默认 0.0）",
+        "help": "Minimum similarity filter (default: 0.0)",
         "metavar": null
        },
        {
@@ -11262,7 +11330,7 @@
         "default": 100,
         "type": "int",
         "choices": null,
-        "help": "返回上限（默认 100）",
+        "help": "Max results (default: 100)",
         "metavar": null
        },
        {
@@ -12710,7 +12778,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Agent ID（P3 结构化身份，Req 10.1）",
+        "help": "Agent ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -12723,7 +12791,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Session ID（P3 结构化身份，Req 10.1）",
+        "help": "Session ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -12736,7 +12804,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Model ID（P3 结构化身份，Req 10.1）",
+        "help": "Model ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -12749,7 +12817,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "Agent 实例 ID（P3 身份，可选；非空时必须与注册信息一致）",
+        "help": "Agent instance ID (P3 Identity, optional; must match registration if non-empty)",
         "metavar": "ID"
        },
        {
@@ -12778,7 +12846,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "租约原始令牌（P4）",
+        "help": "Lease raw token (P4)",
         "metavar": "TOKEN"
        },
        {
@@ -12791,7 +12859,7 @@
         "default": -1,
         "type": "int",
         "choices": null,
-        "help": "Fencing 计数器（P4）",
+        "help": "Fencing counter (P4)",
         "metavar": "N"
        }
       ],
@@ -13371,7 +13439,7 @@
    "category": "assignment_lease",
    "top_parser": {
     "prog": "cw lease",
-    "description": "P4 租约: acquire/renew/release/status（Req 11.2-11.7）",
+    "description": "P4 Lease: acquire/renew/release/status (Req 11.2-11.7)",
     "usage": "usage: cw lease [-h] {acquire,renew,release,status,list} ...",
     "arguments": [
      {
@@ -13467,7 +13535,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "任务 ID",
+        "help": "Task ID",
         "metavar": null
        },
        {
@@ -13480,7 +13548,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "Lease 作用域角色（省略时取 daemon 投影的 authorization.lease_role；adjudicator→reviewer）",
+        "help": "Lease scope role (defaults to daemon-projected authorization.lease_role; adjudicator→reviewer)",
         "metavar": null
        },
        {
@@ -13493,7 +13561,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Agent ID（P3 结构化身份，Req 10.1）",
+        "help": "Agent ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -13506,7 +13574,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Session ID（P3 结构化身份，Req 10.1）",
+        "help": "Session ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -13519,7 +13587,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Model ID（P3 结构化身份，Req 10.1）",
+        "help": "Model ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -13532,7 +13600,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Agent 实例 ID（P3 身份，可选；非空时必须与注册信息一致）",
+        "help": "Agent instance ID (P3 Identity, optional; must match registration if non-empty)",
         "metavar": "ID"
        },
        {
@@ -13545,7 +13613,7 @@
         "default": 3600.0,
         "type": "float",
         "choices": null,
-        "help": "TTL 秒数（默认 3600）",
+        "help": "TTL seconds (default 3600)",
         "metavar": null
        },
        {
@@ -13558,7 +13626,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "JSON 输出",
+        "help": "JSON output",
         "metavar": null
        }
       ],
@@ -13594,7 +13662,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "任务 ID",
+        "help": "Task ID",
         "metavar": null
        },
        {
@@ -13607,7 +13675,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "Lease 作用域角色（省略时取 daemon 投影的 authorization.lease_role；adjudicator→reviewer）",
+        "help": "Lease scope role (defaults to daemon-projected authorization.lease_role; adjudicator→reviewer)",
         "metavar": null
        },
        {
@@ -13620,7 +13688,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "租约原始令牌",
+        "help": "Lease raw token",
         "metavar": null
        },
        {
@@ -13633,7 +13701,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Agent ID（P3 结构化身份，Req 10.1）",
+        "help": "Agent ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -13646,7 +13714,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Session ID（P3 结构化身份，Req 10.1）",
+        "help": "Session ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -13659,7 +13727,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Model ID（P3 结构化身份，Req 10.1）",
+        "help": "Model ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -13672,7 +13740,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Agent 实例 ID（P3 身份，可选；非空时必须与注册信息一致）",
+        "help": "Agent instance ID (P3 Identity, optional; must match registration if non-empty)",
         "metavar": "ID"
        },
        {
@@ -13685,7 +13753,7 @@
         "default": 3600.0,
         "type": "float",
         "choices": null,
-        "help": "TTL 秒数（默认 3600）",
+        "help": "TTL seconds (default 3600)",
         "metavar": null
        },
        {
@@ -13698,7 +13766,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "JSON 输出",
+        "help": "JSON output",
         "metavar": null
        }
       ],
@@ -13734,7 +13802,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "任务 ID",
+        "help": "Task ID",
         "metavar": null
        },
        {
@@ -13747,7 +13815,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "Lease 作用域角色（省略时取 daemon 投影的 authorization.lease_role；adjudicator→reviewer）",
+        "help": "Lease scope role (defaults to daemon-projected authorization.lease_role; adjudicator→reviewer)",
         "metavar": null
        },
        {
@@ -13760,7 +13828,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "租约原始令牌",
+        "help": "Lease raw token",
         "metavar": null
        },
        {
@@ -13773,7 +13841,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Agent ID（P3 结构化身份，Req 10.1）",
+        "help": "Agent ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -13786,7 +13854,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Session ID（P3 结构化身份，Req 10.1）",
+        "help": "Session ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -13799,7 +13867,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Model ID（P3 结构化身份，Req 10.1）",
+        "help": "Model ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -13812,7 +13880,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Agent 实例 ID（P3 身份，可选；非空时必须与注册信息一致）",
+        "help": "Agent instance ID (P3 Identity, optional; must match registration if non-empty)",
         "metavar": "ID"
        },
        {
@@ -13825,7 +13893,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "JSON 输出",
+        "help": "JSON output",
         "metavar": null
        }
       ],
@@ -13861,7 +13929,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "任务 ID",
+        "help": "Task ID",
         "metavar": null
        },
        {
@@ -13874,7 +13942,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Lease 作用域角色（省略时取 daemon 投影的 authorization.lease_role；adjudicator→reviewer）",
+        "help": "Lease scope role (defaults to daemon-projected authorization.lease_role; adjudicator→reviewer)",
         "metavar": null
        },
        {
@@ -13887,7 +13955,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "JSON 输出",
+        "help": "JSON output",
         "metavar": null
        }
       ],
@@ -13925,7 +13993,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "任务 ID",
+        "help": "Task ID",
         "metavar": null
        },
        {
@@ -13938,7 +14006,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Lease 作用域角色（省略时取 daemon 投影的 authorization.lease_role；adjudicator→reviewer）",
+        "help": "Lease scope role (defaults to daemon-projected authorization.lease_role; adjudicator→reviewer)",
         "metavar": null
        },
        {
@@ -13951,7 +14019,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "JSON 输出",
+        "help": "JSON output",
         "metavar": null
        }
       ],
@@ -13966,7 +14034,7 @@
    "category": "assignment_lease",
    "top_parser": {
     "prog": "cw assignment",
-    "description": "P4 分配: 绑定任务+角色+持有者身份（Req 11.1）",
+    "description": "P4 Assignment: bind task+role+holder Identity (Req 11.1)",
     "usage": "usage: cw assignment [-h] {create,show,revoke} ...",
     "arguments": [
      {
@@ -14050,7 +14118,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "任务 ID",
+        "help": "Task ID",
         "metavar": null
        },
        {
@@ -14063,7 +14131,7 @@
         "default": "implementer",
         "type": "",
         "choices": null,
-        "help": "Lease 作用域角色（省略时取 daemon 投影的 authorization.lease_role；adjudicator→reviewer）",
+        "help": "Lease scope role (defaults to daemon-projected authorization.lease_role; adjudicator→reviewer)",
         "metavar": null
        },
        {
@@ -14076,7 +14144,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Agent ID（P3 结构化身份，Req 10.1）",
+        "help": "Agent ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -14089,7 +14157,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Session ID（P3 结构化身份，Req 10.1）",
+        "help": "Session ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -14102,7 +14170,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Model ID（P3 结构化身份，Req 10.1）",
+        "help": "Model ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -14115,7 +14183,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "JSON 输出",
+        "help": "JSON output",
         "metavar": null
        }
       ],
@@ -14151,7 +14219,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "任务 ID",
+        "help": "Task ID",
         "metavar": null
        },
        {
@@ -14164,7 +14232,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Lease 作用域角色（省略时取 daemon 投影的 authorization.lease_role；adjudicator→reviewer）",
+        "help": "Lease scope role (defaults to daemon-projected authorization.lease_role; adjudicator→reviewer)",
         "metavar": null
        },
        {
@@ -14177,7 +14245,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "JSON 输出",
+        "help": "JSON output",
         "metavar": null
        }
       ],
@@ -14213,7 +14281,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "分配 ID（ASG-xxx）",
+        "help": "Assignment ID (ASG-xxx)",
         "metavar": null
        },
        {
@@ -14226,7 +14294,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "JSON 输出",
+        "help": "JSON output",
         "metavar": null
        }
       ],
@@ -14252,7 +14320,7 @@
    "category": "identity",
    "top_parser": {
     "prog": "cw identity",
-    "description": "P3 Identity/Attestation 命令（Revocation_Mode 必填，无默认值）",
+    "description": "P3 Identity/Attestation commands (Revocation_Mode required, no default)",
     "usage": "usage: cw identity [-h] {revoke} ...",
     "arguments": [
      {
@@ -14326,7 +14394,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "Attestation issuer 标识",
+        "help": "Attestation issuer identifier",
         "metavar": "S"
        },
        {
@@ -14339,7 +14407,7 @@
         "default": null,
         "type": "",
         "choices": null,
-        "help": "签名密钥标识",
+        "help": "Signing key identifier",
         "metavar": "S"
        },
        {
@@ -14355,7 +14423,7 @@
          "compromised",
          "rotated"
         ],
-        "help": "Revocation_Mode：compromised/rotated（必填，无默认值）",
+        "help": "Revocation_Mode: compromised/rotated (required, no default)",
         "metavar": "MODE"
        },
        {
@@ -14368,7 +14436,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "撤销原因（可选）",
+        "help": "Revocation reason (optional)",
         "metavar": "TEXT"
        },
        {
@@ -14381,7 +14449,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Agent ID（P3 结构化身份，Req 10.1）",
+        "help": "Agent ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -14394,7 +14462,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Session ID（P3 结构化身份，Req 10.1）",
+        "help": "Session ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -14407,7 +14475,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "Model ID（P3 结构化身份，Req 10.1）",
+        "help": "Model ID (P3 structured Identity, Req 10.1)",
         "metavar": "ID"
        },
        {
@@ -14420,7 +14488,7 @@
         "default": "",
         "type": "",
         "choices": null,
-        "help": "角色（planner/implementer/reviewer/tester）",
+        "help": "Role (planner/implementer/reviewer/tester)",
         "metavar": "ROLE"
        },
        {
@@ -14433,7 +14501,7 @@
         "default": false,
         "type": "",
         "choices": null,
-        "help": "JSON 输出",
+        "help": "JSON output",
         "metavar": null
        }
       ],
@@ -14448,7 +14516,7 @@
    "category": "rollback",
    "top_parser": {
     "prog": "cw rollback",
-    "description": "迁移回滚配置管理",
+    "description": "Migration rollback config management",
     "usage": "usage: cw rollback [-h] {register,show,config,set,is-rolled-back} ...",
     "arguments": [
      {
@@ -14829,7 +14897,7 @@
    "category": "setup_install",
    "top_parser": {
     "prog": "cw install-agent",
-    "description": "为 23 个 AI Agent 生成 Call Warden 集成文件（项目级 bundle 或 --global 全局 MCP 配置）",
+    "description": "Generate Call Warden integration files for 23 AI agents (project-level bundle or --global MCP config)",
     "usage": "usage: cw install-agent [-h] [--output-dir OUTPUT_DIR] [--force] [--global]\n                        [--auto-detect] [--registry REGISTRY]\n                        [{claude-code,claude-desktop,cursor,cline,cline-cli,devin-cli,windsurf,trae,gemini-cli,antigravity,codex,opencode,kiro,qoder,jetbrains-junie,zed,pearai,kimi-code,codebuddy-cli,deep-code,comate,grok-build,zcode,all}]",
     "arguments": [
      {
@@ -14879,7 +14947,7 @@
        "zcode",
        "all"
       ],
-      "help": "目标 Agent（23 个受支持 Agent 之一或 'all'）",
+      "help": "Target Agent (one of 23 supported agents or 'all')",
       "metavar": null
      },
      {
@@ -14892,7 +14960,7 @@
       "default": "",
       "type": "",
       "choices": null,
-      "help": "输出目录，默认 .callwarden/agent-integrations",
+      "help": "Output directory, defaults to .callwarden/agent-integrations",
       "metavar": null
      },
      {
@@ -14905,7 +14973,7 @@
       "default": false,
       "type": "",
       "choices": null,
-      "help": "覆盖已存在的集成文件",
+      "help": "Overwrite existing integration files",
       "metavar": null
      },
      {
@@ -14918,7 +14986,7 @@
       "default": false,
       "type": "",
       "choices": null,
-      "help": "写入用户全局 MCP 配置而非项目级 bundle",
+      "help": "Write to user global MCP config instead of project-level bundle",
       "metavar": null
      },
      {
@@ -14931,7 +14999,7 @@
       "default": false,
       "type": "",
       "choices": null,
-      "help": "自动检测已安装的 AI 工具并为所有检测到的工具安装",
+      "help": "Auto-detect installed agents and install for all detected",
       "metavar": null
      },
      {
@@ -14944,7 +15012,7 @@
       "default": "",
       "type": "",
       "choices": null,
-      "help": "自定义 AI 工具注册表 JSON 路径（扩展内置工具列表）",
+      "help": "Path to custom agent registry JSON (extends built-in agents)",
       "metavar": null
      }
     ],
@@ -14958,7 +15026,7 @@
    "category": "setup_install",
    "top_parser": {
     "prog": "cw install-hook",
-    "description": "安装或卸载 Call Warden Git hook",
+    "description": "Install or uninstall Call Warden Git hook",
     "usage": "usage: cw install-hook [-h] [--task-id TASK_ID] [--uninstall] {post-commit}",
     "arguments": [
      {
@@ -14985,7 +15053,7 @@
       "choices": [
        "post-commit"
       ],
-      "help": "Hook 名称（post-commit: commit 后自动捕获变更）",
+      "help": "Hook name (post-commit: auto capture-diff after commit)",
       "metavar": null
      },
      {
@@ -14998,7 +15066,7 @@
       "default": "",
       "type": "",
       "choices": null,
-      "help": "硬编码到 hook 中的任务 ID（为空时使用 --auto 模式自动检测 in_progress 任务）",
+      "help": "Task ID to hardcode in hook (empty = --auto mode, auto-detect in_progress task via active_task)",
       "metavar": null
      },
      {
@@ -15011,7 +15079,7 @@
       "default": false,
       "type": "",
       "choices": null,
-      "help": "卸载 hook（而非安装）",
+      "help": "Uninstall the hook instead of installing",
       "metavar": null
      }
     ],
@@ -15025,7 +15093,7 @@
    "category": "experiment",
    "top_parser": {
     "prog": "cw experiment",
-    "description": "P0 盲评对照实验管理",
+    "description": "P0 blind-review controlled experiment management",
     "usage": "usage: cw experiment [-h]\n                     {batch-create,batch-lock,batch-list,toggle-set,toggle-show,admit,record-metrics,record-verdict,record-reveal,record-invalid,record-incident,pause,report} ...",
     "arguments": [
      {
@@ -16359,7 +16427,7 @@
    "top_parser": {
     "entry": "install",
     "rc": 0,
-    "help_text": "usage: cw [-h] [--all] [--lang LANG [LANG ...]] [--check] [--hooks]\n          [--force-hooks] [--no-post-commit] [--no-optional] [--verbose]\n          [--agent] [--detect-agents] [--force-agent] [--agent-project]\n\nCall Warden 一键安装脚本\n\noptions:\n  -h, --help            show this help message and exit\n  --all                 安装全部依赖（含可选依赖）\n  --lang LANG [LANG ...]\n                        仅安装指定语言的 grammar（如 csharp ruby）\n  --check               仅检查依赖状态，不安装\n  --hooks               安装 Call Warden Git hooks 到 .git/hooks（pre-commit +\n                        pre-push + post-commit）\n  --force-hooks         强制覆盖已存在的非 Call Warden hooks\n  --no-post-commit      跳过安装 post-commit hook（仅装 pre-commit + pre-push）\n  --no-optional         跳过可选依赖（默认行为，显式声明）\n  --verbose             显示详细安装日志\n  --agent               自动检测已安装的 AI 工具并安装 Call Warden MCP 集成\n  --detect-agents       仅检测已安装的 AI 工具，不执行安装\n  --force-agent         强制覆盖已有的 AI 工具 MCP 配置\n  --agent-project       在项目级安装 AI 工具集成，而非全局安装\n\n示例:\n  cw install              # 安装核心 + 全部已支持语言\n  cw install --all        # 安装核心 + 全部语言 + 全部可选依赖\n  cw install --lang csharp ruby  # 仅安装指定语言的 grammar\n  cw install --check      # 仅检查依赖状态，不安装\n        \n"
+    "help_text": "usage: cw [-h] [--all] [--lang LANG [LANG ...]] [--check] [--hooks]\n          [--force-hooks] [--no-post-commit] [--no-optional] [--verbose]\n          [--agent] [--detect-agents] [--force-agent] [--agent-project]\n\nCall Warden one-click install script\n\noptions:\n  -h, --help            show this help message and exit\n  --all                 Install all dependencies (including optional)\n  --lang LANG [LANG ...]\n                        Only install specified language grammars (e.g. csharp\n                        ruby)\n  --check               Only check dependency status, do not install\n  --hooks               Install Call Warden Git hooks into .git/hooks (pre-\n                        commit + pre-push + post-commit)\n  --force-hooks         Overwrite existing non-Call-Warden hooks\n  --no-post-commit      Skip post-commit hook (only install pre-commit + pre-\n                        push)\n  --no-optional         Skip optional dependencies (default behavior,\n                        explicit)\n  --verbose             Show verbose installation logs\n  --agent               Auto-detect and install Call Warden MCP integration\n                        for installed AI agents\n  --detect-agents       Only detect installed AI agents, do not install\n  --force-agent         Force overwrite existing agent MCP configs\n  --agent-project       Install agent integration at project level instead of\n                        global\n\nExamples:\n  cw install              # Install core + all supported languages\n  cw install --all        # Install core + all languages + all optional deps\n  cw install --lang csharp ruby  # Only install specified language grammars\n  cw install --check      # Only check dependency status, do not install\n        \n"
    },
    "nested": {},
    "error": null,
@@ -16381,7 +16449,7 @@
    "top_parser": {
     "entry": "setup",
     "rc": 0,
-    "help_text": "usage: cw setup [-h] [--force] [--dry-run]\n\n自动配置已安装 AI 工具的 MCP 集成\n\noptions:\n  -h, --help  show this help message and exit\n  --force     强制重新配置（忽略已完成标记）\n  --dry-run   仅探测不写入\n"
+    "help_text": "usage: cw setup [-h] [--force] [--dry-run]\n\nAuto-configure MCP integration for installed AI coding tools\n\noptions:\n  -h, --help  show this help message and exit\n  --force     Force reconfigure (ignore completion marker)\n  --dry-run   Detect only, don't write\n"
    },
    "nested": {},
    "error": null,
@@ -16392,7 +16460,7 @@
    "top_parser": {
     "entry": "test",
     "rc": 1,
-    "help_text": "Traceback (most recent call last):\n  File \"C:\\git_work\\callwarden-worker\\runs\\run-20261123-122229-1ecb\\cw.py\", line 176, in <module>\n    main()\n    ~~~~^^\n  File \"C:\\git_work\\callwarden-worker\\runs\\run-20261123-122229-1ecb\\cw.py\", line 165, in main\n    mod = importlib.import_module(f\"{_PKG}.tests.{test_name}\")\n  File \"C:\\Python314\\Lib\\importlib\\__init__.py\", line 88, in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<frozen importlib._bootstrap>\", line 1398, in _gcd_import\n  File \"<frozen importlib._bootstrap>\", line 1371, in _find_and_load\n  File \"<frozen importlib._bootstrap>\", line 1335, in _find_and_load_unlocked\nModuleNotFoundError: No module named 'run-20261123-122229-1ecb.tests.--help'\n"
+    "help_text": "Traceback (most recent call last):\n  File \"C:\\git_work\\callwarden\\cw.py\", line 176, in <module>\n    main()\n    ~~~~^^\n  File \"C:\\git_work\\callwarden\\cw.py\", line 165, in main\n    mod = importlib.import_module(f\"{_PKG}.tests.{test_name}\")\n  File \"C:\\Python314\\Lib\\importlib\\__init__.py\", line 88, in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<frozen importlib._bootstrap>\", line 1398, in _gcd_import\n  File \"<frozen importlib._bootstrap>\", line 1371, in _find_and_load\n  File \"<frozen importlib._bootstrap>\", line 1335, in _find_and_load_unlocked\nModuleNotFoundError: No module named 'callwarden.tests.--help'\n"
    },
    "nested": {},
    "error": null,
