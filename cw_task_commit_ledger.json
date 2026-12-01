@@ -3995,5 +3995,15 @@
     "note": "tasks.md 4.6 rel_path 守卫 + 接入 validate_refresh_rel_path",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-02"
+  },
+  "T-1796109444933-22f97638:s4.7": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109444972-25495750",
+    "commit_id": "218e4957044e8b5818a131d5e7df6ac1670f02d3",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/ignore_rules.rs,rust_ext/src/daemon/mod.rs",
+    "note": "tasks.md 4.7 忽略规则唯一实现",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
   }
 }
