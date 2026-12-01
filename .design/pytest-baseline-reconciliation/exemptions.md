@@ -4,7 +4,7 @@
 - 约定：本清单与 `tests/conftest.py` 注册的 `baseline_exempt` marker 一一对应；
   `py -3 -m pytest tests/ -m baseline_exempt --collect-only -q` 输出必须与本清单
   test_id 集合相等（AC-2）。禁止裸 `pytest.mark.skip`（不可检索）。
-- 状态：step#1（A 类处置）回填 6 项 + step#2（B 类处置）回填 1 项（2026-12-02，executor-c-step1 / executor-c-step2）。
+- 状态：step#1（A 类处置）回填 6 项 + step#2（B 类处置）回填 1 项（2026-12-02，executor-c-step1 / executor-c-step2）；step#3（C+D+E 类处置）新增 0 项——本轮实测红项全部为脚手架/断言漂移，修复转绿，exemptions 集合不变（executor-c-step3）。
 
 | # | test_id | 类别 | 豁免理由 | 日期 |
 |---|---|---|---|---|

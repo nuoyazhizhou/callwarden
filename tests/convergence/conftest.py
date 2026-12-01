@@ -242,9 +242,19 @@ def _ensure_codegraph_seed_tables(data_root: str) -> None:
     """
     import sqlite3
 
-    codegraph_db = os.path.join(data_root, ".callwarden", "callwarden.db")
+    # stale 修正（REQ-PYTEST-BASELINE step#3，2026-12-02）：隔离 daemon spawn 助手
+    # 已将 USERPROFILE 重定向到 data_root/userhome（见 _spawn_isolated_daemon），
+    # codegraph 库真实落点为 data_root/userhome/.callwarden/callwarden.db（旧路径
+    # data_root/.callwarden/callwarden.db 已不复存在）。兼容性探测：新路径优先，
+    # 旧路径保留回退以防 spawn 助手将来重定向策略再变。
+    candidates = [
+        os.path.join(data_root, "userhome", ".callwarden", "callwarden.db"),
+        os.path.join(data_root, ".callwarden", "callwarden.db"),
+    ]
+    codegraph_db = next((p for p in candidates if os.path.exists(p)), candidates[0])
     if not os.path.exists(codegraph_db):
-        raise RuntimeError(f"隔离 codegraph 库不存在: {codegraph_db}")
+        raise RuntimeError(
+            f"隔离 codegraph 库不存在（候选: {[os.path.relpath(p, data_root) for p in candidates]}）: {codegraph_db}")
     ddl = [
         # ---- TOOLCHAIN_SCHEMA_DDL（toolchain.rs:34-92）原样复刻 ----
         """CREATE TABLE IF NOT EXISTS workspace_build_contexts (
@@ -377,6 +387,26 @@ def seed_workspace(isolated_http_daemon):
 
     # 2. build_graph(全量解析种子样本,慢方法但样本小,秒级)
     build = client.call("workspace.build_graph", {"workspace_instance_id": ws_inst})
+
+    # 2a. stale 修正（REQ-PYTEST-BASELINE step#3，2026-12-02）：daemon 演进后
+    #     build_graph 转后台单飞执行（回包 accepted/inProgress，不再同步返回
+    #     ok/symbols）。用 dry_run=true 轮询至完成，取 lastBuild（含 ok/symbols/
+    #     inserted 等）作为最终构建结果，供 t1 断言与下游 publish/stats 使用。
+    #     fail-loud：轮询超时硬错而非静默继续。
+    _BUILD_POLL_TIMEOUT = 120
+    _build_deadline = time.time() + _BUILD_POLL_TIMEOUT
+    while True:
+        _poll = client.call("workspace.build_graph", {
+            "workspace_instance_id": ws_inst, "dry_run": True,
+        })
+        _last = _poll.get("lastBuild") if isinstance(_poll, dict) else None
+        if isinstance(_poll, dict) and not _poll.get("inProgress") and isinstance(_last, dict):
+            build = _last
+            break
+        if time.time() > _build_deadline:
+            raise RuntimeError(
+                f"build_graph 后台构建轮询超时({_BUILD_POLL_TIMEOUT}s): {_poll!r}")
+        time.sleep(1)
 
     # 2b. 补齐 codegraph 读面 5 表(根因见 _ensure_codegraph_seed_tables)：
     #     build_context 两表 + clone 三表在 codegraph schema 无 DDL，隔离库

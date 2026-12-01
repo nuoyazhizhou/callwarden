@@ -282,7 +282,7 @@ def _assert_python_rust_usage_error_outputs(
 def _assert_python_fails_closed_no_daemon(
     result: subprocess.CompletedProcess[str],
 ) -> None:
-    """python 薄壳在无 daemon 环境下必须 fail-closed（E_HTTP_MANIFEST_MISSING）。
+    """python 薄壳在无 daemon 环境下必须 fail-closed（权威错误码信封族）。
 
     写/lifecycle/security 族命令不再有本地直写回退：python 客户端第一步
     list_workspaces()/route_rpc() 在找不到 authority-scoped manifest 时抛
@@ -290,9 +290,19 @@ def _assert_python_fails_closed_no_daemon(
     泄漏 traceback rc=1，task/rule 等在 _dispatch_subcommand 捕获为
     '✗ Subcommand ...' rc=1），故只断言 stdout+stderr 含 fail-closed 错误码，
     不锁定具体 rc；若任一命令改为"绕过 daemon 成功"，此断言即失败。
+
+    stale 修正（REQ-PYTEST-BASELINE step#3，2026-12-02）：daemon 自愈策略演进
+    后，task 只读/audit 族经 inject_workspace_id 触发 ensure/spawn 自愈——临时
+    HOME 无权威 manifest bind，spawn 助手按反孤儿策略 fail-closed 拒启
+    （「禁止落到默认端口产生孤儿 daemon」，确定性路径、与沙箱无关），最终
+    信封为 E_HTTP_DAEMON_UNAVAILABLE「daemon 自愈失败（ensure/spawn 均未就绪）」；
+    其余命令族仍在 route_rpc 直连处抛 E_HTTP_MANIFEST_MISSING。两者同为权威
+    fail-closed 信封（rc=1、零本地回写、宿主库零写入由各用例另行断言），
+    断言接受该错误码信封族，语义不弱化。
     """
     combined = (result.stdout or "") + (result.stderr or "")
-    assert "E_HTTP_MANIFEST_MISSING" in combined, (
+    fail_closed_codes = ("E_HTTP_MANIFEST_MISSING", "E_HTTP_DAEMON_UNAVAILABLE")
+    assert any(code in combined for code in fail_closed_codes), (
         f"python 薄壳未 fail-closed（rc={result.returncode}）；"
         f"stdout={result.stdout!r} stderr={result.stderr!r}"
     )

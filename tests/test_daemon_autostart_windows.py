@@ -278,7 +278,15 @@ def test_broker_spec_quotes_cmdline_and_filters_env():
 
 
 def test_refresh_script_broker_and_logpath_wiring():
-    """C5/AC-02-3：refresh 脚本静态断言——5 走中介不直接 throw；LogPath 真正接线。"""
+    """C5/AC-02-3：refresh 脚本静态断言——5 走中介不直接 throw；WMI 直启接线锁定。
+
+    stale 修正（REQ-PYTEST-BASELINE step#3，2026-12-02）：daemon 演进后 WMI 中介
+    已改为直接派生二进制本体（84625be：真实部署实证 cmd.exe /c 多层引号嵌套
+    导致 daemon 未被派生、无启动日志，evidence 20261201-013951）。$LogPath 在
+    WMI 路径保留签名但不参与启动（WMI 无法传句柄），诊断改由 Endpoint RPC 与
+    manifest 承担。本测试从「锁旧 shell 包装 + 日志重定向接线」改为「锁新直启
+    接线 + 旧多层嵌套反回归」，语义不弱化。
+    """
     import os
 
     script_path = os.path.join(os.path.dirname(__file__), "..",
@@ -288,18 +296,22 @@ def test_refresh_script_broker_and_logpath_wiring():
     # winerror=5 分支改走 WMI 中介（不再直接 throw 吞掉部署）
     assert "Start-DaemonViaWmiBroker" in src, "缺少 WMI 中介函数"
     assert "elseif ($err -eq 5)" in src, "缺少 5 分支改走中介"
-    # LogPath 接线：可继承句柄 + STARTF_USESTDHANDLES + std 句柄重定向
+    # CreateProcess 路径的 $LogPath 接线：可继承句柄 + STARTF_USESTDHANDLES + std 句柄重定向
     assert "STARTF_USESTDHANDLES" in src or "0x100  # STARTF_USESTDHANDLES" in src, (
         "$LogPath 未接线（STARTF_USESTDHANDLES 缺失）")
     assert "hStdOutput" in src and "hStdError" in src, "$LogPath 未接线（std 句柄缺失）"
     assert "CreateFile" in src, "$LogPath 未接线（可继承句柄缺失）"
-    # 中介路径日志重定向（cmd /c 包装）+ 显式失败语义
-    assert "cmd.exe /c" in src, "中介路径缺 cmd /c 日志重定向包装"
+    # WMI 中介直启接线（84625be 策略）：二进制本体直派，无 shell、无引号嵌套
+    assert "([wmiclass]'Win32_Process').Create($CmdLine" in src, (
+        "WMI 中介缺直启接线（Win32_Process.Create($CmdLine)）")
+    # 旧多层嵌套反回归：cmd.exe /c "$inner" 包装与 >> "$LogPath" 重定向不得回归
+    # （真实部署实证：包装层导致 daemon 未派生、无日志、ping 恒 E_HTTP_MANIFEST_STALE）
+    assert 'cmd.exe /c `"$inner`"' not in src, (
+        "WMI 中介不得回归 cmd.exe /c \"$inner\" shell 包装（多层引号嵌套已实证破坏部署）")
+    assert '>> `"$LogPath`" 2>&1' not in src, (
+        "WMI 中介不得回归 >> \"$LogPath\" 重定向（WMI 无法传句柄）")
+    # 显式失败语义：WMI 直启失败必须 fail-closed 抛错，不静默降级
     assert "fail-closed" in src, "中介失败应显式 fail-closed（不静默降级）"
-    # F-4（T-1795947804163-364dfa60）：PS 侧 cmd 包装与 Python 侧同款规则——
-    # `cmd.exe /c "<inner>"` 且日志路径以双引号包裹后再重定向。
-    assert 'cmd.exe /c `"$inner`"' in src, "PS 中介缺 cmd.exe /c \"$inner\" 包装"
-    assert '>> `"$LogPath`" 2>&1' in src, "PS 中介日志路径未被双引号包裹"
 
 
 def test_breakaway_fallback_set_only_801_regression_lock():

@@ -99,3 +99,22 @@
 - **上报项**：mcp_server.py L127 中文 fallback 建议另立生产修复单（补 `mcp.messages.*` key 到 zh_CN/en_US 双 catalog + `t()` 调用），修复后移除 exemptions.md #7 标记恢复 i18n 门禁。
 - AC-2 复核：`-m baseline_exempt --collect-only` 集合 = exemptions.md 7 行（step#1 6 行 + step#2 1 行）。
 - **合并复跑证据**：step#2 九文件清单单进程合并跑 rc=0（`evidence/step2-combined-rerun.txt`，102 passed + 4 skipped，具名 FAILED = 0；末行 summary 缺失为本单已登记的沙箱 exit guard 已知伪影，进度行零 F/E 字符佐证）。
+
+## step#3 C+D+E 类处置结论（2026-12-02，executor-c-step3，开工 HEAD d1b0816）
+
+开工时点 HEAD 已自 step#2 采集点前移至 d1b0816（step#2 B 类入库提交），逐文件以实测为准。全程生产代码零改动（仅改测试脚手架与断言）。
+
+| 文件 | 基线/ledger 登记 | 实测（d1b0816） | 处置 | 明细与理由 |
+|---|---|---|---|---|
+| tests/convergence/test_t1_seed_and_provider.py | 3F（C 类：隔离 codegraph 库不存在） | **3 ERROR** | **修复（脚手架 ×2）** | ① `_ensure_codegraph_seed_tables`：daemon spawn 助手已将 USERPROFILE 重定向到 `data_root/userhome`，codegraph 库真实落点变为 `userhome/.callwarden/callwarden.db`，助手仍探旧路径 `data_root/.callwarden/` → 候选列表探测（新路径优先、旧路径回退），fail-loud 错误信息含候选清单；② `seed_workspace`：build_graph 已转后台单飞（回包 accepted/inProgress，不再同步返回 ok/symbols），补 dry_run=true 轮询至完成取 lastBuild（含 ok/symbols，与 t1 既有断言键完全一致），120s 超时 fail-loud。诊断证据：`evidence/T-1796112148603-2a733bcc/_diag_t1_codegraph_locate.py` / `_diag_t1_dryrun_poll.py`（实采回包结构与 DB 落点）。复跑 **7 passed** |
+| tests/convergence/test_t2_mcp_full_invocation.py | 3F（C 类同族） | **0F（3 passed）** | 随 t1 脚手架修复转绿 | t2 仅消费 seed_workspace 的 client/ctx，fixture 修复即覆盖；不为凑数单独改 |
+| tests/test_daemon_autostart_windows.py | 1F（step#0 E 项定性：沙箱 schtasks 假阳性） | **1F（非预判项）** | **修复 ×1（断言对齐策略演进）** | 实测失败项为 `test_refresh_script_broker_and_logpath_wiring`（非 step#0 定性的 schtasks 假阳性项）：F-4 回归锁仍断言旧 `cmd.exe /c "$inner"` shell 包装 + `>> "$LogPath"` 重定向，而生产脚本已按 84625be（2026-12-01 真实部署实证多层引号嵌套致 daemon 未派生）改为 WMI 直启二进制本体、$LogPath 保留签名不参与启动。测试从「锁旧接线」改为「锁新直启接线 + 旧多层嵌套反回归」（断言 Win32_Process.Create($CmdLine) 直启存在、cmd/重定向包装不存在、fail-closed 仍在），语义不弱化。step#0 预判的 schtasks 沙箱假阳性项本轮沙箱内实测通过，**无需新增豁免**（不为凑数落实预判豁免）。复跑 **57 passed** |
+| tests/test_p2h_enterprise_real_workspaces.py | 2F（D 类：PermissionError WinError 5） | **2F** | **修复（脚手架 ×1）** | `_check_bash_script_syntax` 未捕获 `PermissionError`（沙箱 Program Blacklist 拦截 wsl.exe，WinError 5）→ 异常外漏变 FAILED；补进既有捕获族，走文件自身既有「WSL 不可用」显式 skip 语义（非静默 skip，skip reason 自含复现条件：无沙箱 + 已装 WSL 的 Windows 主机）。属脚手架健壮性修复而非新增环境豁免，exemptions 集合不变。复跑 **14 skipped，0F** |
+| tests/test_http_governance_error_cutover.py | 红（step#0 已登记转绿） | **0F（115 passed）** | 实测已绿，登记核对 | 与 step#0 对账结论一致（第三方修复漂移），不重复改 |
+| tests/test_workspace_write_rpc_http.py | — | **0F（18 passed）** | 实测已绿，登记核对 | 无需处置 |
+| tests/test_rust_cli_diff.py | 2F（step#0 已转绿） | **2F（再度漂移）** | **修复 ×1（helper 断言对齐信封族）** | `_assert_python_fails_closed_no_daemon` 硬编码 `E_HTTP_MANIFEST_MISSING`；daemon 自愈策略演进后，task 只读/audit 族经 inject_workspace_id 触发 ensure/spawn 自愈，临时 HOME 无权威 manifest bind → spawn 助手按反孤儿策略确定性拒启（与沙箱无关），最终信封为 `E_HTTP_DAEMON_UNAVAILABLE`「自愈失败」。helper 改为接受权威 fail-closed 信封族（MANIFEST_MISSING ∪ DAEMON_UNAVAILABLE），rc≠0 与「绕过 daemon 成功即失败」的检测意图不变，语义不弱化；其余 7 处调用点（仍抛 MANIFEST_MISSING）回归不变。复跑全绿（含既有 xfail） |
+
+- **C+D+E 类合计**：修复 6 处（t1/t2 脚手架 2 + autostart 断言 1 + p2h helper 1 + rust_cli_diff helper 1）；豁免 ×0（exemptions.md 集合不变仍 7 行）；删除 ×0；实测已绿登记 ×3（t2/http_governance/workspace_write）。生产代码零改动。
+- **对派工预判的两处实测差异（如实登记）**：① autostart_windows 的 schtasks 沙箱假阳性豁免**未落实**——该预判失败项本轮沙箱内已转绿，实测红项根因是 F-4 回归锁未同步 84625be 直启策略，按「以实测为准、不为凑数硬改」纪律走修复而非豁免；② p2h 2F 走脚手架修复而非 baseline_exempt——测试自身已有显式「WSL 不可用」skip 设计，本次是 helper 捕获族缺口，补齐即与其自身设计一致，无需新豁免行。
+- **合并复跑证据**：step#3 七文件清单单进程合并跑（`evidence/step3-combined-rerun.txt`），进度行零 F/E 字符，具名 FAILED = 0（仅既有 s skip / x xfail）；豁免项以 baseline_exempt skipped 呈现于既有登记文件（不在本 step 清单内）。
+- AC-2 复核：`-m baseline_exempt --collect-only` 集合 7 项 = exemptions.md 7 行，不变。

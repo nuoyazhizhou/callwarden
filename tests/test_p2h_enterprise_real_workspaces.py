@@ -232,7 +232,12 @@ def _check_bash_script_syntax(script_path: Path) -> tuple[bool, str]:
                 timeout=10,
             )
             return result.returncode == 0, result.stderr
-        except (FileNotFoundError, subprocess.TimeoutExpired) as exc:
+        except (FileNotFoundError, PermissionError,
+                subprocess.TimeoutExpired) as exc:
+            # PermissionError（WinError 5）：沙箱 Program Blacklist 拦截 wsl.exe
+            # 或系统拒绝派生——与 FileNotFoundError 同属「WSL 不可用」环境分支，
+            # 走既有显式 skip 语义（REQ-PYTEST-BASELINE step#3，2026-12-02；
+            # 修复复现条件：无沙箱 + 已安装 WSL 的 Windows 主机）。
             return False, f"WSL 不可用: {exc}"
     else:
         try:
