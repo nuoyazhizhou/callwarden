@@ -2132,6 +2132,120 @@ pub fn handle_audit_verify_chain(
         .map_err(|e| DaemonRpcError::internal_error(format!("audit_verify_chain serialize: {e}")))
 }
 
+/// `query_write_audit_events` —— 按 workspace_id + recorded_at 时间范围只读
+/// 查询写审计事件，构建 MCP 读面（T-1795584884815-7777ebbc）。
+///
+/// 数据源：治理库 `write_audit_events`（registry 权威 workspace_id 列，
+/// 追加写/挂链路径不变，本 handler 纯读）。过滤：workspace_id（快照连接
+/// 解析出的权威 id，不取 params）+ `start`/`end`（recorded_at，start 含
+/// 端点 >=、end 不含端点 <，对齐 handle_query 的半开区间惯例）+ limit。
+/// 排序 recorded_at DESC, event_id DESC。limit<=0 语义对齐
+/// handle_audit_verify_chain：0=空结果（零计数数组），<0=fail-closed
+/// invalid_params（SQLite 负 LIMIT = 无上限，拒绝复刻）。
+///
+/// detail_json 含 `kind=build_receipt` 的行（build_graph 审计回执，
+/// fs_handlers::append_build_receipt 借壳 event_type=commit 写入）直接把
+/// 回执字段展开到行顶层（kind/build_seq/root/scanned/inserted/unchanged/
+/// deleted/elapsed_ms/ok/error/message/completed_at）；其余行保留嵌套
+/// detail 对象。
+pub fn handle_query_write_audit_events(
+    conn: &Connection,
+    workspace_id: i64,
+    params: &Value,
+) -> Result<Value, DaemonRpcError> {
+    let start = params.get("start").and_then(|v| v.as_f64());
+    let end = params.get("end").and_then(|v| v.as_f64());
+    let limit = get_int_param_or(params, "limit", 100);
+    if limit < 0 {
+        return Err(DaemonRpcError::invalid_params(format!(
+            "query_write_audit_events limit must be positive (got {limit})"
+        )));
+    }
+    if limit == 0 {
+        return Ok(Value::Array(Vec::new()));
+    }
+
+    let mut conditions: Vec<String> = Vec::new();
+    let mut bind: Vec<rusqlite::types::Value> = Vec::new();
+    conditions.push("workspace_id = ?".to_string());
+    bind.push(rusqlite::types::Value::Integer(workspace_id));
+    if let Some(t) = start {
+        conditions.push("recorded_at >= ?".to_string());
+        bind.push(rusqlite::types::Value::Real(t));
+    }
+    if let Some(t) = end {
+        conditions.push("recorded_at < ?".to_string());
+        bind.push(rusqlite::types::Value::Real(t));
+    }
+    let sql = format!(
+        "SELECT event_id, workspace_id, db_workspace_id, event_type, outcome, grant_id, \
+         principal_id, task_id, step_id, path, base_hash, new_hash, reason_code, \
+         request_id, audit_record_id, recorded_at, detail_json \
+         FROM write_audit_events WHERE {} \
+         ORDER BY recorded_at DESC, event_id DESC LIMIT ?",
+        conditions.join(" AND ")
+    );
+    bind.push(rusqlite::types::Value::Integer(limit));
+    let params_refs: Vec<&rusqlite::types::Value> = bind.iter().collect();
+
+    let mut stmt = conn
+        .prepare(&sql)
+        .map_err(|e| DaemonRpcError::internal_error(format!("write_audit_events prepare: {e}")))?;
+    let rows = stmt
+        .query_map(rusqlite::params_from_iter(params_refs), |row| {
+            let detail_raw: String = row
+                .get::<_, String>("detail_json")
+                .unwrap_or_else(|_| "{}".to_string());
+            let detail: Value =
+                serde_json::from_str(&detail_raw).unwrap_or(Value::Object(Map::new()));
+            let mut m = Map::new();
+            m.insert("event_id".into(), json!(row.get::<_, i64>("event_id")?));
+            m.insert("workspace_id".into(), json!(row.get::<_, i64>("workspace_id")?));
+            m.insert(
+                "db_workspace_id".into(),
+                json!(row.get::<_, i64>("db_workspace_id")?),
+            );
+            m.insert("event_type".into(), json!(row.get::<_, String>("event_type")?));
+            m.insert("outcome".into(), json!(row.get::<_, String>("outcome")?));
+            m.insert("grant_id".into(), json!(row.get::<_, String>("grant_id")?));
+            m.insert(
+                "principal_id".into(),
+                json!(row.get::<_, String>("principal_id")?),
+            );
+            m.insert("task_id".into(), json!(row.get::<_, String>("task_id")?));
+            m.insert("step_id".into(), json!(row.get::<_, String>("step_id")?));
+            m.insert("path".into(), json!(row.get::<_, String>("path")?));
+            m.insert("base_hash".into(), json!(row.get::<_, String>("base_hash")?));
+            m.insert("new_hash".into(), json!(row.get::<_, String>("new_hash")?));
+            m.insert(
+                "reason_code".into(),
+                json!(row.get::<_, String>("reason_code")?),
+            );
+            m.insert("request_id".into(), json!(row.get::<_, String>("request_id")?));
+            m.insert(
+                "audit_record_id".into(),
+                json!(row.get::<_, String>("audit_record_id")?),
+            );
+            m.insert("recorded_at".into(), json!(row.get::<_, f64>("recorded_at")?));
+            // kind=build_receipt（构建回执）展开回执字段到行顶层；其余行
+            // 保留嵌套 detail 对象（kind 区分键）。
+            if detail.get("kind").and_then(Value::as_str) == Some("build_receipt") {
+                if let Some(obj) = detail.as_object() {
+                    for (k, v) in obj {
+                        m.insert(k.clone(), v.clone());
+                    }
+                }
+            } else {
+                m.insert("detail".into(), detail);
+            }
+            Ok(Value::Object(m))
+        })
+        .map_err(|e| DaemonRpcError::internal_error(format!("write_audit_events query: {e}")))?
+        .collect::<Result<Vec<_>, rusqlite::Error>>()
+        .map_err(|e| DaemonRpcError::internal_error(format!("write_audit_events query: {e}")))?;
+    Ok(Value::Array(rows))
+}
+
 /// `list_audit_signing_keys` —— 列出签名密钥轮换记录（不含 key_secret）。
 ///
 /// 复刻 db_audit_chain.list_signing_keys：按 rotated_at 倒序。

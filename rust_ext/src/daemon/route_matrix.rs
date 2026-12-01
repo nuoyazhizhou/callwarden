@@ -248,6 +248,7 @@ pub const TOOL_ROUTES: &[ToolRoute] = &[
     ToolRoute { name: "test_impact_selection", module: "tools_summary", target_backend: Backend::RustNative, rpc_method: "test_impact_selection", op_class: OpClass::ReadOnly, batch: "P0-COMPAT-v3", status: "migrated" },
     ToolRoute { name: "who_to_ask", module: "tools_summary", target_backend: Backend::RustNative, rpc_method: "who_to_ask", op_class: OpClass::ReadOnly, batch: "P0-COMPAT-v3", status: "migrated" },
     ToolRoute { name: "audit_verify_chain", module: "tools_task", target_backend: Backend::RustNative, rpc_method: "audit_verify_chain", op_class: OpClass::ReadOnly, batch: "P0-COMPAT-v3", status: "migrated" },
+    ToolRoute { name: "query_write_audit_events", module: "tools_task", target_backend: Backend::RustNative, rpc_method: "query_write_audit_events", op_class: OpClass::ReadOnly, batch: "T-1795584884815-7777ebbc", status: "migrated" },
     ToolRoute { name: "bootstrap_status", module: "tools_task", target_backend: Backend::RustNative, rpc_method: "bootstrap_status", op_class: OpClass::ReadOnly, batch: "P0-COMPAT-v3", status: "migrated" },
     ToolRoute { name: "cancel_job", module: "tools_task", target_backend: Backend::TaskRpc, rpc_method: "task.job_cancel", op_class: OpClass::ProtectedMutation, batch: "T02-job", status: "migrated" },
     ToolRoute { name: "cleanup_agent_rule_sync_log", module: "tools_task", target_backend: Backend::RustNative, rpc_method: "admin.cleanup_rule_sync_log", op_class: OpClass::ProtectedMutation, batch: "T02-admin", status: "migrated" },

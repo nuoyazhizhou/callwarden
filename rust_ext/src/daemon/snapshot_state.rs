@@ -4000,6 +4000,7 @@ impl DaemonStateExt for SnapshotDaemonState {
             "get_symbol_change_tasks"
             | "audit_verify_chain"
             | "list_audit_signing_keys"
+            | "query_write_audit_events"
             | "bootstrap_status"
             | "list_clones"
             | "list_clone_groups"
@@ -4016,6 +4017,9 @@ impl DaemonStateExt for SnapshotDaemonState {
                     }
                     "list_audit_signing_keys" => {
                         query_compat::handle_list_audit_signing_keys(&conn, workspace_id, params)
+                    }
+                    "query_write_audit_events" => {
+                        query_compat::handle_query_write_audit_events(&conn, workspace_id, params)
                     }
                     "bootstrap_status" => {
                         // Q9-VCS（2026-09-17）：优先用 registry 中客户端上报的

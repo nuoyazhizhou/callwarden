@@ -2787,6 +2787,8 @@ pub const CONVERGENCE_RPC_METHODS: &[&str] = &[
     "get_symbol_change_tasks",
     "audit_verify_chain",
     "list_audit_signing_keys",
+    // 构建回执 MCP 读面（T-1795584884815-7777ebbc）
+    "query_write_audit_events",
     "bootstrap_status",
     "list_clones",
     "list_clone_groups",

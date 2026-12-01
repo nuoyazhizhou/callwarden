@@ -4514,6 +4514,21 @@ fn build_capability_registry() -> Result<Value, String> {
         "",
     );
     add(
+        "query_write_audit_events",
+        "query_write_audit_events",
+        "query-write-audit-events",
+        "rust_native",
+        "available",
+        "read_only",
+        "workspace",
+        false,
+        "/v1/rpc",
+        "fixture-query-write-audit-events-ok",
+        "fixture-query-write-audit-events-err",
+        "T-1795584884815-7777ebbc#mcpreceipt",
+        "",
+    );
+    add(
         "bootstrap_status",
         "bootstrap_status",
         "bootstrap-status",
