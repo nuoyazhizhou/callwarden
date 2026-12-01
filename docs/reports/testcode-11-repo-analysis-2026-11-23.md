@@ -29,9 +29,9 @@
 
 | 深度 | 仓库 | 证据 |
 |---|---|---|
-| 实现级深读 | code-review-graph、GitNexus、CodeGraph、**graphify（2026-11-24）**、**Understand-Anything（2026-11-24）**、**codebase-memory-mcp（2026-11-24）**、**hermes-agent（2026-11-24）**、**goodbuddy（2026-11-24）**、**orca（2026-11-24）** | 直接读到 `changes.py: compute_risk_score`、`graph.py` 边置信度、`docs/mcp-reference.md` 响应预算、`refresh_index` 单飞、README 工具面 profile 表；graphify 深读 serve/watch/affected/hooks/analyze 五个实现与 24 平台集成产物（见第三节）；Understand-Anything 深读 SKILL.md 编排主控 / compute-batches / prepare-incremental / file-analyzer / hooks 与分发 manifest（见「二·补 B」）；codebase-memory-mcp 深读 language.c / lang_specs.c / store.h+graph_mem.c / pipeline_incremental.c / watcher.c 与 17 工具面（见「二·补 C」）；hermes-agent 深读 background_review / curator / memory_manager / suggestions / postmortem-run 五个实现与 kanban_db_dispatch 辅助（见「二·补 D」）；goodbuddy 深读 main/index + preload 桥 + ipc-channels 契约 + runtime-session-binding-store + agent-bundle 五个实现（见「二·补 E」）；orca 深读 git/worktree 单飞扫描 + orchestration/coordinator+db 并发派发状态机 + git-branch-cleanup squash 证明 + ipc/worktrees 生命周期五个实现（见「二·补 F」） |
+| 实现级深读 | code-review-graph、GitNexus、CodeGraph、**graphify（2026-11-24）**、**Understand-Anything（2026-11-24）**、**codebase-memory-mcp（2026-11-24）**、**hermes-agent（2026-11-24）**、**goodbuddy（2026-11-24）**、**orca（2026-11-24）**、**deepseek-harness（2026-12-01）** | 直接读到 `changes.py: compute_risk_score`、`graph.py` 边置信度、`docs/mcp-reference.md` 响应预算、`refresh_index` 单飞、README 工具面 profile 表；graphify 深读 serve/watch/affected/hooks/analyze 五个实现与 24 平台集成产物（见第三节）；Understand-Anything 深读 SKILL.md 编排主控 / compute-batches / prepare-incremental / file-analyzer / hooks 与分发 manifest（见「二·补 B」）；codebase-memory-mcp 深读 language.c / lang_specs.c / store.h+graph_mem.c / pipeline_incremental.c / watcher.c 与 17 工具面（见「二·补 C」）；hermes-agent 深读 background_review / curator / memory_manager / suggestions / postmortem-run 五个实现与 kanban_db_dispatch 辅助（见「二·补 D」）；goodbuddy 深读 main/index + preload 桥 + ipc-channels 契约 + runtime-session-binding-store + agent-bundle 五个实现（见「二·补 E」）；orca 深读 git/worktree 单飞扫描 + orchestration/coordinator+db 并发派发状态机 + git-branch-cleanup squash 证明 + ipc/worktrees 生命周期五个实现（见「二·补 F」）；deepseek-harness 深读 app-boot/profile 分层合成 + plugin-manager 运行期生命周期 + agent-loop 工厂所有权 + tools 注册表与守护管线五个实现（见「二·补 G」） |
 | 结构 + README 级 | （无，全部已升级或归他档） | 原 goodbuddy / orca 已于 2026-11-24 升级为实现级深读 |
-| README/架构级 | deepseek-harness | 构建超时，只到架构与文档层 |
+| README/架构级 | （无，全部已升级） | 原 deepseek-harness（构建超时，只到架构与文档层）已于 2026-12-01 升级为实现级深读 |
 | 新增/未覆盖 | LoopForge（本次补齐源码层）、DeepSeek-TUI（未注册） | LoopForge 见下节具体实现点 |
 
 ## 二、可借鉴清单（10 条）
@@ -258,6 +258,51 @@
 - 行锚点全部来自本轮实际 Read/Grep 输出并经脚本逐字比对（首轮发现 `worktrees:remove` 通道名 L2394→L2395 偏移已修正），复验 34/34 命中；未重跑 build_graph，结论均为直接源码取证。
 - 落地顺序建议（并入第三节优先级）：74/75（单飞扫描 + 并发槽位，query.*/worker 池层面）→ 76/77/78（DAG 事务提升 + 双身份派发锁 + 熔断回退，daemon/lease 中改）→ 80/81/82（写后失效 + drift 区分计数 + gate 回灌，daemon 中改）→ 79/83/84/85（收敛语义 + 延迟删除 + squash 证明 + 会话绑定，按优先级排期）→ 86/87 仅作反例与权限语义参考，不排期。
 
+## 二·补 G：deepseek-harness 实现级深读（2026-12-01 追加，可借鉴 88-113）
+
+深读对象（5 个核心实现，路径以 `testcode/deepseek-harness/` 为根，HEAD `4b399c39a6d1479cd84ca591b4d7c88e24d38a96`，版本 0.2.3-alpha.2，合计 4294 行完整 Read）：`packages/boot/app-boot/src/profile.ts`（762 行，启动侧插件发现与分层合成：bundlePatchFiles L54 / initProfile L198 / resolveBundleDir L651 / loadProfileDirectory L684 / composeEntries L755）、`packages/boot/plugin-manager/src/index.ts`（1468 行，运行期生命周期管理器：PluginManager L325 / listBundles L506 / installBundle L977 / removeBundle L1156 / change 审计 L1369 / withFileLock L1385）、`packages/core/agent-loop/src/index.ts`（844 行，core 调度的 agent 工厂：FactoryOwnership L54 / 逆向拆除 teardown memoized L494 / resume 先取写所有权 L794 / interruptedTurnClosers L809）、`packages/core/tools/src/index.ts`（413 行，工具注入注册表：ToolsService L99 / register L128 / restrict L162 / resolve step 准入 L264 / setExecutor L326）、`packages/core/tools/src/pipeline.ts`（807 行，共享执行守护管线：prepare/dispatch/complete 三阶段 L191/L306/L356 / executionMode fail-closed L106 / 审批降级三分 L452 / fuseToolSignals L750）。方向覆盖：everything-is-a-plugin 的插件注册/发现/生命周期（声明式有序 patch 分层 + skippedBundles 降级 + 失败快照回滚 + 文件锁变更审计）、harness core 调度（工厂所有权集中追踪 + 有序拆除失败聚合 + 取消传播 + 中断修复）、工具注入（作用域注册表 + 遮蔽/限制 + step 级准入防陈旧 + fail-closed 调度）。行锚点全部来自本轮完整 Read 输出逐条摘录，未复用定位阶段旧记录。
+
+### 可直接落地（88, 89, 93-97, 100-103, 105-108）
+
+88. **失败跳过并显式报告，不炸启动**（`packages/boot/app-boot/src/profile.ts:689-713,114-118`）：每个 bundle 的解析/manifest/平台/兼容性/patch 加载逐个 try-catch，失败 push 进 `skippedBundles`（含 reason）继续加载其余；`reportSkippedBundles` 由 launcher 启动时一次性汇报（L110 注释 "loading never prints, so launchers call this once per start"）。**对 callwarden**：角色卡/技能/MCP 工具清单加载遵循「单个能力损坏降级为跳过+显式报告」，且加载静默、launcher 统一汇报，职责分离。
+89. **幂等初始化 + 资源名严格校验**（`profile.ts:165-172,198-217`）：initProfile 对 manifest/patch/workspace 逐个 `existsSync` 才写（"re-running is a no-op"）；resolveProfileDir 拒绝空名/斜杠/`.`/`..`/`node_modules`。**对 callwarden**：工作区/任务目录初始化照搬「存在即不覆盖」；name 进 join 前过滤路径穿越是硬安全项。
+93. **受影响文件快照回滚 + 原子写回**（`packages/boot/plugin-manager/src/index.ts:99-100,1261-1276,1099-1103`）：`RESTORED_FILES` 操作前读快照（缺失记 undefined），失败 catch 无条件 `writeFileAtomic(path, content, {mode: 0o600})` 或 `rm(force)` 恢复——「恢复『不存在』也要显式 rm」这一半常被遗漏。**对 callwarden**：多文件写操作（handoff、manifest 回填）照搬「操作前快照 + 失败无条件原子恢复」。
+94. **跨进程文件锁 + 磁盘状态前后快照判定 changed**（`plugin-manager/index.ts:1385-1409,1457-1465`）：变更全包 `withFileLock`；`diskState()` 把 4 个治理文件读出 `'\0'` join 成指纹，`result.changed = before !== diskState()`——「是否变更」以磁盘真实状态为准而非操作意图。**对 callwarden**：`.callwarden/` 台账写路径 changed 报告用磁盘 diff，防静默无操作被记成已变更。
+95. **多 registry 依次 fallback，只对「registry 类失败」降级**（`plugin-manager/index.ts:897-929,1052-1053,1064-1066`）：失败先 `classifyInstallFailure` 分类，仅 `attributeFailure==='registry'`（不可达/超时/无此包）才换下一个，兼容性拒绝是「包自己的答案」不重试；每次尝试记入 attempts 随结果返回。**对 callwarden**：任务派发重试区分「基础设施失败」（换节点）与「对象自身失败」（终态拒绝），正是网络间歇重试 vs E_REQUEST_ID_REUSE_MISMATCH 换新 id 的机制化版本；attempts 审计链可进 report 证据。
+96. **取消语义三态 + applying 阶段不可取消**（`plugin-manager/index.ts:1128-1148,127-133`）：cancelInstall 返回 `not-running`/`too-late`（已进入 pnpm 退出后的加载段，"cannot be stopped"）/`cancelled`；`waitForInstall` 凭 requestId 幂等取回结果（"shared with clients recovering a lost response"）。**对 callwarden**：长操作取消接口显式三态而非一律接受；凭 requestId 取回结果对接已有 dedupe 记录语义。
+97. **操作审计三相上报 + 损坏元数据不阻塞主操作**（`plugin-manager/index.ts:1382-1423,1443-1455,313-315`）：change() 报 started/settled/unknown 三相（无「只报成功」）；operationVersion 读诊断元数据失败只返回 undefined（"Disabling or removing a broken package must not depend on diagnostic metadata being readable"）。**对 callwarden**：claim/report/handoff 审计记三相而非只记终态；「诊断损坏不得阻塞治理动作」直接对标——证据读取失败不应阻止 task 关闭。
+100. **工厂所有权集中追踪 + 失败聚合不静默**（`packages/core/agent-loop/src/index.ts:54-109,47-51`）：`FactoryOwnership` = accepting 标志 + teardown AbortController + liveAgents/startupTasks 集中登记；dispose 顺序 = 拒绝接受→abort→`Promise.allSettled` 全结算→收集失败，单失败原样重抛、多失败包 `AggregateError`（throwCollectedFailures L48-51）。**对 callwarden**：daemon 停机对多个活动任务（lease 心跳/后台扫描/报告写盘）的有序拆除照搬。
+101. **拆除 memoized：多 owner 竞争共享同一拆除**（`agent-loop/index.ts:491-496,494`）：`teardown = () => (disposing ??= (async () => {...})())`，多 owner 全等同一个 memoized promise（"every racing owner awaits one quiescence"）。**对 callwarden**：同一任务的多次取消/关闭收敛到一次拆除执行，与 lease fencing 同构。
+102. **取消后到达的值显式释放**（`agent-loop/index.ts:128-149,734-741,796-801`）：raceAbortCall 操作完成但竞速已因 abort 抛错时，releaseAbandoned 释放「迟到」资源（迟到 session handle、迟到 persistence handle）。**对 callwarden**：RPC 超时后后台仍完成的写操作需显式释放/落盘路径，与已实测的「被拒 handoff 亦写 dedupe 记录」语义一致，可作普遍模式。
+103. **仅「确实不存在」才降级，损坏保持响亮失败**（`agent-loop/index.ts:424-431`）：恢复失败仅 `SessionPersistenceNotFoundError` 降级为首次创建（"corruption, ownership conflicts, and backend failures stay loud"）。**对 callwarden**：任务状态恢复只对「记录不存在」降级重建；文件损坏/锁冲突必须抛错，静默重建会掩盖数据丢失。
+105. **注册时严格校验 + 保留名无条件保留**（`packages/core/tools/src/index.ts:128-153,145-147`）：register 校验 output 声明/timeoutMs/重复名；保留名 `run_code` 无条件拒绝（"a name free to take under the deployment default would become a collision the moment a preset mounted"——保留判定与当前部署无关）。**对 callwarden**：MCP 工具名注册带保留名表（report/handoff/claim 治理动词不开放给插件工具），保留判定不随配置变化。
+106. **危险 API 在调用点拒绝并教学**（`tools/index.ts:162-189`）：全局 restrict 抛错并给替代方案（"deny the tool for the intended agent instead"）；空 filter 抛错（"almost always a materialized-empty-config bug"）；未知名抛错并列出全部已知名。**对 callwarden**：「错误 + 为什么 + 怎么做对」教学式错误信息模式可对齐 E_LEASE_REQUIRED 类治理报错，把常见根因写进错误显著降排障成本。
+107. **fail-closed 调度分类 + 审批降级语义显式区分**（`packages/core/tools/src/pipeline.ts:106-115,452-494`）：并发分类器未知/抛错一律 exclusive（"the fail-closed scheduling mode"）；审批降级五情况各有不同 error code（REJECTED/CANCELLED/UNAVAILABLE，"so the model can tell a human 'no' from an absent approval channel"）。**对 callwarden**：人审 gate 缺失时的降级必须可区分「人明确拒绝」与「审批通道不在」，对齐 reviewer BLOCKED/裁决不可用语义。
+108. **错误边界 total 函数 + 执行器卸载 fail-closed**（`pipeline.ts:669-683`、`tools/index.ts:346-349`）：toolErrorMessage 对 hostile thrown value 也 total（"Error normalization is the outermost safety boundary, so its fallback must itself be total"）；executor 卸载置空但保留 record（"Keep an unavailable selection so a program cannot fall through to a different executor"）。**对 callwarden**：事件上报处理 agent 抛出任意值需 total 错误格式化；角色缺失报错而非降级到别的角色执行。
+
+### 需改造（90, 91, 98, 99, 104, 109, 110）
+
+90. **声明式有序 patch 分层合成，单一合成函数**（`profile.ts:1-14,755-762`）：合成顺序 = bundles 序 → profile 自身层 → launcher 层；`composeEntries` 与 boot include 用同一单次 `applyEntryPatches`（"so flag derivation and config dumps see exactly what mounts"）——预览与实际执行共用同一合成路径，杜绝两套实现漂移。**改造点**：callwarden 角色配置层（daemon 权威 prompt + 用户覆盖 + 临时 flag）落地为 Python ordered overlay 合并，保证 `task show` 展示与 daemon 实际一致。
+91. **双锚点解析 installation-first 防本地副本劫持**（`profile.ts:651-662,629-637`）：in-box bundle 永远从安装锚点解析（"never from a profile-local copy"），探测顺序与 Loader 一致。**改造点**：daemon 内置能力（角色合同、治理脚本）固定从安装权威源解析，用户工作区同名覆盖不得劫持内置语义。
+98. **管理组件自保护，防自我卸载**（`plugin-manager/index.ts:344-345,1308-1318,187-206`）：携带插件管理能力的 bundle 进保护集，updateRefusal 拒绝更新、listPlugins 标 readOnlyReason。**改造点**：治理环自身任务（daemon 升级、adjudicator 配置变更）需「谁在管它就保护它」语义，防 executor 通过治理流程把自己拆掉；落地为任务标记 + handoff 门禁拒绝。
+99. **更新 = 先检查→移除→安装→失败恢复旧版；网络预检先行**（`plugin-manager/index.ts:745-808,781-790`）：目标版本先在 registry 验证（存在/声明 bundle/兼容）才动手；Git host 不可达预检失败则 "nothing is removed"；失败时 registry 版从原 registry、Git 版从保存 spec 回装（"cancelling the update cannot leave the package removed"）。**改造点**：角色合同改版/配置迁移照搬三段式 + 预检失败不动手，restore 配合 93 的文件快照。
+104. **中断生命周期合成 closer 修复**（`agent-loop/index.ts:802-810`）：resume 时 `interruptedTurnClosers` 为被打断的 final turn 合成缺失 closers（missing tool errors、step/end、turn/end），以普通 batch 追加。**改造点**：任务中断后可将「缺失的终态记录」合成为显式 synthetic `interrupted` 终态而非永远 pending；合成记录必须带标记区分于真实执行记录。
+109. **step 级准入快照防陈旧**（`tools/index.ts:264-297`）：`ResolvedToolSet.view()` 只在「当前可见定义与注册均未变」时返回已准入工具——注册变化后陈旧准入自动失效（"Removed registrations cannot be restored by a late condition result"）。**改造点**：executor 拿到的工具清单在执行中途因配置变更失效后应显式失败；落地为「报告校验执行时工具集指纹」。
+110. **策略与调度分离：三阶段管线**（`pipeline.ts:58-62,191-234,306-336,356-384`）：prepare（快照+冻结+pre-execute+审批+guard）/ dispatch（around-wrapper+工具体）/ complete（post-execute+finalizer+通知），"Schedulers order prepare and complete calls while dispatch may overlap"——策略段串行保序，执行段可并行。**改造点**：治理动作拆「授权/审计串行段」与「执行并行段」；callwarden report 的「先校验证据 hash 再落盘」即 prepare 语义，落地为显式钩子列表。
+
+### 不适用/反例（92, 111, 112）与正面模式（113）
+
+92. **版本迁移兼容层成为永久负担（反例）**（`profile.ts:219-237`）：`removeLinkProjections` 专门清理 0.1.5 时代 `.dsh-module-fallback` 投影，每次 loadProfile 无条件执行——一次目录布局变更让后续所有版本背清理税。**启示**：内部状态目录布局发布前锁定或带版本号，使迁移可整体退役而非逐处清理。
+111. **安装回滚不覆盖 node_modules，文档如实声明（诚实反例）**（`plugin-manager/index.ts:968-970,1270-1276`）：文档明写 "downloaded files can stay"——回滚只恢复 manifest/lockfile，node_modules 半新半旧依赖后续操作修正。**启示**：回滚设计要么完整恢复、要么像它一样明示「什么没恢复」；隐含半完成状态必须显式暴露。
+112. **无 HMR 更新时新旧版本共存运行（诚实反例）**（`plugin-manager/index.ts:1112-1113`）：磁盘已是新包、内存还在跑旧插件，结果只报 restart-required；调用方忽略 restartReason 则治理状态与运行态长期分叉。**启示**：「已保存未生效」状态需可查询显式标记 + 超时告警，印证 callwarden lifecycle_status/workflow_status 双轴设计。
+113. **正面模式：API 退场用 never 类型显式拒绝**（`tools/index.ts:101-104`）：已移除配置项声明为 `z.never().description('Removed. Mount a native or PTC tool executor instead.')`——传值即校验失败且指向替代方案。**启示**：CLI/RPC 参数退役保留参数位 + 显式拒绝 + 指出迁移路径。
+
+### 复核记录与落地顺序
+
+- 5 个核心文件全部完整 Read（非抽查），所有 file:line 锚点来自本轮 Read 输出逐条摘录；反例 111/112 均基于注释与代码双源确认（RESTORED_FILES 常量 + restoreFiles 实现；无 HMR 分支注释），非仅凭文档。
+- 落地顺序建议（并入第三节优先级）：88/89（能力加载降级 + 幂等初始化，daemon 启动与工作区层面）→ 93/94（快照回滚 + 磁盘 diff 判 changed，文件写路径）→ 95/96/97（重试分类 + 取消三态 + 审计三相，RPC/治理链路）→ 100/101/102/103（停机拆除语义，daemon 停机钩子）→ 105/106/107/108（工具面治理，MCP 注册与错误信息）→ 90/91/98/99/104/109/110 按需排期 → 92/111/112 仅作反例参考，113 模式并入 CLI 演进约定。
+
+
 ## 五、harness 插件化：callwarden 该以什么身份接入
 
 用户方向：多个仓库（deepseek-harness、hermes-agent、LoopForge）都是 harness，能否让 callwarden 成为它们的调度插件。结论：**可以，但不要做成"某个 harness 的调度插件"，而是保持两个标准面 + 一个统计面**，按成本从低到高：
@@ -287,7 +332,7 @@
 - **GitNexus**：KuzuDB 图库 + MCP，响应预算与 refresh 单飞设计出处。
 - **graphify**：callwarden 真实用户（自举：用 callwarden 管理自身），已实现级深读（见「二·补」）——响应预算、staleness 信号、影响面反向 BFS、agent hook 保鲜、可解释风险评分五条与 callwarden roadmap 直接对齐；24 平台集成产物是 callwarden 工具面的活的需求信号与验收清单。
 - **Understand-Anything**：多 agent 插件形态，IDE 侧分发思路；已实现级深读（见「二·补 B」）——两阶段抽取、三级变更分类 + 四档增量动作、符号丢失门（未确认删除即阻断发布 + 恰一次定向重试，失败基线不推进）、worktree 重定向、并发命名契约五条与 callwarden daemon 增量/多 worker 直接对齐。
-- **deepseek-harness**：everything-is-a-plugin 架构，插件治理参照。
+- **deepseek-harness**：everything-is-a-plugin 架构，插件治理参照；已实现级深读（见「二·补 G」）——启动侧分层合成（skippedBundles 失败降级显式报告 + 幂等初始化 + installation-first 双锚点防劫持 + 单一合成函数保证预览与执行一致）、运行期生命周期（RESTORED_FILES 快照回滚原子写回 + 文件锁 + 磁盘 diff 判 changed + registry 类失败才 fallback + 取消三态 + started/settled/unknown 审计三相）、core 调度（工厂所有权集中追踪 + 拆除 memoized 失败聚合 + 取消后到达值显式释放 + 仅不存在才降级）、工具注入（保留名无条件保留 + 教学式错误信息 + fail-closed 调度 + 审批降级三分）；诚实反例：安装回滚不覆盖 node_modules（文档如实声明）、无 HMR 新旧版本共存运行。
 - **hermes-agent**：自我改进平台，任务闭环参照；已实现级深读（见「二·补 D」）——每轮后 review fork 写回 skill/memory（前台优先让步 + dispatch 侧工具白名单）、curator 技能库自治（确定性修剪 + opt-in LLM 伞化）、consent-first 建议面、postmortem 探针回归闭环、kanban 失败会计与 respawn guard 六因守卫。
 - **DeepSeek-TUI / Codewhale**：Rust 终端 agent，TUI 交互参照。
 - **goodbuddy**：Electron 桌面 agent；已实现级深读（见「二·补 E」）——contextBridge 单向白名单桥 + sender 三重校验、共享通道常量契约、会话绑定状态机（不可变/单调游标监护 + 部分唯一索引活绑定）、锁定 runtime + 签名 manifest 的桌面分发六条与 callwarden 工具面/lease/lifecycle/发布验证直接对齐。
