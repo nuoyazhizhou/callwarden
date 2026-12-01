@@ -44,14 +44,16 @@ pub const POLICY_ROLE_WORKER_V1: &str = "role_worker_v1";
 pub const ERR_POLICY_REQUIRED: &str = "E_TASK_IDENTITY_POLICY_REQUIRED";
 pub const ERR_POLICY_MISMATCH: &str = "E_TASK_IDENTITY_POLICY_MISMATCH";
 
-/// 从 canonical Task Contract envelope 解析 `identity_policy`。
+/// 槽位提取共享 helper（identity-policy-slot-parity）：parse 门禁侧与
+/// read 回读侧共同消费，结构性保证两侧槽位判定矩阵同源、不漂移。
 ///
-/// fail-closed 语义（P0-L step1 决策）：
-/// - missing / malformed / multiple policy 槽位 → `E_TASK_IDENTITY_POLICY_REQUIRED`；
-/// - unknown 取值 → `E_TASK_IDENTITY_POLICY_MISMATCH`。
-/// policy 是后续 create→bootstrap/revise→next_action→claim 的唯一授权路由锚点，
-/// 绝不把 provider/account/model/agent/session 重新当作授权依据。
-pub fn parse_identity_policy(envelope: &Value) -> Result<String, DaemonRpcError> {
+/// 返回：
+/// - `Ok(declared)`：恰好一个 policy 槽位且形态合法（字符串槽位原值返回，
+///   或 `identity_policies` 恰含 1 元素数组时返回该元素）；
+/// - `Err`：槽位级 fail-closed（非 object / zero / multiple / 数组元素数 != 1），
+///   错误码与错误信息逐字沿用 P0-L 既有文案；read 侧消费方将 Err 一律
+///   折叠为 None（Unresolved fail-closed）。
+fn extract_identity_policy_slot(envelope: &Value) -> Result<&Value, DaemonRpcError> {
     let object = envelope.as_object().ok_or_else(|| {
         DaemonRpcError::new(ERR_POLICY_REQUIRED, "Task Contract envelope 必须是 JSON object")
     })?;
@@ -74,7 +76,7 @@ pub fn parse_identity_policy(envelope: &Value) -> Result<String, DaemonRpcError>
         ));
     }
     // identity_policies 作为唯一槽位时只接受恰好一个元素，保持单 policy 语义。
-    let declared: &Value = match slots[0] {
+    match slots[0] {
         ("identity_policies", Value::Array(items)) => {
             if items.len() != 1 {
                 return Err(DaemonRpcError::new(
@@ -82,10 +84,21 @@ pub fn parse_identity_policy(envelope: &Value) -> Result<String, DaemonRpcError>
                     format!("identity_policies 必须恰好含 1 个 policy，实际 {} 个（multiple/zero fail-closed）", items.len()),
                 ));
             }
-            &items[0]
+            Ok(&items[0])
         }
-        (_, value) => value,
-    };
+        (_, value) => Ok(value),
+    }
+}
+
+/// 从 canonical Task Contract envelope 解析 `identity_policy`。
+///
+/// fail-closed 语义（P0-L step1 决策）：
+/// - missing / malformed / multiple policy 槽位 → `E_TASK_IDENTITY_POLICY_REQUIRED`；
+/// - unknown 取值 → `E_TASK_IDENTITY_POLICY_MISMATCH`。
+/// policy 是后续 create→bootstrap/revise→next_action→claim 的唯一授权路由锚点，
+/// 绝不把 provider/account/model/agent/session 重新当作授权依据。
+pub fn parse_identity_policy(envelope: &Value) -> Result<String, DaemonRpcError> {
+    let declared = extract_identity_policy_slot(envelope)?;
     let policy = declared
         .as_str()
         .map(str::trim)
@@ -111,11 +124,18 @@ pub fn parse_identity_policy(envelope: &Value) -> Result<String, DaemonRpcError>
 ///
 /// 用于事务内回读校验（caller/persisted exact match）与 current policy 投影；
 /// 缺失/非法 JSON/空值一律返回 None，由调用方按 fail-closed 语义处置。
+///
+/// 判定矩阵与 `parse_identity_policy` 同源（共享 `extract_identity_policy_slot`）：
+/// - `identity_policy` 非空字符串 → `Some(policy)`（trim 后）；
+/// - `identity_policies` 恰 1 元素非空字符串数组 → `Some(policy)`（单 B P0-L
+///   "数组等价单 policy" 设计在 read 侧对齐）；
+/// - 0/≥2 元素、双槽位同现、非 object/非法 JSON、元素非字符串或空白
+///   → `None`（Unresolved fail-closed）。
 pub fn policy_from_envelope_payload(payload_json: &str) -> Option<String> {
     let value: Value = serde_json::from_str(payload_json).ok()?;
-    value
-        .get("identity_policy")
-        .and_then(Value::as_str)
+    let declared = extract_identity_policy_slot(&value).ok()?;
+    declared
+        .as_str()
         .map(str::trim)
         .filter(|policy| !policy.is_empty())
         .map(ToOwned::to_owned)
