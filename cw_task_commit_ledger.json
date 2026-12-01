@@ -21,7 +21,7 @@
   },
   "schema_version": 1,
   "description": "Call Warden task_id <-> commit_id 恢复台账（新纪律）。每次完成一个任务即追加/刷新 entry，损失隔离到单任务；不做整批 200+ 重做。",
-  "updated_at": "2026-12-01T18:25:00+08:00",
+  "updated_at": "2026-12-01T18:45:00+08:00",
   "discipline": {
     "rule": "完成一次刷新一次：git commit 后立即把 task_id 与 commit_id 关联写入本台账（并可选同步到 cw 库 task_evidence_events）",
     "loss_isolation": "即便后续 git prune/重建，也能按台账逐任务恢复或重做，而非全部重来"
@@ -2333,6 +2333,14 @@
       "source": "revise_identity_policy_step5_audit_20261201",
       "scope": ".design/contract-revise-identity-gate/evidence/",
       "note": "step#5 audit 证据落盘：AC-1..6 对照、live daemon 缺槽位拒绝 round-trip、部署核实（PID 36756=d775832）、全量回归 9117P/80F/6E 对账、governance input-only 适配登记；commit message 内嵌 task_id"
+    },
+    {
+      "task_id": "T-1796102753284-fb28ec7c",
+      "commit_id": "29630ead978241d37049af59ec9c0df8905a8b78",
+      "status": "new_in_master",
+      "source": "revise_identity_policy_step5_audit_addendum_20261201",
+      "scope": ".design/contract-revise-identity-gate/evidence/end-to-end-evidence.md",
+      "note": "step#5 证据补遗：open-01 实证（被拒请求写 dedupe，重试须换 request_id）；report/handoff 时点 hash=b49b9f57…，补遗后 hash=3bd63a9a…，如实披露"
     }
   ],
   "known_commits": {
