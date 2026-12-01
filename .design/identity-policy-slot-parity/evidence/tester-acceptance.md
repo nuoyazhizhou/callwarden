@@ -231,3 +231,5 @@ AC-4 硬判据输出：`git diff ad990d6..d01d47e -- cli/main.py` → **0 行**�
 | tester-db-audit-inspect.py | 93460efb74b5301d1cdeae999ef0ff77ebdc0922b16cfbdf1f33ff3e2e3feafc | AC-6 边界取证脚本（子串误命中行排查） |
 
 治理留痕：lease L-2e34319b0c547328（acquire 时 daemon 投影 role=executor，与请求 --role tester 的偏差已在 §2 登记）验收完成后显式 release；本验收不改任何代码/测试，git add 仅限本 design 目录下新增产物。
+
+hash 口径备注：上表 sha256 均为**验收时工作副本字节**（Windows CRLF）。仓库以 autocrlf 存 LF blob，Windows 环境重 checkout 后恢复 CRLF、hash 可复算；Linux/Unix 环境重算会因 EOL 归一不一致——请以 `git show` 的 blob 内容或 `--text` 归一方式复算。
