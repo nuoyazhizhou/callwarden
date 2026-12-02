@@ -269,7 +269,10 @@ impl TaskCollabStore {
                 DaemonRpcError::new("task_not_found", format!("任务不存在: {}", task_id))
             })?;
 
-        if current_status != "open" && current_status != "in_progress" {
+        // v62（设计 §3.2）：waiting（人工关口等待中）允许续领——与 Python
+        // task_next_step 语义对齐：继续领取后续 pending 步骤，任务保持 waiting
+        // （waiting → in_progress 仅经 gate_approve）。
+        if current_status != "open" && current_status != "in_progress" && current_status != "waiting" {
             return Err(DaemonRpcError::new(
                 "task_conflict",
                 format!("Task {} 处于不可 claim 状态 ({})", task_id, current_status),
@@ -524,34 +527,92 @@ impl TaskCollabStore {
             }
         }
 
+        // v62（设计 §4.1）：默认领取路径下第一个 pending 步骤若为 manual_gate，
+        // 本次 claim 即关口暂停（remediation 指定路径不参与关口语义）。
+        let gate_claim: Option<(String, String, String, i64, i64)> =
+            if requested_remediation_step_id.is_empty() {
+                tx.query_row(
+                    "SELECT id, COALESCE(node_type, 'agent'), COALESCE(gate_prompt, ''),
+                            COALESCE(attempt, 0), COALESCE(rework_count, 0)
+                     FROM task_steps WHERE task_id = ?1 AND status = 'pending'
+                     ORDER BY step_index ASC LIMIT 1",
+                    params![task_id],
+                    |r| {
+                        Ok((
+                            r.get::<_, String>(0)?,
+                            r.get::<_, String>(1)?,
+                            r.get::<_, String>(2)?,
+                            r.get::<_, i64>(3)?,
+                            r.get::<_, i64>(4)?,
+                        ))
+                    },
+                )
+                .optional()
+                .map_err(|e| {
+                    DaemonRpcError::internal_error(format!("查询关口步骤失败: {}", e))
+                })?
+                .filter(|(_, node_type, _, _, _)| node_type == "manual_gate")
+            } else {
+                None
+            };
+
+        // v62（设计 §3.2）：waiting → in_progress 仅经 gate_approve；普通 claim 在
+        // waiting 任务上沿用 Python 兼容语义——跳过任务状态改写、继续领取后续
+        // pending 步骤（任务保持 waiting，关口等待不受影响）。
+        let target_task_status = if gate_claim.is_some() { "waiting" } else { "in_progress" };
         let updated = tx
             .execute(
-                "UPDATE tasks SET status = 'in_progress', updated_at = ?1 WHERE id = ?2 AND status IN ('open', 'in_progress')",
-                params![ts, task_id],
+                "UPDATE tasks SET status = ?1, updated_at = ?2 WHERE id = ?3 AND status IN ('open', 'in_progress')",
+                params![target_task_status, ts, task_id],
             )
             .map_err(|e| DaemonRpcError::internal_error(format!("task_claim 失败: {}", e)))?;
 
         if updated == 0 {
-            return Err(DaemonRpcError::new(
-                "task_conflict",
-                format!("Task {} 抢占失败", task_id),
-            ));
+            // waiting 任务被再次 claim：与 Python task_next_step 一致，不改任务状态
+            // 继续领取（waiting 视为合法续领态）；其余状态维持抢占失败。
+            let waiting_continue: i64 = tx
+                .query_row(
+                    "SELECT COUNT(*) FROM tasks WHERE id = ?1 AND status = 'waiting'",
+                    params![task_id],
+                    |r| r.get(0),
+                )
+                .map_err(|e| {
+                    DaemonRpcError::internal_error(format!("查询 waiting 任务状态失败: {}", e))
+                })?;
+            if waiting_continue == 0 {
+                return Err(DaemonRpcError::new(
+                    "task_conflict",
+                    format!("Task {} 抢占失败", task_id),
+                ));
+            }
         }
 
         // 标记第一个 pending 步骤为 in_progress（与 Python db.task_next_step 契约对齐：
         // 领取即占用步骤，同任务内不可重复领取同一 pending 步骤；已 in_progress 的步骤
         // 再次 claim（同 session 恢复）时原样返回，不重复改写状态）。
+        // v62（设计 §4.1）：manual_gate 步骤领取即暂停——直接置 waiting_approval、
+        // 任务 waiting，executor 无需为关口跑任何代码；普通步骤路径零改动。
         let claimed_step_update = if requested_remediation_step_id.is_empty() {
-            tx.execute(
-                "UPDATE task_steps SET status = 'in_progress' WHERE id = (
-                     SELECT id FROM task_steps WHERE task_id = ?1 AND status = 'pending'
-                     ORDER BY step_index ASC LIMIT 1
-                 )",
-                params![task_id],
-            )
-            .map_err(|e| {
-                DaemonRpcError::internal_error(format!("task_claim 标记步骤失败: {}", e))
-            })?
+            if let Some((gate_step_id, _, _, _, _)) = gate_claim.as_ref() {
+                tx.execute(
+                    "UPDATE task_steps SET status = 'waiting_approval' WHERE id = ?1 AND status = 'pending'",
+                    params![gate_step_id],
+                )
+                .map_err(|e| {
+                    DaemonRpcError::internal_error(format!("task_claim 标记关口步骤失败: {}", e))
+                })?
+            } else {
+                tx.execute(
+                    "UPDATE task_steps SET status = 'in_progress' WHERE id = (
+                         SELECT id FROM task_steps WHERE task_id = ?1 AND status = 'pending'
+                         ORDER BY step_index ASC LIMIT 1
+                     )",
+                    params![task_id],
+                )
+                .map_err(|e| {
+                    DaemonRpcError::internal_error(format!("task_claim 标记步骤失败: {}", e))
+                })?
+            }
         } else {
             tx.execute(
                 "UPDATE task_steps SET status = 'in_progress' WHERE id = ?1 AND task_id = ?2 AND status = 'pending'",
@@ -578,18 +639,25 @@ impl TaskCollabStore {
             .or_else(|| identity.as_ref().map(|id| id.role.clone()))
             .unwrap_or_default();
         let claim_role = claim_role_owned.as_str();
+        // v62：manual_gate 领取即暂停，claim 事件 to_status 记录任务落点 waiting；
+        // waiting 续领（关口等待期间再 claim）任务状态不变，事件同样落 waiting。
+        let claim_to_status = if gate_claim.is_some() || current_status == "waiting" {
+            "waiting"
+        } else {
+            "in_progress"
+        };
         tx.execute(
             "INSERT INTO task_events
              (task_id, from_status, to_status, reason_code, reason, actor_identity, agent_session_id, role, monotonic_seq, authoritative_timestamp)
-             VALUES (?1, ?2, 'in_progress', 'claimed', 'task claimed by agent', ?3, ?4, ?5, ?6, ?7)",
-            params![task_id, current_status, owner_key, agent_session_id, claim_role, seq, ts],
+             VALUES (?1, ?2, ?3, 'claimed', 'task claimed by agent', ?4, ?5, ?6, ?7, ?8)",
+            params![task_id, current_status, claim_to_status, owner_key, agent_session_id, claim_role, seq, ts],
         )
         .map_err(|e| DaemonRpcError::internal_error(format!("task_event append 失败: {}", e)))?;
 
         let claimed_step_id: Option<String> = tx
             .query_row(
-                "SELECT id FROM task_steps WHERE task_id = ?1 AND status = 'in_progress'
-                 ORDER BY step_index ASC LIMIT 1",
+                "SELECT id FROM task_steps WHERE task_id = ?1 AND status IN ('in_progress', 'waiting_approval')
+                 ORDER BY CASE WHEN status = 'in_progress' THEN 0 ELSE 1 END, step_index ASC LIMIT 1",
                 params![task_id],
                 |row| row.get(0),
             )
@@ -647,7 +715,8 @@ impl TaskCollabStore {
         res.insert("task_id".to_string(), Value::String(task_id.to_string()));
         res.insert(
             "status".to_string(),
-            Value::String("in_progress".to_string()),
+            // v62：waiting 续领时任务保持 waiting，响应不得硬编码 in_progress
+            Value::String(claim_to_status.to_string()),
         );
         res.insert("claimed_by".to_string(), Value::String(agent_session_id));
         res.insert("claim_recovered".to_string(), Value::Bool(claim_recovered));
@@ -662,15 +731,21 @@ impl TaskCollabStore {
         // 返回下一步骤详情（与 Python db.task_next_step 契约对齐）。
         // daemon 模式下 MCP/CLI 通过 task.claim 领取步骤，必须携带步骤信息，
         // 否则 Agent 拿不到 step_id/action/target 等字段。
+        // v62（设计 §4.1）：waiting_approval 计入查询（manual_gate 领取即暂停后
+        // 仍要返回关口详情）；node_type/gate_prompt/attempt/rework_count 随行。
         // 注意：tx 已 commit 释放对 conn 的借用，直接复用上方已持有的 conn。
         let step = conn
             .query_row(
                 "SELECT ts.id, ts.step_index, ts.action, ts.target_file,
-                        ts.target_symbol, ts.check_items, ts.status, t.title
+                        ts.target_symbol, ts.check_items, ts.status, t.title,
+                        COALESCE(ts.node_type, ''), COALESCE(ts.gate_prompt, ''),
+                        COALESCE(ts.attempt, 0), COALESCE(ts.rework_count, 0)
                  FROM task_steps ts
                  JOIN tasks t ON t.id = ts.task_id
-                 WHERE ts.task_id = ?1 AND ts.status IN ('pending', 'in_progress')
-                 ORDER BY ts.step_index ASC
+                 WHERE ts.task_id = ?1
+                   AND ts.status IN ('pending', 'in_progress', 'waiting_approval')
+                 ORDER BY CASE WHEN ts.status = 'in_progress' THEN 0 ELSE 1 END,
+                          ts.step_index ASC
                  LIMIT 1",
                 params![task_id],
                 |r| {
@@ -683,6 +758,10 @@ impl TaskCollabStore {
                         r.get::<_, String>(5)?,
                         r.get::<_, String>(6)?,
                         r.get::<_, String>(7)?,
+                        r.get::<_, String>(8)?,
+                        r.get::<_, String>(9)?,
+                        r.get::<_, i64>(10)?,
+                        r.get::<_, i64>(11)?,
                     ))
                 },
             )
@@ -698,9 +777,13 @@ impl TaskCollabStore {
             check_items,
             step_status,
             task_title,
+            node_type,
+            gate_prompt,
+            attempt,
+            rework_count,
         )) = step
         {
-            res.insert("step_id".to_string(), Value::String(step_id));
+            res.insert("step_id".to_string(), Value::String(step_id.clone()));
             res.insert(
                 "step_index".to_string(),
                 Value::Number(serde_json::Number::from(step_index)),
@@ -709,8 +792,26 @@ impl TaskCollabStore {
             res.insert("target_file".to_string(), Value::String(target_file));
             res.insert("target_symbol".to_string(), Value::String(target_symbol));
             res.insert("check_items".to_string(), Value::String(check_items));
-            res.insert("step_status".to_string(), Value::String(step_status));
+            res.insert("step_status".to_string(), Value::String(step_status.clone()));
             res.insert("task_title".to_string(), Value::String(task_title));
+            if node_type == "manual_gate" {
+                // v62（设计 §4.1）：关口暂停返回体带 gate_prompt 与乐观锁期望值
+                // （与 Python task_next_step 的 expect 契约逐字段对齐）
+                res.insert("node_type".to_string(), Value::String(node_type));
+                res.insert("gate_prompt".to_string(), Value::String(gate_prompt));
+                let mut expect = Map::new();
+                expect.insert("step_id".to_string(), Value::String(step_id));
+                expect.insert("status".to_string(), Value::String(step_status));
+                expect.insert(
+                    "attempt".to_string(),
+                    Value::Number(serde_json::Number::from(attempt)),
+                );
+                expect.insert(
+                    "rework_count".to_string(),
+                    Value::Number(serde_json::Number::from(rework_count)),
+                );
+                res.insert("expect".to_string(), Value::Object(expect));
+            }
         }
 
         // A3 Task Envelope：携带当前角色的冻结 Role Contract（revision/hash 存证）。
