@@ -1694,6 +1694,384 @@ fn test_verdict_submit_appends_replays_and_rejects_conflicts() {
     assert!(reviewer_provenance.contains("verdict-native-request-1"));
 }
 
+/// REQ-GOV-STEPLESS-VERDICT（T-1796177372737-cf978330）verdict 侧回归：
+/// 0 步骤任务的 task-level verdict（step_id=null）PASS/BLOCKED 双臂放行，
+/// 非空 step_id 仍拒；存量 step 任务的 step 命中校验不回退。
+#[test]
+fn test_verdict_submit_stepless_task_level_arms_and_step_guard() {
+    let (_dir, db_path) = temp_db();
+    let store = TaskCollabStore::new(&db_path)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    seed_workspace(&store);
+    // 0 步骤任务：不携带 steps 字段（handle_task_create 缺省按空步骤处理）。
+    store
+        .handle_task_create(
+            peer.clone(),
+            &serde_json::json!({ "workspace_id": 1, "workspace_instance_id": "ws-inst-test",
+                "task_id": "T-STEPLESS-VERDICT",
+                "title": "stepless task-level verdict",
+                "identity_policy": "legacy_identity_v1",
+                "role_contracts": [{
+                    "role": "independent_reviewer",
+                    "skill_id": "none",
+                    "skill_version": "v1",
+                    "prompt_template_id": "reviewer-v1",
+                    "prompt_hash": "sha256:prompt",
+                    "allowed_paths": [],
+                    "forbidden_paths": ["a.rs"],
+                    "commands": ["cargo test"],
+                    "acceptance_checks": ["focused tests pass"],
+                    "required_evidence": ["test_log"],
+                    "handoff_to": "adjudicator",
+                    "independence": {"different_session_from": ["implementer"]}
+                },
+                {"role": "executor", "independence": "{}"},
+                {"role": "reviewer", "independence": "{}"},
+                {"role": "adjudicator", "independence": "{}"}]
+            }),
+        )
+        .unwrap();
+
+    let (contract_id, contract_hash, contract_revision, role_contract_id, role_contract_revision, role_contract_hash) = {
+        let conn = store.conn.lock().unwrap();
+        conn.execute(
+            "UPDATE tasks SET status = 'review' WHERE id = 'T-STEPLESS-VERDICT'",
+            [],
+        )
+        .unwrap();
+        let step_count: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM task_steps WHERE task_id = 'T-STEPLESS-VERDICT'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(step_count, 0, "夹具必须是 0 步骤任务");
+        let (contract_id, contract_revision, contract_hash): (String, i64, String) = conn
+            .query_row(
+                "SELECT contract_id, revision, contract_hash FROM task_contract_revisions
+                 WHERE task_id = 'T-STEPLESS-VERDICT' ORDER BY revision DESC LIMIT 1",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .unwrap();
+        let row: (
+                String,
+                i64,
+                String,
+                String,
+                String,
+                String,
+                String,
+                String,
+                String,
+                String,
+                String,
+                String,
+                String,
+                String,
+                String,
+            ) = conn
+                .query_row(
+                    "SELECT contract_id, revision, role, step_id, skill_id, skill_version,
+                            prompt_template_id, prompt_hash, allowed_paths, forbidden_paths,
+                            commands, acceptance_checks, required_evidence, handoff_to, independence
+                     FROM role_contracts
+                     WHERE task_id = 'T-STEPLESS-VERDICT' AND role = 'independent_reviewer' AND is_current = 1",
+                    [],
+                    |r| {
+                        Ok((
+                            r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?,
+                            r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?, r.get(9)?,
+                            r.get(10)?, r.get(11)?, r.get(12)?, r.get(13)?, r.get(14)?,
+                        ))
+                    },
+                )
+                .unwrap();
+        let payload = serde_json::json!({
+            "canonicalization_version": "role-contract-c14n/v1",
+            "contract_id": row.0,
+            "revision": row.1,
+            "task_id": "T-STEPLESS-VERDICT",
+            "role": row.2,
+            "step_id": row.3,
+            "skill_id": row.4,
+            "skill_version": row.5,
+            "prompt_template_id": row.6,
+            "prompt_hash": row.7,
+            "allowed_paths": row.8,
+            "forbidden_paths": row.9,
+            "commands": row.10,
+            "acceptance_checks": row.11,
+            "required_evidence": row.12,
+            "handoff_to": row.13,
+            "independence": row.14,
+        });
+        (
+            contract_id,
+            contract_hash,
+            contract_revision,
+            payload["contract_id"].as_str().unwrap().to_string(),
+            payload["revision"].as_i64().unwrap(),
+            format!("sha256:{}", sha256_hex(payload.to_string().as_bytes())),
+        )
+    };
+
+    register_agent_with_identity(
+        &store,
+        &peer,
+        "agent-stepless-verdict-rev",
+        "stepless-verdict-inst",
+        "stepless-verdict-sess",
+        "independent_reviewer",
+    );
+    let identity = lease_identity(
+        "agent-stepless-verdict-rev",
+        "stepless-verdict-sess",
+        "claude-test",
+        "independent_reviewer",
+    );
+    let lease = store
+        .handle_lease_acquire(
+            peer.clone(),
+            &serde_json::json!({
+                "task_id": "T-STEPLESS-VERDICT",
+                "role": "reviewer",
+                "identity": identity,
+            }),
+        )
+        .unwrap();
+    let base = serde_json::json!({
+        "task_id": "T-STEPLESS-VERDICT",
+        "step_id": Value::Null,
+        "contract_id": contract_id,
+        "contract_revision": contract_revision,
+        "contract_hash": contract_hash,
+        "role_contract_id": role_contract_id,
+        "role_contract_revision": role_contract_revision,
+        "role_contract_hash": role_contract_hash,
+        "phase": "blind_first_pass",
+        "view_manifest_hash": "sha256:view",
+        "snapshot_id": "snapshot-stepless-1",
+        "clause_results": [{"clause_id": "C1", "decision": "pass"}],
+        "findings": [],
+        "overall": "pass",
+        "attestation": "stepless task-level review",
+        "request_id": "stepless-verdict-request-1",
+        "identity": identity,
+        "lease_token": lease["token"],
+        "fencing_counter": lease["fencing_counter"],
+    });
+
+    // PASS 臂：stepless 任务 step_id=null 放行。
+    let pass = store.handle_verdict_submit(peer.clone(), &base).unwrap();
+    assert_eq!(pass["replayed"], false);
+
+    // BLOCKED 臂：stepless 任务 step_id=null 同样放行（治理整改入口）。
+    let mut blocked = base.clone();
+    blocked["overall"] = Value::String("block".to_string());
+    blocked["verdict_id"] = Value::String("V-STEPLESS-BLOCK".to_string());
+    blocked["request_id"] = Value::String("stepless-verdict-request-2".to_string());
+    blocked["findings"] = serde_json::json!([{"finding_id": "F1", "severity": "major"}]);
+    let blocked = store.handle_verdict_submit(peer.clone(), &blocked).unwrap();
+    assert_eq!(blocked["replayed"], false);
+
+    // stepless 任务不接受非空 step_id（禁止伪造 step 引用）。
+    let mut bogus_step = base.clone();
+    bogus_step["step_id"] = Value::String("S-FAKE-STEP".to_string());
+    bogus_step["verdict_id"] = Value::String("V-STEPLESS-BOGUS".to_string());
+    bogus_step["request_id"] = Value::String("stepless-verdict-request-3".to_string());
+    let err = store
+        .handle_verdict_submit(peer.clone(), &bogus_step)
+        .unwrap_err();
+    assert_eq!(err.code, "E_VERDICT_STEP_MISMATCH");
+
+    let conn = store.conn.lock().unwrap();
+    let count: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM task_verdict_events WHERE task_id = 'T-STEPLESS-VERDICT'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(count, 2, "PASS/BLOCKED 双臂各一条，伪造 step 的拒绝不得入账");
+    let stepless_rows: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM task_verdict_events
+             WHERE task_id = 'T-STEPLESS-VERDICT' AND step_id = ''",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(stepless_rows, 2, "task-level verdict 以空 step_id 持久化");
+    drop(conn);
+
+    // 存量语义回归：task_steps 非空时 step 命中校验不回退。
+    store
+        .handle_task_create(
+            peer.clone(),
+            &serde_json::json!({ "workspace_id": 1, "workspace_instance_id": "ws-inst-test",
+                "task_id": "T-STEPFUL-VERDICT-REG",
+                "title": "stepful verdict regression",
+                "steps": [{"action": "review", "target_file": "a.rs"}],
+                "identity_policy": "legacy_identity_v1",
+                "role_contracts": [{
+                    "role": "independent_reviewer",
+                    "skill_id": "none",
+                    "skill_version": "v1",
+                    "prompt_template_id": "reviewer-v1",
+                    "prompt_hash": "sha256:prompt",
+                    "allowed_paths": [],
+                    "forbidden_paths": ["a.rs"],
+                    "commands": ["cargo test"],
+                    "acceptance_checks": ["focused tests pass"],
+                    "required_evidence": ["test_log"],
+                    "handoff_to": "adjudicator",
+                    "independence": {"different_session_from": ["implementer"]}
+                },
+                {"role": "executor", "independence": "{}"},
+                {"role": "reviewer", "independence": "{}"},
+                {"role": "adjudicator", "independence": "{}"}]
+            }),
+        )
+        .unwrap();
+    let (step_id, sf_contract_id, sf_contract_hash, sf_contract_revision, rc_id, rc_rev, rc_hash) = {
+        let conn = store.conn.lock().unwrap();
+        conn.execute(
+            "UPDATE tasks SET status = 'review' WHERE id = 'T-STEPFUL-VERDICT-REG'",
+            [],
+        )
+        .unwrap();
+        let step_id: String = conn
+            .query_row(
+                "SELECT id FROM task_steps WHERE task_id = 'T-STEPFUL-VERDICT-REG'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        let (sf_contract_id, sf_contract_revision, sf_contract_hash): (String, i64, String) = conn
+            .query_row(
+                "SELECT contract_id, revision, contract_hash FROM task_contract_revisions
+                 WHERE task_id = 'T-STEPFUL-VERDICT-REG' ORDER BY revision DESC LIMIT 1",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .unwrap();
+        let row: (
+                String,
+                i64,
+                String,
+                String,
+                String,
+                String,
+                String,
+                String,
+                String,
+                String,
+                String,
+                String,
+                String,
+                String,
+                String,
+            ) = conn
+                .query_row(
+                    "SELECT contract_id, revision, role, step_id, skill_id, skill_version,
+                            prompt_template_id, prompt_hash, allowed_paths, forbidden_paths,
+                            commands, acceptance_checks, required_evidence, handoff_to, independence
+                     FROM role_contracts
+                     WHERE task_id = 'T-STEPFUL-VERDICT-REG' AND role = 'independent_reviewer' AND is_current = 1",
+                    [],
+                    |r| {
+                        Ok((
+                            r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?,
+                            r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?, r.get(9)?,
+                            r.get(10)?, r.get(11)?, r.get(12)?, r.get(13)?, r.get(14)?,
+                        ))
+                    },
+                )
+                .unwrap();
+        let payload = serde_json::json!({
+            "canonicalization_version": "role-contract-c14n/v1",
+            "contract_id": row.0,
+            "revision": row.1,
+            "task_id": "T-STEPFUL-VERDICT-REG",
+            "role": row.2,
+            "step_id": row.3,
+            "skill_id": row.4,
+            "skill_version": row.5,
+            "prompt_template_id": row.6,
+            "prompt_hash": row.7,
+            "allowed_paths": row.8,
+            "forbidden_paths": row.9,
+            "commands": row.10,
+            "acceptance_checks": row.11,
+            "required_evidence": row.12,
+            "handoff_to": row.13,
+            "independence": row.14,
+        });
+        (
+            step_id,
+            sf_contract_id,
+            sf_contract_hash,
+            sf_contract_revision,
+            payload["contract_id"].as_str().unwrap().to_string(),
+            payload["revision"].as_i64().unwrap(),
+            format!("sha256:{}", sha256_hex(payload.to_string().as_bytes())),
+        )
+    };
+    let lease2 = store
+        .handle_lease_acquire(
+            peer.clone(),
+            &serde_json::json!({
+                "task_id": "T-STEPFUL-VERDICT-REG",
+                "role": "reviewer",
+                "identity": identity,
+            }),
+        )
+        .unwrap();
+    let stepful_base = serde_json::json!({
+        "task_id": "T-STEPFUL-VERDICT-REG",
+        "step_id": step_id,
+        "contract_id": sf_contract_id,
+        "contract_revision": sf_contract_revision,
+        "contract_hash": sf_contract_hash,
+        "role_contract_id": rc_id,
+        "role_contract_revision": rc_rev,
+        "role_contract_hash": rc_hash,
+        "phase": "blind_first_pass",
+        "view_manifest_hash": "sha256:view",
+        "snapshot_id": "snapshot-stepful-1",
+        "clause_results": [{"clause_id": "C1", "decision": "pass"}],
+        "findings": [],
+        "overall": "pass",
+        "attestation": "stepful regression",
+        "request_id": "stepful-verdict-request-1",
+        "identity": identity,
+        "lease_token": lease2["token"],
+        "fencing_counter": lease2["fencing_counter"],
+    });
+    // 错误 step_id 仍拒（E_VERDICT_STEP_MISMATCH）。
+    let mut wrong_step = stepful_base.clone();
+    wrong_step["step_id"] = Value::String("S-DOES-NOT-EXIST".to_string());
+    let err = store
+        .handle_verdict_submit(peer.clone(), &wrong_step)
+        .unwrap_err();
+    assert_eq!(err.code, "E_VERDICT_STEP_MISMATCH");
+    // task_steps 非空且 step_id=null 仍拒（stepless 放行不外溢到有步骤任务）。
+    let mut null_step = stepful_base.clone();
+    null_step["step_id"] = Value::Null;
+    let err = store
+        .handle_verdict_submit(peer.clone(), &null_step)
+        .unwrap_err();
+    assert_eq!(err.code, "E_VERDICT_STEP_MISMATCH");
+    // 命中真实 step 的 verdict 正常入账。
+    store
+        .handle_verdict_submit(peer.clone(), &stepful_base)
+        .unwrap();
+}
+
 #[test]
 fn test_verdict_submit_new_schema_role_contract_triple() {
     let (_dir, db_path) = temp_db();

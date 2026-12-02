@@ -18,7 +18,14 @@ impl TaskCollabStore {
                 .ok_or_else(|| DaemonRpcError::invalid_params(format!("缺少 {}", name)))
         };
         let task_id = required("task_id")?;
-        let step_id = required("step_id")?;
+        // REQ-GOV-STEPLESS-VERDICT（T-1796177372737-cf978330）：0 步骤任务的
+        // task-level verdict 以 step_id=null/缺省表示，不允许为凑校验伪造 step id。
+        // 是否放行由事务内 task_steps 计数决定（见下方 stepless 分支），此处仅解析。
+        let step_id = params
+            .get("step_id")
+            .and_then(|v| v.as_str())
+            .map(str::trim)
+            .unwrap_or("");
         let contract_id = required("contract_id")?;
         let contract_hash = required("contract_hash")?;
         let role_contract_id = required("role_contract_id")?;
@@ -201,20 +208,47 @@ impl TaskCollabStore {
                 ),
             ));
         }
-        let step_exists: i64 = tx
+        // stepless 分支（REQ-GOV-STEPLESS-VERDICT）：task_steps 为空的 review 任务
+        // 放行 task-level verdict（step_id=null/空，PASS 与 BLOCKED 双臂一致），
+        // 同时拒绝非空 step_id（不得伪造 step 引用）；task_steps 非空时维持既有
+        // step 命中校验不变（fail-closed 语义不回退）。
+        let task_step_count: i64 = tx
             .query_row(
-                "SELECT COUNT(*) FROM task_steps WHERE id = ?1 AND task_id = ?2",
-                params![step_id, task_id],
+                "SELECT COUNT(*) FROM task_steps WHERE task_id = ?1",
+                params![task_id],
                 |r| r.get(0),
             )
             .map_err(|e| {
                 DaemonRpcError::internal_error(format!("校验 verdict step 失败: {}", e))
             })?;
-        if step_exists != 1 {
+        if task_step_count == 0 {
+            if !step_id.is_empty() {
+                return Err(DaemonRpcError::new(
+                    "E_VERDICT_STEP_MISMATCH",
+                    "stepless 任务（task_steps 为空）不接受 step_id，请提交 task-level verdict（step_id=null）",
+                ));
+            }
+        } else if step_id.is_empty() {
             return Err(DaemonRpcError::new(
                 "E_VERDICT_STEP_MISMATCH",
-                "step_id 不属于目标 task",
+                "task_steps 非空，verdict 必须绑定目标 step_id",
             ));
+        } else {
+            let step_exists: i64 = tx
+                .query_row(
+                    "SELECT COUNT(*) FROM task_steps WHERE id = ?1 AND task_id = ?2",
+                    params![step_id, task_id],
+                    |r| r.get(0),
+                )
+                .map_err(|e| {
+                    DaemonRpcError::internal_error(format!("校验 verdict step 失败: {}", e))
+                })?;
+            if step_exists != 1 {
+                return Err(DaemonRpcError::new(
+                    "E_VERDICT_STEP_MISMATCH",
+                    "step_id 不属于目标 task",
+                ));
+            }
         }
 
         let task_contract_workspace: Option<i64> = tx
