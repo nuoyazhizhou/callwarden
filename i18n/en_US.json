@@ -2261,6 +2261,7 @@
             "daemon_startup_wakeup_failed": "[Daemon] Startup wakeup failed; the first RPC will keep retrying",
             "daemon_startup_probe_failed": "[Daemon] Startup probe failed; the first RPC will keep retrying: {error}",
             "daemon_rpc_failed": "{code}: daemon RPC call failed ({method}): {error}",
+            "daemon_spawn_not_ready_no_alive_daemon": "spawn not ready and no live authoritative daemon",
             "active_workspace_required": "No active workspace available; refusing to reuse the database context (fail-closed). Pass a workspace path/name explicitly.",
             "collab_json_array_required": "{field} must be a JSON array",
             "collab_verdict_overall_unverifiable": "overall={value} normalizes to UNVERIFIED per verdict-normalization/v1 (gate projection state, not a writable enum); the reviewer must explicitly decide pass or block before submitting (the tool does not map on their behalf)",

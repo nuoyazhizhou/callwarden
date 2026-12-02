@@ -2261,6 +2261,7 @@
             "daemon_startup_wakeup_failed": "[Daemon] 启动期唤起失败，首次 RPC 将继续重试",
             "daemon_startup_probe_failed": "[Daemon] 启动期探针失败，首次 RPC 将继续重试: {error}",
             "daemon_rpc_failed": "{code}: daemon RPC 调用失败 ({method}): {error}",
+            "daemon_spawn_not_ready_no_alive_daemon": "spawn 未就绪且无存活的权威 daemon",
             "active_workspace_required": "没有可用的 active workspace，拒绝复用数据库上下文（fail-closed）；请显式传入 workspace 路径/名称",
             "collab_json_array_required": "{field} 必须是 JSON array",
             "collab_verdict_overall_unverifiable": "overall={value} 按 verdict-normalization/v1 归一为 UNVERIFIED（gate 投影态，非写枚举）；reviewer 必须显式裁定 pass 或 block 后再提交（工具不代为映射）",

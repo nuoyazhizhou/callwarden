@@ -124,7 +124,8 @@ def _start_daemon_for_mcp_startup() -> None:
                                              default=str), file=sys.stderr)
                         else:
                             print(t("mcp.messages.daemon_http_autostart_failed",
-                                    error="spawn 未就绪且无存活的权威 daemon"),
+                                    error=t(
+                                        "mcp.messages.daemon_spawn_not_ready_no_alive_daemon")),
                                   file=sys.stderr)
                 except Exception as spawn_exc:
                     print(t("mcp.messages.daemon_http_autostart_failed",

@@ -67,33 +67,7 @@ def _runtime_chinese_literals(path: Path):
     return hits
 
 
-# 本单（T-1796112148603-2a733bcc step#2）显式豁免参数：
-# server/mcp_server.py 在 ae78373（T-1795507699058-41d9fcbc step3）引入硬编码
-# 中文 fallback 文案「spawn 未就绪且无存活的权威 daemon」（L127，作 t() 的
-# error 实参），属生产 i18n 回潮而非用例漂移；本单冻结 scope 禁改生产代码，
-# 待另立单补 mcp.messages key（t() 化该文案）后移除本豁免标记回归门禁。
-_EXEMPT_RUNTIME_LIT_PARAMS = {
-    "server/mcp_server.py": (
-        "生产 i18n 回潮：ae78373 引入硬编码中文 fallback"
-        "（spawn 未就绪且无存活的权威 daemon），需生产侧 t() 化修复后移除标记"
-    ),
-}
-
-
-@pytest.mark.parametrize(
-    "rel_path",
-    [
-        pytest.param(
-            p,
-            marks=(
-                pytest.mark.baseline_exempt(reason=_EXEMPT_RUNTIME_LIT_PARAMS[p])
-                if p in _EXEMPT_RUNTIME_LIT_PARAMS
-                else []
-            ),
-        )
-        for p in CONVERTED_MODULES
-    ],
-)
+@pytest.mark.parametrize("rel_path", CONVERTED_MODULES)
 def test_converted_module_has_no_runtime_chinese_literals(rel_path):
     hits = _runtime_chinese_literals(REPO_ROOT / rel_path)
     unexpected = [(ln, val) for ln, val in hits if val not in ALLOWED_SECTION_MARKERS]
