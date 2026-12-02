@@ -171,3 +171,9 @@
 - **归属**：dcc461b（T-1795584884815-7777ebbc）生产域缺陷，本单（T-1796187953825-70595ac9）envelope 明确 rust_ext 零改动，按 misexempt 精神保持红 + 登记归属 + 绑后续单（主理人于本单关单后建 rust 修复单）。
 - **修复候选**（一行级，二选一）：① prepare 失败且错误含 `no such table: write_audit_events` 时返回空数组（读面语义：无记录=空集）；② workspace 注册时调用 `ensure_write_governance_tables` 补齐表结构。
 - **开工复验口径备注（如实登记，避免混淆）**：本步（step#2）开工复验同 nodeid 时，runtime daemon binary（`~/.callwarden/runtime/current/cw-daemon.exe`，sha256=99AC01FC…873EF114）为早于 dcc461b 的旧构建，实测报 `method_not_found: 未知方法: query_write_audit_events`——与 step#1 时点（含 dcc461b 的新构建 + fresh 库）观察到的 `no such table` 属两个不同现象；旧 binary 的 method_not_found 为 stale-runtime 伪影，非本 GAP 复验。本登记以 step#1 时点 T2 wire 实测 + 源码级根因核验（prepare 裸映射 internal_error / 注册不 ensure）为准。
+
+## 主理人授权链补记（复评 warn② 整改，T-1796187953825-70595ac9）
+step#1 RP-08 N+1 涟漪收口的授权链完整记录（复核人 reviewer-legacyfix 指出四项授权清单之外另有五处计数钉同步）：
+- 既有在案授权（主理人裁决 A 两次下发）：route_matrix.rs GENERATED 区行序归位、_categories.py 归类、mcp_wire_harness EXPECTED_TOOL_COUNT、inventory_frozen.json 再冻结、gen_category_overview 生成区间。
+- 同批机械同步（step#1 commit 8e0b70a 一笔内随带 + step#2 37d0d05 补笔）：docs/testing/tool_migration_matrix.md 计数注 244→245、docs/reference/tool_migration_matrix.md 245、tools/README.md 244→245（含 audit 行）、docs/index/frozen.py TOOL_COUNT 全局计数 245、ci.yml 注释 ×2（06e7b39 补笔）、test_cli_c1_semantics 钉数 266→270（step#1 inventory 重生成 266→270 涟漪，记 step#2 全披露绕行，step#1 report 不可改）。
+- 追溯定性：全部为同一 N+1 事件的机械数字同步（生成器/冻结器/全局计数器派生位），沿 RP-08 全披露惯例；特此补记授权链完整闭环（本补记 commit 由主理人亲为，归属主理人 chore，不属任何 step）。

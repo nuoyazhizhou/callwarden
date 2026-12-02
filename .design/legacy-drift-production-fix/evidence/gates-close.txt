@@ -33,3 +33,6 @@ tests/test_task_next_action_e2e.py: 1
 tests\test_perf_10m_symbols.py:218
 tests\test_perf_10m_symbols.py:567
 
+
+== 主理人补记（复评 warn① 整改）==
+上行 collect-only 段系 pytest -q 尾部夹带 `-m baseline_exempt` 过滤器回显（15 skipped 计数行之后），非 7 项基线豁免集合残留；权威判据以 closure-evidence.md AC-3：collect-only 6 项 == exemptions.md #1-#6（#7 已于本单 step#2 撤销），逐 nodeid 相等已亲测。此段噪声与豁免判据无关，勿作对照依据。
