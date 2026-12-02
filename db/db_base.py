@@ -3864,6 +3864,60 @@ def _migrate_v60_to_v61(conn: sqlite3.Connection):
         )
 
 
+def _migrate_v61_to_v62(conn: sqlite3.Connection):
+    """v61 -> v62: SOP 节点模型扩展（T-1795466678317-5f23dbcc，设计 §2）
+
+    task_steps 加列：node_type/gate_prompt/sub_task_id/reject_to_step_id/
+    max_reworks/max_attempts/retry_strategy/attempt/rework_count/feedback/
+    gate_result；change_audit 加列 attempt。
+
+    旧行默认 agent/0（NOT NULL DEFAULT 写死，不动历史行），行为与 v61 完全
+    一致（向后兼容）。幂等：按 PRAGMA table_info 逐列判存在再 ADD COLUMN，
+    可重复执行；随后校验列存在，缺失则 fail-closed 抛错由迁移框架回滚。
+    合成/极简测试库可能没有 task_steps/change_audit 表，此时跳过（表由
+    canonical schema 负责）。
+    """
+    _V62_STEP_COLUMNS = [
+        ("node_type", "TEXT NOT NULL DEFAULT 'agent'"),
+        ("gate_prompt", "TEXT DEFAULT ''"),
+        ("sub_task_id", "TEXT DEFAULT ''"),
+        ("reject_to_step_id", "TEXT DEFAULT ''"),
+        ("max_reworks", "INTEGER NOT NULL DEFAULT 0"),
+        ("max_attempts", "INTEGER NOT NULL DEFAULT 1"),
+        ("retry_strategy", "TEXT DEFAULT ''"),
+        ("attempt", "INTEGER NOT NULL DEFAULT 0"),
+        ("rework_count", "INTEGER NOT NULL DEFAULT 0"),
+        ("feedback", "TEXT DEFAULT ''"),
+        ("gate_result", "TEXT DEFAULT ''"),
+    ]
+    _V62_AUDIT_COLUMNS = [
+        ("attempt", "INTEGER NOT NULL DEFAULT 0"),
+    ]
+
+    def _existing_columns(name: str):
+        return {r[1] for r in conn.execute(f"PRAGMA table_info({name})").fetchall()}
+
+    for table, columns in (
+        ("task_steps", _V62_STEP_COLUMNS),
+        ("change_audit", _V62_AUDIT_COLUMNS),
+    ):
+        row = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)
+        ).fetchone()
+        if row is None:
+            continue
+        have = _existing_columns(table)
+        for col, ddl in columns:
+            if col not in have:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}")
+        have = _existing_columns(table)
+        for col, _ddl in columns:
+            if col not in have:
+                raise RuntimeError(
+                    f"{table} v62 列缺失 fail-closed: {col}"
+                )
+
+
 class CodeGraphBase:
     """代码知识图谱数据库核心基类
 
@@ -4923,6 +4977,10 @@ class CodeGraphBase:
             61: {
                 "description": t("cli.messages.migration_v61", default="P3-4 raw-edge lookup index: partial index idx_calls_callee_name_raw on calls(callee_name) WHERE callee_id = 0 (idempotent)"),
                 "func": _migrate_v60_to_v61,
+            },
+            62: {
+                "description": t("cli.messages.migration_v62", default="SOP node model extension: task_steps node_type/gate_prompt/sub_task_id/reject_to_step_id/max_reworks/max_attempts/retry_strategy/attempt/rework_count/feedback/gate_result + change_audit attempt (idempotent, lossless ALTER ADD COLUMN)"),
+                "func": _migrate_v61_to_v62,
             },
         }
 

@@ -371,6 +371,8 @@ CREATE INDEX IF NOT EXISTS idx_tasks_parent ON tasks(parent_id);
 CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);
 
 -- 任务步骤表：每个任务包含多个有序步骤
+-- v62（T-1795466678317-5f23dbcc）：SOP 节点模型扩展（node_type/人工关口/打回重跑）。
+-- 旧行默认 node_type='agent'，行为与 v61 完全一致（向后兼容）。
 CREATE TABLE IF NOT EXISTS task_steps (
     id TEXT PRIMARY KEY,
     task_id TEXT NOT NULL,
@@ -383,12 +385,24 @@ CREATE TABLE IF NOT EXISTS task_steps (
     result TEXT DEFAULT '',
     created_at REAL NOT NULL,
     completed_at REAL,
+    node_type TEXT NOT NULL DEFAULT 'agent',        -- agent/script/manual_gate/sub_flow
+    gate_prompt TEXT DEFAULT '',                    -- 人工关口审批说明（LoopForge TaskPrompt）
+    sub_task_id TEXT DEFAULT '',                    -- sub_flow 节点回链子任务（LoopForge SOPWorkflowID）
+    reject_to_step_id TEXT DEFAULT '',              -- 打回目标步骤（LoopForge RejectTo）
+    max_reworks INTEGER NOT NULL DEFAULT 0,         -- 0 = 不限打回次数
+    max_attempts INTEGER NOT NULL DEFAULT 1,        -- 自动重试上限
+    retry_strategy TEXT DEFAULT '',                 -- '' / targeted_fix / full_redo
+    attempt INTEGER NOT NULL DEFAULT 0,             -- 当前尝试序号（0 起）
+    rework_count INTEGER NOT NULL DEFAULT 0,        -- 被打回次数
+    feedback TEXT DEFAULT '',                       -- 最近一次打回理由
+    gate_result TEXT DEFAULT '',                    -- JSON：{decision, reason, snapshot_id, decided_by, decided_at}
     FOREIGN KEY (task_id) REFERENCES tasks(id)
 );
 CREATE INDEX IF NOT EXISTS idx_task_steps_task ON task_steps(task_id);
 CREATE INDEX IF NOT EXISTS idx_task_steps_status ON task_steps(status);
 
 -- 变更审计日志表：记录每个步骤对文件的修改（hash + diff）
+-- v62：attempt 列承载重跑作用域（同一 step_id 多次尝试的留痕按 attempt 区分，旧记录默认 0）
 CREATE TABLE IF NOT EXISTS change_audit (
     id TEXT PRIMARY KEY,
     task_id TEXT NOT NULL,
@@ -399,6 +413,7 @@ CREATE TABLE IF NOT EXISTS change_audit (
     diff TEXT DEFAULT '',
     author TEXT NOT NULL DEFAULT 'agent',
     timestamp REAL NOT NULL,
+    attempt INTEGER NOT NULL DEFAULT 0,
     FOREIGN KEY (task_id) REFERENCES tasks(id)
 );
 CREATE INDEX IF NOT EXISTS idx_audit_task ON change_audit(task_id);
@@ -2149,7 +2164,13 @@ CREATE INDEX IF NOT EXISTS idx_task_supersede_events_workspace
 # v61: P3-4 raw 边按名查询加速 — idx_calls_callee_name_raw 部分索引
 #      (callee_name) WHERE callee_id = 0；覆盖增量建图边重算与 query 面按名
 #      解析 raw 边，避免全表扫描 calls。CREATE INDEX IF NOT EXISTS 幂等。
-SCHEMA_VERSION = 61
+# v62: SOP 节点模型扩展（T-1795466678317-5f23dbcc，设计
+#      docs/design/sop-node-model-extension-design.md §2）—
+#      task_steps 加列 node_type/gate_prompt/sub_task_id/reject_to_step_id/
+#      max_reworks/max_attempts/retry_strategy/attempt/rework_count/feedback/
+#      gate_result；change_audit 加列 attempt。旧行默认 agent/0，行为与 v61
+#      完全一致（向后兼容）；迁移 _migrate_v61_to_v62 幂等可重跑。
+SCHEMA_VERSION = 62
 
 # 注：S3 远端写治理表（write_grants / write_audit_events）与 S1 PKI 表同策略，
 # 属于 daemon 扩展 schema，由 db/db_base.py::ensure_write_governance_schema 在

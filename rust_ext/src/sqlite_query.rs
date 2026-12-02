@@ -13,7 +13,7 @@ use pyo3::exceptions::{PyIOError, PyValueError};
 use pyo3::prelude::*;
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 
-pub const RUST_SCHEMA_VERSION: i64 = 61;
+pub const RUST_SCHEMA_VERSION: i64 = 62;
 
 const EMBEDDED_SCHEMA_SOURCE: &str =
     include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../db/schema.py"));
@@ -122,6 +122,20 @@ fn execute_existing_schema(conn: &Connection, schema: &str) -> Result<(), String
         ("task_gate_decisions", "canonicalization_rules_hash", "TEXT DEFAULT ''"),
         ("task_gate_decisions", "normalization_version", "TEXT DEFAULT ''"),
         ("task_gate_decisions", "normalization_rules_hash", "TEXT DEFAULT ''"),
+        // v62（T-1795466678317-5f23dbcc）：SOP 节点模型扩展。旧行默认 agent/0，
+        // 与 Python `_migrate_v61_to_v62` 逐列同构（幂等 ALTER ADD COLUMN）。
+        ("task_steps", "node_type", "TEXT NOT NULL DEFAULT 'agent'"),
+        ("task_steps", "gate_prompt", "TEXT DEFAULT ''"),
+        ("task_steps", "sub_task_id", "TEXT DEFAULT ''"),
+        ("task_steps", "reject_to_step_id", "TEXT DEFAULT ''"),
+        ("task_steps", "max_reworks", "INTEGER NOT NULL DEFAULT 0"),
+        ("task_steps", "max_attempts", "INTEGER NOT NULL DEFAULT 1"),
+        ("task_steps", "retry_strategy", "TEXT DEFAULT ''"),
+        ("task_steps", "attempt", "INTEGER NOT NULL DEFAULT 0"),
+        ("task_steps", "rework_count", "INTEGER NOT NULL DEFAULT 0"),
+        ("task_steps", "feedback", "TEXT DEFAULT ''"),
+        ("task_steps", "gate_result", "TEXT DEFAULT ''"),
+        ("change_audit", "attempt", "INTEGER NOT NULL DEFAULT 0"),
     ] {
         let present = conn
             .prepare(&format!("PRAGMA table_info({table})"))
@@ -811,6 +825,64 @@ fn ensure_supersede_v59_compat(conn: &Connection) -> Result<(), String> {
     Ok(())
 }
 
+/// v62（T-1795466678317-5f23dbcc）：SOP 节点模型扩展列幂等补齐（compat）。
+///
+/// 与 Python `_migrate_v61_to_v62` 逐列同构：task_steps 11 列 + change_audit
+/// attempt。在迁移与短路路径都无条件执行——Python 治理层可先把权威库打标 v62，
+/// 短路路径若不补列，daemon 对存量库的 v62 列查询会 "no such column"。
+/// 无损 ALTER ADD COLUMN，不动历史行（默认 agent/0，行为与 v61 一致）。
+fn ensure_task_steps_v62_compat(conn: &Connection) -> Result<(), String> {
+    const STEP_V62_COLUMNS: &[(&str, &str)] = &[
+        ("node_type", "TEXT NOT NULL DEFAULT 'agent'"),
+        ("gate_prompt", "TEXT DEFAULT ''"),
+        ("sub_task_id", "TEXT DEFAULT ''"),
+        ("reject_to_step_id", "TEXT DEFAULT ''"),
+        ("max_reworks", "INTEGER NOT NULL DEFAULT 0"),
+        ("max_attempts", "INTEGER NOT NULL DEFAULT 1"),
+        ("retry_strategy", "TEXT DEFAULT ''"),
+        ("attempt", "INTEGER NOT NULL DEFAULT 0"),
+        ("rework_count", "INTEGER NOT NULL DEFAULT 0"),
+        ("feedback", "TEXT DEFAULT ''"),
+        ("gate_result", "TEXT DEFAULT ''"),
+    ];
+    const AUDIT_V62_COLUMNS: &[(&str, &str)] = &[("attempt", "INTEGER NOT NULL DEFAULT 0")];
+    for (table, columns) in [
+        ("task_steps", STEP_V62_COLUMNS),
+        ("change_audit", AUDIT_V62_COLUMNS),
+    ] {
+        let exists: bool = conn
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?1",
+                rusqlite::params![table],
+                |r| r.get::<_, i64>(0).map(|v| v > 0),
+            )
+            .map_err(|e| format!("cannot inspect {table}: {e}"))?;
+        if !exists {
+            continue; // 全新库由 schema_sql_block 建齐
+        }
+        let existing: Vec<String> = {
+            let mut stmt = conn
+                .prepare(&format!("PRAGMA table_info({table})"))
+                .map_err(|e| format!("cannot inspect {table}: {e}"))?;
+            let rows = stmt
+                .query_map([], |r| r.get::<_, String>(1))
+                .map_err(|e| format!("cannot inspect {table}: {e}"))?;
+            let mut out = Vec::new();
+            for row in rows {
+                out.push(row.map_err(|e| format!("cannot inspect {table}: {e}"))?);
+            }
+            out
+        };
+        for (column, ddl) in columns {
+            if !existing.iter().any(|c| c == column) {
+                conn.execute_batch(&format!("ALTER TABLE {table} ADD COLUMN {column} {ddl}"))
+                    .map_err(|e| format!("cannot add {table}.{column}: {e}"))?;
+            }
+        }
+    }
+    Ok(())
+}
+
 /// P0-L：Role Worker 稳定凭据域三表幂等补齐（v60 compat，不动 schema_version）。
 ///
 /// 背景：P0-K 的 `task_loop/role_worker.rs` 域逻辑先行，但 `role_workers` /
@@ -896,6 +968,11 @@ pub(crate) fn migrate_connection(conn: &Connection) -> Result<i64, String> {
     ensure_role_worker_v60_compat(conn)
         .map_err(|error| format!("role worker v60 compat failed: {error}"))?;
 
+    // v62（T-1795466678317-5f23dbcc）：SOP 节点模型扩展列在短路前无条件幂等
+    // 补齐（Python 治理层可先把库打标 v62，短路路径必须保证 daemon 所需列存在）。
+    ensure_task_steps_v62_compat(conn)
+        .map_err(|error| format!("task steps v62 compat failed: {error}"))?;
+
     if current >= RUST_SCHEMA_VERSION {
         return Ok(current);
     }
@@ -927,9 +1004,9 @@ pub(crate) fn migrate_connection(conn: &Connection) -> Result<i64, String> {
         conn.execute(
             "INSERT OR REPLACE INTO schema_version (version, applied_at, description)
              VALUES (?1, ?2, ?3)",
-            rusqlite::params![RUST_SCHEMA_VERSION, now, "Rust schema migration to v61"],
+            rusqlite::params![RUST_SCHEMA_VERSION, now, "Rust schema migration to v62"],
         )
-        .map_err(|error| format!("cannot publish schema version 61: {error}"))?;
+        .map_err(|error| format!("cannot publish schema version 62: {error}"))?;
         Ok::<(), String>(())
     })();
 

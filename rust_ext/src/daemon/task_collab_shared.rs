@@ -55,6 +55,18 @@ pub(crate) const TASK_COLLAB_COLUMNS: &[(&str, &[&str])] = &[
             "result",
             "created_at",
             "completed_at",
+            // v62（T-1795466678317-5f23dbcc）：SOP 节点模型扩展列（daemon 读写）
+            "node_type",
+            "gate_prompt",
+            "sub_task_id",
+            "reject_to_step_id",
+            "max_reworks",
+            "max_attempts",
+            "retry_strategy",
+            "attempt",
+            "rework_count",
+            "feedback",
+            "gate_result",
         ],
     ),
     (
