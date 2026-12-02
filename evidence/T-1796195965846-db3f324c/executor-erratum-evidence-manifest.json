@@ -36,6 +36,22 @@
         "git_diff_deletions": 0,
         "erratum_id": "ERR-T-1795665512729-1da61188-20261202-r1"
       }
+    },
+    {
+      "step_id": "S-1796195965876-dd0d8a74",
+      "action": "implement",
+      "target_file": "evidence/T-1795665512729-1da61188/executor-evidence-erratum.md",
+      "result": "新增 executor 证据订正说明，明示 reconstructed（事后重建）而非原始回执；原始 request_id/snapshot_id/evidence_hash 均标 unavailable；附 git show b663011 摘要、孪生事实三条、acceptance 引用与验收口径",
+      "verification": {
+        "reconstructed": true,
+        "original_receipt_fabricated": false,
+        "evidence_md_sha256": "094f1b0f30d16a7c32a71c443e22661ce7175449b718174de92279eb099ba819",
+        "referenced_acceptance_sha256": {
+          "acceptance-workspace-list-r1.txt": "c526208bfcee2c26a873dfdcd3711822cd29b1123bfa4099be49bd1820ef9334",
+          "acceptance-refresh-config-r1.txt": "3d5131bd35d8cae754d4901dc3dafae0a80bcfd8c0d1d3ba17acb82e6952dd55",
+          "diff-b663011-r1.patch": "bc400acae15be3697356195a3471022975520d8bc237ea13346106f78778c608"
+        }
+      }
     }
   ],
   "generated_at": "2026-12-02"
