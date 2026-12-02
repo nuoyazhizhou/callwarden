@@ -4075,5 +4075,15 @@
     "note": "tasks.md 5.3 启动基准 + fail-closed 门禁",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-02"
+  },
+  "T-1796109518274-366cc9e8:s5.4": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109518291-3774237c",
+    "commit_id": "cb024242c1e12d553146754325454ac8afa6486f",
+    "status": "new_in_branch",
+    "scope": "scripts/ci/check_property_coverage.py",
+    "note": "tasks.md 5.4 CP 覆盖矩阵门禁（三态验证）",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
   }
 }
