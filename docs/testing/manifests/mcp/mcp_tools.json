@@ -1,8 +1,8 @@
 {
  "schema": "mcp-tools/v1",
  "card": "TP-08M",
- "source_revision": "25bc3779d5d47e3a1dc1e2fb06c9923d9bb9e1f8",
- "generated_at": "2026-12-02T14:29:34",
+ "source_revision": "d199dcc1fa25cda7e124b8373a89d28c1b47e90c",
+ "generated_at": "2026-12-03T03:28:06",
  "transport": "stdio (真实子进程 cw.py server)",
  "isolation": {
   "daemon_bin_pinned": "C:\\Users\\wanpi\\AppData\\Local\\Temp\\cw-acceptance\\TP-06\\src\\rust_ext\\target\\release\\cw-daemon.exe",
@@ -25,10 +25,10 @@
  "initialize": {
   "protocolVersion": "2025-11-25",
   "serverName": "callwarden",
-  "serverVersion": "1.30.0",
+  "serverVersion": "1.28.1",
   "instructions_present": false
  },
- "tool_count": 245,
+ "tool_count": 248,
  "pagination_pages": 1,
  "duplicate_names": [],
  "tools": [
@@ -2422,6 +2422,152 @@
     "title": "task_report_stepOutput",
     "type": "object"
    },
+   "annotations": null
+  },
+  {
+   "name": "task_gate_approve",
+   "title": null,
+   "description": "人工关口放行（v62 SOP 节点模型）\n\n将 waiting_approval 的 manual_gate 步骤置 done，任务 waiting → in_progress，\n后续步骤可继续领取。写 gate_result 与 gate.approved 事件留痕。\n\nArgs:\n    task_id: 任务 ID\n    step_id: 关口步骤 ID（须为 manual_gate 且 waiting_approval）\n    note: 放行备注（写入 gate_result.reason）\n    expect: 乐观锁期望值 {status, attempt, rework_count}（提供即校验，\n            不匹配返回 E_GATE_STATE_MISMATCH）\n    identity: P3 结构化身份 JSON（裁决人身份，写入 actor_identity）\n    snapshot_id: 可选 snapshot reference（写入 gate_result 与事件 evidence_hash）\n\nReturns:\n    {task_id, step_id, step_status, task_status, gate_result}\n",
+   "inputSchema": {
+    "properties": {
+     "task_id": {
+      "title": "Task Id",
+      "type": "string"
+     },
+     "step_id": {
+      "title": "Step Id",
+      "type": "string"
+     },
+     "note": {
+      "default": "",
+      "title": "Note",
+      "type": "string"
+     },
+     "expect": {
+      "additionalProperties": true,
+      "default": null,
+      "title": "Expect",
+      "type": "object"
+     },
+     "identity": {
+      "additionalProperties": true,
+      "default": null,
+      "title": "Identity",
+      "type": "object"
+     },
+     "snapshot_id": {
+      "default": "",
+      "title": "Snapshot Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "task_id",
+     "step_id"
+    ],
+    "title": "task_gate_approveArguments",
+    "type": "object"
+   },
+   "outputSchema": null,
+   "annotations": null
+  },
+  {
+   "name": "task_gate_reject",
+   "title": null,
+   "description": "人工关口打回重跑（v62 SOP 节点模型）\n\n将目标步骤及其后同任务内非终态步骤重置 pending（清 result/gate_result/\nfeedback），目标步骤 rework_count++、feedback=reason；关口步骤自身回\npending。max_reworks>0 且超限返回 E_REWORK_LIMIT。\n\nArgs:\n    task_id: 任务 ID\n    step_id: 关口步骤 ID（须为 manual_gate 且 waiting_approval）\n    target_step_id: 打回目标步骤（缺省取步骤 reject_to_step_id，两者皆空\n                    返回 E_REJECT_TARGET_REQUIRED）\n    reason: 打回理由（写入目标步骤 feedback 与 gate.rejected 事件）\n    expect: 乐观锁期望值 {status, attempt, rework_count}\n    identity: P3 结构化身份 JSON（裁决人身份）\n\nReturns:\n    {task_id, step_id, target_step_id, step_status, task_status,\n     reset_step_ids, target",
+   "inputSchema": {
+    "properties": {
+     "task_id": {
+      "title": "Task Id",
+      "type": "string"
+     },
+     "step_id": {
+      "title": "Step Id",
+      "type": "string"
+     },
+     "target_step_id": {
+      "default": "",
+      "title": "Target Step Id",
+      "type": "string"
+     },
+     "reason": {
+      "default": "",
+      "title": "Reason",
+      "type": "string"
+     },
+     "expect": {
+      "additionalProperties": true,
+      "default": null,
+      "title": "Expect",
+      "type": "object"
+     },
+     "identity": {
+      "additionalProperties": true,
+      "default": null,
+      "title": "Identity",
+      "type": "object"
+     }
+    },
+    "required": [
+     "task_id",
+     "step_id"
+    ],
+    "title": "task_gate_rejectArguments",
+    "type": "object"
+   },
+   "outputSchema": null,
+   "annotations": null
+  },
+  {
+   "name": "task_retry_from",
+   "title": null,
+   "description": "从任意节点重跑（v62 SOP 节点模型，仅 executor）\n\n校验目标步骤上游（同任务 step_index 更小者）全部 done，否则\nE_UPSTREAM_NOT_DONE；将目标步骤及其后非终态步骤重置 pending、attempt++；\n保留 change_audit（带旧 attempt）与既有产物；已 review/applied/closed\n任务先走 reopen 路径再重置。发 step.retried 事件。\n\nArgs:\n    task_id: 任务 ID\n    step_id: 重跑目标步骤 ID\n    reason: 重跑理由（写入 step.retried 事件）\n    expect: 乐观锁期望值 {status, attempt, rework_count}\n    identity: P3 结构化身份 JSON（必须为 executor 角色，否则 E_ROLE_MISMATCH）\n    lease_token: 可选 executor lease 凭证（提供时走受保护写校验）\n    fencing_counter: 可选 fencing 计数（与 lease_token 成对提供）\n\nReturns:\n    {task_id, step_id, step_status, task_status, reset_step_id",
+   "inputSchema": {
+    "properties": {
+     "task_id": {
+      "title": "Task Id",
+      "type": "string"
+     },
+     "step_id": {
+      "title": "Step Id",
+      "type": "string"
+     },
+     "reason": {
+      "default": "",
+      "title": "Reason",
+      "type": "string"
+     },
+     "expect": {
+      "additionalProperties": true,
+      "default": null,
+      "title": "Expect",
+      "type": "object"
+     },
+     "identity": {
+      "additionalProperties": true,
+      "default": null,
+      "title": "Identity",
+      "type": "object"
+     },
+     "lease_token": {
+      "default": "",
+      "title": "Lease Token",
+      "type": "string"
+     },
+     "fencing_counter": {
+      "default": 0,
+      "title": "Fencing Counter",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "task_id",
+     "step_id"
+    ],
+    "title": "task_retry_fromArguments",
+    "type": "object"
+   },
+   "outputSchema": null,
    "annotations": null
   },
   {
@@ -8345,6 +8491,58 @@
     "task_id"
    ]
   },
+  "task_gate_approve": {
+   "present": true,
+   "type": "object",
+   "property_count": 6,
+   "required": [
+    "task_id",
+    "step_id"
+   ],
+   "properties": [
+    "expect",
+    "identity",
+    "note",
+    "snapshot_id",
+    "step_id",
+    "task_id"
+   ]
+  },
+  "task_gate_reject": {
+   "present": true,
+   "type": "object",
+   "property_count": 6,
+   "required": [
+    "task_id",
+    "step_id"
+   ],
+   "properties": [
+    "expect",
+    "identity",
+    "reason",
+    "step_id",
+    "target_step_id",
+    "task_id"
+   ]
+  },
+  "task_retry_from": {
+   "present": true,
+   "type": "object",
+   "property_count": 7,
+   "required": [
+    "task_id",
+    "step_id"
+   ],
+   "properties": [
+    "expect",
+    "fencing_counter",
+    "identity",
+    "lease_token",
+    "reason",
+    "step_id",
+    "task_id"
+   ]
+  },
   "record_task_symbol_change": {
    "present": true,
    "type": "object",
@@ -10391,6 +10589,6 @@
    ]
   }
  },
- "elapsed_seconds": 2.95,
+ "elapsed_seconds": 2.11,
  "tools_without_input_schema": []
 }
