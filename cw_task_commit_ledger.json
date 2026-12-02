@@ -3855,5 +3855,15 @@
     "note": "备份工具 6 个集成测试（Req 15.1/16.2）",
     "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
     "updated_at": "2026-12-01"
+  },
+  "2": {
+    "task_id": "T-1796109280890-f141ae4c",
+    "step_id": "S-1796109280931-f3b70988",
+    "commit_id": "40928ff52c0d8810165b73042beebf087bf79109",
+    "status": "new_in_branch",
+    "scope": ".design/architecture-adr-convergence/evidence/stage0-checkpoint-task2.md",
+    "note": "阶段 0 检查点验收：4 库备份+integrity ok、62 表摘要、36 行分布表；F-1 verify_integrity FTS5 只读误判；F-2 冻结门禁 CI 未接线",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
   }
 }
