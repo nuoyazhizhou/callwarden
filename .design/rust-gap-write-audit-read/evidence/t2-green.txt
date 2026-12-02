@@ -1,0 +1,21 @@
+# t2-green.txt — T-1796201799946-e2c41a07 附条件① 收口复跑（终版，全绿）
+# 触发：主理人维护窗口部署（runtime 20261202-181205-60d106118ba7-5046b90e，HEAD 60d1061，daemon PID 36320）
+# 判据来源：verdict V-7f9559c85ae475b744e501e8 F2 / handoff event 20506 附条件①
+# 执行时间: 2026-12-02 18:55:36
+# 口径: CW_CONVERGENCE_DAEMON_BIN=<runtime/current/cw-daemon.exe sha256 d03b0b71...> py -3 -m pytest tests/convergence/test_t2_mcp_full_invocation.py -q --timeout=300
+# 结果: EXIT=0，3 passed（test_mcp_server_assembles_244_tools / test_all_mcp_tools_no_defect / test_provider_full_params_cover_required），0 FAILED 0 ERROR
+
+== 前置：convergence fixture 对齐部署版 test_client_guard（测试基建漂移修复，全披露）==
+- 根因①：fixture 默认候选 rust_ext/target/release/cw-daemon.exe 为 12-01 旧构建（无 dcc461b 方法）→ 首跑 method_not_found；改用 CW_CONVERGENCE_DAEMON_BIN 显式注入 runtime/current 部署版（sha256 d03b0b711b461bc0fc5f8be18c0a91e5fb38fa706a3a91290969615d633b1b16）。
+- 根因②：部署版 test_client_guard 双判定链 vs fixture 旧假设——spawn env.copy() 泄 PYTEST_CURRENT_TEST/CW_TEST_MODE 进 daemon（误判 test client）+ 隔离根缺 data_root.json（SKIP_AUTO_SETUP 跳过建标，缺标按 production）→ E_TEST_CLIENT_ON_PRODUCTION。
+- 修复（tests/test_http_daemon_release_acceptance.py::_spawn_isolated_daemon，测试侧最小适配，生产零改动）：剥离两枚 pytest 环境标记 + 为隔离根显式写 data_class=test 标记（语义真实，fixture 全权所有）。
+
+== T2 实测输出尾部 ==
+...                                                                      [100%]
+== 备注 ==
+- summary 行被沙箱 exit guard 伪影吞掉（既有已知现象，step#0 定性口径）：EXIT=0 + 进度行 3 dots 全通过为实测判据；具名清单如上（--collect-only 与执行集一致）。
+- 前两次失败运行留痕：method_not_found（旧候选二进制）/ E_TEST_CLIENT_ON_PRODUCTION（guard×fixture 漂移），均已修复并如实登记于上文，未静默。
+== 具名清单（--collect-only）==
+- tests/convergence/test_t2_mcp_full_invocation.py::test_mcp_server_assembles_244_tools
+- tests/convergence/test_t2_mcp_full_invocation.py::test_all_mcp_tools_no_defect
+- tests/convergence/test_t2_mcp_full_invocation.py::test_provider_full_params_cover_required

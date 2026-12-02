@@ -445,6 +445,26 @@ def _spawn_isolated_daemon(bin_path, data_root):
     env["CW_DAEMON_SOCKET"] = os.path.join(data_root, "pipe")
     env["CALLWARDEN_SKIP_AUTO_SETUP"] = "1"
     env["CW_COMPAT_PYTHON"] = sys.executable
+    # guard 对齐（T-1796201799946 附条件收口，主理人 chore 2026-12-02）：
+    # 部署版 daemon 含 test_client_guard（guards/test_client_guard.rs）——
+    # ① 客户端分类读 daemon 自身进程 env 的 PYTEST_CURRENT_TEST/CW_TEST_MODE，
+    #    而 spawn 是从 pytest 进程 env.copy() 的，daemon 会被误判为 test
+    #    client → 剥离这两个标记（隔离 daemon 是被测服务，不是测试客户端）。
+    # ② 数据根分类读 data_root.json；CALLWARDEN_SKIP_AUTO_SETUP=1 跳过建标，
+    #    缺标记按 production 处理 → 「test client × production 根」写 RPC 一律
+    #    E_TEST_CLIENT_ON_PRODUCTION。隔离根是 fixture 全权所有的临时目录，
+    #    显式写入 data_class=test 标记（语义真实：该根仅测试使用）。
+    for _test_marker in ("PYTEST_CURRENT_TEST", "CW_TEST_MODE"):
+        env.pop(_test_marker, None)
+    with open(os.path.join(data_root, "data_root.json"), "w", encoding="utf-8") as _f:
+        json.dump(
+            {
+                "data_class": "test",
+                "created_by": "test-http-daemon-release-acceptance",
+                "created_at": int(time.time()),
+            },
+            _f,
+        )
     # 重定向 manifest/lock 作用域：daemon http_manifest_dir() 读 USERPROFILE
     home = os.path.join(data_root, "userhome")
     os.makedirs(os.path.join(home, ".callwarden"), exist_ok=True)

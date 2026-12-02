@@ -177,3 +177,9 @@ step#1 RP-08 N+1 涟漪收口的授权链完整记录（复核人 reviewer-legac
 - 既有在案授权（主理人裁决 A 两次下发）：route_matrix.rs GENERATED 区行序归位、_categories.py 归类、mcp_wire_harness EXPECTED_TOOL_COUNT、inventory_frozen.json 再冻结、gen_category_overview 生成区间。
 - 同批机械同步（step#1 commit 8e0b70a 一笔内随带 + step#2 37d0d05 补笔）：docs/testing/tool_migration_matrix.md 计数注 244→245、docs/reference/tool_migration_matrix.md 245、tools/README.md 244→245（含 audit 行）、docs/index/frozen.py TOOL_COUNT 全局计数 245、ci.yml 注释 ×2（06e7b39 补笔）、test_cli_c1_semantics 钉数 266→270（step#1 inventory 重生成 266→270 涟漪，记 step#2 全披露绕行，step#1 report 不可改）。
 - 追溯定性：全部为同一 N+1 事件的机械数字同步（生成器/冻结器/全局计数器派生位），沿 RP-08 全披露惯例；特此补记授权链完整闭环（本补记 commit 由主理人亲为，归属主理人 chore，不属任何 step）。
+
+## GAP#3-rust 附条件① 收口（T-1796201799946-e2c41a07，主理人 chore 2026-12-02）
+- **触发**：主理人维护窗口部署 runtime 20261202-181205-60d106118ba7（HEAD 60d1061，release，daemon sha256 d03b0b71…）；RG2-05（T-1796143096089）role_worker 修复 + 本单读臂修复 + GAP#2 facade 同窗生效——两单关单附条件的「daemon 重建部署」运维项同步达成。
+- **T2 复跑全绿**：CW_CONVERGENCE_DAEMON_BIN=runtime/current 部署版二进制，tests/convergence/test_t2_mcp_full_invocation.py 3 passed / 0 FAILED / 0 ERROR / rc=0。证据 .design/rust-gap-write-audit-read/evidence/t2-green.txt（sha256 8bb1e8607142e9472cae911c360740e1b3b0420e9f52685869f57a8708f991c4）。verdict F2 / handoff event 20506 附条件① **达成**。
+- **测试基建漂移修复（全披露，测试侧零生产改动）**：tests/test_http_daemon_release_acceptance.py::_spawn_isolated_daemon —— ①剥离 PYTEST_CURRENT_TEST/CW_TEST_MODE（部署版 test_client_guard 读 daemon 自身 env 判客户端分类，pytest spawn 泄漏致误判 test client）；②隔离数据根显式写 data_root.json data_class=test（SKIP_AUTO_SETUP 跳过建标，缺标按 production → E_TEST_CLIENT_ON_PRODUCTION）。首跑另暴露 fixture 默认候选二进制为 12-01 旧构建（无 dcc461b 方法）→ 显式注入部署版。三次运行（红/红/绿）全程留痕 t2-green.txt，未静默。
+- **遗留观察**：session 级 assert_production_data_root_unchanged 守卫在共享生产 daemon + 并行会话环境下存在环境噪声风险（生产 daemon 自身/他人活动可在测试窗口内改动生产根文件）——本轮未触发（dedup 泄漏文件系首跑旧候选 daemon 所建），后续若误报按时间戳甄别，不预先弱化守卫。
