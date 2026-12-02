@@ -1254,9 +1254,9 @@ impl TaskCollabStore {
         let independence_requirement = text_field("independence_requirement")?;
         let request_id = text_field("request_id")?;
         // task-level Reviewer BLOCKED 没有具体源步骤，必须用显式 JSON null
-        // 表示，而不是让 CLI/Reviewer 伪造一个 step id。其它 outcome 仍要求
-        // 非空步骤；这样既保留 step provenance，又能让 review 状态的空步骤任务
-        // 进入 daemon 原子 remediation 路由。
+        // 表示，而不是让 CLI/Reviewer 伪造一个 step id。stepless（task_steps 为空）
+        // 任务的 reviewer_pass/adjudicator_accepted/adjudicator_returned 也允许
+        // null（放行条件由事务内权威判定）。其它 outcome 仍要求非空步骤。
         let step_id = match params.get("step_id") {
             Some(Value::String(value)) if !value.trim().is_empty() => {
                 Some(value.trim().to_string())
@@ -1294,15 +1294,24 @@ impl TaskCollabStore {
                 ))
             }
         };
-        // REQ-GOV-STEPLESS-VERDICT：task-level（step_id=null）handoff 允许
-        // reviewer_blocked（既有语义）与 reviewer_pass（仅当目标 task 为
-        // stepless，即 task_steps 为空，见 reviewer_pass 分支事务内校验）。
-        // 其余 outcome 仍要求非空步骤；stepless 条件由事务内权威判定，
-        // envelope 层不猜测。
-        if step_id.is_none() && outcome != "reviewer_blocked" && outcome != "reviewer_pass" {
+        // REQ-GOV-STEPLESS-VERDICT / REQ-GOV-STEPLESS-ADJ：task-level
+        // （step_id=null）handoff 允许 reviewer_blocked（既有语义）、reviewer_pass
+        // （上游卡放行，仅 stepless 任务）以及 adjudicator_accepted /
+        // adjudicator_returned（仅 stepless 任务，即 task_steps 为空，见各自
+        // 分支事务内校验）。其余 outcome 仍要求非空步骤；stepless 条件由事务内
+        // 权威判定，envelope 层不猜测。
+        if step_id.is_none()
+            && !matches!(
+                outcome.as_str(),
+                "reviewer_blocked"
+                    | "reviewer_pass"
+                    | "adjudicator_accepted"
+                    | "adjudicator_returned"
+            )
+        {
             return Err(DaemonRpcError::new(
                 "E_HANDOFF_STEP_REQUIRED",
-                "只有 reviewer_blocked 的 task-level handoff 可以使用 step_id=null",
+                "task-level handoff（step_id=null）仅允许 reviewer_blocked（既有语义），以及 reviewer_pass/adjudicator_accepted/adjudicator_returned 在 stepless 任务（task_steps 为空）上使用；其余 outcome 必须绑定非空 step_id",
             ));
         }
         if from_role != expected_route.0
@@ -1575,6 +1584,31 @@ impl TaskCollabStore {
                 None
             };
 
+        // REQ-GOV-STEPLESS-ADJ：adjudicator_accepted 的 stepless 放行——task_steps
+        // 为空的任务允许 task-level 收口（step_id=null），非空 step_id 拒绝
+        // （不得伪造 step 引用）；task_steps 非空时维持现语义零变化（envelope 层
+        // 已要求非空 step_id，此处不再追加其它校验）。
+        if outcome == "adjudicator_accepted" {
+            let task_step_count: i64 = tx
+                .query_row(
+                    "SELECT COUNT(*) FROM task_steps WHERE task_id = ?1",
+                    params![task_id],
+                    |row| row.get(0),
+                )
+                .map_err(|e| {
+                    DaemonRpcError::internal_error(format!(
+                        "查询 adjudicator_accepted task step 失败: {}",
+                        e
+                    ))
+                })?;
+            if task_step_count == 0 && step_id.is_some() {
+                return Err(DaemonRpcError::new(
+                    "E_HANDOFF_STEP_REQUIRED",
+                    "stepless 任务（task_steps 为空）不接受 step_id，请提交 task-level adjudicator_accepted handoff（step_id=null）",
+                ));
+            }
+        }
+
         // Reviewer BLOCKED / Adjudicator RETURNED 都是同一主任务上的治理回复：
         // 从唯一 Verdict Ledger 读取 source verdict/findings，并在本事务中准备
         // 一个 provenance-bound fix_defect。不得创建 child task，也不得修改被审
@@ -1727,7 +1761,13 @@ impl TaskCollabStore {
                         "handoff step_id 与 source verdict step_id 不一致",
                     ));
                 }
-                (None, true) if outcome == "reviewer_blocked" => {}
+                // (None, true)：task-level handoff 引用空 step verdict。既有
+                // reviewer_blocked 语义；adjudicator_returned 在 stepless 任务上
+                // 的 source verdict 是 stepless reviewer_pass（step_id 存库为空串），
+                // 按同一空串 provenance 约定放行。stepless 任务携带非空 step_id 的
+                // 伪造引用已在上方 source step 查询处 fail-closed 拒绝
+                // （E_REMEDIATION_SOURCE_STEP_INVALID）。
+                (None, true) if matches!(outcome.as_str(), "reviewer_blocked" | "adjudicator_returned") => {}
                 (None, false) if outcome == "reviewer_blocked" => {}
                 (None, _) => {
                     return Err(DaemonRpcError::new(
