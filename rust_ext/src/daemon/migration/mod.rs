@@ -11,6 +11,7 @@
 //! - [`workspace_merge`]：遗留 workspace 合并去重计划（tasks.md 7.3 / design §6.4、§8.3）
 //! - [`plan_report`]：迁移计划呈现与确认门（tasks.md 7.4 / design §8.3）
 //! - [`split_governance`]：治理表迁移执行（tasks.md 8.1 / design §8）
+//! - [`verify`]：迁移校验（tasks.md 8.2 / design §8.2）
 
 pub mod baseline_backup;
 pub mod digest;
@@ -19,4 +20,5 @@ pub mod plan_report;
 pub mod split_governance;
 pub mod stage_prereq;
 pub mod table_classification;
+pub mod verify;
 pub mod workspace_merge;
