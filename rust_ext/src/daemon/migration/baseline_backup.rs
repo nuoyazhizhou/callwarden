@@ -294,9 +294,15 @@ pub fn sha256_of_file(path: &Path) -> Result<String, BaselineBackupError> {
     Ok(hex::encode(hasher.finalize()))
 }
 
-/// 在只读连接上执行 `PRAGMA integrity_check`
+/// 对备份副本执行 `PRAGMA integrity_check`
+///
+/// 备份副本是备份流程自己产出的私有快照，因此用读写连接打开：
+/// 含 FTS5 影子表的库在 `integrity_check` 校验倒排索引时需要写权限，
+/// 只读连接必然报 `attempt to write a readonly database`（F-1，verdict
+/// V-8410f0d9def0d406707cfb4f）。fail-closed 语义不变：真实损坏仍以
+/// 非 `ok` 消息返回，由调用方判 `IntegrityFailed`。
 pub fn verify_integrity(path: &Path) -> Result<IntegrityCheck, BaselineBackupError> {
-    let conn = open_readonly(path)?;
+    let conn = Connection::open(path)?;
     let mut stmt = conn.prepare("PRAGMA integrity_check")?;
     let messages = stmt
         .query_map([], |row| row.get::<_, String>(0))?
@@ -342,9 +348,10 @@ pub fn backup_database(
         conn.execute_batch(&format!("VACUUM INTO '{escaped}'"))?;
     }
     let after = sha256_of_file(source)?;
-    let backup_sha256 = sha256_of_file(dest)?;
     let size_bytes = std::fs::metadata(dest)?.len();
 
+    // FTS5 库的完整性校验可能写入备份副本（倒排索引验证），因此产物哈希
+    // 必须在校验之后计算，保证记录的 backup_sha256 与最终文件一致（F-1）。
     let integrity = if opts.verify_integrity {
         let check = verify_integrity(dest)?;
         if !check.ok {
@@ -357,6 +364,7 @@ pub fn backup_database(
     } else {
         None
     };
+    let backup_sha256 = sha256_of_file(dest)?;
 
     Ok(BackupArtifact {
         source_path: source.display().to_string(),
