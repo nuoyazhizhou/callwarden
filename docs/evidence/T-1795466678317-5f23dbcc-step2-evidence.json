@@ -1,0 +1,43 @@
+{
+  "task_id": "T-1795466678317-5f23dbcc",
+  "step_id": "S-1795466678320-5f55ef54",
+  "step": "实现并验证一条含人工关口的 SOP",
+  "executor": "executor-loopforge / sess-executor-loopforge-s3-20260603",
+  "design_basis": [
+    "docs/design/sop-node-model-gap-analysis.md (58be90f)",
+    "docs/design/sop-node-model-extension-design.md (4bcc0d7)"
+  ],
+  "commits": [
+    {"id": "c8e97b7", "phase": "S-a", "summary": "schema v62：task_steps 11 列 + change_audit.attempt，幂等迁移 _migrate_v61_to_v62 + _ensure_task_steps_v62_columns 兜底；Rust sqlite_query 迁移路径 + task_collab_shared 列校验"},
+    {"id": "8878bec", "phase": "S-b/S-c/S-d (Python)", "summary": "Python 治理库层：task_next_step 领取即暂停、gate_approve/gate_reject/retry_from 三方法、report 失败重试排期与 change_audit attempt 作用域；gate_reject 限流按目标步骤 rework_count 计数"},
+    {"id": "50f0f2b", "phase": "S-a 收尾", "summary": "SCHEMA_VERSION 镜像常量 61→62（abi_contract/storage/daemon::mod/role_worker 钉）"},
+    {"id": "44255aa", "phase": "S-b", "summary": "daemon task.claim 人工关口暂停与 waiting 续领（Python 对齐）；响应查询 in_progress 优先防关口抢占续领结果"},
+    {"id": "f3b04f8", "phase": "S-c", "summary": "daemon 三 RPC（gate_approve/gate_reject/retry_from，PROTECTED_MUTATION+NodeExpectation 乐观锁）+ task_steps 写入扩 8 列 + node_type 入口校验 + MCP 三工具增量注册 + 路由矩阵 245→248 CHECK OK"},
+    {"id": "104fc14", "phase": "S-d", "summary": "daemon task.report 失败重试排期 + change_audit attempt 作用域 + remaining 纳入 waiting_approval + RP-08 钉数同步（248/62）"},
+    {"id": "e97088f", "phase": "S-e", "summary": "双端回归：Rust 16 例 + Python 13 例"},
+    {"id": "590ce66", "phase": "docs", "summary": "migration-manifest v62 同步（test_abi_contract 交叉校验通过）+ mcp_tools.json 248 重冻结"},
+    {"id": "27445d2", "phase": "S-e 集成", "summary": "daemon round-trip 集成测试（隔离 release daemon 真跑 2/2）"}
+  ],
+  "verification": [
+    {"command": "cargo test --lib -- v62_ (CARGO_TARGET_DIR=/c/git_work/cw-tgt-loopforge)", "result": "16 passed; 0 failed"},
+    {"command": "pytest tests/test_db_task_gate_model.py", "result": "13 passed"},
+    {"command": "pytest tests/test_db_task_contracts.py tests/test_db_task_dependencies.py tests/test_db_task_gate_model.py tests/test_active_task_persistence.py", "result": "112 passed"},
+    {"command": "pytest tests/test_category_source.py", "result": "17 passed"},
+    {"command": "pytest tests/test_coverage_manifest.py", "result": "11 passed"},
+    {"command": "pytest tests/test_route_matrix_generation.py", "result": "16 passed"},
+    {"command": "pytest tests/test_abi_contract.py", "result": "27 passed"},
+    {"command": "extract_mcp_tools.py（真实 stdio wire）", "result": "tools=248 pages=1 dups=0 no_schema=0"},
+    {"command": "pytest tests/convergence/test_v62_gate_roundtrip.py (CW_CONVERGENCE_DAEMON_BIN=新构建 release)", "result": "2 passed（claim 暂停→E_GATE_STATE_MISMATCH→gate_approve→后续领取；gate_reject 打回留痕→再 claim rework_count 递增）"},
+    {"command": "cargo test --lib 全量", "result": "2594 passed / 7 failed → 6 修复（route_matrix 钉 248×2、role_worker schema 钉 62×4）→ 复跑 17 passed；余 1 挂为并行任务 T-1796180848061 stepful null-step 既有回归（非本卡引入）"}
+  ],
+  "n_plus_one_rp08": {
+    "tool_count": "245→248",
+    "items": ["_categories.py 归类+alias", "gen_route_matrix.py 登记+重生成", "route_matrix.rs GENERATED 区 mirror", "mcp_wire_harness EXPECTED_TOOL_COUNT 248", "frozen inventory（coverage_manifest.json/mcp_tools.json）重冻结", "9 个测试文件钉数（248/62）"]
+  },
+  "disclosed_deviations": [
+    "test_abi_contract.py:281 非钉数（负测试 fixture，'61, 61' 为任意过期输入），真实同步点为 migration-manifest.md（已更新并验证）",
+    "设计内风险：gate 暂停后 re-claim 会领取后续 pending 步骤（Python _find_next_pending_step_tree 只取 pending，设计 §4.1 接受此简化，agent 见 gate 响应自行暂停）",
+    "wire contract（test_mcp_wire_contract.py）需 daemon 候选 sha256 已验收前缀，新构建候选须走 acceptance-gates 独立验收，本轮未绕过",
+    "test_cli_task_lease_parity 等 w3_harness 系测试 spawn 缺 guard 对齐（T-1796201799946 只收口 conftest 版），E_TEST_CLIENT_ON_PRODUCTION 为既有环境欠账"
+  ]
+}
