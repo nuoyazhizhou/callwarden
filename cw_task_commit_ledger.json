@@ -1,4 +1,33 @@
 {
+  "errata": [
+    {
+      "erratum_id": "ERR-T-1795665512729-1da61188-20261202-r1",
+      "task_id": "T-1795665512729-1da61188",
+      "type": "commit_ledger_correction",
+      "status": "append_only_erratum",
+      "discipline": "原 task_commit_entries 条目字节保持不变；本 erratum 为新增顶层键，git diff 为纯增量",
+      "original_entry": {
+        "commit_id": "747ab9a70c2433ddfbace5d69dd6c55d3c54134b",
+        "status": "new_in_master",
+        "source": "direct_fix_20261126"
+      },
+      "correction": {
+        "master_delivery_commit": "b663011460ea0833beeb42b1de27af26e082013a",
+        "twin_side_branch_commit": "747ab9a70c2433ddfbace5d69dd6c55d3c54134b",
+        "finding": "原条目将 747ab9a 登记为 new_in_master 失真；747ab9a 只在侧分支 preq/t7-orphan-archive，b663011 才是 master 真实交付提交"
+      },
+      "basis": [
+        "git diff b663011 747ab9a70c2433ddfbace5d69dd6c55d3c54134b -- cli/main.py => 0 字节（0-byte twin）",
+        "git branch --contains 747ab9a70c2433ddfbace5d69dd6c55d3c54134b => preq/t7-orphan-archive（不含 master）",
+        "git branch --contains b663011 => master / origin/master 等 master 血统",
+        "git merge-base b663011 747ab9a70c2433ddfbace5d69dd6c55d3c54134b => 21a8e102e374e7b6cc4b86c27a38d883f5cbf3c1",
+        "git show --no-patch b663011 => 2026-11-26 12:01:03 +0800 fix(cli): 启动注册改为 daemon 权威解析，修复 workspace 分裂行命中"
+      ],
+      "original_entry_bytes_unchanged": true,
+      "recorded_by": "errata-executor-r1 / errata-executor-r1-i1 / sess-errata-r1-a22f1df3",
+      "recorded_at": "2026-12-02"
+    }
+  ],
   "t1788583773351_gate1b_delivery_20260905": {
     "task_id": "T-1788583773351-2da3bb54",
     "commit_id": "20d3f5ad44ed6ba36f58d6c5a99d19658a5b96d4",

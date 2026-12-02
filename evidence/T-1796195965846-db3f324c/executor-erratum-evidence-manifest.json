@@ -1,0 +1,42 @@
+{
+  "type": "executor_evidence_manifest",
+  "task_id": "T-1796195965846-db3f324c",
+  "scope": "REQ-GOV-ERRATA-CLIREG / clireg T-1795665512729-1da61188 文档类遗留收口",
+  "executor_identity": {
+    "agent_id": "errata-executor-r1",
+    "agent_instance_id": "errata-executor-r1-i1",
+    "session_id": "sess-errata-r1-a22f1df3",
+    "model_id": "workbuddy-hy4flash",
+    "role": "implementer"
+  },
+  "contracts": {
+    "task_contract": {
+      "id": "TC-T-1796195965846-db3f324c",
+      "revision": 1,
+      "hash": "sha256:3669f460f3b05f646417b4479962d399552272e8155b431bc8e6e48c43827441"
+    },
+    "role_contract": {
+      "id": "rcl-T-1796195965846-db3f324c-executor",
+      "revision": 1,
+      "hash": "sha256:2ea2a4c431caacf14557b3fff0e391320ce1275324bacf08ba4a4eb4012f12ac"
+    }
+  },
+  "steps": [
+    {
+      "step_id": "S-1796195965873-dce171c8",
+      "action": "implement",
+      "target_file": "cw_task_commit_ledger.json",
+      "result": "顶层 errata 数组追加 ERR-T-1795665512729-1da61188-20261202-r1；原 task_commit_entries 中 clireg 条目字节未变（git diff 29 行纯新增、0 删除）",
+      "verification": {
+        "json_load": "PASS",
+        "top_level_keys": 168,
+        "task_commit_entries": 225,
+        "errata_count": 1,
+        "git_diff_additions": 29,
+        "git_diff_deletions": 0,
+        "erratum_id": "ERR-T-1795665512729-1da61188-20261202-r1"
+      }
+    }
+  ],
+  "generated_at": "2026-12-02"
+}
