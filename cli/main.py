@@ -3607,7 +3607,15 @@ _STRUCTURED_HANDOFF_ROUTES = {
 def normalize_structured_handoff(payload: Dict[str, Any]) -> Dict[str, Any]:
     """校验并规范化 task.handoff 信封；不执行任何本地写入。
 
-    与 db/db_tasks.normalize_structured_handoff 语义一致（纯函数内联副本）。
+    本函数是 CLI 发送前校验的权威副本（无任务上下文的纯函数）。注意：
+    db/db_tasks.normalize_structured_handoff 是早期内联来源的历史快照，
+    两者自 REQ-GOV-STEPLESS-VERDICT 起语义已分叉——本副本携带 null-step
+    放行规则（reviewer_blocked 既有语义；reviewer_pass /
+    adjudicator_accepted / adjudicator_returned 在 stepless 任务上），而
+    db_tasks 副本无该规则且不被 CLI 写路径引用（check_client_purity 禁止
+    cli/ import db.db_tasks 业务模块，仅历史测试引用）。权威校验仍由
+    daemon task.handoff 在同一事务内重新执行（含事务内 task_steps 计数
+    的 stepless 权威判定）。
     """
     if not isinstance(payload, dict):
         raise ValueError("E_HANDOFF_STRUCTURED_REQUIRED: payload must be object")
@@ -3632,14 +3640,25 @@ def normalize_structured_handoff(payload: Dict[str, Any]) -> Dict[str, Any]:
     expected = _STRUCTURED_HANDOFF_ROUTES.get(outcome)
     if expected is None:
         raise ValueError("E_HANDOFF_OUTCOME_INVALID: " + outcome)
-    # task-level handoff：reviewer_blocked 一直是 task-level；0 步骤（stepless）
-    # 任务的 reviewer_pass 也允许 step_id=null（REQ-GOV-STEPLESS-VERDICT）。本函数
+    # task-level handoff：reviewer_blocked 一直是 task-level；stepless（0 步骤）
+    # 任务的 reviewer_pass / adjudicator_accepted / adjudicator_returned 也允许
+    # step_id=null（REQ-GOV-STEPLESS-VERDICT / REQ-GOV-STEPLESS-ADJ）。本函数
     # 为发送前纯校验、无任务上下文，无法判定 task_steps 是否为空——stepless 条件
     # 由 daemon task.handoff 在事务内权威校验（task_steps 非空时仍 fail-closed 拒绝）。
-    if payload.get("step_id") is None and outcome not in ("reviewer_blocked", "reviewer_pass"):
+    if (
+        payload.get("step_id") is None
+        and outcome
+        not in (
+            "reviewer_blocked",
+            "reviewer_pass",
+            "adjudicator_accepted",
+            "adjudicator_returned",
+        )
+    ):
         raise ValueError(
-            "E_HANDOFF_STEP_REQUIRED: only reviewer task-level handoff "
-            "(reviewer_blocked, or reviewer_pass on stepless task) may use null step_id"
+            "E_HANDOFF_STEP_REQUIRED: task-level handoff (null step_id) only "
+            "allowed for reviewer_blocked, or reviewer_pass/"
+            "adjudicator_accepted/adjudicator_returned on a stepless task"
         )
     actual = (
         str(payload["from_role"]).strip(),

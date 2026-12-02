@@ -83,25 +83,34 @@ def test_cli_normalize_accepts_reviewer_pass_null_step_for_stepless_task():
     assert normalized["step_id"] is None
 
 
-def test_cli_normalize_rejects_null_step_for_adjudicator_handoff():
-    with pytest.raises(ValueError, match="E_HANDOFF_STEP_REQUIRED"):
-        normalize_cli_handoff(
-            _payload(
-                from_role="adjudicator",
-                outcome="adjudicator_returned",
-                next_role="executor",
-                next_action="退回整改",
-                reason="裁决退回",
-                independence_requirement="not_required",
-                step_id=None,
-                identity={
-                    "agent_id": "adj-test",
-                    "session_id": "adj-session",
-                    "model_id": "adj-model",
-                    "role": "adjudicator",
-                },
-            )
+def test_cli_normalize_accepts_adjudicator_null_step_for_stepless_task():
+    """REQ-GOV-STEPLESS-ADJ（T-1796180848061-f90a0cfc）：stepless 任务的
+    adjudicator_accepted/adjudicator_returned task-level handoff 允许
+    step_id=null；stepless 条件由 daemon 在事务内权威校验
+    （task_steps 非空时 fail-closed 拒绝），CLI 纯函数无任务上下文不猜测。"""
+    for outcome, next_role, action in (
+        ("adjudicator_accepted", "complete", "任务收口"),
+        ("adjudicator_returned", "executor", "退回整改"),
+    ):
+        payload = _payload(
+            from_role="adjudicator",
+            outcome=outcome,
+            next_role=next_role,
+            next_action=action,
+            reason="裁决收口",
+            independence_requirement=(
+                "not_applicable" if outcome == "adjudicator_accepted" else "not_required"
+            ),
+            step_id=None,
+            identity={
+                "agent_id": "adj-test",
+                "session_id": "adj-session",
+                "model_id": "adj-model",
+                "role": "adjudicator",
+            },
         )
+        normalized = normalize_cli_handoff(payload)
+        assert normalized["step_id"] is None
 
 
 @pytest.mark.parametrize(
