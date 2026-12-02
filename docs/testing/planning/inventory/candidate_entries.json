@@ -144,15 +144,15 @@
    "server"
   ],
   "mcp_categories": 17,
-  "mcp_tools": 244,
+  "mcp_tools": 245,
   "mcp_backends": {
-   "rust_native": 201,
+   "rust_native": 202,
    "task_rpc": 43
   },
   "mcp_op_classes": {
    "GOVERNANCE_WRITE": 5,
    "PROTECTED_MUTATION": 78,
-   "READ_ONLY": 161
+   "READ_ONLY": 162
   },
   "source_matrix_category_set_consistent": true,
   "schema_matrix_set_consistent": false,
@@ -167,11 +167,11 @@
    ]
   },
   "independent_flags": 8,
-  "candidate_entries_total": 486,
+  "candidate_entries_total": 487,
   "entry_counts_by_surface": {
    "cli": 234,
    "cli_flag": 8,
-   "mcp": 244
+   "mcp": 245
   },
   "entries_blocked_schema_drift": 2,
   "skip_ledger": {
@@ -20353,6 +20353,78 @@
      "kind": "optional",
      "type": "string",
      "snapshot_default": ""
+    }
+   ],
+   "obligations": {
+    "C1": "pending_contract",
+    "C2": "pending_contract",
+    "C3": "pending_contract",
+    "C4": "not_applicable_pending",
+    "C5": "pending_contract",
+    "C6": "pending_contract"
+   },
+   "status": "pending_contract",
+   "status_note": "快照参数待MCP wire runtime复核",
+   "owner": {
+    "planning": "TP-01",
+    "profile_corpus": "TP-02",
+    "cli_extraction": "TP-08C/A1",
+    "mcp_wire_extraction": "A1",
+    "execution": "C/D-phase cards",
+    "gates": "TP-13/E"
+   },
+   "evidence_ref": null
+  },
+  {
+   "entry_id": "MCP:query_write_audit_events",
+   "surface": "mcp",
+   "tool_name": "query_write_audit_events",
+   "category": "audit_bootstrap",
+   "matrix": {
+    "backend": "rust_native",
+    "op_class": "READ_ONLY",
+    "rpc_method": "query_write_audit_events",
+    "module": "tools_task",
+    "batch": "T-1795584884815-7777ebbc",
+    "matrix_status": "migrated"
+   },
+   "schema": {
+    "present": true,
+    "required": [],
+    "optional": [
+     "start",
+     "end",
+     "limit"
+    ],
+    "param_types": {
+     "start": "number",
+     "end": "number",
+     "limit": "integer"
+    },
+    "param_defaults": {
+     "start": null,
+     "end": null,
+     "limit": 100
+    }
+   },
+   "param_obligations": [
+    {
+     "param": "start",
+     "kind": "optional",
+     "type": "number",
+     "snapshot_default": null
+    },
+    {
+     "param": "end",
+     "kind": "optional",
+     "type": "number",
+     "snapshot_default": null
+    },
+    {
+     "param": "limit",
+     "kind": "optional",
+     "type": "integer",
+     "snapshot_default": 100
     }
    ],
    "obligations": {

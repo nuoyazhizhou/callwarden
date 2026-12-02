@@ -112,7 +112,7 @@ _FALLBACK_NAMES: Dict[str, List[str]] = {
         "get_task_symbol_changes", "get_test_cases", "get_test_coverage_summary",
         "get_test_stability", "get_tested_functions", "link_edit_audit_symbols",
         "list_audit_signing_keys", "list_clone_groups", "list_clones", "list_jobs",
-        "record_task_symbol_change", "rotate_audit_signing_key", "rule_seed_bootstrap",
+        "query_write_audit_events", "record_task_symbol_change", "rotate_audit_signing_key", "rule_seed_bootstrap",
         "semgrep_scan_async", "task_apply", "task_capture_diff", "task_close",
         "task_completion_review", "task_create", "task_create_from_plan",
         "task_create_subtask", "task_list", "task_next_step", "task_plan_template",
@@ -275,6 +275,10 @@ ROUTE_OVERRIDES: Dict[str, Dict[str, str]] = {
 
     # ============ tools_task（52） ============
     "audit_verify_chain": {"rpc_method": "audit_verify_chain", "backend": "rust_native", "op": "READ_ONLY", "batch": "P0-COMPAT-v3", "status": "migrated"},
+    # query_write_audit_events（T-1795584884815-7777ebbc MCP 读面；batch/status
+    # 与 rust_ext/src/daemon/route_matrix.rs mirror 条目逐字段一致——
+    # verify_route_matrix 门禁 2 要求 mirror == M 语义相等）
+    "query_write_audit_events": {"rpc_method": "query_write_audit_events", "backend": "rust_native", "op": "READ_ONLY", "batch": "T-1795584884815-7777ebbc", "status": "migrated"},
     "bootstrap_status": {"rpc_method": "bootstrap_status", "backend": "rust_native", "op": "READ_ONLY", "batch": "P0-COMPAT-v3", "status": "migrated"},
     "cancel_job": {"rpc_method": "task.job_cancel", "backend": "task_rpc", "op": "PROTECTED_MUTATION", "batch": "T02-job", "status": "migrated"},
     "cleanup_agent_rule_sync_log": {"rpc_method": "admin.cleanup_rule_sync_log", "backend": "rust_native", "op": "PROTECTED_MUTATION", "batch": "T02-admin", "status": "migrated"},

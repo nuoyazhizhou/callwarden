@@ -47,7 +47,7 @@ Call Warden 通过 MCP Server 暴露 244 个工具，按功能聚合为 17 个�
 | 4 | **Code Health & Metrics** | 12 | 度量 / 健康检查 / 演化 / 热点 / 流失 / 缺陷关联 | Code Health & Metrics |
 | 5 | **Task Orchestration** | 36 | 任务 CRUD / 审批 / 质量门禁 / 符号归因 / capture-diff / 后台 job / 任务-提交关联 / assignment / role prompt / remediation / step 解决 | Task Orchestration |
 | 6 | **Agent Rule Memory** | 11 | 候选 / 审核 / 生效 / 同步 / 提取 / 清理 / 种子 | Agent Rule Memory |
-| 7 | **Audit & Bootstrap** | 10 | 审计链 / 密钥轮换 / 自举 / 检查门禁 / 安全护栏 | Audit & Bootstrap |
+| 7 | **Audit & Bootstrap** | 11 | 审计链 / 密钥轮换 / 自举 / 检查门禁 / 安全护栏 | Audit & Bootstrap |
 | 8 | **Git Integration** | 6 | git 历史 / commit / 变更 / 统计 / 符号历史 / 快照对比 | Git Integration |
 | 9 | **Semgrep & Defects** | 18 | Semgrep / 缺陷知识库 / 影响半径 / 审查就绪 / 跨层 / 符号静态检查 / 变更-缺陷关联 | Semgrep & Defects |
 | 10 | **Coverage & Ownership** | 19 | 注释 / 测试覆盖率 / 测试 case 关联 / 测试稳定性 / CODEOWNERS / 所有权 / 注释恢复 | Coverage & Ownership |
@@ -58,7 +58,7 @@ Call Warden 通过 MCP Server 暴露 244 个工具，按功能聚合为 17 个�
 | 15 | **依赖图与环检测** | 10 | 依赖边 / 接口提供者 / 环检测 / 版本校验 / 工件身份 | 依赖图与环检测 |
 | 16 | **Assignment 与 Lease** | 8 | lease 获取 / 续租 / 释放 / assignment 创建撤销 | Assignment 与 Lease |
 | 17 | **Identity 与 Attestation** | 7 | 动作身份 / 会话隔离 / attestation 撤销 / 注册 | Identity 与 Attestation |
-| **合计** | | **244** | | |
+| **合计** | | **245** | | |
 
 <!-- END:generated-overview -->
 
@@ -2263,6 +2263,7 @@ pip install tree-sitter tree-sitter-languages fastmcp
 | CLI 入口 | MCP 工具 | 说明 |
 | --- | --- | --- |
 | `cw audit verify` | `audit_verify_chain` | 审计链验证 |
+| — | `query_write_audit_events` | MCP 专属，无 CLI 入口 |
 | `cw audit rotate-key` | `rotate_audit_signing_key` | 密钥轮换 |
 | `cw audit keys` | `list_audit_signing_keys` | 密钥列表 |
 | `cw bootstrap status` | `bootstrap_status` | 自举健康 |
@@ -2273,7 +2274,7 @@ pip install tree-sitter tree-sitter-languages fastmcp
 | `cw guardrail rules` | `guardrail_list_rules` | 规则列表 |
 | — | `guardrail_add_rule` | MCP 专属，无 CLI 入口 |
 
-<!-- [7]: 10 工具（8 有 CLI 对应 / 2 MCP 专属） -->
+<!-- [7]: 11 工具（8 有 CLI 对应 / 3 MCP 专属） -->
 
 ### [8] Git Integration
 
@@ -2476,6 +2477,7 @@ pip install tree-sitter tree-sitter-languages fastmcp
 | Workspace & Database | `cw graph` | 构建 C 文件调用图（build-from-c） |
 | Workspace & Database | `cw config` | 分层配置查看与解释（explain/paths） |
 | Query & Search | `cw fts` | FTS5 全文索引构建与状态（rebuild/status） |
+| Call Chain Analysis | `cw journal` | 运行日志 SQLite 查询（append/list） |
 | Code Health & Metrics | `cw dashboard` | 项目综合状态驾驶舱 |
 | Diagnostics | `cw doctor` | 环境诊断与维护 |
 | Identity 与 Attestation | `cw pki` | PKI 生命周期（init/token/enroll/renew/revoke/rotate-server） |

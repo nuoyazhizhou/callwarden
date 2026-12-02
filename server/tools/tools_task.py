@@ -512,6 +512,29 @@ def register(mcp: FastMCP) -> None:
         return _route('audit_verify_chain', {"table_name": table_name, "limit": limit}, 'READ_ONLY')
 
     @mcp.tool()
+    def query_write_audit_events(start: Optional[float] = None, end: Optional[float] = None, limit: int = 100) -> dict:
+        """查询 write_audit_events 写审计事件（只读）
+
+        语义对齐 rust 侧权威 handler（query_compat_handlers.rs::
+        handle_query_write_audit_events，T-1795584884815-7777ebbc MCP 读面）：
+        按 recorded_at 时间范围过滤本 workspace 的写审计事件，
+        recorded_at 倒序（最新在前）、event_id 倒序，LIMIT 截断。
+
+        Args:
+            start: recorded_at 下界（unix 时间戳，含）；None = 不限
+            end: recorded_at 上界（unix 时间戳，不含）；None = 不限
+            limit: 最多返回条数，默认 100；0 = 不返回任何行，负数 = 参数错误
+
+        Returns:
+            write_audit_events 行对象数组（每行含 event_id/workspace_id/
+            db_workspace_id/event_type/outcome/grant_id/principal_id/task_id/
+            step_id/path/base_hash/new_hash/reason_code/request_id/
+            audit_record_id/recorded_at/detail 等字段；build_receipt 行的
+            回执字段展开在行顶层）
+        """
+        return _route('query_write_audit_events', {"start": start, "end": end, "limit": limit}, 'READ_ONLY')
+
+    @mcp.tool()
     def rotate_audit_signing_key(key_id: str, key_secret: str = "") -> dict:
         """轮换审计签名密钥（C7）
 

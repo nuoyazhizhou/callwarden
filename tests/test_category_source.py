@@ -133,10 +133,10 @@ def test_mcp_categories_exactly_partition_registered_tools():
     assert not extra, f"以下归类工具未在 server/tools 注册（幻影条目）: {sorted(extra)}"
 
 
-def test_mcp_tool_count_244():
-    """MCP 工具总数为 244（数量变化时须同步更新文档与本断言）"""
-    assert len(all_tool_names()) == 244, (
-        f"工具总数应为 244，实际 {len(all_tool_names())}"
+def test_mcp_tool_count_245():
+    """MCP 工具总数为 245（数量变化时须同步更新文档与本断言）"""
+    assert len(all_tool_names()) == 245, (
+        f"工具总数应为 245，实际 {len(all_tool_names())}"
     )
 
 

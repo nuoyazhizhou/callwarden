@@ -1,8 +1,8 @@
 {
  "schema": "mcp-tools/v1",
  "card": "TP-08M",
- "source_revision": "14219a0fc531e2997b4fe70fb6c3e138324fa0d3",
- "generated_at": "2026-10-12T17:26:49",
+ "source_revision": "25bc3779d5d47e3a1dc1e2fb06c9923d9bb9e1f8",
+ "generated_at": "2026-12-02T14:29:34",
  "transport": "stdio (真实子进程 cw.py server)",
  "isolation": {
   "daemon_bin_pinned": "C:\\Users\\wanpi\\AppData\\Local\\Temp\\cw-acceptance\\TP-06\\src\\rust_ext\\target\\release\\cw-daemon.exe",
@@ -25,10 +25,10 @@
  "initialize": {
   "protocolVersion": "2025-11-25",
   "serverName": "callwarden",
-  "serverVersion": "1.28.1",
+  "serverVersion": "1.30.0",
   "instructions_present": false
  },
- "tool_count": 244,
+ "tool_count": 245,
  "pagination_pages": 1,
  "duplicate_names": [],
  "tools": [
@@ -839,13 +839,18 @@
   {
    "name": "build_graph",
    "title": null,
-   "description": "完整构建代码知识图谱（全量扫描）\n\nArgs:\n    workspace_instance_id: 目标 workspace 的稳定实例 ID（可选）。\n        留空时由 route_rpc 注入当前活动 workspace（多数场景正确）。\n        显式传入可定向构建指定 workspace——多 workspace 环境下必须\n        显式传入，否则会构建活动 workspace（主仓 1145 文件级扫描，\n        隔离 ws 场景将耗时数百秒并误把主仓算作目标）。\n\nReturns:\n    daemon 结构化统计（scanned/inserted/unchanged/symbols/calls 等）\n",
+   "description": "完整构建代码知识图谱（增量重建：未变化文件免解析）\n\nArgs:\n    workspace_instance_id: 目标 workspace 的稳定实例 ID（可选）。\n        留空时由 route_rpc 注入当前活动 workspace（多数场景正确）。\n        显式传入可定向构建指定 workspace——多 workspace 环境下必须\n        显式传入，否则会构建活动 workspace（主仓 1145 文件级扫描，\n        隔离 ws 场景将耗时数百秒并误把主仓算作目标）。\n    dry_run: 只探测不构建。返回 estimatedFiles/fileCount/maxFiles/\n        overLimit/inProgress/wouldRun/progress/lastBuild，用于大仓\n        构建前的预算检查与后台构建进度轮询。\n\nReturns:\n    dry_run=False：daemon 结构化统计\n    scanned（本轮访问的可索引文件数）、inserted（首次入库或内容变化的\n    文件数）、unchanged（可解析且内容未变化的文件数）、\n    skipped_cached（其中靠 mtime 缓存直接跳过读取/解析的文件数）、\n    deleted（磁盘上已消失、本",
    "inputSchema": {
     "properties": {
      "workspace_instance_id": {
       "default": "",
       "title": "Workspace Instance Id",
       "type": "string"
+     },
+     "dry_run": {
+      "default": false,
+      "title": "Dry Run",
+      "type": "boolean"
      }
     },
     "title": "build_graphArguments",
@@ -989,6 +994,46 @@
    "annotations": null
   },
   {
+   "name": "file_write",
+   "title": null,
+   "description": "S3（ADR-002 §8.2）治理写文件：write.grant → 本机原子替换 → write.commit。\n\n- 仅 bind_scope=remote 的 daemon 启用；loopback fail-closed，无本地旁路；\n- base_hash 由客户端读取原文件计算，commit 失败不回滚本地文件且不静默重试；\n- 与 CLI `cw write` 共用 governed_write_file，语义单一。\n",
+   "inputSchema": {
+    "properties": {
+     "file_path": {
+      "title": "File Path",
+      "type": "string"
+     },
+     "content": {
+      "title": "Content",
+      "type": "string"
+     },
+     "task_id": {
+      "title": "Task Id",
+      "type": "string"
+     },
+     "step_id": {
+      "title": "Step Id",
+      "type": "string"
+     },
+     "workspace_instance_id": {
+      "default": "",
+      "title": "Workspace Instance Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file_path",
+     "content",
+     "task_id",
+     "step_id"
+    ],
+    "title": "file_writeArguments",
+    "type": "object"
+   },
+   "outputSchema": null,
+   "annotations": null
+  },
+  {
    "name": "file_read",
    "title": null,
    "description": "读取文件内容（可选附带符号上下文）\n\nAgent 通过此工具读取文件，替代 IDE 内置 Read 工具。\n支持行号偏移和行数限制，避免一次性返回过大内容。\n\nL4 赋能：include_context=True 时合并返回文件中的符号列表 + 每个函数符号的\n调用方/被调用方摘要（top 3），减少 Agent 3+N 次 MCP 往返为 1 次。\n\nArgs:\n    file_path: 文件路径（相对工作区根目录或绝对路径）\n    offset: 起始行号（从 0 开始，默认 0）\n    limit: 读取行数（默认 200）\n    include_context: 是否附带符号上下文（符号列表+调用方/被调用方摘要，默认 False）\n\nReturns:\n    dict: {path, total_lines, offset, limit, content}，include_context=True 时\n          额外返回 {symbols, symbol_contexts}，文件不存在返回 None\n",
@@ -1039,66 +1084,6 @@
      "result"
     ],
     "title": "file_readOutput",
-    "type": "object"
-   },
-   "annotations": null
-  },
-  {
-   "name": "file_write",
-   "title": null,
-   "description": "S3（ADR-002 §8.2）治理写文件：write.grant → 本机原子替换 → write.commit\n\n仅 bind_scope=remote 的 daemon 启用；loopback fail-closed，无本地旁路。\nbase_hash 由客户端读取原文件计算，commit 失败不回滚本地文件且不静默重试；\n与 CLI cw write 共用 governed_write_file，语义单一。\n\nArgs:\n    file_path: workspace 相对路径\n    content: 新文件内容（UTF-8 文本）\n    task_id: 写入绑定的 task ID\n    step_id: 写入绑定的 step ID\n    workspace_instance_id: 目标 workspace 实例 ID（缺省由 daemon 注册解析）\n\nReturns:\n    dict: write.commit 结果（含 grant_id / 路径 / 哈希与审计落库状态）\n",
-   "inputSchema": {
-    "properties": {
-     "file_path": {
-      "title": "File Path",
-      "type": "string"
-     },
-     "content": {
-      "title": "Content",
-      "type": "string"
-     },
-     "task_id": {
-      "title": "Task Id",
-      "type": "string"
-     },
-     "step_id": {
-      "title": "Step Id",
-      "type": "string"
-     },
-     "workspace_instance_id": {
-      "default": "",
-      "title": "Workspace Instance Id",
-      "type": "string"
-     }
-    },
-    "required": [
-     "file_path",
-     "content",
-     "task_id",
-     "step_id"
-    ],
-    "title": "file_writeArguments",
-    "type": "object"
-   },
-   "outputSchema": {
-    "properties": {
-     "result": {
-      "anyOf": [
-       {
-        "additionalProperties": true,
-        "type": "object"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Result"
-     }
-    },
-    "required": [
-     "result"
-    ],
-    "title": "file_writeOutput",
     "type": "object"
    },
    "annotations": null
@@ -1319,7 +1304,7 @@
   {
    "name": "build_directory",
    "title": null,
-   "description": "构建指定目录的代码图谱\n\nArgs:\n    dir_path: 目录的绝对路径\n\nReturns:\n    构建结果统计\n",
+   "description": "构建指定目录的代码图谱\n\nArgs:\n    dir_path: 目录的绝对路径\n\nReturns:\n    daemon 结构化结果：ok（布尔） / scanned（该目录扫描到的可索引文件数） /\n    refreshed（本轮刷新入库的文件数）/ symbols/calls（本轮解析产出的\n    符号/调用数）/ calls_resolved/calls_ambiguous（本轮受影响名字的\n    边重算结果）。\n",
    "inputSchema": {
     "properties": {
      "dir_path": {
@@ -2065,7 +2050,7 @@
   {
    "name": "task_create",
    "title": null,
-   "description": "创建任务并返回任务对象（含 task_id / status / request_id / snapshot_id）\n\nAgent 通过此工具创建有步骤的任务，然后通过 task_next_step 逐步执行。\n\nBR-01/BR-02 权威契约：task.create 必须显式传入整数 workspace_id (>0)\n与非空 workspace_instance_id；两值由 workspace.register（CLI `cw workspace\nregister` 或等价 RPC）签发，缺 instance 时 daemon 拒绝\n（E_TASK_WORKSPACE_INSTANCE_REQUIRED），不回退隐式合成。\n\nArgs:\n    title: 任务标题\n    description: 任务描述\n    steps: 步骤列表，每个元素含 action/target_file/target_symbol/check_items\n    creator: 创建者标识\n    workspace_id: 工作区整数 id（workspace.register 签发，必传 >0）\n    workspace_instance_id: 工作区实例 id（workspace.register 签发，必传非空）\n\nReturns:\n    任务对象字典；task_id ",
+   "description": "创建任务并返回任务对象（含 task_id / status / request_id / snapshot_id）\n\nAgent 通过此工具创建有步骤的任务，然后通过 task_next_step 逐步执行。\n\nBR-01/BR-02 权威契约：task.create 必须显式传入整数 workspace_id (>0)\n与非空 workspace_instance_id；两值由 workspace.register（CLI `cw workspace\nregister` 或等价 RPC）签发，缺 instance 时 daemon 拒绝\n（E_TASK_WORKSPACE_INSTANCE_REQUIRED），不回退隐式合成。\n\nrole_contracts 缺省自动注入 A' 三角色模板（executor/reviewer/\nadjudicator，与 CLI 一致）；缺合同的任务会被治理门禁判\ngovernance_blocked，定时运行器取不到。\n\nArgs:\n    title: 任务标题\n    description: 任务描述\n    steps: 步骤列表，每个元素含 action/target_file/target_symbol/check_items\n    creator: 创建者标识\n    role_contracts: 角色合同列表（可选；缺省注",
    "inputSchema": {
     "properties": {
      "title": {
@@ -2087,6 +2072,12 @@
       "default": "agent",
       "title": "Creator",
       "type": "string"
+     },
+     "role_contracts": {
+      "default": null,
+      "items": {},
+      "title": "Role Contracts",
+      "type": "array"
      },
      "workspace_id": {
       "default": 0,
@@ -2820,6 +2811,48 @@
      }
     },
     "title": "audit_verify_chainArguments",
+    "type": "object"
+   },
+   "outputSchema": null,
+   "annotations": null
+  },
+  {
+   "name": "query_write_audit_events",
+   "title": null,
+   "description": "查询 write_audit_events 写审计事件（只读）\n\n语义对齐 rust 侧权威 handler（query_compat_handlers.rs::\nhandle_query_write_audit_events，T-1795584884815-7777ebbc MCP 读面）：\n按 recorded_at 时间范围过滤本 workspace 的写审计事件，\nrecorded_at 倒序（最新在前）、event_id 倒序，LIMIT 截断。\n\nArgs:\n    start: recorded_at 下界（unix 时间戳，含）；None = 不限\n    end: recorded_at 上界（unix 时间戳，不含）；None = 不限\n    limit: 最多返回条数，默认 100；0 = 不返回任何行，负数 = 参数错误\n\nReturns:\n    write_audit_events 行对象数组（每行含 event_id/workspace_id/\n    db_workspace_id/event_type/outcome/grant_id/principal_id/task_id/\n    step_id/path/base_hash/new_hash/reason_code/request_id/\n    audit_record_id/recor",
+   "inputSchema": {
+    "properties": {
+     "start": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Start"
+     },
+     "end": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "End"
+     },
+     "limit": {
+      "default": 100,
+      "title": "Limit",
+      "type": "integer"
+     }
+    },
+    "title": "query_write_audit_eventsArguments",
     "type": "object"
    },
    "outputSchema": null,
@@ -5472,7 +5505,7 @@
   {
    "name": "get_applicable_rules",
    "title": null,
-   "description": "按上下文返回匹配的 active 规则\n\nscope 匹配规则：\n- 空 scope = 全局匹配\n- 同字段内多值 OR 匹配（如 languages: [python, rust]）\n- 不同字段间 AND 匹配\n- file_patterns 支持 glob；module_prefixes 前缀匹配\n\n排序：severity 优先级 → 命中字段数 → updated_at 倒序\n\nArgs:\n    context: 上下文 dict，支持字段 languages / file_patterns /\n        symbol_kinds / actions / finding_types / module_prefixes\n    limit: 返回数量上限（默认 10）\n\nReturns:\n    {\"rules\": [...], \"count\": int}\n",
+   "description": "按上下文返回匹配的 active 规则\n\nscope 匹配规则：\n- 空 scope = 全局匹配\n- 同字段内多值 OR 匹配（如 languages: [python, rust]）\n- 不同字段间 AND 匹配\n- file_patterns 支持 glob；module_prefixes 前缀匹配\n\n排序：severity 优先级 → 命中字段数 → updated_at 倒序\n\nArgs:\n    context: 上下文 dict，支持字段 languages / file_patterns /\n        symbol_kinds / actions / finding_types / module_prefixes\n    limit: 返回数量上限（默认 10）\n\n可选扩展（verify_design，不新增工具）：\n    当 context 含 changed_files / impacted_symbols / diff_text 任一字段时，\n    额外返回 design_check：把 active agent_rules 与 guardrail_rules 规则\n    和变更影响面比对，输出违背项（violations）与设计条文引用（design_refs）；\n    未命中时两者为空且不报错。\n\nReturns:\n    {\"rules\":",
    "inputSchema": {
     "properties": {
      "context": {
@@ -5649,17 +5682,20 @@
   {
    "name": "list_build_contexts",
    "title": null,
-   "description": "列出 workspace 的所有构建上下文（build variants）\n\nArgs:\n    workspace_id: workspace ID\n",
+   "description": "列出 workspace 的所有构建上下文（build variants）\n\nArgs:\n    workspace_id: **deprecated（P3-2）**。workspace 数字 ID：快照库\n        `workspaces.id` 或 daemon registry ROWID 二义（ROWID 随注册轮换，\n        不可持久化）。旧调用继续可用；新调用请用 workspace_instance_id。\n    workspace_instance_id: 目标 workspace 的稳定实例 ID（推荐）。缺省时\n        由 route_rpc 注入当前活动 workspace。\n",
    "inputSchema": {
     "properties": {
      "workspace_id": {
+      "default": 0,
       "title": "Workspace Id",
       "type": "integer"
+     },
+     "workspace_instance_id": {
+      "default": "",
+      "title": "Workspace Instance Id",
+      "type": "string"
      }
     },
-    "required": [
-     "workspace_id"
-    ],
     "title": "list_build_contextsArguments",
     "type": "object"
    },
@@ -5669,22 +5705,25 @@
   {
    "name": "get_build_context",
    "title": null,
-   "description": "查询构建上下文详情（flags + defines + include_paths）\n\nArgs:\n    workspace_id: workspace ID\n    build_context_hash: 构建上下文哈希\n",
+   "description": "查询构建上下文详情（flags + defines + include_paths）\n\nArgs:\n    workspace_id: **deprecated（P3-2）**，语义同 list_build_contexts。\n    build_context_hash: 构建上下文哈希（支持唯一前缀）\n    workspace_instance_id: 目标 workspace 的稳定实例 ID（推荐）。\n",
    "inputSchema": {
     "properties": {
      "workspace_id": {
+      "default": 0,
       "title": "Workspace Id",
       "type": "integer"
      },
      "build_context_hash": {
+      "default": "",
       "title": "Build Context Hash",
+      "type": "string"
+     },
+     "workspace_instance_id": {
+      "default": "",
+      "title": "Workspace Instance Id",
       "type": "string"
      }
     },
-    "required": [
-     "workspace_id",
-     "build_context_hash"
-    ],
     "title": "get_build_contextArguments",
     "type": "object"
    },
@@ -5714,17 +5753,20 @@
   {
    "name": "get_active_build_context",
    "title": null,
-   "description": "查询当前活跃的构建上下文\n\nArgs:\n    workspace_id: workspace ID\n",
+   "description": "查询当前活跃的构建上下文\n\nArgs:\n    workspace_id: **deprecated（P3-2）**，语义同 list_build_contexts。\n    workspace_instance_id: 目标 workspace 的稳定实例 ID（推荐）。\n",
    "inputSchema": {
     "properties": {
      "workspace_id": {
+      "default": 0,
       "title": "Workspace Id",
       "type": "integer"
+     },
+     "workspace_instance_id": {
+      "default": "",
+      "title": "Workspace Instance Id",
+      "type": "string"
      }
     },
-    "required": [
-     "workspace_id"
-    ],
     "title": "get_active_build_contextArguments",
     "type": "object"
    },
@@ -5963,7 +6005,7 @@
   {
    "name": "submit_verdict",
    "title": null,
-   "description": "提交 Reviewer Verdict（写路径，P1，daemon 权威）\n\n薄壳转发：把 legacy MCP 枚举适配为 daemon native v1 wire 后经\n``verdict.submit`` RPC 透传（业务校验/落库全在 Rust daemon，不回退\n本地 SQLite）。不可以执行时 fail-closed 返回结构化错误。\n\nArgs:\n    task_id: 关联任务 ID\n    step_id: 被审步骤 ID（daemon 校验 step current binding）\n    contract_id: Task Contract ID\n    contract_revision: Task Contract revision（正整数）\n    contract_hash: Task Contract hash\n    role_contract_id: Role Contract revision id（role_contract_revision_id）\n    role_contract_revision: Role Contract revision（正整数）\n    role_contract_hash: Role Contract hash\n    phase: Verdict 阶段（legacy PRE_VERDICT/PO",
+   "description": "提交 Reviewer Verdict（写路径，P1，daemon 权威）\n\n薄壳转发：把 legacy MCP 枚举适配为 daemon native v1 wire 后经\n``verdict.submit`` RPC 透传（业务校验/落库全在 Rust daemon，不回退\n本地 SQLite）。不可以执行时 fail-closed 返回结构化错误。\n\nArgs:\n    task_id: 关联任务 ID\n    step_id: 被审步骤 ID（daemon 校验 step current binding）\n    contract_id: Task Contract ID\n    contract_revision: Task Contract revision（正整数）\n    contract_hash: Task Contract hash\n    role_contract_id: Role Contract revision id（role_contract_revision_id）\n    role_contract_revision: Role Contract revision（正整数）\n    role_contract_hash: Role Contract hash\n    phase: Verdict 阶段。legacy PRE_VERDICT/PO",
    "inputSchema": {
     "properties": {
      "task_id": {
@@ -6206,6 +6248,11 @@
       "title": "Identity Agent Id",
       "type": "string"
      },
+     "identity_agent_instance_id": {
+      "default": "",
+      "title": "Identity Agent Instance Id",
+      "type": "string"
+     },
      "identity_session_id": {
       "default": "",
       "title": "Identity Session Id",
@@ -6286,6 +6333,11 @@
       "title": "Identity Agent Id",
       "type": "string"
      },
+     "identity_agent_instance_id": {
+      "default": "",
+      "title": "Identity Agent Instance Id",
+      "type": "string"
+     },
      "identity_session_id": {
       "default": "",
       "title": "Identity Session Id",
@@ -6356,6 +6408,11 @@
      "identity_agent_id": {
       "default": "",
       "title": "Identity Agent Id",
+      "type": "string"
+     },
+     "identity_agent_instance_id": {
+      "default": "",
+      "title": "Identity Agent Instance Id",
       "type": "string"
      },
      "identity_session_id": {
@@ -7037,7 +7094,7 @@
   {
    "name": "lease_acquire",
    "title": null,
-   "description": "获取安全 Lease（P4，Req 11.2-11.3）\n\n原子比较当前 Lease 状态：已有未过期 active lease 则拒绝；已过期则覆盖。\nfencing counter 单调递增（Req 11.3）。raw token 仅本次响应返回一次，\n数据库只存 sha256 hash（Req 11.2），调用方须妥善保存用于 renew/release\n与受保护写操作。\n\nLease 保证的是 daemon 在线期间的并发正确性；防篡改归属 Attestation 校验\n与追加式 Evidence_Ledger，不防止离线直接改库（Req 11.13, 14.32）。\n\nArgs:\n    task_id: 关联任务 ID\n    role: 角色（implementer/reviewer/tester/planner）\n    agent_id: holder Agent 标识（必填，Req 11.2）\n    session_id: holder Session 标识（必填）\n    model_id: holder Model 标识（必填）\n    ttl_seconds: 有效期（秒），expires_at = 权威时钟 + ttl\n\nReturns:\n    成功：{ok: True, lease_id, token, fencing_counter, acqui",
+   "description": "获取安全 Lease（P4，Req 11.2-11.3）\n\n原子比较当前 Lease 状态：已有未过期 active lease 则拒绝；已过期则覆盖。\nfencing counter 单调递增（Req 11.3）。raw token 仅本次响应返回一次，\n数据库只存 sha256 hash（Req 11.2），调用方须妥善保存用于 renew/release\n与受保护写操作。\n\nLease 保证的是 daemon 在线期间的并发正确性；防篡改归属 Attestation 校验\n与追加式 Evidence_Ledger，不防止离线直接改库（Req 11.13, 14.32）。\n\nArgs:\n    task_id: 关联任务 ID\n    role: 角色（implementer/reviewer/tester/planner）\n    agent_id: holder Agent 标识（必填，Req 11.2）\n    session_id: holder Session 标识（必填）\n    model_id: holder Model 标识（必填）\n    agent_instance_id: holder Agent 实例标识（可选，空串不并入 identity）\n    ttl_seconds: 有效期（秒），expires_at = 权威时钟 + ttl\n\nReturn",
    "inputSchema": {
     "properties": {
      "task_id": {
@@ -7064,6 +7121,11 @@
       "title": "Model Id",
       "type": "string"
      },
+     "agent_instance_id": {
+      "default": "",
+      "title": "Agent Instance Id",
+      "type": "string"
+     },
      "ttl_seconds": {
       "default": 3600.0,
       "title": "Ttl Seconds",
@@ -7082,7 +7144,7 @@
   {
    "name": "lease_renew",
    "title": null,
-   "description": "续租 Lease（P4，Req 11.4-11.5）\n\n要求当前 token hash、holder Identity 与未过期；校验通过后从权威时钟\n设置更晚的 expires_at 并更新 renewed_at。幂等：重复有效 renew 返回同一\nlease 状态，不递增 fencing counter，不创建新 lease（Req 11.5）。\n\nArgs:\n    task_id: 任务 ID\n    role: 角色\n    token: Lease raw token（acquire 返回）\n    agent_id: holder Agent 标识\n    session_id: holder Session 标识\n    model_id: holder Model 标识\n    ttl_seconds: 续租后有效期（秒）\n\nReturns:\n    成功：{ok: True, lease_id, fencing_counter, renewed_at, expires_at}\n    失败：{ok: False, code, message_key, detail, ...}\n",
+   "description": "续租 Lease（P4，Req 11.4-11.5）\n\n要求当前 token hash、holder Identity 与未过期；校验通过后从权威时钟\n设置更晚的 expires_at 并更新 renewed_at。幂等：重复有效 renew 返回同一\nlease 状态，不递增 fencing counter，不创建新 lease（Req 11.5）。\n\nArgs:\n    task_id: 任务 ID\n    role: 角色\n    token: Lease raw token（acquire 返回）\n    agent_id: holder Agent 标识\n    session_id: holder Session 标识\n    model_id: holder Model 标识\n    agent_instance_id: holder Agent 实例标识（可选，空串不并入 identity）\n    ttl_seconds: 续租后有效期（秒）\n\nReturns:\n    成功：{ok: True, lease_id, fencing_counter, renewed_at, expires_at}\n    失败：{ok: False, code, message_key, detail, ...}\n",
    "inputSchema": {
     "properties": {
      "task_id": {
@@ -7110,6 +7172,11 @@
      "model_id": {
       "default": "",
       "title": "Model Id",
+      "type": "string"
+     },
+     "agent_instance_id": {
+      "default": "",
+      "title": "Agent Instance Id",
       "type": "string"
      },
      "ttl_seconds": {
@@ -7132,7 +7199,7 @@
   {
    "name": "lease_release",
    "title": null,
-   "description": "释放 Lease（P4，Req 11.6-11.7）\n\n当前 token 匹配时原子追加 release 审计事件并将 lease 置 released。\n幂等：重复 release 返回同一 released 状态，不改变 fencing counter，\n不创建第二个 active lease（Req 11.7）。\n\nArgs:\n    task_id: 任务 ID\n    role: 角色\n    token: Lease raw token\n    agent_id: 发起者 Agent 标识\n    session_id: 发起者 Session 标识\n    model_id: 发起者 Model 标识\n\nReturns:\n    成功：{ok: True, lease_id, fencing_counter, released_at, status}\n    失败：{ok: False, code, message_key, detail, ...}\n",
+   "description": "释放 Lease（P4，Req 11.6-11.7）\n\n当前 token 匹配时原子追加 release 审计事件并将 lease 置 released。\n幂等：重复 release 返回同一 released 状态，不改变 fencing counter，\n不创建第二个 active lease（Req 11.7）。\n\nArgs:\n    task_id: 任务 ID\n    role: 角色\n    token: Lease raw token\n    agent_id: 发起者 Agent 标识\n    session_id: 发起者 Session 标识\n    model_id: 发起者 Model 标识\n    agent_instance_id: 发起者 Agent 实例标识（可选，空串不并入 identity）\n\nReturns:\n    成功：{ok: True, lease_id, fencing_counter, released_at, status}\n    失败：{ok: False, code, message_key, detail, ...}\n",
    "inputSchema": {
     "properties": {
      "task_id": {
@@ -7160,6 +7227,11 @@
      "model_id": {
       "default": "",
       "title": "Model Id",
+      "type": "string"
+     },
+     "agent_instance_id": {
+      "default": "",
+      "title": "Agent Instance Id",
       "type": "string"
      }
     },
@@ -7677,9 +7749,10 @@
   "build_graph": {
    "present": true,
    "type": "object",
-   "property_count": 1,
+   "property_count": 2,
    "required": [],
    "properties": [
+    "dry_run",
     "workspace_instance_id"
    ]
   },
@@ -7743,6 +7816,24 @@
    "property_count": 0,
    "required": [],
    "properties": []
+  },
+  "file_write": {
+   "present": true,
+   "type": "object",
+   "property_count": 5,
+   "required": [
+    "file_path",
+    "content",
+    "task_id",
+    "step_id"
+   ],
+   "properties": [
+    "content",
+    "file_path",
+    "step_id",
+    "task_id",
+    "workspace_instance_id"
+   ]
   },
   "file_read": {
    "present": true,
@@ -8151,13 +8242,14 @@
   "task_create": {
    "present": true,
    "type": "object",
-   "property_count": 6,
+   "property_count": 7,
    "required": [
     "title"
    ],
    "properties": [
     "creator",
     "description",
+    "role_contracts",
     "steps",
     "title",
     "workspace_id",
@@ -8404,6 +8496,17 @@
    "properties": [
     "limit",
     "table_name"
+   ]
+  },
+  "query_write_audit_events": {
+   "present": true,
+   "type": "object",
+   "property_count": 3,
+   "required": [],
+   "properties": [
+    "end",
+    "limit",
+    "start"
    ]
   },
   "rotate_audit_signing_key": {
@@ -9640,36 +9743,32 @@
   "list_build_contexts": {
    "present": true,
    "type": "object",
-   "property_count": 1,
-   "required": [
-    "workspace_id"
-   ],
+   "property_count": 2,
+   "required": [],
    "properties": [
-    "workspace_id"
+    "workspace_id",
+    "workspace_instance_id"
    ]
   },
   "get_build_context": {
    "present": true,
    "type": "object",
-   "property_count": 2,
-   "required": [
-    "workspace_id",
-    "build_context_hash"
-   ],
+   "property_count": 3,
+   "required": [],
    "properties": [
     "build_context_hash",
-    "workspace_id"
+    "workspace_id",
+    "workspace_instance_id"
    ]
   },
   "get_active_build_context": {
    "present": true,
    "type": "object",
-   "property_count": 1,
-   "required": [
-    "workspace_id"
-   ],
+   "property_count": 2,
+   "required": [],
    "properties": [
-    "workspace_id"
+    "workspace_id",
+    "workspace_instance_id"
    ]
   },
   "get_resolved_edges": {
@@ -9803,7 +9902,7 @@
   "append_evidence": {
    "present": true,
    "type": "object",
-   "property_count": 23,
+   "property_count": 24,
    "required": [
     "task_id",
     "step_id",
@@ -9819,6 +9918,7 @@
     "evidence_type",
     "fencing_counter",
     "identity_agent_id",
+    "identity_agent_instance_id",
     "identity_model_id",
     "identity_role",
     "identity_session_id",
@@ -9840,7 +9940,7 @@
   "task_remediation_create": {
    "present": true,
    "type": "object",
-   "property_count": 12,
+   "property_count": 13,
    "required": [
     "task_id",
     "source_step_id",
@@ -9851,6 +9951,7 @@
    "properties": [
     "fencing_counter",
     "identity_agent_id",
+    "identity_agent_instance_id",
     "identity_model_id",
     "identity_role",
     "identity_session_id",
@@ -9866,7 +9967,7 @@
   "task_step_resolve": {
    "present": true,
    "type": "object",
-   "property_count": 12,
+   "property_count": 13,
    "required": [
     "task_id",
     "failed_step_id",
@@ -9883,6 +9984,7 @@
     "failed_step_id",
     "fencing_counter",
     "identity_agent_id",
+    "identity_agent_instance_id",
     "identity_model_id",
     "identity_role",
     "identity_session_id",
@@ -10164,12 +10266,13 @@
   "lease_acquire": {
    "present": true,
    "type": "object",
-   "property_count": 6,
+   "property_count": 7,
    "required": [
     "task_id"
    ],
    "properties": [
     "agent_id",
+    "agent_instance_id",
     "model_id",
     "role",
     "session_id",
@@ -10180,7 +10283,7 @@
   "lease_renew": {
    "present": true,
    "type": "object",
-   "property_count": 7,
+   "property_count": 8,
    "required": [
     "task_id",
     "role",
@@ -10188,6 +10291,7 @@
    ],
    "properties": [
     "agent_id",
+    "agent_instance_id",
     "model_id",
     "role",
     "session_id",
@@ -10199,7 +10303,7 @@
   "lease_release": {
    "present": true,
    "type": "object",
-   "property_count": 6,
+   "property_count": 7,
    "required": [
     "task_id",
     "role",
@@ -10207,6 +10311,7 @@
    ],
    "properties": [
     "agent_id",
+    "agent_instance_id",
     "model_id",
     "role",
     "session_id",
@@ -10286,6 +10391,6 @@
    ]
   }
  },
- "elapsed_seconds": 1.85,
+ "elapsed_seconds": 2.95,
  "tools_without_input_schema": []
 }

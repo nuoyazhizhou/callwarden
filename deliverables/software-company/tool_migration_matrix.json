@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-11-16T22:35:02",
-  "total_tools": 244,
+  "generated_at": "2026-12-02T14:04:28",
+  "total_tools": 245,
   "backends": [
     "rust_native",
     "task_rpc",
@@ -1908,6 +1908,16 @@
       "op_class": "READ_ONLY",
       "batch": "existing-native",
       "status": "stable"
+    },
+    {
+      "name": "query_write_audit_events",
+      "module": "tools_task",
+      "current_backend": "rust_native",
+      "target_backend": "rust_native",
+      "rpc_method": "query_write_audit_events",
+      "op_class": "READ_ONLY",
+      "batch": "T-1795584884815-7777ebbc",
+      "status": "migrated"
     },
     {
       "name": "record_task_symbol_change",

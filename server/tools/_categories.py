@@ -142,7 +142,8 @@ TOOL_CATEGORIES: List[ToolCategory] = [
         scope="审计链 / 密钥轮换 / 自举 / 检查门禁 / 安全护栏",
         cli_category="audit_bootstrap",
         tools=[
-            "audit_verify_chain", "rotate_audit_signing_key",
+            "audit_verify_chain", "query_write_audit_events",
+            "rotate_audit_signing_key",
             "list_audit_signing_keys", "bootstrap_status", "run_check_gate",
             "resolve_gate_findings", "guardrail_scan", "guardrail_check_edit",
             "guardrail_list_rules", "guardrail_add_rule",
@@ -440,6 +441,7 @@ TOOL_CLI_MAPPING: "dict[str, tuple[str, str] | None]" = {
 
     # [7] audit_bootstrap
     "audit_verify_chain": ("audit verify", "审计链验证"),
+    "query_write_audit_events": None,  # 写审计事件查询仅 MCP 读面（rust handler query_compat_handlers），CLI 无对应子命令
     "rotate_audit_signing_key": ("audit rotate-key", "密钥轮换"),
     "list_audit_signing_keys": ("audit keys", "密钥列表"),
     "bootstrap_status": ("bootstrap status", "自举健康"),

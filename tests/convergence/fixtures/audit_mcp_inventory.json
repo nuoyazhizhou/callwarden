@@ -1,8 +1,8 @@
 {
   "source": "server/tools/*.py @mcp.tool() (via gen_route_matrix) + tool_migration_matrix.json",
-  "src_tool_count": 244,
-  "matrix_tool_count": 244,
-  "matrix_total_tools_field": 244,
+  "src_tool_count": 245,
+  "matrix_tool_count": 245,
+  "matrix_total_tools_field": 245,
   "consistent": true,
   "only_in_source_code": [],
   "only_in_matrix": [],
@@ -16,7 +16,7 @@
     "tools_security": 36,
     "tools_semantic": 19,
     "tools_summary": 31,
-    "tools_task": 55,
+    "tools_task": 56,
     "tools_task_prompt": 1,
     "tools_workspace": 28
   },
@@ -1478,6 +1478,15 @@
       "name": "audit_verify_chain",
       "module": "tools_task",
       "rpc_method": "audit_verify_chain",
+      "target_backend": "rust_native",
+      "current_backend": "rust_native",
+      "op_class": "READ_ONLY",
+      "status": "migrated"
+    },
+    {
+      "name": "query_write_audit_events",
+      "module": "tools_task",
+      "rpc_method": "query_write_audit_events",
       "target_backend": "rust_native",
       "current_backend": "rust_native",
       "op_class": "READ_ONLY",

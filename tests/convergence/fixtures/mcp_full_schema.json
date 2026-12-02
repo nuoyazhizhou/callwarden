@@ -1,5 +1,5 @@
 {
-  "total": 244,
+  "total": 245,
   "tools": [
     {
       "name": "append_evidence",
@@ -302,6 +302,31 @@
           "type": "integer",
           "default": 3,
           "title": "Depth",
+          "description": ""
+        }
+      }
+    },
+    {
+      "name": "query_write_audit_events",
+      "description": "查询 write_audit_events 写审计事件（只读）\n\n语义对齐 rust 侧权威 handler（query_compat_handlers.rs::\nhandle_query_write_audit_events，T-1795584884815-7777ebbc MCP 读面）：\n按 recorded_at 时间范围过滤本 workspace 的写审计事件，\nrecorded_at 倒序（最新在前）、event_id 倒序，LIMIT 截断。\n\nArgs:\n    start: recorded_at 下界（unix 时间戳，含）；None = 不限\n    end: recorded_at 上界（unix 时间戳，不含）；None = 不限\n    limit: 最多返回条数，默认 100；0 = 不返回任何行，负数 = 参数错误\n\nReturns:\n    write_audit_events 行对象数组（每行含 event_id/workspace_id/\n    db_workspace_id/event_type/outcome/grant_id/principal_id/task_id/\n    step_id/path/base_hash/new_hash/reason_code/request_id/\n    audit_record_id/recor",
+      "required": [],
+      "params": {
+        "start": {
+          "type": "number",
+          "default": null,
+          "title": "Start",
+          "description": ""
+        },
+        "end": {
+          "type": "number",
+          "default": null,
+          "title": "End",
+          "description": ""
+        },
+        "limit": {
+          "type": "integer",
+          "default": 100,
+          "title": "Limit",
           "description": ""
         }
       }

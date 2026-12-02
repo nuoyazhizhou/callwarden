@@ -1,18 +1,18 @@
 {
  "schema": "frozen-inventory/v1",
  "card": "TP-08F",
- "frozen_at": "2026-11-11T21:00:04",
- "source_revision": "cda275de20230fe7d73f46da02ba25801be1f040",
+ "frozen_at": "2026-12-02T14:45:46",
+ "source_revision": "25bc3779d5d47e3a1dc1e2fb06c9923d9bb9e1f8",
  "profile": "P-COMMITTED-windows-amd64-py314",
  "version_binding": {
-  "cli_tree_sha256": "95e42f5ed6854c1d4313359ee1de82841126b3d5f99f16d3a85b5cee7a081503",
-  "mcp_tools_sha256": "d420fcda891342766cfb07e6de6b6a54d26497b817a92690ff67c79d9372fbc5",
-  "tp01_candidates_sha256": "e775c08419ed94e02e6db228ebc53aa58d85b538e6214502f6bcdc93839e1f2d"
+  "cli_tree_sha256": "620e42abc2f5bdc3798219b88c4d740ae638ffcd0f02960e39002c91b5fbdacd",
+  "mcp_tools_sha256": "d47019956c8a3201389da05b6420384063ce1db4009c397e7295f1b994df7662",
+  "tp01_candidates_sha256": "b6b1726b95d49453a0d65890dcf9692b00ed3b86409fed44c9f8ca4b639b39ea"
  },
  "counts": {
-  "cli_entries": 266,
-  "mcp_entries": 244,
-  "total": 510
+  "cli_entries": 270,
+  "mcp_entries": 245,
+  "total": 515
  },
  "obligation_model": {
   "C1": "正常业务语义：有效前置下至少一条正常场景，独立oracle与业务结果一致",
@@ -36,15 +36,15 @@
      "detect_cycle",
      "detect_cycles"
     ],
-    "wire_tool_count": 244,
-    "source_decorator_count": 244
+    "wire_tool_count": 245,
+    "source_decorator_count": 245
    },
    "statement": "wire 实测集合含 detect_call_cycles/detect_dependency_cycle，不含陈旧名 detect_cycle/detect_cycles；总数相等不再掩盖集合漂移"
   }
  ],
  "reconciliation": {
   "cli": {
-   "real": 266,
+   "real": 270,
    "static": 234,
    "static_only": [],
    "real_new": [
@@ -67,6 +67,8 @@
     "gc policy show",
     "install-agent",
     "install-hook",
+    "journal append",
+    "journal list",
     "map",
     "module-calls",
     "orphan-symbols",
@@ -81,7 +83,9 @@
     "rule candidate reject",
     "semantic-search",
     "similar",
+    "task contract-show",
     "top-callers",
+    "workspace migrate",
     "write"
    ],
    "reclassified_as_flag_variant": [
@@ -97,8 +101,8 @@
    "note": "static_only 中的 daemon * 与 install-agent * / install-hook * 已由第3层提取与位置参数 choices 展开覆盖；map text/mermaid 在真实 parser 中为 --format 旗标 choices，归为参数等价类而非独立入口"
   },
   "mcp": {
-   "real": 244,
-   "static": 244,
+   "real": 245,
+   "static": 245,
    "static_only": [],
    "real_new": []
   },
@@ -1486,6 +1490,17 @@
       "default": 0.8,
       "flags": [
        "--similarity"
+      ]
+     },
+     {
+      "dest": "fail_on_findings",
+      "nargs": 0,
+      "required": false,
+      "type": "",
+      "choices": null,
+      "default": false,
+      "flags": [
+       "--fail-on-findings"
       ]
      }
     ],
@@ -3741,6 +3756,17 @@
       "flags": [
        "--depth"
       ]
+     },
+     {
+      "dest": "fail_on_findings",
+      "nargs": 0,
+      "required": false,
+      "type": "",
+      "choices": null,
+      "default": false,
+      "flags": [
+       "--fail-on-findings"
+      ]
      }
     ],
     "mutually_exclusive_groups": [],
@@ -5488,6 +5514,17 @@
       "default": false,
       "flags": [
        "--summary"
+      ]
+     },
+     {
+      "dest": "fail_on_findings",
+      "nargs": 0,
+      "required": false,
+      "type": "",
+      "choices": null,
+      "default": false,
+      "flags": [
+       "--fail-on-findings"
       ]
      }
     ],
@@ -11420,6 +11457,213 @@
       "flags": [
        "--include-info"
       ]
+     },
+     {
+      "dest": "fail_on_findings",
+      "nargs": 0,
+      "required": false,
+      "type": "",
+      "choices": null,
+      "default": false,
+      "flags": [
+       "--fail-on-findings"
+      ]
+     }
+    ],
+    "mutually_exclusive_groups": [],
+    "param_equivalence_classes": []
+   },
+   "obligations": {
+    "C1": "applicable_pending_case",
+    "C2": "applicable_pending_case",
+    "C3": "applicable_pending_case",
+    "C4": "applicable_pending_case",
+    "C5": "applicable_pending_case",
+    "C6": "applicable_pending_case"
+   },
+   "profile": "P-COMMITTED-windows-amd64-py314",
+   "applicability": "applicable",
+   "status": "frozen_inventory",
+   "provenance": {
+    "method": "argparse parser capture (real)",
+    "source": "cli_tree.json"
+   }
+  },
+  {
+   "entry_id": "CLI:journal append",
+   "surface": "cli",
+   "invocation": "journal append",
+   "top_level": "journal",
+   "category": "call_chain",
+   "entry_kind": "nested_subcommand",
+   "parent": "journal",
+   "params": {
+    "available": true,
+    "prog": "cw journal append",
+    "positionals": [
+     {
+      "dest": "event",
+      "nargs": null,
+      "required": true,
+      "type": "",
+      "choices": null,
+      "default": null
+     }
+    ],
+    "options": [
+     {
+      "dest": "run_id",
+      "nargs": null,
+      "required": false,
+      "type": "",
+      "choices": null,
+      "default": "",
+      "flags": [
+       "--run-id"
+      ]
+     },
+     {
+      "dest": "task_id",
+      "nargs": null,
+      "required": false,
+      "type": "",
+      "choices": null,
+      "default": "",
+      "flags": [
+       "--task-id"
+      ]
+     },
+     {
+      "dest": "detail",
+      "nargs": null,
+      "required": false,
+      "type": "",
+      "choices": null,
+      "default": "",
+      "flags": [
+       "--detail"
+      ]
+     },
+     {
+      "dest": "ts",
+      "nargs": null,
+      "required": false,
+      "type": "",
+      "choices": null,
+      "default": "",
+      "flags": [
+       "--ts"
+      ]
+     },
+     {
+      "dest": "json",
+      "nargs": 0,
+      "required": false,
+      "type": "",
+      "choices": null,
+      "default": false,
+      "flags": [
+       "--json"
+      ]
+     }
+    ],
+    "mutually_exclusive_groups": [],
+    "param_equivalence_classes": []
+   },
+   "obligations": {
+    "C1": "applicable_pending_case",
+    "C2": "applicable_pending_case",
+    "C3": "applicable_pending_case",
+    "C4": "applicable_pending_case",
+    "C5": "applicable_pending_case",
+    "C6": "applicable_pending_case"
+   },
+   "profile": "P-COMMITTED-windows-amd64-py314",
+   "applicability": "applicable",
+   "status": "frozen_inventory",
+   "provenance": {
+    "method": "argparse parser capture (real)",
+    "source": "cli_tree.json"
+   }
+  },
+  {
+   "entry_id": "CLI:journal list",
+   "surface": "cli",
+   "invocation": "journal list",
+   "top_level": "journal",
+   "category": "call_chain",
+   "entry_kind": "nested_subcommand",
+   "parent": "journal",
+   "params": {
+    "available": true,
+    "prog": "cw journal list",
+    "positionals": [],
+    "options": [
+     {
+      "dest": "run_id",
+      "nargs": null,
+      "required": false,
+      "type": "",
+      "choices": null,
+      "default": "",
+      "flags": [
+       "--run-id"
+      ]
+     },
+     {
+      "dest": "event",
+      "nargs": null,
+      "required": false,
+      "type": "",
+      "choices": null,
+      "default": "",
+      "flags": [
+       "--event"
+      ]
+     },
+     {
+      "dest": "task_id",
+      "nargs": null,
+      "required": false,
+      "type": "",
+      "choices": null,
+      "default": "",
+      "flags": [
+       "--task-id"
+      ]
+     },
+     {
+      "dest": "since",
+      "nargs": null,
+      "required": false,
+      "type": "",
+      "choices": null,
+      "default": "",
+      "flags": [
+       "--since"
+      ]
+     },
+     {
+      "dest": "limit",
+      "nargs": null,
+      "required": false,
+      "type": "int",
+      "choices": null,
+      "default": 0,
+      "flags": [
+       "--limit"
+      ]
+     },
+     {
+      "dest": "json",
+      "nargs": 0,
+      "required": false,
+      "type": "",
+      "choices": null,
+      "default": false,
+      "flags": [
+       "--json"
+      ]
      }
     ],
     "mutually_exclusive_groups": [],
@@ -12151,6 +12395,17 @@
       "default": 50,
       "flags": [
        "--limit"
+      ]
+     },
+     {
+      "dest": "fail_on_findings",
+      "nargs": 0,
+      "required": false,
+      "type": "",
+      "choices": null,
+      "default": false,
+      "flags": [
+       "--fail-on-findings"
       ]
      }
     ],
@@ -13986,6 +14241,17 @@
       "default": "HEAD",
       "flags": [
        "--head"
+      ]
+     },
+     {
+      "dest": "fail_on_findings",
+      "nargs": 0,
+      "required": false,
+      "type": "",
+      "choices": null,
+      "default": false,
+      "flags": [
+       "--fail-on-findings"
       ]
      }
     ],
@@ -16023,6 +16289,70 @@
       ]
      }
     ]
+   },
+   "obligations": {
+    "C1": "applicable_pending_case",
+    "C2": "applicable_pending_case",
+    "C3": "applicable_pending_case",
+    "C4": "applicable_pending_case",
+    "C5": "applicable_pending_case",
+    "C6": "applicable_pending_case"
+   },
+   "profile": "P-COMMITTED-windows-amd64-py314",
+   "applicability": "applicable",
+   "status": "frozen_inventory",
+   "provenance": {
+    "method": "argparse parser capture (real)",
+    "source": "cli_tree.json"
+   }
+  },
+  {
+   "entry_id": "CLI:task contract-show",
+   "surface": "cli",
+   "invocation": "task contract-show",
+   "top_level": "task",
+   "category": "task",
+   "entry_kind": "nested_subcommand",
+   "parent": "task",
+   "params": {
+    "available": true,
+    "prog": "cw task contract-show",
+    "positionals": [
+     {
+      "dest": "task_id",
+      "nargs": null,
+      "required": true,
+      "type": "",
+      "choices": null,
+      "default": null
+     }
+    ],
+    "options": [
+     {
+      "dest": "revision",
+      "nargs": null,
+      "required": false,
+      "type": "int",
+      "choices": null,
+      "default": null,
+      "flags": [
+       "--revision"
+      ]
+     },
+     {
+      "dest": "json",
+      "nargs": 0,
+      "required": false,
+      "type": "",
+      "choices": null,
+      "default": false,
+      "flags": [
+       "--json"
+      ]
+     }
+    ],
+    "mutually_exclusive_groups": [],
+    "param_equivalence_classes": []
    },
    "obligations": {
     "C1": "applicable_pending_case",
@@ -18747,6 +19077,72 @@
    }
   },
   {
+   "entry_id": "CLI:workspace migrate",
+   "surface": "cli",
+   "invocation": "workspace migrate",
+   "top_level": "workspace",
+   "category": "workspace_database",
+   "entry_kind": "nested_subcommand",
+   "parent": "workspace",
+   "params": {
+    "available": true,
+    "prog": "cw workspace migrate",
+    "positionals": [],
+    "options": [
+     {
+      "dest": "dry_run",
+      "nargs": 0,
+      "required": false,
+      "type": "",
+      "choices": null,
+      "default": false,
+      "flags": [
+       "--dry-run"
+      ]
+     },
+     {
+      "dest": "root",
+      "nargs": null,
+      "required": false,
+      "type": "",
+      "choices": null,
+      "default": [],
+      "flags": [
+       "--root"
+      ]
+     },
+     {
+      "dest": "json",
+      "nargs": 0,
+      "required": false,
+      "type": "",
+      "choices": null,
+      "default": false,
+      "flags": [
+       "--json"
+      ]
+     }
+    ],
+    "mutually_exclusive_groups": [],
+    "param_equivalence_classes": []
+   },
+   "obligations": {
+    "C1": "applicable_pending_case",
+    "C2": "applicable_pending_case",
+    "C3": "applicable_pending_case",
+    "C4": "applicable_pending_case",
+    "C5": "applicable_pending_case",
+    "C6": "applicable_pending_case"
+   },
+   "profile": "P-COMMITTED-windows-amd64-py314",
+   "applicability": "applicable",
+   "status": "frozen_inventory",
+   "provenance": {
+    "method": "argparse parser capture (real)",
+    "source": "cli_tree.json"
+   }
+  },
+  {
    "entry_id": "CLI:workspace register",
    "surface": "cli",
    "invocation": "workspace register",
@@ -20949,9 +21345,10 @@
     "inputSchema_type": "object",
     "required": [],
     "properties": [
+     "dry_run",
      "workspace_instance_id"
     ],
-    "property_count": 1,
+    "property_count": 2,
     "description_present": true
    },
    "obligations": {
@@ -21176,44 +21573,6 @@
    }
   },
   {
-   "entry_id": "MCP:file_read",
-   "surface": "mcp",
-   "tool_name": "file_read",
-   "invocation": "file_read",
-   "category": null,
-   "entry_kind": "mcp_wire_tool",
-   "params": {
-    "available": true,
-    "inputSchema_type": "object",
-    "required": [
-     "file_path"
-    ],
-    "properties": [
-     "file_path",
-     "include_context",
-     "limit",
-     "offset"
-    ],
-    "property_count": 4,
-    "description_present": true
-   },
-   "obligations": {
-    "C1": "applicable_pending_case",
-    "C2": "applicable_pending_case",
-    "C3": "applicable_pending_case",
-    "C4": "applicable_pending_case",
-    "C5": "applicable_pending_case",
-    "C6": "applicable_pending_case"
-   },
-   "profile": "P-COMMITTED-windows-amd64-py314",
-   "applicability": "applicable",
-   "status": "frozen_inventory",
-   "provenance": {
-    "method": "MCP stdio wire list_tools (real subprocess)",
-    "source": "mcp_tools.json"
-   }
-  },
-  {
    "entry_id": "MCP:file_write",
    "surface": "mcp",
    "tool_name": "file_write",
@@ -21237,6 +21596,44 @@
      "workspace_instance_id"
     ],
     "property_count": 5,
+    "description_present": true
+   },
+   "obligations": {
+    "C1": "applicable_pending_case",
+    "C2": "applicable_pending_case",
+    "C3": "applicable_pending_case",
+    "C4": "applicable_pending_case",
+    "C5": "applicable_pending_case",
+    "C6": "applicable_pending_case"
+   },
+   "profile": "P-COMMITTED-windows-amd64-py314",
+   "applicability": "applicable",
+   "status": "frozen_inventory",
+   "provenance": {
+    "method": "MCP stdio wire list_tools (real subprocess)",
+    "source": "mcp_tools.json"
+   }
+  },
+  {
+   "entry_id": "MCP:file_read",
+   "surface": "mcp",
+   "tool_name": "file_read",
+   "invocation": "file_read",
+   "category": null,
+   "entry_kind": "mcp_wire_tool",
+   "params": {
+    "available": true,
+    "inputSchema_type": "object",
+    "required": [
+     "file_path"
+    ],
+    "properties": [
+     "file_path",
+     "include_context",
+     "limit",
+     "offset"
+    ],
+    "property_count": 4,
     "description_present": true
    },
    "obligations": {
@@ -22573,12 +22970,13 @@
     "properties": [
      "creator",
      "description",
+     "role_contracts",
      "steps",
      "title",
      "workspace_id",
      "workspace_instance_id"
     ],
-    "property_count": 6,
+    "property_count": 7,
     "description_present": true
    },
    "obligations": {
@@ -23229,6 +23627,41 @@
      "table_name"
     ],
     "property_count": 2,
+    "description_present": true
+   },
+   "obligations": {
+    "C1": "applicable_pending_case",
+    "C2": "applicable_pending_case",
+    "C3": "applicable_pending_case",
+    "C4": "applicable_pending_case",
+    "C5": "applicable_pending_case",
+    "C6": "applicable_pending_case"
+   },
+   "profile": "P-COMMITTED-windows-amd64-py314",
+   "applicability": "applicable",
+   "status": "frozen_inventory",
+   "provenance": {
+    "method": "MCP stdio wire list_tools (real subprocess)",
+    "source": "mcp_tools.json"
+   }
+  },
+  {
+   "entry_id": "MCP:query_write_audit_events",
+   "surface": "mcp",
+   "tool_name": "query_write_audit_events",
+   "invocation": "query_write_audit_events",
+   "category": null,
+   "entry_kind": "mcp_wire_tool",
+   "params": {
+    "available": true,
+    "inputSchema_type": "object",
+    "required": [],
+    "properties": [
+     "end",
+     "limit",
+     "start"
+    ],
+    "property_count": 3,
     "description_present": true
    },
    "obligations": {
@@ -27056,13 +27489,12 @@
    "params": {
     "available": true,
     "inputSchema_type": "object",
-    "required": [
-     "workspace_id"
-    ],
+    "required": [],
     "properties": [
-     "workspace_id"
+     "workspace_id",
+     "workspace_instance_id"
     ],
-    "property_count": 1,
+    "property_count": 2,
     "description_present": true
    },
    "obligations": {
@@ -27091,15 +27523,13 @@
    "params": {
     "available": true,
     "inputSchema_type": "object",
-    "required": [
-     "workspace_id",
-     "build_context_hash"
-    ],
+    "required": [],
     "properties": [
      "build_context_hash",
-     "workspace_id"
+     "workspace_id",
+     "workspace_instance_id"
     ],
-    "property_count": 2,
+    "property_count": 3,
     "description_present": true
    },
    "obligations": {
@@ -27128,13 +27558,12 @@
    "params": {
     "available": true,
     "inputSchema_type": "object",
-    "required": [
-     "workspace_id"
-    ],
+    "required": [],
     "properties": [
-     "workspace_id"
+     "workspace_id",
+     "workspace_instance_id"
     ],
-    "property_count": 1,
+    "property_count": 2,
     "description_present": true
    },
    "obligations": {
@@ -27498,6 +27927,7 @@
      "evidence_type",
      "fencing_counter",
      "identity_agent_id",
+     "identity_agent_instance_id",
      "identity_model_id",
      "identity_role",
      "identity_session_id",
@@ -27515,7 +27945,7 @@
      "verifier_name",
      "verifier_version"
     ],
-    "property_count": 23,
+    "property_count": 24,
     "description_present": true
    },
    "obligations": {
@@ -27554,6 +27984,7 @@
     "properties": [
      "fencing_counter",
      "identity_agent_id",
+     "identity_agent_instance_id",
      "identity_model_id",
      "identity_role",
      "identity_session_id",
@@ -27565,7 +27996,7 @@
      "source_verdict_id",
      "task_id"
     ],
-    "property_count": 12,
+    "property_count": 13,
     "description_present": true
    },
    "obligations": {
@@ -27610,6 +28041,7 @@
      "failed_step_id",
      "fencing_counter",
      "identity_agent_id",
+     "identity_agent_instance_id",
      "identity_model_id",
      "identity_role",
      "identity_session_id",
@@ -27618,7 +28050,7 @@
      "request_id",
      "task_id"
     ],
-    "property_count": 12,
+    "property_count": 13,
     "description_present": true
    },
    "obligations": {
@@ -28329,13 +28761,14 @@
     ],
     "properties": [
      "agent_id",
+     "agent_instance_id",
      "model_id",
      "role",
      "session_id",
      "task_id",
      "ttl_seconds"
     ],
-    "property_count": 6,
+    "property_count": 7,
     "description_present": true
    },
    "obligations": {
@@ -28371,6 +28804,7 @@
     ],
     "properties": [
      "agent_id",
+     "agent_instance_id",
      "model_id",
      "role",
      "session_id",
@@ -28378,7 +28812,7 @@
      "token",
      "ttl_seconds"
     ],
-    "property_count": 7,
+    "property_count": 8,
     "description_present": true
    },
    "obligations": {
@@ -28414,13 +28848,14 @@
     ],
     "properties": [
      "agent_id",
+     "agent_instance_id",
      "model_id",
      "role",
      "session_id",
      "task_id",
      "token"
     ],
-    "property_count": 6,
+    "property_count": 7,
     "description_present": true
    },
    "obligations": {

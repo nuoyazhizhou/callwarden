@@ -6,7 +6,7 @@
 
 - CLI 顶层集合 == cli.categories.COMMAND_CATEGORIES 展开（当前 87）
 - MCP 集合 == server.tools._categories.TOOL_CATEGORIES
-           == scripts.gen_route_matrix.build_matrix() 工具集（当前 244）
+           == scripts.gen_route_matrix.build_matrix() 工具集（当前 245）
 - op_class 三值枚举合法；id 全局唯一；cli_leaf.parent 必须是已登记顶层
 - counts 与条目实际数量一致
 
@@ -166,10 +166,10 @@ def test_mcp_matches_source_of_truth(entries: list) -> None:
     assert not mismatched, f"MCP 工具分类/op_class 不一致: {mismatched}"
 
 
-def test_mcp_count_is_244(entries: list) -> None:
-    """当前事实锚点：244 工具。增减工具时本用例与真相源同步更新。"""
+def test_mcp_count_is_245(entries: list) -> None:
+    """当前事实锚点：245 工具。增减工具时本用例与真相源同步更新。"""
     n = sum(1 for e in entries if e["kind"] == "mcp")
-    assert n == 244, f"MCP 工具数漂移: {n} != 244（若为合法增减，"
+    assert n == 245, f"MCP 工具数漂移: {n} != 245（若为合法增减，"
     "请同步 server/tools/_categories.py 与本锚点）"
 
 
