@@ -72,6 +72,8 @@ mod task_collab_contract;
 mod task_collab_contract_repair;
 #[path = "task_collab_evidence.rs"]
 mod task_collab_evidence;
+#[path = "task_collab_gate.rs"]
+mod task_collab_gate;
 #[path = "task_collab_governance.rs"]
 mod task_collab_governance;
 #[path = "task_collab_identity.rs"]
@@ -1493,6 +1495,23 @@ fn contract_row_to_map(r: &rusqlite::Row<'_>) -> rusqlite::Result<Map<String, Va
     Ok(m)
 }
 
+/// v62（设计 §2.1）：步骤整数字段读取（max_reworks/max_attempts），
+/// 缺省/空值回落默认值，与 Python `int(step.get(name, default) or default)` 对齐。
+fn step_int_field(step: &Map<String, Value>, name: &str, default: i64) -> i64 {
+    let Some(value) = step.get(name) else {
+        return default;
+    };
+    if let Some(n) = value.as_i64() {
+        return n;
+    }
+    if let Some(text) = value.as_str() {
+        if let Ok(n) = text.parse::<i64>() {
+            return n;
+        }
+    }
+    default
+}
+
 /// 在调用方已有事务中持久化任务步骤。
 ///
 /// `task.create` 和 `task.split` 都必须使用这条路径，避免 daemon RPC
@@ -1504,16 +1523,30 @@ fn insert_task_steps(
     steps: &[Value],
     ts: f64,
 ) -> Result<(), DaemonRpcError> {
+    const NODE_TYPES: [&str; 4] = ["agent", "script", "manual_gate", "sub_flow"];
     for (step_index, raw_step) in steps.iter().enumerate() {
         let step = raw_step
             .as_object()
             .ok_or_else(|| DaemonRpcError::invalid_params("steps 的每一项必须是 JSON object"))?;
         let step_id = generate_step_id();
+        // v62（设计 §2.1）：node_type 入口校验（与 Python task_create 同语义，
+        // 非法值拒绝写入；旧行默认 agent，行为与现状完全一致）。
+        let node_type = step_field(step, "node_type");
+        let node_type = if node_type.is_empty() { "agent" } else { node_type.as_str() };
+        if !NODE_TYPES.contains(&node_type) {
+            return Err(DaemonRpcError::invalid_params(format!(
+                "非法 node_type={:?}（允许值: {:?}）",
+                node_type, NODE_TYPES
+            )));
+        }
         tx.execute(
             "INSERT INTO task_steps
              (id, task_id, step_index, action, target_file, target_symbol,
-              check_items, status, result, created_at, completed_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'pending', '', ?8, NULL)",
+              check_items, status, result, created_at, completed_at,
+              node_type, gate_prompt, sub_task_id, reject_to_step_id,
+              max_reworks, max_attempts, retry_strategy)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'pending', '', ?8, NULL,
+                     ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
             params![
                 step_id,
                 task_id,
@@ -1523,6 +1556,13 @@ fn insert_task_steps(
                 step_field(step, "target_symbol"),
                 step_field(step, "check_items"),
                 ts,
+                node_type,
+                step_field(step, "gate_prompt"),
+                step_field(step, "sub_task_id"),
+                step_field(step, "reject_to_step_id"),
+                step_int_field(step, "max_reworks", 0),
+                step_int_field(step, "max_attempts", 1),
+                step_field(step, "retry_strategy"),
             ],
         )
         .map_err(|e| DaemonRpcError::internal_error(format!("task_step 写入失败: {}", e)))?;

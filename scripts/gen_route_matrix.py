@@ -115,9 +115,11 @@ _FALLBACK_NAMES: Dict[str, List[str]] = {
         "query_write_audit_events", "record_task_symbol_change", "rotate_audit_signing_key", "rule_seed_bootstrap",
         "semgrep_scan_async", "task_apply", "task_capture_diff", "task_close",
         "task_completion_review", "task_create", "task_create_from_plan",
-        "task_create_subtask", "task_list", "task_next_step", "task_plan_template",
+        "task_create_subtask", "task_gate_approve", "task_gate_reject",
+        "task_list", "task_next_step", "task_plan_template",
         "task_quality_findings", "task_report_step", "task_resolve_block",
-        "task_resolve_quality_finding", "task_rollback", "task_split", "task_status",
+        "task_resolve_quality_finding", "task_rollback", "task_retry_from",
+        "task_split", "task_status",
         "task_status_tree", "wait_for_job", "work_next_job",
     ],
     "tools_summary": [
@@ -426,6 +428,10 @@ ROUTE_OVERRIDES: Dict[str, Dict[str, str]] = {
     "submit_verdict": {"rpc_method": "verdict.submit", "backend": "rust_native", "op": "GOVERNANCE_WRITE", "batch": "existing-native", "status": "stable"},
     "task_remediation_create": {"rpc_method": "task.remediation.create", "backend": "rust_native", "op": "PROTECTED_MUTATION", "batch": "existing-native", "status": "stable"},
     "task_step_resolve": {"rpc_method": "task.step.resolve", "backend": "rust_native", "op": "PROTECTED_MUTATION", "batch": "existing-native", "status": "stable"},
+    # v62（设计 §4.2）：SOP 节点模型——人工关口裁决与从任意节点重跑
+    "task_gate_approve": {"rpc_method": "task.gate_approve", "backend": "rust_native", "op": "PROTECTED_MUTATION", "batch": "existing-native", "status": "stable"},
+    "task_gate_reject": {"rpc_method": "task.gate_reject", "backend": "rust_native", "op": "PROTECTED_MUTATION", "batch": "existing-native", "status": "stable"},
+    "task_retry_from": {"rpc_method": "task.retry_from", "backend": "rust_native", "op": "PROTECTED_MUTATION", "batch": "existing-native", "status": "stable"},
 
     # ============ tools_dependency_graph（10） ============
     "build_hard_dependency_edges": {"rpc_method": "task.job_submit", "backend": "task_rpc", "op": "PROTECTED_MUTATION", "batch": "T02-job", "status": "migrated", "job_type": "hard_dep_edges"},

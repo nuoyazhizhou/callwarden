@@ -385,6 +385,73 @@ def register(mcp: FastMCP) -> None:
         return _route('task.report', {"task_id": task_id, "step_id": step_id, "result": result, "success": success, "changes": changes if changes is not None else [], "identity": identity, "snapshot_id": snapshot_id}, 'PROTECTED_MUTATION')
 
     @mcp.tool()
+    def task_gate_approve(task_id: str, step_id: str, note: str = "", expect: dict = None, identity: dict = None, snapshot_id: str = "") -> dict:
+        """人工关口放行（v62 SOP 节点模型）
+
+        将 waiting_approval 的 manual_gate 步骤置 done，任务 waiting → in_progress，
+        后续步骤可继续领取。写 gate_result 与 gate.approved 事件留痕。
+
+        Args:
+            task_id: 任务 ID
+            step_id: 关口步骤 ID（须为 manual_gate 且 waiting_approval）
+            note: 放行备注（写入 gate_result.reason）
+            expect: 乐观锁期望值 {status, attempt, rework_count}（提供即校验，
+                    不匹配返回 E_GATE_STATE_MISMATCH）
+            identity: P3 结构化身份 JSON（裁决人身份，写入 actor_identity）
+            snapshot_id: 可选 snapshot reference（写入 gate_result 与事件 evidence_hash）
+
+        Returns:
+            {task_id, step_id, step_status, task_status, gate_result}
+        """
+        return _route('task.gate_approve', {"task_id": task_id, "step_id": step_id, "note": note, "expect": expect, "identity": identity, "snapshot_id": snapshot_id}, 'PROTECTED_MUTATION')
+
+    @mcp.tool()
+    def task_gate_reject(task_id: str, step_id: str, target_step_id: str = "", reason: str = "", expect: dict = None, identity: dict = None) -> dict:
+        """人工关口打回重跑（v62 SOP 节点模型）
+
+        将目标步骤及其后同任务内非终态步骤重置 pending（清 result/gate_result/
+        feedback），目标步骤 rework_count++、feedback=reason；关口步骤自身回
+        pending。max_reworks>0 且超限返回 E_REWORK_LIMIT。
+
+        Args:
+            task_id: 任务 ID
+            step_id: 关口步骤 ID（须为 manual_gate 且 waiting_approval）
+            target_step_id: 打回目标步骤（缺省取步骤 reject_to_step_id，两者皆空
+                            返回 E_REJECT_TARGET_REQUIRED）
+            reason: 打回理由（写入目标步骤 feedback 与 gate.rejected 事件）
+            expect: 乐观锁期望值 {status, attempt, rework_count}
+            identity: P3 结构化身份 JSON（裁决人身份）
+
+        Returns:
+            {task_id, step_id, target_step_id, step_status, task_status,
+             reset_step_ids, target_rework_count}
+        """
+        return _route('task.gate_reject', {"task_id": task_id, "step_id": step_id, "target_step_id": target_step_id, "reason": reason, "expect": expect, "identity": identity}, 'PROTECTED_MUTATION')
+
+    @mcp.tool()
+    def task_retry_from(task_id: str, step_id: str, reason: str = "", expect: dict = None, identity: dict = None, lease_token: str = "", fencing_counter: int = 0) -> dict:
+        """从任意节点重跑（v62 SOP 节点模型，仅 executor）
+
+        校验目标步骤上游（同任务 step_index 更小者）全部 done，否则
+        E_UPSTREAM_NOT_DONE；将目标步骤及其后非终态步骤重置 pending、attempt++；
+        保留 change_audit（带旧 attempt）与既有产物；已 review/applied/closed
+        任务先走 reopen 路径再重置。发 step.retried 事件。
+
+        Args:
+            task_id: 任务 ID
+            step_id: 重跑目标步骤 ID
+            reason: 重跑理由（写入 step.retried 事件）
+            expect: 乐观锁期望值 {status, attempt, rework_count}
+            identity: P3 结构化身份 JSON（必须为 executor 角色，否则 E_ROLE_MISMATCH）
+            lease_token: 可选 executor lease 凭证（提供时走受保护写校验）
+            fencing_counter: 可选 fencing 计数（与 lease_token 成对提供）
+
+        Returns:
+            {task_id, step_id, step_status, task_status, reset_step_ids, attempt}
+        """
+        return _route('task.retry_from', {"task_id": task_id, "step_id": step_id, "reason": reason, "expect": expect, "identity": identity, "lease_token": lease_token, "fencing_counter": fencing_counter}, 'PROTECTED_MUTATION')
+
+    @mcp.tool()
     def record_task_symbol_change(task_id: str, file_path: str, step_id: str = "",
                                   edit_audit_id: int = 0, change_audit_id: str = "",
                                   qualified_name: str = "", symbol_name: str = "",

@@ -289,6 +289,8 @@ pub const TOOL_ROUTES: &[ToolRoute] = &[
     ToolRoute { name: "task_create", module: "tools_task", target_backend: Backend::TaskRpc, rpc_method: "task.create", op_class: OpClass::ProtectedMutation, batch: "existing-task", status: "stable" },
     ToolRoute { name: "task_create_from_plan", module: "tools_task", target_backend: Backend::TaskRpc, rpc_method: "task.create_from_plan", op_class: OpClass::ProtectedMutation, batch: "existing-task", status: "stable" },
     ToolRoute { name: "task_create_subtask", module: "tools_task", target_backend: Backend::TaskRpc, rpc_method: "task.create_subtask", op_class: OpClass::ProtectedMutation, batch: "existing-task", status: "stable" },
+    ToolRoute { name: "task_gate_approve", module: "tools_task", target_backend: Backend::RustNative, rpc_method: "task.gate_approve", op_class: OpClass::ProtectedMutation, batch: "existing-native", status: "stable" },
+    ToolRoute { name: "task_gate_reject", module: "tools_task", target_backend: Backend::RustNative, rpc_method: "task.gate_reject", op_class: OpClass::ProtectedMutation, batch: "existing-native", status: "stable" },
     ToolRoute { name: "task_governance_projection", module: "tools_task", target_backend: Backend::TaskRpc, rpc_method: "task.governance_projection.get", op_class: OpClass::ReadOnly, batch: "existing-task", status: "stable" },
     ToolRoute { name: "task_list", module: "tools_task", target_backend: Backend::TaskRpc, rpc_method: "task.list", op_class: OpClass::ReadOnly, batch: "existing-task", status: "stable" },
     ToolRoute { name: "task_next_step", module: "tools_task", target_backend: Backend::TaskRpc, rpc_method: "task.claim", op_class: OpClass::ProtectedMutation, batch: "existing-task", status: "stable" },
@@ -297,6 +299,7 @@ pub const TOOL_ROUTES: &[ToolRoute] = &[
     ToolRoute { name: "task_report_step", module: "tools_task", target_backend: Backend::TaskRpc, rpc_method: "task.report", op_class: OpClass::ProtectedMutation, batch: "existing-task", status: "stable" },
     ToolRoute { name: "task_resolve_block", module: "tools_task", target_backend: Backend::TaskRpc, rpc_method: "task.reopen", op_class: OpClass::ProtectedMutation, batch: "existing-task", status: "stable" },
     ToolRoute { name: "task_resolve_quality_finding", module: "tools_task", target_backend: Backend::TaskRpc, rpc_method: "task.resolve_quality_finding", op_class: OpClass::ProtectedMutation, batch: "existing-task", status: "stable" },
+    ToolRoute { name: "task_retry_from", module: "tools_task", target_backend: Backend::RustNative, rpc_method: "task.retry_from", op_class: OpClass::ProtectedMutation, batch: "existing-native", status: "stable" },
     ToolRoute { name: "task_rollback", module: "tools_task", target_backend: Backend::TaskRpc, rpc_method: "task.rollback", op_class: OpClass::ProtectedMutation, batch: "existing-task", status: "stable" },
     ToolRoute { name: "task_split", module: "tools_task", target_backend: Backend::TaskRpc, rpc_method: "task.split", op_class: OpClass::ProtectedMutation, batch: "existing-task", status: "stable" },
     ToolRoute { name: "task_status", module: "tools_task", target_backend: Backend::TaskRpc, rpc_method: "task.status", op_class: OpClass::ReadOnly, batch: "existing-task", status: "stable" },
@@ -405,10 +408,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_coverage_is_245() {
-        // 244 + query_write_audit_events（T-1795584884815-7777ebbc MCP 读面）
-        assert_eq!(TOOL_ROUTES.len(), 245);
-        assert!(ToolRegistry::validate_coverage(245).is_ok());
+    fn test_coverage_is_248() {
+        // 245 + task_gate_approve/task_gate_retry 三 v62 关口工具（T-1795466678317-5f23dbcc）
+        assert_eq!(TOOL_ROUTES.len(), 248);
+        assert!(ToolRegistry::validate_coverage(248).is_ok());
     }
 
     #[test]
@@ -447,6 +450,6 @@ mod tests {
     #[test]
     fn test_meta_tools_length() {
         let v = ToolRegistry::meta_tools_value();
-        assert_eq!(v.as_array().map(|a| a.len()), Some(245));
+        assert_eq!(v.as_array().map(|a| a.len()), Some(248));
     }
 }

@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-12-02T14:04:28",
-  "total_tools": 245,
+  "generated_at": "2026-12-03T02:40:44",
+  "total_tools": 248,
   "backends": [
     "rust_native",
     "task_rpc",
@@ -2051,6 +2051,26 @@
       "status": "stable"
     },
     {
+      "name": "task_gate_approve",
+      "module": "tools_task",
+      "current_backend": "rust_native",
+      "target_backend": "rust_native",
+      "rpc_method": "task.gate_approve",
+      "op_class": "PROTECTED_MUTATION",
+      "batch": "existing-native",
+      "status": "stable"
+    },
+    {
+      "name": "task_gate_reject",
+      "module": "tools_task",
+      "current_backend": "rust_native",
+      "target_backend": "rust_native",
+      "rpc_method": "task.gate_reject",
+      "op_class": "PROTECTED_MUTATION",
+      "batch": "existing-native",
+      "status": "stable"
+    },
+    {
       "name": "task_governance_projection",
       "module": "tools_task",
       "current_backend": "task_rpc",
@@ -2128,6 +2148,16 @@
       "rpc_method": "task.resolve_quality_finding",
       "op_class": "PROTECTED_MUTATION",
       "batch": "existing-task",
+      "status": "stable"
+    },
+    {
+      "name": "task_retry_from",
+      "module": "tools_task",
+      "current_backend": "rust_native",
+      "target_backend": "rust_native",
+      "rpc_method": "task.retry_from",
+      "op_class": "PROTECTED_MUTATION",
+      "batch": "existing-native",
       "status": "stable"
     },
     {

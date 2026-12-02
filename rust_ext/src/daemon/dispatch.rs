@@ -1482,6 +1482,39 @@ pub trait DaemonStateExt {
             Err(DaemonRpcError::method_not_found("task.report"))
         }
     }
+    fn handle_task_gate_approve(
+        &mut self,
+        peer: PeerCredential,
+        params: &Value,
+    ) -> Result<Value, DaemonRpcError> {
+        if let Some(ref store) = self.daemon_state().task_collab_store {
+            store.handle_task_gate_approve(peer, params)
+        } else {
+            Err(DaemonRpcError::method_not_found("task.gate_approve"))
+        }
+    }
+    fn handle_task_gate_reject(
+        &mut self,
+        peer: PeerCredential,
+        params: &Value,
+    ) -> Result<Value, DaemonRpcError> {
+        if let Some(ref store) = self.daemon_state().task_collab_store {
+            store.handle_task_gate_reject(peer, params)
+        } else {
+            Err(DaemonRpcError::method_not_found("task.gate_reject"))
+        }
+    }
+    fn handle_task_retry_from(
+        &mut self,
+        peer: PeerCredential,
+        params: &Value,
+    ) -> Result<Value, DaemonRpcError> {
+        if let Some(ref store) = self.daemon_state().task_collab_store {
+            store.handle_task_retry_from(peer, params)
+        } else {
+            Err(DaemonRpcError::method_not_found("task.retry_from"))
+        }
+    }
     fn handle_task_step_resolve(
         &mut self,
         peer: PeerCredential,
@@ -2630,6 +2663,10 @@ pub const PROTECTED_MUTATION_METHODS: &[&str] = &[
     "task.assignment.heartbeat",
     "task.claim.recover",
     "task.report",
+    // v62（设计 §4.2）：SOP 节点模型——人工关口裁决与从任意节点重跑。
+    "task.gate_approve",
+    "task.gate_reject",
+    "task.retry_from",
     "task.remediation.create",
     "task.p0l_reviewer_block_repair",
     "task.p0l_identity_policy_repair",
@@ -3790,6 +3827,10 @@ fn dispatch_inner<S: DaemonStateExt>(
         "task.claim.recover" => state.handle_task_claim_recover(peer, params),
         "task.work_next" => state.handle_task_work_next(peer, params),
         "task.report" => state.handle_task_report(peer, params),
+        // v62（设计 §4.2）：人工关口裁决与从任意节点重跑（PROTECTED_MUTATION）。
+        "task.gate_approve" => state.handle_task_gate_approve(peer, params),
+        "task.gate_reject" => state.handle_task_gate_reject(peer, params),
+        "task.retry_from" => state.handle_task_retry_from(peer, params),
         "task.remediation.create" => state.handle_task_remediation_create(peer, params),
         "task.p0l_reviewer_block_repair" => state.handle_p0l_reviewer_block_repair(peer, params),
         "task.p0l_identity_policy_repair" => state.handle_p0l_identity_policy_repair(peer, params),

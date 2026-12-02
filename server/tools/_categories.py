@@ -117,9 +117,10 @@ TOOL_CATEGORIES: List[ToolCategory] = [
             "record_task_symbol_change", "link_edit_audit_symbols",
             "get_task_symbol_changes", "get_symbol_change_tasks", "cancel_job",
             "list_jobs", "get_job_stats", "wait_for_job", "get_job_status",
-            "get_task_commits", "get_commit_tasks", "task_assignment_status",
+            "get_task_commits", "get_commit_tasks",             "task_assignment_status",
             "task_assignment_heartbeat", "task_get_role_prompt",
             "task_remediation_create", "task_step_resolve",
+            "task_gate_approve", "task_gate_reject", "task_retry_from",
         ],
     ),
     ToolCategory(
@@ -425,6 +426,9 @@ TOOL_CLI_MAPPING: "dict[str, tuple[str, str] | None]" = {
     "task_get_role_prompt": ("task prompt", "角色提示编译"),
     "task_remediation_create": None,
     "task_step_resolve": ("task step-resolve", "失败步骤回审"),
+    "task_gate_approve": None,
+    "task_gate_reject": None,
+    "task_retry_from": None,
 
     # [6] rule_memory
     "rule_candidate_create": ("rule candidate create", "创建候选"),
