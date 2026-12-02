@@ -535,6 +535,38 @@ jobs:
           fi
           echo "OK: no macOS runner in .github/workflows/ (macOS retired 2026-10-23)"
 
+  # ============================================================
+  # 迁移冻结门禁（S0 检查点 finding F-2 整改，T-1796184256035-7423bebc）
+  #
+  # 背景：scripts/ci/check_migration_freeze.py（ADR-003 决定 5 / Req 3、19
+  # AC-1、AC-3 的冻结门禁）此前未被任何 workflow 引用，验收项「迁移冻结
+  # 门禁在 CI 运行」未达成。本 job 补接线。
+  #
+  # 设计：脚本自包含（stdlib 扫描 cli/server/cicd 四类双实现信号 +
+  # rust_ext/Cargo.toml bin/autobins，对照随评审提交的基线清单
+  # scripts/ci/baselines/），无需装依赖、无需生产库，秒级完成。
+  # no-new 模式 = 基线之外新增即失败（阶段 0 起默认）；阶段 4 后切
+  # zero 模式只改本 job 的 --mode 参数。
+  # PYTHONUTF8=1：脚本输出中文诊断、读 utf-8 基线清单，Windows/本地
+  # 与 Linux runner 编码行为一致（防 GBK 默认编码误伤）。
+  # ============================================================
+  migration-freeze-gate:
+    name: Migration freeze gate (no-new dual-implementation)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+        with:
+          python-version: '3.12'
+
+      - name: Run migration freeze gate (no-new)
+        env:
+          PYTHONUTF8: '1'
+        run: python scripts/ci/check_migration_freeze.py --mode no-new
+
   lint:
     name: Lint check
     runs-on: ubuntu-latest
