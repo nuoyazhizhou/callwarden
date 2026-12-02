@@ -4190,5 +4190,15 @@
     "note": "检查点证据补 §9 整改闭环：V-8410f0d9 两项 finding 经 F-1/F-2 已关任务闭合；合并 c2fef7c/9b2464a；freeze 门禁 exit 0 + baseline_backup 7 passed",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-02"
+  },
+  "master_merge_s1_20261202": {
+    "task_id": "T-1796194726760-5bf6b8b4",
+    "step_id": "S-1796194726770-5c968f10",
+    "commit_id": "8d8bdab",
+    "status": "new_in_branch",
+    "scope": "master ← run/adr-s1-task1（bcb7b2b，59 文件触碰面）；merge 本身 + ci.yml checkout/patch 重放保护",
+    "note": "保护性合并：脏面 30M+174?? 未吸入；唯一交集 ci.yml 经 checkout→merge→手工重放 2 行 245 注释（patch 因行号偏移 apply 失败改手工），重放后保持未提交 M；ledger 三方自动合并 164 entries 无冲突",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
   }
 }
