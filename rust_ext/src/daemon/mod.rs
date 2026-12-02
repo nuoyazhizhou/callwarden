@@ -183,6 +183,11 @@ pub mod parser_metrics;
 /// `timing.rs` 成为从未参与编译的死代码（仓库已有同类事故，见下方 semgrep_handlers 注）。
 pub mod diagnostics;
 
+/// 治理库存储层（design §5.1）：`governance.db` schema 与身份表（tasks.md 7.1）。
+/// 声明是 7.1 的必要条件：后续迁移/解析模块与集成测试需要
+/// `callwarden_core::daemon::governance_store::schema` 对外可见。
+pub mod governance_store;
+
 /// 迁移基础设施（design §8）：治理表摘要 `governance_table_digest`（tasks.md 1.6）。
 /// 声明是 1.6/1.13 的必要条件：1.13 `rust_ext/tests/digest_props.rs` 需要
 /// `callwarden_core::daemon::migration::digest` 对集成测试可见。
