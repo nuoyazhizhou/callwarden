@@ -4200,5 +4200,25 @@
     "note": "保护性合并：脏面 30M+174?? 未吸入；唯一交集 ci.yml 经 checkout→merge→手工重放 2 行 245 注释（patch 因行号偏移 apply 失败改手工），重放后保持未提交 M；ledger 三方自动合并 164 entries 无冲突",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-02"
+  },
+  "gap2_step1_20261202": {
+    "task_id": "T-1796187953825-70595ac9",
+    "step_id": "S-1796188175187-f3ca172c",
+    "commit_id": "8e0b70a",
+    "status": "new_in_branch",
+    "scope": "server/tools/tools_task.py + RP-08 N+1 全局收口（25 文件：facade/_categories 归类+alias None/mcp_tools.json 官方 wire 重提 245/inventory_frozen 经 merge_inventory.py 重生成 515/TP-01 candidate 补条目+sets 五处/断言钉数/frozen validate+test/planning validate/coverage manifest 锚点/convergence fixtures 双份/生成区间 docs/mcp_tools.md/活文档 TOOLS+README+quickstart+architecture+pyproject+ci.yml）",
+    "note": "GAP#2 dcc461b 部分实现补齐（facade+矩阵+分类真相源）；主理人裁决方案 A：涟漪红=N=245 机械必然，授权扩展四处（_categories 归类/wire harness 常量/冻结清单再冻结/生成区间）+ 同族机械件全披露绕行（test_category_source 锚点、frozen validate/test 钉数、planning validate EXPECTED、coverage manifest 锚点、fixtures、活文档），测试断言本体零改动；route_matrix.rs mirror 条目位置对齐（前会话 GAP#2 矩阵登记改动随本步入库）；已知 gap：T2 query_write_audit_events 于未走 write governance 的全新库 internal_error（no such table）——dcc461b 读 handler 未处理表缺失，rust 侧第三方域另立单",
+    "executor": "executor-legacyfix / executor-legacyfix / executor-legacyfix（身份续接：原 assignment holder model=workbuddy-legacyfix 行心跳重放 E_ASSIGNMENT_HOLDER_MISMATCH；lease TTL 过期后 lease.acquire recover 取回 L-7b0d26fe964ef693 fencing=3；claim-recover 为 adjudicator-only fail-closed 未用）",
+    "updated_at": "2026-12-02"
+  },
+  "gap2_step1_ci_followup_20261202": {
+    "task_id": "T-1796187953825-70595ac9",
+    "step_id": "S-1796188175187-f3ca172c",
+    "commit_id": "06e7b39",
+    "status": "new_in_branch",
+    "scope": ".github/workflows/ci.yml（2 行注释 mcp=244→245）",
+    "note": "8e0b70a 暂存遗漏补笔；归属说明：本会话 244→245 注释改动与 executor-adr-s1 保护性合并 8d8bdab 的 ci.yml 手工重放（未提交 M）内容相同，06e7b39 实际捕获工作树中该重放内容，语义为本步活文档同步，归属如实双记（本步 + master_merge_s1_20261202）",
+    "executor": "executor-legacyfix / executor-legacyfix / executor-legacyfix",
+    "updated_at": "2026-12-02"
   }
 }
