@@ -3632,9 +3632,14 @@ def normalize_structured_handoff(payload: Dict[str, Any]) -> Dict[str, Any]:
     expected = _STRUCTURED_HANDOFF_ROUTES.get(outcome)
     if expected is None:
         raise ValueError("E_HANDOFF_OUTCOME_INVALID: " + outcome)
-    if payload.get("step_id") is None and outcome != "reviewer_blocked":
+    # task-level handoff：reviewer_blocked 一直是 task-level；0 步骤（stepless）
+    # 任务的 reviewer_pass 也允许 step_id=null（REQ-GOV-STEPLESS-VERDICT）。本函数
+    # 为发送前纯校验、无任务上下文，无法判定 task_steps 是否为空——stepless 条件
+    # 由 daemon task.handoff 在事务内权威校验（task_steps 非空时仍 fail-closed 拒绝）。
+    if payload.get("step_id") is None and outcome not in ("reviewer_blocked", "reviewer_pass"):
         raise ValueError(
-            "E_HANDOFF_STEP_REQUIRED: only reviewer_blocked task-level handoff may use null step_id"
+            "E_HANDOFF_STEP_REQUIRED: only reviewer task-level handoff "
+            "(reviewer_blocked, or reviewer_pass on stepless task) may use null step_id"
         )
     actual = (
         str(payload["from_role"]).strip(),
@@ -15300,7 +15305,7 @@ def _handle_collab(args, db):
     ver_p.add_argument("--task-id", metavar="ID", required=True,
                        help="关联任务 ID")
     ver_p.add_argument("--step-id", metavar="ID", required=True,
-                       help="关联步骤 ID")
+                       help="关联步骤 ID（0 步骤任务的 task-level verdict 传字面量 null）")
     ver_p.add_argument("--contract-id", metavar="ID", required=True,
                        help="Task Contract ID")
     ver_p.add_argument("--contract-hash", metavar="HASH", required=True,
@@ -15419,7 +15424,9 @@ def _handle_collab(args, db):
             raise SystemExit(2)
         params = {
             "task_id": opts.task_id,
-            "step_id": opts.step_id,
+            # REQ-GOV-STEPLESS-VERDICT：0 步骤任务的 task-level verdict 用字面量
+            # null 表示 step_id（与 task.handoff 同一约定，见 _handle_task 5114 行）。
+            "step_id": None if str(opts.step_id).strip().lower() == "null" else opts.step_id,
             "contract_id": opts.contract_id,
             "contract_hash": opts.contract_hash,
             "contract_revision": opts.contract_revision,

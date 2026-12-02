@@ -1294,7 +1294,12 @@ impl TaskCollabStore {
                 ))
             }
         };
-        if step_id.is_none() && outcome != "reviewer_blocked" {
+        // REQ-GOV-STEPLESS-VERDICT：task-level（step_id=null）handoff 允许
+        // reviewer_blocked（既有语义）与 reviewer_pass（仅当目标 task 为
+        // stepless，即 task_steps 为空，见 reviewer_pass 分支事务内校验）。
+        // 其余 outcome 仍要求非空步骤；stepless 条件由事务内权威判定，
+        // envelope 层不猜测。
+        if step_id.is_none() && outcome != "reviewer_blocked" && outcome != "reviewer_pass" {
             return Err(DaemonRpcError::new(
                 "E_HANDOFF_STEP_REQUIRED",
                 "只有 reviewer_blocked 的 task-level handoff 可以使用 step_id=null",
@@ -1419,12 +1424,39 @@ impl TaskCollabStore {
                         "reviewer_pass 仅允许从 review 状态提交",
                     ));
                 }
-                let source_step_id = step_id.as_deref().ok_or_else(|| {
-                    DaemonRpcError::new(
-                        "E_HANDOFF_STEP_REQUIRED",
-                        "reviewer_pass 必须绑定 source step",
+                // stepless 分支（REQ-GOV-STEPLESS-VERDICT）：task_steps 为空的
+                // review 任务放行 reviewer_pass 的 task-level handoff（step_id=null，
+                // 与 stepless verdict 的空 step_id 对齐）；task_steps 非空时维持
+                // source step 绑定（fail-closed 语义不回退）。stepless 条件在事务内
+                // 权威判定，envelope 层的放行不做任务上下文猜测。
+                let task_step_count: i64 = tx
+                    .query_row(
+                        "SELECT COUNT(*) FROM task_steps WHERE task_id = ?1",
+                        params![task_id],
+                        |row| row.get(0),
                     )
-                })?;
+                    .map_err(|e| {
+                        DaemonRpcError::internal_error(format!(
+                            "查询 reviewer_pass task step 失败: {}",
+                            e
+                        ))
+                    })?;
+                let source_step_id: String = if task_step_count == 0 {
+                    if step_id.is_some() {
+                        return Err(DaemonRpcError::new(
+                            "E_HANDOFF_STEP_REQUIRED",
+                            "stepless 任务（task_steps 为空）不接受 step_id，请提交 task-level reviewer_pass handoff（step_id=null）",
+                        ));
+                    }
+                    String::new()
+                } else {
+                    step_id.clone().ok_or_else(|| {
+                        DaemonRpcError::new(
+                            "E_HANDOFF_STEP_REQUIRED",
+                            "reviewer_pass 必须绑定 source step",
+                        )
+                    })?
+                };
                 let verdict: Option<(String, String, String, String, Option<i64>, String)> = tx
                     .query_row(
                         "SELECT verdict_id, step_id, snapshot_id, view_manifest_hash,

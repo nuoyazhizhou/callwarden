@@ -61,6 +61,49 @@ def test_cli_normalize_rejects_null_step_for_executor_handoff():
         normalize_cli_handoff(_payload(step_id=None))
 
 
+def test_cli_normalize_accepts_reviewer_pass_null_step_for_stepless_task():
+    """REQ-GOV-STEPLESS-VERDICT：0 步骤任务的 reviewer_pass task-level handoff
+    允许 step_id=null；stepless 条件由 daemon 在事务内权威校验。"""
+    payload = _payload(
+        from_role="reviewer",
+        outcome="reviewer_pass",
+        next_role="adjudicator",
+        next_action="提交裁决",
+        reason="评审通过",
+        independence_requirement="required",
+        step_id=None,
+        identity={
+            "agent_id": "reviewer-test",
+            "session_id": "reviewer-session",
+            "model_id": "reviewer-model",
+            "role": "reviewer",
+        },
+    )
+    normalized = normalize_cli_handoff(payload)
+    assert normalized["step_id"] is None
+
+
+def test_cli_normalize_rejects_null_step_for_adjudicator_handoff():
+    with pytest.raises(ValueError, match="E_HANDOFF_STEP_REQUIRED"):
+        normalize_cli_handoff(
+            _payload(
+                from_role="adjudicator",
+                outcome="adjudicator_returned",
+                next_role="executor",
+                next_action="退回整改",
+                reason="裁决退回",
+                independence_requirement="not_required",
+                step_id=None,
+                identity={
+                    "agent_id": "adj-test",
+                    "session_id": "adj-session",
+                    "model_id": "adj-model",
+                    "role": "adjudicator",
+                },
+            )
+        )
+
+
 @pytest.mark.parametrize(
     "overrides,code",
     [

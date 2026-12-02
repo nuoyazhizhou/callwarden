@@ -2072,6 +2072,380 @@ fn test_verdict_submit_stepless_task_level_arms_and_step_guard() {
         .unwrap();
 }
 
+/// REQ-GOV-STEPLESS-VERDICT handoff 侧夹具：建 0 步骤 review 任务 + bootstrap 契约 +
+/// reviewer role contract，返回 verdict/handoff 所需绑定。
+#[allow(clippy::type_complexity)]
+fn seed_stepless_review_task(
+    store: &TaskCollabStore,
+    peer: &PeerCredential,
+    task_id: &str,
+) -> (String, i64, String, String, i64, String) {
+    store
+        .handle_task_create(
+            peer.clone(),
+            &serde_json::json!({ "workspace_id": 1, "workspace_instance_id": "ws-inst-test",
+                "task_id": task_id,
+                "title": format!("stepless handoff {}", task_id),
+                "identity_policy": "legacy_identity_v1",
+                "role_contracts": [{
+                    "role": "independent_reviewer",
+                    "skill_id": "none",
+                    "skill_version": "v1",
+                    "prompt_template_id": "reviewer-v1",
+                    "prompt_hash": "sha256:prompt",
+                    "allowed_paths": [],
+                    "forbidden_paths": ["a.rs"],
+                    "commands": ["cargo test"],
+                    "acceptance_checks": ["focused tests pass"],
+                    "required_evidence": ["test_log"],
+                    "handoff_to": "adjudicator",
+                    "independence": {"different_session_from": ["implementer"]}
+                },
+                {"role": "executor", "independence": "{}"},
+                {"role": "reviewer", "independence": "{}"},
+                {"role": "adjudicator", "independence": "{}"}]
+            }),
+        )
+        .unwrap();
+    let conn = store.conn.lock().unwrap();
+    conn.execute(
+        "UPDATE tasks SET status = 'review' WHERE id = ?1",
+        params![task_id],
+    )
+    .unwrap();
+    let step_count: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM task_steps WHERE task_id = ?1",
+            params![task_id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(step_count, 0, "夹具必须是 0 步骤任务");
+    let (contract_id, contract_revision, contract_hash): (String, i64, String) = conn
+        .query_row(
+            "SELECT contract_id, revision, contract_hash FROM task_contract_revisions
+             WHERE task_id = ?1 ORDER BY revision DESC LIMIT 1",
+            params![task_id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .unwrap();
+    let row: (
+            String,
+            i64,
+            String,
+            String,
+            String,
+            String,
+            String,
+            String,
+            String,
+            String,
+            String,
+            String,
+            String,
+            String,
+            String,
+        ) = conn
+            .query_row(
+                "SELECT contract_id, revision, role, step_id, skill_id, skill_version,
+                        prompt_template_id, prompt_hash, allowed_paths, forbidden_paths,
+                        commands, acceptance_checks, required_evidence, handoff_to, independence
+                 FROM role_contracts
+                 WHERE task_id = ?1 AND role = 'independent_reviewer' AND is_current = 1",
+                params![task_id],
+                |r| {
+                    Ok((
+                        r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?,
+                        r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?, r.get(9)?,
+                        r.get(10)?, r.get(11)?, r.get(12)?, r.get(13)?, r.get(14)?,
+                    ))
+                },
+            )
+            .unwrap();
+    let payload = serde_json::json!({
+        "canonicalization_version": "role-contract-c14n/v1",
+        "contract_id": row.0,
+        "revision": row.1,
+        "task_id": task_id,
+        "role": row.2,
+        "step_id": row.3,
+        "skill_id": row.4,
+        "skill_version": row.5,
+        "prompt_template_id": row.6,
+        "prompt_hash": row.7,
+        "allowed_paths": row.8,
+        "forbidden_paths": row.9,
+        "commands": row.10,
+        "acceptance_checks": row.11,
+        "required_evidence": row.12,
+        "handoff_to": row.13,
+        "independence": row.14,
+    });
+    (
+        contract_id,
+        contract_revision,
+        contract_hash,
+        payload["contract_id"].as_str().unwrap().to_string(),
+        payload["revision"].as_i64().unwrap(),
+        format!("sha256:{}", sha256_hex(payload.to_string().as_bytes())),
+    )
+}
+
+/// REQ-GOV-STEPLESS-VERDICT（T-1796177372737-cf978330）handoff 侧回归：
+/// 0 步骤任务 reviewer_pass / reviewer_blocked 的 task-level handoff（step_id=null）
+/// 放行；stepless 任务携带非空 step_id 拒绝；存量 step 任务 reviewer_pass
+/// step_id=null 仍拒（fail-closed 不回退）。
+#[test]
+fn test_task_handoff_stepless_task_level_pass_and_blocked_arms() {
+    let (_dir, db_path) = temp_db();
+    let store = TaskCollabStore::new(&db_path)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    seed_workspace(&store);
+
+    // ---- PASS 臂：stepless reviewer_pass task-level handoff ----
+    let (contract_id, contract_revision, contract_hash, rc_id, rc_rev, rc_hash) =
+        seed_stepless_review_task(&store, &peer, "T-STEPLESS-HANDOFF-PASS");
+    register_agent_with_identity(
+        &store,
+        &peer,
+        "agent-stepless-handoff-rev",
+        "stepless-handoff-inst",
+        "stepless-handoff-sess",
+        "independent_reviewer",
+    );
+    let identity = serde_json::json!({
+        "agent_id": "agent-stepless-handoff-rev",
+        "agent_instance_id": "stepless-handoff-inst",
+        "client_id": "trae",
+        "model_id": "claude-test",
+        "session_id": "stepless-handoff-sess",
+        "role": "independent_reviewer",
+    });
+    let lease = store
+        .handle_lease_acquire(
+            peer.clone(),
+            &serde_json::json!({
+                "task_id": "T-STEPLESS-HANDOFF-PASS",
+                "role": "reviewer",
+                "identity": identity,
+            }),
+        )
+        .unwrap();
+    store
+        .handle_verdict_submit(
+            peer.clone(),
+            &serde_json::json!({
+                "task_id": "T-STEPLESS-HANDOFF-PASS",
+                "step_id": Value::Null,
+                "contract_id": contract_id,
+                "contract_revision": contract_revision,
+                "contract_hash": contract_hash,
+                "role_contract_id": rc_id,
+                "role_contract_revision": rc_rev,
+                "role_contract_hash": rc_hash,
+                "phase": "blind_first_pass",
+                "view_manifest_hash": "sha256:view",
+                "snapshot_id": "snapshot-stepless-pass",
+                "clause_results": [{"clause_id": "C1", "decision": "pass"}],
+                "findings": [],
+                "overall": "pass",
+                "attestation": "stepless pass",
+                "request_id": "stepless-handoff-pass-verdict-1",
+                "identity": identity,
+                "lease_token": lease["token"],
+                "fencing_counter": lease["fencing_counter"],
+            }),
+        )
+        .unwrap();
+
+    let handoff_base = serde_json::json!({
+        "task_id": "T-STEPLESS-HANDOFF-PASS",
+        "from_role": "reviewer",
+        "outcome": "reviewer_pass",
+        "next_role": "adjudicator",
+        "next_action": "提交裁决",
+        "reason": "stepless task-level review pass",
+        "independence_requirement": "required",
+        "request_id": "stepless-handoff-pass-1",
+        "step_id": Value::Null,
+        "report_request_id": "rev-report-stepless-pass",
+        "evidence_path": "evidence/stepless/reviewer.md",
+        "evidence_hash": "sha256:reviewer-evidence",
+        "identity": identity,
+        "lease_token": lease["token"],
+        "fencing_counter": lease["fencing_counter"],
+    });
+    let pass = store
+        .handle_task_handoff(peer.clone(), &handoff_base)
+        .unwrap();
+    assert_eq!(pass["replayed"], false);
+    assert_eq!(pass["status"], "review");
+    assert_eq!(pass["remediation_step_id"], Value::Null);
+
+    // stepless 任务 reviewer_pass 携带非空 step_id：拒绝（禁止伪造 step 引用）。
+    let mut bogus = handoff_base.clone();
+    bogus["request_id"] = Value::String("stepless-handoff-pass-bogus-step".to_string());
+    bogus["step_id"] = Value::String("S-FAKE-STEP".to_string());
+    let err = store.handle_task_handoff(peer.clone(), &bogus).unwrap_err();
+    assert_eq!(err.code, "E_HANDOFF_STEP_REQUIRED");
+
+    // ---- BLOCKED 臂：stepless reviewer_blocked task-level handoff ----
+    let (contract_id, contract_revision, contract_hash, rc_id, rc_rev, rc_hash) =
+        seed_stepless_review_task(&store, &peer, "T-STEPLESS-HANDOFF-BLOCK");
+    let lease_block = store
+        .handle_lease_acquire(
+            peer.clone(),
+            &serde_json::json!({
+                "task_id": "T-STEPLESS-HANDOFF-BLOCK",
+                "role": "reviewer",
+                "identity": identity,
+            }),
+        )
+        .unwrap();
+    store
+        .handle_verdict_submit(
+            peer.clone(),
+            &serde_json::json!({
+                "task_id": "T-STEPLESS-HANDOFF-BLOCK",
+                "step_id": Value::Null,
+                "contract_id": contract_id,
+                "contract_revision": contract_revision,
+                "contract_hash": contract_hash,
+                "role_contract_id": rc_id,
+                "role_contract_revision": rc_rev,
+                "role_contract_hash": rc_hash,
+                "phase": "blind_first_pass",
+                "view_manifest_hash": "sha256:view",
+                "snapshot_id": "snapshot-stepless-block",
+                "clause_results": [{"clause_id": "C1", "decision": "block"}],
+                "findings": [{"finding_id": "F1", "severity": "major",
+                              "title": "stepless task-level defect"}],
+                "overall": "block",
+                "attestation": "stepless block",
+                "request_id": "stepless-handoff-block-verdict-1",
+                "identity": identity,
+                "lease_token": lease_block["token"],
+                "fencing_counter": lease_block["fencing_counter"],
+            }),
+        )
+        .unwrap();
+    let blocked = store
+        .handle_task_handoff(
+            peer.clone(),
+            &serde_json::json!({
+                "task_id": "T-STEPLESS-HANDOFF-BLOCK",
+                "from_role": "reviewer",
+                "outcome": "reviewer_blocked",
+                "next_role": "executor",
+                "next_action": "原地整改",
+                "reason": "stepless task-level review blocked",
+                "independence_requirement": "not_required",
+                "request_id": "stepless-handoff-block-1",
+                "step_id": Value::Null,
+                "report_request_id": "rev-report-stepless-block",
+                "evidence_path": "evidence/stepless/reviewer-blocked.md",
+                "evidence_hash": "sha256:reviewer-blocked-evidence",
+                "identity": identity,
+                "lease_token": lease_block["token"],
+                "fencing_counter": lease_block["fencing_counter"],
+            }),
+        )
+        .unwrap();
+    let remediation_step_id = blocked["remediation_step_id"]
+        .as_str()
+        .expect("reviewer_blocked 必须产出 remediation step")
+        .to_string();
+    assert_eq!(blocked["status"], "in_progress");
+    {
+        let conn = store.conn.lock().unwrap();
+        let fix_steps: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM task_steps
+                 WHERE task_id = 'T-STEPLESS-HANDOFF-BLOCK' AND action = 'fix_defect'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(fix_steps, 1, "task-level blocked 应产出唯一 fix_defect 整改步骤");
+    }
+
+    // ---- 存量语义回归：task_steps 非空时 reviewer_pass step_id=null 仍拒 ----
+    store
+        .handle_task_create(
+            peer.clone(),
+            &serde_json::json!({ "workspace_id": 1, "workspace_instance_id": "ws-inst-test",
+                "task_id": "T-STEPFUL-HANDOFF-REG",
+                "title": "stepful handoff regression",
+                "steps": [{"action": "review", "target_file": "a.rs"}],
+                "identity_policy": "legacy_identity_v1",
+                "role_contracts": [{
+                    "role": "independent_reviewer",
+                    "skill_id": "none",
+                    "skill_version": "v1",
+                    "prompt_template_id": "reviewer-v1",
+                    "prompt_hash": "sha256:prompt",
+                    "allowed_paths": [],
+                    "forbidden_paths": ["a.rs"],
+                    "commands": ["cargo test"],
+                    "acceptance_checks": ["focused tests pass"],
+                    "required_evidence": ["test_log"],
+                    "handoff_to": "adjudicator",
+                    "independence": {"different_session_from": ["implementer"]}
+                },
+                {"role": "executor", "independence": "{}"},
+                {"role": "reviewer", "independence": "{}"},
+                {"role": "adjudicator", "independence": "{}"}]
+            }),
+        )
+        .unwrap();
+    {
+        let conn = store.conn.lock().unwrap();
+        conn.execute(
+            "UPDATE tasks SET status = 'review' WHERE id = 'T-STEPFUL-HANDOFF-REG'",
+            [],
+        )
+        .unwrap();
+    }
+    let lease_reg = store
+        .handle_lease_acquire(
+            peer.clone(),
+            &serde_json::json!({
+                "task_id": "T-STEPFUL-HANDOFF-REG",
+                "role": "reviewer",
+                "identity": identity,
+            }),
+        )
+        .unwrap();
+    let err = store
+        .handle_task_handoff(
+            peer.clone(),
+            &serde_json::json!({
+                "task_id": "T-STEPFUL-HANDOFF-REG",
+                "from_role": "reviewer",
+                "outcome": "reviewer_pass",
+                "next_role": "adjudicator",
+                "next_action": "提交裁决",
+                "reason": "stepful task must bind source step",
+                "independence_requirement": "required",
+                "request_id": "stepful-handoff-null-step",
+                "step_id": Value::Null,
+                "report_request_id": "rev-report-stepful",
+                "evidence_path": "evidence/stepful/reviewer.md",
+                "evidence_hash": "sha256:stepful-evidence",
+                "identity": identity,
+                "lease_token": lease_reg["token"],
+                "fencing_counter": lease_reg["fencing_counter"],
+            }),
+        )
+        .unwrap_err();
+    assert_eq!(
+        err.code, "E_HANDOFF_STEP_REQUIRED",
+        "task_steps 非空时 reviewer_pass step_id=null 必须 fail-closed"
+    );
+}
+
 #[test]
 fn test_verdict_submit_new_schema_role_contract_triple() {
     let (_dir, db_path) = temp_db();
