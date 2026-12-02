@@ -4279,5 +4279,15 @@
     "note": "step#1 涟漪残留补笔：8e0b70a 重生成 inventory_frozen.json（CLI 266→270）时本钉数未入 N+1 收口扫描 → 全量 pytest tests/ 收集期中断，连带阻塞 AC-3 判据命令 -m baseline_exempt --collect-only；沿本文件 §9.41 卡外修复先例机械同步，断言语义不变；非 allowed_edit_scope 亦非 step#2 白名单（产品无 step-amend 机制），全披露绕行单独入库便于归属与回退，交 reviewer 对照处置",
     "executor": "executor-legacyfix / executor-legacyfix / executor-legacyfix",
     "updated_at": "2026-12-02"
+  },
+  "gap3_step3_closure_20261202": {
+    "task_id": "T-1796187953825-70595ac9",
+    "step_id": "S-1796188175187-f3cc4a74",
+    "commit_id": "c5583c8",
+    "status": "new_in_branch",
+    "scope": ".design/legacy-drift-production-fix/evidence/closure-evidence.md + evidence/gates-close.txt + end-to-end-evidence.md（step#3 白名单 3 件，均授权面内）",
+    "note": "收口验证：双 gate rc=0（check_client_purity / verify_route_matrix）+ 收口套件 57 passed（5 文件）+ 豁免一致性 collect-only 6==exemptions.md 6 行 + AC-4 diff 触面对账（白名单外三件全披露）+ 双 HEAD（开工 f17c628=规划基线 / 收尾 94fdb37，并行单 8ef55a3/6fa1dcd/e6416f6 交错零覆盖）；环境性偶发甄别：test_cli_journal 并发用例第 1 次合跑 readonly-database 1F，单测复跑绿 + 第 2 次合跑 rc=0（沙箱 I/O 负载离群家族，非本单改面）；GAP#3-rust 红已解释绑后续单与 GAP#1/#2 并列三 GAP 全景",
+    "executor": "executor-legacyfix / executor-legacyfix / executor-legacyfix",
+    "updated_at": "2026-12-02"
   }
 }
