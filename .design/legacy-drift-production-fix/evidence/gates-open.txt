@@ -1,0 +1,9 @@
+# gates-open.txt — check_client_purity 基线（step#0 开修前，HEAD f17c6286ed5138a21d47cc5689376d5e044a40b2）
+# 实跑时间: 2026-12-02, 命令: py -3 scripts/check_client_purity.py, rc=1
+
+硬门禁: 扫描 15 个文件（server/tools + cw.py）
+软门禁: 扫描 12 个文件（cli/，含白名单存量）
+
+软门禁失败（1 个新违例，白名单外）:
+  - cli/journal.py:18: 禁止 import sqlite3
+rc=1
