@@ -2148,6 +2148,37 @@ pub fn handle_audit_verify_chain(
 /// 回执字段展开到行顶层（kind/build_seq/root/scanned/inserted/unchanged/
 /// deleted/elapsed_ms/ok/error/message/completed_at）；其余行保留嵌套
 /// detail 对象。
+/// 精确判别 prepare 失败是否因 `write_audit_events` 表缺失（open-01 实测
+/// 定案：rusqlite 0.31 / SQLite 3.45 对缺表无专用扩展错误码，base code =
+/// SQLITE_ERROR，必须再以错误消息中的表名**精确比对**收窄——不得宽匹配
+/// 任意 "no such table"，否则会吞掉其他表的缺表缺陷）。
+/// 触发来源：fresh 库、存量旧库、baseline_backup 旁路恢复库——写治理表
+/// 仅在 write grant/commit 路径由 fs_handlers::ensure_write_governance_tables
+/// 懒建，读 handler 裸 prepare 会命中缺表。
+fn is_missing_write_audit_events_table(e: &rusqlite::Error) -> bool {
+    if !matches!(
+        e,
+        rusqlite::Error::SqliteFailure(err, _)
+            // open-01 实测：libsqlite3-sys 0.28 把 base code SQLITE_ERROR
+            // 映射为 ErrorCode::Unknown（"SQL error or missing database"）；
+            // 缺表无专用扩展错误码，故 base code 只做粗筛，精确判别靠下方
+            // 错误消息表名比对。
+            if err.code == rusqlite::ErrorCode::Unknown
+    ) {
+        return false;
+    }
+    let msg = e.to_string();
+    let Some(pos) = msg.find("no such table: ") else {
+        return false;
+    };
+    let rest = &msg[pos + "no such table: ".len()..];
+    let table = rest
+        .split(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '.'))
+        .next()
+        .unwrap_or("");
+    table == "write_audit_events"
+}
+
 pub fn handle_query_write_audit_events(
     conn: &Connection,
     workspace_id: i64,
@@ -2188,9 +2219,19 @@ pub fn handle_query_write_audit_events(
     bind.push(rusqlite::types::Value::Integer(limit));
     let params_refs: Vec<&rusqlite::types::Value> = bind.iter().collect();
 
-    let mut stmt = conn
-        .prepare(&sql)
-        .map_err(|e| DaemonRpcError::internal_error(format!("write_audit_events prepare: {e}")))?;
+    let mut stmt = match conn.prepare(&sql) {
+        Ok(stmt) => stmt,
+        Err(e) if is_missing_write_audit_events_table(&e) => {
+            // 读臂 fail-soft：缺表 = 无记录 = 空集（fresh 库 / 旁路恢复库）。
+            // 写路径与懒建语义零改动（方案 a，contracts.md C-1）。
+            return Ok(Value::Array(Vec::new()));
+        }
+        Err(e) => {
+            return Err(DaemonRpcError::internal_error(format!(
+                "write_audit_events prepare: {e}"
+            )));
+        }
+    };
     let rows = stmt
         .query_map(rusqlite::params_from_iter(params_refs), |row| {
             let detail_raw: String = row
@@ -10091,6 +10132,32 @@ mod write_audit_query_tests {
         // limit<0 → fail-closed invalid_params
         let err = handle_query_write_audit_events(&conn, 1, &json!({"limit": -1})).unwrap_err();
         assert_eq!(err.code, "invalid_params");
+    }
+
+    #[test]
+    fn test_query_write_audit_events_missing_table_returns_empty() {
+        // 负向单测（AC-1）：fresh 内存库**不建** write_audit_events 表——
+        // 写治理表仅在 write grant/commit 懒建，fresh 库直接调读面是生产
+        // 缺陷场景（GAP#3-rust）。读语义：无表 = 无记录 = 空集，而非
+        // internal_error。对齐 receipt_db 夹具风格但省略建表。
+        let conn = Connection::open_in_memory().expect("memory db");
+        // 旁证：确认确实是 fresh 库（表不存在）
+        let probe = conn
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='write_audit_events'",
+                [],
+                |r| r.get::<_, i64>(0),
+            )
+            .unwrap();
+        assert_eq!(probe, 0, "夹具必须是未建 write_audit_events 表的 fresh 库");
+        let rows = handle_query_write_audit_events(&conn, 1, &json!({}));
+        assert!(
+            rows.is_ok(),
+            "fresh 库缺表必须返 Ok 空集而非 internal_error，实际: {:?}",
+            rows.err()
+        );
+        let rows = rows.unwrap();
+        assert_eq!(rows, Value::Array(Vec::new()), "缺表读语义 = 空集");
     }
 
     #[test]
