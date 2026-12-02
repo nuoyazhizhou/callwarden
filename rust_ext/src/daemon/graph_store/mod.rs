@@ -8,9 +8,11 @@
 pub mod blob_store;
 pub mod gc;
 pub mod schema;
+pub mod view_paths;
 
 pub use blob_store::{BlobStore, BlobStoreError, BlobSymbol, ParseOutcome};
 pub use gc::{gc_unreferenced_blobs, BlobGcError, GcReport};
 pub use schema::{
     ensure_graph_schema, existing_tables, GraphSchemaError, GRAPH_K_TABLES, H_LAYER_TABLES,
 };
+pub use view_paths::{derive_module_path, derive_symbol_view_name, qualify_symbol};
