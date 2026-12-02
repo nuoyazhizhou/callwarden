@@ -23,6 +23,7 @@ pub mod delta_import;
 pub mod digest;
 pub mod legacy_root_inventory;
 pub mod plan_report;
+pub mod rollback_window;
 pub mod split_governance;
 pub mod stage_prereq;
 pub mod table_classification;
