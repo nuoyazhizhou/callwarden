@@ -1,0 +1,43 @@
+{
+  "task_id": "T-1796195986964-c5fc6c60",
+  "step_id": "S-1796195986975-c6a37d84",
+  "step_index": 2,
+  "action": "test",
+  "target_file": "tests/test_cli_startup_registration.py",
+  "identity": {
+    "agent_id": "testdebt-executor-r1",
+    "agent_instance_id": "testdebt-executor-r1-inst1",
+    "session_id": "sess-testdebt-executor-r1-20261202",
+    "model_id": "hy4flash-free",
+    "role": "executor"
+  },
+  "lease": {"lease_id": "L-bb3ff7376f05c976", "fencing_counter": 1},
+  "coverage": {
+    "new_file_lines": 170,
+    "test_count": 13,
+    "cases": [
+      "test_startup_registration_passes_only_root_path_to_daemon：register_workspace 只收 (name, root_path)，kwargs 为空，按 daemon 返回 id set_active",
+      "test_startup_registration_uses_daemon_authoritative_id_for_split_workspaces：1193 active / 1194 archived 分裂场景采用 daemon 返回 1193，无 list/get 调用、无 root_path== 形态匹配",
+      "test_startup_registration_skips_write_for_readonly_and_remote_commands[4]：只读 / enterprise task / auto task / write 跳过注册（干净 worktree 零新注册行）",
+      "test_startup_registration_error_chain[5]：locked->exit1；path_not_found/workspace_not_found/路径不存在/workspace->exit2",
+      "test_startup_registration_unexpected_error_is_reraised：未知异常原样抛出（fail-closed）",
+      "test_startup_registration_no_client_side_fallback_in_source：静态不变量——无形态匹配、无硬编码 id、异常守卫完整"
+    ],
+    "declared_scope_limit": "daemon 侧 1193/1194 的 active/archived 权威判定（CR7 归一化 + find_adoptable_instance）不在本 Python 测试覆盖，由 daemon Rust 单测与 R3 手工验收实证覆盖；本测试覆盖客户端「只传 root_path、不本地判定、采用 daemon 返回 id」契约。全部依赖经 monkeypatch 隔离，不依赖真实 workspace/daemon 状态。"
+  },
+  "test_run": {
+    "command_new_only": "/c/Python314/python -m pytest tests/test_cli_startup_registration.py -v",
+    "output_new_only": "collected 13 items; 13 passed in 0.42s",
+    "command_combined": "/c/Python314/python -m pytest tests/test_task_close_gate.py tests/test_cli_startup_registration.py -q",
+    "output_combined": "22 passed",
+    "python": "3.14.3 pytest-9.0.2 pluggy-1.6.0"
+  },
+  "scope_check": {
+    "files_created": ["tests/test_cli_startup_registration.py"],
+    "other_dirty_files_not_touched": ["AGENTS.md", "deliverables/software-company/server_authority_residue_audit.json", "rust_ext/src/daemon/task_collab_lifecycle.rs"],
+    "git_add_mode": "explicit path only; no git add . / -A"
+  },
+  "hashes": {
+    "file_after_sha256": "57894406731f24a1f4f7cf5c1933a78d378fc458b2e8acbb43d5c7bbfbeee169"
+  }
+}
