@@ -1450,6 +1450,22 @@ fn review_verdict_provenance_ok(
             |row| row.get(0),
         )
         .map_err(|e| infra_error(&format!("review verdict step 读取失败: {e}")))?;
+    // REQ-GOV-STEPLESS-CLOSE（评估器第四入口收敛，R3-N2）：stepless
+    // （task_steps 为空）任务的 task-level verdict 以 step_id 空串入账，评估器
+    // 放行空 step_id —— 放行条件由事务内 COUNT(*) 权威判定，与 verdict 侧
+    // b59cac6 同风格；同时拒绝 stepless 任务携带非空 step_id（禁伪造 step
+    // 引用）。task_steps 非空任务维持 `非空 step_id + step_exists==1` 判定
+    // 零变化。
+    let task_step_count: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM task_steps WHERE task_id=?1",
+            [task_id],
+            |row| row.get(0),
+        )
+        .map_err(|e| infra_error(&format!("review verdict task step 计数失败: {e}")))?;
+    if task_step_count == 0 {
+        return Ok(step_id.trim().is_empty());
+    }
     Ok(!step_id.trim().is_empty() && step_exists == 1)
 }
 

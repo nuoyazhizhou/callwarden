@@ -741,6 +741,106 @@ fn reviewer_pass_yields_adjudicate_with_reviewer_lease_role() {
     assert_eq!(ns["must_be_new_session"], serde_json::json!(true));
 }
 
+// REQ-GOV-STEPLESS-CLOSE（评估器第四入口收敛，R3-N2）：stepless（task_steps 为空）
+// 任务的 task-level verdict（step_id 空串入账，与 collab verdict 侧存储约定一致）在
+// lease 释放后必须投影为 READY/ADJUDICATE，不得再落 governance_blocked 误导派工。
+// verdict 行的完整 provenance 由 collab 提交路径门禁把关，本用例聚焦评估器投影臂。
+#[test]
+fn stepless_pass_verdict_yields_adjudicate_not_governance_blocked() {
+    let mut conn = fresh_db();
+    setup_task(&mut conn, "t-1");
+    setup_contract(&mut conn, "t-1", "implementer");
+    setup_contract(&mut conn, "t-1", "reviewer");
+    setup_contract(&mut conn, "t-1", "executor");
+    setup_contract(&mut conn, "t-1", "adjudicator");
+    setup_task_contract(&conn, "t-1", "tc-t-1");
+    // 0 步骤任务：不建 step、不建 binding。
+    set_task_status(&conn, "t-1", "review");
+    let norm_hash = seeded_norm_hash(&conn);
+    conn.execute(
+        "INSERT INTO task_verdict_events \
+         (verdict_id, task_id, contract_id, contract_revision, contract_hash, phase, \
+          view_manifest_hash, snapshot_id, reviewer_identity, clause_results, findings, \
+          overall, attestation, amendment_ref, submitted_at, workspace_id, step_id, \
+          canonicalization_version, canonicalization_rules_hash, \
+          normalization_version, normalization_rules_hash) \
+         VALUES ('V-STEPLESS-PASS', 't-1', 'tc-t-1', 1, 'sha256:task-1', 'blind_first_pass', \
+                 'manifest-1', 'snap-1', ?1, '[]', '[]', 'pass', 'stepless task-level review', \
+                 '', 10.0, 1, '', 'role-contract-c14n/v1', 'sha256:rc', \
+                 'verdict-normalization/v1', ?2)",
+        rusqlite::params![
+            serde_json::json!({
+                "agent_id": "agent-1",
+                "session_id": "sess-1",
+                "model_id": "model-1",
+                "role": "independent_reviewer",
+            })
+            .to_string(),
+            norm_hash,
+        ],
+    )
+    .unwrap();
+    let step_count: i64 = conn
+        .query_row("SELECT COUNT(*) FROM task_steps WHERE task_id = 't-1'", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(step_count, 0, "夹具必须是 stepless 任务");
+
+    let resp = evaluate_next_action(&conn, "ws-inst-1", "t-1").expect("evaluate 应成功");
+
+    assert_eq!(resp["decision"], serde_json::json!("READY"));
+    assert_eq!(resp["action"], serde_json::json!("ADJUDICATE"));
+    assert_eq!(resp["workflow_status"], serde_json::json!("adjudication_pending"));
+    assert_eq!(resp["review"]["state"], serde_json::json!("passed"));
+    assert_eq!(resp["review"]["verdict_id"], serde_json::json!("V-STEPLESS-PASS"));
+}
+
+// 负例（fail-closed 不回退）：stepless 任务 verdict 携带非空 step_id（伪造 step 引用）
+// 仍被评估器拒绝，投影保持 governance_blocked。
+#[test]
+fn stepless_task_with_forged_step_id_verdict_stays_governance_blocked() {
+    let mut conn = fresh_db();
+    setup_task(&mut conn, "t-1");
+    setup_contract(&mut conn, "t-1", "implementer");
+    setup_contract(&mut conn, "t-1", "reviewer");
+    setup_contract(&mut conn, "t-1", "executor");
+    setup_contract(&mut conn, "t-1", "adjudicator");
+    setup_task_contract(&conn, "t-1", "tc-t-1");
+    set_task_status(&conn, "t-1", "review");
+    let norm_hash = seeded_norm_hash(&conn);
+    conn.execute(
+        "INSERT INTO task_verdict_events \
+         (verdict_id, task_id, contract_id, contract_revision, contract_hash, phase, \
+          view_manifest_hash, snapshot_id, reviewer_identity, clause_results, findings, \
+          overall, attestation, amendment_ref, submitted_at, workspace_id, step_id, \
+          canonicalization_version, canonicalization_rules_hash, \
+          normalization_version, normalization_rules_hash) \
+         VALUES ('V-STEPLESS-BOGUS', 't-1', 'tc-t-1', 1, 'sha256:task-1', 'blind_first_pass', \
+                 'manifest-1', 'snap-1', ?1, '[]', '[]', 'pass', 'forged step reference', \
+                 '', 10.0, 1, 'S-FAKE-STEP', 'role-contract-c14n/v1', 'sha256:rc', \
+                 'verdict-normalization/v1', ?2)",
+        rusqlite::params![
+            serde_json::json!({
+                "agent_id": "agent-1",
+                "session_id": "sess-1",
+                "model_id": "model-1",
+                "role": "independent_reviewer",
+            })
+            .to_string(),
+            norm_hash,
+        ],
+    )
+    .unwrap();
+
+    let resp = evaluate_next_action(&conn, "ws-inst-1", "t-1").expect("evaluate 应成功");
+
+    assert_eq!(resp["decision"], serde_json::json!("BLOCKED"));
+    assert_eq!(resp["action"], serde_json::json!("NONE"));
+    assert_eq!(
+        resp["workflow_status"],
+        serde_json::json!("governance_blocked")
+    );
+}
+
 // ---------------------------------------------------------------------------
 // 终态 / fail-closed / remediation
 // ---------------------------------------------------------------------------
