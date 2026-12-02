@@ -476,3 +476,72 @@ def seed_workspace(isolated_http_daemon):
         "build": build,
     }
     shutil.rmtree(root, ignore_errors=True)
+
+# ============================================
+# ADR 阶段 1（tasks.md 3.6 / Requirements 11.8、design §5.5）
+# ============================================
+# 测试套件收尾断言：%USERPROFILE%\.callwarden 与 C:\var\lib\callwarden 不得出现
+# 新增或修改的文件。快照口径为 (size, mtime_ns)，只 stat 不读内容（生产库可达
+# 1.6 GB，读内容会拖慢套件且无增益）。
+#
+# 忽略项（均为 daemon 自身运行期文件，与「测试套件写生产根」无关）：
+# - SQLite 活跃 sidecar：*.db-wal / *.db-shm / *.db-journal
+# - 顶层 runtime/ 目录（daemon 运行期 manifest/锁/端口文件）
+# - *.log（daemon 审计/运行日志）
+_PROD_ROOT_GUARD_IGNORE_SUFFIXES = (".db-wal", ".db-shm", ".db-journal", ".log")
+_PROD_ROOT_GUARD_IGNORE_TOP_DIRS = ("runtime",)
+
+
+def _production_data_roots() -> list:
+    r"""生产数据根候选：用户级 ~/.callwarden 与 Windows 历史根 C:\var\lib\callwarden。"""
+    home = os.environ.get("USERPROFILE") or os.environ.get("HOME") or ""
+    roots = []
+    if home:
+        roots.append(os.path.join(home, ".callwarden"))
+    roots.append(r"C:\var\lib\callwarden")
+    return roots
+
+
+def _snapshot_production_roots() -> dict:
+    """快照生产数据根的文件指纹：path -> (size, mtime_ns)。"""
+    snapshot = {}
+    for root in _production_data_roots():
+        if not os.path.isdir(root):
+            continue
+        for dirpath, dirnames, filenames in os.walk(root):
+            if os.path.abspath(dirpath) == os.path.abspath(root):
+                dirnames[:] = [
+                    d for d in dirnames if d not in _PROD_ROOT_GUARD_IGNORE_TOP_DIRS
+                ]
+            for name in filenames:
+                if name.endswith(_PROD_ROOT_GUARD_IGNORE_SUFFIXES):
+                    continue
+                path = os.path.join(dirpath, name)
+                try:
+                    st = os.stat(path)
+                except OSError:
+                    continue
+                snapshot[path] = (st.st_size, st.st_mtime_ns)
+    return snapshot
+
+
+@pytest.fixture(scope="session", autouse=True)
+def assert_production_data_root_unchanged():
+    """session 收尾断言：生产数据根无新增/修改文件（Req 11.8, Property 19 前置）。
+
+    该 fixture 自动生效于整个 tests/convergence 套件；失败信息列出具体路径，
+    便于定位是哪个用例写了生产根（修复方式：改用 data_class=test 的隔离数据根）。
+    """
+    before = _snapshot_production_roots()
+    yield
+    after = _snapshot_production_roots()
+    created = sorted(set(after) - set(before))
+    modified = sorted(
+        path for path in set(after) & set(before) if after[path] != before[path]
+    )
+    assert not created and not modified, (
+        "测试套件在 Production_Data_Root 产生或被修改了文件（Req 11.8）：\n"
+        f"  新增: {created}\n"
+        f"  修改: {modified}\n"
+        "测试必须使用 data_class=test 的独立数据根。"
+    )

@@ -3760,5 +3760,435 @@
       "cargo-test-lease-module-r2.log": "d8ee8dc23e9acd6ca4851fd108dd222acf6becfe23044a5f2dd0ef78cc8b13b9",
       "cargo-test-task-loop-module-r2.log": "9ad14d78230f8880e302702d6815d069267b53d8d4ed26b7892b3942ed5aaa36"
     }
+  },
+  "t1796109168740_step1_1_20261201": {
+    "task_id": "T-1796109168740-d49b904c",
+    "step_id": "S-1796109168755-d583eb80",
+    "commit_id": "92546c2854cd8bb9cf268b658edd04933b574d6e",
+    "status": "new_in_branch",
+    "scope": "scripts/ci/check_migration_freeze.py + scripts/ci/baselines/python_authority_refs.txt + scripts/ci/baselines/cargo_bins.txt: 迁移冻结 CI 门禁（no-new/zero 双模式，四类 Python 双实现信号 + Cargo bin 数量/autobins 冻结）",
+    "note": "message 内嵌 task_id；commit 在独立 worktree 分支 run/adr-s0-task1，尚未合并 master。验证：--write-baseline 生成 22 组命中基线，no-new RC=0；插入 cli/_freeze_probe_tmp.py（import callwarden_core）后 RC=1 且定位该文件，删除探针后 RC=0；zero 模式按阶段 4 预期 RC=1（23 条 Python 命中 + autobins/cdylib）",
+    "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
+    "updated_at": "2026-12-01"
+  },
+  "t1796109168740_step1_2_20261201": {
+    "task_id": "T-1796109168740-d49b904c",
+    "step_id": "S-1796109168756-d586f988",
+    "commit_id": "e88cc3f88cc30b4ac414c7e4f8c7afd00f286c3e",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/diagnostics/timing.rs（新增）+ diagnostics/mod.rs（新增）+ daemon/mod.rs（6 行 pub mod 声明）：X-CW-Timing 标志解析、TimingSpan 四段时间点采集、SQL 指纹聚合、design §3.1 TimingReport 九字段",
+    "note": "message 内嵌 task_id；commit 在独立 worktree 分支 run/adr-s0-task1，未合并 master。关闭语义：TimingSpan::begin 在标志关闭时返回 None，结构性保证不采集 sql_statements（Req 13.3）。验证：cargo check -p callwarden-core 通过；cargo test --no-default-features --features sqlite-bundled --lib daemon::diagnostics::timing → 6 passed / 0 failed。Scope 缺口（已登记未越界）：check_items 要求的 HTTP 层最小接入点需 http_server.rs 四个锚点与 db_conn.rs 的 rusqlite profile 回调，均不在冻结 allowed_edit_scope；注册 diagnostics 模块是为满足同任务 1.11 集成测试可见性的最小必要条件",
+    "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
+    "updated_at": "2026-12-01"
+  },
+  "t1796109168740_step1_3_20261201": {
+    "task_id": "T-1796109168740-d49b904c",
+    "step_id": "S-1796109168756-d587b56c",
+    "commit_id": "a5600e95422fd4582281f69741531932a08a41c8",
+    "status": "new_in_branch",
+    "scope": "cli/timing_option.py（新增）+ cli/main.py（单点挂接 + --timing 注册）：--timing flag 与 CW_TIMING=1 转成 X-CW-Timing 请求头、S1/S2 客户端段采集、S3/S4 由 daemon TimingReport 派生、退出时输出一行 JSON",
+    "note": "message 内嵌 task_id；commit 在 worktree 分支 run/adr-s0-task1，未合并 master。验证：py_compile 通过；cw --timing --version 输出 trigger=flag 的一行 JSON；CW_TIMING=1 输出 trigger=env；未启用无输出；内联断言覆盖 consume_global_flag 三位置、request_headers 开关、S3/S4 派生、reset。Scope 缺口：传输层 server/daemon_client.py 不在本 step 白名单，请求头附加与 mark_request_sent/mark_response_received 尚未接线；tests/** 亦不在白名单，未新增 Python 用例",
+    "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
+    "updated_at": "2026-12-01"
+  },
+  "t1796109168740_step1_4_20261201": {
+    "task_id": "T-1796109168740-d49b904c",
+    "step_id": "S-1796109168756-d58816b0",
+    "commit_id": "2e54ec78c3eec451ddf8c05ae2174cf33eb89904",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/diagnostics/db_stats.rs（新增）+ diagnostics/mod.rs（+1 行 pub mod）：只读连接（mode=ro + READ_ONLY + query_only=1）、逐表单语句行数统计与 30 秒预算、页统计、副本上的 dbstat 占用与生产库隔离校验",
+    "note": "message 内嵌 task_id；worktree 分支 run/adr-s0-task1，未合并 master。验证：cargo test --no-default-features --features sqlite-bundled --lib daemon::diagnostics:: → 14 passed / 0 failed（db_stats 8 项）。Scope 缺口：diagnostics/mod.rs 不在 step 白名单（编译必要声明，同 step 1.2）；rusqlite hooks feature 未启用（Cargo.toml 不在白名单），预算只能逐语句前检查，无法硬中断已在执行的语句",
+    "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
+    "updated_at": "2026-12-01"
+  },
+  "1.5": {
+    "task_id": "T-1796109168740-d49b904c",
+    "step_id": "S-1796109168756-d5886aac",
+    "commit_id": "c44ac5f4eceec2c1905835dbbec0f1c37a2a031e",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/diagnostics/workspace_distribution.rs (+ diagnostics/mod.rs 声明)",
+    "note": "workspace 分布表与三项指标（Req 13.6）",
+    "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
+    "updated_at": "2026-12-01"
+  },
+  "1.6": {
+    "task_id": "T-1796109168740-d49b904c",
+    "step_id": "S-1796109168756-d588b73c",
+    "commit_id": "e609837fee3331555cd775db9dd3f6c05ee651a2",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/migration/digest.rs (+ migration/mod.rs, daemon/mod.rs 声明)",
+    "note": "governance_table_digest，CP-14 布局无关（Req 16.1）",
+    "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
+    "updated_at": "2026-12-01"
+  },
+  "1.7": {
+    "task_id": "T-1796109168740-d49b904c",
+    "step_id": "S-1796109168756-d5890368",
+    "commit_id": "8062d8cc9dec609211477f12e89c42c6b7336675",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/migration/baseline_backup.rs (+ migration/mod.rs 声明)",
+    "note": "阶段 0 备份 + SHA-256 + integrity_check + 摘要/分布清单（Req 15.1）",
+    "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
+    "updated_at": "2026-12-01"
+  },
+  "1.8": {
+    "task_id": "T-1796109168740-d49b904c",
+    "step_id": "S-1796109168756-d5894da0",
+    "commit_id": "65a2cda139efb408e69a73239874755901cde29a",
+    "status": "new_in_branch",
+    "scope": "rust_ext/benches/harness/ (+ rust_ext/Cargo.toml [[test]] adr_harness)",
+    "note": "Benchmark_Harness W1-W9 框架（Req 14.2/14.3/15.5）",
+    "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
+    "updated_at": "2026-12-01"
+  },
+  "1.9": {
+    "task_id": "T-1796109168740-d49b904c",
+    "step_id": "S-1796109168756-d589951c",
+    "commit_id": "1babba0399701c6d40e50fb3efc27224ced5fd77",
+    "status": "new_in_branch",
+    "scope": "docs/design/perf-diagnosis-baseline.md",
+    "note": "性能定性 + 指纹消费方 + 待测项分类（Req 12.11/13.7/13.8）",
+    "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
+    "updated_at": "2026-12-01"
+  },
+  "1.10": {
+    "task_id": "T-1796109168740-d49b904c",
+    "step_id": "S-1796109168756-d589dc98",
+    "commit_id": "9c9e036a130fcb0c8e3d7c46e8665f1b02cb1a82",
+    "status": "new_in_branch",
+    "scope": "docs/design/pyo3-callsite-inventory.md",
+    "note": "PyO3 调用点清单 181/23 grep 与 87/19 调用点双口径",
+    "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
+    "updated_at": "2026-12-01"
+  },
+  "1.11": {
+    "task_id": "T-1796109168740-d49b904c",
+    "step_id": "S-1796109168756-d58af254",
+    "commit_id": "4af7756a94bcf14ecb0425f53d3631febaaab9f8",
+    "status": "new_in_branch",
+    "scope": "docs/design/adr-003|004|005|006-*.md",
+    "note": "四份 ADR 落档（Req 1.6），内容取自 design §2",
+    "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
+    "updated_at": "2026-12-01"
+  },
+  "1.12": {
+    "task_id": "T-1796109168740-d49b904c",
+    "step_id": "S-1796109168756-d58b4718",
+    "commit_id": "594cda68f2cc592db5403d6f6042fbea4c1cbaad",
+    "status": "new_in_branch",
+    "scope": "rust_ext/tests/timing_flag.rs",
+    "note": "计时开关 6 个集成测试（Req 13.1/13.3）",
+    "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
+    "updated_at": "2026-12-01"
+  },
+  "1.13": {
+    "task_id": "T-1796109168740-d49b904c",
+    "step_id": "S-1796109168756-d58b8aac",
+    "commit_id": "0c8dc3bd1fb9fcba6ded1a0b8d367429503b5f76",
+    "status": "new_in_branch",
+    "scope": "rust_ext/tests/digest_props.rs",
+    "note": "CP-14 摘要属性测试 6 项（Req 16.1/16.2）",
+    "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
+    "updated_at": "2026-12-01"
+  },
+  "1.14": {
+    "task_id": "T-1796109168740-d49b904c",
+    "step_id": "S-1796109168756-d58bcb20",
+    "commit_id": "64d7d5bb8d02e2095420be4f23374173e561d572",
+    "status": "new_in_branch",
+    "scope": "rust_ext/tests/baseline_backup.rs",
+    "note": "备份工具 6 个集成测试（Req 15.1/16.2）",
+    "executor": "executor-adr-s0 / executor-adr-s0-inst1 / executor-adr-s0-20261201",
+    "updated_at": "2026-12-01"
+  },
+  "s1_t1_step1_stage_prereq_20261202": {
+    "task_id": "T-1796109368305-4b93bb88",
+    "step_id": "S-1796109368339-4da25934",
+    "commit_id": "9a5fd3addab5120266c31ac4de8d7bcb2550e3dd",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/migration/stage_prereq.rs (+migration/mod.rs 模块声明，超出 step 白名单)",
+    "note": "E_STAGE1_PREREQ_MISSING fail-closed; 6 个单测通过; message includes task_id",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
+  },
+  "s1_t1_step2_data_root_20261202": {
+    "task_id": "T-1796109368305-4b93bb88",
+    "step_id": "S-1796109368339-4da673fc",
+    "commit_id": "6fd9a13aa242a3fa83a1f6a0d80679e498881b31",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/data_root.rs + config.rs (+daemon/mod.rs 模块声明，超出 step 白名单)",
+    "note": "data_root.json 缺失按 production 创建且不覆盖已有 test 标记; Windows 默认 %USERPROFILE%/.callwarden/daemon; data_root 4 tests + config 27 tests 通过; message includes task_id",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
+  },
+  "s1_t1_step3_legacy_inventory_20261202": {
+    "task_id": "T-1796109368305-4b93bb88",
+    "step_id": "S-1796109368339-4da73bfc",
+    "commit_id": "9e2ca935d878cd4fe5f4513b2669b8f6cba1bf27",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/migration/legacy_root_inventory.rs (+migration/mod.rs 模块声明，超出 step 白名单)",
+    "note": "只读清单 rel_path/kind/size/mtime/sha256; 缺失根 exists=false; 3 tests 通过; message includes task_id",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
+  },
+  "s1_t1_step4_test_client_guard_20261202": {
+    "task_id": "T-1796109368305-4b93bb88",
+    "step_id": "S-1796109368339-4da7c518",
+    "commit_id": "4e6b85b1aabe215a66192a41e12f05dfb73ebc42",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/guards/test_client_guard.rs (+guards/mod.rs, daemon/mod.rs, dispatch.rs 接线，超出 step 白名单)",
+    "note": "production+test+写拒绝 E_TEST_CLIENT_ON_PRODUCTION; 未知 method fail-closed; 8 tests 通过; message includes task_id",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
+  },
+  "s1_t1_step5_client_class_20261202": {
+    "task_id": "T-1796109368305-4b93bb88",
+    "step_id": "S-1796109368340-4da854d8",
+    "commit_id": "6f87afecd991226b5146979fe24c6d68fe640067",
+    "status": "new_in_branch",
+    "scope": "server/daemon_client.py",
+    "note": "detect_client_class + _apply_client_class; call/call_multipart 均声明; production params 不变; py_compile OK + 手工三态验证; message includes task_id",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
+  },
+  "s1_t1_step6_prod_root_guard_20261202": {
+    "task_id": "T-1796109368305-4b93bb88",
+    "step_id": "S-1796109368340-4da8cf80",
+    "commit_id": "3a4b97c08c0b4cc9bed09659a64a441e855f7ec4",
+    "status": "new_in_branch",
+    "scope": "tests/convergence/conftest.py",
+    "note": "session autouse fixture 断言生产数据根无新增/修改; 忽略 sidecar/runtime/log; 行为自测 OK; pytest 在 worktree 因根 __init__.py 包布局无法运行，已在 report 说明; message includes task_id",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
+  },
+  "s1_t1_step7_cp19_props_20261202": {
+    "task_id": "T-1796109368305-4b93bb88",
+    "step_id": "S-1796109368340-4da947d0",
+    "commit_id": "1b33ed23627f88cc13f6e05707de0337d2290496",
+    "status": "new_in_branch",
+    "scope": "rust_ext/tests/data_root_guard.rs",
+    "note": "CP-19 4 tests 通过 (128 迭代); 拒绝路径不改库(SHA-256 相等); message includes task_id",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
+  },
+  "s1_t1_step8_stage1_switches_20261202": {
+    "task_id": "T-1796109368305-4b93bb88",
+    "step_id": "S-1796109368340-4daa5238",
+    "commit_id": "9d6977c4b6a60f3f96f71b0ac06f36936dab2715",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/stage1_switches.rs (+daemon/mod.rs, guards/test_client_guard.rs 开关消费，超出 step 白名单)",
+    "note": "4 switches default-enabled, 0/false/off 关闭, unknown fail-safe; authority_pin; 4 unit tests + CP-19 rerun 4 tests 通过; message includes task_id",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
+  },
+  "T-1796109444933-22f97638:s4.1": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109444970-25377aa8",
+    "commit_id": "e36fee643e2754533ea57a7449c9dd60551fea96",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/identity/path_canon.rs,rust_ext/src/daemon/identity/mod.rs,rust_ext/src/daemon/mod.rs",
+    "note": "tasks.md 4.1 路径规范化 R1-R6/P1-P3 + 9 个单测通过",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
+  },
+  "T-1796109444933-22f97638:s4.2": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109444971-253b3e54",
+    "commit_id": "e61229a9e3de1929792945dd05df99bd57da86c7",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/identity/git_probe.rs,rust_ext/src/daemon/identity/mod.rs,rust_ext/src/daemon/identity/path_canon.rs",
+    "note": "tasks.md 4.2 git 探测/identify_repo；identity 15 用例通过",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
+  },
+  "T-1796109444933-22f97638:s4.3": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109444971-2546ee20",
+    "commit_id": "477cba02e991a69686f768a1f41aa8f52cdac73c",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/identity/register_decision.rs,rust_ext/src/daemon/identity/mod.rs",
+    "note": "tasks.md 4.3 登记判定 checkout/scoped_view/plain + 容器与不合格根拒绝",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
+  },
+  "T-1796109444933-22f97638:s4.4": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109444972-2547f310",
+    "commit_id": "1203613a761685f11ffff87b2d5628d811ae1109",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/workspace.rs",
+    "note": "tasks.md 4.4 登记入口接入 canonicalize_root + decide_registration；191 用例通过",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
+  },
+  "T-1796109444933-22f97638:s4.5": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109444972-25489b6c",
+    "commit_id": "a65dbaf44ea75ab18e2e03999e199d94ca6c2f40",
+    "status": "new_in_branch",
+    "scope": "server/daemon_client.py",
+    "note": "tasks.md 4.5 根类相对路径按客户端 cwd 绝对化",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
+  },
+  "T-1796109444933-22f97638:s4.6": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109444972-2548ff08",
+    "commit_id": "3264ae178d5b38f32a28795c35d7cf10595e9e84",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/identity/rel_path_guard.rs,rust_ext/src/daemon/identity/mod.rs,rust_ext/src/daemon/workspace.rs",
+    "note": "tasks.md 4.6 rel_path 守卫 + 接入 validate_refresh_rel_path",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
+  },
+  "T-1796109444933-22f97638:s4.7": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109444972-25495750",
+    "commit_id": "218e4957044e8b5818a131d5e7df6ac1670f02d3",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/ignore_rules.rs,rust_ext/src/daemon/mod.rs",
+    "note": "tasks.md 4.7 忽略规则唯一实现",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
+  },
+  "T-1796109444933-22f97638:s4.8": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109444972-2549a958",
+    "commit_id": "d0f491f8e6392e17f6404df9d5f58eebbfabd899",
+    "status": "new_in_branch",
+    "scope": "rust_ext/tests/path_canon_props.rs",
+    "note": "tasks.md 4.8 CP-01/CP-02 属性测试（4 用例 128 轮）",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
+  },
+  "T-1796109444933-22f97638:s4.9": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109444972-2549fc8c",
+    "commit_id": "f3e4269c9e65e89359890fd312e075bb330ceb17",
+    "status": "new_in_branch",
+    "scope": "rust_ext/tests/rel_path_props.rs",
+    "note": "tasks.md 4.9 CP-03 属性测试",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
+  },
+  "T-1796109444933-22f97638:s4.10": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109444972-254a4ca0",
+    "commit_id": "0e73bd9c4c7a1dbcf714c36bcf0f00465885ebe0",
+    "status": "new_in_branch",
+    "scope": "rust_ext/tests/register_integration.rs",
+    "note": "tasks.md 4.10 真实 git 登记集成测试 CP-04..CP-07（5 用例）",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
+  },
+  "T-1796109444933-22f97638:s4.11": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109444972-254a9de0",
+    "commit_id": "d30edd6a7c65549943dd5726e65274d69c4be61c",
+    "status": "new_in_branch",
+    "scope": "rust_ext/tests/register_errors.rs",
+    "note": "tasks.md 4.11 错误码单元测试（6 用例）",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
+  },
+  "T-1796109518274-366cc9e8:s5.1": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109518291-37716394",
+    "commit_id": "e166782f39217325fb8173a817c01f775515f214",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/authority_service.rs,rust_ext/src/daemon/mod.rs",
+    "note": "tasks.md 5.1 AuthorityService 指纹（7 用例）",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
+  },
+  "T-1796109518274-366cc9e8:s5.2": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109518291-3773553c",
+    "commit_id": "45a3b9ca73c6d041da9bece4d26a086694e1792c",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/dispatch.rs",
+    "note": "tasks.md 5.2 新指纹接入启动 + 开关回滚",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
+  },
+  "T-1796109518274-366cc9e8:s5.3": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109518291-3774a2b4",
+    "commit_id": "1d551704cb1699b46ce0f7ac16919b315facdb8f",
+    "status": "new_in_branch",
+    "scope": "scripts/ci/check_startup_bench.py,rust_ext/benches/startup_bench.rs",
+    "note": "tasks.md 5.3 启动基准 + fail-closed 门禁",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
+  },
+  "T-1796109518274-366cc9e8:s5.4": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109518291-3774237c",
+    "commit_id": "cb024242c1e12d553146754325454ac8afa6486f",
+    "status": "new_in_branch",
+    "scope": "scripts/ci/check_property_coverage.py",
+    "note": "tasks.md 5.4 CP 覆盖矩阵门禁（三态验证）",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
+  },
+  "T-1796109518274-366cc9e8:s5.5": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109518291-37746c88",
+    "commit_id": "74e6922d15268eb1ec390ee60b0129bbaa87a19c",
+    "status": "new_in_branch",
+    "scope": "tests/convergence/git_fixtures.py",
+    "note": "tasks.md 5.5 git 夹具模块",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
+  },
+  "T-1796109518274-366cc9e8:s5.6": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109518291-3774b274",
+    "commit_id": "2a0b9a01ebe8e54489cbfd1df011b9f36f075ede",
+    "status": "new_in_branch",
+    "scope": "rust_ext/tests/authority_props.rs",
+    "note": "tasks.md 5.6 CP-16/17/18（4 用例）",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
+  },
+  "2": {
+    "task_id": "T-1796109280890-f141ae4c",
+    "step_id": "S-1796109280931-f3b70988",
+    "commit_id": "40928ff52c0d8810165b73042beebf087bf79109",
+    "status": "new_in_branch",
+    "scope": ".design/architecture-adr-convergence/evidence/stage0-checkpoint-task2.md",
+    "note": "阶段 0 检查点验收：4 库备份+integrity ok、62 表摘要、36 行分布表；F-1 verify_integrity FTS5 只读误判；F-2 冻结门禁 CI 未接线",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
+  },
+  "f1_integrity_fix_20261202": {
+    "task_id": "T-1796184267022-0300b0fc",
+    "step_id": "S-1796184267044-04548dac",
+    "commit_id": "2874d5274e69fd27e9e6134eb415d565bb1a5250",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/migration/baseline_backup.rs + rust_ext/tests/baseline_backup.rs",
+    "note": "F-1 整改：verify_integrity 改读写连接修复 FTS5 只读误判；backup_sha256 移到校验后计算；回归测试先红后绿；--test baseline_backup 7 passed",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
+  },
+  "f2_ci_gate_wiring_20261202": {
+    "task_id": "T-1796184256035-7423bebc",
+    "step_id": "S-1796184256059-758fa6e4",
+    "commit_id": "fd1ea09d27b38947d8c1bc6506b1906f553d6c0f",
+    "status": "new_in_branch",
+    "scope": ".github/workflows/ci.yml",
+    "note": "F-2 整改：ci.yml 新增 migration-freeze-gate job 接线 check_migration_freeze.py --mode no-new（PYTHONUTF8=1）；本地 dry-run exit 0 + yaml.safe_load 校验通过",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
+  },
+  "cp2_remediation_closure_20261202": {
+    "task_id": "T-1796109280890-f141ae4c",
+    "step_id": "S-0406ab8562b3e6ce50ef2f52",
+    "commit_id": "5276161bdb162b0a4887b4ae1d3bbe5bdcfc3adf",
+    "status": "new_in_branch",
+    "scope": ".design/architecture-adr-convergence/evidence/stage0-checkpoint-task2.md",
+    "note": "检查点证据补 §9 整改闭环：V-8410f0d9 两项 finding 经 F-1/F-2 已关任务闭合；合并 c2fef7c/9b2464a；freeze 门禁 exit 0 + baseline_backup 7 passed",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
   }
 }

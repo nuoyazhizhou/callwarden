@@ -91,6 +91,12 @@ use super::dispatch::{
     get_int_param, get_str_param, get_str_param_or, require_str_param, DaemonRpcError, DaemonState,
     DaemonStateExt, InlinePayload, PeerCredential,
 };
+// ADR 阶段 1（tasks.md 4.4）：登记前路径规范化与嵌套/资格判定
+use super::identity::git_probe::RepoKind;
+use super::identity::path_canon::canonicalize_root;
+use super::identity::register_decision::{
+    decide_registration, is_under, EligibilityPolicy, RegisteredRepo,
+};
 use super::parse_retry_log::{replay_pending, ParseRetryLog, ReplayConfig};
 use super::parser_metrics::ParserMetrics;
 use super::replicator::{
@@ -718,6 +724,47 @@ impl WorkspaceRegistry {
             }
         }
         Ok(ReadGuard::Readonly(self.read_conn.lock().unwrap()))
+    }
+
+    /// 读取同 owner 的 active workspace，投影为容器判定所需的 repo 列表（tasks.md 4.4）。
+    ///
+    /// 阶段 1 尚未引入 governance.db `repos` 表，因此以既有 workspace 行的
+    /// `host_real_root` 作为 toplevel 近似：容器拒绝只需要判断「该 root 下是否已有
+    /// 登记过的仓库根」，`identity_key` 不参与该判定。`kind` 以是否配置 remote 近似。
+    pub fn list_registered_repos_for_owner(
+        &self,
+        owner_uid: u32,
+    ) -> Result<Vec<RegisteredRepo>, rusqlite::Error> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare(
+            "SELECT workspace_id, host_real_root, git_remote_url
+               FROM daemon_workspaces
+              WHERE owner_uid = ?1 AND status = 'active'",
+        )?;
+        let rows = stmt.query_map([owner_uid], |row| {
+            let repo_id: i64 = row.get(0)?;
+            let root: String = row.get(1)?;
+            let remote: String = row.get(2)?;
+            Ok((repo_id, root, remote))
+        })?;
+        let owner_key = owner_uid.to_string();
+        let mut out = Vec::new();
+        for row in rows {
+            let (repo_id, root, remote) = row?;
+            let normalized = normalize_identity_root(&root);
+            out.push(RegisteredRepo {
+                repo_id,
+                owner_key: owner_key.clone(),
+                identity_key: normalized.clone(),
+                toplevel: normalized,
+                kind: if remote.is_empty() {
+                    RepoKind::Plain
+                } else {
+                    RepoKind::Git
+                },
+            });
+        }
+        Ok(out)
     }
 
     /// 注册 workspace（对应 Python register_workspace）
@@ -1933,20 +1980,13 @@ fn parse_generation_fields(generation: &str) -> (i64, i64) {
     (epoch, seq)
 }
 
+/// 校验 manifest / 写入链路的 rel_path（design §5.3 P1–P3，Req 9.3, 9.4）。
+///
+/// 唯一实现已收敛到 `identity::rel_path_guard`（tasks.md 4.6），本函数只是错误类型
+/// 适配：`E_REL_PATH_*` 直接透传给客户端，不再包装成 `invalid_params`。
 fn validate_refresh_rel_path(value: &str) -> Result<String, DaemonRpcError> {
-    let normalized = value.replace('\\', "/");
-    if normalized.is_empty()
-        || normalized.starts_with('/')
-        || normalized.contains('\0')
-        || normalized
-            .split('/')
-            .any(|part| part.is_empty() || part == "." || part == ".." || part.ends_with(':'))
-    {
-        return Err(DaemonRpcError::invalid_params(format!(
-            "非法 workspace 相对路径: {value}"
-        )));
-    }
-    Ok(normalized)
+    super::identity::rel_path_guard::validate_write_rel_path(value)
+        .map_err(DaemonRpcError::from)
 }
 
 fn load_refresh_tracked_files(
@@ -2354,16 +2394,27 @@ impl WorkspaceDaemonState {
         preferred: &[String],
     ) -> Result<Value, DaemonRpcError> {
         let client_view_root = require_str_param(params, "client_view_root")?;
-        // 路径校验（require_file=false，要求是目录）
-        let host_real_root = validate_owned_path(client_view_root, peer.uid, false)?;
+        // ADR 阶段 1（tasks.md 4.4 / Req 9.6, 9.8）：R1 相对路径直接拒绝，绝不用
+        // daemon 自身 cwd 解析；不存在路径统一 `E_PATH_NOT_FOUND`。
+        let canonical_root = canonicalize_root(client_view_root)?;
+        // 路径校验（require_file=false，要求是目录）+ owner ACL
+        let host_real_root = validate_owned_path(&canonical_root, peer.uid, false)?;
         let git_remote_url = get_str_param_or(params, "git_remote_url", "");
         let git_head_commit_sha = get_str_param_or(params, "git_head_commit_sha", "");
         let toolchain_fingerprint = get_str_param_or(params, "toolchain_fingerprint", "");
         // C-02：客户端自述的主仓绝对路径（worktree 场景）；缺省空串 →
         // compute 回退 tier2 跳过、落到 tier3 自身路径，兼容旧客户端。
         let git_main_root = get_str_param_or(params, "git_main_root", "");
+        // ADR 阶段 1（tasks.md 4.4）：登记前执行合格性与嵌套判定（Req 10.1/10.5、11.3）。
+        // 拒绝路径不进入任何写语句，表保持不变。
+        let allow_external = params
+            .get("allow_external")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        let decision = self.decide_register(peer.uid, &canonical_root, allow_external)?;
 
-        self.registry
+        let mut view = self
+            .registry
             .register_workspace_preferred(
                 peer.uid,
                 client_view_root,
@@ -2374,7 +2425,80 @@ impl WorkspaceDaemonState {
                 &git_main_root,
                 preferred,
             )
-            .map_err(|e| DaemonRpcError::internal_error(format!("register_workspace: {}", e)))
+            .map_err(|e| DaemonRpcError::internal_error(format!("register_workspace: {}", e)))?;
+        // 判定结果随响应返回（阶段 1 尚无 governance.db repos/workspaces 列，
+        // 先以只读字段暴露，供客户端与后续迁移校验）。
+        if let Some(obj) = view.as_object_mut() {
+            obj.insert(
+                "repo_kind".to_string(),
+                Value::String(decision.repo.kind.as_str().to_string()),
+            );
+            obj.insert(
+                "repo_identity_key".to_string(),
+                Value::String(decision.repo.identity_key.clone()),
+            );
+            obj.insert(
+                "view_kind".to_string(),
+                Value::String(decision.view_kind.as_str().to_string()),
+            );
+            obj.insert(
+                "scope_prefix".to_string(),
+                Value::String(decision.scope_prefix.clone()),
+            );
+        }
+        Ok(view)
+    }
+
+    /// 登记前的合格性与嵌套判定（tasks.md 4.4）。
+    ///
+    /// 生产数据根启用「临时目录 / 程序目录 / 数据根」拒绝（Req 11.3）；测试或基准
+    /// 数据根跳过该规则，但仍执行容器拒绝与视图种类判定。
+    fn decide_register(
+        &self,
+        owner_uid: u32,
+        canonical_root: &str,
+        allow_external: bool,
+    ) -> Result<super::identity::register_decision::RegisterDecision, DaemonRpcError> {
+        let policy = EligibilityPolicy::from_env(&self.data_root.to_string_lossy());
+        let registered = self
+            .registry
+            .list_registered_repos_for_owner(owner_uid)
+            .map_err(|e| {
+                DaemonRpcError::internal_error(format!("list_registered_repos: {}", e))
+            })?;
+        let enforce = self.enforce_production_root_rules();
+        decide_registration(
+            canonical_root,
+            &owner_uid.to_string(),
+            &policy,
+            &registered,
+            allow_external || !enforce,
+        )
+        .map_err(DaemonRpcError::from)
+    }
+
+    /// 是否启用生产数据根的「不合格根」拒绝规则（Req 11.3）。
+    fn enforce_production_root_rules(&self) -> bool {
+        if self.data_root.as_os_str().is_empty() {
+            // 单测夹具未配置数据根：不视为生产数据根
+            return false;
+        }
+        match super::data_root::read_marker(&self.data_root) {
+            Ok(Some(marker)) => {
+                marker.data_class == super::data_root::DataClass::Production
+            }
+            // 标记缺失按生产处理（Req 11.1）；但数据根本身位于系统临时目录时
+            // 视为测试 / 基准根（夹具场景），否则测试注册会被全部判为不合格。
+            _ => {
+                let Ok(temp) = canonicalize_root(&std::env::temp_dir().to_string_lossy())
+                else {
+                    return true;
+                };
+                let data_root = canonicalize_root(&self.data_root.to_string_lossy())
+                    .unwrap_or_default();
+                !(data_root == temp || is_under(&temp, &data_root))
+            }
+        }
     }
 
     /// 存量 workspace 身份一次性迁移（REQ-03 / C-05）。
@@ -6899,13 +7023,89 @@ mod tests {
     fn test_dispatch_workspace_register_rejects_nonexistent_path() {
         let mut state = make_state();
         let peer = make_peer(1000);
+        // 绝对但不存在（跨平台）：tempdir 下的不存在子目录
+        let base = tempfile::tempdir().unwrap();
+        let missing = base.path().join("cw-missing-dir-xyz");
         let params = json!({
-            "client_view_root": "/nonexistent/xyz/abc"
+            "client_view_root": missing.to_string_lossy().to_string()
         });
         let response = dispatch(&mut state, peer, "workspace.register", &params);
 
         assert_eq!(response["ok"], false);
-        assert_eq!(response["error"]["code"], "path_not_found");
+        // ADR 阶段 1（Req 9.8）：不存在 root 使用稳定错误码 E_PATH_NOT_FOUND
+        assert_eq!(response["error"]["code"], "E_PATH_NOT_FOUND");
+    }
+
+    #[test]
+    fn test_dispatch_workspace_register_rejects_relative_path() {
+        // Req 9.6：相对路径必须拒绝，绝不用 daemon 自身 cwd 解析
+        let mut state = make_state();
+        let peer = make_owner_peer();
+        let tmp = tempfile::tempdir().unwrap();
+        let relative = tmp.path().file_name().unwrap().to_string_lossy().to_string();
+        let params = json!({ "client_view_root": relative });
+        let response = dispatch(&mut state, peer, "workspace.register", &params);
+
+        assert_eq!(response["ok"], false);
+        assert_eq!(response["error"]["code"], "E_PATH_NOT_ABSOLUTE");
+        assert_eq!(
+            state.registry.count_workspaces().unwrap(),
+            0,
+            "拒绝登记不得改变任何表"
+        );
+    }
+
+    #[test]
+    fn test_dispatch_workspace_register_rejects_temp_root_on_production_data_root() {
+        // Req 11.3：生产数据根拒绝临时目录下的 root，且表不变
+        let mut state = make_state();
+        let peer = make_owner_peer();
+        let data_root = tempfile::tempdir().unwrap();
+        super::super::data_root::write_marker(
+            data_root.path(),
+            &super::super::data_root::DataRootMarker::production("test", 0),
+        )
+        .unwrap();
+        state.data_root = data_root.path().to_path_buf();
+
+        let workspace_root = tempfile::tempdir().unwrap();
+        let params = json!({
+            "client_view_root": workspace_root.path().to_str().unwrap()
+        });
+        let response = dispatch(&mut state, peer, "workspace.register", &params);
+
+        assert_eq!(response["ok"], false, "{:?}", response);
+        assert_eq!(response["error"]["code"], "E_ROOT_NOT_ELIGIBLE");
+        assert_eq!(state.registry.count_workspaces().unwrap(), 0);
+    }
+
+    #[test]
+    fn test_dispatch_workspace_register_allow_external_bypasses_eligibility() {
+        // Req 11.3：显式 allow_external 时不再按不合格根拒绝
+        let mut state = make_state();
+        let peer = make_owner_peer();
+        let data_root = tempfile::tempdir().unwrap();
+        super::super::data_root::write_marker(
+            data_root.path(),
+            &super::super::data_root::DataRootMarker::production("test", 0),
+        )
+        .unwrap();
+        state.data_root = data_root.path().to_path_buf();
+
+        let workspace_root = tempfile::tempdir().unwrap();
+        let params = json!({
+            "client_view_root": workspace_root.path().to_str().unwrap(),
+            "allow_external": true
+        });
+        let response = dispatch(&mut state, peer, "workspace.register", &params);
+
+        if response["ok"] == false {
+            assert_ne!(
+                response["error"]["code"], "E_ROOT_NOT_ELIGIBLE",
+                "allow_external 应绕过资格校验: {:?}",
+                response
+            );
+        }
     }
 
     #[test]
@@ -8503,7 +8703,8 @@ mod tests {
                 "files": [{"rel_path": "../escape.rs", "content_hash": "b".repeat(64)}]
             }),
         );
-        assert_eq!(unsafe_path["error"]["code"], "invalid_params");
+        // ADR 阶段 1（Req 9.4）：traversal rel_path 使用稳定错误码 E_REL_PATH_TRAVERSAL
+        assert_eq!(unsafe_path["error"]["code"], "E_REL_PATH_TRAVERSAL");
     }
 
     #[test]

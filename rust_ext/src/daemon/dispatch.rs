@@ -3138,9 +3138,12 @@ pub fn current_daemon_uid() -> u32 {
 ///
 /// 独立调用场景（非 `DaemonState::default()`）请直接用本函数；`default()`
 /// 路径应使用 [`authority_and_fingerprint_from_env`] 避免指纹重复计算。
+///
+/// ADR 阶段 1（tasks.md 5.2）：与 `default()` 走同一指纹来源（阶段 1 开关 +
+/// 治理库 O(1) 指纹 + 降级回退），保证「daemon 启动值」与「独立派生值」在
+/// 迁移前后都逐位一致。
 pub fn authority_id_from_env() -> String {
-    let fingerprint = task_db_fingerprint_from_env();
-    authority_id_from_fingerprint(&fingerprint)
+    authority_and_fingerprint_from_env().0
 }
 
 /// 从**已算出**的指纹构造 authority_id（共存契约 §3.1）。
@@ -3170,16 +3173,58 @@ fn authority_id_from_fingerprint(fingerprint: &str) -> String {
     format!("{host}/{platform}/{user}/{fingerprint}")
 }
 
-/// 一次性派生 `(authority_id, task_db_fingerprint)`：全量指纹**恰好计算一次**。
+/// 一次性派生 `(authority_id, task_db_fingerprint)`。
 ///
-/// `DaemonState::default()` 专用入口（C-O6-4）：指纹算一次后同时供
-/// `task_db_fingerprint` 字段与 authority 派生复用。pin 态下 authority 仍走
-/// pin 短路（与改前一致：pin 态哈希 1 次供字段，authority 用 pin 值）；
-/// unpinned 态由 2 次哈希降为 1 次，字段值逐位不变。
+/// C-O6-4：`DaemonState::default()` 专用入口，指纹在此**恰好计算一次**。
+///
+/// ADR 阶段 1（tasks.md 5.2 / Req 12.6、15.3）：
+/// - 开关 `CW_STAGE1_AUTHORITY_FINGERPRINT` 启用时使用 [`AuthorityService`] 的
+///   O(1) 治理库指纹（只读 `authority_meta`，不打开 `graph.db`、不做内容哈希）；
+/// - 开关关闭时回滚阶段 0 的 O(size) 内容指纹，保证回滚可用；
+/// - 治理库尚未迁移（缺 `db_uuid`）时记录降级并回退旧指纹——阶段 1 的启动
+///   依赖仍是 `callwarden.db`，Req 12.10 的「拒绝启动」在治理库成为启动依赖
+///   （阶段 2/3）后生效；此处**不静默**，每次启动都会打印原因；
+/// - `CW_DAEMON_AUTHORITY_ID` pin 优先级不变（经 `authority_id_from_fingerprint`）。
 fn authority_and_fingerprint_from_env() -> (String, String) {
+    if super::stage1_switches::is_enabled(
+        super::stage1_switches::Stage1Switch::AuthorityFingerprint,
+    ) {
+        match governance_fingerprint_from_env() {
+            Ok(fingerprint) => {
+                if fingerprint.file_identity_degraded {
+                    eprintln!(
+                        "[authority] 文件身份不可用（网络盘/不支持的文件系统），指纹已降级为不含 file_id"
+                    );
+                }
+                let authority = authority_id_from_fingerprint(&fingerprint.hex);
+                return (authority, fingerprint.hex);
+            }
+            Err(err) => {
+                eprintln!(
+                    "[authority] 治理库指纹不可用（{}），回退阶段 0 内容指纹",
+                    err
+                );
+            }
+        }
+    }
     let fingerprint = task_db_fingerprint_from_env();
     let authority = authority_id_from_fingerprint(&fingerprint);
     (authority, fingerprint)
+}
+
+/// 计算治理库的 O(1) 指纹（tasks.md 5.1/5.2）。
+///
+/// 治理库路径与旧指纹一致（`CW_DAEMON_TASK_DB` 或 `~/.callwarden/callwarden.db`），
+/// 未配置时视为「缺少 db_uuid」fail-closed，由调用方决定是否降级。
+fn governance_fingerprint_from_env(
+) -> Result<super::authority_service::GovernanceFingerprint, super::identity::IdentityError> {
+    let path = task_db_path_from_env().ok_or_else(|| {
+        super::identity::IdentityError::new(
+            super::authority_service::E_AUTHORITY_DB_UUID_MISSING,
+            "未配置 task DB（CW_DAEMON_TASK_DB / ~/.callwarden/callwarden.db），无法计算治理库指纹",
+        )
+    })?;
+    super::authority_service::AuthorityService::new(path).governance_fingerprint()
 }
 
 /// 获取本 daemon 使用的 transport（ADR-002 单轨：只有 HTTPS + mTLS）。
@@ -3195,26 +3240,34 @@ pub fn transport_from_env() -> String {
     "https".to_string()
 }
 
+/// 解析 task DB 路径：`CW_DAEMON_TASK_DB` 优先，否则 `~/.callwarden/callwarden.db`。
+///
+/// ADR 阶段 1（tasks.md 5.2）：路径解析从指纹函数中抽出，供 O(1) 治理库指纹复用。
+fn task_db_path_from_env() -> Option<std::path::PathBuf> {
+    match std::env::var("CW_DAEMON_TASK_DB") {
+        Ok(v) if !v.trim().is_empty() => Some(std::path::PathBuf::from(v.trim())),
+        _ => {
+            let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?;
+            Some(
+                std::path::PathBuf::from(home)
+                    .join(".callwarden")
+                    .join("callwarden.db"),
+            )
+        }
+    }
+}
+
 /// 计算 task 数据库内容指纹（主库和 WAL 的规范路径及字节内容）。
 ///
 /// 客户端通过比对 ping 返回的 fingerprint 与当前任务上下文一致来拒绝
 /// 指向不同 task DB 的 daemon。返回空串表示 daemon 未配置 task DB（如纯
 /// snapshot 测试 daemon），客户端应视为不可写 authority。
+///
+/// 阶段 0 回滚路径（`CW_STAGE1_AUTHORITY_FINGERPRINT=0`）使用本 O(size) 实现。
 pub fn task_db_fingerprint_from_env() -> String {
-    let path = match std::env::var("CW_DAEMON_TASK_DB") {
-        Ok(v) if !v.trim().is_empty() => v.trim().to_string(),
-        _ => {
-            // 未显式配置时，尝试从 HOME 默认路径派生；失败返回空。
-            let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"));
-            match home {
-                Some(h) => std::path::PathBuf::from(h)
-                    .join(".callwarden")
-                    .join("callwarden.db")
-                    .to_string_lossy()
-                    .to_string(),
-                None => return String::new(),
-            }
-        }
+    let path = match task_db_path_from_env() {
+        Some(path) => path.to_string_lossy().to_string(),
+        None => return String::new(),
     };
     let canonical =
         std::fs::canonicalize(&path).unwrap_or_else(|_| std::path::PathBuf::from(&path));
@@ -3405,6 +3458,15 @@ fn dispatch_inner<S: DaemonStateExt>(
     params: &Value,
     inline_payload: Option<InlinePayload<'_>>,
 ) -> Result<Value, DaemonRpcError> {
+    // ADR 阶段 1（tasks.md 3.4 / Req 11.2）：测试客户端对生产数据根的写 RPC 必须
+    // 在任何 handler 之前 fail-closed 返回 E_TEST_CLIENT_ON_PRODUCTION，且不改变
+    // 任何表。判定口径见 `daemon::guards::test_client_guard`。
+    if let Some(violation) =
+        super::guards::test_client_guard::violation_for_request(method, params)
+    {
+        return Err(DaemonRpcError::new(violation.code, violation.message));
+    }
+
     // ADR-002 §5.4：mTLS 连接的 workspace 授权按 principal grant 判定。
     // 请求显式携带 `workspace_id` 时，principal 必须被授予该 workspace；
     // 未认证 principal（legacy UDS/管道）不在此拦截，保持既有 OS ACL 语义。
@@ -5678,6 +5740,49 @@ mod tests {
             state.authority_id,
             authority_id_from_env(),
             "pinned：default().authority_id 必须与独立派生逐位一致"
+        );
+    }
+
+    /// ADR 阶段 1（tasks.md 5.2 / Req 12.6、15.3）：阶段 1 开关决定启动使用
+    /// O(1) 治理库指纹还是阶段 0 的内容指纹；pin 优先级不受影响。
+    #[test]
+    fn stage1_switch_selects_governance_fingerprint() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("governance.db");
+        let _env = TempTaskDbEnvGuard::set(&path);
+        let _pin = PinEnvGuard::remove();
+
+        let service = crate::daemon::authority_service::AuthorityService::new(&path);
+        service.init_authority_meta().expect("初始化治理库元数据");
+        let expected = service
+            .governance_fingerprint()
+            .expect("治理库指纹")
+            .hex;
+
+        // 开关默认启用 → O(1) 治理库指纹
+        std::env::remove_var("CW_STAGE1_AUTHORITY_FINGERPRINT");
+        let enabled = DaemonState::default();
+        assert_eq!(
+            enabled.task_db_fingerprint, expected,
+            "开关启用：default() 必须使用治理库 O(1) 指纹"
+        );
+        assert!(
+            enabled.authority_id.ends_with(&expected),
+            "unpinned authority 仍以算出的指纹结尾"
+        );
+        let legacy = task_db_fingerprint_from_env();
+        assert_ne!(
+            enabled.task_db_fingerprint, legacy,
+            "治理库指纹不得等同阶段 0 内容指纹"
+        );
+
+        // 开关关闭 → 回滚阶段 0 内容指纹（回滚演练路径）
+        std::env::set_var("CW_STAGE1_AUTHORITY_FINGERPRINT", "0");
+        let rolled_back = DaemonState::default();
+        std::env::remove_var("CW_STAGE1_AUTHORITY_FINGERPRINT");
+        assert_eq!(
+            rolled_back.task_db_fingerprint, legacy,
+            "开关关闭：必须回滚到阶段 0 内容指纹"
         );
     }
 

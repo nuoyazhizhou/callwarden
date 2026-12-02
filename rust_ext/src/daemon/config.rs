@@ -21,12 +21,16 @@ use serde::{Deserialize, Serialize};
 /// 不使用旧版 /var/run/callwarden.sock（server.rs:ServerConfig 默认值需同步修正）
 pub const DEFAULT_SOCKET_PATH: &str = "/run/callwarden/callwarden.sock";
 
-/// 默认数据根目录（systemd StateDirectory=callwarden → /var/lib/callwarden/）
+/// 非 Windows 平台默认数据根目录（systemd StateDirectory=callwarden → /var/lib/callwarden/）
+///
+/// Windows 默认值不是本常量：见 [`super::data_root::default_data_root`]
+/// （`%USERPROFILE%\.callwarden\daemon`，Req 11.4）。本常量仅作为非 Windows
+/// 默认值，以及主目录不可用时的兜底字面量保留。
 pub const DEFAULT_DATA_ROOT: &str = "/var/lib/callwarden";
 
 /// 默认 registry DB 路径（<data_root>/registry.db）
 pub fn default_registry_db_path() -> PathBuf {
-    PathBuf::from(format!("{}/registry.db", DEFAULT_DATA_ROOT))
+    super::data_root::default_data_root().join("registry.db")
 }
 
 /// 默认 snapshot cache 容量（最多同时缓存的 workspace 数）
@@ -101,7 +105,7 @@ pub struct DaemonConfig {
 
 /// 默认 Stage_Toggle 配置存储路径（<data_root>/stage_toggle.db）
 pub fn default_stage_toggle_db_path() -> PathBuf {
-    PathBuf::from(format!("{}/stage_toggle.db", DEFAULT_DATA_ROOT))
+    super::data_root::default_data_root().join("stage_toggle.db")
 }
 
 /// Call Warden 权威任务库路径（对齐 Python `config.py:DB_PATH`）
@@ -116,7 +120,9 @@ pub fn default_authority_task_db_path() -> PathBuf {
         // fail-closed：主目录未知时返回空路径，由调用方报配置错误
         return PathBuf::new();
     }
-    PathBuf::from(home).join(".callwarden").join("callwarden.db")
+    PathBuf::from(home)
+        .join(".callwarden")
+        .join("callwarden.db")
 }
 
 /// 主机级 CodeGraph 单库默认路径（`~/.callwarden/callwarden.db`）。
@@ -142,7 +148,9 @@ pub fn default_codegraph_db_path() -> PathBuf {
     if home.is_empty() {
         return PathBuf::new();
     }
-    PathBuf::from(home).join(".callwarden").join("callwarden.db")
+    PathBuf::from(home)
+        .join(".callwarden")
+        .join("callwarden.db")
 }
 
 /// 默认审计日志 DB 路径（对齐 Python `daemon_config.py:audit_log_path`）
@@ -159,7 +167,9 @@ impl Default for DaemonConfig {
         Self {
             socket_path: PathBuf::from(DEFAULT_SOCKET_PATH),
             registry_db_path: default_registry_db_path(),
-            data_root: PathBuf::from(DEFAULT_DATA_ROOT),
+            // Req 11.4：Windows 默认数据根为 %USERPROFILE%\.callwarden\daemon，
+            // 非 Windows 为 /var/lib/callwarden（见 data_root::default_data_root）
+            data_root: super::data_root::default_data_root(),
             max_workers: 16,
             request_timeout_secs: 30,
             socket_mode: 0o660,
@@ -394,9 +404,8 @@ impl DaemonConfig {
     pub fn storage_paths(&self) -> Vec<(&'static str, PathBuf)> {
         let mut out: Vec<(&'static str, PathBuf)> = Vec::new();
         let normalize = |p: &std::path::Path| -> PathBuf {
-            std::fs::canonicalize(p).unwrap_or_else(|_| {
-                std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf())
-            })
+            std::fs::canonicalize(p)
+                .unwrap_or_else(|_| std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf()))
         };
         let task_db = self.resolve_task_db_path();
         if !task_db.as_os_str().is_empty() {
@@ -424,7 +433,10 @@ impl DaemonConfig {
             template_dir
         };
         if !codegraph_path.is_empty() {
-            out.push(("codegraph", normalize(std::path::Path::new(&codegraph_path))));
+            out.push((
+                "codegraph",
+                normalize(std::path::Path::new(&codegraph_path)),
+            ));
         }
         if !self.stage_toggle_db_path.as_os_str().is_empty() {
             out.push(("stage_toggle", normalize(&self.stage_toggle_db_path)));
@@ -569,9 +581,7 @@ mod tests {
                 .lock()
                 .unwrap_or_else(|poisoned| poisoned.into_inner());
             let keys = DAEMON_ENV_KEYS.iter().chain(HOME_ENV_KEYS.iter());
-            let saved = keys
-                .map(|key| (*key, std::env::var_os(key)))
-                .collect();
+            let saved = keys.map(|key| (*key, std::env::var_os(key))).collect();
             for key in DAEMON_ENV_KEYS.iter().chain(HOME_ENV_KEYS.iter()) {
                 std::env::remove_var(key);
             }
@@ -604,10 +614,10 @@ mod tests {
     fn test_default_config_paths() {
         let cfg = DaemonConfig::default();
         assert_eq!(cfg.socket_path, PathBuf::from(DEFAULT_SOCKET_PATH));
-        assert_eq!(cfg.data_root, PathBuf::from(DEFAULT_DATA_ROOT));
+        assert_eq!(cfg.data_root, super::super::data_root::default_data_root());
         assert_eq!(
             cfg.registry_db_path,
-            PathBuf::from("/var/lib/callwarden/registry.db")
+            super::super::data_root::default_data_root().join("registry.db")
         );
         assert_eq!(cfg.max_workers, 16);
         assert_eq!(cfg.socket_mode, 0o660);
@@ -928,7 +938,10 @@ mod tests {
             request_timeout_secs: 30,
             socket_mode: 0o660,
             snapshot_cache_capacity: 8,
-            codegraph_db_path_template: root.join("ws/{workspace_instance_id}/codegraph.db").to_string_lossy().to_string(),
+            codegraph_db_path_template: root
+                .join("ws/{workspace_instance_id}/codegraph.db")
+                .to_string_lossy()
+                .to_string(),
             socket_group: String::new(),
             stage_toggle_db_path: root.join("stage_toggle.db"),
             task_db_path: root.join("tasks.db"),
@@ -1034,6 +1047,8 @@ mod tests {
         assert!(roles.contains(&"codegraph"));
         assert!(roles.contains(&"stage_toggle"));
         // data_root 实际存在，应 realpath 为绝对路径
-        assert!(paths.iter().any(|(r, p)| *r == "data_root" && p.is_absolute()));
+        assert!(paths
+            .iter()
+            .any(|(r, p)| *r == "data_root" && p.is_absolute()));
     }
 }

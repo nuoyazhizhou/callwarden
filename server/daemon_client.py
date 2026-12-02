@@ -31,7 +31,7 @@ import urllib.parse
 import urllib.request
 import uuid
 from contextlib import contextmanager
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Tuple
 
 # 3.28: 自动唤起 + 互斥 + 降级分流接线
 from callwarden.server.daemon_autostart import (
@@ -1357,6 +1357,91 @@ def _build_multipart_body(parts, boundary: str) -> bytes:
     return b"".join(chunks)
 
 
+# ADR 阶段 1（tasks.md 3.5 / Req 11.2）：客户端分类声明。
+# daemon 侧 guards::test_client_guard 据此拒绝「测试客户端 → 生产数据根」的写 RPC。
+CLIENT_CLASS_PARAM = "client_class"
+CLIENT_CLASS_PRODUCTION = "production"
+CLIENT_CLASS_TEST = "test"
+CLIENT_CLASS_PYTEST_ENV = "PYTEST_CURRENT_TEST"
+CLIENT_CLASS_TEST_MODE_ENV = "CW_TEST_MODE"
+
+
+def detect_client_class() -> str:
+    """检测本进程的客户端分类（Req 11.2 / design §5.5）。
+
+    返回 ``"test"`` 的条件（任一成立）：
+    - ``PYTEST_CURRENT_TEST`` 非空（pytest 运行期注入）；
+    - ``CW_TEST_MODE=1``（显式测试模式）。
+
+    其余情况返回 ``"production"``。该值随每个请求声明给 daemon，由 daemon
+    按「data_class=production + client_class=test + 写 RPC」fail-closed 拒绝。
+    """
+    if (os.environ.get(CLIENT_CLASS_PYTEST_ENV) or "").strip():
+        return CLIENT_CLASS_TEST
+    if (os.environ.get(CLIENT_CLASS_TEST_MODE_ENV) or "").strip() == "1":
+        return CLIENT_CLASS_TEST
+    return CLIENT_CLASS_PRODUCTION
+
+
+def _apply_client_class(envelope: Dict[str, Any]) -> Dict[str, Any]:
+    """把客户端分类写入 JSON-RPC 信封（hello 声明的扁平形态）。
+
+    - 顶层 ``client_class`` 始终写入，便于 daemon/证据侧观测；
+    - 仅当分类为 ``test`` 时，才把 ``client_class`` 注入 ``params``（daemon
+      guard 读取的是 params）；production 请求的 params 保持逐字节不变，
+      避免影响既有 handler 的参数校验。
+    """
+    client_class = detect_client_class()
+    envelope[CLIENT_CLASS_PARAM] = client_class
+    if client_class == CLIENT_CLASS_TEST:
+        params = envelope.get("params")
+        if isinstance(params, dict) and CLIENT_CLASS_PARAM not in params:
+            merged = dict(params)
+            merged[CLIENT_CLASS_PARAM] = client_class
+            envelope["params"] = merged
+    return envelope
+
+
+# ADR 阶段 1（tasks.md 4.5 / Req 9.7）：客户端负责把相对路径参数解析为绝对路径。
+#
+# daemon 收到相对路径会直接拒绝（design §5.3 R1：`E_PATH_NOT_ABSOLUTE`），且绝不
+# 用 daemon 自身 cwd 解析。因此客户端必须在发送前用**自己的 cwd** 绝对化。
+#
+# 只对「文件系统根」语义的键生效：`path` / `file_path` / `rel_path` 等键表示
+# workspace 内的相对路径（P1 语义），绝对化会直接破坏它们，故刻意不在列表内。
+ABSOLUTE_ROOT_PARAMS: Tuple[str, ...] = (
+    "client_view_root",
+    "project_root",
+    "workspace_root",
+    "scan_root",
+    "build_root",
+    "root_path",
+    "git_main_root",
+    "host_real_root",
+)
+
+
+def _absolutize_root_params(params: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """把根类参数中的相对路径按本进程 cwd 解析为绝对路径（Req 9.7）。
+
+    无改动时返回原对象；有改动时返回浅拷贝（不修改调用方传入的 dict）。
+    空串与非字符串值保持原样，交由 daemon 做参数校验。
+    """
+    if not isinstance(params, dict) or not params:
+        return params
+    changed = False
+    out = dict(params)
+    for key in ABSOLUTE_ROOT_PARAMS:
+        value = out.get(key)
+        if not isinstance(value, str) or not value.strip():
+            continue
+        if os.path.isabs(value):
+            continue
+        out[key] = os.path.abspath(value)
+        changed = True
+    return out if changed else params
+
+
 class HttpDaemonRpcClient:
     """Python 3.14 thin HTTP/JSON-RPC client（H0-frozen protocol）。
 
@@ -1843,10 +1928,12 @@ class HttpDaemonRpcClient:
             "id": rid,
             "protocol_version": HTTP_PROTOCOL_VERSION,
             "method": method,
-            "params": params if params is not None else {},
+            # ADR 阶段 1（Req 9.7）：根类相对路径按本进程 cwd 绝对化后再发送
+            "params": _absolutize_root_params(params) if params is not None else {},
         }
         # 暴露原始出向信封（便于测试断言 frozen envelope 结构）
-        self.last_request_body = envelope
+        # ADR 阶段 1：声明 client_class（test 时同时注入 params，供 daemon guard 读取）
+        self.last_request_body = _apply_client_class(envelope)
 
         url = endpoint.rstrip("/") + "/v1/rpc"
         body = json.dumps(envelope, ensure_ascii=False).encode("utf-8")
@@ -2132,9 +2219,11 @@ class HttpDaemonRpcClient:
             "id": rid,
             "protocol_version": HTTP_PROTOCOL_VERSION,
             "method": method,
-            "params": params if params is not None else {},
+            # ADR 阶段 1（Req 9.7）：根类相对路径按本进程 cwd 绝对化后再发送
+            "params": _absolutize_root_params(params) if params is not None else {},
         }
-        self.last_request_body = envelope
+        # ADR 阶段 1：声明 client_class（test 时同时注入 params，供 daemon guard 读取）
+        self.last_request_body = _apply_client_class(envelope)
 
         params_bytes = json.dumps(envelope, ensure_ascii=False).encode("utf-8")
         parts = [("params", params_bytes, "application/json")]

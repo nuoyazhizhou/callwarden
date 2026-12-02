@@ -118,6 +118,28 @@ pub mod health;
 /// R7: cw_daemon binary 配置加载（DaemonConfig + 环境变量覆盖 + 文件加载）
 pub mod config;
 
+/// ADR 阶段 1（tasks.md 3.2）：数据根标记 `data_root.json` 与平台默认数据根
+/// （Windows = %USERPROFILE%\.callwarden\daemon，Req 11.1/11.4）
+pub mod data_root;
+
+/// ADR 阶段 1（tasks.md 3.4）：请求级护栏（测试客户端写生产数据根拒绝，Req 11.2）
+pub mod guards;
+
+/// ADR 阶段 1（tasks.md 3.8）：阶段 1 变更开关与 `CW_DAEMON_AUTHORITY_ID` 过渡 pin
+/// （Req 15.3）
+pub mod stage1_switches;
+
+/// ADR 阶段 1（tasks.md 4.1–4.7）：Identity_Service——路径规范化 / git 探测 /
+/// 登记判定 / rel_path 校验（design §5.3–§5.4、§6.1–§6.4；Req 9、Req 10）
+pub mod identity;
+
+/// ADR 阶段 1（tasks.md 4.7）：忽略规则唯一实现（含 `.venv*/`、`venv*/` 基线，Req 7.6）
+pub mod ignore_rules;
+
+/// ADR 阶段 1（tasks.md 5.1）：治理库指纹与 authority 元数据（O(1)、不读 graph.db；
+/// design §6.6，Req 12.1–12.5, 12.7, 12.8, 12.10）
+pub mod authority_service;
+
 /// REQ-RG-01: daemon 资源治理面——[resources] 配置解析 + 主机环境侦测 + 档位映射
 /// 契约：.design/daemon-resource-governance/contracts.md C1.1-C1.4
 pub mod resources;
@@ -154,6 +176,17 @@ pub mod last_gasp;
 /// `ParserDoctor`（Rust grammar/ABI 自检），任何 parse 失败可定位到
 /// workspace/file/generation/language
 pub mod parser_metrics;
+
+/// Diagnostics 组件（design §3 组件 7）：计时诊断 `TimingReport`（tasks.md 1.2）。
+/// 声明是 tasks.md 1.2 的必要条件：1.11 `rust_ext/tests/timing_flag.rs` 需要
+/// `callwarden_core::daemon::diagnostics::timing` 对集成测试可见；不声明会让
+/// `timing.rs` 成为从未参与编译的死代码（仓库已有同类事故，见下方 semgrep_handlers 注）。
+pub mod diagnostics;
+
+/// 迁移基础设施（design §8）：治理表摘要 `governance_table_digest`（tasks.md 1.6）。
+/// 声明是 1.6/1.13 的必要条件：1.13 `rust_ext/tests/digest_props.rs` 需要
+/// `callwarden_core::daemon::migration::digest` 对集成测试可见。
+pub mod migration;
 
 /// 3.14: 路由矩阵——239 工具单一真相源 Rust 镜像（T01 收敛架构）
 /// 数据来自 deliverables/software-company/tool_migration_matrix.json
