@@ -4321,7 +4321,7 @@
     "commit_id": "e263baa",
     "status": "new_in_master",
     "scope": ".design/architecture-adr-convergence/evidence/stage1-checkpoint-task6.md（step#0 唯一 allowed path，267 行）",
-    "note": "阶段 1 检查点验收：①bench release 1.6GB 指纹中位 443.4ms<1000ms + startup_ratio 1.97<=2.0 门禁 PASS；②生产根快照 diff 零测试归属写入（全量回归后二次 diff 同口径）；③6 套件 26 集成测试全绿（相对登记根/绝对 rel_path 拒绝）；④E_STAGE1_PREREQ_MISSING 7 单测 fail-closed 全绿（生产调用点未接线=G-3）；⑤回滚演练：test_isolation 实测回退（探针 101）+ authority_fingerprint 现成 lib 用例闭环 + pin 连续性 3 用例，data_root/path_validation 开关未接线=G-1/G-2（负向探针证实）；⑥全量 cargo test 24 目标 2673 passed/0 failed + property_coverage 阶段1 7/7 CP（G-4 迭代口径）+ migration_freeze PASS；G-5 指纹规模相关性观察（0.47→443ms，疑大文件打开/Defender 噪声）",
+    "note": "阶段 1 检查点验收：①bench release 1.6GB 指纹中位 443.4ms<1000ms + startup_ratio 1.97<=2.0 门禁 PASS；②生产根快照 diff 零测试归属写入（全量回归后二次 diff 同口径）；③6 套件 26 集成测试全绿（相对登记根/绝对 rel_path 拒绝）；④E_STAGE1_PREREQ_MISSING 7 单测 fail-closed 全绿（生产调用点未接线=G-3）；⑤回滚演练：test_isolation 实测回退（探针 101）+ authority_fingerprint 现成 lib 用例闭环 + pin 连续性 3 用例，data_root/path_validation 开关未接线=G-1/G-2（负向探针证实）；⑥全量 cargo test 24 目标 2673 passed/0 failed + property_coverage 阶段1 7/7 CP（G-4 迭代口径）+ migration_freeze PASS；G-5 指纹规模相关性观察（0.47→443ms，疑大文件打开/Defender 噪声）；格式披露：本次以 json.dumps 重写全文件，上一条目 rust_gap3 的 steps 数组 3 行由紧凑单行重排为多行（经 git show 0e4cea5^ 对比 + json 语义等价校验 SEMANTICALLY_IDENTICAL，既有 172 条目键值零变化），后续登记建议改用文本级追加以保持字节级 append-only",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-02"
   }
