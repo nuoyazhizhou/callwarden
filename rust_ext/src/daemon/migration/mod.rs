@@ -10,11 +10,13 @@
 //! - [`table_classification`]：表分类与迁移阻断检查（tasks.md 7.2 / design §4.1）
 //! - [`workspace_merge`]：遗留 workspace 合并去重计划（tasks.md 7.3 / design §6.4、§8.3）
 //! - [`plan_report`]：迁移计划呈现与确认门（tasks.md 7.4 / design §8.3）
+//! - [`split_governance`]：治理表迁移执行（tasks.md 8.1 / design §8）
 
 pub mod baseline_backup;
 pub mod digest;
 pub mod legacy_root_inventory;
 pub mod plan_report;
+pub mod split_governance;
 pub mod stage_prereq;
 pub mod table_classification;
 pub mod workspace_merge;
