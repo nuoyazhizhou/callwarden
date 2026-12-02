@@ -5,11 +5,13 @@
 //! 值引用）。全库零外键是唯一不变量（Req 4.6），以 content_hash/symbol_hash 为
 //! 连接键（design B2 规则）。
 
+pub mod batch_writer;
 pub mod blob_store;
 pub mod gc;
 pub mod schema;
 pub mod view_paths;
 
+pub use batch_writer::{BatchReport, BatchWriter, BatchWriterError, DEFAULT_MAX_BATCH_MS};
 pub use blob_store::{BlobStore, BlobStoreError, BlobSymbol, ParseOutcome};
 pub use gc::{gc_unreferenced_blobs, BlobGcError, GcReport};
 pub use schema::{
