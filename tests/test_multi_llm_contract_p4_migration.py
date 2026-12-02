@@ -265,5 +265,5 @@ def test_assignment_does_not_authorize_write(db):
 
 
 def test_schema_version_is_46(db):
-    assert SCHEMA_VERSION == 61
+    assert SCHEMA_VERSION == 62
     assert issubclass(CodeGraphDB, LeaseMixin)

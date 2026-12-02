@@ -5,7 +5,7 @@
    （cli.main._SUBCOMMANDS 82 个 + cw.py standalone 3 个 + setup + daemon
    = 87 个），无重复、无遗漏——新增命令漏归类在此拦截；
 2. MCP 侧：server/tools/_categories.py 的 17 个 TOOL_CATEGORIES 恰好划分
-   server/tools/*.py 注册的全部 @mcp.tool() 工具（244 个），无重复、
+   server/tools/*.py 注册的全部 @mcp.tool() 工具（248 个），无重复、
    无遗漏——新增工具漏归类在此拦截；
 3. 同构校验：MCP 分类的 cli_category 引用必须存在于 CLI 分类 key 中。
 """
@@ -133,10 +133,10 @@ def test_mcp_categories_exactly_partition_registered_tools():
     assert not extra, f"以下归类工具未在 server/tools 注册（幻影条目）: {sorted(extra)}"
 
 
-def test_mcp_tool_count_245():
-    """MCP 工具总数为 245（数量变化时须同步更新文档与本断言）"""
-    assert len(all_tool_names()) == 245, (
-        f"工具总数应为 245，实际 {len(all_tool_names())}"
+def test_mcp_tool_count_248():
+    """MCP 工具总数为 248（数量变化时须同步更新文档与本断言）"""
+    assert len(all_tool_names()) == 248, (
+        f"工具总数应为 248，实际 {len(all_tool_names())}"
     )
 
 
@@ -232,10 +232,10 @@ def _extract_cli_subcommands():
 
 
 class TestToolCliMapping:
-    """TOOL_CLI_MAPPING（244 工具 → CLI 入口全量映射）不变量校验"""
+    """TOOL_CLI_MAPPING（248 工具 → CLI 入口全量映射）不变量校验"""
 
     def test_mapping_keys_exactly_cover_all_tools(self):
-        """映射键集 == all_tool_names()（244 恰好覆盖，无多无漏）"""
+        """映射键集 == all_tool_names()（248 恰好覆盖，无多无漏）"""
         keys = set(tool_categories_mod.TOOL_CLI_MAPPING)
         expected = set(all_tool_names())
         missing = expected - keys

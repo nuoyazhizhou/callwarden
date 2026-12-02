@@ -262,6 +262,18 @@ impl TaskCollabStore {
         // 静默吸入任务证据；路径必须是相对路径且精确匹配 target_file 的
         // 逗号、分号或加号分隔白名单（兼容既有 task step 投影格式与历史
         // '+' 连写声明）。所有记录与步骤状态在同一事务提交。
+        // v62（设计 §2.2/§4.2）：attempt 在重试判定前读取——变更审计按旧
+        // attempt 作用域留痕（设计 §5），失败重试判定也基于该旧值。
+        let step_attempt: i64 = if step_id.is_empty() {
+            0
+        } else {
+            tx.query_row(
+                "SELECT COALESCE(attempt, 0) FROM task_steps WHERE id = ?1",
+                params![step_id],
+                |r| r.get(0),
+            )
+            .unwrap_or(0)
+        };
         let mut change_ids: Vec<Value> = Vec::new();
         if !changes.is_empty() {
             if step_id.is_empty() {
@@ -315,10 +327,27 @@ impl TaskCollabStore {
                         format!("文件 {} 不在步骤白名单 {}", file_path, target_file),
                     ));
                 }
-                let change_id = format!(
-                    "CA-{}",
-                    &sha256_hex(format!("{}:{}:{}", task_id, step_id, file_path).as_bytes())[..24]
-                );
+                // v62（设计 §2.2/§5）：change_id 把 attempt 纳入哈希作用域（仅
+                // attempt>0 时追加，保持既有 attempt=0 的 id 不变），同一 step
+                // 重跑的留痕按 attempt 区分、旧尝试记录保留不被 REPLACE 覆盖。
+                let change_id = if step_attempt > 0 {
+                    format!(
+                        "CA-{}",
+                        &sha256_hex(
+                            format!(
+                                "{}:{}:{}:{}",
+                                task_id, step_id, file_path, step_attempt
+                            )
+                            .as_bytes()
+                        )[..24]
+                    )
+                } else {
+                    format!(
+                        "CA-{}",
+                        &sha256_hex(format!("{}:{}:{}", task_id, step_id, file_path).as_bytes())
+                            [..24]
+                    )
+                };
                 let hash_before = obj
                     .get("hash_before")
                     .and_then(|v| v.as_str())
@@ -333,9 +362,9 @@ impl TaskCollabStore {
                     .unwrap_or("agent");
                 tx.execute(
                     "INSERT OR REPLACE INTO change_audit
-                     (id, task_id, step_id, file_path, hash_before, hash_after, diff, author, timestamp)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
-                    params![change_id, task_id, step_id, file_path, hash_before, hash_after, diff, author, ts],
+                     (id, task_id, step_id, file_path, hash_before, hash_after, diff, author, timestamp, attempt)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                    params![change_id, task_id, step_id, file_path, hash_before, hash_after, diff, author, ts, step_attempt],
                 )
                 .map_err(|e| DaemonRpcError::internal_error(format!("写入 change_audit 失败: {}", e)))?;
                 change_ids.push(Value::String(change_id));
@@ -368,7 +397,30 @@ impl TaskCollabStore {
                     |r| Ok((r.get(0)?, r.get(1)?)),
                 )
                 .map_err(|_| DaemonRpcError::new("task_step_not_found", format!("步骤不存在或不属于任务: {}", step_id)))?;
-            let step_status = if success { "done" } else { "failed" };
+            // v62（设计 §4.2）：失败步骤重试增强——retry_strategy 非空且
+            // attempt+1 < max_attempts 时，置步骤 pending + attempt++（不插
+            // fix_defect）；否则维持现状（插 fix_defect 步骤）作为兜底。
+            let mut retry_scheduled = false;
+            if !success {
+                let (r_strategy, r_max): (String, i64) = tx
+                    .query_row(
+                        "SELECT COALESCE(retry_strategy, ''), COALESCE(max_attempts, 1)
+                         FROM task_steps WHERE id = ?1",
+                        params![step_id],
+                        |r| Ok((r.get(0)?, r.get(1)?)),
+                    )
+                    .unwrap_or_default();
+                if !r_strategy.is_empty() && step_attempt + 1 < r_max {
+                    retry_scheduled = true;
+                }
+            }
+            let step_status = if retry_scheduled {
+                "pending"
+            } else if success {
+                "done"
+            } else {
+                "failed"
+            };
             let stored_result = if success && step_action == "fix_defect" {
                 if let Ok(mut metadata) = serde_json::from_str::<Value>(&prior_result) {
                     if let Some(obj) = metadata.as_object_mut() {
@@ -388,13 +440,53 @@ impl TaskCollabStore {
             };
             let step_updated = tx.execute(
                 "UPDATE task_steps SET status = ?1, result = ?2, completed_at = ?3 WHERE id = ?4",
-                params![step_status, stored_result, ts, step_id],
+                params![step_status, stored_result, if retry_scheduled { None } else { Some(ts) }, step_id],
             ).map_err(|e| DaemonRpcError::internal_error(format!("task_step 更新失败: {}", e)))?;
             if step_updated == 0 {
                 return Err(DaemonRpcError::new(
                     "task_step_not_found",
                     format!("步骤不存在: {}", step_id),
                 ));
+            }
+            if retry_scheduled {
+                // v62：重试排期留痕——attempt++ 并发 step.retry_scheduled 事件
+                // （与 Python task_report_step 同构：任务当前状态 → in_progress）。
+                tx.execute(
+                    "UPDATE task_steps SET attempt = attempt + 1 WHERE id = ?1",
+                    params![step_id],
+                )
+                .map_err(|e| {
+                    DaemonRpcError::internal_error(format!("attempt 递增失败: {}", e))
+                })?;
+                let retry_from_status: String = tx
+                    .query_row(
+                        "SELECT COALESCE(status, '') FROM tasks WHERE id = ?1",
+                        params![actual_task_id],
+                        |r| r.get(0),
+                    )
+                    .unwrap_or_default();
+                let retry_seq = self.next_seq();
+                tx.execute(
+                    "INSERT INTO task_events
+                     (task_id, from_status, to_status, reason_code, reason, actor_identity,
+                      agent_session_id, role, monotonic_seq, authoritative_timestamp, step_id)
+                     VALUES (?1, ?2, ?3, 'step.retry_scheduled', ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                    params![
+                        actual_task_id,
+                        retry_from_status,
+                        "in_progress",
+                        if summary.is_empty() { "failure retry scheduled" } else { summary.as_str() },
+                        identity.as_ref().map(|i| i.agent_id.as_str()).unwrap_or(""),
+                        identity.as_ref().map(|i| i.session_id.as_str()).unwrap_or(""),
+                        identity.as_ref().map(|i| i.role.as_str()).unwrap_or(""),
+                        retry_seq,
+                        ts,
+                        step_id,
+                    ],
+                )
+                .map_err(|e| {
+                    DaemonRpcError::internal_error(format!("追加 step.retry_scheduled 事件失败: {}", e))
+                })?;
             }
             // 漂移 #1 修复闭环：step 完成时把 `task_assignments` 补偿行从 `active`
             // 收敛为 `completed`，避免物理表残留孤儿 active 行（与事件投影的
@@ -431,7 +523,8 @@ impl TaskCollabStore {
                     ts,
                 )?;
             }
-            if !success {
+            // v62：retry_strategy 命中时改为步骤自身 pending + attempt++，不插 fix_defect。
+            if !success && !retry_scheduled {
                 let max_idx: i64 = tx
                     .query_row(
                         "SELECT COALESCE(MAX(step_index), -1) FROM task_steps WHERE task_id = ?1",
@@ -473,10 +566,12 @@ impl TaskCollabStore {
         // 不变，仅当它们都有 append-only step_resolved 事件，且没有 pending/
         // in_progress 步骤时，任务才可进入 review。无 step_id 的 legacy report 也
         // 必须经过同一检查，避免绕过 remediation。
+        // v62（设计 §3.2）：waiting_approval 计入 remaining——关口等待期间任务
+        // 永远到不了 review（waiting 任务不可 apply/close 的保证路径之一）。
         let remaining: i64 = tx
             .query_row(
                 "SELECT COUNT(*) FROM task_steps
-             WHERE task_id = ?1 AND status IN ('pending', 'in_progress')",
+             WHERE task_id = ?1 AND status IN ('pending', 'in_progress', 'waiting_approval')",
                 params![task_id],
                 |r| r.get(0),
             )
