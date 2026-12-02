@@ -218,6 +218,34 @@ def _ensure_task_contract_v57_columns(conn: sqlite3.Connection) -> None:
         ensure_table_columns(conn, table, columns)
 
 
+# v62（T-1795466678317-5f23dbcc）：SOP 节点模型扩展列（与 _migrate_v61_to_v62
+# 同构）。陈旧 callwarden_core.pyd 内嵌 v61 schema 可能把缺列库打标为当前版本；
+# 本兜底在 _ensure_compat_columns 中无条件执行（幂等），保证 Python 治理层的
+# node_type/attempt 等列在任何二进制组合下都存在。
+TASK_STEPS_V62_COLUMNS: List[tuple] = [
+    ("node_type", "TEXT NOT NULL DEFAULT 'agent'"),
+    ("gate_prompt", "TEXT DEFAULT ''"),
+    ("sub_task_id", "TEXT DEFAULT ''"),
+    ("reject_to_step_id", "TEXT DEFAULT ''"),
+    ("max_reworks", "INTEGER NOT NULL DEFAULT 0"),
+    ("max_attempts", "INTEGER NOT NULL DEFAULT 1"),
+    ("retry_strategy", "TEXT DEFAULT ''"),
+    ("attempt", "INTEGER NOT NULL DEFAULT 0"),
+    ("rework_count", "INTEGER NOT NULL DEFAULT 0"),
+    ("feedback", "TEXT DEFAULT ''"),
+    ("gate_result", "TEXT DEFAULT ''"),
+]
+CHANGE_AUDIT_V62_COLUMNS: List[tuple] = [
+    ("attempt", "INTEGER NOT NULL DEFAULT 0"),
+]
+
+
+def _ensure_task_steps_v62_columns(conn: sqlite3.Connection) -> None:
+    """task_steps/change_audit 幂等补齐 v62 SOP 节点模型列。"""
+    ensure_table_columns(conn, "task_steps", TASK_STEPS_V62_COLUMNS)
+    ensure_table_columns(conn, "change_audit", CHANGE_AUDIT_V62_COLUMNS)
+
+
 # S1（ADR-002 §4/§5）：PKI / principal 授权表属于扩展 schema（与 db_toolchain /
 # db_jobs / db_clone_groups 同策略）：DDL 不进 SCHEMA_SQL、不 bump SCHEMA_VERSION，
 # 由 ensure_pki_schema 在每次启动幂等创建。原因：Rust storage.rs 以 include_str!
@@ -4571,6 +4599,9 @@ class CodeGraphBase:
         # 当前版本时静默放行。放在 guardrail_findings 早退之前，保证即使极简库
         # 没有 guardrail_findings 也能补齐任务协同列。
         _ensure_task_contract_v57_columns(self.conn)
+
+        # v62（T-1795466678317-5f23dbcc）：SOP 节点模型列兜底（陈旧 .pyd 防线）。
+        _ensure_task_steps_v62_columns(self.conn)
 
         cur = self.conn.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name='guardrail_findings'"

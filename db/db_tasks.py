@@ -27,12 +27,17 @@ from .schema import (
     TASK_STATUS_APPLIED,
     TASK_STATUS_CLOSED,
     TASK_STATUS_REVERTED,
+    TASK_STATUS_WAITING,
     STEP_STATUS_PENDING,
     STEP_STATUS_IN_PROGRESS,
     STEP_STATUS_DONE,
     STEP_STATUS_FAILED,
     STEP_STATUS_SKIPPED,
     STEP_STATUS_BLOCKED,
+    STEP_STATUS_WAITING_APPROVAL,
+    NODE_TYPES,
+    NODE_TYPE_AGENT,
+    NODE_TYPE_MANUAL_GATE,
     EDIT_ACTIONS,
 )
 
@@ -284,12 +289,21 @@ class TaskMixin:
                 target_symbol = step.get("target_symbol", "")
                 check_items = _serialize_check_items(step.get("check_items", ""))
 
+                # v62（设计 §2.1）：node_type 入口校验（SQLite CHECK 不便加列后补充）
+                node_type = str(step.get("node_type", "") or NODE_TYPE_AGENT)
+                if node_type not in NODE_TYPES:
+                    raise ValueError(
+                        f"非法 node_type={node_type!r}（允许值: {sorted(NODE_TYPES)}）"
+                    )
+
                 self.conn.execute(
                     """
                     INSERT INTO task_steps
                         (id, task_id, step_index, action, target_file, target_symbol,
-                         check_items, status, result, created_at, completed_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                         check_items, status, result, created_at, completed_at,
+                         node_type, gate_prompt, sub_task_id, reject_to_step_id,
+                         max_reworks, max_attempts, retry_strategy)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         step_id,
@@ -303,6 +317,13 @@ class TaskMixin:
                         "",
                         now,
                         None,
+                        node_type,
+                        str(step.get("gate_prompt", "") or ""),
+                        str(step.get("sub_task_id", "") or ""),
+                        str(step.get("reject_to_step_id", "") or ""),
+                        int(step.get("max_reworks", 0) or 0),
+                        int(step.get("max_attempts", 1) or 1),
+                        str(step.get("retry_strategy", "") or ""),
                     ),
                 )
 
@@ -894,7 +915,7 @@ class TaskMixin:
                 """
                 SELECT ts.id as step_id, ts.task_id, ts.step_index, ts.action,
                        ts.target_file, ts.target_symbol, ts.check_items,
-                       t.title as task_title
+                       t.title as task_title, ts.node_type
                 FROM task_steps ts
                 JOIN tasks t ON ts.task_id = t.id
                 WHERE ts.task_id IN (
@@ -924,7 +945,7 @@ class TaskMixin:
                 """
                 SELECT ts.id as step_id, ts.task_id, ts.step_index, ts.action,
                        ts.target_file, ts.target_symbol, ts.check_items,
-                       t.title as task_title
+                       t.title as task_title, ts.node_type
                 FROM task_steps ts
                 JOIN tasks t ON ts.task_id = t.id
                 WHERE ts.task_id IN (
@@ -953,12 +974,18 @@ class TaskMixin:
         action = row["action"] or ""
         target_file = row["target_file"] or ""
 
+        # v62（设计 §4.1）：manual_gate 步骤领取即暂停——直接置 waiting_approval、
+        # 任务 waiting，executor 无需为关口跑任何代码。普通步骤路径零改动。
+        node_type = (row["node_type"] if "node_type" in row.keys() else "") or NODE_TYPE_AGENT
+        is_manual_gate = node_type == NODE_TYPE_MANUAL_GATE
+
         # Before-Edit Contract：编辑类动作且存在目标文件时，触发护栏检查
+        # （manual_gate 不参与护栏检查：关口是人工确认点，不是编辑动作）
         guardrail_alert: Optional[Dict[str, Any]] = None
         guardrail_warning: Optional[Dict[str, Any]] = None
-        new_status = STEP_STATUS_IN_PROGRESS
+        new_status = STEP_STATUS_WAITING_APPROVAL if is_manual_gate else STEP_STATUS_IN_PROGRESS
 
-        if action.lower() in EDIT_ACTIONS and target_file:
+        if not is_manual_gate and action.lower() in EDIT_ACTIONS and target_file:
             try:
                 gr_result = self.check_before_edit(target_file, proposed_change="")
                 decision = (gr_result.get("decision") or "pass").lower()
@@ -992,16 +1019,18 @@ class TaskMixin:
             (new_status, step_id),
         )
 
-        # 根任务状态从 open → in_progress
+        # 根任务状态从 open → in_progress（v62：manual_gate 领取 → waiting）
+        target_task_status = TASK_STATUS_WAITING if is_manual_gate else TASK_STATUS_IN_PROGRESS
+        valid_from = (TASK_STATUS_OPEN, TASK_STATUS_IN_PROGRESS) if is_manual_gate else (TASK_STATUS_OPEN,)
         cur = self.conn.execute(
             "SELECT status FROM tasks WHERE id = ?",
             (task_id,),
         )
         task_row = cur.fetchone()
-        if task_row and task_row["status"] == TASK_STATUS_OPEN:
+        if task_row and task_row["status"] in valid_from:
             self.conn.execute(
                 "UPDATE tasks SET status = ?, updated_at = ? WHERE id = ?",
-                (TASK_STATUS_IN_PROGRESS, now, task_id),
+                (target_task_status, now, task_id),
             )
 
         # 步骤所属任务也改为 in_progress（如果还是 open）
@@ -1011,10 +1040,10 @@ class TaskMixin:
                 (actual_task_id,),
             )
             actual_task_row = cur.fetchone()
-            if actual_task_row and actual_task_row["status"] == TASK_STATUS_OPEN:
+            if actual_task_row and actual_task_row["status"] in valid_from:
                 self.conn.execute(
                     "UPDATE tasks SET status = ?, updated_at = ? WHERE id = ?",
-                    (TASK_STATUS_IN_PROGRESS, now, actual_task_id),
+                    (target_task_status, now, actual_task_id),
                 )
 
         # 领取子任务时，把从根任务到 actual_task_id 路径上的所有 open 状态父任务推进到 in_progress
@@ -1027,7 +1056,7 @@ class TaskMixin:
                 if chain_status == TASK_STATUS_OPEN:
                     self.conn.execute(
                         "UPDATE tasks SET status = ?, updated_at = ? WHERE id = ?",
-                        (TASK_STATUS_IN_PROGRESS, now, chain_id),
+                        (target_task_status, now, chain_id),
                     )
 
         self.conn.commit()
@@ -1051,6 +1080,19 @@ class TaskMixin:
             "status": new_status,
             "parent_task_chain": parent_chain,
         }
+        if is_manual_gate:
+            # v62（设计 §4.1）：关口暂停返回体带 gate_prompt 与乐观锁期望值
+            gate_prompt = (row["gate_prompt"] if "gate_prompt" in row.keys() else "") or ""
+            attempt = row["attempt"] if "attempt" in row.keys() else 0
+            rework_count = row["rework_count"] if "rework_count" in row.keys() else 0
+            result["node_type"] = NODE_TYPE_MANUAL_GATE
+            result["gate_prompt"] = gate_prompt
+            result["expect"] = {
+                "step_id": step_id,
+                "status": new_status,
+                "attempt": attempt,
+                "rework_count": rework_count,
+            }
         if guardrail_alert:
             result["guardrail_alert"] = guardrail_alert
         if guardrail_warning:
@@ -1725,26 +1767,63 @@ class TaskMixin:
                 }
 
         # 更新步骤状态、结果和完成时间
+        # v62（设计 §4.2）：失败步骤重试增强——retry_strategy 非空且
+        # attempt+1 < max_attempts 时，置步骤 pending + attempt++（不插
+        # fix_defect）；否则维持现状（插 fix_defect 步骤）作为兜底。
+        # attempt 在重试判定前读取：变更审计按旧 attempt 作用域留痕（设计 §2.2）。
+        attempt_row = self.conn.execute(
+            "SELECT retry_strategy, attempt, max_attempts FROM task_steps WHERE id = ?",
+            (step_id,),
+        ).fetchone()
+        step_attempt = int(attempt_row["attempt"]) if attempt_row else 0
+        retry_scheduled = False
+        if not success and attempt_row:
+            r_strategy = str(attempt_row["retry_strategy"] or "")
+            r_max = int(attempt_row["max_attempts"] or 1)
+            if r_strategy and step_attempt + 1 < r_max:
+                retry_scheduled = True
+                new_status = STEP_STATUS_PENDING
+
         self.conn.execute(
             """
             UPDATE task_steps
             SET status = ?, result = ?, completed_at = ?
             WHERE id = ? AND task_id = ?
             """,
-            (new_status, result, now, step_id, actual_task_id),
+            (new_status, result, now if not retry_scheduled else None,
+             step_id, actual_task_id),
         )
+        if retry_scheduled:
+            self.conn.execute(
+                "UPDATE task_steps SET attempt = attempt + 1 WHERE id = ?",
+                (step_id,),
+            )
+            _st_row = self.conn.execute(
+                "SELECT status FROM tasks WHERE id = ?", (actual_task_id,)
+            ).fetchone()
+            self._append_task_event_row(
+                actual_task_id,
+                str(_st_row["status"]) if _st_row else "",
+                TASK_STATUS_IN_PROGRESS,
+                "step.retry_scheduled",
+                result or "failure retry scheduled",
+                identity,
+                step_id=step_id,
+            )
 
         # 记录变更审计（每条变更生成一条 change_audit 记录）
+        # v62：写入带当前 attempt（重跑留痕按 attempt 区分，设计 §2.2/§5）
         attribution_changes: List[Dict[str, Any]] = []
         if changes:
+            current_attempt = step_attempt
             for change in changes:
                 change_id = _gen_change_id()
                 self.conn.execute(
                     """
                     INSERT INTO change_audit
                         (id, task_id, step_id, file_path, hash_before, hash_after,
-                         diff, author, timestamp)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                         diff, author, timestamp, attempt)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         change_id,
@@ -1756,6 +1835,7 @@ class TaskMixin:
                         change.get("diff", ""),
                         change.get("author", "agent"),
                         now,
+                        current_attempt,
                     ),
                 )
                 attribution_changes.append({
@@ -1766,7 +1846,8 @@ class TaskMixin:
         # 失败时在同一主任务追加 provenance-bound fix_defect。失败步骤本身
         # 保持 failed/result 不变；后续 resolution 通过 append-only
         # step_resolved event 投影，不创建嵌套 remediation child。
-        if not success:
+        # v62：retry_strategy 命中时改为步骤自身 pending + attempt++，不插 fix_defect。
+        if not success and not retry_scheduled:
             cur = self.conn.execute(
                 "SELECT MAX(step_index) as max_idx FROM task_steps WHERE task_id = ?",
                 (actual_task_id,),
@@ -1993,8 +2074,9 @@ class TaskMixin:
         if success and not gate_failed:
             cur = self.conn.execute(
                 "SELECT COUNT(*) as cnt FROM task_steps "
-                "WHERE task_id = ? AND status IN (?, ?)",
-                (actual_task_id, STEP_STATUS_PENDING, STEP_STATUS_IN_PROGRESS),
+                "WHERE task_id = ? AND status IN (?, ?, ?)",
+                (actual_task_id, STEP_STATUS_PENDING, STEP_STATUS_IN_PROGRESS,
+                 STEP_STATUS_WAITING_APPROVAL),
             )
             active_count = cur.fetchone()["cnt"]
             failed_ids = {
@@ -2135,6 +2217,440 @@ class TaskMixin:
             "evidence_gate": evidence_gate,
             "runtime_gate": runtime_gate,
         }
+
+    # ==================================================================
+    # v62 SOP 节点模型：人工关口与重跑（T-1795466678317-5f23dbcc，设计 §4）
+    # ==================================================================
+
+    _GATE_EVENT_SEQ_MAX = "SELECT COALESCE(MAX(monotonic_seq), 0) AS seq FROM task_events"
+
+    def _append_task_event_row(
+        self,
+        task_id: str,
+        from_status: str,
+        to_status: str,
+        reason_code: str,
+        reason: str,
+        identity: Optional[Dict[str, Any]],
+        step_id: str = "",
+        evidence_path: str = "",
+        evidence_hash: str = "",
+        snapshot_id: str = "",
+    ) -> int:
+        """追加 task_events 审计行（v62 关口/重跑事件共用）。返回 event_id。"""
+        seq_row = self.conn.execute(self._GATE_EVENT_SEQ_MAX).fetchone()
+        seq = int(seq_row["seq"]) + 1
+        actor = str((identity or {}).get("agent_id") or "")
+        session = str((identity or {}).get("session_id") or "")
+        role = str((identity or {}).get("role") or "")
+        self.conn.execute(
+            """
+            INSERT INTO task_events
+                (task_id, from_status, to_status, reason_code, reason,
+                 actor_identity, agent_session_id, role, monotonic_seq,
+                 authoritative_timestamp, step_id, evidence_path, evidence_hash,
+                 snapshot_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                task_id, from_status, to_status, reason_code, reason,
+                actor, session, role, seq, time.time(),
+                step_id, evidence_path, evidence_hash, snapshot_id,
+            ),
+        )
+        return int(self.conn.execute("SELECT last_insert_rowid() AS eid").fetchone()["eid"])
+
+    @staticmethod
+    def _canonical_executor_role(role: str) -> str:
+        """legacy runtime role → 治理角色（与 daemon canonical_claim_role 对齐）。"""
+        return "executor" if role in ("executor", "planner", "implementer", "tester", "evidence") else (role or "")
+
+    @staticmethod
+    def _gate_expect_matches(row: Any, expect: Optional[Dict[str, Any]]) -> bool:
+        """NodeExpectation 乐观锁校验（设计 §4.2）：status/attempt/rework_count
+        提供即校验，全部一致才放行；缺省 expect 不校验（向后兼容）。"""
+        if not expect:
+            return True
+        if "status" in expect and expect.get("status") != row["status"]:
+            return False
+        if "attempt" in expect and int(expect.get("attempt") or 0) != int(row["attempt"] or 0):
+            return False
+        if "rework_count" in expect and int(expect.get("rework_count") or 0) != int(row["rework_count"] or 0):
+            return False
+        return True
+
+    def _load_gate_step(self, task_id: str, step_id: str) -> Optional[Any]:
+        return self.conn.execute(
+            """
+            SELECT id, task_id, step_index, action, status, node_type, gate_prompt,
+                   reject_to_step_id, max_reworks, max_attempts, retry_strategy,
+                   attempt, rework_count, feedback, gate_result
+            FROM task_steps WHERE id = ? AND task_id = ?
+            """,
+            (step_id, task_id),
+        ).fetchone()
+
+    def task_gate_approve(
+        self,
+        task_id: str,
+        step_id: str,
+        note: str = "",
+        expect: Optional[Dict[str, Any]] = None,
+        identity: Optional[Dict[str, Any]] = None,
+        snapshot_id: str = "",
+    ) -> Dict[str, Any]:
+        """人工关口放行（v62，设计 §4.2）
+
+        校验步骤为 waiting_approval + node_type='manual_gate'；置 done，写
+        gate_result JSON（decision=approve, reason=note, snapshot_id,
+        decided_by, decided_at），任务 waiting → in_progress；发
+        reason_code=gate.approved 事件（evidence_hash 取 snapshot_id）。
+
+        expect（乐观锁）：{status, attempt, rework_count}，原子校验 step 当前值，
+        不匹配返回 E_GATE_STATE_MISMATCH。
+        """
+        now = time.time()
+        if identity is not None:
+            ok, id_reason = self.validate_action_identity(identity)
+            if not ok:
+                return {"error": "ERR_IDENTITY_INCOMPLETE", "reason": id_reason,
+                        "task_id": task_id, "step_id": step_id}
+        row = self._load_gate_step(task_id, step_id)
+        if row is None:
+            return {"error": "task_step_not_found",
+                    "reason": f"步骤不存在或不属于任务: {step_id}",
+                    "task_id": task_id, "step_id": step_id}
+        if (row["node_type"] or NODE_TYPE_AGENT) != NODE_TYPE_MANUAL_GATE:
+            return {"error": "E_NOT_MANUAL_GATE",
+                    "reason": f"步骤 {step_id} 不是 manual_gate 节点（node_type={row['node_type']}）",
+                    "task_id": task_id, "step_id": step_id}
+        if row["status"] != STEP_STATUS_WAITING_APPROVAL:
+            return {"error": "E_GATE_STATE_MISMATCH",
+                    "reason": f"步骤 {step_id} 状态为 {row['status']}，非 waiting_approval",
+                    "task_id": task_id, "step_id": step_id}
+        if not self._gate_expect_matches(row, expect):
+            return {"error": "E_GATE_STATE_MISMATCH",
+                    "reason": "expect 乐观锁不匹配（status/attempt/rework_count）",
+                    "task_id": task_id, "step_id": step_id}
+
+        cur = self.conn.execute("SELECT status FROM tasks WHERE id = ?", (task_id,))
+        task_row = cur.fetchone()
+        from_status = task_row["status"] if task_row else ""
+
+        gate_result = json.dumps({
+            "decision": "approve",
+            "reason": note,
+            "snapshot_id": snapshot_id,
+            "decided_by": str((identity or {}).get("agent_id") or ""),
+            "decided_at": now,
+        }, ensure_ascii=False, sort_keys=True)
+
+        self.conn.execute(
+            "UPDATE task_steps SET status = ?, completed_at = ?, gate_result = ? WHERE id = ?",
+            (STEP_STATUS_DONE, now, gate_result, step_id),
+        )
+        self.conn.execute(
+            "UPDATE tasks SET status = ?, updated_at = ? WHERE id = ?",
+            (TASK_STATUS_IN_PROGRESS, now, task_id),
+        )
+        self._append_task_event_row(
+            task_id, from_status, TASK_STATUS_IN_PROGRESS, "gate.approved",
+            note or "gate approved", identity, step_id=step_id,
+            snapshot_id=snapshot_id, evidence_hash=snapshot_id,
+        )
+        if identity is not None:
+            self.record_action_identity(
+                action_id=f"ACT-gate-approve-{step_id}-{int(now * 1000)}",
+                action_type="gate_decision",
+                task_id=task_id,
+                identity=identity,
+            )
+        self._record_gate_decision_row(
+            task_id, step_id, decision="pass", reason=note, identity=identity, now=now,
+        )
+        self.conn.commit()
+        return {
+            "task_id": task_id,
+            "step_id": step_id,
+            "step_status": STEP_STATUS_DONE,
+            "task_status": TASK_STATUS_IN_PROGRESS,
+            "gate_result": json.loads(gate_result),
+        }
+
+    def task_gate_reject(
+        self,
+        task_id: str,
+        step_id: str,
+        target_step_id: str = "",
+        reason: str = "",
+        expect: Optional[Dict[str, Any]] = None,
+        identity: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """人工关口打回（v62，设计 §4.2）
+
+        目标 target_step_id 缺省取步骤的 reject_to_step_id，两者皆空返回
+        E_REJECT_TARGET_REQUIRED；重置范围 = 目标步骤及其后同任务内所有非终态
+        步骤（pending/in_progress/waiting_approval/blocked → pending，清
+        result/gate_result/feedback）；目标步骤 rework_count++、feedback=reason；
+        max_reworks>0 且超限返回 E_REWORK_LIMIT；不跨 parent_id 子任务边界。
+        """
+        now = time.time()
+        if identity is not None:
+            ok, id_reason = self.validate_action_identity(identity)
+            if not ok:
+                return {"error": "ERR_IDENTITY_INCOMPLETE", "reason": id_reason,
+                        "task_id": task_id, "step_id": step_id}
+        row = self._load_gate_step(task_id, step_id)
+        if row is None:
+            return {"error": "task_step_not_found",
+                    "reason": f"步骤不存在或不属于任务: {step_id}",
+                    "task_id": task_id, "step_id": step_id}
+        if (row["node_type"] or NODE_TYPE_AGENT) != NODE_TYPE_MANUAL_GATE:
+            return {"error": "E_NOT_MANUAL_GATE",
+                    "reason": f"步骤 {step_id} 不是 manual_gate 节点（node_type={row['node_type']}）",
+                    "task_id": task_id, "step_id": step_id}
+        if row["status"] != STEP_STATUS_WAITING_APPROVAL:
+            return {"error": "E_GATE_STATE_MISMATCH",
+                    "reason": f"步骤 {step_id} 状态为 {row['status']}，非 waiting_approval",
+                    "task_id": task_id, "step_id": step_id}
+        if not self._gate_expect_matches(row, expect):
+            return {"error": "E_GATE_STATE_MISMATCH",
+                    "reason": "expect 乐观锁不匹配（status/attempt/rework_count）",
+                    "task_id": task_id, "step_id": step_id}
+
+        target = (target_step_id or "").strip() or str(row["reject_to_step_id"] or "").strip()
+        if not target:
+            return {"error": "E_REJECT_TARGET_REQUIRED",
+                    "reason": "target_step_id 与步骤 reject_to_step_id 均为空，打回目标不明确",
+                    "task_id": task_id, "step_id": step_id}
+        target_row = self._load_gate_step(task_id, target)
+        if target_row is None:
+            return {"error": "task_step_not_found",
+                    "reason": f"打回目标步骤不存在或不属于任务: {target}",
+                    "task_id": task_id, "step_id": step_id}
+
+        max_reworks = int(row["max_reworks"] or 0)
+        if max_reworks > 0 and int(row["rework_count"] or 0) + 1 > max_reworks:
+            return {"error": "E_REWORK_LIMIT",
+                    "reason": f"打回次数超限（rework_count={row['rework_count']}, max_reworks={max_reworks}）",
+                    "task_id": task_id, "step_id": step_id}
+
+        cur = self.conn.execute("SELECT status FROM tasks WHERE id = ?", (task_id,))
+        task_row = cur.fetchone()
+        from_status = task_row["status"] if task_row else ""
+
+        # 重置范围：目标步骤（step_index 起）及其后同任务内所有非终态步骤
+        target_idx = int(target_row["step_index"])
+        reset_rows = self.conn.execute(
+            """
+            SELECT id, status FROM task_steps
+            WHERE task_id = ? AND step_index >= ?
+              AND status IN ('pending', 'in_progress', 'waiting_approval', 'blocked')
+            ORDER BY step_index ASC
+            """,
+            (task_id, target_idx),
+        ).fetchall()
+        reset_ids = [r["id"] for r in reset_rows]
+        if reset_ids:
+            marks = ",".join("?" for _ in reset_ids)
+            self.conn.execute(
+                f"UPDATE task_steps SET status = ?, result = '', gate_result = '', "
+                f"feedback = '', completed_at = NULL WHERE id IN ({marks})",
+                (STEP_STATUS_PENDING, *reset_ids),
+            )
+        # 目标步骤 rework_count++、feedback=reason（无论其终态与否）
+        self.conn.execute(
+            "UPDATE task_steps SET rework_count = rework_count + 1, feedback = ? WHERE id = ?",
+            (reason, target),
+        )
+        # 关口步骤自身回 pending、清 gate_result、记 feedback（打回来源留痕）
+        self.conn.execute(
+            "UPDATE task_steps SET status = ?, gate_result = '', feedback = ? WHERE id = ?",
+            (STEP_STATUS_PENDING, reason, step_id),
+        )
+        self.conn.execute(
+            "UPDATE tasks SET status = ?, updated_at = ? WHERE id = ?",
+            (TASK_STATUS_IN_PROGRESS, now, task_id),
+        )
+        self._append_task_event_row(
+            task_id, from_status, TASK_STATUS_IN_PROGRESS, "gate.rejected",
+            reason or "gate rejected", identity, step_id=step_id,
+        )
+        if identity is not None:
+            self.record_action_identity(
+                action_id=f"ACT-gate-reject-{step_id}-{int(now * 1000)}",
+                action_type="gate_decision",
+                task_id=task_id,
+                identity=identity,
+            )
+        self._record_gate_decision_row(
+            task_id, step_id, decision="block", reason=reason, identity=identity, now=now,
+        )
+        self.conn.commit()
+        return {
+            "task_id": task_id,
+            "step_id": step_id,
+            "target_step_id": target,
+            "step_status": STEP_STATUS_PENDING,
+            "task_status": TASK_STATUS_IN_PROGRESS,
+            "reset_step_ids": reset_ids,
+            "target_rework_count": int(target_row["rework_count"] or 0) + 1,
+        }
+
+    def task_retry_from(
+        self,
+        task_id: str,
+        step_id: str,
+        reason: str = "",
+        expect: Optional[Dict[str, Any]] = None,
+        identity: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """从任意节点重跑（v62，设计 §4.2）
+
+        校验目标步骤上游（同任务 step_index 更小者）全部 done，否则
+        E_UPSTREAM_NOT_DONE；将目标步骤及其后非终态步骤重置 pending、attempt++；
+        保留 change_audit（带旧 attempt）与既有产物；已 review/applied/closed
+        任务走既有 REOPEN_STATUSES 路径后再重置；发 reason_code=step.retried 事件。
+        """
+        now = time.time()
+        if identity is None:
+            return {"error": "E_IDENTITY_REQUIRED",
+                    "reason": "task.retry_from 必须携带 identity",
+                    "task_id": task_id, "step_id": step_id}
+        ok, id_reason = self.validate_action_identity(identity)
+        if not ok:
+            return {"error": "ERR_IDENTITY_INCOMPLETE", "reason": id_reason,
+                    "task_id": task_id, "step_id": step_id}
+        if self._canonical_executor_role(str(identity.get("role") or "")) != "executor":
+            return {"error": "E_ROLE_MISMATCH",
+                    "reason": "task.retry_from 仅 executor 可调用",
+                    "task_id": task_id, "step_id": step_id}
+
+        row = self._load_gate_step(task_id, step_id)
+        if row is None:
+            return {"error": "task_step_not_found",
+                    "reason": f"步骤不存在或不属于任务: {step_id}",
+                    "task_id": task_id, "step_id": step_id}
+        if not self._gate_expect_matches(row, expect):
+            return {"error": "E_GATE_STATE_MISMATCH",
+                    "reason": "expect 乐观锁不匹配（status/attempt/rework_count）",
+                    "task_id": task_id, "step_id": step_id}
+
+        # 上游校验：同任务 step_index 更小者必须全部 done（replayUpstreamSucceeded）
+        upstream = self.conn.execute(
+            "SELECT id, status FROM task_steps WHERE task_id = ? AND step_index < ?",
+            (task_id, int(row["step_index"])),
+        ).fetchall()
+        not_done = [u["id"] for u in upstream if u["status"] != STEP_STATUS_DONE]
+        if not_done:
+            return {"error": "E_UPSTREAM_NOT_DONE",
+                    "reason": f"上游步骤未全部 done: {not_done}",
+                    "task_id": task_id, "step_id": step_id}
+
+        cur = self.conn.execute("SELECT status FROM tasks WHERE id = ?", (task_id,))
+        task_row = cur.fetchone()
+        from_status = task_row["status"] if task_row else ""
+        # 已 review/applied/closed 任务走既有 REOPEN_STATUSES 路径后再重置
+        if from_status in (TASK_STATUS_REVIEW, TASK_STATUS_APPLIED, TASK_STATUS_CLOSED):
+            self.conn.execute(
+                "UPDATE tasks SET status = ?, applied_at = NULL, closed_at = NULL, "
+                "updated_at = ? WHERE id = ?",
+                (TASK_STATUS_IN_PROGRESS, now, task_id),
+            )
+
+        # 重置目标步骤及其后同任务内所有非终态步骤 → pending、attempt++
+        reset_rows = self.conn.execute(
+            """
+            SELECT id FROM task_steps
+            WHERE task_id = ? AND step_index >= ?
+              AND status IN ('pending', 'in_progress', 'waiting_approval', 'blocked')
+            ORDER BY step_index ASC
+            """,
+            (task_id, int(row["step_index"])),
+        ).fetchall()
+        reset_ids = [r["id"] for r in reset_rows]
+        if reset_ids:
+            marks = ",".join("?" for _ in reset_ids)
+            self.conn.execute(
+                f"UPDATE task_steps SET status = ?, result = '', gate_result = '', "
+                f"feedback = '', completed_at = NULL, attempt = attempt + 1 "
+                f"WHERE id IN ({marks})",
+                (STEP_STATUS_PENDING, *reset_ids),
+            )
+        # 重置目标步骤若为终态（done/failed/skipped）也回到 pending + attempt++
+        if row["status"] not in ('pending', 'in_progress', 'waiting_approval', 'blocked'):
+            self.conn.execute(
+                "UPDATE task_steps SET status = ?, result = '', gate_result = '', "
+                "feedback = '', completed_at = NULL, attempt = attempt + 1 WHERE id = ?",
+                (STEP_STATUS_PENDING, step_id),
+            )
+            reset_ids = [step_id] + reset_ids
+        self.conn.execute(
+            "UPDATE tasks SET status = ?, updated_at = ? WHERE id = ?",
+            (TASK_STATUS_IN_PROGRESS, now, task_id),
+        )
+        self._append_task_event_row(
+            task_id, from_status, TASK_STATUS_IN_PROGRESS, "step.retried",
+            reason or "retry requested", identity, step_id=step_id,
+        )
+        if identity is not None:
+            self.record_action_identity(
+                action_id=f"ACT-retry-from-{step_id}-{int(now * 1000)}",
+                action_type="step_retry",
+                task_id=task_id,
+                identity=identity,
+            )
+        self.conn.commit()
+        return {
+            "task_id": task_id,
+            "step_id": step_id,
+            "step_status": STEP_STATUS_PENDING,
+            "task_status": TASK_STATUS_IN_PROGRESS,
+            "reset_step_ids": reset_ids,
+            "attempt": int(row["attempt"] or 0) + 1,
+        }
+
+    def _record_gate_decision_row(
+        self,
+        task_id: str,
+        step_id: str,
+        decision: str,
+        reason: str,
+        identity: Optional[Dict[str, Any]],
+        now: float,
+    ) -> None:
+        """关口裁决落 task_gate_decisions（v62，设计 §5，复用既有表）。
+
+        contract_* 取任务当前 Task Contract（无合同任务落空串），decision
+        映射 approve→pass / reject→block；fail-soft：表不存在或写入失败不阻断
+        主流程（权威留痕在 task_steps.gate_result + task_events）。
+        """
+        try:
+            contract = self.conn.execute(
+                "SELECT contract_id, revision, contract_hash FROM task_contract_revisions "
+                "WHERE task_id = ? ORDER BY revision DESC LIMIT 1",
+                (task_id,),
+            ).fetchone()
+            contract_id = str(contract["contract_id"]) if contract else ""
+            contract_revision = int(contract["revision"]) if contract else 0
+            contract_hash = str(contract["contract_hash"]) if contract else ""
+            self.conn.execute(
+                """
+                INSERT INTO task_gate_decisions
+                    (decision_id, task_id, contract_id, contract_revision, contract_hash,
+                     decision, reason, decision_time, event_type, step_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'gate_decision', ?)
+                """,
+                (
+                    f"GD-{step_id}-{int(now * 1000)}",
+                    task_id, contract_id, contract_revision, contract_hash,
+                    decision,
+                    json.dumps({"reason": reason}, ensure_ascii=False, sort_keys=True),
+                    now, step_id,
+                ),
+            )
+        except Exception:
+            pass
 
     def task_append_remediation_step(
         self,
@@ -3327,11 +3843,13 @@ class TaskMixin:
                 return sub_step
 
         # 2. 子任务都没有 pending 步骤，则看自身步骤
+        # v62：只取 pending（waiting_approval 天然排除，防止并发重复领取，设计 §4.1）
         cur = self.conn.execute(
             """
             SELECT ts.id as step_id, ts.task_id, ts.step_index, ts.action,
                    ts.target_file, ts.target_symbol, ts.check_items,
-                   t.title as task_title
+                   t.title as task_title, ts.node_type, ts.gate_prompt,
+                   ts.attempt, ts.rework_count
             FROM task_steps ts
             JOIN tasks t ON ts.task_id = t.id
             WHERE ts.task_id = ? AND ts.status = ?

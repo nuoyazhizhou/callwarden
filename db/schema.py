@@ -2259,6 +2259,9 @@ TASK_STATUS_REVIEW = "review"
 TASK_STATUS_APPLIED = "applied"
 TASK_STATUS_CLOSED = "closed"
 TASK_STATUS_REVERTED = "reverted"
+# v62（T-1795466678317-5f23dbcc）：manual_gate 暂停态（设计 §3.2）
+# 进入条件：存在 waiting_approval 步骤；退出：关口 approve 后回 in_progress。
+TASK_STATUS_WAITING = "waiting"
 
 # 任务步骤状态
 STEP_STATUS_PENDING = "pending"
@@ -2267,6 +2270,18 @@ STEP_STATUS_DONE = "done"
 STEP_STATUS_FAILED = "failed"
 STEP_STATUS_SKIPPED = "skipped"
 STEP_STATUS_BLOCKED = "blocked"  # Before-Edit Contract 触发：guardrail 阻断时步骤被阻塞
+# v62：manual_gate 领取后的人工确认等待态（设计 §3.1）。
+# 仅 node_type='manual_gate' 步骤合法；其他类型出现该状态视为非法（db 层拒绝）。
+STEP_STATUS_WAITING_APPROVAL = "waiting_approval"
+
+# v62：SOP 节点类型（LoopForge WorkflowNode.Type 对齐，设计 §2.1）
+NODE_TYPE_AGENT = "agent"
+NODE_TYPE_SCRIPT = "script"
+NODE_TYPE_MANUAL_GATE = "manual_gate"
+NODE_TYPE_SUB_FLOW = "sub_flow"
+NODE_TYPES = frozenset({
+    NODE_TYPE_AGENT, NODE_TYPE_SCRIPT, NODE_TYPE_MANUAL_GATE, NODE_TYPE_SUB_FLOW,
+})
 
 # 触发 Before-Edit Contract 的编辑类动作（小写匹配）
 EDIT_ACTIONS = frozenset({
