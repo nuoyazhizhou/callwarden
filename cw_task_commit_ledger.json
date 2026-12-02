@@ -3875,5 +3875,15 @@
     "note": "F-1 整改：verify_integrity 改读写连接修复 FTS5 只读误判；backup_sha256 移到校验后计算；回归测试先红后绿；--test baseline_backup 7 passed",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-02"
+  },
+  "f2_ci_gate_wiring_20261202": {
+    "task_id": "T-1796184256035-7423bebc",
+    "step_id": "S-1796184256059-758fa6e4",
+    "commit_id": "fd1ea09d27b38947d8c1bc6506b1906f553d6c0f",
+    "status": "new_in_branch",
+    "scope": ".github/workflows/ci.yml",
+    "note": "F-2 整改：ci.yml 新增 migration-freeze-gate job 接线 check_migration_freeze.py --mode no-new（PYTHONUTF8=1）；本地 dry-run exit 0 + yaml.safe_load 校验通过",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
   }
 }
