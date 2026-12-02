@@ -1,0 +1,51 @@
+{
+  "task_id": "T-1796195986964-c5fc6c60",
+  "step_id": "S-1796195986975-c6a31858",
+  "step_index": 1,
+  "action": "implement",
+  "target_file": "rust_ext/src/daemon/task_loop/lifecycle_lease.rs",
+  "identity": {
+    "agent_id": "testdebt-executor-r1",
+    "agent_instance_id": "testdebt-executor-r1-inst1",
+    "session_id": "sess-testdebt-executor-r1-20261202",
+    "model_id": "hy4flash-free",
+    "role": "executor"
+  },
+  "lease": {"lease_id": "L-bb3ff7376f05c976", "fencing_counter": 1},
+  "reference_scan": {
+    "command": "grep -rn 'ERR_NO_STEPS' --include='*.rs' --include='*.py' rust_ext cli server tests",
+    "output": ["rust_ext/src/daemon/task_loop/lifecycle_lease.rs:74:pub const ERR_NO_STEPS: &str = \"E_NO_STEPS\";"],
+    "verdict": "唯一命中为定义处本身，生产/测试代码零引用",
+    "e_no_steps_production_hits": [
+      "rust_ext/src/daemon/task_collab_planning.rs:535 完成性评审提示字面量",
+      "rust_ext/src/daemon/task_collab_planning.rs:542 completion-review reason 字面量",
+      "rust_ext/src/daemon/task_loop/lifecycle_lease.rs:74 已移除的死常量定义"
+    ],
+    "kept_as_is": "task_collab_planning.rs:535/542 completion-review 门禁字面量（不同文件，不在本卡 scope）"
+  },
+  "change": {
+    "before": [
+      "/// 确定性拒绝：close 叶子任务无步骤记录。",
+      "pub const ERR_NO_STEPS: &str = \"E_NO_STEPS\";"
+    ],
+    "after": ["(两行整段删除，零其他改动)"],
+    "diff_lines": 2
+  },
+  "verification": {
+    "cargo_check": "cargo check --lib -> Finished dev profile（0 error）",
+    "cargo_test_parallel": "cargo test --lib daemon -> 1968 passed; 1 failed; 1 ignored; 485 filtered（并行环境变量污染，见下）",
+    "parallel_failure": "daemon::config::tests::test_default_config_paths: left=C:\\Users\\wanpi\\.callwarden\\daemon\\registry.db right=registry.db（其他测试 setenv 未恢复导致，与本改动无关）",
+    "isolated_recheck": "cargo test --lib daemon::config::tests::test_default_config_paths -- --exact --test-threads=1 -> 1 passed",
+    "cargo_test_serial": "cargo test --lib daemon -- --test-threads=1 -> 1969 passed; 0 failed; 1 ignored; 485 filtered; finished in 380.00s",
+    "conclusion": "ERR_NO_STEPS 移除后编译通过、daemon 域单线程全绿零破坏"
+  },
+  "scope_check": {
+    "files_modified": ["rust_ext/src/daemon/task_loop/lifecycle_lease.rs"],
+    "other_dirty_files_not_touched": ["AGENTS.md", "deliverables/software-company/server_authority_residue_audit.json", "rust_ext/src/daemon/task_collab_lifecycle.rs"],
+    "git_add_mode": "explicit path only; no git add . / -A"
+  },
+  "hashes": {
+    "file_before_git_blob": "9b6f929cd098af1df9a1f53970b540a946fc4e04",
+    "file_after_sha256": "1e803784751471883aa534d00a511d09214e24ee4115d720a7345c7503b4bf10"
+  }
+}

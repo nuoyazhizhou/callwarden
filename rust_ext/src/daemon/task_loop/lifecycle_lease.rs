@@ -70,8 +70,6 @@ pub const ERR_LEASE_RECOVERY_NOT_ELIGIBLE: &str = "E_LEASE_RECOVERY_NOT_ELIGIBLE
 pub const ERR_IDENTITY_INCOMPLETE: &str = "E_IDENTITY_INCOMPLETE";
 /// 确定性拒绝：close 父任务存在未关闭子任务。
 pub const ERR_CHILD_TASKS_NOT_CLOSED: &str = "E_CHILD_TASKS_NOT_CLOSED";
-/// 确定性拒绝：close 叶子任务无步骤记录。
-pub const ERR_NO_STEPS: &str = "E_NO_STEPS";
 /// 确定性拒绝：close 叶子任务存在 pending/failed/blocked 步骤。
 pub const ERR_STEPS_NOT_DONE: &str = "E_STEPS_NOT_DONE";
 /// 确定性拒绝：任务不存在。
