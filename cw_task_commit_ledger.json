@@ -4095,5 +4095,15 @@
     "note": "tasks.md 5.5 git 夹具模块",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-02"
+  },
+  "T-1796109518274-366cc9e8:s5.6": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109518291-3774b274",
+    "commit_id": "2a0b9a01ebe8e54489cbfd1df011b9f36f075ede",
+    "status": "new_in_branch",
+    "scope": "rust_ext/tests/authority_props.rs",
+    "note": "tasks.md 5.6 CP-16/17/18（4 用例）",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
   }
 }
