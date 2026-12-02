@@ -5,8 +5,10 @@
 //! 值引用）。全库零外键是唯一不变量（Req 4.6），以 content_hash/symbol_hash 为
 //! 连接键（design B2 规则）。
 
+pub mod blob_store;
 pub mod schema;
 
+pub use blob_store::{BlobStore, BlobStoreError, BlobSymbol, ParseOutcome};
 pub use schema::{
     ensure_graph_schema, existing_tables, GraphSchemaError, GRAPH_K_TABLES, H_LAYER_TABLES,
 };

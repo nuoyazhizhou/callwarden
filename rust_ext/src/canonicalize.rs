@@ -349,13 +349,24 @@ fn decode_one_utf8(bytes: &[u8]) -> Option<(char, usize)> {
 pub fn canonicalize_source(abs_path: &str) -> Result<CanonicalizeResult, io::Error> {
     // 1. 读取原始字节
     let raw = std::fs::read(abs_path)?;
-    let raw_hash = sha256_hex(&raw);
+    canonicalize_bytes(&raw)
+}
+
+/// canonicalize_bytes — 对内存字节的规范化入口（canonicalize_source 的共享管线）
+///
+/// S3 BlobStore（tasks.md 12.2）使用：git `cat-file` / overlay 场景拿到的
+/// 是字节而非路径，必须与文件路径入口走同一条 BOM 剥离 + 解码 + 换行归一化
+/// 管线，保证 `blobs.blob_hash` 与 `file_contents.content_hash` 同口径。
+/// 规则与 canonicalize_source 逐条对应（步骤 2-6）。
+pub fn canonicalize_bytes(raw: &[u8]) -> Result<CanonicalizeResult, io::Error> {
+    // 2. 计算 raw_hash（SHA-256）
+    let raw_hash = sha256_hex(raw);
     let raw_total = raw.len();
 
-    // 2. BOM 检测 + 剥离
-    let (bom_kind, _bom_len, bytes_no_bom) = detect_and_strip_bom(&raw);
+    // 3. BOM 检测 + 剥离
+    let (bom_kind, _bom_len, bytes_no_bom) = detect_and_strip_bom(raw);
 
-    // 3. 流式解码（不构建 offset_map，O(1) 额外内存）
+    // 4. 流式解码（不构建 offset_map，O(1) 额外内存）
     let (source_encoding, newline_style, canonical_bytes) =
         streaming_decode(bytes_no_bom, bom_kind);
 

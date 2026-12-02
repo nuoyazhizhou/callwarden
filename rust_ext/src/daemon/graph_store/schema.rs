@@ -154,12 +154,15 @@ pub const K_TABLE_DDL: &[&str] = &[
         PRIMARY KEY(hash_algo, git_oid, canon_rules_version)
     )",
     // BlobParse：一个 blob 在一个语言与解析器版本下只解析一次（Req 6.3）
+    // failure_reason：Req 6.6「status=failed 时记录原因」的落点（design §5.6
+    // 结构体未列此列，按 Req 6.6 补充，见 step#1 披露——交 12.3/Planner 复核）。
     "CREATE TABLE IF NOT EXISTS blob_parses (
         parse_id INTEGER PRIMARY KEY,
         blob_id INTEGER NOT NULL,
         language TEXT NOT NULL,
         parser_fingerprint TEXT NOT NULL,
         status TEXT NOT NULL CHECK (status IN ('ok', 'failed', 'skipped_too_large')),
+        failure_reason TEXT,
         UNIQUE(blob_id, language, parser_fingerprint)
     )",
     // BlobSymbol：blob 内稳定序号（按出现顺序）
