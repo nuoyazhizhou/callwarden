@@ -13,9 +13,11 @@
 //! - [`split_governance`]：治理表迁移执行（tasks.md 8.1 / design §8）
 //! - [`verify`]：迁移校验（tasks.md 8.2 / design §8.2）
 //! - [`b2_backup`]：B2 增量基线备份（tasks.md 8.3 / design §8.6）
+//! - [`cli`]：迁移与回滚子命令入口（tasks.md 8.4 / design §8.1 阶段 2 编排）
 
 pub mod b2_backup;
 pub mod baseline_backup;
+pub mod cli;
 pub mod digest;
 pub mod legacy_root_inventory;
 pub mod plan_report;
