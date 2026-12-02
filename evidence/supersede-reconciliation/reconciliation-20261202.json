@@ -1,0 +1,34 @@
+{
+  "type": "governance_supersede_reconciliation",
+  "generated_at": "2026-12-02T19:06:00+08:00",
+  "generated_by": "callwarden-alm-team-lead (主理人处置核验，只读留档)",
+  "previous": "evidence/supersede-reconciliation/reconciliation-20261201.json",
+  "items": [
+    {
+      "task": "T-1795466501274-269961ec",
+      "title": "probe-role-contracts",
+      "verdict": "retain_as_probe",
+      "decision_by": "user (2026-12-02 选项 3)",
+      "evidence": {
+        "card_state": "lifecycle=review / workflow=governance_blocked / Task Contract 缺失 / 0 steps / 0 commits / 无 inbound handoff / 无 evidence",
+        "reconciliation_1201": "role-contracts 探测卡（docs 两次确认 0/0 步），无替代卡",
+        "bootstrap_attempt_1202": "contract-bootstrap 被 E_TASK_CONTRACT_BOOTSTRAP_ROLE_SOURCE 确定性拒绝——daemon 仅允许 legacy 三角色源（本卡无）或 BOOTSTRAP_ROLE_ALLOWLIST 源码常量（本卡不在 9 张名单内）；扩充需改 Rust 源码+重编+治理授权",
+        "environment": "2026-12-02 18:12 部署（T-1796201799946，HEAD 60d1061，ADR 旧数据根迁移工程中间态）导致 workspace 权威分裂（registry=36 vs task-DB=1，matches=0）与 authority_meta db_uuid 缺失降级，治理 RPC 不可用"
+      },
+      "rationale": "无交付物、无评审价值、bootstrap 需源码级授权且环境处于迁移中间态；按 2026-12-01 对账惯例保持现状留档，不消耗治理资源强行闭环",
+      "revisit_condition": "ADR 迁移工程完成、workspace 权威恢复后，若用户要求可再评估（届时仍需 allowlist 扩充或等价授权路径）"
+    },
+    {
+      "task": "T-1795491554078-3616ae10",
+      "title": "fs_handlers.rs handle_build_graph_async 修复（BACKLOG）",
+      "verdict": "no_action_stale_display",
+      "decision_by": "team-lead (2026-12-02 实查)",
+      "evidence": {
+        "task_list_display": "tasks.status 仍显示 review（列表陈旧）",
+        "projection_actual": "next-action 投影 lifecycle_status=superseded / workflow_status=superseded / decision=COMPLETE / next_action=finalize"
+      },
+      "rationale": "投影权威已 superseded，列表状态字段为陈旧显示，无需任何动作"
+    }
+  ],
+  "summary": "2026-12-02 用户要求完成待 review/待审计状态任务单。DB 实查：review 2 张（1 张投影已 superseded 陈旧显示、1 张 probe 卡按选项 3 留档）、applied 0 张、adjudication_pending 0 张（本会话 6 张卡全部 closed+completed）。待审计队列清零，无未闭环治理动作。"
+}
