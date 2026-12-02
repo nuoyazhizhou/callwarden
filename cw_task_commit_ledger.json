@@ -4249,5 +4249,35 @@
     "note": "8e0b70a 暂存遗漏补笔；归属说明：本会话 244→245 注释改动与 executor-adr-s1 保护性合并 8d8bdab 的 ci.yml 手工重放（未提交 M）内容相同，06e7b39 实际捕获工作树中该重放内容，语义为本步活文档同步，归属如实双记（本步 + master_merge_s1_20261202）",
     "executor": "executor-legacyfix / executor-legacyfix / executor-legacyfix",
     "updated_at": "2026-12-02"
+  },
+  "gap3_step2_20261202": {
+    "task_id": "T-1796187953825-70595ac9",
+    "step_id": "S-1796188175187-f3cafb4c",
+    "commit_id": "6228b37",
+    "status": "new_in_branch",
+    "scope": "server/mcp_server.py + i18n/zh_CN.json + i18n/en_US.json + tests/test_mcp_i18n_messages.py + .design/pytest-baseline-reconciliation/exemptions.md（step#2 白名单 5 文件全列）",
+    "note": "GAP#3 i18n 回潮收口：daemon_http_autostart_failed 的 error 实参硬编码中文 t() 化（新 key mcp.messages.daemon_spawn_not_ready_no_alive_daemon，双 catalog 21→22 同步，zh 沿用原文案/en 对应翻译）；test_mcp_i18n_messages.py 撤 pytest.param 豁免回归 0299972 原始门禁形态（断言本体零改动）；exemptions.md 删 #7 行余 6 项、零新增豁免。验证：test_mcp_i18n_messages.py 9 passed；-m baseline_exempt --collect-only 6 项与 exemptions.md 1-6 行集合相等",
+    "executor": "executor-legacyfix / executor-legacyfix / executor-legacyfix",
+    "updated_at": "2026-12-02"
+  },
+  "gap3_step2_ledger_20261202": {
+    "task_id": "T-1796187953825-70595ac9",
+    "step_id": "S-1796188175187-f3cafb4c",
+    "commit_id": "726d977",
+    "status": "new_in_branch",
+    "scope": ".design/pytest-baseline-reconciliation/failure-ledger.md（GAP#3 rust 域生产缺陷登记：根因/触发面/归属/修复候选/T2 红锚点 nodeid）",
+    "note": "主理人裁决处置要求 1：GAP#3（dcc461b 读 handler 裸 prepare 未处理 write_audit_events 表缺失，fresh 库 internal_error 而非空集）保持红 + 登记归属 + 绑后续单，本单 rust_ext 零改动不修；failure-ledger.md 非 allowed_edit_scope，全披露绕行（主理人明确指令）；含开工复验口径备注：runtime daemon binary 为旧构建 method_not_found 属 stale-runtime 伪影，与 step#1 时点 no such table 现象区分",
+    "executor": "executor-legacyfix / executor-legacyfix / executor-legacyfix",
+    "updated_at": "2026-12-02"
+  },
+  "gap3_step2_c1_pin_20261202": {
+    "task_id": "T-1796187953825-70595ac9",
+    "step_id": "S-1796188175187-f3cafb4c",
+    "commit_id": "37d0d05",
+    "status": "new_in_branch",
+    "scope": "tests/acceptance/cli/test_cli_c1_semantics.py（模块级 ENTRIES 钉数 266→270 + docstring/suite 名机械同步）",
+    "note": "step#1 涟漪残留补笔：8e0b70a 重生成 inventory_frozen.json（CLI 266→270）时本钉数未入 N+1 收口扫描 → 全量 pytest tests/ 收集期中断，连带阻塞 AC-3 判据命令 -m baseline_exempt --collect-only；沿本文件 §9.41 卡外修复先例机械同步，断言语义不变；非 allowed_edit_scope 亦非 step#2 白名单（产品无 step-amend 机制），全披露绕行单独入库便于归属与回退，交 reviewer 对照处置",
+    "executor": "executor-legacyfix / executor-legacyfix / executor-legacyfix",
+    "updated_at": "2026-12-02"
   }
 }
