@@ -19,6 +19,7 @@ pub mod b2_backup;
 pub mod baseline_backup;
 pub mod cli;
 pub mod delta_export;
+pub mod delta_import;
 pub mod digest;
 pub mod legacy_root_inventory;
 pub mod plan_report;
