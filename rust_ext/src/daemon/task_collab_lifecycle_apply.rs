@@ -346,6 +346,9 @@ impl TaskCollabStore {
             // failed 步骤判定与 next_action 对齐（§3.4）：已由 `step_resolved`
             // resolution event 覆盖的 failed step 视为已解决，不计入未完成；
             // 仅 unresolved failed + pending/blocked 阻塞关闭。
+            // REQ-GOV-STEPLESS-CLOSE（第五入口收敛）：stepless（task_steps 为空）
+            // 任务放行 task-level close —— close 无 step_id 入参，放行条件由事务
+            // 内 COUNT(*) 权威判定；task_steps 非空任务维持既有门禁零变化。
             let step_count: i64 = tx
                 .query_row(
                     "SELECT COUNT(*) FROM task_steps WHERE task_id = ?1",
@@ -353,31 +356,27 @@ impl TaskCollabStore {
                     |r| r.get(0),
                 )
                 .unwrap_or(0);
-            if step_count == 0 {
-                return Err(DaemonRpcError::new(
-                    "E_NO_STEPS",
-                    format!("任务 {} 无步骤记录，禁止关闭", task_id),
-                ));
-            }
-            let not_done: i64 = tx
-                .query_row(
-                    "SELECT COUNT(*) FROM task_steps WHERE task_id = ?1 AND status IN ('pending', 'blocked')",
-                    params![task_id],
-                    |r| r.get(0),
-                )
-                .unwrap_or(0);
-            let unresolved_failed =
-                crate::daemon::task_loop::next_action::unresolved_failed_step_ids(&tx, task_id)?
-                    .len() as i64;
-            let total_not_done = not_done + unresolved_failed;
-            if total_not_done > 0 {
-                return Err(DaemonRpcError::new(
-                    "E_STEPS_NOT_DONE",
-                    format!(
-                        "任务 {} 存在 {} 个未完成步骤，禁止关闭",
-                        task_id, total_not_done
-                    ),
-                ));
+            if step_count > 0 {
+                let not_done: i64 = tx
+                    .query_row(
+                        "SELECT COUNT(*) FROM task_steps WHERE task_id = ?1 AND status IN ('pending', 'blocked')",
+                        params![task_id],
+                        |r| r.get(0),
+                    )
+                    .unwrap_or(0);
+                let unresolved_failed =
+                    crate::daemon::task_loop::next_action::unresolved_failed_step_ids(&tx, task_id)?
+                        .len() as i64;
+                let total_not_done = not_done + unresolved_failed;
+                if total_not_done > 0 {
+                    return Err(DaemonRpcError::new(
+                        "E_STEPS_NOT_DONE",
+                        format!(
+                            "任务 {} 存在 {} 个未完成步骤，禁止关闭",
+                            task_id, total_not_done
+                        ),
+                    ));
+                }
             }
         }
 

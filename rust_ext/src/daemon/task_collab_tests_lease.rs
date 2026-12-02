@@ -1228,8 +1228,9 @@ fn claim_identity(
     }
 
     #[test]
-    fn test_task_close_rejects_zero_steps() {
-        // S2: 空步骤普通任务不能 close
+    fn test_task_close_allows_stepless_task() {
+        // REQ-GOV-STEPLESS-CLOSE：stepless（task_steps 为空）任务放行 task-level
+        // close（事务内 COUNT(*) 权威判定；close 无 step_id 入参）。
         let (_dir, db_path) = temp_db();
         let store = TaskCollabStore::new(&db_path)
             .unwrap()
@@ -1237,11 +1238,27 @@ fn claim_identity(
         let peer = PeerCredential::new_unix(1000, 1000, 1234);
         seed_task(&store, "T-LEAF", "", "applied", false);
         seed_reviewer_lease(&store, "T-LEAF", "tok-l", 1, "agent-r", "sess-r", "model-r");
+        {
+            let conn = store.conn.lock().unwrap();
+            let step_count: i64 = conn
+                .query_row(
+                    "SELECT COUNT(*) FROM task_steps WHERE task_id = 'T-LEAF'",
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert_eq!(step_count, 0, "夹具必须是 stepless 任务");
+        }
 
-        let err = store
+        let res = store
             .handle_task_close(peer, &serde_json::json!({"task_id": "T-LEAF", "lease_token": "tok-l", "fencing_counter": 1}))
-            .unwrap_err();
-        assert_eq!(err.code, "E_NO_STEPS");
+            .unwrap();
+        assert_eq!(res["status"], "closed");
+        let conn = store.conn.lock().unwrap();
+        let status: String = conn
+            .query_row("SELECT status FROM tasks WHERE id = 'T-LEAF'", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(status, "closed");
     }
 
     #[test]

@@ -341,15 +341,25 @@ def test_cli_close_leaf_with_pending_steps_rejected(isolated_daemon):
 
 
 @_requires_bin
-def test_cli_close_zero_step_task_rejected(isolated_daemon):
-    """S2：零步骤任务 close 被拒绝（E_NO_STEPS）。"""
+def test_cli_close_zero_step_task_allowed(isolated_daemon):
+    """S2（REQ-GOV-STEPLESS-CLOSE）：零步骤（stepless）任务放行 task-level close。
+
+    旧语义 E_NO_STEPS 拒绝已由 REQ-GOV-STEPLESS 家族收敛取代：close 本就是
+    task-level 操作（无 step_id 入参），task_steps 为空时由事务内 COUNT(*)
+    权威判定放行；task_steps 非空任务仍受 E_STEPS_NOT_DONE 门禁（上一用例覆盖）。
+    """
     r1 = _run_cw(["task", "create", "--title", "零步骤任务", "--desc", "no steps"])
     assert r1.returncode == 0, f"task create 失败: {r1.stdout} {r1.stderr}"
     task_id = _parse_task_id(r1.stdout)
+    assert _task_db_step_ids(isolated_daemon["task_db"], task_id) == []
 
     r2 = _close_with_lease(task_id)
-    # CLI 对 daemon 业务错误打印到 stdout 并返回 0 退出码（既有契约），断言错误码即可
-    assert "E_NO_STEPS" in r2.stdout + r2.stderr, f"零步骤任务关闭应被拒绝: {r2.stdout} {r2.stderr}"
+    assert "E_NO_STEPS" not in r2.stdout + r2.stderr, (
+        f"stepless 任务不应再被 E_NO_STEPS 拒绝: {r2.stdout} {r2.stderr}"
+    )
+    assert _task_db_status(isolated_daemon["task_db"], task_id) == "closed", (
+        f"stepless 任务 close 应成功: {r2.stdout} {r2.stderr}"
+    )
 
 
 @_requires_bin

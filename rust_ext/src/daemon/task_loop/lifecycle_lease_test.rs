@@ -21,7 +21,7 @@ use super::lifecycle_lease::{
     AcquireInput, ApplyInput,
     CloseInput, LedgerKey, LeaseIdentity, ReleaseInput, RenewInput,
     ERR_CHILD_TASKS_NOT_CLOSED, ERR_GOVERNANCE_CROSS_ROLE_INDEPENDENCE, ERR_LEASE_ACTIVE_EXISTS,
-    ERR_LEASE_FENCING_STALE, ERR_LEASE_NOT_FOUND, ERR_LEASE_TOKEN_MISMATCH, ERR_NO_STEPS,
+    ERR_LEASE_FENCING_STALE, ERR_LEASE_NOT_FOUND, ERR_LEASE_TOKEN_MISMATCH, ERR_STEPS_NOT_DONE,
 };
 use super::report_handoff::{
     submit_handoff, ContractTriple as HandoffContractTriple, HandoffInput,
@@ -622,12 +622,14 @@ fn close_rejects_child_tasks_not_closed() {
     assert_eq!(status, "open", "门禁拒绝不得改变 task data");
 }
 
+// REQ-GOV-STEPLESS-CLOSE：stepless（task_steps 为空）叶子任务放行 task-level
+// close（close 无 step_id 入参，事务内 COUNT(*) 权威判定）。
 #[test]
-fn close_rejects_leaf_task_without_steps() {
+fn close_allows_stepless_leaf_task() {
     let mut conn = fresh_db();
     new_task(&mut conn, "t-1");
     let (token, counter) = acquire_impl(&mut conn, "t-1", "reviewer", "a");
-    let err = close_task(
+    let resp = close_task(
         &mut conn,
         &frozen(),
         &key("task.close", "req-close-3"),
@@ -639,8 +641,47 @@ fn close_rejects_leaf_task_without_steps() {
             identity: Some(identity("reviewer")),
         },
     )
+    .expect("stepless 叶子任务应允许 task-level close");
+    assert_eq!(resp["status"], "closed");
+    let (status, closed_at): (String, Option<f64>) = conn
+        .query_row("SELECT status, closed_at FROM tasks WHERE id = 't-1'", [], |r| {
+            Ok((r.get(0)?, r.get(1)?))
+        })
+        .unwrap();
+    assert_eq!(status, "closed");
+    assert!(closed_at.is_some(), "stepless close 也必须写入真实 closed_at");
+}
+
+// task_steps 非空任务维持既有门禁零变化：存在未完成步骤仍拒绝关闭。
+#[test]
+fn close_rejects_stepful_task_with_pending_step() {
+    let mut conn = fresh_db();
+    new_task(&mut conn, "t-1");
+    conn.execute(
+        "INSERT INTO task_steps (id, task_id, step_index, action, status, created_at) \
+         VALUES ('s1', 't-1', 0, 'build', 'pending', 0.0)",
+        [],
+    )
+    .unwrap();
+    let (token, counter) = acquire_impl(&mut conn, "t-1", "reviewer", "a");
+    let err = close_task(
+        &mut conn,
+        &frozen(),
+        &key("task.close", "req-close-4"),
+        &CloseInput {
+            task_id: "t-1".to_string(),
+            reviewer: "reviewer".to_string(),
+            lease_token: token,
+            fencing_counter: counter,
+            identity: Some(identity("reviewer")),
+        },
+    )
     .unwrap_err();
-    assert_eq!(err.code, ERR_NO_STEPS);
+    assert_eq!(err.code, ERR_STEPS_NOT_DONE);
+    let status: String = conn
+        .query_row("SELECT status FROM tasks WHERE id = 't-1'", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(status, "open", "门禁拒绝不得改变 task data");
 }
 
 // ============================================================================

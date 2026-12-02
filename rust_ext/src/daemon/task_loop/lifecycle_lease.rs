@@ -900,27 +900,28 @@ fn write_close(tx: &Connection, input: &CloseInput) -> Result<DomainWriteOk, Lif
         }
     } else {
         // S2: 叶子任务步骤门禁 —— 必须有步骤且全部 done/skipped 才能关闭。
+        // REQ-GOV-STEPLESS-CLOSE（第五入口收敛）：stepless（task_steps 为空）任务
+        // 放行 task-level close —— close 本就是 task-level 操作（无 step_id 入参，
+        // 不存在伪造 step 引用面），放行条件由事务内 COUNT(*) 权威判定，与
+        // verdict/handoff/adjudicator stepless 家族先例（b59cac6/3ca07c9）同风格。
+        // task_steps 非空任务维持既有步骤完成度门禁零变化。
         let step_count: i64 = tx
             .query_row("SELECT COUNT(*) FROM task_steps WHERE task_id = ?1", [&input.task_id], |r| r.get(0))
             .map_err(|e| LifecycleDomainError::infra_msg(e, "步骤计数失败"))?;
-        if step_count == 0 {
-            return Err(LifecycleDomainError::det(
-                ERR_NO_STEPS,
-                format!("任务 {} 无步骤记录，禁止关闭", input.task_id),
-            ));
-        }
-        let not_done: i64 = tx
-            .query_row(
-                "SELECT COUNT(*) FROM task_steps WHERE task_id = ?1 AND status IN ('pending', 'failed', 'blocked')",
-                [&input.task_id],
-                |r| r.get(0),
-            )
-            .map_err(|e| LifecycleDomainError::infra_msg(e, "未完成步骤计数失败"))?;
-        if not_done > 0 {
-            return Err(LifecycleDomainError::det(
-                ERR_STEPS_NOT_DONE,
-                format!("任务 {} 存在 {not_done} 个未完成步骤，禁止关闭", input.task_id),
-            ));
+        if step_count > 0 {
+            let not_done: i64 = tx
+                .query_row(
+                    "SELECT COUNT(*) FROM task_steps WHERE task_id = ?1 AND status IN ('pending', 'failed', 'blocked')",
+                    [&input.task_id],
+                    |r| r.get(0),
+                )
+                .map_err(|e| LifecycleDomainError::infra_msg(e, "未完成步骤计数失败"))?;
+            if not_done > 0 {
+                return Err(LifecycleDomainError::det(
+                    ERR_STEPS_NOT_DONE,
+                    format!("任务 {} 存在 {not_done} 个未完成步骤，禁止关闭", input.task_id),
+                ));
+            }
         }
     }
 
