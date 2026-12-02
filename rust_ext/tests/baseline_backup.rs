@@ -193,6 +193,45 @@ fn backup_can_serve_as_restore_source() {
     );
 }
 
+/// 含 FTS5 影子表的库：备份与完整性校验不得误判（F-1 回归）
+///
+/// 背景（S0 检查点 finding F-1，verdict V-8410f0d9def0d406707cfb4f）：
+/// `PRAGMA integrity_check` 在含 FTS5 影子表的库上会尝试写入（FTS5 校验路径），
+/// 只读连接必然报 `attempt to write a readonly database`，导致健康库被误判为
+/// IntegrityFailed。修复后备份副本改用读写连接校验，健康库必须 ok，
+/// 真实损坏仍 fail-closed（见 `corrupted_backup_fails_closed`）。
+#[test]
+fn fts5_database_backup_and_integrity_ok() {
+    let dir = TempDir::new().expect("临时目录");
+    let source = dir.path().join("fts5.db");
+    {
+        let conn = Connection::open(&source).expect("创建源库");
+        conn.execute_batch(
+            "CREATE TABLE docs (id INTEGER PRIMARY KEY, body TEXT);
+             CREATE VIRTUAL TABLE docs_fts USING fts5(body);
+             INSERT INTO docs (body) VALUES ('阶段 0 基线备份'), ('FTS5 影子表回归');
+             INSERT INTO docs_fts (body) SELECT body FROM docs;",
+        )
+        .expect("写入 FTS5 数据");
+    }
+
+    let dest = dir.path().join("baseline").join("fts5.db");
+    let artifact = backup_database(&source, &dest, &options()).expect("FTS5 库备份必须成功");
+    assert_eq!(artifact.status, BackupStatus::Created);
+    assert!(
+        artifact
+            .integrity
+            .as_ref()
+            .map(|check| check.ok)
+            .unwrap_or(false),
+        "FTS5 库备份不得被误判为 IntegrityFailed: {:?}",
+        artifact.integrity
+    );
+
+    let check = verify_integrity(&dest).expect("备份必须能打开并校验");
+    assert!(check.ok, "FTS5 库的 integrity_check 必须为 ok: {check:?}");
+}
+
 /// 非 ok 的完整性校验必须让备份失败（fail-closed），不留下「成功」假象
 #[test]
 fn corrupted_backup_fails_closed() {
