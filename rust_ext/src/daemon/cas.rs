@@ -12,6 +12,19 @@
 //! - C3: building 状态残留由 GC 清理
 //! - C9: pending_refs 未过期的 cas_key 视为 live
 //! - C10: stale manifest commit 被 latest_seen_generation 条件 UPDATE 阻止
+//!
+//! ## graph.db blob 层模式（tasks.md 12.3 / Req 4.11，S3 ADR）
+//!
+//! `open_graph_backed` 将 CAS 四表（`cas_file_cache`、`cas_symbols`、
+//! `cas_raw_calls`、`cas_imports`）与 graph.db blob 层（`graph_store::schema`
+//! 的 12 K + 11 H 表）放进**同一个 graph.db 文件**，取代独立的
+//! `cas.db` / `global-cas.db`。要点：
+//! - graph.db 零外键单规则（Req 4.6）：graph 模式使用 `CAS_SCHEMA_DDL_GRAPH`
+//!   （与 `CAS_SCHEMA_DDL` 同构、剥离 FOREIGN KEY 声明——`cas_key` 降级为值
+//!   引用；现行代码未启用 `PRAGMA foreign_keys`，声明性 FK 无运行时语义）；
+//! - 两种模式并存：legacy `open`（per-workspace `cas.db` + `global-cas.db`）
+//!   保持不变，daemon 配置路径切换（停止创建旧文件）归 tasks.md 16.3
+//!   `config.rs` 收口（Req 15.8/15.9），本模块不自行改路径决策。
 
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -117,6 +130,106 @@ CREATE INDEX IF NOT EXISTS idx_cas_raw_calls_cas_key ON cas_raw_calls(cas_key);
 CREATE INDEX IF NOT EXISTS idx_cas_file_cache_content_hash ON cas_file_cache(content_hash);
 CREATE INDEX IF NOT EXISTS idx_cas_file_cache_state ON cas_file_cache(state);
 "#;
+
+// ============================================
+// graph.db blob 层模式 schema（tasks.md 12.3 / Req 4.11）
+// ============================================
+
+/// graph.db 模式 CAS schema：与 [`CAS_SCHEMA_DDL`] 同构，**剥离全部
+/// FOREIGN KEY 声明**——graph.db 零外键单规则（Req 4.6），`cas_key` 列保留、
+/// 降级为值引用（与 H 层迁移同一规则）。表清单与列定义逐字一致。
+pub const CAS_SCHEMA_DDL_GRAPH: &str = r#"
+CREATE TABLE IF NOT EXISTS cas_file_cache (
+    cas_key TEXT PRIMARY KEY,
+    content_hash TEXT NOT NULL,
+    language TEXT NOT NULL,
+    file_size INTEGER DEFAULT 0,
+    total_lines INTEGER DEFAULT 0,
+    parser_version TEXT NOT NULL,
+    callwarden_version TEXT NOT NULL,
+    extraction_config_version TEXT NOT NULL,
+    abi_version TEXT NOT NULL,
+    input_abi_version TEXT NOT NULL,
+    state TEXT NOT NULL DEFAULT 'ready',
+    parsed_at REAL NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS cas_symbol_contents (
+    content_hash TEXT PRIMARY KEY,
+    content TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS cas_symbols (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    cas_key TEXT NOT NULL,
+    local_symbol_id INTEGER NOT NULL,
+    symbol_content_hash TEXT NOT NULL,
+    name TEXT NOT NULL,
+    local_qualified_name TEXT NOT NULL,
+    lexical_parent_local_id INTEGER DEFAULT NULL,
+    kind TEXT NOT NULL,
+    start_line INTEGER NOT NULL,
+    end_line INTEGER NOT NULL,
+    start_col INTEGER DEFAULT 0,
+    end_col INTEGER DEFAULT 0,
+    start_byte INTEGER DEFAULT 0,
+    end_byte INTEGER DEFAULT 0,
+    visibility TEXT DEFAULT 'private',
+    signature TEXT DEFAULT '',
+    has_comment INTEGER DEFAULT 0,
+    depth INTEGER DEFAULT -1,
+    UNIQUE(cas_key, local_symbol_id)
+);
+
+CREATE TABLE IF NOT EXISTS cas_raw_calls (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    cas_key TEXT NOT NULL,
+    caller_local_id INTEGER DEFAULT NULL,
+    caller_name TEXT NOT NULL,
+    callee_name TEXT NOT NULL,
+    call_line INTEGER NOT NULL,
+    call_ordinal INTEGER DEFAULT 0,
+    UNIQUE(cas_key, caller_local_id, call_line, callee_name, call_ordinal)
+);
+
+CREATE TABLE IF NOT EXISTS cas_imports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    cas_key TEXT NOT NULL,
+    import_path TEXT NOT NULL,
+    import_kind TEXT DEFAULT 'import',
+    UNIQUE(cas_key, import_path, import_kind)
+);
+
+CREATE TABLE IF NOT EXISTS cas_pending_refs (
+    cas_key TEXT NOT NULL,
+    workspace_id INTEGER NOT NULL,
+    expires_at REAL NOT NULL,
+    created_at REAL NOT NULL,
+    PRIMARY KEY (cas_key, workspace_id)
+);
+
+CREATE TABLE IF NOT EXISTS file_generations (
+    workspace_id INTEGER NOT NULL,
+    rel_path TEXT NOT NULL,
+    latest_session_id TEXT DEFAULT '',
+    latest_session_epoch INTEGER DEFAULT 0,
+    latest_seq INTEGER DEFAULT 0,
+    latest_seen_generation TEXT DEFAULT '',
+    latest_committed_generation TEXT DEFAULT '',
+    PRIMARY KEY (workspace_id, rel_path)
+);
+"#;
+
+/// graph.db blob 层模式打开失败。
+#[derive(Debug, thiserror::Error)]
+pub enum CasGraphOpenError {
+    /// SQLite 失败
+    #[error("SQL 失败: {0}")]
+    Sql(#[from] rusqlite::Error),
+    /// graph.db schema（12 K + 11 H）初始化失败
+    #[error("graph.db schema 初始化失败: {0}")]
+    GraphSchema(#[from] crate::daemon::graph_store::GraphSchemaError),
+}
 
 // ============================================
 // CAS key 计算（与 Python compute_cas_key_v1 一致）
@@ -296,6 +409,48 @@ impl CasStore {
             conn: Mutex::new(conn),
             db_path: None,
         })
+    }
+
+    /// graph.db blob 层模式（tasks.md 12.3 / Req 4.11）：CAS 四表与图谱 blob
+    /// 层共存于同一 graph.db 文件，取代 `cas.db` / `global-cas.db`。
+    ///
+    /// - 先 `ensure_graph_schema`（12 K + 11 H，幂等）再建 CAS schema
+    ///   （[`CAS_SCHEMA_DDL_GRAPH`]，无外键——graph.db 零外键单规则）；
+    /// - WAL + busy_timeout 与 legacy [`CasStore::open`] 同策略；
+    /// - daemon 配置路径切换（停止创建 `cas.db`/`global-cas.db`）归 16.3
+    ///   `config.rs` 收口；本构造器只负责让 CAS 存储层具备 graph.db 承载能力。
+    pub fn open_graph_backed(db_path: &str) -> Result<Self, CasGraphOpenError> {
+        if let Some(parent) = std::path::Path::new(db_path).parent() {
+            if !parent.as_os_str().is_empty() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+        }
+        let conn = Connection::open(db_path)?;
+        Self::init_graph_backed(&conn)?;
+        Ok(Self {
+            conn: Mutex::new(conn),
+            db_path: Some(db_path.to_string()),
+        })
+    }
+
+    /// graph.db blob 层模式的内存库（测试用）。
+    pub fn open_graph_backed_in_memory() -> Result<Self, CasGraphOpenError> {
+        let conn = Connection::open_in_memory()?;
+        Self::init_graph_backed(&conn)?;
+        Ok(Self {
+            conn: Mutex::new(conn),
+            db_path: None,
+        })
+    }
+
+    /// graph.db 模式连接初始化：graph schema → 无外键 CAS schema → 索引。
+    fn init_graph_backed(conn: &Connection) -> Result<(), CasGraphOpenError> {
+        conn.execute_batch("PRAGMA busy_timeout=5000;")?;
+        conn.execute_batch("PRAGMA journal_mode=WAL;")?;
+        crate::daemon::graph_store::schema::ensure_graph_schema(conn)?;
+        conn.execute_batch(CAS_SCHEMA_DDL_GRAPH)?;
+        conn.execute_batch(CAS_INDEX_SQL)?;
+        Ok(())
     }
 
     /// 访问内部 Connection（用于跨模块测试或与 SessionStore 类似的场景）
@@ -935,9 +1090,7 @@ impl CasStore {
     }
 
     /// 确保 file_generations 表存在（幂等 DDL，供短连接 facade 复用）。
-    pub(crate) fn ensure_file_generations_table(
-        conn: &Connection,
-    ) -> Result<(), CasPublishError> {
+    pub(crate) fn ensure_file_generations_table(conn: &Connection) -> Result<(), CasPublishError> {
         conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS file_generations (
                 workspace_id INTEGER NOT NULL,
@@ -2394,12 +2547,147 @@ mod tests {
         let seen_older = store
             .file_generation_seen(1, "src/lib.rs", "session_1", 1, 3)
             .unwrap();
-        assert!(!seen_older, "stale older generation 应该被拒绝，不能覆写 2:5");
+        assert!(
+            !seen_older,
+            "stale older generation 应该被拒绝，不能覆写 2:5"
+        );
 
         // 场景 3: 同 generation (epoch 2, seq 5) 再次重试，应该被允许
         let seen_retry = store
             .file_generation_seen(1, "src/lib.rs", "session_1", 2, 5)
             .unwrap();
         assert!(seen_retry, "同代际重试应该允许");
+    }
+
+    // ============================================
+    // graph.db blob 层模式（tasks.md 12.3 / Req 4.11）
+    // ============================================
+
+    /// graph.db 模式：CAS 四表 + cas 辅助表与 graph 23 表共存于同一库
+    #[test]
+    fn graph_backed_creates_cas_and_graph_tables() {
+        let store = CasStore::open_graph_backed_in_memory().unwrap();
+        let conn = store.conn.lock().unwrap();
+        for t in [
+            "cas_file_cache",
+            "cas_symbols",
+            "cas_raw_calls",
+            "cas_imports",
+            "cas_symbol_contents",
+            "cas_pending_refs",
+            "file_generations",
+            "blobs",
+            "blob_parses",
+            "snapshots",
+        ] {
+            let n: i64 = conn
+                .query_row(
+                    "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?1",
+                    params![t],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert_eq!(n, 1, "表 {t} 必须存在于 graph.db");
+        }
+        // graph 12 K + 11 H + CAS 7 = 30 张用户表（sqlite_sequence 被过滤）
+        let total: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master
+                 WHERE type='table' AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(total, 30);
+    }
+
+    /// graph.db 零外键单规则（Req 4.6）：graph 模式 CAS DDL 已剥离 FK 声明
+    #[test]
+    fn graph_backed_has_no_foreign_keys() {
+        let store = CasStore::open_graph_backed_in_memory().unwrap();
+        let conn = store.conn.lock().unwrap();
+        crate::daemon::governance_store::graph_access::ensure_no_governance_foreign_keys(&conn)
+            .expect("graph.db blob 层模式不得声明外键");
+    }
+
+    /// graph.db 模式：publish → lookup 往返（读写路径与 legacy 模式一致）
+    #[test]
+    fn graph_backed_publish_lookup_roundtrip() {
+        let store = CasStore::open_graph_backed_in_memory().unwrap();
+        let cas_key = "graph_roundtrip_key_1";
+        let input = make_input();
+        store
+            .publish(
+                cas_key,
+                "graph_roundtrip_hash_1",
+                "rust",
+                &input,
+                "0.1.0",
+                "0.2.0",
+                "v1",
+                "v1",
+                "v1",
+            )
+            .unwrap();
+        let row = store.lookup(cas_key).unwrap();
+        assert!(row.is_some(), "publish 后 lookup 必须命中");
+        assert_eq!(row.unwrap().content_hash, "graph_roundtrip_hash_1");
+        let conn = store.conn.lock().unwrap();
+        let symbols: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM cas_symbols WHERE cas_key = ?1",
+                params![cas_key],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(symbols, input.symbols.len() as i64);
+        let calls: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM cas_raw_calls WHERE cas_key = ?1",
+                params![cas_key],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(calls, input.raw_calls.len() as i64);
+        let imports: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM cas_imports WHERE cas_key = ?1",
+                params![cas_key],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(imports, input.imports.len() as i64);
+    }
+
+    /// graph.db 模式文件库：schema 落盘 + GC 文件锁路径可用
+    #[test]
+    fn graph_backed_file_db_roundtrip() {
+        let tmp = std::env::temp_dir().join(format!(
+            "callwarden_cas_graph_backed_{}.db",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_file(&tmp);
+        let path = tmp.to_string_lossy().to_string();
+        {
+            let store = CasStore::open_graph_backed(&path).unwrap();
+            store
+                .publish(
+                    "k_file_1",
+                    "hash_file_1",
+                    "python",
+                    &make_input(),
+                    "0.1.0",
+                    "0.2.0",
+                    "v1",
+                    "v1",
+                    "v1",
+                )
+                .unwrap();
+            assert_eq!(store.db_path().unwrap(), path);
+        }
+        // 重新打开：数据仍在（schema 幂等重建）
+        let store2 = CasStore::open_graph_backed(&path).unwrap();
+        assert!(store2.lookup("k_file_1").unwrap().is_some());
+        let _ = std::fs::remove_file(&path);
     }
 }
