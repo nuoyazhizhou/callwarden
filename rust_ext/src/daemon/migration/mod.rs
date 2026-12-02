@@ -8,9 +8,11 @@
 //! - [`stage_prereq`]：阶段 1 前置检查 `E_STAGE1_PREREQ_MISSING`（tasks.md 3.1）
 //! - [`legacy_root_inventory`]：旧数据根迁移清单（tasks.md 3.3）
 //! - [`table_classification`]：表分类与迁移阻断检查（tasks.md 7.2 / design §4.1）
+//! - [`workspace_merge`]：遗留 workspace 合并去重计划（tasks.md 7.3 / design §6.4、§8.3）
 
 pub mod baseline_backup;
 pub mod digest;
 pub mod legacy_root_inventory;
 pub mod stage_prereq;
 pub mod table_classification;
+pub mod workspace_merge;
