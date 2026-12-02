@@ -174,3 +174,22 @@ tests\timing_flag.rs      running 6 tests  test result: ok. 6 passed; 0 failed
   `E_STAGE1_PREREQ_MISSING` 生效：属**阶段 1 检查点**（`T-1796109581653-f8252ce8`）。
 - 阶段 1 开关逐个关闭的回滚演练与 `CW_DAEMON_AUTHORITY_ID` pin 客户端连续性：同属阶段 1 检查点。
 - 阶段 0 本身无写入，因此本次无回滚动作（符合 tasks.md 2「阶段 0 无写入，无需回滚」）。
+
+
+## 9. 整改闭环（fix_defect step S-0406ab8562b3e6ce50ef2f52）
+
+- 来源：reviewer block verdict `V-8410f0d9def0d406707cfb4f`（source step `S-1796109280931-f3b70988`），
+  Finding1（F-2 CI 未接线）与 Finding2（F-1 verify_integrity 只读误判）均 owner_route=planner。
+- 桥接结果：两项 finding 经内部 Planner/治理路径拆分为独立修复任务，均以完整 Contract 实施、
+  reviewer pass、adjudicator closed：
+  - F-1 → `T-1796184267022-0300b0fc`（closed）：verify_integrity 改读写连接，fix commit `2874d52`，
+    pass verdict `V-62e9387be2205b342d35043e`；
+  - F-2 → `T-1796184256035-7423bebc`（closed）：ci.yml 新增 migration-freeze-gate job，fix commit
+    `fd1ea09`，pass verdict `V-65b44b22f6ccd55cab3b947d`。
+- 合并（用户批准）：`run/adr-fix-f1` fast-forward 至 `8aa3c61` 后与 `run/adr-fix-f2` 合入
+  `run/adr-s0-task1`（merge `c2fef7c`）；`run/adr-s0-task1` 再合入 `run/adr-s1-task1`（merge
+  `9b2464a`），ledger 冲突按「保留双方条目」解决，JSON 校验 163 entries OK。
+- 合并后验证：`check_migration_freeze.py --mode no-new` exit 0；`cargo test --test baseline_backup`
+  7 passed（含 `fts5_database_backup_and_integrity_ok` 回归用例）。
+- tasks.md 2 验收口径更新：「冻结门禁在 CI 运行」已由 migration-freeze-gate job 达成（合并后 ci.yml
+  生效）；「备份可打开且 integrity ok」在 F-1 修复后于生产数据根成立。
