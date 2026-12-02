@@ -4289,5 +4289,18 @@
     "note": "收口验证：双 gate rc=0（check_client_purity / verify_route_matrix）+ 收口套件 57 passed（5 文件）+ 豁免一致性 collect-only 6==exemptions.md 6 行 + AC-4 diff 触面对账（白名单外三件全披露）+ 双 HEAD（开工 f17c628=规划基线 / 收尾 94fdb37，并行单 8ef55a3/6fa1dcd/e6416f6 交错零覆盖）；环境性偶发甄别：test_cli_journal 并发用例第 1 次合跑 readonly-database 1F，单测复跑绿 + 第 2 次合跑 rc=0（沙箱 I/O 负载离群家族，非本单改面）；GAP#3-rust 红已解释绑后续单与 GAP#1/#2 并列三 GAP 全景",
     "executor": "executor-legacyfix / executor-legacyfix / executor-legacyfix",
     "updated_at": "2026-12-02"
+  },
+  "rust_gap3_s0_s1_s2_limited_20261202": {
+    "task_id": "T-1796201799946-e2c41a07",
+    "steps": [
+      {"step_id": "S-1796201975000-f8c942f4", "commit_id": "f470662", "report_request_id": "req-34df81479915"},
+      {"step_id": "S-1796201975001-f8d0ff08", "commit_id": "70e42d1", "report_request_id": "req-c92723eeea3a"},
+      {"step_id": "S-1796201975001-f8d6e5f8", "commit_id": "本 ledger 提交", "report_request_id": "S2 report 时回填"}
+    ],
+    "status": "in_progress（限定模式：S0/S1 交付，S2 rust 侧证据归档完成，T2 待部署窗口放行）",
+    "scope": "rust_ext/src/daemon/query_compat_handlers.rs（读臂 fail-soft 缺表返空集 + 负向单测）+ .design/rust-gap-write-audit-read/evidence/{cargo-test-s1.txt,closure-evidence.md}（全披露绕行）",
+    "note": "AC-1/AC-3/AC-4 已核：新增缺表单测+既有 5 组零回归、fs_handler 64/task_collab 229/query 154 家族全绿、全量 cargo test --lib 2455 passed/0 failed/1 ignored（独立 CARGO_TARGET_DIR=/c/git_work/cw-tgt-rustgap）、fs_handlers.rs diff 0 字节、diff 触面仅 allowed_edit_scope 两处、双 HEAD（开工 0dbcd7e=规划基线 / 收尾 70e42d1+本笔）；AC-2 未豁免：T2 test_all_mcp_tools_no_defect 待 daemon 新构建 binary 并重启（主理人裁定部署窗口冻结——第三方并行会话活跃提交），登记为待放行运维项，任务保持 in_progress；executor 未重建/未重启权威 daemon",
+    "executor": "executor-rustgap / executor-rustgap / executor-rustgap",
+    "updated_at": "2026-12-02"
   }
 }
