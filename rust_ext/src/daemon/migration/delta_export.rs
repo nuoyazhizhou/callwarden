@@ -357,6 +357,13 @@ fn compare_table(
                 }
             }
             Some(b) => {
+                // 多重集模式：键在两侧都存在但 cur 份数超出 base 的部分即插入
+                // （主键模式 count 恒为 1，不会触发）；键=整行 ⇒ full_enc 必同
+                if cur_row.count > b.count {
+                    for _ in 0..(cur_row.count - b.count) {
+                        inserted.push((key_enc.clone(), cur_row.values.clone()));
+                    }
+                }
                 if b.full_enc != cur_row.full_enc {
                     // 多重集模式下键即整行，键相同 ⇒ 编码必同，不会进入本分支
                     let key: Vec<DeltaValue> = key_indices
@@ -933,6 +940,51 @@ mod tests {
                 "digest 相等 ⇔ 无增量"
             );
         }
+    }
+
+    /// 多重集键已存在但份数增加：超出份数必须记为插入（守恒不变量）
+    #[test]
+    fn multiset_count_increase_is_inserted() {
+        let dir = tempfile::tempdir().expect("临时目录");
+        let base_path = temp_db(&dir, "base.db");
+        let cur_path = temp_db(&dir, "cur.db");
+
+        let ddl = "CREATE TABLE task_events (kind TEXT, payload TEXT);";
+        {
+            let base = Connection::open(&base_path).expect("base");
+            setup(
+                &base,
+                ddl,
+                &["INSERT INTO task_events VALUES ('x', '1'), ('x', '1');"],
+            );
+            let cur = Connection::open(&cur_path).expect("cur");
+            setup(
+                &cur,
+                ddl,
+                &[
+                    "INSERT INTO task_events VALUES ('x', '1'), ('x', '1'), ('x', '1'), ('y', '2');",
+                ],
+            );
+        }
+
+        let report = export_governance_delta_with_tables(
+            &base_path,
+            &cur_path,
+            &OK_PROBE,
+            &["task_events".into()],
+        )
+        .expect("导出");
+        let delta = report.table("task_events").expect("增量");
+        // ('x','1') 2 份 → 3 份：超出 1 份必须记为插入；('y','2') 新增
+        assert_eq!(
+            delta.inserted.len(),
+            2,
+            "超出份数必须记为插入: {:?}",
+            delta.inserted
+        );
+        assert!(delta.inserted.contains(&vec![t("x"), t("1")]));
+        assert!(delta.inserted.contains(&vec![t("y"), t("2")]));
+        assert!(delta.updated.is_empty() && delta.deleted.is_empty());
     }
 
     /// daemon 探测失败即拒绝导出（Req 18.3 停机门禁）
