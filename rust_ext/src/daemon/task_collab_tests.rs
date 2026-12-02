@@ -30,3 +30,5 @@ mod verdict_compat;
 mod cascade;
 #[path = "task_collab_tests_verdict_gate.rs"]
 mod verdict_gate;
+#[path = "task_collab_tests_gate.rs"]
+mod gate;
