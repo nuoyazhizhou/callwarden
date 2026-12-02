@@ -3020,6 +3020,185 @@ fn test_task_handoff_stepless_adjudicator_arms_and_step_guard() {
     assert_eq!(accepted_stepful["remediation_step_id"], Value::Null);
 }
 
+/// REQ-GOV-STEPLESS-CLOSE（第五入口收敛，T-1796190905326-9cc4683c）：stepless 任务
+/// 全链路收口回归——reviewer_pass → adjudicator_accepted（task-level，step_id=null）
+/// → task.apply → task.close。task_steps 为空任务不再被 E_NO_STEPS 拒绝关闭；
+/// close 为 task-level 操作（无 step_id 入参），放行条件由事务内 COUNT(*) 权威判定。
+#[test]
+fn test_task_stepless_full_chain_apply_and_close() {
+    let (_dir, db_path) = temp_db();
+    let store = TaskCollabStore::new(&db_path)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    seed_workspace(&store);
+
+    let reviewer_identity = serde_json::json!({
+        "agent_id": "agent-stepless-chain-rev",
+        "agent_instance_id": "stepless-chain-rev-inst",
+        "client_id": "trae",
+        "model_id": "claude-test",
+        "session_id": "stepless-chain-rev-sess",
+        "role": "independent_reviewer",
+    });
+    register_agent_with_identity(
+        &store,
+        &peer,
+        "agent-stepless-chain-rev",
+        "stepless-chain-rev-inst",
+        "stepless-chain-rev-sess",
+        "independent_reviewer",
+    );
+    let adjudicator_identity = serde_json::json!({
+        "agent_id": "agent-stepless-chain-adj",
+        "agent_instance_id": "stepless-chain-adj-inst",
+        "client_id": "trae",
+        "model_id": "model-adjudicator",
+        "session_id": "stepless-chain-adj-sess",
+        "role": "adjudicator",
+    });
+    register_agent_with_identity(
+        &store,
+        &peer,
+        "agent-stepless-chain-adj",
+        "stepless-chain-adj-inst",
+        "stepless-chain-adj-sess",
+        "adjudicator",
+    );
+
+    let (contract_id, contract_revision, contract_hash, rc_id, rc_rev, rc_hash) =
+        seed_stepless_review_task(&store, &peer, "T-STEPLESS-CHAIN");
+    let lease_rev = store
+        .handle_lease_acquire(
+            peer.clone(),
+            &serde_json::json!({
+                "task_id": "T-STEPLESS-CHAIN",
+                "role": "reviewer",
+                "identity": reviewer_identity,
+            }),
+        )
+        .unwrap();
+    store
+        .handle_verdict_submit(
+            peer.clone(),
+            &serde_json::json!({
+                "task_id": "T-STEPLESS-CHAIN",
+                "step_id": Value::Null,
+                "contract_id": contract_id,
+                "contract_revision": contract_revision,
+                "contract_hash": contract_hash,
+                "role_contract_id": rc_id,
+                "role_contract_revision": rc_rev,
+                "role_contract_hash": rc_hash,
+                "phase": "blind_first_pass",
+                "view_manifest_hash": "sha256:view",
+                "snapshot_id": "snapshot-stepless-chain",
+                "clause_results": [{"clause_id": "C1", "decision": "pass"}],
+                "findings": [],
+                "overall": "pass",
+                "attestation": "stepless full-chain review",
+                "request_id": "stepless-chain-verdict-1",
+                "identity": reviewer_identity,
+                "lease_token": lease_rev["token"],
+                "fencing_counter": lease_rev["fencing_counter"],
+            }),
+        )
+        .unwrap();
+    store
+        .handle_task_handoff(
+            peer.clone(),
+            &serde_json::json!({
+                "task_id": "T-STEPLESS-CHAIN",
+                "from_role": "reviewer",
+                "outcome": "reviewer_pass",
+                "next_role": "adjudicator",
+                "next_action": "提交裁决",
+                "reason": "stepless task-level review pass (full chain)",
+                "independence_requirement": "required",
+                "request_id": "stepless-chain-pass-1",
+                "step_id": Value::Null,
+                "report_request_id": "rev-report-stepless-chain",
+                "evidence_path": "evidence/stepless-chain/reviewer-accept.md",
+                "evidence_hash": "sha256:reviewer-chain",
+                "identity": reviewer_identity,
+                "lease_token": lease_rev["token"],
+                "fencing_counter": lease_rev["fencing_counter"],
+            }),
+        )
+        .unwrap();
+
+    let lease_adj = store
+        .handle_lease_acquire(
+            peer.clone(),
+            &serde_json::json!({
+                "task_id": "T-STEPLESS-CHAIN",
+                "role": "adjudicator",
+                "identity": adjudicator_identity,
+            }),
+        )
+        .unwrap();
+    let accepted = store
+        .handle_task_handoff(
+            peer.clone(),
+            &serde_json::json!({
+                "task_id": "T-STEPLESS-CHAIN",
+                "from_role": "adjudicator",
+                "outcome": "adjudicator_accepted",
+                "next_role": "complete",
+                "next_action": "任务收口",
+                "reason": "stepless task-level adjudication accepted (full chain)",
+                "independence_requirement": "not_applicable",
+                "request_id": "stepless-chain-accept-1",
+                "step_id": Value::Null,
+                "report_request_id": "adj-report-stepless-chain",
+                "evidence_path": "evidence/stepless-chain/accept.md",
+                "evidence_hash": "sha256:adj-chain",
+                "identity": adjudicator_identity,
+                "lease_token": lease_adj["token"],
+                "fencing_counter": lease_adj["fencing_counter"],
+            }),
+        )
+        .unwrap();
+    assert_eq!(accepted["replayed"], false);
+
+    // task.apply：review 态 + 已有 stepless pass verdict，S4 无需豁免即放行。
+    let applied = store
+        .handle_task_apply(
+            peer.clone(),
+            &serde_json::json!({
+                "task_id": "T-STEPLESS-CHAIN",
+                "lease_token": lease_rev["token"],
+                "fencing_counter": lease_rev["fencing_counter"],
+            }),
+        )
+        .unwrap();
+    assert_eq!(applied["status"], "applied");
+
+    // task.close 收口臂：stepless（task_steps 为空）放行 task-level close。
+    let closed = store
+        .handle_task_close(
+            peer,
+            &serde_json::json!({
+                "task_id": "T-STEPLESS-CHAIN",
+                "lease_token": lease_rev["token"],
+                "fencing_counter": lease_rev["fencing_counter"],
+            }),
+        )
+        .unwrap();
+    assert_eq!(closed["status"], "closed");
+
+    let conn = store.conn.lock().unwrap();
+    let (status, closed_at): (String, Option<f64>) = conn
+        .query_row(
+            "SELECT status, closed_at FROM tasks WHERE id = 'T-STEPLESS-CHAIN'",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(status, "closed");
+    assert!(closed_at.is_some_and(|ts| ts > 0.0), "close 必须写入真实非零 closed_at");
+}
+
 #[test]
 fn test_verdict_submit_new_schema_role_contract_triple() {
     let (_dir, db_path) = temp_db();
