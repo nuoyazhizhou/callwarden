@@ -4085,5 +4085,15 @@
     "note": "tasks.md 5.4 CP 覆盖矩阵门禁（三态验证）",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-02"
+  },
+  "T-1796109518274-366cc9e8:s5.5": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109518291-37746c88",
+    "commit_id": "74e6922d15268eb1ec390ee60b0129bbaa87a19c",
+    "status": "new_in_branch",
+    "scope": "tests/convergence/git_fixtures.py",
+    "note": "tasks.md 5.5 git 夹具模块",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
   }
 }
