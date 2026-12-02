@@ -5,7 +5,7 @@
 //!
 //! 职责：
 //! 1. 成为 SQLite registry 数据库连接、WAL 模式设置、外键与超时预置的唯一真相源。
-//! 2. 全量内嵌 SCHEMA_VERSION = 61 的 Schema SQL 与版本升级 Migration 路径。
+//! 2. 全量内嵌 SCHEMA_VERSION = 62 的 Schema SQL 与版本升级 Migration 路径。
 //! 3. 提供完整性检查 (integrity_check)、迁移灾备备份 (backup_before_migration)、
 //!    WAL checkpoint 和事务 (BEGIN IMMEDIATE / COMMIT / ROLLBACK) 句柄管理。
 //! 4. 暴露 PyO3 接口供 Python db_base.py 的 Facade 安全调用。
@@ -26,7 +26,7 @@ use crate::sqlite_query::{
 };
 
 /// Schema 版本号（真相源对齐 db/schema.py）
-pub const SCHEMA_VERSION: u32 = 61;
+pub const SCHEMA_VERSION: u32 = 62;
 
 /// canonical（`db/schema.py`）已删除的历史 calls 全量索引：早期 Rust 独立 DDL
 /// 副本曾建出，open/migrate 时幂等收敛（C8）。见 docs/design/cli-mcp-matrix-backlog.md §8。
