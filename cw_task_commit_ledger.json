@@ -4135,5 +4135,15 @@
     "note": "F-2 整改：ci.yml 新增 migration-freeze-gate job 接线 check_migration_freeze.py --mode no-new（PYTHONUTF8=1）；本地 dry-run exit 0 + yaml.safe_load 校验通过",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-02"
+  },
+  "cp2_remediation_closure_20261202": {
+    "task_id": "T-1796109280890-f141ae4c",
+    "step_id": "S-0406ab8562b3e6ce50ef2f52",
+    "commit_id": "5276161bdb162b0a4887b4ae1d3bbe5bdcfc3adf",
+    "status": "new_in_branch",
+    "scope": ".design/architecture-adr-convergence/evidence/stage0-checkpoint-task2.md",
+    "note": "检查点证据补 §9 整改闭环：V-8410f0d9 两项 finding 经 F-1/F-2 已关任务闭合；合并 c2fef7c/9b2464a；freeze 门禁 exit 0 + baseline_backup 7 passed",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
   }
 }
