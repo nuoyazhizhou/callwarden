@@ -4065,5 +4065,15 @@
     "note": "tasks.md 5.2 新指纹接入启动 + 开关回滚",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-02"
+  },
+  "T-1796109518274-366cc9e8:s5.3": {
+    "task_id": "T-1796109444933-22f97638",
+    "step_id": "S-1796109518291-3774a2b4",
+    "commit_id": "1d551704cb1699b46ce0f7ac16919b315facdb8f",
+    "status": "new_in_branch",
+    "scope": "scripts/ci/check_startup_bench.py,rust_ext/benches/startup_bench.rs",
+    "note": "tasks.md 5.3 启动基准 + fail-closed 门禁",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
   }
 }
