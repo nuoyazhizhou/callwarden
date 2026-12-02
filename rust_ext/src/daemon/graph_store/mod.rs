@@ -6,9 +6,11 @@
 //! 连接键（design B2 规则）。
 
 pub mod blob_store;
+pub mod gc;
 pub mod schema;
 
 pub use blob_store::{BlobStore, BlobStoreError, BlobSymbol, ParseOutcome};
+pub use gc::{gc_unreferenced_blobs, BlobGcError, GcReport};
 pub use schema::{
     ensure_graph_schema, existing_tables, GraphSchemaError, GRAPH_K_TABLES, H_LAYER_TABLES,
 };

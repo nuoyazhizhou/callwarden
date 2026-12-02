@@ -211,6 +211,11 @@ impl BlobStore {
         })
     }
 
+    /// 访问内部 Connection（供 GC / 快照构建等同层模块借用；镜像 CasStore::conn）。
+    pub fn conn(&self) -> &Mutex<Connection> {
+        &self.conn
+    }
+
     /// 调整解析大小上限（design §12 U-08 待确认参数）。
     pub fn set_max_parse_bytes(&self, max: usize) {
         self.max_parse_bytes.store(max, Ordering::SeqCst);
@@ -646,7 +651,7 @@ mod tests {
     fn ingest_records_size_and_lines() {
         let store = mem_store();
         let blob = store.ingest_blob(b"line1\r\nline2\nline3").expect("ingest");
-        assert_eq!(blob.size, 18, "规范化后 18 字节（CRLF→LF）");
+        assert_eq!(blob.size, 17, "规范化后 17 字节（CRLF→LF）");
         assert_eq!(blob.total_lines, 3);
         let empty = store.ingest_blob(b"").expect("ingest empty");
         assert_eq!(empty.total_lines, 0);
