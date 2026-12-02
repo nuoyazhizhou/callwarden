@@ -3865,5 +3865,15 @@
     "note": "阶段 0 检查点验收：4 库备份+integrity ok、62 表摘要、36 行分布表；F-1 verify_integrity FTS5 只读误判；F-2 冻结门禁 CI 未接线",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-02"
+  },
+  "f1_integrity_fix_20261202": {
+    "task_id": "T-1796184267022-0300b0fc",
+    "step_id": "S-1796184267044-04548dac",
+    "commit_id": "2874d5274e69fd27e9e6134eb415d565bb1a5250",
+    "status": "new_in_branch",
+    "scope": "rust_ext/src/daemon/migration/baseline_backup.rs + rust_ext/tests/baseline_backup.rs",
+    "note": "F-1 整改：verify_integrity 改读写连接修复 FTS5 只读误判；backup_sha256 移到校验后计算；回归测试先红后绿；--test baseline_backup 7 passed",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-02"
   }
 }
