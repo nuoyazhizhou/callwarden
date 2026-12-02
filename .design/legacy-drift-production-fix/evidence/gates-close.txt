@@ -1,0 +1,35 @@
+# gates-close.txt — 收口 gate 套件（step#3，executor-legacyfix，2026-12-02）
+# 开跑 HEAD: 94fdb37ef4677300f256a45ff1397f91a7c2f820
+
+== py -3 scripts/check_client_purity.py ==
+硬门禁: 扫描 15 个文件（server/tools + cw.py）
+软门禁: 扫描 13 个文件（cli/，含白名单存量）
+
+通过: server/tools + cw.py + cli/ 纯净（0 违例）
+rc=0
+
+== py -3 scripts/verify_route_matrix.py ==
+N (names(T)==names(M), 源计算) = 245
+矩阵工具总数 (M) = 245
+Rust mirror 条目 = 245
+dispatch.rs match 分支 (D) = 391
+D - rpc_method(M[rust_native|task_rpc]) 超集计数 = 165（门禁 6 允许非空）
+http_server.rs 白名单 = 0
+compat_registry.py RUST_COMPAT_ROUTE = 0
+
+compat 域核对: python_compat 工具 = 0，KNOWN_DRIFT = 0
+核对通过: names(T)==names(M)==mirror 语义，dispatch/白名单/compat 三向一致，无本地隐式路径
+rc=0
+
+== pytest 收口套件（合跑第 2 次 rc=0；第 1 次 test_cli_journal 并发用例 1F 环境性偶发 readonly-database，单测复跑绿，见 closure-evidence.md 甄别） ==
+命令: py -3 -m pytest tests/test_route_matrix_generation.py tests/convergence/test_m1_route_matrix.py tests/convergence/test_m2_client_purity.py tests/test_mcp_i18n_messages.py tests/test_cli_journal.py
+结果: 57 passed, rc=0 (2026-12-02)
+
+== pytest tests/ -m baseline_exempt --collect-only（豁免一致性） ==
+tests/convergence/test_t5_llm_understandability.py: 1
+tests/test_cli_task_lease_parity.py: 3
+tests/test_integration_full_matrix.py: 1
+tests/test_task_next_action_e2e.py: 1
+tests\test_perf_10m_symbols.py:218
+tests\test_perf_10m_symbols.py:567
+
