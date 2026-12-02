@@ -1,0 +1,12 @@
+//! S3（ADR-S3）：graph.db 独立图谱库存储层。
+//!
+//! graph.db 与治理库（callwarden.db）物理分离：K 层（repo/snapshot/blob 图谱，
+//! design §5.6 的 12 张表）与 H 层（历史数据迁移目标，11 张表，旧 FK 全部降级为
+//! 值引用）。全库零外键是唯一不变量（Req 4.6），以 content_hash/symbol_hash 为
+//! 连接键（design B2 规则）。
+
+pub mod schema;
+
+pub use schema::{
+    ensure_graph_schema, existing_tables, GraphSchemaError, GRAPH_K_TABLES, H_LAYER_TABLES,
+};

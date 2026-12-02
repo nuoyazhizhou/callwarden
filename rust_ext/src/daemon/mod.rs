@@ -38,6 +38,9 @@ pub mod workspace_reconciliation;
 ///     file_generation_seen / file_generation_committed
 pub mod cas;
 
+/// S3（ADR-S3 §5.6）：graph.db 独立图谱库 schema（12 张 K 表 + 11 张 H 层表，零外键）
+pub mod graph_store;
+
 /// G1 Layer 2: Toolchain DB（独立 toolchain.db，与 CasStore / WorkspaceRegistry 对称）
 /// 实现 toolchain CRUD + build_context CRUD + resolved_edges CRUD + workspace 绑定 + ATTACH
 pub mod toolchain;
