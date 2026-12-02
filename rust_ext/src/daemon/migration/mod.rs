@@ -9,10 +9,12 @@
 //! - [`legacy_root_inventory`]：旧数据根迁移清单（tasks.md 3.3）
 //! - [`table_classification`]：表分类与迁移阻断检查（tasks.md 7.2 / design §4.1）
 //! - [`workspace_merge`]：遗留 workspace 合并去重计划（tasks.md 7.3 / design §6.4、§8.3）
+//! - [`plan_report`]：迁移计划呈现与确认门（tasks.md 7.4 / design §8.3）
 
 pub mod baseline_backup;
 pub mod digest;
 pub mod legacy_root_inventory;
+pub mod plan_report;
 pub mod stage_prereq;
 pub mod table_classification;
 pub mod workspace_merge;
