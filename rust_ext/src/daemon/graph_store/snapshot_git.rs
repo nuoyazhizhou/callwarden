@@ -333,19 +333,14 @@ pub fn build_snapshot(
     };
     let blob_hash_by_id = load_blob_hashes(store, &blob_ids)?;
     let manifest_hash = {
-        let mut hasher = Sha256::new();
+        let mut triples: Vec<(String, String, String)> = Vec::with_capacity(build_entries.len());
         for b in &build_entries {
             let blob_hash = blob_hash_by_id
                 .get(&b.blob_id)
                 .ok_or_else(|| git_err(format!("blob 行缺失: {}", b.blob_id)))?;
-            hasher.update(b.path.as_bytes());
-            hasher.update(b"\0");
-            hasher.update(blob_hash.as_bytes());
-            hasher.update(b"\0");
-            hasher.update(b.mode.as_bytes());
-            hasher.update(b"\n");
+            triples.push((b.path.clone(), blob_hash.clone(), b.mode.clone()));
         }
-        format!("{:x}", hasher.finalize())
+        manifest_hash_of(&triples)
     };
 
     // 8. snapshot 行 + 条目入库（事务原子；UNIQUE 撞约束回读复用）
@@ -448,7 +443,23 @@ pub fn build_snapshot(
 // SQL 助手
 // ============================================
 
-fn query_snapshot_by_tree(
+/// manifest_hash 口径（披露 1，git/plain 共享）：入参为**按 path 排序**的
+/// `(rel_path, blob_hash, mode)` 序列，输出 `path\0blob_hash\0mode\n` 逐条
+/// 拼接后的 sha256 hex。
+pub(crate) fn manifest_hash_of(entries: &[(String, String, String)]) -> String {
+    let mut hasher = Sha256::new();
+    for (path, blob_hash, mode) in entries {
+        hasher.update(path.as_bytes());
+        hasher.update(b"\0");
+        hasher.update(blob_hash.as_bytes());
+        hasher.update(b"\0");
+        hasher.update(mode.as_bytes());
+        hasher.update(b"\n");
+    }
+    format!("{:x}", hasher.finalize())
+}
+
+pub(crate) fn query_snapshot_by_tree(
     conn: &Connection,
     repo_id: i64,
     tree_sha: &str,
@@ -477,7 +488,7 @@ fn query_git_oid_cache(conn: &Connection, hash_algo: &str, git_oid: &str) -> Opt
     .ok()
 }
 
-fn load_blob_hashes(
+pub(crate) fn load_blob_hashes(
     store: &BlobStore,
     blob_ids: &[i64],
 ) -> Result<std::collections::HashMap<i64, String>, SnapshotGitError> {

@@ -10,6 +10,7 @@ pub mod blob_store;
 pub mod gc;
 pub mod schema;
 pub mod snapshot_git;
+pub mod snapshot_plain;
 pub mod view_paths;
 
 pub use batch_writer::{BatchReport, BatchWriter, BatchWriterError, DEFAULT_MAX_BATCH_MS};
@@ -19,4 +20,5 @@ pub use schema::{
     ensure_graph_schema, existing_tables, GraphSchemaError, GRAPH_K_TABLES, H_LAYER_TABLES,
 };
 pub use snapshot_git::{build_snapshot, SnapshotBuild, SnapshotGitError, CANON_RULES_VERSION};
+pub use snapshot_plain::{build_plain_snapshot, SnapshotPlainError};
 pub use view_paths::{derive_module_path, derive_symbol_view_name, qualify_symbol};
