@@ -1,0 +1,98 @@
+{
+  "type": "executor_evidence_manifest",
+  "task_id": "T-1796187953825-70595ac9",
+  "scope": "REQ-PYTEST-BASELINE GAP 收口：GAP#1 cli 纯净度 / GAP#2 query_write_audit_events facade / GAP#3 i18n 回潮 + GAP#3(rust 域) 登记绑后续单",
+  "executor_identity": {
+    "agent_id": "executor-legacyfix",
+    "agent_instance_id": "executor-legacyfix",
+    "session_id": "executor-legacyfix",
+    "model_id": "executor-legacyfix",
+    "role": "executor"
+  },
+  "contracts": {
+    "task_contract": {
+      "id": "TC-T-1796187953825-70595ac9",
+      "revision": 1,
+      "hash": "sha256:0197e914c4b5ac605a93d5696c893ea59dbeda81fedaab47b54481d8ed5b7b9a"
+    }
+  },
+  "heads": {
+    "planning_baseline": "f17c6286ed5138a21d47cc5689376d5e044a40b2",
+    "step0_open": "f17c6286ed5138a21d47cc5689376d5e044a40b2",
+    "step3_close_capture": "94fdb37ef4677300f256a45ff1397f91a7c2f820",
+    "report_time_head": "69a0d365eae2f2b467709d54da1e68a9a5a3ffd2"
+  },
+  "steps": [
+    {
+      "step_id": "S-1796188175186-f3c404e0",
+      "action": "fix",
+      "target_file": "cli/journal.py",
+      "title": "GAP#1 sqlite3 持久层搬出 cli/（方案 b'）",
+      "commit": "14192a7",
+      "result": "journal_store.py 新模块承接持久层，cli/journal.py 薄壳转发；executor-legacyfix 前序会话",
+      "verification": {
+        "check_client_purity_rc": 0,
+        "test_check_client_purity_script_exit_zero": "PASS",
+        "test_cli_journal": "10 passed"
+      }
+    },
+    {
+      "step_id": "S-1796188175187-f3ca172c",
+      "action": "fix",
+      "target_file": "server/tools/tools_task.py",
+      "title": "GAP#2 query_write_audit_events python facade + 矩阵登记 + RP-08 N+1 收口",
+      "commit": "8e0b70a + 06e7b39",
+      "result": "facade（audit_verify_chain 模板）+ gen_route_matrix.py 登记 + --emit-json 重生成 245；主理人裁决方案 A 授权扩展 + 同族机械件全披露绕行（step#1 回执已披露）",
+      "verification": {
+        "verify_route_matrix_rc": 0,
+        "four_nodeids": "test_generator_check_passes / test_semantic_verifier_passes / test_rust_mirror_names_equals_M / test_verify_route_matrix_script_exit_zero 全绿",
+        "idempotent": "剔 generated_at 后内容结构相等；test_matrix_json_regenerable_idempotent PASS",
+        "known_gap": "T2 wire fresh 库 no such table: write_audit_events（dcc461b 读 handler 裸 prepare）——登记 GAP#3(rust 域) 绑后续单"
+      }
+    },
+    {
+      "step_id": "S-1796188175187-f3cafb4c",
+      "action": "fix",
+      "target_file": "server/mcp_server.py",
+      "title": "GAP#3 i18n 回潮 t() 化 + 双 catalog 补 key + 撤豁免 #7",
+      "commit": "6228b37（主）+ 726d977（GAP#3-rust 登记授权件）+ 37d0d05（c1 钉数涟漪补笔）+ 78ef604（ledger）",
+      "result": "error 实参 t(mcp.messages.daemon_spawn_not_ready_no_alive_daemon)，zh/en 21→22 同步；test_mcp_i18n_messages.py 撤 pytest.param 豁免回归原始门禁形态；exemptions.md 删 #7 行余 6 项、零新增豁免；failure-ledger.md 登记 GAP#3(rust 域)（主理人裁决处置要求 1，全披露绕行）；test_cli_c1_semantics 钉数 266→270（step#1 涟漪残留，全披露绕行）",
+      "verification": {
+        "test_mcp_i18n_messages": "9 passed（豁免参数转绿）",
+        "baseline_exempt_collect_only": "6 项 == exemptions.md #1-#6 集合",
+        "t_resolution": "zh「spawn 未就绪且无存活的权威 daemon」/ en \"spawn not ready and no live authoritative daemon\" 均非 key"
+      }
+    },
+    {
+      "step_id": "S-1796188175187-f3cc4a74",
+      "action": "test",
+      "target_file": ".design/legacy-drift-production-fix/evidence/closure-evidence.md",
+      "title": "收口验证 + 证据归档",
+      "commit": "c5583c8 + 69a0d36",
+      "result": "三 GAP 全景 + 双 gate rc + 57 全绿 nodeid + 豁免一致性 + AC-4 触面对账 + 双 HEAD（详见 closure-evidence.md）；白名单披露：gates-close.txt 与 end-to-end-evidence.md 属 task-map C1-S3 规划出参但非步骤 target_file 白名单（建单遗漏，全披露绕行）",
+      "verification": {
+        "check_client_purity_rc": 0,
+        "verify_route_matrix_rc": 0,
+        "closure_suite": "5 文件 57 passed rc=0（第 1 次合跑 journal 并发用例 readonly-database 1F 环境性偶发，单测复跑绿 + 第 2 次合跑 rc=0，甄别登记于 closure-evidence §4）",
+        "exemption_consistency": "collect-only 6 == exemptions.md 6 行",
+        "t2_red_anchor": "tests/convergence/test_t2_mcp_full_invocation.py::test_all_mcp_tools_no_defect（GAP#3-rust 保持红，method_not_found 复验为 stale-runtime 伪影已区分登记）"
+      }
+    }
+  ],
+  "evidence_artifacts": [
+    ".design/legacy-drift-production-fix/evidence/gates-open.txt",
+    ".design/legacy-drift-production-fix/evidence/gates-close.txt",
+    ".design/legacy-drift-production-fix/evidence/closure-evidence.md",
+    ".design/legacy-drift-production-fix/end-to-end-evidence.md",
+    ".design/pytest-baseline-reconciliation/failure-ledger.md（GAP#3 rust 域登记段）",
+    ".design/pytest-baseline-reconciliation/exemptions.md（#7 移除后 6 行）"
+  ],
+  "disclosures": [
+    "failure-ledger.md 非 allowed_edit_scope（主理人裁决处置要求 1 明确指令登记）",
+    "tests/acceptance/cli/test_cli_c1_semantics.py 钉数同步（step#1 涟漪残留，全披露绕行，非步骤白名单）",
+    "cw_task_commit_ledger.json 任务提交台账（沿前序惯例）",
+    "step#1 rust_ext route_matrix.rs mirror 位置对齐（既往步骤披露项，转登 reviewer 复核）",
+    "step#3 gates-close.txt / end-to-end-evidence.md 白名单遗漏补笔（task-map C1-S3 规划出参范围内）"
+  ],
+  "generated_at": "2026-12-02"
+}
