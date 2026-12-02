@@ -1,0 +1,54 @@
+{
+  "task_id": "T-1796195986964-c5fc6c60",
+  "step_id": "S-1796195986975-c6a242ac",
+  "step_index": 0,
+  "action": "implement",
+  "target_file": "tests/test_task_close_gate.py",
+  "identity": {
+    "agent_id": "testdebt-executor-r1",
+    "agent_instance_id": "testdebt-executor-r1-inst1",
+    "session_id": "sess-testdebt-executor-r1-20261202",
+    "model_id": "hy4flash-free",
+    "role": "executor"
+  },
+  "lease": {"lease_id": "L-bb3ff7376f05c976", "fencing_counter": 1},
+  "assertion_slicing": {
+    "before": [
+      "src = _daemon_src()  # 聚合 rust_ext/src/daemon 全部生产 .rs",
+      "assert '\"E_NO_STEPS\"' in src  # 仅因 task_collab_planning.rs:542 completion-review 门禁偶然通过",
+      "assert '\"E_STEPS_NOT_DONE\"' in src",
+      "assert \"status IN ('pending', 'failed', 'blocked')\" in src"
+    ],
+    "after": [
+      "apply_src = _daemon_file('task_collab_lifecycle_apply.rs')",
+      "close_src = apply_src[close_idx:next_fn_idx]  # 切片到 handle_task_close 作用域（截止下一个 pub fn）",
+      "assert 'SELECT COUNT(*) FROM task_steps WHERE task_id = ?1' in close_src",
+      "assert close_src.index(count_sql) < close_src.index('if step_count > 0')",
+      "assert '\"E_NO_STEPS\"' not in close_src  # 新增：close 路径不得再以旧语义拒绝",
+      "assert '\"E_STEPS_NOT_DONE\"' in close_src  # 保留原有效断言",
+      "assert \"status IN ('pending', 'blocked')\" in close_src  # 新增：close 作用域未完成判定",
+      "assert not_done_idx < close_src.index('\"E_STEPS_NOT_DONE\"', not_done_idx)  # 新增：fail-closed 顺序",
+      "assert \"status IN ('pending', 'failed', 'blocked')\" in src  # 原聚合断言原样保留（lease 路径）"
+    ],
+    "not_weakened_argument": "断言数量由 3 增至 8：原 E_NO_STEPS 聚合断言（偶然通过）被替换为 1 条否定断言 + 4 条正向放行分支断言（COUNT(task_steps) 判定、step_count>0 门禁、相对顺序、close 作用域未完成判定），E_STEPS_NOT_DONE 与 failed 聚合断言原样保留。测试强度上升而非下降：旧断言可被无关文件满足，新断言必须命中 handle_task_close 事务内 COUNT 判定特征。"
+  },
+  "docstring_updates": [
+    "模块 docstring：零步骤 close 被拒 -> stepless 放行（REQ-GOV-STEPLESS-CLOSE）",
+    "_daemon_src() docstring：删除 task_collab_lifecycle_apply.rs:184 E_NO_STEPS 旧语义，更新为 :352 COUNT(task_steps)/:359 if step_count>0；completion-review 行号校正为 509/539/542/535",
+    "test_completion_review_zero_steps_blocked 行号注释校正（断言本体未改）"
+  ],
+  "test_run": {
+    "command": "/c/Python314/python -m pytest tests/test_task_close_gate.py -v",
+    "output": "collected 9 items; 9 passed in 13.48s",
+    "python": "3.14.3 pytest-9.0.2 pluggy-1.6.0"
+  },
+  "scope_check": {
+    "files_modified": ["tests/test_task_close_gate.py"],
+    "other_dirty_files_not_touched": ["AGENTS.md", "deliverables/software-company/server_authority_residue_audit.json", "rust_ext/src/daemon/task_collab_lifecycle.rs"],
+    "git_add_mode": "explicit path only; no git add . / -A"
+  },
+  "hashes": {
+    "file_before_git_blob": "409bfec949eb45d13130224c775491a3e855ae6a",
+    "file_after_sha256": "ccb0c4b2beddd91920e9bb13cd56698156c2c27f14b165dcd7cf5515f3fbebfa"
+  }
+}

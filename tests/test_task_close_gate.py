@@ -1,19 +1,21 @@
 """task close 父子状态门禁回归测试（任务 B：T-1786412969125-6edaa100）。
 
-缺陷现场：rust daemon `handle_task_close`/`handle_task_apply` 直接 UPDATE 任务
+历史缺陷现场：rust daemon `handle_task_close`/`handle_task_apply` 直接 UPDATE 任务
 状态，不检查子任务状态、不检查步骤完成度、不校验 lease 凭证，导致：
 1. 父任务在子任务未关闭时被误关闭（父子状态门禁缺失）
-2. 零步骤任务被误关闭（无验收证据）
+2. 零步骤任务 close 判定缺失（旧语义 E_NO_STEPS 拒绝；REQ-GOV-STEPLESS-CLOSE
+   已收敛为事务内 COUNT(task_steps)==0 放行）
 3. lease 受保护写完全跳过校验（fail-open）
 
-覆盖（对应实施计划 S1-S6）：
+覆盖（对应实施计划 S1-S6；语义以 REQ-GOV-STEPLESS 家族为准）：
 1. 源码断言：handle_task_close 含子任务状态门禁（E_CHILD_TASKS_NOT_CLOSED）
-2. 源码断言：零步骤 / 未完成步骤门禁（E_NO_STEPS / E_STEPS_NOT_DONE）
+2. 源码断言：stepless 放行分支（事务内 COUNT(task_steps)==0）+ 未完成步骤门禁
+   （E_STEPS_NOT_DONE）；E_NO_STEPS 仅属 completion-review 门禁，不代表 close 路径
 3. 源码断言：lease clock fail-closed（E_LEASE_CLOCK_UNAVAILABLE，apply/close 均拒绝）
 4. 源码断言：completion-review 零步骤任务 blocked（不得 vacuous pass）
 5. 源码断言：closed_at 写入真实非零时间戳
 6. 真实 CLI E2E：父任务含 open 子任务 close 被拒；叶子任务 pending 步骤 close 被拒；
-   零步骤任务 close 被拒；全部步骤 done 后 close 成功且 closed_at 非零
+   零步骤任务 close 放行；全部步骤 done 后 close 成功且 closed_at 非零
 """
 import json
 import os
@@ -33,11 +35,12 @@ def _daemon_src():
     """聚合 rust_ext/src/daemon 下全部非测试 Rust 源码。
 
     stale 依据：生产已把单文件 task_collab.rs 拆分为多文件（现 task_collab.rs 仅剩薄壳）：
-    - task_collab_lifecycle_apply.rs:96 handle_task_close / :156 parent_id = ?1 AND
-      status != 'closed' / :163 E_CHILD_TASKS_NOT_CLOSED / :184 E_NO_STEPS /
-      :201 E_STEPS_NOT_DONE / :212 closed_at = ?1
-    - task_collab_planning.rs:385 handle_task_completion_review / :415 "blocked" /
-      :418 "E_NO_STEPS" / :411 无法进行完成性评审
+    - task_collab_lifecycle_apply.rs:237 handle_task_close / :320 COUNT(*) FROM tasks
+      parent_id / :337 E_CHILD_TASKS_NOT_CLOSED / :352 COUNT(*) FROM task_steps /
+      :359 if step_count > 0（stepless 放行判定）/ :373 E_STEPS_NOT_DONE /
+      :405 closed_at = ?1 —— close 路径已无 E_NO_STEPS（REQ-GOV-STEPLESS-CLOSE）
+    - task_collab_planning.rs:509 handle_task_completion_review / :539 "blocked" /
+      :542 "E_NO_STEPS" / :535 无法进行完成性评审（E_NO_STEPS 仅存于此门禁）
     - task_collab_lifecycle_ops.rs:174 validate_lease_for_mutation / :186
       E_LEASE_CLOCK_UNAVAILABLE / :188 lease clock 不可用
     - task_collab.rs:1895 pub fn with_clock
@@ -54,6 +57,13 @@ def _daemon_src():
             with open(os.path.join(dirpath, name), encoding="utf-8") as f:
                 parts.append(f.read())
     return "\n".join(parts)
+
+
+def _daemon_file(rel_path: str) -> str:
+    """读取单个 daemon Rust 源文件——静态断言按文件/函数作用域精确切片用。"""
+    path = os.path.join(_REPO_ROOT, "rust_ext", "src", "daemon", rel_path)
+    with open(path, encoding="utf-8") as f:
+        return f.read()
 
 
 # ------------------------------------------------------------
@@ -75,10 +85,42 @@ def test_close_has_child_status_gate():
 
 
 def test_close_has_zero_steps_and_not_done_gate():
-    """S2：叶子任务必须至少一个步骤且全部 done/skipped 才能关闭。"""
+    """S2：叶子任务步骤门禁——stepless 放行、未完成步骤拒绝。
+
+    REQ-GOV-STEPLESS-CLOSE（5ddde92）：close 是 task-level 操作（无 step_id 入参），
+    handle_task_close 在事务内以 COUNT(task_steps) 权威判定：step_count==0 直接放行；
+    step_count>0 且仍有 pending/blocked/unresolved failed 步骤时返回 E_STEPS_NOT_DONE。
+    旧 E_NO_STEPS 拒绝语义已移除，其字面量只剩 completion-review 门禁（见 S4），
+    故本用例断言必须切片到 handle_task_close 作用域，不能被该门禁偶然满足。
+    """
     src = _daemon_src()
-    assert '"E_NO_STEPS"' in src
-    assert '"E_STEPS_NOT_DONE"' in src
+    # 切片限定到 task_collab_lifecycle_apply.rs 的 handle_task_close 作用域，
+    # 截止到下一个 pub fn，防止跨函数误命中 completion-review 的 E_NO_STEPS。
+    apply_src = _daemon_file("task_collab_lifecycle_apply.rs")
+    close_idx = apply_src.index("pub fn handle_task_close")
+    next_fn_idx = apply_src.find("\n    pub fn ", close_idx + 1)
+    close_src = apply_src[close_idx: next_fn_idx if next_fn_idx != -1 else len(apply_src)]
+
+    # (a) stepless 放行分支必须存在：事务内 COUNT(task_steps) 权威判定 + step_count>0
+    #     才进入门禁（即 step_count==0 时不拒绝，直接放行）。
+    count_sql = "SELECT COUNT(*) FROM task_steps WHERE task_id = ?1"
+    assert count_sql in close_src
+    count_idx = close_src.index(count_sql)
+    gate_idx = close_src.index("if step_count > 0")
+    assert count_idx < gate_idx, "COUNT 判定必须先于未完成步骤门禁"
+
+    # (b) close 作用域不得再以 E_NO_STEPS 拒绝零步骤任务（旧语义已收敛）。
+    assert '"E_NO_STEPS"' not in close_src
+
+    # (c) 保留原有效断言：仍有步骤但未完成时必须 E_STEPS_NOT_DONE（不得弱化）。
+    assert '"E_STEPS_NOT_DONE"' in close_src
+    assert "status IN ('pending', 'blocked')" in close_src
+
+    # (d) 未完成步骤判定必须先于 E_STEPS_NOT_DONE 返回（fail-closed 顺序）。
+    not_done_idx = close_src.index("status IN ('pending', 'blocked')")
+    assert not_done_idx < close_src.index('"E_STEPS_NOT_DONE"', not_done_idx)
+
+    # (e) 原聚合断言保留：lease 路径的未完成步骤判定仍覆盖 failed（作用域不同，不弱化）。
     assert "status IN ('pending', 'failed', 'blocked')" in src
 
 
@@ -95,8 +137,9 @@ def test_apply_close_lease_clock_fail_closed():
 def test_completion_review_zero_steps_blocked():
     """S4：零步骤普通任务 completion-review 返回 blocked，不能 vacuous pass。"""
     src = _daemon_src()
-    # review_idx（task_collab_planning.rs:385）及其后的 blocked/E_NO_STEPS/无法进行
-    # 完成性评审（同文件 415/418/411）相对顺序不变，切片语义仍成立。
+    # review_idx（task_collab_planning.rs:509）及其后的 blocked/E_NO_STEPS/无法进行
+    # 完成性评审（同文件 539/542/535）相对顺序不变，切片语义仍成立；此为独立门禁，
+    # 与 handle_task_close 的 stepless 放行语义不冲突。
     review_idx = src.index("pub fn handle_task_completion_review")
     review_src = src[review_idx:]
     assert '"blocked"' in review_src
