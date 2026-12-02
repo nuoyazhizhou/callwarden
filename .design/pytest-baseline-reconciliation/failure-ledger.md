@@ -161,3 +161,13 @@
 - **沙箱伪影**：shard_ad/ak 批触发 Program Blacklist（schtasks.exe/wsl.exe）进程级拦截污染 summary 行，具名 FAILED/ERROR 行以 grep 提取为准（step#0 已定性口径）。
 - **AC-2 豁免一致性**：`pytest tests/ -m baseline_exempt --collect-only -q` = 7 项（lease_parity 3 + matrix grep 1 + next_action 1 + t5 1 + i18n 1），与 exemptions.md 7 行集合相等 ✓。
 - **ledger 全覆盖复核**：83 项基线账（step#0-4 处置：修复 33 / 豁免 7 / 已绿登记 18 / GAP 2 簇 5 项 / 删除 0）与收口实采零未解释偏差 ✓。
+
+## GAP#3 登记（rust 域生产缺陷，2026-12-02，主理人裁决：保持红 + 登记归属 + 绑后续单）
+
+- **现象**：T-1796187953825-70595ac9 step#1 T2 wire 全量调用（隔离 daemon + 全新种子库）唯一红——`query_write_audit_events` [READ_ONLY] 返回 `internal_error`，detail 含 `write_audit_events prepare: no such table: write_audit_events`。
+- **T2 红锚点 nodeid**：`tests/convergence/test_t2_mcp_full_invocation.py::test_all_mcp_tools_no_defect`（query_write_audit_events 以 DEFECT verdict 呈现于 report["results"]）。
+- **根因**：dcc461b（第三方 T-1795584884815-7777ebbc）rust 读 handler `rust_ext/src/daemon/query_compat_handlers.rs::handle_query_write_audit_events` 裸 `conn.prepare(...)`（:2191-2193），prepare 失败一律映射 `DaemonRpcError::internal_error("write_audit_events prepare: {e}")`，未处理表缺失；而 `write_audit_events` 表仅由写路径懒建（fs_handlers.rs:3615 CREATE TABLE IF NOT EXISTS，:4208/:4475 ensure_write_governance_tables），workspace 注册流程不 ensure 该表。
+- **触发面**：未走过 write governance 的全新库（fresh DB）上调 `query_write_audit_events` 读面 → `internal_error` 而非空数组；已走过 write grant/commit 的库不受影响。
+- **归属**：dcc461b（T-1795584884815-7777ebbc）生产域缺陷，本单（T-1796187953825-70595ac9）envelope 明确 rust_ext 零改动，按 misexempt 精神保持红 + 登记归属 + 绑后续单（主理人于本单关单后建 rust 修复单）。
+- **修复候选**（一行级，二选一）：① prepare 失败且错误含 `no such table: write_audit_events` 时返回空数组（读面语义：无记录=空集）；② workspace 注册时调用 `ensure_write_governance_tables` 补齐表结构。
+- **开工复验口径备注（如实登记，避免混淆）**：本步（step#2）开工复验同 nodeid 时，runtime daemon binary（`~/.callwarden/runtime/current/cw-daemon.exe`，sha256=99AC01FC…873EF114）为早于 dcc461b 的旧构建，实测报 `method_not_found: 未知方法: query_write_audit_events`——与 step#1 时点（含 dcc461b 的新构建 + fresh 库）观察到的 `no such table` 属两个不同现象；旧 binary 的 method_not_found 为 stale-runtime 伪影，非本 GAP 复验。本登记以 step#1 时点 T2 wire 实测 + 源码级根因核验（prepare 裸映射 internal_error / 注册不 ensure）为准。
