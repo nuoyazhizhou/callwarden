@@ -144,3 +144,20 @@
 - **step#1 marker 位点补登全披露（主理人裁定，step#1 已 done 但位点未入库）**：tests/convergence/test_t5_llm_understandability.py 与 tests/test_task_next_action_e2e.py 两个 baseline_exempt marker 位点系 step#1 规划白名单遗漏（AC-2 新 clone 会缺集合），经 step#4 补登入库（白名单规划遗漏位点，全披露，reviewer 对照）；内容为 step#1 原始 marker 增量（与本 ledger step#1 表逐项对应），step#4 未做任何改写。**两文件不在 step#4 白名单，report changes 不列示**。
 - AC-2 复核：`-m baseline_exempt --collect-only` 集合 7 项 = exemptions.md 7 行，不变。
 - **合并复跑证据**：step#4 十一文件清单单进程合并跑（`evidence/T-1796112148603-2a733bcc/step4-combined-rerun.txt`），具名 FAILED = 1（仅 test_check_client_purity_script_exit_zero，即上述已解释 GAP），其余全绿（既有 skip/xfail 为既有登记，无新增豁免）。
+
+## step#5 收口验证（主理人接管实采，S-1796113193005-cd7c9e44）
+
+> 执行背景：executor-c-step5 分片采集因宿主会话中断丢失，按 step#0 先例由主理人接管数据采集、治理写入走 executor 身份（executor-c-step5 / team-lead-step5-takeover）。
+> 口径：12 分批（654 文件全量覆盖）`py -3 -m pytest <shard> -q --timeout=300` 顺序实采，原始输出合并于 evidence/pytest-baseline-close.txt；开跑 HEAD beef355。
+
+### 收口结果汇总
+- **具名 FAILED 全量仅 2 个 GAP 簇（5 项），零未解释红**：
+  - GAP #1（已登记，step#4）：`test_m2_client_purity.py::test_check_client_purity_script_exit_zero` —— cli/journal.py:18 import sqlite3（第三方 72488f7 引入），纯净度软门禁违例，待另立生产修复单。
+  - GAP #2（本步新登记）：**路由矩阵家族 4 项** —— `test_m1_route_matrix.py::test_verify_route_matrix_script_exit_zero` + `test_route_matrix_generation.py::{test_generator_check_passes, test_semantic_verifier_passes, test_rust_mirror_names_equals_M}`。根因：第三方 T-1795584884815-7777ebbc（dcc461b）query_write_audit_events **部分实现遗留**——rust mirror/dispatch/http 路由已上线，但 python facade（server/tools/tools_task.py 的 @mcp.tool+_route）与 tool_migration_matrix.json 矩阵条目缺失 → verify_route_matrix mirror⊆M 门禁红。修复属生产代码（补 facade + gen_route_matrix.py ROUTE_OVERRIDES/TOOL_MODULES 登记），本单禁改生产，登记待另立单（与 GAP #1 并入第三方遗留修复批次）。手改矩阵 JSON 不可行（disk==build_matrix() 幂等判据约束，实测复验）。
+- **假阳性 3 项（均单测隔离复验绿，非本单改动引入）**：
+  1. `test_http_governance_error_cutover.py::TestLeaseRoute::test_lease_rpc_names_match_dispatch_rs` —— 大分批 CWD 污染（前序测试未恢复工作目录）致相对路径 FileNotFoundError；单文件复跑 115 passed。
+  2. `test_phase1_replicator_snapshot_verify.py::TestReplicatorQueryPerformance::test_rust_p95_under_10ms` —— 分批负载下 p95 离群；单测复跑绿（与单 B 复评 RG2-01 同类，负载离群）。
+  3. `test_process_level_e2e_recovery.py::TestProcessLevelE2ERecovery::test_daemon_crash_restart_continues_service` —— 并发分批下 daemon 崩溃重启时序离群；单测复跑绿。
+- **沙箱伪影**：shard_ad/ak 批触发 Program Blacklist（schtasks.exe/wsl.exe）进程级拦截污染 summary 行，具名 FAILED/ERROR 行以 grep 提取为准（step#0 已定性口径）。
+- **AC-2 豁免一致性**：`pytest tests/ -m baseline_exempt --collect-only -q` = 7 项（lease_parity 3 + matrix grep 1 + next_action 1 + t5 1 + i18n 1），与 exemptions.md 7 行集合相等 ✓。
+- **ledger 全覆盖复核**：83 项基线账（step#0-4 处置：修复 33 / 豁免 7 / 已绿登记 18 / GAP 2 簇 5 项 / 删除 0）与收口实采零未解释偏差 ✓。

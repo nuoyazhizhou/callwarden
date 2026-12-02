@@ -1,0 +1,73 @@
+{
+  "contract_id": "TC-T-1796112148603-2a733bcc",
+  "revision": 1,
+  "profile": "code_change",
+  "objective": "REQ-PYTEST-BASELINE | must | pytest 全量历史基线红对账：单 A（T-1796102750284-57abfb81，REQ-GATE-OBS-2A）实施按 AC-3 跑全量 pytest 暴露 83 项 FAILED/ERROR（28 文件，规划基线 HEAD 3788feb），reviewer/tester 双侧核实与本次改动无关（纯测试 diff、生产代码零改动、目标文件失败行零命中、全量失败文件单跑可转绿），根因为 daemon 策略演进后历史用例未同步——最典型两策略：task.report 强制 evidence（E_REPORT_EVIDENCE_REQUIRED，权威 enforcement 见 rust_ext/src/daemon/task_collab_lifecycle.rs 的 evidence 门禁段）与 workspace root 强校验（E_WORKSPACE_ROOT_REQUIRED，权威 enforcement 见 cli/main.py 的 root 校验段）。后果：全量回归恒红，83 项噪声淹没真信号，任何后续改动都无法用全量绿判别回归。本单逐类对账 83 项失败（A=证据门禁 / B=workspace 根校验 / C=隔离 codegraph 库 / D=autostart 权限 / E=HTTP spawn / F=杂项断言）：每项显式处置=修复（用例/脚手架适配新策略）/ 标记豁免（统一 marker baseline_exempt + 清单并写理由）/ 确认废弃删除，恢复 py -3 -m pytest tests/ 全量绿口径或仅剩显式豁免。禁止改生产代码迁就旧用例（除非核实策略本身错——另立单）。实施时 HEAD 可能已前移，以开工时点实际 HEAD 为准登记并与规划基线对账。",
+  "source_provenance": "planner（蓝图远）2026-12-01 依主理人派工建单（reviewer/tester/adjudicator 三方一致建议立单对账）。失败全景取自 .design/cli-gate-direct-tests/evidence/pytest-full-run1.txt（HEAD 3788feb 全量输出，83 FAILED/ERROR 逐项聚类核实：A 约 15-24 项 / B 约 22-24 项 / C 6 项 / D 2 项 / E 2-4 项 / F 约 10-15 项）；两策略 enforcement 位置已读源码核实（只读引用，本单不改）；参考格式 .design/cli-gate-direct-tests/ 与 .design/supersede-terminal-state/。",
+  "interfaces": [
+    "task.report evidence_path/evidence_hash（E_REPORT_EVIDENCE_REQUIRED，rust_ext/src/daemon/task_collab_lifecycle.rs evidence 门禁段，只读引用）",
+    "workspace root 校验（E_WORKSPACE_ROOT_REQUIRED，cli/main.py root 校验段，只读引用；单 B 正在改 cli/main.py，测试适配不得依赖其未落地行为）",
+    "tests/conftest.py::pytest_configure（baseline_exempt marker 注册点，新增测试基建）",
+    "py -3 -m pytest tests/（全量回归口径）"
+  ],
+  "allowed_edit_scope": [
+    "tests/conftest.py",
+    "tests/test_lease_gate_empirical.py",
+    "tests/test_cli_task_lease_parity.py",
+    "tests/test_task_close_gate.py",
+    "tests/test_task_create_parent_governance.py",
+    "tests/test_task_create_workspace_binding.py",
+    "tests/test_task_split_steps.py",
+    "tests/test_task_create_subtask_steps.py",
+    "tests/test_task_next_action_e2e.py",
+    "tests/test_mcp_i18n_messages.py",
+    "tests/test_workspace_snapshot_binding.py",
+    "tests/test_workspace_write_rpc_http.py",
+    "tests/test_http_governance_error_cutover.py",
+    "tests/test_p2h_enterprise_real_workspaces.py",
+    "tests/test_daemon_autostart_windows.py",
+    "tests/test_integration_full_matrix.py",
+    "tests/test_rust_cli_diff.py",
+    "tests/test_query_symbol_rpc.py",
+    "tests/test_query_tests_rpc.py",
+    "tests/test_query_grep_rpc.py",
+    "tests/test_query_file_rpc.py",
+    "tests/test_query_issues_rpc.py",
+    "tests/test_coverage_manifest.py",
+    "tests/test_legacy_write_jobs_baseline.py",
+    "tests/acceptance/inventory/cli/test_cli_tree.py",
+    "tests/convergence/test_t1_seed_and_provider.py",
+    "tests/convergence/test_t2_mcp_full_invocation.py",
+    "tests/convergence/test_m2_client_purity.py",
+    "tests/convergence/test_t5_llm_understandability.py",
+    ".design/pytest-baseline-reconciliation/failure-ledger.md",
+    ".design/pytest-baseline-reconciliation/exemptions.md",
+    ".design/pytest-baseline-reconciliation/end-to-end-evidence.md",
+    ".design/pytest-baseline-reconciliation/evidence/pytest-baseline-open.txt",
+    ".design/pytest-baseline-reconciliation/evidence/pytest-baseline-close.txt"
+  ],
+  "acceptance_clauses": [
+    "AC-1 Given failure-ledger.md 与开工实采失败全集，When 逐项核对，Then 每项有且仅有一种处置结论（修复/豁免/删除）且附一句话理由（为什么现在这样是对的）；清单覆盖全部 FAILED/ERROR 无遗漏",
+    "AC-2 Given 豁免项，When 检索，Then 统一 marker baseline_exempt（tests/conftest.py 注册，reason 入 marker）+ exemptions.md 清单（test_id、理由、日期），且 py -3 -m pytest tests/ -m baseline_exempt --collect-only -q 与清单集合一致",
+    "AC-3 Given 全量 py -3 -m pytest tests/ -q，When 收尾验证，Then rc=0 或仅剩显式豁免（skip 且 marker=baseline_exempt）；不存在未解释的 FAILED/ERROR；豁免清单与逐项结论一致",
+    "AC-4 Given git diff，When 对账，Then 仅触及 tests/ 与 .design/pytest-baseline-reconciliation/（零生产代码改动；pyproject.toml 等仓库配置零改动）；如有生产代码例外须单列说明（预期无）",
+    "AC-5 Given 开工与收尾时点，When HEAD 对账，Then 两时点 HEAD 均登记于 end-to-end-evidence.md；与规划基线 HEAD 3788feb 的 83 项差异逐项甄别（新增失败标注来源，含并行单 B 甄别）；不得覆盖并行提交"
+  ],
+  "risks": [
+    "scope: 禁止改生产代码迁就旧用例；发现策略本身错（如 evidence 门禁与 task-evidence-deadlock 设计矛盾）或疑似生产缺陷，停手上报主理人另立单，本单不修不洗白",
+    "parallel: 单 B（T-1796102753284-fb28ec7c）在改 rust_ext/daemon 与 cli/main.py，与 tests/ 不相交；B 类适配不得依赖单 B 未落地行为，发现交叉停手上报",
+    "baseline drift: 实施时 HEAD 可能已前移、失败项可能漂移；以开工时点 ledger 实采为准，AC-5 双 HEAD 对账",
+    "misexempt: 豁免可能掩盖真回归；豁免须 reason + 可检索（marker + 清单）+ reviewer 评审 ledger",
+    "env: C 类隔离库与 D 类 Windows job 权限可能不可复现，走显式豁免不静默 skip"
+  ],
+  "rollback": [
+    "append-only historical records; failed transaction rolls back",
+    "纯测试+设计目录改动：git revert/checkout 单文件即可回滚，无生产代码影响；conftest.py marker 注册为增量，删除即回退"
+  ],
+  "dependencies": [
+    "无前序单阻塞；与单 B（T-1796102753284-fb28ec7c）并行但文件不相交（其改 rust_ext/daemon 与 cli/main.py，本单只改 tests/ 与 .design/pytest-baseline-reconciliation/）",
+    "规划基线 HEAD 3788feb（master）；实施以开工时点实际 HEAD 为准登记",
+    "authority: workspace_id 与 instance 由 daemon 按 canonical 工作区（c:/git_work/callwarden）fail-closed 自解析，以建单回执为准"
+  ],
+  "identity_policy": "legacy_identity_v1"
+}

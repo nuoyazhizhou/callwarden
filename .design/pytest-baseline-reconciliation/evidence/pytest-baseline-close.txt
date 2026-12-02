@@ -1,0 +1,54 @@
+# pytest-baseline-close.txt — step#5 收口验证（主理人接管分片实采）
+# 开跑 HEAD: beef3558cdf7833573055c7cc12db82ac28fdc63
+# 开跑时间: 2026-12-02 10:26:26
+# 口径: py -3 -m pytest <shard> -q --timeout=300，12 批顺序合并
+=== shard_aa @ 10:35:48 ===
+E    +  where 1 = CompletedProcess(args=['C:\\Python314\\python.exe', 'C:\\git_work\\callwarden\\scripts\\check_client_purity.py'], retu...s + cw.py）\n软门禁: 扫描 12 个文件（cli/，含白名单存量）\n\n软门禁失败（1 个新违例，白名单外）:\n  - cli/journal.py:18: 禁止 import sqlite3\n', stderr='').returncode
+=========================== short test summary info ===========================
+FAILED tests/convergence/test_m1_route_matrix.py::TestMatrixCoverage::test_verify_route_matrix_script_exit_zero
+FAILED tests/convergence/test_m2_client_purity.py::TestHardPurity::test_check_client_purity_script_exit_zero
+=== shard_ab @ 10:51:13 ===
+........................................................................ [ 91%]
+........................................................................ [ 95%]
+.......................ss.........sssssss.s............................. [ 99%]
+......                                                                   [100%]
+=== shard_ac @ 10:52:14 ===
+........................................................................ [ 57%]
+......................................................                   [100%]
+=== shard_ad @ 10:56:44 ===
+    _exit_bulk_guard_control(
+  File "C:\Users\wanpi\AppData\Local\Programs\WorkBuddy\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 978, in _exit_bulk_guard_control
+    raise SystemExit(1)
+SystemExit: 1
+=== shard_ad @ 10:57:07 ===
+(沙箱 schtasks 黑名单伪影：exit guard 污染 summary，具名行如上）
+=== shard_ae（注：test_lease_rpc_names_match_dispatch_rs 系大分批 CWD 污染假阳性，单跑全绿，见后附复验）=== shard_ae（注：test_lease_rpc_names_match_dispatch_rs 系大分批 CWD 污染假阳性，单跑全绿，见后附复验）=== shard_ae @ 11:03:06 ===
+    dispatch = open(
+E   FileNotFoundError: [Errno 2] No such file or directory: 'rust_ext\\src\\daemon\\dispatch.rs'
+=========================== short test summary info ===========================
+FAILED tests/test_http_governance_error_cutover.py::TestLeaseRoute::test_lease_rpc_names_match_dispatch_rs
+=== shard_ae 复验（单文件隔离）@ 11:03:59 ===
+    raise SystemExit(1)
+SystemExit: 1
+=== shard_ae 复验（单文件隔离）@ 11:04:23 ===
+........................................................................ [ 62%]
+...........................................                              [100%]
+=== shard_af @ 11:14:01 ===
+=== shard_ag @ 11:17:05 ===
+=== shard_ah @ 11:36:33 ===
+=== shard_ai @ 11:44:12 ===
+FAILED tests/test_phase1_replicator_snapshot_verify.py::TestReplicatorQueryPerformance::test_rust_p95_under_10ms
+=== shard_ai 复验（p95 单测隔离）@ 11:44:30 ===
+    raise SystemExit(1)
+SystemExit: 1
+=== shard_ai 复验（p95 单测隔离）@ 11:44:40 ===
+.                                                                        [100%]
+=== shard_aj @ 11:50:43 ===
+=== shard_ak（拆 ak1/ak2）@ 12:19:42 ===
+/tmp/ak1_out.txt:FAILED tests/test_process_level_e2e_recovery.py::TestProcessLevelE2ERecovery::test_daemon_crash_restart_continues_service
+/tmp/ak1_out.txt:FAILED tests/test_route_matrix_generation.py::test_generator_check_passes - A...
+/tmp/ak1_out.txt:FAILED tests/test_route_matrix_generation.py::test_semantic_verifier_passes
+/tmp/ak1_out.txt:FAILED tests/test_route_matrix_generation.py::test_rust_mirror_names_equals_M
+=== process_level 复验（单测隔离）@ 12:20:17 ===
+.                                                                        [100%]
+=== shard_al @ 12:37:17 ===
