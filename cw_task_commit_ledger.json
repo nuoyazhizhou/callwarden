@@ -4782,5 +4782,15 @@
     "note": "tasks.md 14.1（Req 5.3/5.4/5.6/10.1/10.2，design §6.4）：register_workspace(conn,args,policy) — repos 按 owner_key+identity_key upsert（kind/origin_key/hash_algo/data_class，testcode 段→external）+ workspaces active 视图插入（canonical_root/scope_prefix/git_dir/head_ref/instance_id/kind）；幂等三分支（有 instance_id 只刷新 display_root/is_active/last_active_at，NULL 补齐，无则插入）；instance id 沿用三级公式（remote→主仓 root→自身路径，本地重建候选绕开 normalize_remote_url 不幂等，字节兼容由交叉断言钉住）+ 占用即跳级，全部撞唯一约束 E_WORKSPACE_REGISTER_FAILED fail-closed；容器拒绝（plain root 内含同 owner 已登记 repo → E_WORKSPACE_CONTAINS_REPOS，表不变）；不写 workspace_aliases（迁移专用表）；ViewKind::Plain 入库 checkout（repo 种类由 repos.kind 区分）。验收：cargo test -p callwarden-core --lib identity::register_workspace 10 passed / 0 failed；cargo build --lib 通过；快照 ee9bb88c28ed2715 已发布",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-03"
+  },
+  "T-1796110275038-6920d428:s14.2": {
+    "task_id": "T-1796110275038-6920d428",
+    "step_id": "S-1796110275056-6a330c28",
+    "commit_id": "7a55f149a66431316c26d39bda01fdc7fd07da39",
+    "status": "new_in_master",
+    "scope": "rust_ext/src/daemon/identity/project_store.rs（新增，step 白名单）；白名单外披露：identity/mod.rs 追加 pub mod project_store",
+    "note": "tasks.md 14.2（Req 5.7，design §5.1）：project 定义存储 — RefSelector 三形态严格解析（workspace:<id> 正整数无前导零 / ref:<name> 非空无空白控制字符 / commit:<sha> 40或64位hex 小写规范化，parse↔as_str 往返）；create_project 按 name 幂等（重名返回已有行 created=false，trim 入库）；add_project_member (project_id,repo_id) upsert + 显式外键校验（E_PROJECT_NOT_FOUND/E_PROJECT_REPO_NOT_FOUND fail-closed）；list_projects/list_project_members 读取（不存在 project 成员为空集，供 15.1 ScopeResolver 消费）。ref_selector 只校验形态不校验可达性（解析期语义归 ScopeResolver，与 design 分层一致）。验收：cargo test -p callwarden-core --lib identity::project_store 8 passed / 0 failed；identity:: 全模块 49 passed / 0 failed 无回归；rustfmt --check 通过；快照 ee9bb88c28ed2715（generation 3）已发布",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-03"
   }
 }
