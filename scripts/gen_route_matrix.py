@@ -50,6 +50,7 @@ TOOL_MODULES: List[str] = [
     "tools_identity",
     "tools_lease",
     "tools_task_prompt",
+    "tools_graph_model",
 ]
 
 
@@ -188,6 +189,16 @@ _FALLBACK_NAMES: Dict[str, List[str]] = {
 # 未列出的工具：target_backend=python_compat（P0 过渡，白名单只减不加），
 # rpc_method=工具名（compat 路由按工具名直达 worker）。
 ROUTE_OVERRIDES: Dict[str, Dict[str, str]] = {
+    # ============ tools_graph_model（9，ADR-S3 17.3：daemon graph_model.* 原生路由） ============
+    "graph_model_repo_identify": {"rpc_method": "graph_model.repo.identify", "backend": "rust_native", "op": "READ_ONLY", "batch": "ADR-S3", "status": "stable"},
+    "graph_model_repo_list": {"rpc_method": "graph_model.repo.list", "backend": "rust_native", "op": "READ_ONLY", "batch": "ADR-S3", "status": "stable"},
+    "graph_model_workspace_register": {"rpc_method": "graph_model.workspace.register", "backend": "rust_native", "op": "PROTECTED_MUTATION", "batch": "ADR-S3", "status": "stable"},
+    "graph_model_workspace_resolve": {"rpc_method": "graph_model.workspace.resolve", "backend": "rust_native", "op": "READ_ONLY", "batch": "ADR-S3", "status": "stable"},
+    "graph_model_workspace_list": {"rpc_method": "graph_model.workspace.list", "backend": "rust_native", "op": "READ_ONLY", "batch": "ADR-S3", "status": "stable"},
+    "graph_model_project_create": {"rpc_method": "graph_model.project.create", "backend": "rust_native", "op": "PROTECTED_MUTATION", "batch": "ADR-S3", "status": "stable"},
+    "graph_model_project_list": {"rpc_method": "graph_model.project.list", "backend": "rust_native", "op": "READ_ONLY", "batch": "ADR-S3", "status": "stable"},
+    "graph_model_snapshot_build": {"rpc_method": "graph_model.snapshot.build", "backend": "rust_native", "op": "PROTECTED_MUTATION", "batch": "ADR-S3", "status": "stable"},
+    "graph_model_snapshot_refresh_overlay": {"rpc_method": "graph_model.snapshot.refresh_overlay", "backend": "rust_native", "op": "PROTECTED_MUTATION", "batch": "ADR-S3", "status": "stable"},
     # ============ tools_query（32） ============
     "detect_call_cycles": {"rpc_method": "query.detect_cycles", "backend": "rust_native", "op": "READ_ONLY", "batch": "existing-native", "status": "stable"},
     "export_module_graph": {"rpc_method": "export_module_graph", "backend": "rust_native", "op": "READ_ONLY", "batch": "P0-COMPAT-v3", "status": "migrated"},

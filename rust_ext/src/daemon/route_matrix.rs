@@ -86,7 +86,7 @@ pub struct ToolRoute {
 /// 全部 MCP 工具路由条目（由 gen_route_matrix.py --emit-rust 独占生成，勿手改；
 /// marker 之外为手写域）。条目数 = names(T) = names(M)（RP-07 SSOT）。
 pub const TOOL_ROUTES: &[ToolRoute] = &[
-// BEGIN GENERATED ROUTE ENTRIES (gen_route_matrix.py --emit-rust; DO NOT EDIT)
+    // BEGIN GENERATED ROUTE ENTRIES (gen_route_matrix.py --emit-rust; DO NOT EDIT)
     ToolRoute { name: "append_evidence", module: "tools_collab", target_backend: Backend::RustNative, rpc_method: "evidence.append", op_class: OpClass::GovernanceWrite, batch: "existing-native", status: "stable" },
     ToolRoute { name: "find_evidence", module: "tools_collab", target_backend: Backend::RustNative, rpc_method: "find_evidence", op_class: OpClass::ReadOnly, batch: "MCP-002", status: "migrated" },
     ToolRoute { name: "get_freshness_status", module: "tools_collab", target_backend: Backend::RustNative, rpc_method: "get_freshness_status", op_class: OpClass::ReadOnly, batch: "MCP-003", status: "migrated" },
@@ -105,6 +105,15 @@ pub const TOOL_ROUTES: &[ToolRoute] = &[
     ToolRoute { name: "record_artifact_identity", module: "tools_dependency_graph", target_backend: Backend::RustNative, rpc_method: "admin.record_artifact_identity", op_class: OpClass::GovernanceWrite, batch: "T02-admin", status: "migrated" },
     ToolRoute { name: "select_interface_provider", module: "tools_dependency_graph", target_backend: Backend::RustNative, rpc_method: "admin.select_interface_provider", op_class: OpClass::ProtectedMutation, batch: "T02-admin", status: "migrated" },
     ToolRoute { name: "validate_revision_dependencies", module: "tools_dependency_graph", target_backend: Backend::RustNative, rpc_method: "validate_revision_dependencies", op_class: OpClass::ReadOnly, batch: "MCP-008", status: "migrated" },
+    ToolRoute { name: "graph_model_project_create", module: "tools_graph_model", target_backend: Backend::RustNative, rpc_method: "graph_model.project.create", op_class: OpClass::ProtectedMutation, batch: "ADR-S3", status: "stable" },
+    ToolRoute { name: "graph_model_project_list", module: "tools_graph_model", target_backend: Backend::RustNative, rpc_method: "graph_model.project.list", op_class: OpClass::ReadOnly, batch: "ADR-S3", status: "stable" },
+    ToolRoute { name: "graph_model_repo_identify", module: "tools_graph_model", target_backend: Backend::RustNative, rpc_method: "graph_model.repo.identify", op_class: OpClass::ReadOnly, batch: "ADR-S3", status: "stable" },
+    ToolRoute { name: "graph_model_repo_list", module: "tools_graph_model", target_backend: Backend::RustNative, rpc_method: "graph_model.repo.list", op_class: OpClass::ReadOnly, batch: "ADR-S3", status: "stable" },
+    ToolRoute { name: "graph_model_snapshot_build", module: "tools_graph_model", target_backend: Backend::RustNative, rpc_method: "graph_model.snapshot.build", op_class: OpClass::ProtectedMutation, batch: "ADR-S3", status: "stable" },
+    ToolRoute { name: "graph_model_snapshot_refresh_overlay", module: "tools_graph_model", target_backend: Backend::RustNative, rpc_method: "graph_model.snapshot.refresh_overlay", op_class: OpClass::ProtectedMutation, batch: "ADR-S3", status: "stable" },
+    ToolRoute { name: "graph_model_workspace_list", module: "tools_graph_model", target_backend: Backend::RustNative, rpc_method: "graph_model.workspace.list", op_class: OpClass::ReadOnly, batch: "ADR-S3", status: "stable" },
+    ToolRoute { name: "graph_model_workspace_register", module: "tools_graph_model", target_backend: Backend::RustNative, rpc_method: "graph_model.workspace.register", op_class: OpClass::ProtectedMutation, batch: "ADR-S3", status: "stable" },
+    ToolRoute { name: "graph_model_workspace_resolve", module: "tools_graph_model", target_backend: Backend::RustNative, rpc_method: "graph_model.workspace.resolve", op_class: OpClass::ReadOnly, batch: "ADR-S3", status: "stable" },
     ToolRoute { name: "check_action_identity", module: "tools_identity", target_backend: Backend::RustNative, rpc_method: "check_action_identity", op_class: OpClass::ReadOnly, batch: "MCP-011", status: "migrated" },
     ToolRoute { name: "check_session_separation", module: "tools_identity", target_backend: Backend::RustNative, rpc_method: "check_session_separation", op_class: OpClass::ReadOnly, batch: "MCP-012", status: "migrated" },
     ToolRoute { name: "get_action_identity", module: "tools_identity", target_backend: Backend::RustNative, rpc_method: "get_action_identity", op_class: OpClass::ReadOnly, batch: "MCP-010", status: "migrated" },
@@ -369,7 +378,10 @@ impl ToolRegistry {
                 return Err(format!("路由矩阵工具名重复: {}", r.name));
             }
             if r.rpc_method.is_empty() {
-                return Err(format!("路由矩阵工具 {} 缺少 rpc_method（本地隐式路径）", r.name));
+                return Err(format!(
+                    "路由矩阵工具 {} 缺少 rpc_method（本地隐式路径）",
+                    r.name
+                ));
             }
         }
         Ok(())
@@ -432,18 +444,23 @@ mod tests {
         // P0-COMPAT-v3 收敛完成后 python_compat 域已清零（11 项全部翻转到
         // rust_native），compat 侧不再保留任何工具路由。
         assert!(compat.is_empty());
-        let total: usize = ["rust_native", "task_rpc", "python_compat", "declared_unavailable"]
-            .iter()
-            .map(|b| {
-                let backend = match *b {
-                    "rust_native" => Backend::RustNative,
-                    "task_rpc" => Backend::TaskRpc,
-                    "python_compat" => Backend::PythonCompat,
-                    _ => Backend::DeclaredUnavailable,
-                };
-                ToolRegistry::list_by_backend(backend).len()
-            })
-            .sum();
+        let total: usize = [
+            "rust_native",
+            "task_rpc",
+            "python_compat",
+            "declared_unavailable",
+        ]
+        .iter()
+        .map(|b| {
+            let backend = match *b {
+                "rust_native" => Backend::RustNative,
+                "task_rpc" => Backend::TaskRpc,
+                "python_compat" => Backend::PythonCompat,
+                _ => Backend::DeclaredUnavailable,
+            };
+            ToolRegistry::list_by_backend(backend).len()
+        })
+        .sum();
         assert_eq!(total, TOOL_ROUTES.len());
     }
 

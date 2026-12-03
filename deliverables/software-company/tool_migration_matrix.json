@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-12-03T02:40:44",
-  "total_tools": 248,
+  "generated_at": "2026-12-04T00:42:51",
+  "total_tools": 257,
   "backends": [
     "rust_native",
     "task_rpc",
@@ -195,6 +195,96 @@
       "op_class": "READ_ONLY",
       "batch": "MCP-008",
       "status": "migrated"
+    },
+    {
+      "name": "graph_model_project_create",
+      "module": "tools_graph_model",
+      "current_backend": "rust_native",
+      "target_backend": "rust_native",
+      "rpc_method": "graph_model.project.create",
+      "op_class": "PROTECTED_MUTATION",
+      "batch": "ADR-S3",
+      "status": "stable"
+    },
+    {
+      "name": "graph_model_project_list",
+      "module": "tools_graph_model",
+      "current_backend": "rust_native",
+      "target_backend": "rust_native",
+      "rpc_method": "graph_model.project.list",
+      "op_class": "READ_ONLY",
+      "batch": "ADR-S3",
+      "status": "stable"
+    },
+    {
+      "name": "graph_model_repo_identify",
+      "module": "tools_graph_model",
+      "current_backend": "rust_native",
+      "target_backend": "rust_native",
+      "rpc_method": "graph_model.repo.identify",
+      "op_class": "READ_ONLY",
+      "batch": "ADR-S3",
+      "status": "stable"
+    },
+    {
+      "name": "graph_model_repo_list",
+      "module": "tools_graph_model",
+      "current_backend": "rust_native",
+      "target_backend": "rust_native",
+      "rpc_method": "graph_model.repo.list",
+      "op_class": "READ_ONLY",
+      "batch": "ADR-S3",
+      "status": "stable"
+    },
+    {
+      "name": "graph_model_snapshot_build",
+      "module": "tools_graph_model",
+      "current_backend": "rust_native",
+      "target_backend": "rust_native",
+      "rpc_method": "graph_model.snapshot.build",
+      "op_class": "PROTECTED_MUTATION",
+      "batch": "ADR-S3",
+      "status": "stable"
+    },
+    {
+      "name": "graph_model_snapshot_refresh_overlay",
+      "module": "tools_graph_model",
+      "current_backend": "rust_native",
+      "target_backend": "rust_native",
+      "rpc_method": "graph_model.snapshot.refresh_overlay",
+      "op_class": "PROTECTED_MUTATION",
+      "batch": "ADR-S3",
+      "status": "stable"
+    },
+    {
+      "name": "graph_model_workspace_list",
+      "module": "tools_graph_model",
+      "current_backend": "rust_native",
+      "target_backend": "rust_native",
+      "rpc_method": "graph_model.workspace.list",
+      "op_class": "READ_ONLY",
+      "batch": "ADR-S3",
+      "status": "stable"
+    },
+    {
+      "name": "graph_model_workspace_register",
+      "module": "tools_graph_model",
+      "current_backend": "rust_native",
+      "target_backend": "rust_native",
+      "rpc_method": "graph_model.workspace.register",
+      "op_class": "PROTECTED_MUTATION",
+      "batch": "ADR-S3",
+      "status": "stable"
+    },
+    {
+      "name": "graph_model_workspace_resolve",
+      "module": "tools_graph_model",
+      "current_backend": "rust_native",
+      "target_backend": "rust_native",
+      "rpc_method": "graph_model.workspace.resolve",
+      "op_class": "READ_ONLY",
+      "batch": "ADR-S3",
+      "status": "stable"
     },
     {
       "name": "check_action_identity",

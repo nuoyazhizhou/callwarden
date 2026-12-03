@@ -30,12 +30,13 @@ _MODULES = [
     "tools_identity",
     "tools_lease",
     "tools_task_prompt",
+    "tools_graph_model",
 ]
 
 # profile → 模块白名单（"all" 不在此表，恒为全量）
 _PROFILE_MODULES = {
     "core": {"tools_query", "tools_workspace", "tools_summary"},
-    "graph": {"tools_query", "tools_semantic", "tools_dependency_graph", "tools_summary"},
+    "graph": {"tools_query", "tools_semantic", "tools_dependency_graph", "tools_summary", "tools_graph_model"},
     "task": {
         "tools_task", "tools_collab", "tools_identity",
         "tools_lease", "tools_task_prompt",

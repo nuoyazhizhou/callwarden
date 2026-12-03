@@ -10,7 +10,7 @@
 - 两个非 MCP 残留条目已移除（final_zero_python_authority_audit /
   task_cascade_close）；
 - 三个新治理工具已在矩阵且路由正确；
-- N=248 本轮验收记录（生产脚本不保留该常量）；
+- N=257 本轮验收记录（生产脚本不保留该常量）；
 - P1 current_backend 回填（2026-09-22）：从实际接线证据派生，
   全工具可证明已接线（0 unknown），且 verifier 门禁 4b 能咬住过期矩阵。
 
@@ -136,11 +136,11 @@ def test_new_governance_tools_routed(name: str, rpc_method: str, op_class: str) 
 
 
 def test_n_baseline_acceptance_record() -> None:
-    """N=248 本轮验收记录（RP-08：task_gate_approve / task_gate_reject /
-    task_retry_from 三个 v62 关口工具入矩阵，245→248；仅测试断言；
+    """N=257 本轮验收记录（RP-08：task_gate_approve / task_gate_reject /
+    task_retry_from 三个 v62 关口工具入矩阵，245→248，ADR-S3 17.3 九个 graph_model 工具 248→257；仅测试断言；
     生产脚本不保留常量）。"""
-    assert _load_disk_matrix()["total_tools"] == 248
-    assert len(gen.build_matrix()["tools"]) == 248
+    assert _load_disk_matrix()["total_tools"] == 257
+    assert len(gen.build_matrix()["tools"]) == 257
 
 
 def test_verifier_and_generator_share_single_source() -> None:

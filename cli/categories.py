@@ -88,6 +88,8 @@ COMMAND_CATEGORIES: List[CommandCategory] = [
             _cmd("config", default_desc="分层配置查看与解释（explain/paths）"),
             _cmd("write",
                  default_desc="治理写文件（write.grant → 本机原子替换 → write.commit）"),
+            _cmd("graph-model",
+                 default_desc="图模型（repo/workspace/project/snapshot，经 daemon RPC）"),
         ],
     ),
     CommandCategory(

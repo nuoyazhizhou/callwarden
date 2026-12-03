@@ -56,6 +56,12 @@ TOOL_CATEGORIES: List[ToolCategory] = [
             "get_stats",
             "get_status", "register_branch", "list_branches", "diff_branches",
             "switch_branch", "merge_preview",
+            # ADR-S3 17.3：图模型薄适配工具（daemon graph_model.* RPC）
+            "graph_model_repo_identify", "graph_model_repo_list",
+            "graph_model_workspace_register", "graph_model_workspace_resolve",
+            "graph_model_workspace_list", "graph_model_project_create",
+            "graph_model_project_list", "graph_model_snapshot_build",
+            "graph_model_snapshot_refresh_overlay",
         ],
     ),
     ToolCategory(
@@ -332,6 +338,17 @@ TOOL_CLI_MAPPING: "dict[str, tuple[str, str] | None]" = {
     "diff_branches": None,
     "switch_branch": None,
     "merge_preview": None,
+
+    # ADR-S3 17.3：图模型薄适配（cw graph-model ...）
+    "graph_model_repo_identify": ("graph-model repo identify", "识别路径所属 repo 身份"),
+    "graph_model_repo_list": ("graph-model repo list", "列出已登记 repos"),
+    "graph_model_workspace_register": ("graph-model workspace register", "注册/幂等刷新 workspace view"),
+    "graph_model_workspace_resolve": ("graph-model workspace resolve", "解析 workspace 别名/tombstone"),
+    "graph_model_workspace_list": ("graph-model workspace list", "列出 workspace view"),
+    "graph_model_project_create": ("graph-model project create", "按名称幂等创建 project"),
+    "graph_model_project_list": ("graph-model project list", "列出 projects"),
+    "graph_model_snapshot_build": ("graph-model snapshot build", "构建 repo snapshot"),
+    "graph_model_snapshot_refresh_overlay": ("graph-model snapshot refresh-overlay", "刷新 workspace overlay"),
 
     # [2] query_search
     "search_symbols": ("search", "模糊搜索符号"),
