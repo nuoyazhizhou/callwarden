@@ -15,6 +15,7 @@
 //! - [`b2_backup`]：B2 增量基线备份（tasks.md 8.3 / design §8.6）
 //! - [`cli`]：迁移与回滚子命令入口（tasks.md 8.4 / design §8.1 阶段 2 编排）
 //! - [`migrate_h_layer`]：H 层数据迁移（tasks.md 16.1 / design §8.1 阶段 3）
+//! - [`reindex_compare`]：重新索引后符号数比对（tasks.md 16.2 / design §8.1 阶段 3）
 
 pub mod b2_backup;
 pub mod baseline_backup;
@@ -25,6 +26,7 @@ pub mod digest;
 pub mod legacy_root_inventory;
 pub mod migrate_h_layer;
 pub mod plan_report;
+pub mod reindex_compare;
 pub mod rollback_window;
 pub mod split_governance;
 pub mod stage_prereq;
