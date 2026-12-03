@@ -749,6 +749,159 @@ impl DaemonConfig {
     }
 }
 
+// ============================================
+// Stage 3 图谱路径切换（tasks.md 16.3 / design §8.1 阶段 3 / Req 15.8、15.9）
+// ============================================
+
+/// 阶段 3 图谱路径切换记录（回退依据）。
+///
+/// Req 15.8：只改配置路径字段，不打开、不写旧库文件；Req 15.9：验收失败时按
+/// 记录恢复原路径并重启。`graph.db` 可删除重建（design §8.1 阶段 3 回滚方式），
+/// 因此记录只需保存原配置值，不保存数据副本。
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Stage3GraphSwitchRecord {
+    /// 原 `codegraph_db_path_template`（空表示主机级单库默认值）
+    pub original_codegraph_db_path_template: String,
+    /// 原配置解析出的图谱路径（证据用，回退不依赖它）
+    pub original_resolved_graph_path: String,
+    /// 新图谱库路径（graph.db）
+    pub graph_db_path: PathBuf,
+    /// 切换时间（unix secs）
+    pub switched_at: i64,
+}
+
+impl DaemonConfig {
+    /// 当前配置解析出的图谱库路径（`{workspace_instance_id}` 以空串替换）。
+    pub fn graph_db_path(&self) -> String {
+        self.resolve_codegraph_db_path("")
+    }
+
+    /// 阶段 3 图谱路径切换（内存态）：图谱配置 → 新 `graph.db`。
+    ///
+    /// **只改配置路径**：`task_db_path`（阶段 2 的 governance.db）、
+    /// `toolchain_db_path` 与其余字段保持不变；不打开、不写任何数据库文件。
+    ///
+    /// fail-closed：
+    /// - `graph.db` 不存在 → `E_STAGE_SWITCH_TARGET_MISSING`（必须先完成重新索引）；
+    /// - 当前已指向目标 → `E_STAGE_SWITCH_NOT_SWITCHED`（重复切换会覆盖回退依据）。
+    pub fn switch_stage3_graph_db(
+        &mut self,
+        graph_path: &Path,
+    ) -> Result<Stage3GraphSwitchRecord, ConfigError> {
+        if !graph_path.exists() {
+            return Err(ConfigError::StageSwitch(format!(
+                "{E_STAGE_SWITCH_TARGET_MISSING}: 图谱库不存在，拒绝切换: {}",
+                graph_path.display()
+            )));
+        }
+        let target = graph_path.to_string_lossy().to_string();
+        let current = self.graph_db_path();
+        if current == target {
+            return Err(ConfigError::StageSwitch(format!(
+                "{E_STAGE_SWITCH_NOT_SWITCHED}: 图谱配置已指向目标，重复切换会破坏回退记录: {target}"
+            )));
+        }
+        let record = Stage3GraphSwitchRecord {
+            original_codegraph_db_path_template: self.codegraph_db_path_template.clone(),
+            original_resolved_graph_path: current,
+            graph_db_path: graph_path.to_path_buf(),
+            switched_at: super::data_root::now_unix_secs(),
+        };
+        self.codegraph_db_path_template = target;
+        Ok(record)
+    }
+
+    /// 阶段 3 图谱路径回退（内存态，Req 15.9）：按记录恢复原图谱配置。
+    ///
+    /// 记录校验：当前图谱路径必须与记录的 `graph_db_path` 一致，防止拿错
+    /// 记录回退（fail-closed）。仅还原配置字段，不触碰 `graph.db` 文件；
+    /// 文件可直接删除重建，重启由运维执行。
+    pub fn rollback_stage3_graph_db(
+        &mut self,
+        record: &Stage3GraphSwitchRecord,
+    ) -> Result<(), ConfigError> {
+        let current = self.graph_db_path();
+        if current != record.graph_db_path.to_string_lossy() {
+            return Err(ConfigError::StageSwitch(format!(
+                "{E_STAGE_SWITCH_NOT_SWITCHED}: 当前图谱路径 ({current}) 与切换记录 ({}) 不符，拒绝按此记录回退",
+                record.graph_db_path.display()
+            )));
+        }
+        self.codegraph_db_path_template = record.original_codegraph_db_path_template.clone();
+        Ok(())
+    }
+
+    /// 阶段 3 配置文件备份路径：`<config>.stage3-backup`（字节级原样备份）。
+    fn stage3_backup_path(config_path: &Path) -> PathBuf {
+        PathBuf::from(format!("{}.stage3-backup", config_path.display()))
+    }
+
+    /// 阶段 3 配置文件切换（持久化）：备份原配置文件 → 切换图谱路径 → 落盘。
+    ///
+    /// 与 [`DaemonConfig::switch_stage2_config_file`] 同构；只写 daemon 配置
+    /// JSON，不写旧图谱库（Req 15.8）。返回 (切换记录, 备份文件路径)。
+    pub fn switch_stage3_config_file(
+        config_path: &Path,
+        graph_path: &Path,
+    ) -> Result<(Stage3GraphSwitchRecord, PathBuf), ConfigError> {
+        let backup_path = Self::stage3_backup_path(config_path);
+        let mut cfg = if config_path.exists() {
+            Self::load_from_file(config_path)?
+        } else {
+            Self::default()
+        };
+        let record = match cfg.switch_stage3_graph_db(graph_path) {
+            Ok(record) => record,
+            Err(err) => {
+                let _ = std::fs::remove_file(&backup_path);
+                return Err(err);
+            }
+        };
+        if config_path.exists() {
+            std::fs::copy(config_path, &backup_path).map_err(|e| {
+                ConfigError::StageSwitch(format!(
+                    "E_STAGE_SWITCH_IO: 备份配置文件失败 {}: {e}",
+                    backup_path.display()
+                ))
+            })?;
+        }
+        cfg.save_to_file(config_path)?;
+        Ok((record, backup_path))
+    }
+
+    /// 阶段 3 配置文件回退（持久化，Req 15.9）：从 `<config>.stage3-backup`
+    /// 字节级恢复原配置文件；`graph.db` 保留在磁盘上可随时删除重建。
+    pub fn rollback_stage3_config_file(
+        config_path: &Path,
+    ) -> Result<Stage3GraphSwitchRecord, ConfigError> {
+        let backup_path = Self::stage3_backup_path(config_path);
+        if !backup_path.exists() {
+            return Err(ConfigError::StageSwitch(format!(
+                "{E_STAGE_SWITCH_NOT_SWITCHED}: 备份不存在，无法回退: {}",
+                backup_path.display()
+            )));
+        }
+        let graph_db_path = if config_path.exists() {
+            PathBuf::from(Self::load_from_file(config_path)?.graph_db_path())
+        } else {
+            PathBuf::new()
+        };
+        let restored = Self::load_from_file(&backup_path)?;
+        std::fs::copy(&backup_path, config_path).map_err(|e| {
+            ConfigError::StageSwitch(format!(
+                "E_STAGE_SWITCH_IO: 恢复配置文件失败 {}: {e}",
+                config_path.display()
+            ))
+        })?;
+        Ok(Stage3GraphSwitchRecord {
+            original_codegraph_db_path_template: restored.codegraph_db_path_template.clone(),
+            original_resolved_graph_path: restored.graph_db_path(),
+            graph_db_path,
+            switched_at: super::data_root::now_unix_secs(),
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1419,6 +1572,114 @@ mod tests {
 
         // 无备份 → 文件级回退 fail-closed（内存级回退仍可用）
         let err = DaemonConfig::rollback_stage2_config_file(&config_path).unwrap_err();
+        assert!(
+            err.to_string().contains(E_STAGE_SWITCH_NOT_SWITCHED),
+            "err={err}"
+        );
+    }
+
+    // ---- Stage 3 图谱路径切换（tasks.md 16.3 / Req 15.8、15.9）----
+
+    #[test]
+    fn test_switch_stage3_updates_graph_only() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut cfg = cfg_for_stage2(tmp.path());
+        let old_db = tmp.path().join("callwarden.db");
+        std::fs::write(&old_db, b"legacy-bytes").unwrap();
+        let graph = tmp.path().join("graph.db");
+        std::fs::write(&graph, b"").unwrap();
+
+        let original_task = cfg.resolve_task_db_path();
+        let original_toolchain = cfg.resolve_toolchain_db_path();
+        let record = cfg.switch_stage3_graph_db(&graph).unwrap();
+        assert_eq!(cfg.graph_db_path(), graph.to_string_lossy(), "图谱指向新库");
+        assert_eq!(
+            cfg.resolve_task_db_path(),
+            original_task,
+            "Req 15.8：只改图谱路径，治理/任务库不动"
+        );
+        assert_eq!(cfg.resolve_toolchain_db_path(), original_toolchain);
+        assert_eq!(
+            record.original_resolved_graph_path,
+            old_db.to_string_lossy()
+        );
+        // 重复切换 fail-closed
+        let err = cfg.switch_stage3_graph_db(&graph).unwrap_err();
+        assert!(
+            err.to_string().contains(E_STAGE_SWITCH_NOT_SWITCHED),
+            "err={err}"
+        );
+        // 回退只改配置，旧库文件字节不变（ReadOnly_Legacy 语义）
+        cfg.rollback_stage3_graph_db(&record).unwrap();
+        assert_eq!(cfg.graph_db_path(), old_db.to_string_lossy());
+        assert_eq!(std::fs::read(&old_db).unwrap(), b"legacy-bytes");
+    }
+
+    #[test]
+    fn test_switch_stage3_missing_target_and_graph_deletable() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut cfg = cfg_for_stage2(tmp.path());
+        let missing = tmp.path().join("no-such-graph.db");
+        let err = cfg.switch_stage3_graph_db(&missing).unwrap_err();
+        assert!(
+            err.to_string().contains(E_STAGE_SWITCH_TARGET_MISSING),
+            "err={err}"
+        );
+
+        let graph = tmp.path().join("graph.db");
+        std::fs::write(&graph, b"").unwrap();
+        let record = cfg.switch_stage3_graph_db(&graph).unwrap();
+        // graph.db 可删除重建：回退不依赖文件存在
+        std::fs::remove_file(&graph).unwrap();
+        cfg.rollback_stage3_graph_db(&record).unwrap();
+        assert_ne!(cfg.graph_db_path(), graph.to_string_lossy());
+    }
+
+    #[test]
+    fn test_stage3_config_file_roundtrip_and_rollback() {
+        let tmp = tempfile::tempdir().unwrap();
+        let config_path = tmp.path().join("daemon.json");
+        let mut cfg = cfg_for_stage2(tmp.path());
+        cfg.socket_path = tmp.path().join("d.sock");
+        cfg.save_to_file(&config_path).unwrap();
+        let original_bytes = std::fs::read(&config_path).unwrap();
+        let graph = tmp.path().join("graph.db");
+        std::fs::write(&graph, b"").unwrap();
+
+        let (record, backup) =
+            DaemonConfig::switch_stage3_config_file(&config_path, &graph).expect("阶段 3 文件切换");
+        assert!(backup.exists(), "原配置已字节级备份");
+        let switched = DaemonConfig::load_from_file(&config_path).unwrap();
+        assert_eq!(switched.graph_db_path(), graph.to_string_lossy());
+
+        let rolled = DaemonConfig::rollback_stage3_config_file(&config_path).unwrap();
+        assert_eq!(rolled.graph_db_path, graph);
+        assert_eq!(
+            rolled.original_resolved_graph_path,
+            record.original_resolved_graph_path
+        );
+        assert_eq!(
+            std::fs::read(&config_path).unwrap(),
+            original_bytes,
+            "回退为字节级恢复"
+        );
+    }
+
+    #[test]
+    fn test_rollback_stage3_rejects_stale_record() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut cfg = cfg_for_stage2(tmp.path());
+        let graph = tmp.path().join("graph.db");
+        std::fs::write(&graph, b"").unwrap();
+        cfg.switch_stage3_graph_db(&graph).unwrap();
+
+        let stale = Stage3GraphSwitchRecord {
+            original_codegraph_db_path_template: String::new(),
+            original_resolved_graph_path: String::new(),
+            graph_db_path: tmp.path().join("other-graph.db"),
+            switched_at: 0,
+        };
+        let err = cfg.rollback_stage3_graph_db(&stale).unwrap_err();
         assert!(
             err.to_string().contains(E_STAGE_SWITCH_NOT_SWITCHED),
             "err={err}"
