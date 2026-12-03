@@ -8,6 +8,7 @@
 pub mod batch_writer;
 pub mod blob_store;
 pub mod gc;
+pub mod overlay;
 pub mod schema;
 pub mod snapshot_git;
 pub mod snapshot_plain;
@@ -16,6 +17,7 @@ pub mod view_paths;
 pub use batch_writer::{BatchReport, BatchWriter, BatchWriterError, DEFAULT_MAX_BATCH_MS};
 pub use blob_store::{BlobStore, BlobStoreError, BlobSymbol, ParseOutcome};
 pub use gc::{gc_unreferenced_blobs, BlobGcError, GcReport};
+pub use overlay::{refresh_overlay, OverlayError, OverlayRefresh};
 pub use schema::{
     ensure_graph_schema, existing_tables, GraphSchemaError, GRAPH_K_TABLES, H_LAYER_TABLES,
 };

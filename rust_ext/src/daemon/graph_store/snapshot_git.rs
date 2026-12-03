@@ -75,7 +75,7 @@ fn store_err(e: rusqlite::Error) -> SnapshotGitError {
     }
 }
 
-fn git_err(message: String) -> SnapshotGitError {
+pub(crate) fn git_err(message: String) -> SnapshotGitError {
     SnapshotGitError {
         code: E_SNAPSHOT_GIT_FAILED.to_string(),
         message,
@@ -518,7 +518,7 @@ pub(crate) fn load_blob_hashes(
 // ============================================
 
 /// 执行只读 git 命令并返回 stdout（UTF-8 lossy）。
-fn run_git(repo_root: &Path, args: &[&str]) -> Result<String, SnapshotGitError> {
+pub(crate) fn run_git(repo_root: &Path, args: &[&str]) -> Result<String, SnapshotGitError> {
     let output = Command::new("git")
         .arg("-C")
         .arg(repo_root)
