@@ -11,6 +11,7 @@ pub mod data_class_guard;
 pub mod gc;
 pub mod overlay;
 pub mod schema;
+pub mod scope_resolver;
 pub mod snapshot_git;
 pub mod snapshot_plain;
 pub mod view_paths;
@@ -26,6 +27,13 @@ pub use gc::{gc_unreferenced_blobs, BlobGcError, GcReport};
 pub use overlay::{refresh_overlay, OverlayError, OverlayRefresh};
 pub use schema::{
     ensure_graph_schema, existing_tables, GraphSchemaError, GRAPH_K_TABLES, H_LAYER_TABLES,
+};
+pub use scope_resolver::{
+    compute_scope_key, mark_scope_stale, open_scope, resolve_scope, resolve_scope_members,
+    scope_members, ResolveReport, ScopeHandle, ScopeResolverError, CONFIDENCE_EXACT,
+    CONFIDENCE_IMPORT_RESOLVED, CONFIDENCE_NAME_ONLY, E_SCOPE_INVALID, E_SCOPE_NOT_FOUND,
+    E_SCOPE_RESOLVE_FAILED, SCOPE_KIND_PROJECT, SCOPE_KIND_SNAPSHOT, SCOPE_KIND_WORKSPACE_LIVE,
+    TOP_LEVEL_CALLER_LOCAL_ID,
 };
 pub use snapshot_git::{build_snapshot, SnapshotBuild, SnapshotGitError, CANON_RULES_VERSION};
 pub use snapshot_plain::{build_plain_snapshot, SnapshotPlainError};
