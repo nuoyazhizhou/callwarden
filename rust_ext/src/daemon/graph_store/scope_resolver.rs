@@ -644,14 +644,22 @@ fn resolve_call<'a>(
         }
     }
     // 2. import 命中（本成员或跨成员 repo）→ import_resolved
+    // C 头文件伴生映射：import "hal/uart.h" 同时尝试 "hal/uart.c"
+    //（声明在 .h、定义在 .c 的 C 惯例；tasks.md 15.3 fixture 依赖此语义）
     if let Some(imports) = index.parse_imports.get(&caller_parse_id) {
         for imp in imports {
-            if let Some(refs) = index.by_path_suffix.get(imp) {
-                for r in refs {
-                    if let Some(syms) = index.parse_symbols.get(&r.parse_id) {
-                        if let Some(syms) = syms.get(callee_text) {
-                            if let Some(sym) = syms.first() {
-                                return CallTarget::Resolved(sym, CONFIDENCE_IMPORT_RESOLVED);
+            let mut candidates = vec![imp.clone()];
+            if let Some(stem) = imp.strip_suffix(".h") {
+                candidates.push(format!("{stem}.c"));
+            }
+            for cand in &candidates {
+                if let Some(refs) = index.by_path_suffix.get(cand) {
+                    for r in refs {
+                        if let Some(syms) = index.parse_symbols.get(&r.parse_id) {
+                            if let Some(syms) = syms.get(callee_text) {
+                                if let Some(sym) = syms.first() {
+                                    return CallTarget::Resolved(sym, CONFIDENCE_IMPORT_RESOLVED);
+                                }
                             }
                         }
                     }
