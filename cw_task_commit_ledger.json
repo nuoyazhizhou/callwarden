@@ -4754,5 +4754,14 @@
     "note": "tasks.md 13.7（Req 7.2/7.3，design §8 Properties 11-12、§10.3，可选步骤）：3 集成测试用真实 git 仓库（主仓+worktree+两分支）+ 独立临时 graph.db（data_class=test 等价约定）。CP-11：内容相同⇔blob_id 相同跨分支/worktree 共享，不同内容不同 blob，同 (repo,tree,rules) 重建复用（Req 7.1）；CP-12：base⊕overlay==过滤后磁盘集合（修改/删除标记/新增/忽略/非语言逐路径比对），无 base 视图只含 overlay 行，scope_prefix 过滤；Req 7.4：未变 mtime+size 跳过、还原后剪除且回到 base。3/3 passed 2.69s，graph_store 单测 76/76 无回归；披露：还原后视图断言修正（base 本身含该文件）",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-03"
+  },
+  "main_person_chore_20261203_i18n_install_git_keys": {
+    "task_id": "MAIN-PERSON-CHORE-20261203",
+    "commit_id": "2852516face362bce568b6b91a37151e3e7c42c3",
+    "status": "new_in_master",
+    "scope": "i18n/zh_CN.json; i18n/en_US.json",
+    "note": "主理人跨域机械 chore：c6a10f3（T-1796110066832-ef0e7350 s13.6）在 install.py 新增 4 处 t(\"cli.messages.install_*\") 引用（install_check_git/install_git_missing/install_git_too_old/install_git_ok）但未补 catalog，tests/test_i18n_key_existence.py 红 1F。本条在双 catalog cli.messages 下 install_check_item 之后各补 4 条：zh 逐字取 install.py default 原文（803/1251/1259/1268 行），en 按义翻译保留 {version}/{min_version} 占位符。验证：test_i18n_key_existence.py 13 passed，双 catalog json.load 合法。key 所有权属 T-1796110066832 域（该域并行会话空闲、无在途租约），本 chore 仅补翻译条目不改行为；全披露：仅触 i18n 两文件各 +4 行。",
+    "executor": "callwarden-alm-team-lead / i18n-gate-chore-20261203",
+    "updated_at": "2026-12-03"
   }
 }
