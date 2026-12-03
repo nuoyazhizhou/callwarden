@@ -2429,10 +2429,12 @@ class TaskMixin:
                     "reason": f"打回目标步骤不存在或不属于任务: {target}",
                     "task_id": task_id, "step_id": step_id}
 
+        # v62：打回限流按「目标步骤的 rework_count」计数（递增的也是它），
+        # max_reworks 配置取关口步骤；target 即关口自身时两者同值。
         max_reworks = int(row["max_reworks"] or 0)
-        if max_reworks > 0 and int(row["rework_count"] or 0) + 1 > max_reworks:
+        if max_reworks > 0 and int(target_row["rework_count"] or 0) + 1 > max_reworks:
             return {"error": "E_REWORK_LIMIT",
-                    "reason": f"打回次数超限（rework_count={row['rework_count']}, max_reworks={max_reworks}）",
+                    "reason": f"打回次数超限（rework_count={target_row['rework_count']}, max_reworks={max_reworks}）",
                     "task_id": task_id, "step_id": step_id}
 
         cur = self.conn.execute("SELECT status FROM tasks WHERE id = ?", (task_id,))

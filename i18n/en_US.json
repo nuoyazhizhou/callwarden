@@ -1921,6 +1921,7 @@
             "migration_v59": "task.supersede governance schema: supersede relations/events canonical + workspace/provenance/request/lease/fencing/evidence columns + indexes (idempotent, lossless ALTER ADD COLUMN for existing base tables)",
             "migration_v60": "A′ quality-gate hardening: task_quality_findings.severity column/index + Role Worker v60 compat tables (idempotent)",
             "migration_v61": "P3-4 raw-edge lookup index: partial index idx_calls_callee_name_raw on calls(callee_name) WHERE callee_id = 0 (idempotent)",
+            "migration_v62": "SOP node model extension: task_steps node_type/gate_prompt/sub_task_id/reject_to_step_id/max_reworks/max_attempts/retry_strategy/attempt/rework_count/feedback/gate_result + change_audit attempt (idempotent, lossless ALTER ADD COLUMN)",
             "edit_symbol_hash_mismatch": "Symbol hash mismatch; possible concurrent graph refresh, patch rejected",
             "semgrep_rules_prefetch": "[Semgrep] Rule cache missing, starting background prefetch (non-blocking, 120s timeout)...",
             "semgrep_rules_copy_from_system": "[Semgrep] Copying rules from system cache to user cache...",

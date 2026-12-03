@@ -1921,6 +1921,7 @@
             "migration_v59": "task.supersede 治理 schema: 替代关系/事件规范化 + 工作区/来源/请求/租约/fencing/证据列及索引（幂等，对既有基表使用无损 ALTER ADD COLUMN）",
             "migration_v60": "A′ 质量门禁加固: task_quality_findings.severity 列/索引 + Role Worker v60 兼容表（幂等）",
             "migration_v61": "P3-4 原始边查找索引: 在 calls(callee_name) WHERE callee_id = 0 上建立部分索引 idx_calls_callee_name_raw（幂等）",
+            "migration_v62": "SOP 节点模型扩展: task_steps node_type/gate_prompt/sub_task_id/reject_to_step_id/max_reworks/max_attempts/retry_strategy/attempt/rework_count/feedback/gate_result + change_audit attempt（幂等，无损 ALTER ADD COLUMN）",
             "edit_symbol_hash_mismatch": "符号哈希不匹配；可能发生并发图刷新，补丁已被拒绝",
             "semgrep_rules_prefetch": "[Semgrep] 规则缓存缺失，开始后台预取（非阻塞，120 秒超时）...",
             "semgrep_rules_copy_from_system": "[Semgrep] 正在将规则从系统缓存复制到用户缓存...",
