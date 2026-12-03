@@ -4772,5 +4772,15 @@
     "note": "主理人跨域机械 chore：收口 T-1796201799946（db12813）只修 acceptance/conftest 版遗留的 w3_harness 欠账——共享 spawn_isolated_daemon 未对齐部署版 test_client_guard，daemon 继承 pytest env 标记（PYTEST_CURRENT_TEST/CW_TEST_MODE）+ 隔离根缺 data_root.json（SKIP_AUTO_SETUP 跳过建标），导致 db12813 之后 w3_live 家族（conftest w3_live fixture + convergence isolated_http_daemon + test_cli_0XX/test_mcp_*_http_rpc/test_d2/d3 等几十文件）写 RPC 一律 E_TEST_CLIENT_ON_PRODUCTION。修复与 acceptance 版逐字同口径：spawn 剥离 2 个 env 标记 + 隔离根写 data_class=test 标记。纯测试基建，不触 daemon 二进制/生产路径，无部署窗口影响。验证：此前全 ERROR 的 test_task_create_subtask_steps（4）+ test_cli_02_http_rpc（2）转绿；抽样 test_mcp_build_context_http_rpc/test_cli_084_http_rpc/test_cli01_health_manifest_capability = 17 passed 2 skipped（既有条件跳过）。",
     "executor": "callwarden-alm-team-lead / w3-guard-chore-20261203",
     "updated_at": "2026-12-03"
+  },
+  "T-1796110275038-6920d428:s14.1": {
+    "task_id": "T-1796110275038-6920d428",
+    "step_id": "S-1796110275056-6a307be8",
+    "commit_id": "cc286e1f6ee0060e3984578a24b27ab7f14a90d3",
+    "status": "new_in_master",
+    "scope": "rust_ext/src/daemon/identity/register_workspace.rs（新增，step 白名单）+ evidence/_bundle_6920d428.txt（证据）；白名单外披露：identity/mod.rs 追加 pub mod register_workspace",
+    "note": "tasks.md 14.1（Req 5.3/5.4/5.6/10.1/10.2，design §6.4）：register_workspace(conn,args,policy) — repos 按 owner_key+identity_key upsert（kind/origin_key/hash_algo/data_class，testcode 段→external）+ workspaces active 视图插入（canonical_root/scope_prefix/git_dir/head_ref/instance_id/kind）；幂等三分支（有 instance_id 只刷新 display_root/is_active/last_active_at，NULL 补齐，无则插入）；instance id 沿用三级公式（remote→主仓 root→自身路径，本地重建候选绕开 normalize_remote_url 不幂等，字节兼容由交叉断言钉住）+ 占用即跳级，全部撞唯一约束 E_WORKSPACE_REGISTER_FAILED fail-closed；容器拒绝（plain root 内含同 owner 已登记 repo → E_WORKSPACE_CONTAINS_REPOS，表不变）；不写 workspace_aliases（迁移专用表）；ViewKind::Plain 入库 checkout（repo 种类由 repos.kind 区分）。验收：cargo test -p callwarden-core --lib identity::register_workspace 10 passed / 0 failed；cargo build --lib 通过；快照 ee9bb88c28ed2715 已发布",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-03"
   }
 }
