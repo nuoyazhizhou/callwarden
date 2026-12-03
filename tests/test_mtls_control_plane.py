@@ -74,6 +74,19 @@ def daemon_env(data_root, extra=None):
         home, ".callwarden", "callwarden.db"
     )
     env["CALLWARDEN_SKIP_AUTO_SETUP"] = "1"
+    # 部署版 test_client_guard 对齐（db12813 只修 acceptance 版，本批收口内联 spawn）：
+    # daemon env 剥 pytest 标记（服务不是测试客户端）+ 隔离根写 data_class=test。
+    for _test_marker in ("PYTEST_CURRENT_TEST", "CW_TEST_MODE"):
+        env.pop(_test_marker, None)
+    with open(os.path.join(data_root, "data_root.json"), "w", encoding="utf-8") as _f:
+        json.dump(
+            {
+                "data_class": "test",
+                "created_by": "inline-spawn-guard-alignment",
+                "created_at": int(time.time()),
+            },
+            _f,
+        )
     import hashlib
     iso_tag = hashlib.sha256(data_root.encode("utf-8")).hexdigest()[:12]
     env["CW_DAEMON_SOCKET"] = rf"\\.\pipe\callwarden-mtls-iso-{iso_tag}"

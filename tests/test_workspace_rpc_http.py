@@ -312,6 +312,19 @@ def _spawn_isolated_daemon(bin_path, data_root, http_bind):
     else:  # pragma: no cover - 本文件 Windows only
         env["CW_DAEMON_SOCKET"] = os.path.join(data_root, "pipe")
     env["CALLWARDEN_SKIP_AUTO_SETUP"] = "1"
+    # 部署版 test_client_guard 对齐（db12813 只修 acceptance 版，本批收口内联 spawn）：
+    # daemon env 剥 pytest 标记（服务不是测试客户端）+ 隔离根写 data_class=test。
+    for _test_marker in ("PYTEST_CURRENT_TEST", "CW_TEST_MODE"):
+        env.pop(_test_marker, None)
+    with open(os.path.join(data_root, "data_root.json"), "w", encoding="utf-8") as _f:
+        json.dump(
+            {
+                "data_class": "test",
+                "created_by": "inline-spawn-guard-alignment",
+                "created_at": int(time.time()),
+            },
+            _f,
+        )
     # 重定向 manifest/lock 作用域：daemon http_manifest_dir() 读 USERPROFILE
     env["USERPROFILE"] = home
     env["CW_DAEMON_CODEGRAPH_DB_TEMPLATE"] = os.path.join(

@@ -112,6 +112,19 @@ def _spawn_isolated_daemon(bin_path, data_root, extra_args=None, extra_env=None)
     env["CW_DAEMON_REGISTRY_DB"] = os.path.join(data_root, "registry.db")
     env["CW_DAEMON_SOCKET"] = os.path.join(data_root, "pipe")
     env["CALLWARDEN_SKIP_AUTO_SETUP"] = "1"
+    # 部署版 test_client_guard 对齐（db12813 只修 acceptance 版，本批收口内联 spawn）：
+    # daemon env 剥 pytest 标记（服务不是测试客户端）+ 隔离根写 data_class=test。
+    for _test_marker in ("PYTEST_CURRENT_TEST", "CW_TEST_MODE"):
+        env.pop(_test_marker, None)
+    with open(os.path.join(data_root, "data_root.json"), "w", encoding="utf-8") as _f:
+        json.dump(
+            {
+                "data_class": "test",
+                "created_by": "inline-spawn-guard-alignment",
+                "created_at": int(time.time()),
+            },
+            _f,
+        )
     env["CW_COMPAT_PYTHON"] = sys.executable
     if extra_env:
         env.update(extra_env)

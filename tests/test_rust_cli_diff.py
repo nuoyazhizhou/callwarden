@@ -409,6 +409,19 @@ def _spawn_isolated_daemon(
     )
     data_root.mkdir(parents=True, exist_ok=True)
     (home_dir / ".callwarden").mkdir(parents=True, exist_ok=True)
+    # 部署版 test_client_guard 对齐：daemon env 剥 pytest 标记（服务不是测试
+    # 客户端）+ 隔离根写 data_class=test（缺省按 production 会拒绝所有写 RPC）。
+    for _test_marker in ("PYTEST_CURRENT_TEST", "CW_TEST_MODE"):
+        env.pop(_test_marker, None)
+    with open(data_root / "data_root.json", "w", encoding="utf-8") as _f:
+        json.dump(
+            {
+                "data_class": "test",
+                "created_by": "inline-spawn-guard-alignment",
+                "created_at": int(time.time()),
+            },
+            _f,
+        )
     daemon_bin = require_daemon_binary(_find_daemon_binary())
     proc = subprocess.Popen(
         [str(daemon_bin), f"--http-bind={http_bind}"],
