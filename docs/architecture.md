@@ -1533,6 +1533,60 @@ CREATE TABLE task_lease_events (
 - [实施状态 - P3 已实现能力清单](design/implementation-status.md#p3-已实现能力清单)：11 项能力清单
 - [requirements.md - Requirement 10 Identity 与 Attestation](design/requirements.md)
 
+## ADR 图模型适配层（repo / workspace view / project / snapshot）
+
+> 设计基线：`.kiro/specs/architecture-adr-convergence/design.md` §5 组件 1/2、
+> §8.1 阶段 3；实施任务 tasks.md 17.1–17.4。
+
+图谱模型（repo、workspace view、project、snapshot）的唯一实现是 Rust daemon；
+CLI 与 MCP 都是**薄适配层**，只做参数解析/校验、RPC 调用和输出格式化，不含路径
+规范化、去重、忽略规则等业务逻辑（Req 1.3、1.5）。
+
+### RPC 面（`graph_model.*`，9 个）
+
+| 方法 | 类型 | 实现 |
+| --- | --- | --- |
+| `graph_model.repo.identify` | 只读 | `identity::git_probe::identify_repo`（先 `canonicalize_root`） |
+| `graph_model.repo.list` | 只读 | governance `repos` 查询 |
+| `graph_model.workspace.register` | 写 | `identity::register_workspace::register_workspace`（幂等 upsert） |
+| `graph_model.workspace.resolve` | 只读 | `governance_store::resolve::resolve_workspace` |
+| `graph_model.workspace.list` | 只读 | governance `workspaces` 查询 |
+| `graph_model.project.create` | 写 | `identity::project_store::create_project` |
+| `graph_model.project.list` | 只读 | governance `projects` 查询 |
+| `graph_model.snapshot.build` | 写 | `graph_store::snapshot_git::build_snapshot` |
+| `graph_model.snapshot.refresh_overlay` | 写 | `graph_store::overlay::refresh_overlay` |
+
+- 处理器位于 `rust_ext/src/daemon/handlers/graph_model.rs`，dispatch 主路由在
+  `rust_ext/src/daemon/dispatch.rs`；**不变量**：治理方法不因图谱库缺失而失败，
+  `snapshot.*` 在图谱库不可用时返回 `E_GRAPH_DB_UNAVAILABLE`，只读方法不创建图库。
+- 路径来源：治理库 = daemon 配置 `resolve_task_db_path()`（阶段 2 切换后即
+  governance.db）；图谱库 = `CW_DAEMON_GRAPH_DB`，缺省 `<data_root>/graph.db`。
+- 写方法登记在 Protected_Mutation 列表，经 daemon 唯一串行化点执行（Req 14.6）；
+  owner 隔离使用 `PeerCredential` 的 uid/owner_key（Req 5.1）。
+
+### 客户端适配
+
+| 层 | 位置 | 说明 |
+| --- | --- | --- |
+| CLI | `cli/graph_model_commands.py`（`cw graph-model ...`） | 9 个命令一一映射 RPC；daemon 不可用 fail-closed，不降级 SQLite |
+| MCP | `server/tools/tools_graph_model.py`（`graph_model_*`） | 9 个工具一一映射 RPC；写工具走 `PROTECTED_MUTATION` |
+
+路由矩阵（`deliverables/software-company/tool_migration_matrix.json` +
+`rust_ext/src/daemon/route_matrix.rs`）由 `scripts/gen_route_matrix.py` 生成，
+`scripts/verify_route_matrix.py` 做 dispatch/白名单/compat 三向一致性核对；
+工具分类与 CLI 映射真相源为 `server/tools/_categories.py`。
+
+### 阶段 3 切换与回退
+
+- 图谱路径切换：`DaemonConfig::switch_stage3_graph_db` 只改
+  `codegraph_db_path_template`，不动 `task_db_path`（治理库）与 toolchain 路径，
+  也不写任何旧库文件（Req 15.8）；
+- 回退：`rollback_stage3_graph_db` 按 `Stage3GraphSwitchRecord` 恢复原路径，
+  `graph.db` 可删除重建后重新切换；配置文件级别另提供 `<config>.stage3-backup`
+  字节级备份/恢复（Req 15.9）。
+
+---
+
 ## 下一步
 
 - [MCP 工具参考](mcp_tools.md)：243 个工具详情

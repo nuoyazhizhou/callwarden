@@ -26,7 +26,7 @@ Call Warden 把 87 个顶层命令按功能聚合为 21 个主分类（[1]-[17] 
 
 | # | 主分类 | 命令数 | 涵盖范围 | 主要 subcommand |
 | --- | --- | --- | --- | --- |
-| 1 | **Workspace & Database** | 7 | 工作区管理、数据库刷新、状态概览、分支感知、分层配置、C 图构建、S3 治理写 | `workspace`、`refresh`、`stats`、`status`、`graph`、`config`、`write` |
+| 1 | **Workspace & Database** | 8 | 工作区管理、数据库刷新、状态概览、分支感知、分层配置、C 图构建、S3 治理写 | `workspace`、`refresh`、`stats`、`status`、`graph`、`config`、`write`、`graph-model` |
 | 2 | **Query & Search** | 13 | 符号/文件/语义搜索、摘要、RAG、版本对比、最近变更、FTS 全文索引 | `search`、`grep`、`symbol`、`file`、`query`、`brief`、`map`、`fts`、`semantic-search`、`similar`、`embed`、`diff`、`changes` |
 | 3 | **Call Chain Analysis** | 13 | 调用链、拓扑、循环、孤儿、模块图、热力图、变更影响半径 | `callers`、`callees`、`call-chain`、`topo`、`impact`、`deepest`、`module-calls`、`detect-cycles`、`export-module-graph`、`call-heatmap`、`top-callers`、`orphan-symbols`、`journal` |
 | 4 | **Code Health & Metrics** | 11 | 度量、复杂度、耦合、演化、热点、流失、健康报告、驾驶舱 | `metrics`、`complexity`、`coupling`、`largest-fns`、`coupled-fns`、`fn-metrics`、`evolution`、`hotspot`、`churn`、`health-report`、`dashboard` |
@@ -47,7 +47,7 @@ Call Warden 把 87 个顶层命令按功能聚合为 21 个主分类（[1]-[17] 
 | 19 | **Daemon 运维（CLI 独有）** | 1 | daemon 启动/状态/查询/快照/备份等运维操作（UDS/HTTP 客户端） | `daemon` |
 | 20 | **安装与初始化（CLI 独有）** | 6 | 安装部署、Agent 集成包、Git hook、MCP Server、测试运行器 | `install`、`install-agent`、`install-hook`、`setup`、`server`、`test` |
 | 21 | **盲评实验（CLI 独有）** | 1 | P0 盲评对照实验的批次/纳样/指标记录/揭示全生命周期 | `experiment` |
-| **合计** | | **87** | | |
+| **合计** | | **88** | | |
 
 <!-- END:generated-overview -->
 
@@ -7030,6 +7030,282 @@ cw dependency provider-select \
   --revision 1 \
   --interface-name auth.verify \
   --provider-task-id T-provider
+```
+
+---
+
+## cw graph-model（ADR 图模型：repo / workspace view / project / snapshot）
+
+> **薄适配边界（Req 1.3、1.5）**：`cw graph-model` 只做参数解析、RPC 调用与输出
+> 格式化；路径规范化、去重、忽略规则、仓库身份判定全部由 daemon
+> `graph_model.*` RPC 实现。daemon 不可达时 fail-closed（rc=1），**不降级**本地
+> SQLite。写命令经 daemon Protected_Mutation 串行化点执行。
+
+### `graph-model repo identify`
+
+**用法**
+
+```bash
+cw graph-model repo identify <path> [--json]
+```
+
+**参数**
+
+| 参数 | 必填 | 说明 |
+| --- | --- | --- |
+| `path` | 是 | 仓库路径（daemon 负责规范化，Req 5.3） |
+| `--json` | 否 | 以 JSON 输出 |
+
+**退出码**
+
+| 退出码 | 含义 |
+| --- | --- |
+| 0 | 成功 |
+| 1 | daemon 不可达 / RPC 报错 |
+| 2 | 参数或数据库错误 |
+
+**示例**
+
+```bash
+cw graph-model repo identify /path/to/repo --json
+```
+
+### `graph-model repo list`
+
+**用法**
+
+```bash
+cw graph-model repo list [--data-class production|test] [--limit N] [--json]
+```
+
+**参数**
+
+| 参数 | 必填 | 说明 |
+| --- | --- | --- |
+| `--data-class` | 否 | 按 data_class 过滤 |
+| `--limit` | 否 | 返回条数上限（默认 200） |
+| `--json` | 否 | 以 JSON 输出 |
+
+**退出码**
+
+| 退出码 | 含义 |
+| --- | --- |
+| 0 | 成功 |
+| 1 | daemon 不可达 / RPC 报错 |
+| 2 | 参数或数据库错误 |
+
+**示例**
+
+```bash
+cw graph-model repo list --data-class production
+```
+
+### `graph-model workspace register`
+
+**用法**
+
+```bash
+cw graph-model workspace register <root> [--allow-external] [--json]
+```
+
+**参数**
+
+| 参数 | 必填 | 说明 |
+| --- | --- | --- |
+| `root` | 是 | workspace 根路径 |
+| `--allow-external` | 否 | 允许登记 data_root 之外的外部路径 |
+| `--json` | 否 | 以 JSON 输出 |
+
+**退出码**
+
+| 退出码 | 含义 |
+| --- | --- |
+| 0 | 成功（含幂等刷新，`workspace_created=false`） |
+| 1 | daemon 不可达 / RPC 报错 |
+| 2 | 参数或数据库错误 |
+
+**示例**
+
+```bash
+cw graph-model workspace register /path/to/repo
+```
+
+### `graph-model workspace resolve`
+
+**用法**
+
+```bash
+cw graph-model workspace resolve <workspace_id> [--json]
+```
+
+**参数**
+
+| 参数 | 必填 | 说明 |
+| --- | --- | --- |
+| `workspace_id` | 是 | workspace id |
+| `--json` | 否 | 以 JSON 输出 |
+
+**退出码**
+
+| 退出码 | 含义 |
+| --- | --- |
+| 0 | 成功（状态 live / alias_resolved / tombstoned / missing） |
+| 1 | daemon 不可达 / RPC 报错 |
+| 2 | 参数或数据库错误 |
+
+**示例**
+
+```bash
+cw graph-model workspace resolve 12 --json
+```
+
+### `graph-model workspace list`
+
+**用法**
+
+```bash
+cw graph-model workspace list [--repo-id N] [--include-inactive] [--limit N] [--json]
+```
+
+**参数**
+
+| 参数 | 必填 | 说明 |
+| --- | --- | --- |
+| `--repo-id` | 否 | 按 repo 过滤 |
+| `--include-inactive` | 否 | 包含已失效 workspace |
+| `--limit` | 否 | 返回条数上限（默认 200） |
+| `--json` | 否 | 以 JSON 输出 |
+
+**退出码**
+
+| 退出码 | 含义 |
+| --- | --- |
+| 0 | 成功 |
+| 1 | daemon 不可达 / RPC 报错 |
+| 2 | 参数或数据库错误 |
+
+**示例**
+
+```bash
+cw graph-model workspace list --repo-id 3
+```
+
+### `graph-model project create`
+
+**用法**
+
+```bash
+cw graph-model project create <name> [--json]
+```
+
+**参数**
+
+| 参数 | 必填 | 说明 |
+| --- | --- | --- |
+| `name` | 是 | project 名称（同名幂等） |
+| `--json` | 否 | 以 JSON 输出 |
+
+**退出码**
+
+| 退出码 | 含义 |
+| --- | --- |
+| 0 | 成功（含已存在，`created=false`） |
+| 1 | daemon 不可达 / RPC 报错 |
+| 2 | 参数或数据库错误 |
+
+**示例**
+
+```bash
+cw graph-model project create billing
+```
+
+### `graph-model project list`
+
+**用法**
+
+```bash
+cw graph-model project list [--json]
+```
+
+**参数**
+
+| 参数 | 必填 | 说明 |
+| --- | --- | --- |
+| `--json` | 否 | 以 JSON 输出 |
+
+**退出码**
+
+| 退出码 | 含义 |
+| --- | --- |
+| 0 | 成功 |
+| 1 | daemon 不可达 / RPC 报错 |
+| 2 | 参数或数据库错误 |
+
+**示例**
+
+```bash
+cw graph-model project list
+```
+
+### `graph-model snapshot build`
+
+**用法**
+
+```bash
+cw graph-model snapshot build <repo_root> --repo-id N [--commit REF] [--json]
+```
+
+**参数**
+
+| 参数 | 必填 | 说明 |
+| --- | --- | --- |
+| `repo_root` | 是 | repo 根路径 |
+| `--repo-id` | 是 | 治理库 repo id |
+| `--commit` | 否 | git commit/ref（默认 HEAD） |
+| `--json` | 否 | 以 JSON 输出 |
+
+**退出码**
+
+| 退出码 | 含义 |
+| --- | --- |
+| 0 | 成功（写入 graph.db） |
+| 1 | daemon 不可达 / RPC 报错 |
+| 2 | 参数或数据库错误 |
+
+**示例**
+
+```bash
+cw graph-model snapshot build /path/to/repo --repo-id 3 --commit HEAD
+```
+
+### `graph-model snapshot refresh-overlay`
+
+**用法**
+
+```bash
+cw graph-model snapshot refresh-overlay <root> --workspace-id N [--json]
+```
+
+**参数**
+
+| 参数 | 必填 | 说明 |
+| --- | --- | --- |
+| `root` | 是 | workspace 根路径 |
+| `--workspace-id` | 是 | workspace id |
+| `--json` | 否 | 以 JSON 输出 |
+
+**退出码**
+
+| 退出码 | 含义 |
+| --- | --- |
+| 0 | 成功 |
+| 1 | daemon 不可达 / RPC 报错 |
+| 2 | 参数或数据库错误 |
+
+**示例**
+
+```bash
+cw graph-model snapshot refresh-overlay /path/to/repo --workspace-id 12
 ```
 
 ---
