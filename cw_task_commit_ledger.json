@@ -4802,5 +4802,14 @@
     "note": "tasks.md 15.1（Req 8.1/8.2/8.4/8.5/8.6，design §6.5）：跨仓库调用解析器 ScopeResolver — 两步算法（build_member_index 全成员符号/文件后缀/import 索引 → resolve_scope/resolve_scope_members 逐 parse 解析 blob_raw_calls）；查找顺序：同文件 exact → import_resolved（normalize_import 将 ::→/、去./、小写，与 path_suffix_keys 路径后缀匹配，跨 repo 以 import 为据 L1116）→ name_only（同成员/跨成员同名，无 import 证据默认不参与影响半径 U-09）→ external 兜底记 name_only；compute_scope_key={entity}:{sha256(entity+排序去重成员)} 确定性顺序无关，open_scope 同 key 复用、新 key 按同 entity 前缀把旧 scope 置 stale（L1118，Req 8.5/8.6）；mark_scope_stale 单独失效；增量重算事务内先 DELETE 指定成员旧边再重算，未变化成员边保留（Req 8.2），完成后 status=ready；顶层调用 caller_local_id 以 0 编码（DDL NOT NULL 披露项）；全库零外键值引用（Req 8.4）；空 members/成员不属于 scope/非法 kind 一律 fail-closed（E_SCOPE_INVALID/E_SCOPE_NOT_FOUND）。验收：cargo test -p callwarden-core --lib graph_store::scope_resolver 10 passed / 0 failed；rustfmt 通过；快照 ee9bb88c28ed2715 已发布",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-03"
+  },
+  "main_person_chore_20261203_inline_spawn_guard_batch": {
+    "task_id": "MAIN-PERSON-CHORE-20261203",
+    "commit_id": "44d300e1394140fcde7fd08e2b0d0528693c348a",
+    "status": "new_in_master",
+    "scope": "tests/ 16 文件（c16/c17/c21 workspace authority、http_*_cutover/transport/integration/capability_registry、mtls_control_plane、rust_cli_diff、workspace_*_rpc_http）",
+    "note": "主理人跨域机械 chore：承 db12813（只修 acceptance 内联 spawn）与 c49ffaa（修 w3_harness 共享 spawn），收口剩余 16 个测试文件各自内联 daemon spawn 未对齐部署版 test_client_guard 的历史欠账。全量扫描 159 F 中 170 处 E_TEST_CLIENT_ON_PRODUCTION 根因：daemon env 从 pytest copy() 继承 PYTEST_CURRENT_TEST/CW_TEST_MODE（env_is_test=true→所有客户端判 test）+ 隔离根缺 data_root.json（SKIP_AUTO_SETUP 跳过建标→按 production）→ 写 RPC fail-closed 拒绝。补丁逐文件纯增量 +13 行（与 acceptance 版逐字同口径）：daemon env 剥 2 个 pytest 标记 + 隔离根写 data_class=test 标记。纯测试基建，不触生产代码/daemon 二进制/部署窗口。验证（逐批）：c21+workspace_snapshot 34 passed（此前 28 F）；rust_cli_diff 全过（此前 37 F，x 为预期 xfail）；c17+http_compat_worker+http_combined_worker+http_daemon_integration 71 passed 1 skipped；principal_authorization+workspace_write+http_transport+http_governance+workspace_rpc+c16+capability_registry 197 passed；default_transport+native_read_cutover+mtls_control_plane 全过；16 文件 py_compile 通过。git commit 时遇并行会话 d99820f 遗留 0 字节 stale index.lock（7.5 分钟无 git 进程持有），清除后提交。全量复跑后台进行中。",
+    "executor": "callwarden-alm-team-lead / inline-guard-batch-20261203",
+    "updated_at": "2026-12-03"
   }
 }
