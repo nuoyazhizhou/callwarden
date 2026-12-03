@@ -4792,5 +4792,15 @@
     "note": "tasks.md 14.2（Req 5.7，design §5.1）：project 定义存储 — RefSelector 三形态严格解析（workspace:<id> 正整数无前导零 / ref:<name> 非空无空白控制字符 / commit:<sha> 40或64位hex 小写规范化，parse↔as_str 往返）；create_project 按 name 幂等（重名返回已有行 created=false，trim 入库）；add_project_member (project_id,repo_id) upsert + 显式外键校验（E_PROJECT_NOT_FOUND/E_PROJECT_REPO_NOT_FOUND fail-closed）；list_projects/list_project_members 读取（不存在 project 成员为空集，供 15.1 ScopeResolver 消费）。ref_selector 只校验形态不校验可达性（解析期语义归 ScopeResolver，与 design 分层一致）。验收：cargo test -p callwarden-core --lib identity::project_store 8 passed / 0 failed；identity:: 全模块 49 passed / 0 failed 无回归；rustfmt --check 通过；快照 ee9bb88c28ed2715（generation 3）已发布",
     "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
     "updated_at": "2026-12-03"
+  },
+  "T-1796110370698-aedb3f24:s15.1": {
+    "task_id": "T-1796110370698-aedb3f24",
+    "step_id": "S-1796110370719-b01aa334",
+    "commit_id": "28adc3b8b488619c168056f03c4bc8a476bdbd31",
+    "status": "new_in_master",
+    "scope": "rust_ext/src/daemon/graph_store/scope_resolver.rs（新增，step 白名单）；白名单外披露：graph_store/mod.rs 追加 pub mod scope_resolver + pub use 导出",
+    "note": "tasks.md 15.1（Req 8.1/8.2/8.4/8.5/8.6，design §6.5）：跨仓库调用解析器 ScopeResolver — 两步算法（build_member_index 全成员符号/文件后缀/import 索引 → resolve_scope/resolve_scope_members 逐 parse 解析 blob_raw_calls）；查找顺序：同文件 exact → import_resolved（normalize_import 将 ::→/、去./、小写，与 path_suffix_keys 路径后缀匹配，跨 repo 以 import 为据 L1116）→ name_only（同成员/跨成员同名，无 import 证据默认不参与影响半径 U-09）→ external 兜底记 name_only；compute_scope_key={entity}:{sha256(entity+排序去重成员)} 确定性顺序无关，open_scope 同 key 复用、新 key 按同 entity 前缀把旧 scope 置 stale（L1118，Req 8.5/8.6）；mark_scope_stale 单独失效；增量重算事务内先 DELETE 指定成员旧边再重算，未变化成员边保留（Req 8.2），完成后 status=ready；顶层调用 caller_local_id 以 0 编码（DDL NOT NULL 披露项）；全库零外键值引用（Req 8.4）；空 members/成员不属于 scope/非法 kind 一律 fail-closed（E_SCOPE_INVALID/E_SCOPE_NOT_FOUND）。验收：cargo test -p callwarden-core --lib graph_store::scope_resolver 10 passed / 0 failed；rustfmt 通过；快照 ee9bb88c28ed2715 已发布",
+    "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+    "updated_at": "2026-12-03"
   }
 }
