@@ -7,6 +7,7 @@
 
 pub mod batch_writer;
 pub mod blob_store;
+pub mod data_class_guard;
 pub mod gc;
 pub mod overlay;
 pub mod schema;
@@ -17,6 +18,10 @@ pub mod workspace_view;
 
 pub use batch_writer::{BatchReport, BatchWriter, BatchWriterError, DEFAULT_MAX_BATCH_MS};
 pub use blob_store::{BlobStore, BlobStoreError, BlobSymbol, ParseOutcome};
+pub use data_class_guard::{
+    classify_repo_data_class, ensure_indexable, ensure_indexable_for_daemon, DataClassGuardError,
+    RepoDataClass, E_REPO_NOT_PRODUCTION, TESTCODE_DIR,
+};
 pub use gc::{gc_unreferenced_blobs, BlobGcError, GcReport};
 pub use overlay::{refresh_overlay, OverlayError, OverlayRefresh};
 pub use schema::{
