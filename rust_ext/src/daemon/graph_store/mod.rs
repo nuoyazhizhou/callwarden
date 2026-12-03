@@ -13,6 +13,7 @@ pub mod schema;
 pub mod snapshot_git;
 pub mod snapshot_plain;
 pub mod view_paths;
+pub mod workspace_view;
 
 pub use batch_writer::{BatchReport, BatchWriter, BatchWriterError, DEFAULT_MAX_BATCH_MS};
 pub use blob_store::{BlobStore, BlobStoreError, BlobSymbol, ParseOutcome};
@@ -24,3 +25,4 @@ pub use schema::{
 pub use snapshot_git::{build_snapshot, SnapshotBuild, SnapshotGitError, CANON_RULES_VERSION};
 pub use snapshot_plain::{build_plain_snapshot, SnapshotPlainError};
 pub use view_paths::{derive_module_path, derive_symbol_view_name, qualify_symbol};
+pub use workspace_view::{files_of, WorkspaceFile, WorkspaceViewError};
