@@ -17,6 +17,9 @@ Call Warden 一键安装脚本：级联安装核心依赖 + 各语言 tree-sitte
 2. 失败不中断：单个包安装失败只警告，继续安装其他包
 3. 状态可见：每个包安装前后打印状态（已有/安装中/成功/失败）
 4. 幂等：重复运行不会出错，已安装的包会跳过
+5. 运行时依赖前置校验：安装前检查 git 版本 >= 2.36（Req 7.8，daemon
+   repo 识别依赖 `rev-parse --path-format=absolute` 与 `--show-object-format`），
+   不满足只警告不中断 pip 安装
 
 退出码：
     0 = 全部成功
@@ -30,14 +33,58 @@ import importlib
 import importlib.util
 import json
 import os
+import re
 import shutil
 import stat
 import subprocess
 import sys
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Set
+from typing import Dict, List, Optional, Set, Tuple
 
 from .i18n import t
+
+# ---------------------------------------------------------------------
+# git 版本检测（Req 7.8 / design §14）
+# ---------------------------------------------------------------------
+
+# daemon 的 git 探测（identity/git_probe.rs）使用
+# `rev-parse --path-format=absolute` 与 `--show-object-format`，
+# 二者要求 git >= 2.36；低于该版本时 repo 识别会以 E_GIT_PROBE_FAILED 失败。
+MIN_GIT_VERSION: Tuple[int, int] = (2, 36)
+
+
+def parse_git_version(output: str) -> Optional[Tuple[int, int]]:
+    """解析 `git --version` 的输出为 (major, minor) 元组。
+
+    兼容 `git version 2.45.0.windows.1`（Windows）、`git version 2.36.1`
+    等格式；无版本号或格式异常时返回 None。
+    """
+    tokens = output.strip().split()
+    # 期望形如 ["git", "version", "2.45.0.windows.1"]
+    if len(tokens) < 3 or tokens[0] != "git" or tokens[1] != "version":
+        return None
+    match = re.match(r"^(\d+)\.(\d+)", tokens[2])
+    if not match:
+        return None
+    return int(match.group(1)), int(match.group(2))
+
+
+def get_git_version() -> Optional[Tuple[int, int]]:
+    """运行 `git --version` 返回 (major, minor)。
+
+    git 不可用、命令异常退出或输出不可解析时返回 None（不静默降级为满足）。
+    """
+    try:
+        result = subprocess.run(
+            ["git", "--version"],
+            capture_output=True, text=True, encoding="utf-8",
+            errors="replace", timeout=10, shell=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if result.returncode != 0:
+        return None
+    return parse_git_version(result.stdout)
 
 
 # ---------------------------------------------------------------------
@@ -185,6 +232,11 @@ class CallWardenInstaller:
         if not self._check_pip():
             print(t("cli.messages.install_pip_unavailable"))
             sys.exit(2)
+
+        # 校验 git 版本（Req 7.8 / design §14：需 git >= 2.36）。
+        # git 版本不影响 pip 包安装，不满足时只警告不中断。
+        self.check_git_version()
+        print()
 
         if languages_only:
             # 仅安装指定语言的 grammar
@@ -747,6 +799,12 @@ class CallWardenInstaller:
         print("=" * 60)
         print()
 
+        # git 版本检查（Req 7.8 / design §14：daemon 运行时依赖）
+        print(t("cli.messages.install_check_git",
+                default="检查 git 版本（daemon 运行时依赖）："))
+        self.check_git_version()
+        print()
+
         print(t("cli.messages.install_check_core"))
         self._check_group(CORE_PACKAGES)
         print()
@@ -1180,6 +1238,40 @@ echo "[Call Warden] auto-capturing diff for in-progress task..."
             return result.returncode == 0
         except Exception:
             return False
+
+    def check_git_version(self) -> bool:
+        """校验 git 版本不低于 MIN_GIT_VERSION（Req 7.8 / tasks 13.6）。
+
+        git 是 daemon 的运行时依赖（repo 识别 / snapshot 清单），版本过低或
+        缺失不影响本脚本的 pip 安装步骤，故只打印警告不中断安装；
+        返回 False 供调用方在汇总中提示。
+        """
+        version = get_git_version()
+        if version is None:
+            print(t(
+                "cli.messages.install_git_missing",
+                default="  [WARN] git 命令不可用：daemon 的 repo 识别与 snapshot "
+                        "将失败（E_GIT_PROBE_FAILED）。请安装 git >= {min_version}。",
+                min_version=".".join(map(str, MIN_GIT_VERSION)),
+            ))
+            return False
+        if version < MIN_GIT_VERSION:
+            print(t(
+                "cli.messages.install_git_too_old",
+                default="  [WARN] git 版本 {version} 过旧（需 >= {min_version}）："
+                        "`rev-parse --path-format=absolute` / `--show-object-format` "
+                        "不受支持，daemon 的 repo 识别将失败。",
+                version=".".join(map(str, version)),
+                min_version=".".join(map(str, MIN_GIT_VERSION)),
+            ))
+            return False
+        print(t(
+            "cli.messages.install_git_ok",
+            default="  git 版本 {version} 满足要求（>= {min_version}）",
+            version=".".join(map(str, version)),
+            min_version=".".join(map(str, MIN_GIT_VERSION)),
+        ))
+        return True
 
     def _is_package_installed(self, spec: PackageSpec) -> bool:
         """检查包是否已安装（只解析模块 spec，不执行模块代码）。
