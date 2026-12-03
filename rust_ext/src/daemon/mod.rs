@@ -7,6 +7,9 @@ pub mod protocol;
 /// JSON-RPC dispatch 路由表 + 基础方法（跨平台，纯逻辑）
 pub mod dispatch;
 
+/// daemon RPC 薄适配层（图模型等，tasks.md 17.1）
+pub mod handlers;
+
 pub mod assignment_queue;
 /// Task 协同 RPC 模块（multi-llm-contract-collaboration D0/P1）
 pub mod task_collab;

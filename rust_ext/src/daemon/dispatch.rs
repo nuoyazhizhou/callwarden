@@ -2647,6 +2647,11 @@ pub const PROTECTED_MUTATION_METHODS: &[&str] = &[
     "snapshot.upload.commit",
     // Workspace 文件刷新（写符号图谱）
     "workspace.file.refresh",
+    // ADR-S3 17.1：图模型写面（repo/workspace 注册、project 创建、snapshot/overlay 构建）
+    "graph_model.workspace.register",
+    "graph_model.project.create",
+    "graph_model.snapshot.build",
+    "graph_model.snapshot.refresh_overlay",
     // Workspace 恢复（写操作：重建状态）
     "workspace.recover",
     // 数据库备份/还原（改变持久化状态）
@@ -3924,6 +3929,20 @@ fn dispatch_inner<S: DaemonStateExt>(
         | "freshness.status"
         | "gate.decision.query"
         | "gate.decision.append" => state.handle_collab_rpc(peer, method, params),
+
+        // ---- ADR-S3 图模型 RPC（tasks.md 17.1；薄适配层，写方法在 PROTECTED 列表）----
+        "graph_model.repo.identify"
+        | "graph_model.repo.list"
+        | "graph_model.workspace.register"
+        | "graph_model.workspace.resolve"
+        | "graph_model.workspace.list"
+        | "graph_model.project.create"
+        | "graph_model.project.list"
+        | "graph_model.snapshot.build"
+        | "graph_model.snapshot.refresh_overlay" => {
+            let owner_key = peer.owner_key();
+            super::handlers::graph_model::dispatch_rpc(method, params, peer.uid, &owner_key)
+        }
 
         // ---- task_loop 公共能力（1D3B cutover）----
         // 1D3B 已落地 Public permit：`task_loop.public_promote` 是 control-plane
