@@ -6,6 +6,7 @@
 
 pub mod git_probe;
 pub mod path_canon;
+pub mod project_store;
 pub mod register_decision;
 pub mod rel_path_guard;
 pub mod register_workspace;
