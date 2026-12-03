@@ -1,0 +1,204 @@
+"""`cw graph-model`：ADR 图模型 CLI 薄适配（tasks.md 17.2 / design §3.3）。
+
+职责边界（Req 1.3、1.5）：只做 **参数解析 → daemon RPC 调用 → 输出格式化**；
+不含路径规范化、去重、忽略规则等业务逻辑，全部由 daemon
+（`graph_model.*` RPC，tasks.md 17.1）实现。daemon 不可用时
+`call_daemon` fail-closed 抛 `DaemonUnavailableError`，绝不降级本地 SQLite。
+
+命令面（与 RPC 一一对应）：
+
+    cw graph-model repo identify <path>
+    cw graph-model repo list [--data-class C] [--limit N]
+    cw graph-model workspace register <root> [--allow-external]
+    cw graph-model workspace resolve <workspace_id>
+    cw graph-model workspace list [--repo-id N] [--include-inactive]
+    cw graph-model project create <name>
+    cw graph-model project list
+    cw graph-model snapshot build <repo_root> --repo-id N [--commit REF]
+    cw graph-model snapshot refresh-overlay <root> --workspace-id N
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from typing import Any, Dict, List, Optional, Tuple
+
+from .dispatcher import call_daemon
+
+# 写方法（与 daemon Protected_Mutation 清单一致）
+_WRITE_ACTIONS = {
+    ("workspace", "register"),
+    ("project", "create"),
+    ("snapshot", "build"),
+    ("snapshot", "refresh-overlay"),
+}
+
+JSON_FLAG_HELP = "以 JSON 输出（脚本/Agent 消费）"
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    """构建 `cw graph-model` 参数解析器（仅声明参数，不触达数据库）。"""
+    parser = argparse.ArgumentParser(
+        prog="cw graph-model",
+        description="ADR 图模型：repo / workspace view / project / snapshot（经 daemon RPC）",
+    )
+    parser.add_argument("--json", action="store_true", help=JSON_FLAG_HELP)
+    groups = parser.add_subparsers(dest="group", required=True)
+
+    repo = groups.add_parser("repo", help="repo 身份识别与查询")
+    repo_sub = repo.add_subparsers(dest="action", required=True)
+    identify = repo_sub.add_parser("identify", help="识别路径所属 repo 身份")
+    identify.add_argument("path", help="仓库路径")
+    repo_list = repo_sub.add_parser("list", help="列出已登记 repos")
+    repo_list.add_argument("--data-class", dest="data_class", help="按 data_class 过滤（production/test）")
+    repo_list.add_argument("--limit", type=int, default=200, help="返回条数上限（默认 200）")
+    repo_list.add_argument("--json", action="store_true", help=JSON_FLAG_HELP)
+
+    workspace = groups.add_parser("workspace", help="workspace view 注册/解析/列表")
+    ws_sub = workspace.add_subparsers(dest="action", required=True)
+    register = ws_sub.add_parser("register", help="注册或幂等刷新 workspace view")
+    register.add_argument("root", help="workspace 根路径")
+    register.add_argument("--allow-external", action="store_true",
+                          help="允许登记 data_root 之外的外部路径")
+    resolve = ws_sub.add_parser("resolve", help="解析 workspace 别名/tombstone")
+    resolve.add_argument("workspace_id", type=int, help="workspace id")
+    ws_list = ws_sub.add_parser("list", help="列出 workspace view")
+    ws_list.add_argument("--repo-id", dest="repo_id", type=int, help="按 repo 过滤")
+    ws_list.add_argument("--include-inactive", action="store_true", help="包含已失效 workspace")
+    ws_list.add_argument("--limit", type=int, default=200, help="返回条数上限（默认 200）")
+    ws_list.add_argument("--json", action="store_true", help=JSON_FLAG_HELP)
+
+    project = groups.add_parser("project", help="project 创建与查询")
+    project_sub = project.add_subparsers(dest="action", required=True)
+    create = project_sub.add_parser("create", help="按名称幂等创建 project")
+    create.add_argument("name", help="project 名称")
+    project_sub.add_parser("list", help="列出 projects")
+
+    snapshot = groups.add_parser("snapshot", help="repo snapshot 构建与 overlay 刷新")
+    snap_sub = snapshot.add_subparsers(dest="action", required=True)
+    build = snap_sub.add_parser("build", help="构建 repo snapshot（写入 graph.db）")
+    build.add_argument("repo_root", help="repo 根路径")
+    build.add_argument("--repo-id", dest="repo_id", type=int, required=True, help="治理库 repo id")
+    build.add_argument("--commit", default="HEAD", help="git commit / ref（默认 HEAD）")
+    overlay = snap_sub.add_parser("refresh-overlay", help="刷新 workspace overlay")
+    overlay.add_argument("root", help="workspace 根路径")
+    overlay.add_argument("--workspace-id", dest="workspace_id", type=int, required=True,
+                         help="workspace id")
+
+    return parser
+
+
+def _collect(args: argparse.Namespace) -> Tuple[str, Dict[str, Any]]:
+    """把 argparse 结果映射为（RPC 方法, 参数），不做任何业务处理。"""
+    group, action = args.group, args.action
+    if group == "repo" and action == "identify":
+        return "graph_model.repo.identify", {"path": args.path}
+    if group == "repo" and action == "list":
+        params: Dict[str, Any] = {"limit": args.limit}
+        if args.data_class:
+            params["data_class"] = args.data_class
+        return "graph_model.repo.list", params
+    if group == "workspace" and action == "register":
+        return "graph_model.workspace.register", {
+            "root": args.root,
+            "allow_external": bool(args.allow_external),
+        }
+    if group == "workspace" and action == "resolve":
+        return "graph_model.workspace.resolve", {"workspace_id": args.workspace_id}
+    if group == "workspace" and action == "list":
+        params = {"limit": args.limit, "include_inactive": bool(args.include_inactive)}
+        if args.repo_id is not None:
+            params["repo_id"] = args.repo_id
+        return "graph_model.workspace.list", params
+    if group == "project" and action == "create":
+        return "graph_model.project.create", {"name": args.name}
+    if group == "project" and action == "list":
+        return "graph_model.project.list", {}
+    if group == "snapshot" and action == "build":
+        return "graph_model.snapshot.build", {
+            "repo_root": args.repo_root,
+            "repo_id": args.repo_id,
+            "commit": args.commit,
+        }
+    if group == "snapshot" and action == "refresh-overlay":
+        return "graph_model.snapshot.refresh_overlay", {
+            "root": args.root,
+            "workspace_id": args.workspace_id,
+        }
+    raise SystemExit(f"ERROR: 未接线的 graph-model 子命令: {group} {action}")
+
+
+# 列表类响应的列定义（键, 标题）；未列出的键按出现顺序保底输出
+_TABLE_COLUMNS: Dict[str, List[Tuple[str, str]]] = {
+    "repos": [
+        ("repo_id", "ID"),
+        ("kind", "KIND"),
+        ("identity_key", "IDENTITY"),
+        ("data_class", "CLASS"),
+        ("status", "STATUS"),
+    ],
+    "workspaces": [
+        ("workspace_id", "ID"),
+        ("repo_id", "REPO"),
+        ("kind", "KIND"),
+        ("display_root", "ROOT"),
+        ("workspace_instance_id", "INSTANCE"),
+    ],
+    "projects": [
+        ("project_id", "ID"),
+        ("name", "NAME"),
+        ("created_at", "CREATED_AT"),
+    ],
+}
+
+
+def _print_rows(rows: List[Dict[str, Any]], columns: List[Tuple[str, str]]) -> None:
+    """按列定义打印简单对齐表格（客户端只做展示）。"""
+    if not rows:
+        print("(empty)")
+        return
+    widths = [len(title) for _, title in columns]
+    rendered: List[List[str]] = []
+    for row in rows:
+        cells = [str(row.get(key, "")) for key, _ in columns]
+        rendered.append(cells)
+        widths = [max(w, len(c)) for w, c in zip(widths, cells)]
+    print("  ".join(title.ljust(w) for (_, title), w in zip(columns, widths)))
+    for cells in rendered:
+        print("  ".join(cell.ljust(w) for cell, w in zip(cells, widths)))
+
+
+def _format(result: Any, as_json: bool, list_key: Optional[str]) -> None:
+    """输出格式化：JSON 原样透传，文本模式按列表键/键值对展示。"""
+    if as_json:
+        print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
+        return
+    if list_key and isinstance(result, dict) and isinstance(result.get(list_key), list):
+        rows = result[list_key]
+        _print_rows(rows, _TABLE_COLUMNS.get(list_key, []))
+        print(f"({len(rows)} {list_key})")
+        return
+    if isinstance(result, dict):
+        for key, value in result.items():
+            if isinstance(value, (dict, list)):
+                value = json.dumps(value, ensure_ascii=False)
+            print(f"{key}: {value}")
+        return
+    print(result)
+
+
+def run_graph_model_command(argv: List[str]) -> int:
+    """入口：解析参数 → 调用 daemon RPC → 格式化输出。"""
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+    method, params = _collect(args)
+    op_class = "PROTECTED_MUTATION" if (args.group, args.action) in _WRITE_ACTIONS else "READ_ONLY"
+    result = call_daemon(method, params, op_class)
+    list_key = {
+        "repo.list": "repos",
+        "workspace.list": "workspaces",
+        "project.list": "projects",
+    }.get(f"{args.group}.{args.action}")
+    as_json = bool(getattr(args, "json", False))
+    _format(result, as_json, list_key)
+    return 0

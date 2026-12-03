@@ -87,7 +87,9 @@ _SUBCOMMANDS = {"guardrail", "impact", "review", "evolution", "hotspot", "churn"
                 # P3 Identity/Attestation（Req 10.1-10.18）
                 "identity",
                 # S3（ADR-002 §8.2）：远端治理写（write.grant → 本机原子写 → write.commit）
-                "write"}
+                "write",
+                # ADR-S3 17.2：图模型 CLI 薄适配（repo/workspace/project/snapshot）
+                "graph-model"}
 
 # 只读子命令集合：这些命令不修改数据库，在 workspace 已激活时可跳过注册/激活写操作
 # 判断依据：子命令+action 组合是否涉及 INSERT/UPDATE/DELETE
@@ -1543,6 +1545,10 @@ def _dispatch_subcommand(argv, db):
             return _handle_write(argv, db)
         elif cmd == "query":
             return _handle_query(argv, db)
+        elif cmd == "graph-model":
+            # ADR-S3 17.2：图模型 CLI 薄适配（单点挂接，业务全在 daemon）
+            from .graph_model_commands import run_graph_model_command
+            return run_graph_model_command(argv) == 0
         elif cmd == "callers":
             return _handle_callers(argv, db)
         elif cmd == "callees":
