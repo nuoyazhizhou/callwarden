@@ -1,0 +1,130 @@
+# 阶段 3 检查点：验收与回滚演练证据（tasks.md 18 / Req 15.5、15.9、15.10）
+
+- 任务：`T-1796110611001-a2144a64`「[ADR-S3] 检查点：阶段 3 验收」
+- 步骤：`S-1796110611016-a2f0a108`（audit，序号 0）
+- Executor：`executor-adr-s3` / `executor-adr-s3-inst1` / `executor-adr-s3-20261203`
+- 日期：2026-12-04
+- 性质：审计/证据步骤，**零生产代码改动、零生产数据写入**；本步骤 allowed path 仅本文件
+- 结论：**检查点 NOT PASSED（能力缺口，非实现缺陷）**——阶段 3 的验收执行路径与对比基线均不存在，
+  无法在生产数据根上产出 tasks.md 18 要求的三项验收结论
+
+## 1. 阶段 3 交付链（全部 closed）
+
+| 任务 | 交付 | 关键提交 |
+| --- | --- | --- |
+| T-1796110459899-73b1db28（16.x H 层迁移、重新索引与图谱切换） | `migrate_h_layer.rs`、`reindex_compare.rs`、`config.rs` 阶段 3 切换/回退 | 7b26593、2db1931、f234e21 |
+| T-1796110548799-26828ea0（17.x RPC/CLI/MCP 适配与文档） | `graph_model.*` 9 RPC、`cw graph-model` 9 命令、9 MCP 工具、文档与收敛测试 | 8de3f15、9d9560d、8b269b4、6afedf4、14ba670、020cb83 |
+
+工具层复跑（本次，`cargo test -p callwarden-core --lib --no-default-features --features sqlite-bundled daemon::migration::`）：
+**117 passed / 0 failed**（含 `migrate_h_layer`、`reindex_compare`、`verify`、`baseline_backup` 全部用例）。
+
+## 2. 验收矩阵（tasks.md 18）
+
+| # | tasks.md 18 验收条件 | 结论 | 依据 |
+| --- | --- | --- | --- |
+| 1 | 每个生产 repo 符号数偏差不超过 1% | **GAP（G-1）** | 生产数据根不存在 ADR `graph.db`，比对目标缺失（§3） |
+| 2 | Layer_H 迁移计数一致 | **GAP（G-1）** | 同上；`migrate_h_layer` 从未在生产数据根执行（§3） |
+| 3 | 基准 W1 至 W8 不慢于阶段 0 基线 | **GAP（G-3）** | 阶段 0 只有 harness 框架，无任何 W1–W8 具体负载与基线报告（§5） |
+| 4 | 回滚演练：图谱配置指回旧库（只读），服务可用 | **PASS** | 当前配置即默认旧库；`cw status` 返回 `status: ok`（§4.1） |
+| 5 | 回滚演练：删除并重建 `graph.db` | **N/A（无对象）** | 生产 `graph.db` 不存在，且无重建执行入口（G-1/G-4） |
+| 6 | 用户确认后才把 `callwarden.db` 移入 `backups/`（不删除） | **未执行（需授权）** | 本步骤未获用户授权，且前置条件（#1/#2 通过）未满足（§6） |
+
+## 3. 生产数据根现状（只读核查，2026-12-04）
+
+数据根 `C:\Users\wanpi\.callwarden\`：
+
+| 检查项 | 实测 | 判定 |
+| --- | --- | --- |
+| `callwarden.db`（治理库权威路径 `resolve_task_db_path()` 默认值） | 1,712,381,952 B；126 张表 | 存在 |
+| 其中 ADR 治理表 `repos` / `projects` | **均不存在**（126 表中仅 `workspaces`、`tasks`、`cross_repo_deps` 等） | 治理 schema 未落地 |
+| ADR 图谱表 `snapshots` / `snapshot_entries` / `blob_parses` / `blob_symbols` | **均不存在** | 无图谱库 |
+| 生产 `graph.db`（`CW_DAEMON_GRAPH_DB` 或 `data_root/graph.db`） | **文件不存在**（全盘 `graph.db` 搜索零命中） | 重新索引未执行 |
+| `data_root/<workspace_instance>/workspace.db`（例：`4baea3ff12c2ea5c`） | 10 张表，无任何 graph/snapshot/blob 表 | 未承载图谱 |
+| `codegraph/<workspace_instance>/codegraph.db`（例：`4baea3ff12c2ea5c`） | 14 张 legacy 表，`symbols` = 358 行 | legacy 视图，非 ADR 图谱 |
+| daemon 运行态（`cw status`） | `workspace_instance_id=4baea3ff12c2ea5c`、`schema_version=62`、`files=2533`、`symbols=44646`、`calls=332864`、`status=ok` | 服务健康（legacy 路径） |
+
+结论：阶段 3 的「重新索引 → 比对 → 切换」在生产数据根**一步都未执行**。
+16.1/16.2/16.3 交付的是库函数与单元测试，生产侧从未调用，因此 `tasks.md 18` 的 #1/#2 无数据可判。
+
+## 4. 回滚演练
+
+### 4.1 「图谱配置指回旧库（只读），确认服务可用」— PASS
+
+- 当前 `codegraph_db_path_template` 为空 ⇒ `resolve_codegraph_db_path("")` 回落到
+  `default_codegraph_db_path()` = `~/.callwarden/callwarden.db`（旧库），即阶段 3 切换前的等价状态；
+- `cw status` 返回 `status: ok`（见 §3 运行态一行），读写路径正常；
+- 说明：本次未执行切换，故「指回」为现状而非演练动作；该条按「回滚态可用」判定 PASS，
+  但不能替代 §2 #1/#2（切换从未发生）。
+
+### 4.2 「删除并重建 `graph.db`」— N/A
+
+- 生产 `graph.db` 不存在，无删除对象；
+- 重建需要 `graph_model.snapshot.build`（已交付）+ 全量解析，但 H 层迁移与比对入口不在产品面（G-4），
+  重建后也无法完成 #2 的计数对照。演练留待 G-1 修复后与 #1/#2 一并执行。
+
+## 5. 基准（W1–W8）现状
+
+- 阶段 0 任务 1.8（commit `65a2cda`）只交付 **框架**：`rust_ext/benches/harness/{mod,workload,stats,report}.rs`
+  —— `WorkloadId` W1–W9 枚举、`Workload` trait、3 热身 + 20 计时、冷/热两组、JSON 报告 schema；
+  框架注释明确「具体负载由调用方实现 [`Workload`] 注入」；
+- 仓库内**没有任何 W1–W8 具体 `Workload` 实现**，也没有归档过的基准 JSON 报告
+  （`git log --diff-filter=A -- '*.json'` 无 bench 报告；`~/.callwarden/backups/stage0-adr-baseline-20261202/`
+  只有 4 个库文件 + `baseline-manifest.json`）；
+- ⇒ 「不慢于阶段 0 基线」缺被比较对象，判 GAP（G-3）；无法用当前环境伪造基线后再「自证」。
+
+## 6. 用户确认节点
+
+- tasks.md 18 要求「用户确认后才把 `callwarden.db` 移入 `backups/`，不删除」；
+- 本次步骤：**未执行任何移动/删除动作**。原因：(a) 用户未授权；(b) 前置 #1/#2 未通过，
+  阶段 3 尚未真正切换，此时移动治理库无意义且有风险；
+- 该动作需在 G-1 修复、生产迁移与比对通过、切换完成后，再以 `executor_blocked_to_user` 单独申请授权。
+
+## 7. 缺口登记（owner_route=planner，均已拆为独立整改任务）
+
+### G-1（能力缺口 / 阻断 #1 #2）：生产迁移、比对、切换无执行入口
+
+- 事实：`migrate_h_layer_from_paths`、`compare_from_paths`、`compare_h_layer_counts`、
+  `switch_stage3_graph_db`、`rollback_stage3_graph_db`、`switch_stage3_config_file` 均为
+  `callwarden-core` 内部 `pub` 函数，仅被单测调用；`graph_model.*` 9 个 RPC 只覆盖
+  repo/workspace/project/snapshot，**没有任何 migration/compare/switch 方法**；
+  `cli/` 全目录 grep `migrate_h_layer|reindex_compare|stage3` **零命中**。
+- 影响：生产级 H 层迁移、1% 符号数比对、Layer_H 计数对照、图谱切换与回退都无法由产品触发，
+  阶段 3 检查点 #1/#2 永久不可判。
+- 整改：`T-1796342273492-c2868f48`「[ADR-S3] 生产迁移/重新索引/切换执行入口（daemon RPC + CLI）」
+  （4 step：RPC 族 → CLI 薄适配 → 文档 → 收敛测试）。
+
+### G-2（验收顺序缺口 / 阻断 #4 演练语义）：切换尚未发生
+
+- 事实：`codegraph_db_path_template` 为空（默认旧库），生产从未切换到 `graph.db`。
+- 影响：§4.1 的「指回旧库」只能证明**当前态**可用，不能证明「切换后回退」链路；
+  `tasks.md 18` 期望的顺序是「先切换 → 再演练回退」。
+- 整改：并入 G-1 任务（其 `switch` / `rollback` RPC 就绪后，由检查点复跑执行真实切换+回退演练）。
+
+### G-3（基线缺口 / 阻断 #3）：W1–W8 无具体负载、无阶段 0 基线报告
+
+- 整改：`T-1796342279049-0dbbcb08`「[ADR-S0] W1-W8 基准具体负载实现与阶段 0 基线报告归档」
+  （3 step：workloads 实现 → harness 接线 → 基线 JSON 归档）。
+
+### G-4（文档/产品面缺口）：阶段 3 迁移路径未进入 CLI 参考与架构文档
+
+- 事实：`docs/cli_reference.md` 的 `cw graph-model` 只有 9 个 repo/workspace/project/snapshot 子命令；
+  `docs/architecture.md`「ADR 图模型适配层」章节未说明生产迁移编排步骤。
+- 整改：并入 G-1 任务的文档 step。
+
+## 8. 已执行的验证（本次步骤，只读/测试）
+
+| 命令 | 结果 |
+| --- | --- |
+| `cargo test -p callwarden-core --lib --no-default-features --features sqlite-bundled daemon::migration::` | 117 passed / 0 failed（4.24s，2594 filtered out） |
+| `cw status` | `status: ok`，schema 62，files 2533 / symbols 44646 / calls 332864 |
+| 只读 SQLite 核查（`mode=ro`） | `callwarden.db` 126 表、无 repos/projects/snapshots/blob_*；`workspace.db` 10 表；`codegraph.db` 14 表 |
+| `grep` `cli/`：`migrate_h_layer\|reindex_compare\|stage3` | 0 命中 |
+
+## 9. 结论与后续
+
+- **阶段 3 检查点 NOT PASSED**：6 条验收项中 1 PASS（回滚态可用）、1 N/A（无 graph.db）、
+  1 未执行（需授权）、3 GAP（#1/#2/#3）。
+- 检查点任务 `T-1796110611001-a2144a64` **不得关闭**；须在
+  `T-1796342273492-c2868f48`（G-1/G-2/G-4）与 `T-1796342279049-0dbbcb08`（G-3）闭环后，
+  由本任务重跑本证据（覆盖 §2 全部 6 条）再走 Reviewer → Adjudicator。
+- 本次未触碰生产数据根：无迁移执行、无图谱库创建、无配置切换、无 `callwarden.db` 移动。
