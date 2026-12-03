@@ -787,6 +787,26 @@ def spawn_isolated_daemon(bin_path, data_root, http_bind="127.0.0.1:0"):
     env["CW_DAEMON_CODEGRAPH_DB_TEMPLATE"] = os.path.join(
         home, ".callwarden", "callwarden.db"
     )
+    # 部署版 test_client_guard 对齐（与 test_http_daemon_release_acceptance 同口径，
+    # 收口 T-1796201799946 只修 conftest/acceptance 版遗留的 w3_harness 欠账）：
+    # ① 客户端分类读 daemon 自身进程 env 的 PYTEST_CURRENT_TEST/CW_TEST_MODE，
+    #    而 env 从 pytest 进程 copy() 而来，daemon 会被误判为 test client →
+    #    剥离这两个标记（隔离 daemon 是被测服务，不是测试客户端）。
+    # ② 数据根分类读 data_root.json；CALLWARDEN_SKIP_AUTO_SETUP=1 跳过建标，
+    #    缺标记按 production 处理 → 「test client × production 根」写 RPC 一律
+    #    E_TEST_CLIENT_ON_PRODUCTION。隔离根是 fixture 全权所有的临时目录，
+    #    显式写入 data_class=test 标记（语义真实：该根仅测试使用）。
+    for _test_marker in ("PYTEST_CURRENT_TEST", "CW_TEST_MODE"):
+        env.pop(_test_marker, None)
+    with open(os.path.join(data_root, "data_root.json"), "w", encoding="utf-8") as _f:
+        json.dump(
+            {
+                "data_class": "test",
+                "created_by": "w3-harness-spawn-isolated-daemon",
+                "created_at": int(time.time()),
+            },
+            _f,
+        )
     private_bin = _private_daemon_binary(bin_path)
     proc = subprocess.Popen(
         [private_bin, "--http-bind=" + http_bind],
