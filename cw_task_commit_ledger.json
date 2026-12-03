@@ -4763,5 +4763,14 @@
     "note": "主理人跨域机械 chore：c6a10f3（T-1796110066832-ef0e7350 s13.6）在 install.py 新增 4 处 t(\"cli.messages.install_*\") 引用（install_check_git/install_git_missing/install_git_too_old/install_git_ok）但未补 catalog，tests/test_i18n_key_existence.py 红 1F。本条在双 catalog cli.messages 下 install_check_item 之后各补 4 条：zh 逐字取 install.py default 原文（803/1251/1259/1268 行），en 按义翻译保留 {version}/{min_version} 占位符。验证：test_i18n_key_existence.py 13 passed，双 catalog json.load 合法。key 所有权属 T-1796110066832 域（该域并行会话空闲、无在途租约），本 chore 仅补翻译条目不改行为；全披露：仅触 i18n 两文件各 +4 行。",
     "executor": "callwarden-alm-team-lead / i18n-gate-chore-20261203",
     "updated_at": "2026-12-03"
+  },
+  "main_person_chore_20261203_w3_harness_test_client_guard": {
+    "task_id": "MAIN-PERSON-CHORE-20261203",
+    "commit_id": "c49ffaa3af61f586f2d4e2bd6c9a8df9e21edd52",
+    "status": "new_in_master",
+    "scope": "tests/_w3_harness.py",
+    "note": "主理人跨域机械 chore：收口 T-1796201799946（db12813）只修 acceptance/conftest 版遗留的 w3_harness 欠账——共享 spawn_isolated_daemon 未对齐部署版 test_client_guard，daemon 继承 pytest env 标记（PYTEST_CURRENT_TEST/CW_TEST_MODE）+ 隔离根缺 data_root.json（SKIP_AUTO_SETUP 跳过建标），导致 db12813 之后 w3_live 家族（conftest w3_live fixture + convergence isolated_http_daemon + test_cli_0XX/test_mcp_*_http_rpc/test_d2/d3 等几十文件）写 RPC 一律 E_TEST_CLIENT_ON_PRODUCTION。修复与 acceptance 版逐字同口径：spawn 剥离 2 个 env 标记 + 隔离根写 data_class=test 标记。纯测试基建，不触 daemon 二进制/生产路径，无部署窗口影响。验证：此前全 ERROR 的 test_task_create_subtask_steps（4）+ test_cli_02_http_rpc（2）转绿；抽样 test_mcp_build_context_http_rpc/test_cli_084_http_rpc/test_cli01_health_manifest_capability = 17 passed 2 skipped（既有条件跳过）。",
+    "executor": "callwarden-alm-team-lead / w3-guard-chore-20261203",
+    "updated_at": "2026-12-03"
   }
 }
