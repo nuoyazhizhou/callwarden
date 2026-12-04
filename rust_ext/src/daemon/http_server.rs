@@ -2392,20 +2392,11 @@ pub fn http_manifest_dir() -> PathBuf {
     }
 }
 
-/// 运行时捕获 git commit。
+/// 运行时捕获 git commit（CG-G2 起为进程内 gix 探测，不派生 `git rev-parse`）。
 pub fn current_git_commit() -> String {
-    crate::daemon::subprocess::git()
-        .args(["rev-parse", "HEAD"])
-        .output()
+    crate::daemon::git_repo::head_oid(std::path::Path::new("."))
         .ok()
-        .and_then(|o| {
-            if o.status.success() {
-                String::from_utf8(o.stdout).ok()
-            } else {
-                None
-            }
-        })
-        .map(|s| s.trim().to_string())
+        .flatten()
         .unwrap_or_else(|| "unknown".to_string())
 }
 

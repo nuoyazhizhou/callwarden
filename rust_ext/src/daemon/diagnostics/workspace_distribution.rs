@@ -304,46 +304,26 @@ pub struct RepoProbe {
     pub common_dir: Option<String>,
 }
 
-/// 探测 git 顶层目录与公共目录；目录不存在或非 git 目录返回全 `None`
+/// 探测 git 顶层目录与公共目录；目录不存在或非 git 目录返回全 `None`。
+///
+/// CG-G2：走进程内 [`crate::daemon::git_repo`]（gix），不再派生 `git rev-parse`
+/// 子进程；诊断路径保持“探测失败静默降级为全 None”的既有语义。
 pub fn probe_repo(canonical_root: &str) -> RepoProbe {
     let dir = Path::new(canonical_root);
     if !dir.is_dir() {
         return RepoProbe::default();
     }
-    let output = match crate::daemon::subprocess::git()
-        .arg("-C")
-        .arg(dir)
-        .arg("rev-parse")
-        .arg("--show-toplevel")
-        .arg("--git-common-dir")
-        .output()
-    {
-        Ok(out) if out.status.success() => out,
-        _ => return RepoProbe::default(),
+    let info = match crate::daemon::git_repo::open_repo(dir) {
+        Ok(info) => info,
+        Err(_) => return RepoProbe::default(),
     };
-    let text = String::from_utf8_lossy(&output.stdout);
-    let mut lines = text.lines();
-    let toplevel = lines.next().and_then(|line| canonical_join(dir, line));
-    let common_dir = lines.next().and_then(|line| canonical_join(dir, line));
     RepoProbe {
-        toplevel,
-        common_dir,
+        toplevel: info
+            .toplevel
+            .as_deref()
+            .and_then(|path| canonicalize_root(&path.to_string_lossy())),
+        common_dir: canonicalize_root(&info.common_dir.to_string_lossy()),
     }
-}
-
-/// 把 git 输出的相对路径按 root 拼成绝对路径再规范化
-fn canonical_join(base: &Path, raw: &str) -> Option<String> {
-    let raw = raw.trim();
-    if raw.is_empty() {
-        return None;
-    }
-    let path = Path::new(raw);
-    let joined: PathBuf = if path.is_absolute() {
-        path.to_path_buf()
-    } else {
-        base.join(path)
-    };
-    canonicalize_root(&joined.to_string_lossy())
 }
 
 /// 分类上下文（已规范化字符串）
@@ -516,7 +496,7 @@ pub struct DistributionOptions {
     pub self_repo_root: Option<PathBuf>,
     /// 显式分类上下文；给出时优先于 `self_repo_root` + 环境推导
     pub category_context: Option<CategoryContext>,
-    /// 是否调用 git 探测 `repo_common_dir`（单测关掉可避免子进程）
+    /// 是否探测 `repo_common_dir`（CG-G2 起为进程内 gix 探测；单测关掉可省 IO）
     pub probe_git: bool,
     /// 统计预算（design §3.2：30 秒）
     pub budget: Duration,

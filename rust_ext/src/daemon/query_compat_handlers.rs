@@ -2362,16 +2362,10 @@ pub fn handle_bootstrap_status(
             .map_err(|e| DaemonRpcError::internal_error(format!("bootstrap workspace: {e}")))?;
         if let Some(root) = &workspace_root {
             if std::path::Path::new(root).join(".git").is_dir() {
-                if let Ok(output) = crate::daemon::subprocess::git()
-                    .args(["rev-parse", "HEAD"])
-                    .current_dir(root)
-                    .output()
+                // CG-G2：HEAD 探测走进程内 gix，不再派生 `git rev-parse HEAD`
+                if let Ok(Some(head)) = crate::daemon::git_repo::head_oid(std::path::Path::new(root))
                 {
-                    if output.status.success() {
-                        current_head = String::from_utf8_lossy(&output.stdout)
-                            .trim_end_matches(['\r', '\n'])
-                            .to_string();
-                    }
+                    current_head = head;
                 }
             }
         }
@@ -6999,12 +6993,9 @@ fn dash_overview_git(conn: &Connection, workspace_id: i64) -> (String, bool, boo
             |r| r.get(0),
         )
         .unwrap_or_default();
-    let git_head = crate::daemon::subprocess::git()
-        .args(["-C", &root, "rev-parse", "HEAD"])
-        .output()
+    let git_head = crate::daemon::git_repo::head_oid(std::path::Path::new(&root))
         .ok()
-        .filter(|out| out.status.success())
-        .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_string())
+        .flatten()
         .filter(|s| !s.is_empty());
     let scan_head: Option<String> = conn
         .query_row(

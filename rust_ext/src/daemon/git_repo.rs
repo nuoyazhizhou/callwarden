@@ -13,14 +13,20 @@
 //! 本模块用 [gix]（gitoxide，纯 Rust，不依赖 libgit2 的 C 工具链）在进程内完成
 //! **只读**探测，是后续「子进程 → 进程内 API」收敛（CG-G2..G5）的底座。
 //!
-//! # 能力边界（本卡只做四件事）
+//! # 能力边界（CG-G1 四能力 + CG-G2 元数据补全）
 //!
-//! - [`open_repo`]：向上发现并打开仓库，一次取齐形态 / toplevel / common dir / HEAD；
+//! - [`open_repo`]：向上发现并打开仓库，一次取齐形态 / toplevel / common dir /
+//!   git dir / HEAD / HEAD 符号引用 / object format / origin url / superproject；
 //! - [`toplevel`]：工作树根（bare 仓库为 `None`）；
 //! - [`common_dir`]：git common dir（worktree 与主仓共享）；
 //! - [`head_oid`]：HEAD 指向的对象 id（空仓库 / unborn 分支为 `None`）。
 //!
-//! 明确**不做**：任何写操作（fetch/clone/checkout/index 回写）、对象读写、diff、
+//! CG-G2 起 [`open_repo`] 的返回值同时覆盖 `daemon::identity::git_probe` 原先用
+//! `git rev-parse` / `symbolic-ref` / `config --get` 取的七类元数据，因此
+//! identity 探测、诊断探针与 HEAD 查询不再派生 git 子进程。
+//!
+//! 明确**不做**：任何写操作（fetch/clone/checkout/index 回写）、对象内容读取
+//! （`ls-tree` / `cat-file`，属 CG-G3）、历史与 diff（`git log` / `git diff`，属 CG-G4）、
 //! 引用遍历统计、ignore/excludes 求值。这些由后续卡按需增量启用 gix feature。
 //!
 //! # fail-closed 约定
@@ -37,7 +43,8 @@
 //!
 //! [gix]: https://github.com/GitoxideLabs/gitoxide
 
-use std::path::{Path, PathBuf};
+use std::ffi::OsStr;
+use std::path::{Component, Path, PathBuf};
 
 /// 目标路径及其祖先都不是 git 仓库。
 pub const E_GIT_REPO_NOT_FOUND: &str = "E_GIT_REPO_NOT_FOUND";
@@ -121,7 +128,7 @@ impl RepoShape {
     }
 }
 
-/// 一次只读探测的完整结果（不含对象内容，只有位置与 HEAD）。
+/// 一次只读探测的完整结果（不含对象内容，只有位置与 HEAD 元数据）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GitRepoInfo {
     /// 工作树 / 裸仓库。
@@ -130,15 +137,28 @@ pub struct GitRepoInfo {
     pub toplevel: Option<PathBuf>,
     /// git common dir（worktree 与主仓共享）。
     pub common_dir: PathBuf,
+    /// 当前 checkout 的 git dir（worktree / 子模块各自独立）。
+    pub git_dir: PathBuf,
     /// HEAD 指向的对象 id（小写十六进制）；空仓库为 `None`。
     pub head_oid: Option<String>,
+    /// HEAD 指向的符号引用名（如 `refs/heads/main`）；detached HEAD 为 `None`。
+    ///
+    /// 未出生分支仍返回名字，与 `git symbolic-ref -q HEAD` 一致。
+    pub head_ref: Option<String>,
+    /// 对象哈希算法：`sha1` / `sha256`（与 `git rev-parse --show-object-format` 一致）。
+    pub object_format: String,
+    /// `remote.origin.url` 原值；未配置为 `None`。
+    pub origin_url: Option<String>,
+    /// 子模块的父工作树根；非子模块为 `None`。
+    pub superproject: Option<PathBuf>,
 }
 
-/// 向上发现并打开仓库，一次取齐形态 / toplevel / common dir / HEAD。
+/// 向上发现并打开仓库，一次取齐形态 / 路径 / HEAD / 配置元数据。
 pub fn open_repo(path: &Path) -> Result<GitRepoInfo, GitRepoError> {
     let repo = open(path)?;
 
     let common_dir = repo.common_dir().to_path_buf();
+    let git_dir = repo.git_dir().to_path_buf();
     let (shape, toplevel) = match repo.work_dir() {
         Some(work_dir) => (RepoShape::WorkTree, Some(work_dir.to_path_buf())),
         None => (RepoShape::Bare, None),
@@ -148,6 +168,9 @@ pub fn open_repo(path: &Path) -> Result<GitRepoInfo, GitRepoError> {
         path: path.to_path_buf(),
         detail: format!("HEAD 不可读取: {err}"),
     })?;
+    let head_ref = head
+        .referent_name()
+        .map(|name: &gix::refs::FullNameRef| name.to_string());
     let head_oid = head
         .try_into_peeled_id()
         .map_err(|err| GitRepoError::Corrupt {
@@ -156,11 +179,25 @@ pub fn open_repo(path: &Path) -> Result<GitRepoInfo, GitRepoError> {
         })?
         .map(|id| id.detach().to_string());
 
+    let object_format = repo.object_hash().to_string();
+    let origin_url = repo
+        .config_snapshot()
+        .string("remote.origin.url")
+        .map(|value| String::from_utf8_lossy(value.as_ref()).trim().to_string())
+        .filter(|url| !url.is_empty());
+
+    let superproject = detect_superproject(&git_dir);
+
     Ok(GitRepoInfo {
         shape,
         toplevel,
         common_dir,
+        git_dir,
         head_oid,
+        head_ref,
+        object_format,
+        origin_url,
+        superproject,
     })
 }
 
@@ -177,6 +214,85 @@ pub fn common_dir(path: &Path) -> Result<PathBuf, GitRepoError> {
 /// HEAD 指向的对象 id（小写十六进制）；空仓库 / unborn 分支返回 `None`。
 pub fn head_oid(path: &Path) -> Result<Option<String>, GitRepoError> {
     open_repo(path).map(|info| info.head_oid)
+}
+
+/// 子模块的父工作树根；非子模块（含 linked worktree）返回 `None`。
+///
+/// 判定完全基于 gitdir 布局，不读 `.gitmodules`：
+///
+/// - 子模块的 gitdir 形如 `<super>/.git/modules/<name>`（嵌套子模块为
+///   `<super>/.git/modules/<a>/modules/<b>`），去掉末尾 `modules/<...>` 得到父仓 gitdir，
+///   再由父仓 gitdir 反推父工作树根；
+/// - 父工作树必须存在，且父仓 config 中登记了 `submodule.<name>.url`
+///   （对齐 `git rev-parse --show-superproject-working-tree` 的“已登记”语义）。
+fn detect_superproject(git_dir: &Path) -> Option<PathBuf> {
+    let comps: Vec<Component<'_>> = git_dir.components().collect();
+    let modules_pos = comps
+        .iter()
+        .rposition(|c| c.as_os_str() == OsStr::new("modules"))?;
+    let name: Vec<&OsStr> = comps[modules_pos + 1..]
+        .iter()
+        .map(|c| c.as_os_str())
+        .collect();
+    if name.is_empty() {
+        return None;
+    }
+
+    let super_git_dir: PathBuf = comps[..modules_pos].iter().map(|c| c.as_os_str()).collect();
+    let super_root = worktree_of_git_dir(&super_git_dir)?;
+    if !super_root.join(".git").exists() {
+        return None;
+    }
+
+    let name = name
+        .iter()
+        .map(|part| part.to_string_lossy().into_owned())
+        .collect::<Vec<_>>()
+        .join("/");
+    let key = format!("submodule.{name}.url");
+    let super_repo = gix::open(&super_root).ok()?;
+    super_repo
+        .config_snapshot()
+        .string(key.as_str())
+        .map(|_| super_root)
+}
+
+/// 由 gitdir 反推其工作树根。
+///
+/// - `.../.git` → 父目录（普通仓库 / 主仓）；
+/// - `.../.git/modules/<name>` → 递归父仓 gitdir 得到父工作树，再拼上 `<name>`；
+/// - 其它布局（如 `.git/worktrees/<name>`）→ `None`（linked worktree 不是子模块）。
+fn worktree_of_git_dir(git_dir: &Path) -> Option<PathBuf> {
+    let comps: Vec<Component<'_>> = git_dir.components().collect();
+    let last = comps.last()?;
+    if last.as_os_str() == OsStr::new(".git") {
+        let parent: PathBuf = comps[..comps.len() - 1]
+            .iter()
+            .map(|c| c.as_os_str())
+            .collect();
+        return if parent.as_os_str().is_empty() {
+            None
+        } else {
+            Some(parent)
+        };
+    }
+
+    let modules_pos = comps
+        .iter()
+        .rposition(|c| c.as_os_str() == OsStr::new("modules"))?;
+    let name: Vec<&OsStr> = comps[modules_pos + 1..]
+        .iter()
+        .map(|c| c.as_os_str())
+        .collect();
+    if name.is_empty() {
+        return None;
+    }
+    let super_git_dir: PathBuf = comps[..modules_pos].iter().map(|c| c.as_os_str()).collect();
+    let mut root = worktree_of_git_dir(&super_git_dir)?;
+    for part in name {
+        root.push(part);
+    }
+    Some(root)
 }
 
 /// 打开仓库（仅 `gix::discover` 的薄封装 + 错误分档）。
@@ -368,5 +484,153 @@ mod tests {
         // 错误码是 RPC 契约的一部分，改动等于破坏兼容
         assert_eq!(E_GIT_REPO_NOT_FOUND, "E_GIT_REPO_NOT_FOUND");
         assert_eq!(E_GIT_REPO_CORRUPT, "E_GIT_REPO_CORRUPT");
+    }
+
+    // ============================================
+    // CG-G2：元数据与 `git rev-parse` / `symbolic-ref` / `config` 的等价性
+    // （git 仅作为测试基线；生产路径零子进程）
+    // ============================================
+
+    /// 两侧都做 realpath 后再比，避免 Windows 8.3 短名 / `\\?\` 前缀 / 分隔符差异。
+    fn canon(path: &Path) -> PathBuf {
+        std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())
+    }
+
+    fn setup_repo(tmp: &Path, name: &str) -> PathBuf {
+        let root = tmp.join(name);
+        std::fs::create_dir_all(&root).expect("建目录");
+        init_worktree_with_commit(&root);
+        root
+    }
+
+    #[test]
+    fn metadata_matches_git_plumbing() {
+        let tmp = tempfile::tempdir().expect("临时目录");
+        let root = setup_repo(tmp.path(), "repo");
+        git(&root, &["remote", "add", "origin", "https://example.invalid/x.git"]);
+
+        let info = open_repo(&root).expect("打开仓库");
+
+        let expected_toplevel = git(&root, &["rev-parse", "--show-toplevel"]);
+        assert_eq!(
+            canon(info.toplevel.as_deref().expect("toplevel")),
+            canon(Path::new(&expected_toplevel))
+        );
+        assert_eq!(
+            canon(&info.git_dir),
+            canon(Path::new(&git(&root, &["rev-parse", "--absolute-git-dir"])))
+        );
+        let expected_common = root.join(git(&root, &["rev-parse", "--git-common-dir"]));
+        assert_eq!(canon(&info.common_dir), canon(&expected_common));
+        assert_eq!(
+            info.head_oid.as_deref(),
+            Some(git(&root, &["rev-parse", "HEAD"]).as_str())
+        );
+        assert_eq!(
+            info.head_ref.as_deref(),
+            Some(git(&root, &["symbolic-ref", "-q", "HEAD"]).as_str())
+        );
+        assert_eq!(
+            info.object_format,
+            git(&root, &["rev-parse", "--show-object-format"])
+        );
+        assert_eq!(
+            info.origin_url.as_deref(),
+            Some("https://example.invalid/x.git"),
+            "origin url 与 git config --get remote.origin.url 一致"
+        );
+        assert_eq!(info.superproject, None, "普通仓库不是子模块");
+    }
+
+    #[test]
+    fn detached_head_has_no_ref() {
+        let tmp = tempfile::tempdir().expect("临时目录");
+        let root = setup_repo(tmp.path(), "repo");
+        git(&root, &["checkout", "-q", "--detach"]);
+
+        let info = open_repo(&root).expect("打开 detached HEAD 仓库");
+        assert_eq!(info.head_ref, None, "detached HEAD 无符号引用");
+        assert_eq!(
+            info.head_oid.as_deref(),
+            Some(git(&root, &["rev-parse", "HEAD"]).as_str())
+        );
+    }
+
+    #[test]
+    fn unborn_branch_still_reports_head_ref() {
+        let tmp = tempfile::tempdir().expect("临时目录");
+        let root = tmp.path().join("empty");
+        std::fs::create_dir_all(&root).expect("建目录");
+        git(&root, &["init", "-q"]);
+
+        let info = open_repo(&root).expect("打开空仓库");
+        assert_eq!(info.head_oid, None, "未出生分支没有 HEAD 对象");
+        assert_eq!(
+            info.head_ref.as_deref(),
+            Some(git(&root, &["symbolic-ref", "-q", "HEAD"]).as_str()),
+            "未出生分支仍应返回 HEAD 指向的 ref 名（对齐 symbolic-ref）"
+        );
+    }
+
+    #[test]
+    fn no_remote_means_no_origin_url() {
+        let tmp = tempfile::tempdir().expect("临时目录");
+        let root = setup_repo(tmp.path(), "repo");
+        let info = open_repo(&root).expect("打开仓库");
+        assert_eq!(info.origin_url, None);
+    }
+
+    #[test]
+    fn submodule_reports_superproject_like_git() {
+        let tmp = tempfile::tempdir().expect("临时目录");
+        let super_root = setup_repo(tmp.path(), "super");
+        let sub_root = setup_repo(tmp.path(), "sub");
+
+        git(
+            &super_root,
+            &[
+                "-c",
+                "protocol.file.allow=always",
+                "submodule",
+                "add",
+                sub_root.to_str().expect("UTF-8 临时路径"),
+                "sub",
+            ],
+        );
+        let sub_worktree = super_root.join("sub");
+        let expected = git(&sub_worktree, &["rev-parse", "--show-superproject-working-tree"]);
+        assert!(!expected.is_empty(), "夹具应处于子模块内");
+
+        let info = open_repo(&sub_worktree).expect("打开子模块");
+        assert_eq!(
+            canon(info.superproject.as_deref().expect("superproject")),
+            canon(Path::new(&expected)),
+            "superproject 与 git rev-parse --show-superproject-working-tree 一致"
+        );
+
+        let super_info = open_repo(&super_root).expect("打开父仓");
+        assert_eq!(super_info.superproject, None, "父仓自身不是子模块");
+    }
+
+    #[test]
+    fn worktree_of_git_dir_handles_nested_submodules() {
+        // 嵌套子模块：gitdir <top>/.git/modules/a/modules/b 对应工作树 <top>/a/b
+        let nested = Path::new("top")
+            .join(".git")
+            .join("modules")
+            .join("a")
+            .join("modules")
+            .join("b");
+        assert_eq!(
+            worktree_of_git_dir(&nested),
+            Some(Path::new("top").join("a").join("b")),
+            "嵌套子模块应递归逐层还原工作树"
+        );
+        // 单层子模块：<top>/.git/modules/a → <top>/a
+        let single = Path::new("top").join(".git").join("modules").join("a");
+        assert_eq!(worktree_of_git_dir(&single), Some(Path::new("top").join("a")));
+        // linked worktree 布局不是子模块
+        let worktree = Path::new("main").join(".git").join("worktrees").join("wt");
+        assert_eq!(worktree_of_git_dir(&worktree), None);
     }
 }
