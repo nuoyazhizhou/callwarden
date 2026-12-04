@@ -4881,5 +4881,35 @@
     "note": "CG-G5：CLI + Python 侧「只为拿 git 元数据」的子进程收敛。(Rust) cli/refresh.rs::current_git_commit、cli/security.rs::current_git_head 改 git_repo::head_oid（security 保留 .git 存在性前置判断以维持裸仓库空串语义）；cli/external.rs::run_git_import 的 `git log` + 逐提交 `git diff-tree --name-status`（1+N 子进程）改一次 git_repo::log_with_changes。(Python) agent_protocol._probe_git_head 改纯文件解析（HEAD → loose ref → packed-refs；worktree 经 commondir；detached 取内联 sha），零子进程；db/db_base.py 新增 resolve_git_dir/read_git_head_sha/read_git_previous_head_sha（HEAD~1 读 logs/HEAD reflog 最后一条 old），db_bootstrap 三处 rev-parse、db_build._get_head_commit_cached 改为调用之；reflog 缺失时 HEAD~1 保留子进程回退。install.py 修正「daemon git 探测需要 git>=2.36」的过时注释（daemon 已全 gix）。保留并披露：cli/external.rs run_git_show（--stat 需逐文件增删行统计）、cli/task.rs git_stdout（git status 需 gix status feature）、db_git.py/db_impact.py/db_ownership.py/task_snapshot.py/daemon_client.py（不在本卡范围，建议 CG-G6）。验收：cargo lib cli 270 用例、tests/test_agent_vcs_probe.py 17 用例（新增 packed-refs/detached HEAD/HEAD~1 reflog/非仓库）、bootstrap+capture 4 文件 59 用例全绿；py_compile 通过；release cw-daemon 54,131,200 字节（G4 基线 54,131,712，-512B，门禁 <=+3MB 通过）。verdict 见 G5 reviewer verdict。",
     "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
     "updated_at": "2026-12-05"
+  },
+  "T-1796405799412-8a763c38:s1": {
+    "task_id": "T-1796405799412-8a763c38",
+    "step_id": "S-1796405799421-8af11c78",
+    "commit_id": "49ca6d6",
+    "status": "new_in_master",
+    "scope": "rust_ext/src/daemon/job_runner.rs（+5/-4，以 HEAD blob 为基线经 git update-index --cacheinfo 落 index）、.design/architecture-adr-convergence/evidence/cg-g4-gix-history-diff.md（§9 更正段，commit 2d5f4d6）",
+    "note": "CG-G4F：修复 CG-G4 选择性暂存缺陷（漏选 @@ -819,0 +909,5 @@ 导致 exec_git_history 缺 let now/rel_paths/owners，并把 4 行误插到 exec_codeowners 尾部），使 4de8a1f 在默认 features 下不可编译（E0425/E0382，CG-D1 首次部署 exit=101 暴露；日志 ~/.callwarden/runtime/evidence/20261205-012446-...-build.log）。补 5 行、删 4 行后干净 worktree 默认 features 构建通过，部署成功。证据 §9 为 append-only 更正，不修改既往结论。",
+    "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
+    "updated_at": "2026-12-05"
+  },
+  "T-1796407182190-7e6aa5bc:s1": {
+    "task_id": "T-1796407182190-7e6aa5bc",
+    "step_id": "S-1796407182195-7eb94960",
+    "commit_id": "2299960",
+    "status": "new_in_master",
+    "scope": "scripts/refresh_shared_runtime.ps1（CW_DAEMON_TASK_DB 解析段 + 回执 task_db 字段）、.design/architecture-adr-convergence/evidence/cg-d1f-deploy-taskdb-authority.md",
+    "note": "CG-D1F：部署脚本不再无条件硬编码旧任务库，改为 显式env > Get-DaemonConfigPath 读取的 --config 声明 task_db_path > 权威默认 ~/.callwarden/callwarden.db，与 daemon/config.rs resolve_authority_task_db_path、server/daemon_autostart.py 同口径；回执新增 task_db 便于部署后核对。整改提交 0bf23e0（V-ebe97320df7d98de1ee73390：原修复硬编码默认 daemon.json，CW_DAEMON_CONFIG 覆盖场景与 daemon --config 分裂，改用 Get-DaemonConfigPath）；证据 675b958/40a1061 追加四分支验证与整改后部署回执 20261205-020642（task_db=governance.db、PID 25692、smoke 2/2）。verdict=V-8721e8a747fed4fe0690300a（PASS）。",
+    "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
+    "updated_at": "2026-12-05"
+  },
+  "T-1796405071065-f58c3608:s1": {
+    "task_id": "T-1796405071065-f58c3608",
+    "step_id": "S-1796405071073-f6088320",
+    "commit_id": "32e1e0e",
+    "status": "new_in_master",
+    "scope": ".design/architecture-adr-convergence/evidence/cg-d1-runtime-deploy.md（c4c6b50 初版 + 32e1e0e 更新为第 3 次部署），runtime 运行态 current（非源码改动）",
+    "note": "CG-D1：1.96 runtime 部署到 ~/.callwarden/runtime/current。三次运行：49ca6d6（20261205-013703，技术成功但部署脚本硬编码 callwarden.db → 在途 CG 卡不可读，触发 CG-D1F）→ 2299960（20261205-020137，task_db=governance.db）→ 0bf23e0（20261205-020642，最终运行态：status=passed、rollback=false、task_db=governance.db、PID 25692、cw-daemon sha256=243ea5e8 54,131,200B、smoke 2/2、脏树 blocking_count=0、未用 -AllowDirtyWorkTree）。任务库权威事故与修复路径已如实写入证据 §4；未移动/删除任何数据库。verdict=V-e25b4fb77fa85538275eed8e（PASS）。",
+    "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
+    "updated_at": "2026-12-05"
   }
 }
