@@ -4931,5 +4931,25 @@
     "note": "CG-D1H：修复 CG-D1G 相邻 finding——裸启动（无 --config/CW_DAEMON_CONFIG）时 Rust 默认配置根忽略 CALLWARDEN_HOME。优先级改为 --config/CW_DAEMON_CONFIG > CW_DAEMON_DATA_ROOT > <CALLWARDEN_HOME>/.callwarden/daemon > 平台默认（Windows USERPROFILE/.callwarden/daemon，非 Windows /var/lib/callwarden），与部署脚本、server/daemon_autostart.py 同口径；空白 CALLWARDEN_HOME 忽略；不改 data_root/registry/task_db 默认语义。验证：cargo test --no-default-features --features sqlite-bundled --lib daemon::config::tests → 46 passed 0 failed（新增 5 用例）；cargo check --lib 默认 features exit 0（59.88s，无新增告警）；rustfmt 单文件无额外改动。verdict=V-2862989be5952fc59db40e5d（PASS）。残留相邻非阻断：default_authority_task_db_path 仍不读 CALLWARDEN_HOME（裸启动无配置文件时回落生产任务库），建议后续独立任务处理。",
     "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
     "updated_at": "2026-12-05"
+  },
+  "T-1796427840487-60dd7ab0:s1": {
+    "task_id": "T-1796427840487-60dd7ab0",
+    "step_id": "S-1796427840493-6136c8cc",
+    "commit_id": "4e11307",
+    "status": "new_in_master",
+    "scope": "rust_ext/src/daemon/config.rs（default_authority_task_db_path + user_home_root + test_default_config_paths 隔离修复 + 2 单测）、.design/architecture-adr-convergence/evidence/cg-d1i-task-db-home.md",
+    "note": "CG-D1I：权威任务库默认路径 home 根改为 CALLWARDEN_HOME > USERPROFILE > HOME（复用 callwarden_home_override），三者全缺失仍返回空 PathBuf（resolve_task_db_path fail-closed）；空白值忽略；优先级链不变。顺带修复 test_default_config_paths 未持 DAEMON_ENV_LOCK 的既有竞态（重复 10 次曾 4 次偶发失败，修复后 0/10）。验证：cargo test --lib daemon::config::tests 48 passed（10 次 0 失败）；cargo check --lib 默认 features exit 0。verdict=V-3ca956b8d3fb3fe10b326f7b（PASS）。残留相邻非阻断：Python config.py DB_PATH 仍未支持 CALLWARDEN_HOME。",
+    "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
+    "updated_at": "2026-12-05"
+  },
+  "T-1796427841661-a6de1c54:s1": {
+    "task_id": "T-1796427841661-a6de1c54",
+    "step_id": "S-1796427841667-a73dd2ac",
+    "commit_id": "e176b15",
+    "status": "new_in_master",
+    "scope": "scripts/refresh_shared_runtime.ps1（param 默认值 + 维护原因自填）、tests/test_refresh_shared_runtime_task_id.py（2 条参数契约回归）、TOOLS.md（单参数示例）、.design/architecture-adr-convergence/evidence/cg-d1j-single-param-deploy.md",
+    "note": "CG-D1J：部署脚本单参数化——仅 -TaskId 必填；RunSmokeTests/MaintenanceWindow 默认 true；MaintenanceReason 为空自动生成含 TaskId 的可追溯原因；AllowDirtyWorkTree 仍默认关闭、MaintenanceWindow:$false 保留严格门禁；TaskId 语法门禁与构建/切换/回滚逻辑未改。验证：AST parse_errors=0，参数默认值实测；自动原因三分支执行验证；pytest tests/test_refresh_shared_runtime_task_id.py 4 passed；未执行真实部署。verdict=V-3f6df0301a9bbfe5a03deebe（PASS）。注：提交信息中 PowerShell 转义产生 '\\True/\\False' 文案瑕疵，不影响代码。",
+    "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
+    "updated_at": "2026-12-05"
   }
 }
