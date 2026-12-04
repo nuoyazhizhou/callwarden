@@ -523,7 +523,12 @@ repo 16 (workbuddy worktree):          legacy 0 / graph 0        → no_legacy_b
 
 ### 15.6 遗留
 
-- #6 `callwarden.db` → `backups/`：需用户明确授权（只移动、不删除）；执行后本检查点才可判 6/6。
+- **#6 存在前置依赖（本次核实）**：`DaemonConfig::resolve_task_db_path()` 缺省值仍是
+  `default_authority_task_db_path()` = `~/.callwarden/callwarden.db`（`rust_ext/src/daemon/config.rs:115,372`），
+  即 daemon 与 CLI 的任务库**当前仍指向旧库**。因此 #6 不能单独执行：直接移动 `callwarden.db`
+  会让 daemon/CLI 的 task/lease/verdict 全部失去后端。
+  #6 的正确前置是「先通过 `--config`（`task_db_path`）把权威任务库切到 `governance.db`，验证
+  task/lease/verdict 全链路可用，再移动旧库到 `backups/`」。该切换属独立治理决策，需用户确认。
 - 图谱切换（`migration switch --restart`）与回滚演练：`graph.db` 已含 H 层 + 4 个 repo snapshot，
   切换仍是独立决策点，未执行。
 - 基线报告 schema 缺 build profile 字段，待 schema 升版任务补齐。
