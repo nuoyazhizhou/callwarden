@@ -120,23 +120,15 @@
 Windows daemon/CLI 二进制，避免测试或 Reviewer 继续连接旧的 `cw-daemon.exe`。
 
 ```powershell
-# 独立 target 编译 release，安装、启动并 ping 新 daemon
-pwsh -File .\scripts\refresh_shared_runtime.ps1 `
-  -TaskId T-... `
-  -RunSmokeTests
+# 单参数即可：默认 release + 维护窗口授权 + 冒烟测试
+pwsh -File .\scripts\refresh_shared_runtime.ps1 -TaskId T-...
 
 # 同时停止仓库内 Call Warden MCP Server；MCP 不由脚本启动，交给 IDE supervisor 重连
-pwsh -File .\scripts\refresh_shared_runtime.ps1 `
-  -TaskId T-... `
-  -RestartMcp `
-  -RunSmokeTests
+pwsh -File .\scripts\refresh_shared_runtime.ps1 -TaskId T-... -RestartMcp
 
-# 同时启动 Windows bridge，供 WSL MCP/CLI 访问 Windows authority
-pwsh -File .\scripts\refresh_shared_runtime.ps1 `
-  -TaskId T-... `
-  -StartBridge `
-  -RestartBridge `
-  -RunSmokeTests
+# 显式关闭维护窗口授权（存在健康 daemon 时脚本会拒绝替换）或关闭冒烟
+pwsh -File .\scripts\refresh_shared_runtime.ps1 -TaskId T-... -MaintenanceWindow:$false
+pwsh -File .\scripts\refresh_shared_runtime.ps1 -TaskId T-... -RunSmokeTests:$false
 ```
 
 脚本边界：

@@ -10,12 +10,14 @@ param(
     [ValidateSet("debug", "release")]
     [string]$Configuration = "release",
     [switch]$RestartMcp,
-    [switch]$RunSmokeTests,
+    # CG-D1J（T-1796427841661-a6de1c54）：单参数调用——调用方只注入 -TaskId 即可
+    # 完成构建/切换/冒烟；`-RunSmokeTests:$false` 可显式关闭。
+    [switch]$RunSmokeTests = $true,
     [switch]$NoPersistDaemonPath,
-    # HOTFIX（T-1796049599272-3ba58568 step#1）：显式维护窗口授权（fail-closed）。
-    # 本机共享单 daemon，部署会中断其上所有 worker 的在途 RPC/lease；
-    # 未授权且存在健康 daemon 时脚本拒绝构建/替换/停进程（预检见 try 首段）。
-    [switch]$MaintenanceWindow,
+    # 维护窗口：默认授权（TaskId 即调用凭证，避免每次补传 3 个参数）。本机共享单
+    # daemon，部署仍会中断在途 RPC/lease；保留 `-MaintenanceWindow:$false` 显式关闭，
+    # 原因为空时自动生成含 TaskId 的可追溯原因（见下方校验段）。
+    [switch]$MaintenanceWindow = $true,
     [string]$MaintenanceReason = "",
     # CG-R1-S（T-1796396388483-6353f1f0）：脏工作树显式豁免。默认 fail-closed——
     # 脚本从 $RepoRoot 工作树构建，evidence 只记 git_head，未提交改动会被编进生产
@@ -38,10 +40,10 @@ if ($TaskId -notmatch '^T-[0-9]+-[0-9a-z-]+$') {
     throw "TaskId 必须是实际任务 ID，例如 T-1786346158666-e9316534；禁止使用占位符"
 }
 
-# HOTFIX（T-1796049599272-3ba58568 step#1）：授权必须可追溯——申请维护窗口
-# 必须携带原因，否则 fail-closed 拒绝执行。
+# CG-D1J：单参数调用时自动生成可追溯原因（原实现要求显式
+# -MaintenanceWindow -MaintenanceReason，是单参数调用的主要摩擦点）。
 if ($MaintenanceWindow -and [string]::IsNullOrWhiteSpace($MaintenanceReason)) {
-    throw "-MaintenanceWindow 必须搭配 -MaintenanceReason '<原因>'（授权需可追溯）"
+    $MaintenanceReason = "TaskId $TaskId 单参数部署授权（脚本默认维护窗口，CG-D1J）"
 }
 
 # CG-R1-S：豁免脏工作树同样必须可追溯，否则等于给「把未提交改动编进生产」开永久后门。
