@@ -21,13 +21,16 @@
 mod report;
 mod stats;
 mod workload;
+mod workloads;
 
-pub use report::{
-    BenchmarkReport, Corpus, REPORT_SCHEMA_VERSION,
-};
+pub use report::{BenchmarkReport, Corpus, REPORT_SCHEMA_VERSION};
 pub use stats::WorkloadStats;
 pub use workload::{
     run_workload, HarnessConfig, HarnessError, Workload, WorkloadId, WorkloadResult,
+};
+pub use workloads::{
+    run_baseline_suite, seed_from_env, seed_graph_db, summarize, BenchSeed, BenchWorkload,
+    SeedStats, BASELINE_ENGINE, CHAIN_DEPTHS,
 };
 
 // ============================================
