@@ -371,3 +371,73 @@ D-3 的 794 条分布（旧库自身 `PRAGMA foreign_key_check`）：
 - **G-5 关闭**：治理库 bootstrap 产品入口在生产可用，`governance.db` 已生成并通过全部门禁；
 - 检查点整体仍 **NOT PASSED**：#1 待 compare、#3 GAP（G-3）、#6 待授权；
 - 本次未执行：生产 `compare`、图谱配置切换、`callwarden.db` 移动/删除。`graph.db` 保持 §11 状态。
+
+## 14. 复评 C：重新索引比对（#1）— PASS（2026-12-04 14:2x，用户逐项授权）
+
+### 14.1 执行链
+
+| 步骤 | 动作 | 结果 |
+| --- | --- | --- |
+| C1 | runtime 切换至 `4baaafd`（图谱库路径修复） | PID 36308，`cw daemon ping` ok |
+| C2 | `graph_model.snapshot.build` × 4（repo 1/12/13/14） | 1381/146/0/773 条目，parses_new 1379/146/0/765 |
+| C3 | 首次 `compare`（全量口径） | repo 1 `24988` vs `24127`，deviation **3.45%** → exceeded |
+| C4 | 逐路径差异定位 | 共有 1312 文件中仅 1 文件差 +1；偏差全部来自单侧文件（§14.2） |
+| C5 | 口径修订（用户明确授权，`c54937f`） | 改为共有路径比对 + 单侧披露 |
+| C6 | runtime 切换至 `c54937f`，重跑 `compare` | **exceeded_count=0** |
+
+### 14.2 首次 compare 的偏差归因（实测，非解析丢失）
+
+| 维度 | 数量 | 符号 |
+| --- | --- | --- |
+| legacy 文件 | 1,338 | 24,988 |
+| graph 文件（当前 HEAD） | 1,329 | 24,127 |
+| 两边共有 | 1,312 | 仅 `graph_model.rs` 差 **+1**（本轮新增测试函数），其余全部相等 |
+| 仅 legacy（历史已删除） | 26 | 931（`bin/cw.js`、`db/db_cas.py`、`db/db_daemon.py`、`db/db_toolchain.py`、`rust_ext/src/bin/cw_cli.rs`、`evidence/T-*/f595dac-*.rs`） |
+| 仅 graph（新增文件） | 17 | 69（`.design/**`） |
+
+结论：旧库 `symbols`/`file_instances` 保留已删除文件，全量聚合口径比较的是「历史累积 vs 当前 commit」，
+不是「重新索引是否丢符号」。用户据此授权改为逐路径口径（等同 D-3 的门禁修订决策流程）。
+
+### 14.3 最终 compare（runtime `20261204-142256-c54937f`）
+
+```
+exceeded_count: 0   tolerance: 0.01
+repo 1  (c:/git_work/callwarden/.git): legacy 24128 / graph 24058, deviation 0.0029 → within_tolerance
+repo 13 (probe_repo_test):             legacy 0 / graph 0        → no_legacy_baseline
+repo 16 (workbuddy worktree):          legacy 0 / graph 0        → no_legacy_baseline
+```
+
+`deviation 0.29%` 系本轮之后仍在修改的源码（`reindex_compare.rs`、`graph_model.rs` 等）造成的时间差，
+在 1% 容差内；共有文件的解析结果一致。
+
+### 14.4 验收矩阵更新
+
+| # | 条件 | 状态 |
+| --- | --- | --- |
+| 1 | 每生产 repo 符号偏差 ≤1% | **PASS**（0.29%，exceeded_count=0） |
+| 2 | Layer_H 迁移计数一致 | PASS（§11.1/§11.2） |
+| 3 | W1–W8 不慢于阶段 0 基线 | **GAP（G-3，`T-1796342279049-0dbbcb08` 未闭环）** |
+| 4 | 回滚：配置指回旧库、服务可用 | PASS（服务仍在 legacy，未切换） |
+| 5 | 删除并重建 `graph.db` | PASS（§11.2） |
+| 6 | 移动 `callwarden.db` 到 `backups/` | 未执行（#3 未通过，且需单独授权） |
+
+### 14.5 本轮修复的 5 个产品缺陷（全部 closed）
+
+| 提交 | 任务 | 缺陷 |
+| --- | --- | --- |
+| `53c90c8` | `T-1796356284447-f08b8158` | `workspace_id` TEXT/INTEGER 混用导致治理库合并 panic |
+| `b0f8210` | `T-1796357428556-1d7f0ef7` | G 层 parity 白名单未覆盖 FTS 影子表等 20 张表 |
+| `13910b0` | `T-1796361215227-f9ec9c84` | §8.2 外键门禁改为「不得引入新增违规」（继承 433 条已披露） |
+| `4baaafd` | `T-1796363533923-d6f73a90` | daemon 缺省图谱库落到 `daemon/graph.db`，与迁移/比对入口分裂 |
+| `c54937f` | `T-1796365008791-3bf3118c` | compare 全量口径把历史删除文件计入偏差 |
+
+证据：`docs/evidence/stage3-g5-defect4-graph-path/manifest.json`、
+`docs/evidence/stage3-g5-defect5-compare-basis/manifest.json`（均含验收命令与不变量清单）。
+
+### 14.6 遗留
+
+- #3 仍 GAP：`T-1796342279049-0dbbcb08`（W1–W8 具体负载 + 阶段 0 基线报告）未闭环；
+- #6 未执行：`callwarden.db` 未移动/删除，仍为权威库；
+- 图谱切换（`switch --restart`）未执行：`graph.db` 现含 H 层 + 4 个 repo snapshot，但切换属另一决策点，
+  需在 #3 闭环后由用户确认。**检查点整体仍 NOT PASSED。**
+
