@@ -125,3 +125,48 @@ CG-D1 首次部署已把运行态切到 `callwarden.db`。为使在途任务卡�
 
 结论：部署脚本已按 `显式 env > config 声明 > 权威默认` 解析任务库，重跑部署后端到端一致，
 不再有「部署把在途任务卡切走」的副作用。
+
+## 6. 复核整改（V-ebe97320df7d98de1ee73390）
+
+### 6.1 Finding
+
+独立复核指出：首次修复读取配置时硬编码默认路径
+`$env:USERPROFILE\.callwarden\daemon\daemon.json`，而脚本第 635 行已有
+`Get-DaemonConfigPath()`（支持 `CW_DAEMON_CONFIG` 覆盖）且 daemon 就是用它作为 `--config`
+启动的（第 673 行）；`server/daemon_autostart.py::_daemon_config_json_path` 同样支持该覆盖。
+因此 `CW_DAEMON_CONFIG` 非默认时，脚本会读错配置文件并把结果注入 env（优先级最高），
+在本卡要修的同型缺陷上复现。
+
+### 6.2 整改
+
+提交 `0bf23e03015a4790b3f406e0bcb7300680f86fb7`：把 `$daemonConfigPath` 改为
+`Get-DaemonConfigPath`，与 daemon 实际 `--config` 同源。
+
+### 6.3 验证
+
+`PARSE OK`；用脚本内**真实** `Get-DaemonConfigPath`（AST 提取后执行）驱动四分支：
+
+| 场景 | 输入 | 解析结果 |
+| --- | --- | --- |
+| `CW_DAEMON_CONFIG` 指向自定义配置（声明 `D:\tmp\custom-task.db`） | env 为空 | `D:\tmp\custom-task.db` |
+| 默认配置（`daemon.json` 声明 governance.db） | env 为空 | `C:\Users\wanpi\.callwarden\governance.db` |
+| 调用方显式设置 env | `D:\x\preset.db` | `D:\x\preset.db`（不被覆盖） |
+| `CW_DAEMON_CONFIG` 指向不存在的文件 | env 为空 | `<USERPROFILE>\.callwarden\callwarden.db`（权威默认） |
+
+### 6.4 整改后重跑部署
+
+回执：`~/.callwarden/runtime/evidence/20261205-020642-0bf23e03015a-ea1e824c.json`
+
+| 项 | 值 |
+| --- | --- |
+| status / rollback / error | `passed` / `false` / `null` |
+| task_db | `C:\Users\wanpi\.callwarden\governance.db`（与整改前一致，默认场景未回归） |
+| git_head | `0bf23e03015a4790b3f406e0bcb7300680f86fb7` |
+| daemon | PID 25692，ping ok，`task_db_fingerprint` 稳定（`68ad3dcd…`） |
+| 脏工作树门禁 | `blocking_count = 0` |
+| smoke | `cw.py --version` / `cw.py daemon ping` 均 exit 0 |
+| 任务读面 | `cw task list` 最新仍为 CG-D1F；CG-D1 卡可读 |
+
+> 非阻断观察：本次部署末尾清理旧 `core-backup` 目录时 `Remove-Item` 报「目录不是空的」
+> （`versions/20261204-222149-…core-backup`，历史遗留目录），脚本 exit 0、回执 `passed`，
+> 不影响切换与回滚点。属既有清理逻辑的相邻缺陷，未在本卡修改。
