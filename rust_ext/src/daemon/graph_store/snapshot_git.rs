@@ -1,7 +1,7 @@
 //! build_snapshot —— git 仓库快照构建（tasks.md 13.1 / design §6.2）。
 //!
-//! 对 git 仓库执行只读命令（`rev-parse` / `ls-tree` / `cat-file`，参数数组
-//! 传递、无 shell 拼接，Req 7.7），把经忽略规则与语言过滤后的文件集写入
+//! 对 git 仓库做**只读**对象访问（CG-G3 起全部走 `daemon::git_repo` 的进程内
+//! gix API，零子进程），把经忽略规则与语言过滤后的文件集写入
 //! graph.db 的 `snapshots` / `paths` / `snapshot_entries`，并经
 //! `git_oid_cache` 复用 blob 入库结果。
 //!
@@ -24,21 +24,20 @@
 //!    「路径 + blob + mode 序列哈希」，具体编码为本任务自定，同一实现内稳定）。
 //! 2. **git_oid_cache.canon_rules_version**：常量 `"v1"`——规范化管线
 //!    （`canonicalize_bytes`）变更时递增，旧缓存自然失效。
-//! 3. **hash_algo**：`git rev-parse --show-object-format`（rev-parse 只读
-//!    形式，Req 7.7 允许），失败回落 `"sha1"`（旧 git / 默认）。
+//! 3. **hash_algo**：CG-G3 起直接取 `git_repo::resolve_tree` 返回的
+//!    `object_hash`（gix 打开仓库即知，等价 `git rev-parse --show-object-format`）。
 //! 4. **schedule_parse 同步化**：design 伪代码的 `schedule_parse` 在本任务
 //!    内联为同步 `ensure_parsed`——cache 命中但无 parse 行的条目追加一次
-//!    `cat-file --batch` 取字节（git 对象库本地读取，代价低）；
+//!    `read_blobs` 取字节（git 对象库本地读取，代价低）；
 //!    `ensure_parsed` 自带 find_parse 快路径，「只为无 blob_parses 行触发」
 //!    语义不变。
-//! 5. **非 UTF-8 路径**：`ls-tree -z` 原始字节按 lossy UTF-8 解码；非 UTF-8
+//! 5. **非 UTF-8 路径**：tree 条目的文件名字节按 lossy UTF-8 解码；非 UTF-8
 //!    路径的精确保留归 13.3 fs-scan 路径（披露）。
-//! 6. **cat-file 用 LF 头协议**（非 `-Z`）：`<oid> SP <type> SP <size> LF +
-//!    content + LF`，不依赖 git ≥ 2.36（7.8 的版本门槛归 13.6 安装器）。
+//! 6. **对象读取**：CG-G3 起 `ls-tree`/`cat-file` 子进程由
+//!    `git_repo::list_tree` / `git_repo::read_blobs` 取代（gix，无 `git`
+//!    可执行文件依赖，也不再受 `cat-file --batch` 头协议约束）。
 
-use std::io::Write;
 use std::path::Path;
-use std::process::{Command, Stdio};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use rusqlite::{params, Connection};
@@ -46,6 +45,7 @@ use sha2::{Digest, Sha256};
 
 use super::blob_store::{parser_fingerprint, BlobStore, ParseOutcome};
 use crate::canonicalize::canonicalize_bytes;
+use crate::daemon::git_repo::{self, TreeLeaf};
 use crate::daemon::ignore_rules::IgnoreRules;
 use crate::daemon::replicator::detect_language_from_path;
 
@@ -115,15 +115,6 @@ pub struct SnapshotBuild {
     pub reused: bool,
 }
 
-/// ls-tree 解析条目。
-#[derive(Debug, Clone)]
-struct LsEntry {
-    mode: String,
-    kind: String,
-    oid: String,
-    path: String,
-}
-
 /// 过滤后的构建条目。
 #[derive(Debug, Clone)]
 struct BuildEntry {
@@ -154,11 +145,9 @@ pub fn build_snapshot(
     commit: &str,
     rules: &IgnoreRules,
 ) -> Result<SnapshotBuild, SnapshotGitError> {
-    // 1. tree sha（只读 rev-parse）
-    let tree = run_git(
-        repo_root,
-        &["rev-parse", &format!("{commit}^{{tree}}")],
-    )?;
+    // 1. tree sha + 对象哈希算法（进程内 gix，零子进程）
+    let (tree, hash_algo) =
+        git_repo::resolve_tree(repo_root, commit).map_err(|e| git_err(e.to_string()))?;
 
     // 2. 命中已有 snapshot 直接复用（Req 7.1）
     let existing: Option<(i64, String)> = {
@@ -187,16 +176,11 @@ pub fn build_snapshot(
         });
     }
 
-    // 3. ls-tree 全量条目（只读），按 type / mode / 忽略规则 / 语言过滤
-    let ls = run_git(
-        repo_root,
-        &["ls-tree", "-r", "-z", "--full-tree", &tree],
-    )?;
-    let hash_algo = object_format(repo_root);
-    let all = parse_ls_tree(ls.as_bytes());
-    let mut entries: Vec<(LsEntry, String)> = Vec::new(); // (entry, language)
-    for e in all {
-        if e.kind != "blob" || e.mode == MODE_SYMLINK || e.mode == MODE_GITLINK {
+    // 3. tree 递归展开（进程内 gix），按 mode / 忽略规则 / 语言过滤
+    let leaves = git_repo::list_tree(repo_root, &tree).map_err(|e| git_err(e.to_string()))?;
+    let mut entries: Vec<(TreeLeaf, String)> = Vec::new(); // (entry, language)
+    for e in leaves {
+        if e.mode == MODE_SYMLINK || e.mode == MODE_GITLINK {
             continue; // Req 7.5：跳过 symlink 与 submodule
         }
         if rules.is_ignored(&e.path, false) {
@@ -231,19 +215,26 @@ pub fn build_snapshot(
         }
     }
 
-    // 5. cat-file --batch 取未命中 oids 的字节 → 规范化 → ingest + cache
+    // 5. 读未命中 oids 的字节 → 规范化 → ingest + cache
     let miss_oids: Vec<String> = misses.iter().map(|(_, oid)| oid.clone()).collect();
-    let bytes_by_oid = cat_file_batch(repo_root, &miss_oids)?;
+    let bytes_by_oid: std::collections::HashMap<String, Vec<u8>> =
+        git_repo::read_blobs(repo_root, &miss_oids)
+            .map_err(|e| git_err(e.to_string()))?
+            .into_iter()
+            .collect();
     let mut canonical_by_oid: Vec<(String, Vec<u8>)> = Vec::with_capacity(misses.len());
     for (idx, oid) in &misses {
-        let raw = bytes_by_oid.get(oid).ok_or_else(|| {
-            git_err(format!("cat-file 未返回对象 {oid}（ls-tree 与对象库不一致）"))
-        })?;
-        let canon = canonicalize_bytes(raw)
-            .map_err(|e| git_err(format!("规范化失败 {oid}: {e}")))?;
+        let raw = bytes_by_oid
+            .get(oid)
+            .ok_or_else(|| git_err(format!("对象读取未返回 {oid}（tree 与对象库不一致）")))?;
+        let canon =
+            canonicalize_bytes(raw).map_err(|e| git_err(format!("规范化失败 {oid}: {e}")))?;
         let ingested = store
             .ingest_canonical(&canon.canonical_bytes)
-            .map_err(|e| SnapshotGitError { code: e.code, message: e.message })?;
+            .map_err(|e| SnapshotGitError {
+                code: e.code,
+                message: e.message,
+            })?;
         {
             let conn = store.conn().lock().expect("blob store 连接锁");
             conn.execute(
@@ -276,9 +267,13 @@ pub fn build_snapshot(
             .find(|b| &b.oid == oid)
             .map(|b| b.language.clone())
             .unwrap_or_default();
-        if let ParseOutcome::Parsed { .. } = store
-            .ensure_parsed(canonical, &language)
-            .map_err(|e| SnapshotGitError { code: e.code, message: e.message })?
+        if let ParseOutcome::Parsed { .. } =
+            store
+                .ensure_parsed(canonical, &language)
+                .map_err(|e| SnapshotGitError {
+                    code: e.code,
+                    message: e.message,
+                })?
         {
             parses_new += 1;
         }
@@ -305,19 +300,26 @@ pub fn build_snapshot(
         oids
     };
     if !reparse_oids.is_empty() {
-        let reparse_bytes = cat_file_batch(repo_root, &reparse_oids)?;
+        let reparse_bytes: std::collections::HashMap<String, Vec<u8>> =
+            git_repo::read_blobs(repo_root, &reparse_oids)
+                .map_err(|e| git_err(e.to_string()))?
+                .into_iter()
+                .collect();
         for b in &build_entries {
             if !reparse_oids.iter().any(|oid| oid == &b.oid) {
                 continue;
             }
-            let raw = reparse_bytes.get(&b.oid).ok_or_else(|| {
-                git_err(format!("cat-file 未返回对象 {}（补解析阶段）", b.oid))
-            })?;
+            let raw = reparse_bytes
+                .get(&b.oid)
+                .ok_or_else(|| git_err(format!("对象读取未返回 {}（补解析阶段）", b.oid)))?;
             let canon = canonicalize_bytes(raw)
                 .map_err(|e| git_err(format!("规范化失败 {}: {e}", b.oid)))?;
             if let ParseOutcome::Parsed { .. } = store
                 .ensure_parsed(&canon.canonical_bytes, &b.language)
-                .map_err(|e| SnapshotGitError { code: e.code, message: e.message })?
+                .map_err(|e| SnapshotGitError {
+                    code: e.code,
+                    message: e.message,
+                })?
             {
                 parses_new += 1;
             }
@@ -350,8 +352,7 @@ pub fn build_snapshot(
         .unwrap_or(0.0);
     {
         let mut conn = store.conn().lock().expect("blob store 连接锁");
-        conn.execute_batch("BEGIN IMMEDIATE")
-            .map_err(store_err)?;
+        conn.execute_batch("BEGIN IMMEDIATE").map_err(store_err)?;
         let insert = conn.execute(
             "INSERT INTO snapshots
                  (repo_id, commit_sha, tree_sha, manifest_hash, ignore_rules_hash, created_at)
@@ -376,9 +377,7 @@ pub fn build_snapshot(
                 let (snapshot_id, manifest_hash) = {
                     let conn = store.conn().lock().expect("blob store 连接锁");
                     query_snapshot_by_tree(&conn, repo_id, &tree, rules.ignore_rules_hash())?
-                        .ok_or_else(|| {
-                            git_err("snapshot 唯一约束落败且回读失败".to_string())
-                        })?
+                        .ok_or_else(|| git_err("snapshot 唯一约束落败且回读失败".to_string()))?
                 };
                 return Ok(SnapshotBuild {
                     snapshot_id,
@@ -499,7 +498,14 @@ pub(crate) fn load_blob_hashes(
     let mut stmt = conn
         .prepare("SELECT blob_id, blob_hash FROM blobs WHERE blob_id IN (SELECT value FROM json_each(?1))")
         .map_err(store_err)?;
-    let json = format!("[{}]", blob_ids.iter().map(|i| i.to_string()).collect::<Vec<_>>().join(","));
+    let json = format!(
+        "[{}]",
+        blob_ids
+            .iter()
+            .map(|i| i.to_string())
+            .collect::<Vec<_>>()
+            .join(",")
+    );
     let rows = stmt
         .query_map(params![json], |r| {
             Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?))
@@ -515,6 +521,9 @@ pub(crate) fn load_blob_hashes(
 
 // ============================================
 // git 只读命令（Req 7.7：参数数组，无 shell）
+//
+// 仅 overlay 的 `git status --porcelain=v2` 仍走子进程；快照构建的对象读取
+// 已在 CG-G3 切到 `daemon::git_repo`（gix，零子进程）。
 // ============================================
 
 /// 执行只读 git 命令并返回 stdout（UTF-8 lossy）。
@@ -533,128 +542,9 @@ pub(crate) fn run_git(repo_root: &Path, args: &[&str]) -> Result<String, Snapsho
             String::from_utf8_lossy(&output.stderr).trim()
         )));
     }
-    Ok(String::from_utf8_lossy(&output.stdout).trim_end().to_string())
-}
-
-/// 对象哈希算法（rev-parse 只读形式；失败回落 sha1，披露 3）。
-fn object_format(repo_root: &Path) -> String {
-    run_git(repo_root, &["rev-parse", "--show-object-format"])
-        .map(|s| s.trim().to_string())
-        .unwrap_or_else(|_| "sha1".to_string())
-}
-
-/// `git cat-file --batch`：输入 oid 列表（每行一个），输出
-/// `<oid> SP <type> SP <size> LF <content> LF`；缺失对象头为
-/// `<oid> SP missing LF`（跳过）。
-fn cat_file_batch(
-    repo_root: &Path,
-    oids: &[String],
-) -> Result<std::collections::HashMap<String, Vec<u8>>, SnapshotGitError> {
-    let mut map = std::collections::HashMap::new();
-    if oids.is_empty() {
-        return Ok(map);
-    }
-    let mut child = crate::daemon::subprocess::git()
-        .arg("-C")
-        .arg(repo_root)
-        .args(["cat-file", "--batch"])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| git_err(format!("git cat-file --batch 启动失败: {e}")))?;
-    {
-        let mut stdin = child
-            .stdin
-            .take()
-            .ok_or_else(|| git_err("cat-file stdin 不可用".to_string()))?;
-        let mut input = String::new();
-        for oid in oids {
-            input.push_str(oid);
-            input.push('\n');
-        }
-        stdin
-            .write_all(input.as_bytes())
-            .map_err(|e| git_err(format!("cat-file 写入失败: {e}")))?;
-        // stdin 在此 drop，关闭写端让 git 结束输出
-    }
-    let output = child
-        .wait_with_output()
-        .map_err(|e| git_err(format!("cat-file 等待失败: {e}")))?;
-    if !output.status.success() {
-        return Err(git_err(format!(
-            "git cat-file --batch 失败（{}）: {}",
-            output.status,
-            String::from_utf8_lossy(&output.stderr).trim()
-        )));
-    }
-    map.extend(parse_cat_file_batch(&output.stdout));
-    Ok(map)
-}
-
-/// 解析 `cat-file --batch` 的输出字节流。
-fn parse_cat_file_batch(stdout: &[u8]) -> Vec<(String, Vec<u8>)> {
-    let mut out = Vec::new();
-    let mut pos = 0usize;
-    while pos < stdout.len() {
-        let line_end = stdout[pos..]
-            .iter()
-            .position(|&b| b == b'\n')
-            .map(|i| pos + i)
-            .unwrap_or(stdout.len());
-        let header = String::from_utf8_lossy(&stdout[pos..line_end]).to_string();
-        pos = if line_end < stdout.len() {
-            line_end + 1
-        } else {
-            line_end
-        };
-        let parts: Vec<&str> = header.split(' ').collect();
-        if parts.len() < 3 {
-            continue; // "<oid> missing" 或异常行
-        }
-        let oid = parts[0].to_string();
-        let size: usize = match parts[2].parse() {
-            Ok(v) => v,
-            Err(_) => continue,
-        };
-        if pos + size > stdout.len() {
-            break; // 截断输出，防御
-        }
-        let content = stdout[pos..pos + size].to_vec();
-        pos += size;
-        if pos < stdout.len() && stdout[pos] == b'\n' {
-            pos += 1;
-        }
-        out.push((oid, content));
-    }
-    out
-}
-
-/// 解析 `ls-tree -z` 的 NUL 分隔记录：`mode SP type SP oid TAB path`。
-fn parse_ls_tree(stdout: &[u8]) -> Vec<LsEntry> {
-    let mut entries = Vec::new();
-    for record in stdout.split(|&b| b == b'\0') {
-        if record.is_empty() {
-            continue;
-        }
-        let tab = match record.iter().position(|&b| b == b'\t') {
-            Some(i) => i,
-            None => continue,
-        };
-        let meta = String::from_utf8_lossy(&record[..tab]);
-        let path = String::from_utf8_lossy(&record[tab + 1..]).to_string();
-        let parts: Vec<&str> = meta.split(' ').collect();
-        if parts.len() != 3 {
-            continue;
-        }
-        entries.push(LsEntry {
-            mode: parts[0].to_string(),
-            kind: parts[1].to_string(),
-            oid: parts[2].to_string(),
-            path,
-        });
-    }
-    entries
+    Ok(String::from_utf8_lossy(&output.stdout)
+        .trim_end()
+        .to_string())
 }
 
 // ============================================
@@ -666,6 +556,7 @@ mod tests {
     use super::*;
     use crate::daemon::graph_store::blob_store::BlobStore;
     use rusqlite::Connection;
+    use std::process::Command;
 
     fn git(dir: &Path, args: &[&str]) -> String {
         let out = Command::new("git")
@@ -695,8 +586,7 @@ mod tests {
     }
 
     fn new_store() -> BlobStore {
-        BlobStore::open_with_schema(Connection::open_in_memory().expect("内存库"))
-            .expect("schema")
+        BlobStore::open_with_schema(Connection::open_in_memory().expect("内存库")).expect("schema")
     }
 
     fn rel_paths(store: &BlobStore, snapshot_id: i64) -> Vec<String> {
@@ -817,7 +707,11 @@ mod tests {
         let rules = IgnoreRules::default_baseline();
         let s = build_snapshot(&store, root, 1, "HEAD", &rules).expect("build");
         let paths = rel_paths(&store, s.snapshot_id);
-        assert_eq!(paths, vec!["main.rs".to_string()], "只保留普通 blob：{paths:?}");
+        assert_eq!(
+            paths,
+            vec!["main.rs".to_string()],
+            "只保留普通 blob：{paths:?}"
+        );
     }
 
     /// 忽略规则（唯一实现）与语言过滤生效
@@ -894,7 +788,10 @@ mod tests {
         std::fs::write(root.join("a.py"), b"def f():\n    return 1\n").expect("write");
         commit_all(root, "v2");
         let s2 = build_snapshot(&store, root, 1, "HEAD", &rules).expect("s2");
-        assert_ne!(s1.manifest_hash, s2.manifest_hash, "内容变化 ⇒ manifest 变化");
+        assert_ne!(
+            s1.manifest_hash, s2.manifest_hash,
+            "内容变化 ⇒ manifest 变化"
+        );
         assert_eq!(s2.parses_new, 1, "新内容触发一次新解析");
     }
 
@@ -906,18 +803,5 @@ mod tests {
         let rules = IgnoreRules::default_baseline();
         let err = build_snapshot(&store, dir.path(), 1, "HEAD", &rules).expect_err("应失败");
         assert_eq!(err.code, E_SNAPSHOT_GIT_FAILED);
-    }
-
-    /// cat-file --batch 输出解析：正常对象 + 缺失对象行（后者跳过，不产生条目）
-    #[test]
-    fn parse_cat_file_batch_handles_missing() {
-        let oid = "1234567890123456789012345678901234567890";
-        let mut raw: Vec<u8> = Vec::new();
-        raw.extend_from_slice(format!("{oid} blob 5\nhello\n").as_bytes());
-        raw.extend_from_slice(format!("{oid} missing\n").as_bytes());
-        let parsed = parse_cat_file_batch(&raw);
-        assert_eq!(parsed.len(), 1, "missing 行被跳过");
-        assert_eq!(parsed[0].0, oid);
-        assert_eq!(parsed[0].1, b"hello");
     }
 }

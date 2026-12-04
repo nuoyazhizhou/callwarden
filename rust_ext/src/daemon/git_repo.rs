@@ -13,21 +13,24 @@
 //! 本模块用 [gix]（gitoxide，纯 Rust，不依赖 libgit2 的 C 工具链）在进程内完成
 //! **只读**探测，是后续「子进程 → 进程内 API」收敛（CG-G2..G5）的底座。
 //!
-//! # 能力边界（CG-G1 四能力 + CG-G2 元数据补全）
+//! # 能力边界（CG-G1 四能力 + CG-G2 元数据补全 + CG-G3 对象读取）
 //!
 //! - [`open_repo`]：向上发现并打开仓库，一次取齐形态 / toplevel / common dir /
 //!   git dir / HEAD / HEAD 符号引用 / object format / origin url / superproject；
 //! - [`toplevel`]：工作树根（bare 仓库为 `None`）；
 //! - [`common_dir`]：git common dir（worktree 与主仓共享）；
-//! - [`head_oid`]：HEAD 指向的对象 id（空仓库 / unborn 分支为 `None`）。
+//! - [`head_oid`]：HEAD 指向的对象 id（空仓库 / unborn 分支为 `None`）；
+//! - [`read_tree`]：`<commit>^{tree}` + `ls-tree -r` 语义的递归 tree 展开；
+//! - [`read_blobs`]：`cat-file --batch` 语义的批量对象字节读取。
 //!
 //! CG-G2 起 [`open_repo`] 的返回值同时覆盖 `daemon::identity::git_probe` 原先用
 //! `git rev-parse` / `symbolic-ref` / `config --get` 取的七类元数据，因此
-//! identity 探测、诊断探针与 HEAD 查询不再派生 git 子进程。
+//! identity 探测、诊断探针与 HEAD 查询不再派生 git 子进程。CG-G3 起快照构建
+//! （`graph_store::snapshot_git`）的 tree 列举与 blob 读取也走本节 API。
 //!
-//! 明确**不做**：任何写操作（fetch/clone/checkout/index 回写）、对象内容读取
-//! （`ls-tree` / `cat-file`，属 CG-G3）、历史与 diff（`git log` / `git diff`，属 CG-G4）、
-//! 引用遍历统计、ignore/excludes 求值。这些由后续卡按需增量启用 gix feature。
+//! 明确**不做**：任何写操作（fetch/clone/checkout/index 回写）、历史与 diff
+//! （`git log` / `git diff`，属 CG-G4）、引用遍历统计、ignore/excludes 求值。
+//! 这些由后续卡按需增量启用 gix feature。
 //!
 //! # fail-closed 约定
 //!
@@ -214,6 +217,124 @@ pub fn common_dir(path: &Path) -> Result<PathBuf, GitRepoError> {
 /// HEAD 指向的对象 id（小写十六进制）；空仓库 / unborn 分支返回 `None`。
 pub fn head_oid(path: &Path) -> Result<Option<String>, GitRepoError> {
     open_repo(path).map(|info| info.head_oid)
+}
+
+/// 递归展开后的 tree 叶子条目（等价 `git ls-tree -r` 的一行）。
+///
+/// tree（目录）已被递归；symlink（`120000`）与 submodule/gitlink（`160000`）
+/// 原样保留，由调用方按自身口径过滤（快照构建会跳过它们）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TreeLeaf {
+    /// git 模式，八进制 6 位（如 `100644` / `100755` / `120000` / `160000`）。
+    pub mode: String,
+    /// 对象 id（小写十六进制）。
+    pub oid: String,
+    /// 相对仓库根的路径，恒以 `/` 分隔。
+    pub path: String,
+}
+
+/// 解析 `<commit>^{tree}`，返回 `(tree_sha, object_format)`（纯 gix，零子进程）。
+///
+/// 与 [`list_tree`] 分开是为了保留快照构建的「同 tree 直接复用、不重复扫描」
+/// 优化：复用判定只需要这一个很轻的调用。
+pub fn resolve_tree(path: &Path, commit: &str) -> Result<(String, String), GitRepoError> {
+    let repo = open(path)?;
+    let tree_sha = match repo.rev_parse_single(format!("{commit}^{{tree}}").as_str()) {
+        Ok(id) => id.detach(),
+        Err(err) => {
+            return Err(GitRepoError::Corrupt {
+                path: path.to_path_buf(),
+                detail: format!("无法解析 {commit}^{{tree}}: {err}"),
+            })
+        }
+    };
+    Ok((tree_sha.to_string(), repo.object_hash().to_string()))
+}
+
+/// 把 tree 递归展开为叶子条目（纯 gix，零子进程）。
+///
+/// 语义对齐 `git ls-tree -r -z --full-tree <tree>`：条目顺序与 git 的深度优先
+/// 顺序一致，路径按 `/` 拼接。
+pub fn list_tree(path: &Path, tree_sha: &str) -> Result<Vec<TreeLeaf>, GitRepoError> {
+    let repo = open(path)?;
+    let tree_id =
+        gix::ObjectId::from_hex(tree_sha.as_bytes()).map_err(|err| GitRepoError::Corrupt {
+            path: path.to_path_buf(),
+            detail: format!("非法 tree id {tree_sha}: {err}"),
+        })?;
+    let mut leaves = Vec::new();
+    walk_tree(&repo, path, tree_id, "", &mut leaves)?;
+    Ok(leaves)
+}
+
+/// 递归读取 tree，把 blob / symlink / gitlink 条目追加到 `out`。
+fn walk_tree(
+    repo: &gix::Repository,
+    path: &Path,
+    tree_id: gix::ObjectId,
+    prefix: &str,
+    out: &mut Vec<TreeLeaf>,
+) -> Result<(), GitRepoError> {
+    let object = repo
+        .find_object(tree_id)
+        .map_err(|err| GitRepoError::Corrupt {
+            path: path.to_path_buf(),
+            detail: format!("tree {tree_id} 不可读取: {err}"),
+        })?;
+    if object.kind != gix::object::Kind::Tree {
+        return Err(GitRepoError::Corrupt {
+            path: path.to_path_buf(),
+            detail: format!("{} 不是 tree 对象（{:?}）", tree_id, object.kind),
+        });
+    }
+    let tree = object.into_tree();
+    let decoded = tree.decode().map_err(|err| GitRepoError::Corrupt {
+        path: path.to_path_buf(),
+        detail: format!("tree {tree_id} 解析失败: {err}"),
+    })?;
+
+    for entry in decoded.entries {
+        let name = entry.filename.to_string();
+        let rel = format!("{prefix}{name}");
+        if entry.mode.is_tree() {
+            walk_tree(repo, path, entry.oid.to_owned(), &format!("{rel}/"), out)?;
+            continue;
+        }
+        out.push(TreeLeaf {
+            mode: format!("{:06o}", entry.mode.value()),
+            oid: entry.oid.to_string(),
+            path: rel,
+        });
+    }
+    Ok(())
+}
+
+/// 批量读取对象字节（等价 `git cat-file --batch` 的对象内容部分）。
+///
+/// 入参 oid 允许重复，返回按首次出现顺序去重；任一对象缺失即 fail-closed
+/// （旧 `cat-file --batch` 路径同样把缺失对象视为仓库不一致）。
+pub fn read_blobs(path: &Path, oids: &[String]) -> Result<Vec<(String, Vec<u8>)>, GitRepoError> {
+    if oids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let repo = open(path)?;
+    let mut seen = std::collections::HashSet::new();
+    let mut out = Vec::new();
+    for oid in oids {
+        if !seen.insert(oid.as_str()) {
+            continue;
+        }
+        let id = gix::ObjectId::from_hex(oid.as_bytes()).map_err(|err| GitRepoError::Corrupt {
+            path: path.to_path_buf(),
+            detail: format!("非法对象 id {oid}: {err}"),
+        })?;
+        let object = repo.find_object(id).map_err(|err| GitRepoError::Corrupt {
+            path: path.to_path_buf(),
+            detail: format!("对象 {oid} 不可读取: {err}"),
+        })?;
+        out.push((oid.clone(), object.detach().data));
+    }
+    Ok(out)
 }
 
 /// 子模块的父工作树根；非子模块（含 linked worktree）返回 `None`。
@@ -507,7 +628,10 @@ mod tests {
     fn metadata_matches_git_plumbing() {
         let tmp = tempfile::tempdir().expect("临时目录");
         let root = setup_repo(tmp.path(), "repo");
-        git(&root, &["remote", "add", "origin", "https://example.invalid/x.git"]);
+        git(
+            &root,
+            &["remote", "add", "origin", "https://example.invalid/x.git"],
+        );
 
         let info = open_repo(&root).expect("打开仓库");
 
@@ -598,7 +722,10 @@ mod tests {
             ],
         );
         let sub_worktree = super_root.join("sub");
-        let expected = git(&sub_worktree, &["rev-parse", "--show-superproject-working-tree"]);
+        let expected = git(
+            &sub_worktree,
+            &["rev-parse", "--show-superproject-working-tree"],
+        );
         assert!(!expected.is_empty(), "夹具应处于子模块内");
 
         let info = open_repo(&sub_worktree).expect("打开子模块");
@@ -628,9 +755,176 @@ mod tests {
         );
         // 单层子模块：<top>/.git/modules/a → <top>/a
         let single = Path::new("top").join(".git").join("modules").join("a");
-        assert_eq!(worktree_of_git_dir(&single), Some(Path::new("top").join("a")));
+        assert_eq!(
+            worktree_of_git_dir(&single),
+            Some(Path::new("top").join("a"))
+        );
         // linked worktree 布局不是子模块
         let worktree = Path::new("main").join(".git").join("worktrees").join("wt");
         assert_eq!(worktree_of_git_dir(&worktree), None);
+    }
+
+    // ============================================
+    // CG-G3：tree 列举 / 对象读取与 git plumbing 的等价性
+    // （git 仅作为测试基线；生产路径零子进程）
+    // ============================================
+
+    /// 建一个含嵌套目录、可执行位、symlink、gitlink 的仓库。
+    fn tree_fixture(root: &Path) {
+        std::fs::create_dir_all(root).expect("建仓库目录");
+        git(root, &["init", "-q"]);
+        std::fs::create_dir_all(root.join("src").join("deep")).expect("建目录");
+        std::fs::write(root.join("a.rs"), b"fn a() {}\n").expect("写 a.rs");
+        std::fs::write(root.join("src").join("b.py"), b"def b():\n    pass\n").expect("写 b.py");
+        std::fs::write(root.join("src").join("deep").join("c.go"), b"package c\n")
+            .expect("写 c.go");
+        git(root, &["add", "-A"]);
+        git(root, &["commit", "-q", "-m", "tree fixture"]);
+
+        // 追加 symlink 与 gitlink 条目（无需 OS symlink 权限，也不要求子模块对象存在）
+        let blob = git(root, &["hash-object", "-w", "a.rs"]);
+        git(
+            root,
+            &[
+                "update-index",
+                "--add",
+                "--cacheinfo",
+                &format!("120000,{blob},link.txt"),
+            ],
+        );
+        git(
+            root,
+            &[
+                "update-index",
+                "--add",
+                "--cacheinfo",
+                "160000,1234567890123456789012345678901234567890,sub",
+            ],
+        );
+        git(root, &["commit", "-q", "-m", "add link and gitlink"]);
+    }
+
+    /// `git ls-tree -r -z --full-tree` 解析为 (mode, oid, path) 排序列表。
+    fn git_ls_tree(root: &Path, tree_sha: &str) -> Vec<(String, String, String)> {
+        let out = git(root, &["ls-tree", "-r", "-z", "--full-tree", tree_sha]);
+        let mut rows: Vec<(String, String, String)> = out
+            .split('\0')
+            .filter(|record| !record.is_empty())
+            .filter_map(|record| {
+                let (meta, path) = record.split_once('\t')?;
+                let parts: Vec<&str> = meta.split(' ').collect();
+                if parts.len() != 3 {
+                    return None;
+                }
+                Some((parts[0].to_string(), parts[2].to_string(), path.to_string()))
+            })
+            .collect();
+        rows.sort();
+        rows
+    }
+
+    #[test]
+    fn resolve_tree_matches_git_rev_parse() {
+        let tmp = tempfile::tempdir().expect("临时目录");
+        let root = tmp.path().join("repo");
+        std::fs::create_dir_all(&root).expect("建目录");
+        tree_fixture(&root);
+
+        let (tree_sha, object_format) = resolve_tree(&root, "HEAD").expect("解析 tree");
+        assert_eq!(tree_sha, git(&root, &["rev-parse", "HEAD^{tree}"]));
+        assert_eq!(
+            object_format,
+            git(&root, &["rev-parse", "--show-object-format"])
+        );
+    }
+
+    #[test]
+    fn tree_listing_matches_git_ls_tree() {
+        let tmp = tempfile::tempdir().expect("临时目录");
+        let root = tmp.path().join("repo");
+        std::fs::create_dir_all(&root).expect("建目录");
+        tree_fixture(&root);
+
+        let (tree_sha, _) = resolve_tree(&root, "HEAD").expect("解析 tree");
+        let mut actual: Vec<(String, String, String)> = list_tree(&root, &tree_sha)
+            .expect("列举 tree")
+            .into_iter()
+            .map(|leaf| (leaf.mode, leaf.oid, leaf.path))
+            .collect();
+        actual.sort();
+
+        assert_eq!(
+            actual,
+            git_ls_tree(&root, &tree_sha),
+            "gix 列举结果必须与 git ls-tree -r 逐项一致（mode/oid/path）"
+        );
+        assert!(
+            actual.iter().any(|(mode, _, _)| mode == "120000"),
+            "symlink 条目应原样保留（由调用方过滤）"
+        );
+        assert!(
+            actual.iter().any(|(mode, _, _)| mode == "160000"),
+            "gitlink 条目应原样保留（由调用方过滤）"
+        );
+    }
+
+    #[test]
+    fn read_blobs_matches_git_cat_file() {
+        let tmp = tempfile::tempdir().expect("临时目录");
+        let root = tmp.path().join("repo");
+        std::fs::create_dir_all(&root).expect("建目录");
+        tree_fixture(&root);
+
+        let (tree_sha, _) = resolve_tree(&root, "HEAD").expect("解析 tree");
+        let oids: Vec<String> = list_tree(&root, &tree_sha)
+            .expect("列举 tree")
+            .into_iter()
+            .filter(|leaf| leaf.mode == "100644" || leaf.mode == "100755")
+            .map(|leaf| leaf.oid)
+            .collect();
+        assert!(!oids.is_empty(), "夹具应至少有一个 blob");
+
+        // 重复 oid 只读一次（去重）
+        let mut with_dup = oids.clone();
+        with_dup.push(oids[0].clone());
+        let blobs = read_blobs(&root, &with_dup).expect("读取 blob");
+        assert_eq!(blobs.len(), oids.len(), "重复 oid 应去重");
+
+        for (oid, bytes) in &blobs {
+            let expected = git(&root, &["cat-file", "blob", oid]);
+            assert_eq!(
+                String::from_utf8_lossy(bytes).trim_end(),
+                expected,
+                "blob {oid} 内容必须与 git cat-file 一致"
+            );
+        }
+    }
+
+    #[test]
+    fn missing_object_fails_closed() {
+        let tmp = tempfile::tempdir().expect("临时目录");
+        let root = tmp.path().join("repo");
+        std::fs::create_dir_all(&root).expect("建目录");
+        tree_fixture(&root);
+
+        // 不存在的 oid：不得静默返回空内容
+        let err = read_blobs(&root, &["0".repeat(40)]).expect_err("缺失对象必须失败");
+        assert_eq!(err.code(), E_GIT_REPO_CORRUPT);
+        assert!(err.detail().contains("不可读取"), "{}", err.detail());
+
+        // 非法 oid：同上
+        let err = read_blobs(&root, &["not-an-oid".to_string()]).expect_err("非法 oid 必须失败");
+        assert_eq!(err.code(), E_GIT_REPO_CORRUPT);
+    }
+
+    #[test]
+    fn unresolvable_spec_is_corrupt() {
+        let tmp = tempfile::tempdir().expect("临时目录");
+        let root = tmp.path().join("repo");
+        std::fs::create_dir_all(&root).expect("建目录");
+        tree_fixture(&root);
+
+        let err = resolve_tree(&root, "no-such-ref").expect_err("未知 spec 必须失败");
+        assert_eq!(err.code(), E_GIT_REPO_CORRUPT);
     }
 }
