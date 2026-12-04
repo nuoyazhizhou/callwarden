@@ -5,7 +5,8 @@
 //! `get_project_db_path`，即 `~/.callwarden/callwarden.db`）。
 //!
 //! 不变量：
-//! - 数据源：daemon 配置（`config::default_authority_task_db_path()`），不打开 SQLite；
+//! - 数据源：daemon 配置（`config::resolve_authority_task_db_path()`，优先级
+//!   `CW_DAEMON_TASK_DB` > `--config` 的 `task_db_path` > 权威默认路径），不打开 SQLite；
 //! - 身份控制：传输层已保证 peer 身份（SO_PEERCRED / 命名管道 SID）；可选
 //!   `workspace_instance_id` 仅用于响应归因，不改变返回路径（权威路径为全局）；
 //! - fail-closed：主目录（HOME/USERPROFILE）缺失时返回
@@ -13,7 +14,7 @@
 
 use serde_json::{json, Map, Value};
 
-use super::config::default_authority_task_db_path;
+use super::config::resolve_authority_task_db_path;
 use super::dispatch::{get_str_param_or, DaemonRpcError};
 
 /// `mcp.common.get_db_path_for_daemon` —— 返回 daemon 权威任务库路径。
@@ -24,7 +25,7 @@ pub fn handle_get_db_path_for_daemon(params: &Value) -> Result<Value, DaemonRpcE
     // 可选归因：workspace_instance_id 仅回显，不改写权威路径（路径为全局）。
     let workspace_instance_id = get_str_param_or(params, "workspace_instance_id", "");
 
-    let path = default_authority_task_db_path();
+    let path = resolve_authority_task_db_path();
     let db_path = path.to_str().unwrap_or("").to_string();
     if db_path.is_empty() {
         // fail-closed：HOME/USERPROFILE 缺失时返回稳定错误码，绝不回退本地 SQLite。

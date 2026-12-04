@@ -11,6 +11,7 @@
 //! 4. 内置默认值
 
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -123,6 +124,84 @@ pub fn default_authority_task_db_path() -> PathBuf {
     PathBuf::from(home)
         .join(".callwarden")
         .join("callwarden.db")
+}
+
+/// 本次进程实际使用的 daemon 配置文件路径。
+///
+/// 由 `cw_daemon` 在解析 CLI `--config` 后登记一次（进程生命周期内不变）。
+static CONFIG_PATH: OnceLock<PathBuf> = OnceLock::new();
+
+/// 登记本次进程的 daemon 配置文件路径（`cw_daemon --config`）。
+///
+/// 只生效一次：首个登记的路径即本进程权威配置路径，后续调用被忽略。
+pub fn set_config_path(path: impl Into<PathBuf>) {
+    let _ = CONFIG_PATH.set(path.into());
+}
+
+/// 候选配置文件路径：进程登记的 `--config` > `CW_DAEMON_CONFIG` > `<data_root>/daemon.json`。
+///
+/// 与 `server/daemon_autostart.py::_daemon_config_json_path` 及
+/// `scripts/refresh_shared_runtime.ps1` 的路径推导一致。
+fn candidate_config_path() -> Option<PathBuf> {
+    if let Some(p) = CONFIG_PATH.get() {
+        return Some(p.clone());
+    }
+    if let Ok(v) = std::env::var("CW_DAEMON_CONFIG") {
+        let v = v.trim();
+        if !v.is_empty() {
+            return Some(PathBuf::from(v));
+        }
+    }
+    let data_root = match std::env::var("CW_DAEMON_DATA_ROOT") {
+        Ok(v) if !v.trim().is_empty() => PathBuf::from(v.trim()),
+        _ => super::data_root::default_data_root(),
+    };
+    if data_root.as_os_str().is_empty() {
+        None
+    } else {
+        Some(data_root.join("daemon.json"))
+    }
+}
+
+/// 读取配置文件中**显式声明**的 `task_db_path`（键存在且非空）。
+///
+/// 用原始 JSON 键存在性判定，而非反序列化后的字段值：`#[serde(default = ...)]`
+/// 会把「未声明」填充为权威默认路径，无法与「显式声明为权威路径」区分。
+/// 文件缺失/不可读/非对象 JSON 一律返回 `None`（由调用方继续降级）。
+pub fn configured_task_db_path() -> Option<PathBuf> {
+    let path = candidate_config_path()?;
+    let content = std::fs::read_to_string(&path).ok()?;
+    let value: serde_json::Value = serde_json::from_str(&content).ok()?;
+    let raw = value.get("task_db_path")?.as_str()?.trim();
+    if raw.is_empty() {
+        None
+    } else {
+        Some(PathBuf::from(raw))
+    }
+}
+
+/// 权威任务库路径的**单一解析入口**（`DaemonConfig` 之外的调用点共用）。
+///
+/// 优先级（高 → 低）：
+/// 1. 环境变量 `CW_DAEMON_TASK_DB`（显式覆盖，测试/多实例隔离用）；
+/// 2. `--config` 配置文件**显式声明**的 `task_db_path`；
+/// 3. [`default_authority_task_db_path`]（`~/.callwarden/callwarden.db`）。
+///
+/// 阶段 3 缺陷修复（T-1796368918742-9733db08）：`dispatch::task_db_path_from_env`、
+/// `auth_principal::from_env`、`cli::pki::resolve_db_path` 此前只读环境变量，
+/// 配置切换（`task_db_path` → `governance.db`）对权威指纹与 PKI 台账无效，
+/// 同一 daemon 内会出现两个权威库视图。
+pub fn resolve_authority_task_db_path() -> PathBuf {
+    if let Ok(v) = std::env::var("CW_DAEMON_TASK_DB") {
+        let v = v.trim();
+        if !v.is_empty() {
+            return PathBuf::from(v);
+        }
+    }
+    if let Some(p) = configured_task_db_path() {
+        return p;
+    }
+    default_authority_task_db_path()
 }
 
 /// 主机级 CodeGraph 单库默认路径（`~/.callwarden/callwarden.db`）。
@@ -908,7 +987,7 @@ mod tests {
     use std::ffi::OsString;
     use std::sync::MutexGuard;
 
-    const DAEMON_ENV_KEYS: [&str; 7] = [
+    const DAEMON_ENV_KEYS: [&str; 8] = [
         "CW_DAEMON_SOCKET",
         "CW_DAEMON_REGISTRY_DB",
         "CW_DAEMON_DATA_ROOT",
@@ -916,6 +995,8 @@ mod tests {
         "CW_DAEMON_CODEGRAPH_DB_TEMPLATE",
         "CW_DAEMON_TASK_DB",
         "CW_DAEMON_TOOLCHAIN_DB",
+        // 阶段 3 缺陷修复：统一权威解析入口会读 --config，测试必须隔离
+        "CW_DAEMON_CONFIG",
     ];
     /// 权威任务库路径依赖的主目录环境变量（测试中一并隔离）
     const HOME_ENV_KEYS: [&str; 2] = ["USERPROFILE", "HOME"];
@@ -1095,6 +1176,71 @@ mod tests {
         assert_eq!(
             cfg.resolve_task_db_path(),
             PathBuf::from("/home/user/.callwarden/callwarden.db")
+        );
+    }
+
+    // ---- 阶段 3 缺陷修复（T-1796368918742-9733db08）：统一权威解析入口 ----
+
+    #[test]
+    fn test_configured_task_db_path_declared_vs_undeclared() {
+        let env = IsolatedDaemonEnv::new();
+        env.set_home("/home/e2e");
+        let tmp = tempfile::tempdir().unwrap();
+        let cfg = tmp.path().join("daemon.json");
+
+        // 未声明 task_db_path（旧配置）→ None，解析回落到权威默认路径
+        std::fs::write(&cfg, r#"{"max_workers":4}"#).unwrap();
+        env.set("CW_DAEMON_CONFIG", cfg.to_str().unwrap());
+        assert_eq!(configured_task_db_path(), None);
+        assert_eq!(
+            resolve_authority_task_db_path(),
+            PathBuf::from("/home/e2e/.callwarden/callwarden.db")
+        );
+
+        // 显式声明 → 配置值即权威路径（治理库切换场景）
+        std::fs::write(
+            &cfg,
+            r#"{"task_db_path":"/home/e2e/.callwarden/governance.db"}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            configured_task_db_path(),
+            Some(PathBuf::from("/home/e2e/.callwarden/governance.db"))
+        );
+        assert_eq!(
+            resolve_authority_task_db_path(),
+            PathBuf::from("/home/e2e/.callwarden/governance.db")
+        );
+    }
+
+    #[test]
+    fn test_resolve_authority_task_db_path_env_wins_over_config() {
+        // 优先级 1：显式 CW_DAEMON_TASK_DB 高于配置文件声明
+        let env = IsolatedDaemonEnv::new();
+        env.set_home("/home/e2e");
+        let tmp = tempfile::tempdir().unwrap();
+        let cfg = tmp.path().join("daemon.json");
+        std::fs::write(&cfg, r#"{"task_db_path":"/tmp/governance.db"}"#).unwrap();
+        env.set("CW_DAEMON_CONFIG", cfg.to_str().unwrap());
+        env.set("CW_DAEMON_TASK_DB", "/tmp/env-task.db");
+        assert_eq!(
+            resolve_authority_task_db_path(),
+            PathBuf::from("/tmp/env-task.db")
+        );
+    }
+
+    #[test]
+    fn test_resolve_authority_task_db_path_missing_config_falls_back() {
+        // 优先级 3：配置缺失/不可读 → 权威默认路径（不 panic、不返回空）
+        let env = IsolatedDaemonEnv::new();
+        env.set_home("/home/e2e");
+        let tmp = tempfile::tempdir().unwrap();
+        let missing = tmp.path().join("no-such-daemon.json");
+        env.set("CW_DAEMON_CONFIG", missing.to_str().unwrap());
+        assert_eq!(configured_task_db_path(), None);
+        assert_eq!(
+            resolve_authority_task_db_path(),
+            PathBuf::from("/home/e2e/.callwarden/callwarden.db")
         );
     }
 

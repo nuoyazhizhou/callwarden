@@ -175,12 +175,12 @@ impl PrincipalRegistry {
         }
     }
 
-    /// 从环境解析权威 DB 路径（`CW_DAEMON_TASK_DB` 优先）。
+    /// 从环境解析权威 DB 路径（委托 `config::resolve_authority_task_db_path`）。
+    ///
+    /// 阶段 3 缺陷修复（T-1796368918742-9733db08）：不再只读
+    /// `CW_DAEMON_TASK_DB`，否则 `--config` 切换 task 库后 PKI 台账仍读写旧库。
     pub fn from_env(pki_root: PathBuf) -> Self {
-        let db_path = std::env::var_os("CW_DAEMON_TASK_DB")
-            .map(PathBuf::from)
-            .filter(|p| !p.as_os_str().is_empty())
-            .unwrap_or_else(crate::daemon::config::default_authority_task_db_path);
+        let db_path = crate::daemon::config::resolve_authority_task_db_path();
         let db_path = if db_path.as_os_str().is_empty() {
             None
         } else {

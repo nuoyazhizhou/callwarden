@@ -1390,6 +1390,13 @@ mod unix {
     pub fn main() -> i32 {
         let cli = Cli::parse();
 
+        // 阶段 3 缺陷修复（T-1796368918742-9733db08）：登记本次 `--config`，
+        // 使 `config::resolve_authority_task_db_path`（dispatch 指纹 /
+        // auth_principal / pki）与 DaemonConfig 看到同一个配置文件。
+        if let Some(cfg_path) = &cli.config {
+            callwarden_core::daemon::config::set_config_path(cfg_path.clone());
+        }
+
         match &cli.command {
             Some(Command::SchemaCheck { strict }) => schema_check(*strict, &cli),
             Some(Command::HealthCheck { timeout }) => health_check(*timeout, &cli),
@@ -3633,6 +3640,13 @@ mod windows {
     /// 入口：返回进程退出码
     pub fn main() -> i32 {
         let cli = Cli::parse();
+
+        // 阶段 3 缺陷修复（T-1796368918742-9733db08）：登记本次 `--config`，
+        // 使 `config::resolve_authority_task_db_path`（dispatch 指纹 /
+        // auth_principal / pki）与 DaemonConfig 看到同一个配置文件。
+        if let Some(cfg_path) = &cli.config {
+            callwarden_core::daemon::config::set_config_path(cfg_path.clone());
+        }
 
         match &cli.command {
             Some(Command::SchemaCheck { strict }) => schema_check(*strict, &cli),

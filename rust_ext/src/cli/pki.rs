@@ -43,14 +43,18 @@ pub fn resolve_pki_root() -> PathBuf {
     http_manifest_dir().join("pki")
 }
 
-/// 权威任务库路径（`CW_DAEMON_TASK_DB` 优先，否则 `~/.callwarden/callwarden.db`）。
+/// 权威任务库路径（委托 `daemon::config::resolve_authority_task_db_path`）。
+///
+/// 优先级：`CW_DAEMON_TASK_DB` > `--config` 的 `task_db_path` > 权威默认路径。
+/// 阶段 3 缺陷修复（T-1796368918742-9733db08）：此前只读环境变量，配置切换后
+/// `cw pki` 会把吊销/签发台账写进旧库，与 daemon 读取的库不一致。
 pub fn resolve_db_path() -> PathBuf {
-    if let Some(p) = std::env::var_os("CW_DAEMON_TASK_DB") {
-        if !p.is_empty() {
-            return PathBuf::from(p);
-        }
+    let resolved = crate::daemon::config::resolve_authority_task_db_path();
+    if resolved.as_os_str().is_empty() {
+        http_manifest_dir().join("callwarden.db")
+    } else {
+        resolved
     }
-    http_manifest_dir().join("callwarden.db")
 }
 
 // ============================================

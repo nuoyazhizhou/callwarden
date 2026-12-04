@@ -2,10 +2,15 @@
 
 第二轮独立复审指出：共享库测试只证明 Python DB 层共享，未覆盖 daemon autostart
 注入链。本测试 mock `_start_daemon_windows` 的 subprocess.Popen，验证生产启动路径
-确实通过环境变量 `CW_DAEMON_TASK_DB` 注入 Python 权威任务库（config.py:DB_PATH），
+通过环境变量 `CW_DAEMON_TASK_DB` 注入 Python 权威任务库（config.py:DB_PATH），
 使 daemon 与 `cw task` CLI 共享同一套任务状态。
+
+阶段 3 缺陷修复（T-1796368918742-9733db08）后语义收窄为「配置未显式声明
+`task_db_path` 时才注入」：配置是 daemon 的权威来源，无条件的 env 注入会把
+`task_db_path` 的切换（如改指治理库）永久压掉。两类分支均由本文件覆盖。
 """
 
+import json
 import sys
 
 import pytest
@@ -16,13 +21,18 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def test_start_daemon_windows_injects_authority_task_db(monkeypatch):
-    """`_start_daemon_windows` 必须注入权威任务库，且注入值 == config.py:DB_PATH。"""
-    from callwarden import config as cw_config
+def _write_daemon_config(tmp_path, payload) -> str:
+    """写一份隔离的 daemon 配置，返回其路径（经 CW_DAEMON_CONFIG 注入）。"""
+    cfg_path = tmp_path / "daemon.json"
+    cfg_path.write_text(json.dumps(payload), encoding="utf-8")
+    return str(cfg_path)
+
+
+def _capture_popen(monkeypatch):
+    """拦截 `_start_daemon_windows` 的 Popen，返回 captured 字典。"""
     from callwarden.server import daemon_autostart as da
 
     captured = {}
-
     monkeypatch.setattr(da, "_find_daemon_binary", lambda: r"C:\fake\cw-daemon.exe")
 
     class _FakeProc:
@@ -34,8 +44,20 @@ def test_start_daemon_windows_injects_authority_task_db(monkeypatch):
         return _FakeProc()
 
     monkeypatch.setattr(da.subprocess, "Popen", _fake_popen)
+    return captured
 
-    # 单轨 HTTPS：`_start_daemon_windows()` 无参，且不得再传 `--socket`（daemon 自行监听）
+
+def test_start_daemon_windows_injects_authority_task_db(monkeypatch, tmp_path):
+    """配置未声明 task_db_path 时，注入值必须 == config.py:DB_PATH。"""
+    from callwarden import config as cw_config
+    from callwarden.server import daemon_autostart as da
+
+    cfg_path = _write_daemon_config(tmp_path, {"socket_path": "C:\\fake\\daemon.sock"})
+    monkeypatch.setenv("CW_DAEMON_CONFIG", cfg_path)
+    monkeypatch.delenv("CW_DAEMON_TASK_DB", raising=False)
+    captured = _capture_popen(monkeypatch)
+
+    # 单轨 HTTPS：不得再传 `--socket`（daemon 自行监听）
     ok = da._start_daemon_windows()
     assert ok is True
     assert captured["cmd"] == [r"C:\fake\cw-daemon.exe"]
@@ -44,9 +66,29 @@ def test_start_daemon_windows_injects_authority_task_db(monkeypatch):
     )
     assert captured["env"] is not None, "Popen 未传递 child_env"
     assert captured["env"].get("CW_DAEMON_TASK_DB") == cw_config.DB_PATH, (
-        f"daemon 启动未注入权威任务库：CW_DAEMON_TASK_DB={captured['env'].get('CW_DAEMON_TASK_DB')!r}，"
+        f"配置未声明 task_db_path 时未注入权威任务库："
+        f"CW_DAEMON_TASK_DB={captured['env'].get('CW_DAEMON_TASK_DB')!r}，"
         f"期望 {cw_config.DB_PATH!r}"
     )
+
+
+def test_start_daemon_windows_respects_config_declared_task_db(monkeypatch, tmp_path):
+    """配置已显式声明 task_db_path 时，注入值必须是配置值（不得是历史默认值）。"""
+    from callwarden import config as cw_config
+    from callwarden.server import daemon_autostart as da
+
+    declared = str(tmp_path / "governance.db")
+    cfg_path = _write_daemon_config(tmp_path, {"task_db_path": declared})
+    monkeypatch.setenv("CW_DAEMON_CONFIG", cfg_path)
+    monkeypatch.delenv("CW_DAEMON_TASK_DB", raising=False)
+    captured = _capture_popen(monkeypatch)
+
+    assert da._start_daemon_windows() is True
+    assert captured["env"] is not None
+    assert captured["env"].get("CW_DAEMON_TASK_DB") == declared, (
+        "配置已声明 task_db_path 时仍注入历史默认值，会使配置切换被 env 永久压过"
+    )
+    assert captured["env"].get("CW_DAEMON_TASK_DB") != cw_config.DB_PATH
 
 
 # ---------------------------------------------------------------------------

@@ -17,6 +17,7 @@ Authoritative_Clock 不存在。
 from __future__ import annotations
 
 import base64
+import json
 import logging
 import os
 import shutil
@@ -748,17 +749,21 @@ def _start_daemon_windows() -> bool:
         logger.error("未找到 cw_daemon 可执行文件，无法自动唤起")
         return False
 
-    # P0 修复：显式注入权威任务库路径（~/.callwarden/callwarden.db），
-    # 确保 daemon 与 Python `cw task` CLI 共享同一套任务状态。
-    # daemon 通过环境变量 CW_DAEMON_TASK_DB 覆盖默认推导路径。
+    # P0 修复（保留）：注入权威任务库路径，确保 daemon 与 Python `cw task` CLI
+    # 共享同一套任务状态。阶段 3 缺陷修复：配置已显式声明 task_db_path 时以配置
+    # 为准，否则 env 会永久压过配置，使切库（如改指治理库）不生效。
     from callwarden.config import DB_PATH as _AUTHORITY_TASK_DB
+    cfg_path = _daemon_config_json_path()
     child_env = dict(os.environ)
-    child_env["CW_DAEMON_TASK_DB"] = _AUTHORITY_TASK_DB
+    child_env.setdefault(
+        "CW_DAEMON_TASK_DB",
+        _config_declared_task_db(cfg_path) or _AUTHORITY_TASK_DB)
+    cmd = [daemon_bin]
 
     try:
         # F6: 经 helper 以 breakaway-from-job flags 启动（job 不允许时自动降级），
         # 脱离 IDE/宿主 job object 的 kill-on-close 连坐。
-        _popen_detached_win32([daemon_bin], child_env)
+        _popen_detached_win32(cmd, child_env)
         logger.info("Windows 分离进程已启动: %s", daemon_bin)
         return True
     except OSError as exc:
@@ -971,6 +976,30 @@ def _daemon_config_json_path() -> str:
     return os.path.join(base, "daemon.json")
 
 
+def _config_declared_task_db(cfg_path: str) -> Optional[str]:
+    """配置文件里**显式声明**的 `task_db_path`（键存在且非空），否则 `None`。
+
+    阶段 3 缺陷修复（T-1796368918742-9733db08）：daemon 解析权威任务库的优先级是
+    「显式 `CW_DAEMON_TASK_DB` > `--config` 的 `task_db_path` > 权威默认路径」。
+    autostart 若无条件注入 `CW_DAEMON_TASK_DB=<旧库>`，配置里的 `task_db_path`
+    （如治理库 `governance.db`）会被 env 永久压过，切换即使写盘也不生效。
+
+    因此注入值改为「配置声明值优先，未声明才用历史默认值」。读取失败按未声明
+    处理（与 G-6 之前行为一致）。
+    """
+    try:
+        with open(cfg_path, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    value = data.get("task_db_path")
+    if isinstance(value, str) and value.strip():
+        return value.strip()
+    return None
+
+
 def spawn_http_daemon(wait_window: float = 15.0) -> Optional[str]:
     """启动本机 HTTP daemon(detached 进程),返回就绪后的 endpoint;失败返回 None。
 
@@ -992,7 +1021,9 @@ def spawn_http_daemon(wait_window: float = 15.0) -> Optional[str]:
     启动约定(与 cw_daemon.rs H6 一致):
     - 显式 CW_DAEMON_TRANSPORT=http:防止继承环境把 transport 设成 named-pipe/uds
       而禁用 HTTP;
-    - 注入 CW_DAEMON_TASK_DB=权威库:与 Python cw task CLI 共享同一任务状态;
+    - --config <data_root>/daemon.json:配置文件即权威来源;
+    - 注入 CW_DAEMON_TASK_DB:配置显式声明 task_db_path 时注入该声明值，
+      未声明才注入历史权威默认值（与 daemon 解析优先级一致）;
     - detached 进程:客户端退出后 daemon 仍存活。
 
     平台:当前仅实现 Windows 与 POSIX 通用 spawn(Popen detached)。macOS/Linux
@@ -1058,14 +1089,19 @@ def spawn_http_daemon(wait_window: float = 15.0) -> Optional[str]:
                          "CW_DAEMON_BIN 或 ~/.callwarden/runtime/current/)")
             return None
 
+        # G-6：显式 --config，使阶段 3 配置切换在重启后真正生效。
+        cfg_path = _daemon_config_json_path()
         from callwarden.config import DB_PATH as _AUTHORITY_TASK_DB
         child_env = dict(os.environ)
         child_env["CW_DAEMON_TRANSPORT"] = "http"
-        child_env["CW_DAEMON_TASK_DB"] = _AUTHORITY_TASK_DB
+        # 阶段 3 缺陷修复：配置已显式声明 task_db_path 时注入声明值，
+        # 否则注入历史默认值——无条件注入默认值会永久压过配置，
+        # 使切库（T-1796368918742-9733db08）不生效。
+        child_env.setdefault(
+            "CW_DAEMON_TASK_DB",
+            _config_declared_task_db(cfg_path) or _AUTHORITY_TASK_DB)
         # 显式权威 bind：不再 pop 掉交给默认动态端口。
         child_env["CW_DAEMON_HTTP_BIND"] = bind_spec
-        # G-6：显式 --config，使阶段 3 配置切换在重启后真正生效。
-        cfg_path = _daemon_config_json_path()
         child_env.setdefault("CW_DAEMON_CONFIG", cfg_path)
         cmd = [daemon_bin, "--http-bind", bind_spec, "--config", cfg_path]
 
@@ -1184,8 +1220,6 @@ def get_default_endpoint() -> str:
 # daemon 二进制（那是 H1 的职责），也不打开 SQLite；仅读取并校验 authority-scoped
 # manifest，或在显式 loopback endpoint 上做 loopback 校验。
 # 详见 docs/design/http-daemon-mvp-compatibility-contract.md §4.1。
-
-import json  # noqa: E402  (本段为 HTTP 发现层，独立导入)
 
 from callwarden.server.daemon_protocol import DaemonRemoteError  # noqa: E402
 

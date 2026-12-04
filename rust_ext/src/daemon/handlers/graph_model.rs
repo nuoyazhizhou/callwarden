@@ -81,8 +81,10 @@ pub fn is_graph_model_method(method: &str) -> bool {
 ///
 /// `owner_uid` / `owner_key` 来自 `PeerCredential`（design §5.1 owner 隔离）；
 /// 路径来源：
-/// - governance.db：`DaemonConfig::default().resolve_task_db_path()`
-///   （阶段 2 后即治理库权威路径，`CW_DAEMON_TASK_DB` 可覆盖）；
+/// - governance.db：`config::resolve_authority_task_db_path()`
+///   （统一权威入口：`CW_DAEMON_TASK_DB` > `--config` 的 `task_db_path` >
+///   权威默认路径；阶段 3 缺陷修复 T-1796368918742-9733db08 前此处用
+///   `DaemonConfig::default()`，读不到 `--config` 的切库结果）；
 /// - graph.db：`CW_DAEMON_GRAPH_DB`，缺省 `<data_root>/graph.db`。
 pub fn dispatch_rpc(
     method: &str,
@@ -96,7 +98,7 @@ pub fn dispatch_rpc(
             format!("未知图模型方法: {method}"),
         ));
     }
-    let governance_path = crate::daemon::config::DaemonConfig::default().resolve_task_db_path();
+    let governance_path = crate::daemon::config::resolve_authority_task_db_path();
     let governance = Connection::open(&governance_path).map_err(|err| {
         DaemonRpcError::new(
             E_GOVERNANCE_DB_UNAVAILABLE,

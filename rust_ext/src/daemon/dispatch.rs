@@ -3288,20 +3288,18 @@ pub fn transport_from_env() -> String {
     "https".to_string()
 }
 
-/// 解析 task DB 路径：`CW_DAEMON_TASK_DB` 优先，否则 `~/.callwarden/callwarden.db`。
+/// 解析 task DB 路径：委托 [`super::config::resolve_authority_task_db_path`]。
 ///
 /// ADR 阶段 1（tasks.md 5.2）：路径解析从指纹函数中抽出，供 O(1) 治理库指纹复用。
+/// 阶段 3 缺陷修复（T-1796368918742-9733db08）：不再只读 `CW_DAEMON_TASK_DB`，
+/// 统一走 config 的单一权威入口（env > `--config` 的 `task_db_path` > 权威默认），
+/// 否则配置切换后指纹仍按旧库计算，authority 与任务库分裂。
 fn task_db_path_from_env() -> Option<std::path::PathBuf> {
-    match std::env::var("CW_DAEMON_TASK_DB") {
-        Ok(v) if !v.trim().is_empty() => Some(std::path::PathBuf::from(v.trim())),
-        _ => {
-            let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?;
-            Some(
-                std::path::PathBuf::from(home)
-                    .join(".callwarden")
-                    .join("callwarden.db"),
-            )
-        }
+    let path = super::config::resolve_authority_task_db_path();
+    if path.as_os_str().is_empty() {
+        None
+    } else {
+        Some(path)
     }
 }
 
