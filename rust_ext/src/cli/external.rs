@@ -1078,14 +1078,10 @@ pub fn run_git_import(runtime: &RuntimeOptions, limit: usize) -> CommandResult {
         Ok(root) => root,
         Err(error) => return CommandResult::failure(1, error, RouteUsed::Local),
     };
-    let mut git = Command::new("git");
-    git.current_dir(&root).args([
-        "log",
-        &format!("-n{limit}"),
-        "--pretty=format:%H%x1f%an%x1f%ae%x1f%at%x1f%s",
-    ]);
-    let output = match run_command_with_timeout(git, runtime.timeout) {
-        Ok(out) => out,
+    // CG-G5：git log 子进程 + 逐提交 git diff-tree 子进程 → 一次进程内 gix 遍历
+    // （提交元数据与 A/M/D 名称状态同源；合并提交不展开变更，与旧 diff-tree 默认一致）。
+    let records = match crate::daemon::git_repo::log_with_changes(&root, "HEAD", limit) {
+        Ok(records) => records,
         Err(error) => {
             return CommandResult::failure(
                 1,
@@ -1094,9 +1090,6 @@ pub fn run_git_import(runtime: &RuntimeOptions, limit: usize) -> CommandResult {
             )
         }
     };
-    if !output.status.success() {
-        return git_failure(&output, "log");
-    }
 
     if let Err(error) = conn.execute_batch("BEGIN IMMEDIATE") {
         return CommandResult::failure(
@@ -1106,81 +1099,54 @@ pub fn run_git_import(runtime: &RuntimeOptions, limit: usize) -> CommandResult {
         );
     }
 
-    let stdout_str = String::from_utf8_lossy(&output.stdout);
     let mut imported = 0;
-    for line in stdout_str.lines() {
-        let parts: Vec<&str> = line.splitn(5, '\u{1f}').collect();
-        if parts.len() >= 5 {
-            let hash = parts[0];
-            let author = parts[1];
-            let email = parts[2];
-            let time_sec: f64 = parts[3].parse().unwrap_or(0.0);
-            let msg = parts[4];
+    for record in records {
+        let hash = record.oid.as_str();
+        let author = record.author_name.as_str();
+        let email = record.author_email.as_str();
+        let time_sec = record.author_time as f64;
+        let msg = record.subject.as_str();
 
-            if let Err(error) = conn.execute(
-                "INSERT OR REPLACE INTO git_commits
-                    (commit_hash, message, author, email, timestamp, workspace_id)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-                params![hash, msg, author, email, time_sec, ws_id],
-            ) {
-                let _ = conn.execute_batch("ROLLBACK");
-                return CommandResult::failure(
-                    1,
-                    format!("failed to store git commit {hash}: {error}"),
-                    RouteUsed::Local,
-                );
-            }
-            imported += 1;
+        if let Err(error) = conn.execute(
+            "INSERT OR REPLACE INTO git_commits
+                (commit_hash, message, author, email, timestamp, workspace_id)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![hash, msg, author, email, time_sec, ws_id],
+        ) {
+            let _ = conn.execute_batch("ROLLBACK");
+            return CommandResult::failure(
+                1,
+                format!("failed to store git commit {hash}: {error}"),
+                RouteUsed::Local,
+            );
+        }
+        imported += 1;
 
-            // Keep the file-level relation in the formal schema.  Files that are
-            // not indexed in this workspace are intentionally skipped.
-            let mut diff = Command::new("git");
-            diff.current_dir(&root).args([
-                "diff-tree",
-                "--root",
-                "--no-commit-id",
-                "--name-status",
-                "-r",
-                "-z",
-                hash,
-            ]);
-            if let Ok(diff_output) = run_command_with_timeout(diff, runtime.timeout) {
-                if diff_output.status.success() {
-                    let fields: Vec<&[u8]> = diff_output
-                        .stdout
-                        .split(|byte| *byte == 0)
-                        .filter(|field| !field.is_empty())
-                        .collect();
-                    let mut index = 0;
-                    while index + 1 < fields.len() {
-                        let change_type = String::from_utf8_lossy(fields[index]).to_string();
-                        let path = String::from_utf8_lossy(fields[index + 1]).replace('\\', "/");
-                        let file_instance_id: Option<i64> = conn.query_row(
-                            "SELECT id FROM file_instances WHERE workspace_id = ?1 AND rel_path = ?2 LIMIT 1",
-                            params![ws_id, path],
-                            |row| row.get(0),
-                        ).ok();
-                        if let Some(file_instance_id) = file_instance_id {
-                            if let Err(error) = conn.execute(
-                                "INSERT INTO git_file_changes
-                                    (commit_hash, file_instance_id, change_type)
-                                 VALUES (?1, ?2, ?3)",
-                                params![hash, file_instance_id, change_type],
-                            ) {
-                                let _ = conn.execute_batch("ROLLBACK");
-                                return CommandResult::failure(
-                                    1,
-                                    format!("failed to store git file change {path}: {error}"),
-                                    RouteUsed::Local,
-                                );
-                            }
-                        }
-                        index += if change_type.starts_with('R') || change_type.starts_with('C') {
-                            3
-                        } else {
-                            2
-                        };
-                    }
+        // Keep the file-level relation in the formal schema.  Files that are
+        // not indexed in this workspace are intentionally skipped.
+        for change in record.changes {
+            let path = change.path.replace('\\', "/");
+            let change_type = change.status;
+            let file_instance_id: Option<i64> = conn
+                .query_row(
+                    "SELECT id FROM file_instances WHERE workspace_id = ?1 AND rel_path = ?2 LIMIT 1",
+                    params![ws_id, path],
+                    |row| row.get(0),
+                )
+                .ok();
+            if let Some(file_instance_id) = file_instance_id {
+                if let Err(error) = conn.execute(
+                    "INSERT INTO git_file_changes
+                        (commit_hash, file_instance_id, change_type)
+                     VALUES (?1, ?2, ?3)",
+                    params![hash, file_instance_id, change_type],
+                ) {
+                    let _ = conn.execute_batch("ROLLBACK");
+                    return CommandResult::failure(
+                        1,
+                        format!("failed to store git file change {path}: {error}"),
+                        RouteUsed::Local,
+                    );
                 }
             }
         }

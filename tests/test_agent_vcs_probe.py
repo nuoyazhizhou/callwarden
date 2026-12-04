@@ -160,16 +160,39 @@ class TestProbeVcsInfo:
         assert info2["vcs_kind"] == "git"
 
     def test_probe_failure_returns_none(self, tmp_path):
-        """subprocess 异常时降级 vcs_kind=none（不抛异常）。"""
+        """HEAD 不可读取时降级 vcs_kind=none（CG-G5：不再依赖 git 子进程）。"""
         (tmp_path / ".git").mkdir()
-        (tmp_path / ".git" / "HEAD").write_text("ref: refs/heads/main\n",
-                                                encoding="utf-8")
-        with patch(
-            "callwarden.server.agent_protocol.subprocess.run",
-            side_effect=OSError("git not found"),
-        ):
-            info = probe_vcs_info(str(tmp_path))
+        (tmp_path / ".git" / "HEAD").mkdir()  # HEAD 变成目录 → 读取失败
+        info = probe_vcs_info(str(tmp_path))
         assert info == {"vcs_kind": "none"}
+
+    @pytest.mark.skipif(not GIT_AVAILABLE, reason="git 不可用")
+    def test_packed_refs_resolved_without_subprocess(self, tmp_path):
+        """ref 只存在于 packed-refs 时也能解析（零子进程）。"""
+        sha = _init_git_repo(tmp_path)
+        root = str(tmp_path)
+        # 打包 refs：.git/refs/heads/... 被移入 packed-refs
+        subprocess.run(["git", "pack-refs", "--all"], cwd=root, check=True,
+                       capture_output=True)
+        assert not (tmp_path / ".git" / "refs" / "heads").exists() or not any(
+            (tmp_path / ".git" / "refs" / "heads").rglob("*")
+        )
+        clear_vcs_cache()
+        with patch("callwarden.server.agent_protocol.subprocess.run") as mock_run:
+            info = probe_vcs_info(root)
+            mock_run.assert_not_called()
+        assert info == {"vcs_kind": "git", "head_sha": sha}
+
+    @pytest.mark.skipif(not GIT_AVAILABLE, reason="git 不可用")
+    def test_detached_head_sha(self, tmp_path):
+        """detached HEAD（HEAD 内联 sha）直接返回该 sha。"""
+        sha = _init_git_repo(tmp_path)
+        root = str(tmp_path)
+        subprocess.run(["git", "checkout", "-q", "--detach", sha], cwd=root,
+                       check=True, capture_output=True)
+        clear_vcs_cache()
+        info = probe_vcs_info(root)
+        assert info == {"vcs_kind": "git", "head_sha": sha}
 
 
 # ============================================
@@ -260,6 +283,49 @@ class TestSendRefreshVcsFields:
         params = rpc.call.call_args[0][1]
         assert "vcs_kind" not in params
         assert rpc.call.call_count == 1
+
+
+# ============================================
+# 4. Python db 层 HEAD 纯文件解析（CG-G5）
+# ============================================
+
+
+class TestDbGitHeadHelpers:
+    """db_base.read_git_head_sha / read_git_previous_head_sha（零子进程）。"""
+
+    def test_non_repo_returns_empty(self, tmp_path):
+        from callwarden.db.db_base import (
+            read_git_head_sha,
+            read_git_previous_head_sha,
+        )
+
+        assert read_git_head_sha(str(tmp_path)) == ""
+        assert read_git_previous_head_sha(str(tmp_path)) == ""
+        assert read_git_head_sha("") == ""
+
+    @pytest.mark.skipif(not GIT_AVAILABLE, reason="git 不可用")
+    def test_head_matches_git(self, tmp_path):
+        from callwarden.db.db_base import read_git_head_sha
+
+        sha = _init_git_repo(tmp_path)
+        assert read_git_head_sha(str(tmp_path)) == sha
+
+    @pytest.mark.skipif(not GIT_AVAILABLE, reason="git 不可用")
+    def test_previous_head_matches_git(self, tmp_path):
+        from callwarden.db.db_base import read_git_previous_head_sha
+
+        first = _init_git_repo(tmp_path)
+        (tmp_path / "second.py").write_text("print('2')\n", encoding="utf-8")
+        subprocess.run(["git", "add", "second.py"], cwd=tmp_path, check=True,
+                       capture_output=True)
+        subprocess.run(["git", "commit", "-q", "-m", "second"], cwd=tmp_path,
+                       check=True, capture_output=True)
+        expected = subprocess.run(
+            ["git", "rev-parse", "HEAD~1"], cwd=tmp_path,
+            capture_output=True, text=True, check=True,
+        ).stdout.strip()
+        assert expected == first
+        assert read_git_previous_head_sha(str(tmp_path)) == expected
 
 
 if __name__ == "__main__":

@@ -31,6 +31,7 @@ from ..config import (
 # legacy _get_or_create_parser 内部已用函数级懒导入（from ..parsers.rust import
 # RustParser 等），生产路径走 RustParserFacade（Rust 扩展）。
 from .rust_parser_facade import RustParserFacade
+from .db_base import read_git_head_sha
 from ..cli.console import cprint, print_progress, clear_progress, Spinner, format_duration, print_build_summary
 from ..i18n import t
 
@@ -3195,24 +3196,19 @@ class BuildMixin:
 
 
     def _get_head_commit_cached(self) -> str:
-        """获取当前 git HEAD commit hash（进程内缓存，避免反复 fork git）
+        """获取当前 git HEAD commit hash（进程内缓存，零子进程）
 
-        在 build/refresh 流程中多次调用 _save_file_version 时只 fork 一次 git。
-        缓存存储在 self._cached_head_commit，生命周期与 db 实例相同。
+        在 build/refresh 流程中多次调用 _save_file_version 时只解析一次 HEAD
+        （CG-G5：纯文件读取，不再 fork git）。缓存存储在
+        self._cached_head_commit，生命周期与 db 实例相同。
         """
         cached = getattr(self, "_cached_head_commit", None)
         if cached is not None:
             return cached
         try:
-            cwd = getattr(self, "workspace_root", "") or None
-            r = subprocess.run(
-                ["git", "rev-parse", "HEAD"],
-                capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=cwd,
+            self._cached_head_commit = read_git_head_sha(
+                getattr(self, "workspace_root", "") or ""
             )
-            if r.returncode == 0:
-                self._cached_head_commit = r.stdout.strip()
-            else:
-                self._cached_head_commit = ""
         except Exception:
             self._cached_head_commit = ""
         return self._cached_head_commit

@@ -110,11 +110,13 @@ def probe_vcs_info(workspace_root: str) -> Dict[str, Any]:
     用户提案（2026-09-17）：VCS 版本由 client 读，随 refresh/connect 报文
     上报给 daemon，daemon 不再自己 spawn git。
 
-    当前支持 git（rev-parse HEAD）。非 git 仓库或探测失败时返回
-    ``{"vcs_kind": "none"}``，不抛异常（VCS 信息是增强字段，不应阻断刷新）。
+    当前支持 git。CG-G5 起 HEAD 由**纯文件解析**（HEAD → loose ref →
+    packed-refs，worktree 经 commondir），**不再 spawn git**。非 git 仓库或
+    HEAD 不可读取时返回 ``{"vcs_kind": "none"}``，不抛异常
+    （VCS 信息是增强字段，不应阻断刷新）。
 
-    缓存策略：以 ``.git/HEAD`` 的 mtime 为失效依据——内容变更才重新 spawn。
-    mtime 检查是一次 stat，远低于 git 进程开销。
+    缓存策略：以 ``.git/HEAD`` 的 mtime 为失效依据——内容变更才重新解析。
+    mtime 检查是一次 stat，解析本身也只有几次小文件读。
 
     Args:
         workspace_root: workspace 根目录绝对路径
@@ -179,26 +181,98 @@ def _resolve_git_head(workspace_root: str, git_entry: str) -> Optional[str]:
 
 
 def _probe_git_head(workspace_root: str) -> Dict[str, Any]:
-    """spawn git rev-parse HEAD（单次调用，含基本错误处理）。"""
-    try:
-        result = subprocess.run(
-            ["git", "rev-parse", "HEAD"],
-            cwd=workspace_root,
-            capture_output=True,
-            text=True,
-            timeout=10,
-        )
-        if result.returncode == 0:
-            sha = result.stdout.strip()
-            if len(sha) == 40 and all(c in "0123456789abcdef" for c in sha):
-                return {"vcs_kind": "git", "head_sha": sha}
-            # 空仓库（无提交）：rev-parse 失败或返回空
-            return {"vcs_kind": "git", "head_sha": ""}
-        # 空仓库等正常情况：returncode != 0 但不是错误
-        return {"vcs_kind": "git", "head_sha": ""}
-    except (OSError, subprocess.SubprocessError):
-        # git 不存在或超时：视为无 VCS
+    """纯文件解析 HEAD，**零子进程**（CG-G5）。
+
+    解析顺序：``HEAD`` 内联 sha（detached）→ ``ref:`` 指向的 loose ref →
+    ``packed-refs``。worktree 通过 ``commondir`` 把 refs 定位到主仓。
+    空仓库 / unborn 分支返回 ``head_sha=""``；HEAD 不可读取视为无 VCS。
+    """
+    git_dir = _resolve_git_dir(workspace_root)
+    if git_dir is None:
         return {"vcs_kind": "none"}
+    head_file = os.path.join(git_dir, "HEAD")
+    try:
+        with open(head_file, "r", encoding="utf-8") as f:
+            head = f.readline().strip()
+    except (OSError, UnicodeDecodeError):
+        return {"vcs_kind": "none"}
+
+    if not head.startswith("ref:"):
+        return {"vcs_kind": "git", "head_sha": head if _is_hex_sha(head) else ""}
+
+    ref = head[len("ref:"):].strip()
+    refs_root = _refs_root(git_dir)
+    for candidate in (
+        os.path.join(refs_root, *ref.split("/")),
+        os.path.join(git_dir, *ref.split("/")),
+    ):
+        try:
+            with open(candidate, "r", encoding="utf-8") as f:
+                sha = f.readline().strip()
+            if _is_hex_sha(sha):
+                return {"vcs_kind": "git", "head_sha": sha}
+        except (OSError, UnicodeDecodeError):
+            continue
+
+    sha = _read_packed_ref(refs_root, ref) or _read_packed_ref(git_dir, ref)
+    return {"vcs_kind": "git", "head_sha": sha}
+
+
+def _is_hex_sha(value: str) -> bool:
+    """40 位小写十六进制对象 id。"""
+    return len(value) == 40 and all(c in "0123456789abcdef" for c in value)
+
+
+def _resolve_git_dir(workspace_root: str) -> Optional[str]:
+    """定位 workspace 的 git dir（支持 ``.git`` 目录 / ``.git`` 指针文件）。"""
+    entry = os.path.join(workspace_root, ".git")
+    if os.path.isdir(entry):
+        return entry
+    if os.path.isfile(entry):
+        try:
+            with open(entry, "r", encoding="utf-8") as f:
+                first_line = f.readline().strip()
+        except (OSError, UnicodeDecodeError):
+            return None
+        if first_line.startswith("gitdir:"):
+            gitdir = first_line[len("gitdir:"):].strip()
+            if not os.path.isabs(gitdir):
+                gitdir = os.path.join(workspace_root, gitdir)
+            gitdir = os.path.normpath(gitdir)
+            return gitdir if os.path.isdir(gitdir) else None
+    return None
+
+
+def _refs_root(git_dir: str) -> str:
+    """worktree 的 refs 在主仓：``<git_dir>/commondir`` 指向它。"""
+    try:
+        with open(os.path.join(git_dir, "commondir"), "r", encoding="utf-8") as f:
+            common = f.readline().strip()
+        if common:
+            if not os.path.isabs(common):
+                common = os.path.join(git_dir, common)
+            common = os.path.normpath(common)
+            if os.path.isdir(common):
+                return common
+    except (OSError, UnicodeDecodeError):
+        pass
+    return git_dir
+
+
+def _read_packed_ref(refs_root: str, ref: str) -> str:
+    """从 ``packed-refs`` 读取 ref 的 sha；不存在返回空串。"""
+    try:
+        with open(os.path.join(refs_root, "packed-refs"), "r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#") or line.startswith("^"):
+                    continue
+                parts = line.split(" ", 1)
+                if len(parts) == 2 and parts[1] == ref and _is_hex_sha(parts[0]):
+                    return parts[0]
+    except (OSError, UnicodeDecodeError):
+        pass
+    return ""
 
 
 def clear_vcs_cache(workspace_root: Optional[str] = None) -> None:

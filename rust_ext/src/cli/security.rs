@@ -2550,20 +2550,16 @@ fn current_git_head(workspace_root: &Path) -> Result<String, String> {
     if !workspace_root.join(".git").exists() {
         return Ok(String::new());
     }
-    let output = Command::new("git")
-        .args(["-C", &workspace_root.to_string_lossy(), "rev-parse", "HEAD"])
-        .output()
-        .map_err(|error| format!("cannot run git rev-parse for bootstrap status: {error}"))?;
-    if !output.status.success() {
-        return Err(format!(
-            "cannot resolve git HEAD for bootstrap status: {}",
-            String::from_utf8_lossy(&output.stderr).trim()
-        ));
+    // CG-G5：git rev-parse HEAD 子进程 → 进程内 gix
+    match crate::daemon::git_repo::head_oid(workspace_root) {
+        Ok(Some(sha)) => Ok(sha),
+        Ok(None) => Err(
+            "cannot resolve git HEAD for bootstrap status: 仓库尚无提交（unborn HEAD）".to_string(),
+        ),
+        Err(error) => Err(format!(
+            "cannot resolve git HEAD for bootstrap status: {error}"
+        )),
     }
-    Ok(String::from_utf8(output.stdout)
-        .map_err(|error| format!("git HEAD is not UTF-8: {error}"))?
-        .trim()
-        .to_string())
 }
 
 fn count_where(conn: &Connection, table: &str, predicate: &str) -> Result<i64, String> {

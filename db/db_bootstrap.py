@@ -31,6 +31,7 @@ import time
 from typing import Any, Dict, List, Optional
 
 from ..config import read_file_normalized
+from .db_base import read_git_head_sha, read_git_previous_head_sha
 
 
 class BootstrapMixin:
@@ -936,14 +937,9 @@ class BootstrapMixin:
             # 导致 diff 归到错误任务（文档任务捕获代码 diff）。优先用
             # task_symbol_changes 的 source_commit_hash 反查当前 HEAD commit 归属任务。
             try:
-                cwd = getattr(self, "workspace_root", "") or None
-                head_result = subprocess.run(
-                    ["git", "rev-parse", "HEAD"],
-                    capture_output=True,
-                    text=True, encoding="utf-8", errors="replace",
-                    cwd=cwd,
-                )
-                head_commit_now = head_result.stdout.strip() if head_result.returncode == 0 else ""
+                cwd = getattr(self, "workspace_root", "") or ""
+                # CG-G5：纯文件解析 HEAD（零子进程）
+                head_commit_now = read_git_head_sha(cwd)
                 if head_commit_now:
                     linked = self.conn.execute(
                         "SELECT task_id FROM task_symbol_changes "
@@ -1035,29 +1031,25 @@ class BootstrapMixin:
             base = ""
             head_commit = ""
             try:
-                cwd = getattr(self, "workspace_root", "") or None
-                result = subprocess.run(
-                    ["git", "rev-parse", "HEAD~1"],
-                    capture_output=True,
-                    text=True, encoding="utf-8", errors="replace",
-                    cwd=cwd,
-                )
-                if result.returncode == 0:
-                    base = result.stdout.strip()
+                cwd = getattr(self, "workspace_root", "") or ""
+                # CG-G5：优先从 logs/HEAD reflog 取上一提交（零子进程）；
+                # reflog 被关闭（core.logAllRefUpdates=false）时才回退子进程。
+                base = read_git_previous_head_sha(cwd)
+                if not base and cwd:
+                    result = subprocess.run(
+                        ["git", "rev-parse", "HEAD~1"],
+                        capture_output=True,
+                        text=True, encoding="utf-8", errors="replace",
+                        cwd=cwd,
+                    )
+                    if result.returncode == 0:
+                        base = result.stdout.strip()
             except Exception:
                 # 没有上一个 commit（首次提交），base 留空，由 task_capture_diff 自动取 scan baseline
                 base = ""
             # 取当前 HEAD commit hash，作为 source_commit_hash 传入三角关联
             try:
-                cwd = getattr(self, "workspace_root", "") or None
-                result = subprocess.run(
-                    ["git", "rev-parse", "HEAD"],
-                    capture_output=True,
-                    text=True, encoding="utf-8", errors="replace",
-                    cwd=cwd,
-                )
-                if result.returncode == 0:
-                    head_commit = result.stdout.strip()
+                head_commit = read_git_head_sha(getattr(self, "workspace_root", "") or "")
             except Exception:
                 head_commit = ""
 

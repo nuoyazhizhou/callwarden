@@ -44,6 +44,123 @@ if not hasattr(_config_module, 'PROJECT_ROOT'):
     _config_module.PROJECT_ROOT = PROJECT_ROOT
 
 
+# ============================================
+# git HEAD 纯文件解析（CG-G5：零子进程）
+# ============================================
+#
+# daemon 侧（Rust）已统一走 gix；Python 侧原先用 `git rev-parse HEAD` 子进程，
+# 在 Windows 上每次派生都有进程创建 + AV 扫描成本。HEAD 解析只需要几个小文件读：
+#   HEAD →（ref:）loose ref → packed-refs；worktree 经 commondir 定位主仓 refs。
+
+def _is_hex_sha(value: str) -> bool:
+    """40 位小写十六进制对象 id。"""
+    return len(value) == 40 and all(c in "0123456789abcdef" for c in value)
+
+
+def resolve_git_dir(workspace_root: str) -> Optional[str]:
+    """定位 workspace 的 git dir（``.git`` 目录或 ``.git`` 指针文件）；非仓库返回 None。"""
+    entry = os.path.join(workspace_root, ".git")
+    if os.path.isdir(entry):
+        return entry
+    if os.path.isfile(entry):
+        try:
+            with open(entry, "r", encoding="utf-8") as f:
+                first_line = f.readline().strip()
+        except (OSError, UnicodeDecodeError):
+            return None
+        if first_line.startswith("gitdir:"):
+            gitdir = first_line[len("gitdir:"):].strip()
+            if not os.path.isabs(gitdir):
+                gitdir = os.path.join(workspace_root, gitdir)
+            gitdir = os.path.normpath(gitdir)
+            return gitdir if os.path.isdir(gitdir) else None
+    return None
+
+
+def _git_common_dir(git_dir: str) -> str:
+    """worktree 的 refs 在主仓：``<git_dir>/commondir`` 指向它。"""
+    try:
+        with open(os.path.join(git_dir, "commondir"), "r", encoding="utf-8") as f:
+            common = f.readline().strip()
+        if common:
+            if not os.path.isabs(common):
+                common = os.path.join(git_dir, common)
+            common = os.path.normpath(common)
+            if os.path.isdir(common):
+                return common
+    except (OSError, UnicodeDecodeError):
+        pass
+    return git_dir
+
+
+def _read_head_ref_sha(git_dir: str, ref: str) -> str:
+    """读取 ref 的 sha：loose ref → packed-refs；缺失返回空串。"""
+    common = _git_common_dir(git_dir)
+    for base in (common, git_dir):
+        try:
+            with open(os.path.join(base, *ref.split("/")), "r", encoding="utf-8") as f:
+                sha = f.readline().strip()
+            if _is_hex_sha(sha):
+                return sha
+        except (OSError, UnicodeDecodeError):
+            pass
+    for base in (common, git_dir):
+        try:
+            with open(os.path.join(base, "packed-refs"), "r", encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if not line or line.startswith("#") or line.startswith("^"):
+                        continue
+                    parts = line.split(" ", 1)
+                    if len(parts) == 2 and parts[1] == ref and _is_hex_sha(parts[0]):
+                        return parts[0]
+        except (OSError, UnicodeDecodeError):
+            pass
+    return ""
+
+
+def read_git_head_sha(workspace_root: str) -> str:
+    """当前 HEAD 的 commit sha（零子进程）；非仓库 / unborn / 读取失败返回空串。"""
+    if not workspace_root:
+        return ""
+    git_dir = resolve_git_dir(workspace_root)
+    if git_dir is None:
+        return ""
+    try:
+        with open(os.path.join(git_dir, "HEAD"), "r", encoding="utf-8") as f:
+            head = f.readline().strip()
+    except (OSError, UnicodeDecodeError):
+        return ""
+    if head.startswith("ref:"):
+        return _read_head_ref_sha(git_dir, head[len("ref:"):].strip())
+    return head if _is_hex_sha(head) else ""
+
+
+def read_git_previous_head_sha(workspace_root: str) -> str:
+    """HEAD~1 的 commit sha：优先读 ``logs/HEAD`` reflog 最后一条的 old sha。
+
+    post-commit hook 场景下最后一条 reflog 正是「本次提交」，其 old 即 HEAD~1
+    （与 ``git rev-parse HEAD~1`` 等价）。reflog 被关闭 / 缺失时返回空串，
+    由调用方决定是否回退子进程。
+    """
+    if not workspace_root:
+        return ""
+    git_dir = resolve_git_dir(workspace_root)
+    if git_dir is None:
+        return ""
+    try:
+        with open(os.path.join(git_dir, "logs", "HEAD"), "r", encoding="utf-8") as f:
+            lines = [line.strip() for line in f if line.strip()]
+    except (OSError, UnicodeDecodeError):
+        return ""
+    if not lines:
+        return ""
+    parts = lines[-1].split()
+    if len(parts) >= 2 and _is_hex_sha(parts[0]):
+        return parts[0]
+    return ""
+
+
 # Role Worker 三表 DDL（v60 schema compat，Python/Rust 同形）。抽成语句元组而非
 # executescript：executescript 会隐式提交外层事务，破坏 _migrate_schema 原子回滚。
 ROLE_WORKER_SCHEMA_STATEMENTS = (

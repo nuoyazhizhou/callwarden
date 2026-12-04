@@ -47,9 +47,10 @@ from .i18n import t
 # git 版本检测（Req 7.8 / design §14）
 # ---------------------------------------------------------------------
 
-# daemon 的 git 探测（identity/git_probe.rs）使用
-# `rev-parse --path-format=absolute` 与 `--show-object-format`，
-# 二者要求 git >= 2.36；低于该版本时 repo 识别会以 E_GIT_PROBE_FAILED 失败。
+# daemon 侧 git 探测已全部走进程内 gix（CG-G1..G4），不再依赖 git 可执行文件；
+# 保留该下限是因为安装器/CLI 的 git 集成命令（`git log`/`git status` 等用户可感知
+# 的 plumbing 调用，见 CG-G5 遗留清单）与旧 data 目录的兼容假设仍要求
+# `--show-object-format`（git >= 2.36）。
 MIN_GIT_VERSION: Tuple[int, int] = (2, 36)
 
 

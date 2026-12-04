@@ -2,7 +2,6 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use rusqlite::{params, Connection};
@@ -562,13 +561,10 @@ fn normalize_rel_path(path: &Path) -> String {
 }
 
 fn current_git_commit(workspace_root: &Path) -> String {
-    Command::new("git")
-        .args(["rev-parse", "HEAD"])
-        .current_dir(workspace_root)
-        .output()
+    // CG-G5：git rev-parse HEAD 子进程 → 进程内 gix（非仓库 / unborn 均返回空串）
+    crate::daemon::git_repo::head_oid(workspace_root)
         .ok()
-        .filter(|output| output.status.success())
-        .map(|output| String::from_utf8_lossy(&output.stdout).trim().to_string())
+        .flatten()
         .unwrap_or_default()
 }
 
