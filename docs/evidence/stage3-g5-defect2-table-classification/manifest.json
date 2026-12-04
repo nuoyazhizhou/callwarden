@@ -1,0 +1,32 @@
+{
+  "task_id": "T-1796357433420-74af1754",
+  "title": "[ADR-S3] G-5 生产二跑缺陷：§4.1 表分类补齐",
+  "spec": "architecture-adr-convergence",
+  "gap": "stage3-checkpoint-G5-defect2",
+  "requirement_refs": ["4.3", "4.4"],
+  "created_at": "2026-12-04",
+  "discovered_by": "生产 governance.execute（runtime 20261204-115531-53c90c8）",
+  "symptom": "E_MIGRATION_UNCLASSIFIED_TABLE: design §4.1 未分类表 20 张，迁移阻断",
+  "root_cause": "生产 schema 漂移未被 §4.1 清单覆盖：FTS5 影子表 12 张（messages_fts / sessions_fts / symbols_fts 各 1 虚表 + 4 影子表）、clone_groups / clone_group_members、daemon_branches、schema_migrations、task_symbol_changes_bak_1785855292。",
+  "fix": "G 层加 daemon_branches；K 层加 clone_groups / clone_group_members；O 层加 schema_migrations / task_symbol_changes_bak_1785855292；新增 FTS_SHADOW_SUFFIXES + is_fts_shadow_table()，_fts/_fts_config/_fts_data/_fts_docsize/_fts_idx 后缀归 O（可再生派生，不迁入治理库）；非该后缀未知表仍 None（fail-closed 保留）。",
+  "deliverables": [
+    {
+      "path": "rust_ext/src/daemon/migration/table_classification.rs",
+      "kind": "modify",
+      "summary": "§4.1 分类补齐 + FTS 确定性后缀规则 + 2 项单测"
+    }
+  ],
+  "verification": [
+    {
+      "command": "cargo test -p callwarden-core --lib --no-default-features --features sqlite-bundled daemon::migration::table_classification::",
+      "result": "9 passed / 0 failed"
+    }
+  ],
+  "invariants": [
+    "非 FTS 后缀的未知表仍返回 None，迁移继续阻断（不猜测业务归属）",
+    "FTS 索引不进入不可再生的 governance.db，可由主表重建",
+    "仅新增归属，未改动 §4.1 既有表的层级"
+  ],
+  "pending": "生产 execute 复跑需部署含本修复的 runtime",
+  "rollback": "纯分类清单变更，无 schema/数据变更"
+}

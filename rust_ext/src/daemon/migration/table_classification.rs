@@ -27,10 +27,14 @@ use rusqlite::Connection;
 // ============================================
 
 /// G 层：身份（workspaces 改造为 workspace_views、别名、注册表并入、容器挂载）。
+///
+/// `daemon_branches`（2026-12-04 生产二跑补齐）：daemon 侧分支注册，与
+/// `daemon_workspaces` 同属治理身份，不可再生。
 pub const LAYER_G_IDENTITY: &[&str] = &[
     "workspaces",
     "workspace_reconciliation_aliases",
     "daemon_workspaces",
+    "daemon_branches",
     "container_mount_mappings",
 ];
 
@@ -146,6 +150,9 @@ pub const LAYER_K_CONTENT: &[&str] = &[
 ];
 
 /// K 层：扫描与分析结果。
+///
+/// `clone_groups` / `clone_group_members`（2026-12-04 生产二跑补齐）：
+/// `clone_pairs` 的聚合视图，随扫描结果整体可再生。
 pub const LAYER_K_SCAN: &[&str] = &[
     "semgrep_findings",
     "semgrep_scans",
@@ -153,6 +160,8 @@ pub const LAYER_K_SCAN: &[&str] = &[
     "change_impacts",
     "evolution_metrics",
     "clone_pairs",
+    "clone_groups",
+    "clone_group_members",
     "cross_repo_deps",
     "external_symbols",
     "package_versions",
@@ -166,7 +175,11 @@ pub const LAYER_K_SCAN: &[&str] = &[
 pub const LAYER_K_GIT: &[&str] = &["git_commits", "git_file_changes", "git_symbol_changes"];
 
 /// K 层：工具链（可重新探测）。
-pub const LAYER_K_TOOLCHAIN: &[&str] = &["toolchains", "workspace_toolchains", "workspace_build_contexts"];
+pub const LAYER_K_TOOLCHAIN: &[&str] = &[
+    "toolchains",
+    "workspace_toolchains",
+    "workspace_build_contexts",
+];
 
 /// H 层：图谱侧派生（Requirement 4.10：defect_patterns / defect_fixes 固定归 H）。
 pub const LAYER_H: &[&str] = &[
@@ -184,6 +197,9 @@ pub const LAYER_H: &[&str] = &[
 ];
 
 /// O 层：运行态，可丢弃、不迁移（Requirement 4.10：token_savings_ledger 固定归 O）。
+///
+/// `schema_migrations`（旧迁移版本记录）与 `task_symbol_changes_bak_<ts>`（历史
+/// 时间戳备份表）由 2026-12-04 生产二跑补齐：均属不可迁移的运行/备份态。
 pub const LAYER_O: &[&str] = &[
     "token_savings_ledger",
     "gc_runs",
@@ -191,11 +207,33 @@ pub const LAYER_O: &[&str] = &[
     "staging_entries",
     "backup_history",
     "schema_migrations_log",
+    "schema_migrations",
+    "task_symbol_changes_bak_1785855292",
     "http_dedup",
     "agent_sessions",
     "workspace_active_session",
     "daemon_state",
 ];
+
+/// SQLite FTS5 影子表后缀（虚表 `<name>_fts` + 4 张影子表）。
+///
+/// 全文索引是**可从主表重建的派生数据**，不随治理库迁移（否则会把可再生产物
+/// 带进不可再生的 `governance.db`）。用确定性后缀识别，避免按业务语义猜测；
+/// 非此后缀的未知表仍按 §4.4 fail-closed 阻断。
+pub const FTS_SHADOW_SUFFIXES: &[&str] = &[
+    "_fts",
+    "_fts_config",
+    "_fts_data",
+    "_fts_docsize",
+    "_fts_idx",
+];
+
+/// 是否为 SQLite FTS5 虚表/影子表（`messages_fts`、`messages_fts_data` 等）。
+pub fn is_fts_shadow_table(name: &str) -> bool {
+    FTS_SHADOW_SUFFIXES
+        .iter()
+        .any(|suffix| name.len() > suffix.len() && name.ends_with(suffix))
+}
 
 // ============================================
 // 层级
@@ -231,7 +269,12 @@ impl Layer {
 
     /// K 层全部分组。
     pub const fn k_groups() -> [&'static [&'static str]; 4] {
-        [LAYER_K_CONTENT, LAYER_K_SCAN, LAYER_K_GIT, LAYER_K_TOOLCHAIN]
+        [
+            LAYER_K_CONTENT,
+            LAYER_K_SCAN,
+            LAYER_K_GIT,
+            LAYER_K_TOOLCHAIN,
+        ]
     }
 }
 
@@ -266,6 +309,10 @@ pub fn classify(table: &str) -> Option<Layer> {
         return Some(Layer::H);
     }
     if LAYER_O.contains(&name) {
+        return Some(Layer::O);
+    }
+    // FTS5 虚表与影子表：可再生派生，按确定性后缀归 O（不迁移）
+    if is_fts_shadow_table(name) {
         return Some(Layer::O);
     }
     None
@@ -311,8 +358,11 @@ impl ClassificationReport {
     /// 稳定的人读阻断说明（供迁移计划/证据上报）。
     pub fn blocking_summary(&self) -> String {
         if self.is_migration_allowed() {
-            format!("未分类表 0 张，迁移放行（分类 {} 张，声明缺席 {} 张）",
-                    self.classified.len(), self.declared_but_absent.len())
+            format!(
+                "未分类表 0 张，迁移放行（分类 {} 张，声明缺席 {} 张）",
+                self.classified.len(),
+                self.declared_but_absent.len()
+            )
         } else {
             format!(
                 "迁移阻断：design §4.1 未分类表 {} 张：{}",
@@ -429,7 +479,8 @@ mod tests {
              CREATE TABLE something_new (id INTEGER);",
         )
         .unwrap();
-        conn.execute("INSERT INTO workspaces (id) VALUES (1)", []).unwrap(); // 触发 sqlite_sequence
+        conn.execute("INSERT INTO workspaces (id) VALUES (1)", [])
+            .unwrap(); // 触发 sqlite_sequence
         let tables = list_tables(&conn).unwrap();
         assert_eq!(tables, vec!["something_new", "tasks", "workspaces"]);
         assert!(!tables.iter().any(|t| t.starts_with("sqlite_")));
@@ -446,7 +497,10 @@ mod tests {
         )
         .unwrap();
         let report = classify_database(&conn).unwrap();
-        assert!(!report.is_migration_allowed(), "未分类表必须阻断迁移（Req 4.4）");
+        assert!(
+            !report.is_migration_allowed(),
+            "未分类表必须阻断迁移（Req 4.4）"
+        );
         assert_eq!(report.unclassified, vec!["mystery_table"]);
         assert!(report.blocking_summary().contains("mystery_table"));
         // 已知表分类正确
@@ -476,7 +530,9 @@ mod tests {
         assert!(report.unclassified.is_empty());
         // 声明缺席为信息项：K/H/O 层大表在全新测试库中不存在，不阻断
         assert!(report.declared_but_absent.contains(&"symbols".to_string()));
-        assert!(report.declared_but_absent.contains(&"token_savings_ledger".to_string()));
+        assert!(report
+            .declared_but_absent
+            .contains(&"token_savings_ledger".to_string()));
         assert!(report
             .blocking_summary()
             .starts_with("未分类表 0 张，迁移放行"));
@@ -490,5 +546,39 @@ mod tests {
         assert!(report.is_migration_allowed());
         assert!(report.classified.is_empty());
         assert!(report.unclassified.is_empty());
+    }
+
+    /// 生产二跑回归（2026-12-04）：§4.1 清单未覆盖的实际表补齐。
+    #[test]
+    fn test_production_schema_drift_tables_are_classified() {
+        assert_eq!(classify("clone_groups"), Some(Layer::K));
+        assert_eq!(classify("clone_group_members"), Some(Layer::K));
+        assert_eq!(classify("daemon_branches"), Some(Layer::G));
+        assert_eq!(classify("schema_migrations"), Some(Layer::O));
+        assert_eq!(
+            classify("task_symbol_changes_bak_1785855292"),
+            Some(Layer::O)
+        );
+    }
+
+    /// FTS5 虚表与影子表按确定性后缀归 O，未知业务表仍 fail-closed。
+    #[test]
+    fn test_fts_shadow_tables_are_derived_and_unknown_stays_unclassified() {
+        for table in [
+            "messages_fts",
+            "messages_fts_config",
+            "messages_fts_data",
+            "messages_fts_docsize",
+            "messages_fts_idx",
+            "sessions_fts",
+            "symbols_fts_data",
+        ] {
+            assert_eq!(classify(table), Some(Layer::O), "{table} 应为 O 层");
+            assert!(is_fts_shadow_table(table));
+        }
+        // 非 FTS 后缀的未知表不得被规则放行
+        for table in ["fts", "_fts", "reports", "messages_ftsx", "custom_table"] {
+            assert_eq!(classify(table), None, "{table} 必须保持未分类（阻断）");
+        }
     }
 }
