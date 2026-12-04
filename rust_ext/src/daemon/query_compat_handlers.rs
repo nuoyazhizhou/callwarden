@@ -4661,7 +4661,7 @@ pub fn handle_lsp_check_available(
         if !language.is_empty() && language != lang {
             continue;
         }
-        let found = std::process::Command::new(which_cmd)
+        let found = crate::daemon::subprocess::command(which_cmd)
             .arg(command)
             .output()
             .map(|o| o.status.success())
