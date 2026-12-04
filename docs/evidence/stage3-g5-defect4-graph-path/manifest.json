@@ -1,0 +1,35 @@
+{
+  "task_id": "T-1796363533923-d6f73a90",
+  "title": "[ADR-S3] 图谱库路径分裂：daemon 缺省 graph.db 与迁移/比对入口不一致",
+  "spec": "architecture-adr-convergence",
+  "gap": "stage3-checkpoint-G5-defect4",
+  "requirement_refs": ["17.1", "17.10"],
+  "discovered_by": "生产 snapshot.build + migration.compare（runtime 20261204-131830-13910b0）",
+  "symptom": "snapshot.build 成功（snapshot_id 1..4、parses_new 1379/146/0/765），但 compare 对 repo 1 报 graph_symbols=0、deviation=1.0",
+  "root_cause": "graph_model handler 的 graph_db_path() 缺省为 <data_root>/graph.db；Windows data_root=%USERPROFILE%\\.callwarden\\daemon（daemon 运行时目录）。ADR 生产数据根为 ~/.callwarden/（callwarden.db、governance.db 均在此），migration RPC 的 graph_path 也指向 ~/.callwarden/graph.db → build 写 22.3MB 的 daemon/graph.db，compare 读 127.9MB 的 graph.db，两者分裂。",
+  "fix": "新增 default_graph_db_path()：取 default_authority_task_db_path() 的父目录 + graph.db（= ~/.callwarden/graph.db）；graph_db_path() 缺省改用它，CW_DAEMON_GRAPH_DB 仍优先。",
+  "deliverables": [
+    {
+      "path": "rust_ext/src/daemon/handlers/graph_model.rs",
+      "kind": "modify",
+      "summary": "图谱库缺省路径对齐 ADR 生产数据根 + 路径断言单测"
+    }
+  ],
+  "verification": [
+    {
+      "command": "cargo test -p callwarden-core --lib --no-default-features --features sqlite-bundled daemon::handlers::graph_model::",
+      "result": "8 passed / 0 failed"
+    },
+    {
+      "case": "test_default_graph_db_path_shares_authority_data_root",
+      "asserts": "文件名 graph.db；父目录 == 权威库父目录；父目录 != data_root（daemon 运行时目录）"
+    }
+  ],
+  "invariants": [
+    "data_root 语义不变（daemon 运行时目录）",
+    "CW_DAEMON_GRAPH_DB 覆盖优先",
+    "既有 ~/.callwarden/graph.db（H 层 457,963 行）未被修改或删除"
+  ],
+  "pending": "需部署本修复后重跑 snapshot.build（写入正确库）与 compare",
+  "rollback": "恢复缺省为 <data_root>/graph.db（单函数级回退）"
+}

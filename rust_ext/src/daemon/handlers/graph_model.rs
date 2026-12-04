@@ -120,10 +120,25 @@ fn data_root_string() -> String {
     default_data_root().to_string_lossy().to_string()
 }
 
+/// 图谱库缺省路径（`~/.callwarden/graph.db`）。
+///
+/// 必须与 `callwarden.db` / `governance.db` 同处 ADR 生产数据根：
+/// `migration.*` RPC 的 `graph_path` 与检查点验收均指向该文件，
+/// 若 daemon 内部缺省落到 `<data_root>/graph.db`（Windows 为
+/// `~/.callwarden/daemon/`，daemon 运行时目录），snapshot 写入与
+/// compare 读取会分裂成两个库（2026-12-04 生产实测：build 落
+/// `daemon/graph.db` 22.3MB，compare 读 `graph.db` 127.9MB → 符号数 0）。
+fn default_graph_db_path() -> PathBuf {
+    crate::daemon::config::default_authority_task_db_path()
+        .parent()
+        .map(|dir| dir.join("graph.db"))
+        .unwrap_or_else(|| PathBuf::from("graph.db"))
+}
+
 fn graph_db_path() -> PathBuf {
     std::env::var_os("CW_DAEMON_GRAPH_DB")
         .map(PathBuf::from)
-        .unwrap_or_else(|| default_data_root().join("graph.db"))
+        .unwrap_or_else(default_graph_db_path)
 }
 
 /// 打开图库：只读方法只探测存在性；写方法初始化 graph schema。
@@ -663,5 +678,25 @@ mod tests {
         .expect("过滤");
         assert_eq!(production["repos"].as_array().map(|a| a.len()), Some(1));
         assert_eq!(production["repos"][0]["identity_key"], "/repo/a");
+    }
+
+    /// 生产路径分裂回归（2026-12-04）：daemon 内部图谱库缺省必须与
+    /// `callwarden.db` / `governance.db` 同处 ADR 生产数据根，
+    /// 不得落到 `<data_root>/graph.db`（daemon 运行时目录）。
+    #[test]
+    fn test_default_graph_db_path_shares_authority_data_root() {
+        let path = super::default_graph_db_path();
+        assert_eq!(path.file_name().and_then(|n| n.to_str()), Some("graph.db"));
+        let authority = super::super::super::config::default_authority_task_db_path();
+        assert_eq!(
+            path.parent(),
+            authority.parent(),
+            "图谱库必须与权威库同目录（ADR 生产数据根）"
+        );
+        assert_ne!(
+            path.parent(),
+            Some(super::super::super::data_root::default_data_root().as_path()),
+            "不得落回 daemon 运行时目录"
+        );
     }
 }
