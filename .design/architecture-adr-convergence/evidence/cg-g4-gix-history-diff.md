@@ -89,3 +89,40 @@ tree diff 用自实现递归（不启用 `blob-diff` / `tree-diff`）；merge-ba
 
 - `overlay.rs` 的 `git status`（需 gix `status` feature）：单独评估；
 - CG-G5：CLI + Python 侧 git 子进程。
+
+## 9. 更正（append-only）：选择性暂存缺陷与 CG-G4F 修复
+
+本节为事后追加的事实更正，**不修改**上文任何已提交结论。
+
+### 9.1 缺陷
+
+本卡提交 `4de8a1f` 使用「`git diff -U0` + 旧行号白名单」选择性暂存（工作树有他人未提交漂移，
+禁止整文件 add）。暂存脚本漏选了 `exec_git_history` 的插入 hunk
+
+```text
+@@ -819,0 +909,5 @@
++        let now = ...
++        let rel_paths = ...
++        let owners = ...
+```
+
+并把其中 4 行误插到 `exec_codeowners` 尾部。结果：提交 `4de8a1f` 在**默认 features** 下不可编译
+（`E0425: cannot find value owners` / `E0425: cannot find value now` / `E0382: borrow of moved value: files`）。
+
+**为什么本卡测试没发现**：本卡的验收构建/测试命令是
+`--no-default-features --features sqlite-bundled`，与生产/部署构建（默认 features）不是同一 feature 集，
+且 `cargo test --lib` 走的编译单元不含该分支的默认 feature 路径。
+
+### 9.2 发现与修复
+
+- 发现于 CG-D1 首次部署（构建 exit=101，日志
+  `~/.callwarden/runtime/evidence/20261205-012446-0f83d9ab8ce7-21593b11-build.log`）；
+- 修复卡：CG-G4F `T-1796405799412-8a763c38`（closed），以 HEAD blob 为基线补 5 行、删 4 行，
+  经 `git update-index --cacheinfo` 落 index（不动工作树），提交 `49ca6d6`；
+- 复验：干净 worktree 在 `49ca6d6` 用**默认 features** 构建通过，随后部署成功。
+
+### 9.3 教训（流程）
+
+按 hunk 暂存后，必须在**干净 worktree + 默认 features** 至少构建一次再声明完成；
+`--no-default-features` 的测试通过不能替代默认 features 的编译验证。
+
