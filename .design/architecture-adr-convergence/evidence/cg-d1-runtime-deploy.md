@@ -22,18 +22,20 @@
 | # | 时间 | 构建 HEAD | 回执 | 结果 |
 | - | ---- | --------- | ---- | ---- |
 | 1 | 20261205-013703 | `49ca6d6` | `~/.callwarden/runtime/evidence/20261205-013703-49ca6d64db00-82136b40.json` | 技术成功；**任务库被脚本硬编码为 `callwarden.db`**，在途 CG 卡不可读 → 见 §4 |
-| 2 | 20261205-020137 | `2299960`（CG-D1F 修复） | `~/.callwarden/runtime/evidence/20261205-020137-22999606ecdd-d58e336b.json` | 成功；`task_db = governance.db`，全部核验通过 |
+| 2 | 20261205-020137 | `2299960`（CG-D1F 修复） | `~/.callwarden/runtime/evidence/20261205-020137-22999606ecdd-d58e336b.json` | 成功；`task_db = governance.db` |
+| 3 | 20261205-020642 | `0bf23e0`（CG-D1F 复核整改） | `~/.callwarden/runtime/evidence/20261205-020642-0bf23e03015a-ea1e824c.json` | **最终运行态**；`task_db = governance.db`，全部核验通过 |
 
-两次部署产物二进制哈希一致（脚本修复不改 Rust 源码）：`cw-daemon.exe` = `243ea5e8…`，54,131,200 字节。
+三次部署产物二进制哈希一致（脚本修复不改 Rust 源码）：`cw-daemon.exe` = `243ea5e8…`，54,131,200 字节。
 
-## 3. 最终运行态核验（第 2 次部署后）
+## 3. 最终运行态核验（第 3 次部署后）
 
 | 检查 | 期望 | 实测 |
 | --- | --- | --- |
 | 回执 status / rollback / error | passed / false / null | `passed` / `false` / `null` |
 | 回执 `task_db` | `~/.callwarden/governance.db` | `C:\Users\wanpi\.callwarden\governance.db` |
+| 回执 git_head | `0bf23e0` | `0bf23e03015a4790b3f406e0bcb7300680f86fb7` |
 | `runtime/current/cw-daemon.exe` | 与 stage 一致 | sha256 `243ea5e832146110cd3d3b66efa606de1a9553dd96884b770e8ee37b9b515102`，54,131,200 B |
-| daemon 进程 | 存活、PID 与回执一致 | PID 18360，`cw-daemon`，启动于 2026-12-05 02:01:52 |
+| daemon 进程 | 存活、PID 与回执一致 | PID 25692，`cw-daemon` |
 | `cw daemon ping` | ok | ok；`task_db_fingerprint=68ad3dcd…`；`python_free`；HTTPS |
 | `runtime/current/cw.exe --version` | 0.3.23 | `cw 0.3.23` |
 | smoke（`-RunSmokeTests`） | 全 exit 0 | `cw.py --version` 0；`cw.py daemon ping` 0 |
@@ -41,6 +43,8 @@
 
 回滚点：`~/.callwarden/runtime/previous-20261205-020141`（第 3 次部署前）、
 `previous-20261205-014930`（第 1 次部署前），core 扩展备份在 `runtime/versions/*.core-backup`。
+（第 3 次部署日志末尾清理历史 `20261204-222149-…core-backup` 目录时 `Remove-Item` 报「目录不是空的」，
+非致命：exit 0、回执 `passed`；已作为相邻观察提交给 CG-D1F 复核。）
 
 ## 4. 诚实披露：首次部署把在途任务卡切走（已修复）
 
