@@ -337,6 +337,413 @@ pub fn read_blobs(path: &Path, oids: &[String]) -> Result<Vec<(String, Vec<u8>)>
     Ok(out)
 }
 
+// ============================================
+// CG-G4：提交遍历 / tree diff / 最后改动归属
+// ============================================
+
+/// 单文件变更状态（对齐 `git log --name-status` / `git diff --name-only` 的字母 + 路径）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FileChange {
+    /// `A`（新增）/ `M`（修改）/ `D`（删除）
+    pub status: String,
+    /// 相对仓库根路径（`/` 分隔）
+    pub path: String,
+}
+
+/// 一条提交记录（对齐 `git log --format=%H|%an|%ae|%at|%s --name-status`）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CommitRecord {
+    /// 提交对象 id
+    pub oid: String,
+    /// 作者名
+    pub author_name: String,
+    /// 作者邮箱
+    pub author_email: String,
+    /// 作者时间（Unix 秒）
+    pub author_time: i64,
+    /// 主题（消息首行）
+    pub subject: String,
+    /// 相对首个父提交的文件变更（合并提交为空，对齐 git log 默认行为）
+    pub changes: Vec<FileChange>,
+}
+
+/// 某路径最后一次改动的归属信息。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LastChange {
+    /// 改动该路径的提交 id
+    pub commit_oid: String,
+    /// 作者名
+    pub author_name: String,
+    /// 作者邮箱
+    pub author_email: String,
+    /// 作者时间（Unix 秒）
+    pub author_time: i64,
+}
+
+/// tree 条目索引：文件名 → (八进制模式值, 对象 id)。
+type TreeEntries = std::collections::BTreeMap<String, (u32, gix::ObjectId)>;
+
+/// 按 `git log` 默认顺序（提交时间倒序）遍历提交，并给出每个提交相对首个父提交的文件变更。
+///
+/// 语义对齐 `git log --format=%H|%an|%ae|%at|%s --name-status -n <max_commits>`：
+/// - 合并提交**不输出**文件变更（git 默认不展开 merge diff）；
+/// - 根提交的全部文件记为 `A`；
+/// - 变更路径按完整路径升序（与 git tree 序等价）。
+pub fn log_with_changes(
+    path: &Path,
+    rev: &str,
+    max_commits: usize,
+) -> Result<Vec<CommitRecord>, GitRepoError> {
+    let repo = open(path)?;
+    let head = resolve_commit_id(&repo, path, rev)?;
+    let mut walk = repo
+        .rev_walk([head])
+        .sorting(gix::revision::walk::Sorting::ByCommitTime(
+            gix::traverse::commit::simple::CommitTimeOrder::NewestFirst,
+        ))
+        .all()
+        .map_err(|err| corrupt(path, format!("无法启动提交遍历: {err}")))?;
+
+    let mut out = Vec::new();
+    while out.len() < max_commits {
+        let Some(item) = walk.next() else { break };
+        let info = item.map_err(|err| corrupt(path, format!("提交遍历失败: {err}")))?;
+        let commit = info
+            .object()
+            .map_err(|err| corrupt(path, format!("提交对象不可读取: {err}")))?;
+
+        let author = commit
+            .author()
+            .map_err(|err| corrupt(path, format!("作者签名不可解析: {err}")))?;
+        let tree = commit
+            .tree_id()
+            .map(|id| id.detach())
+            .map_err(|err| corrupt(path, format!("tree id 不可解析: {err}")))?;
+        let parents: Vec<gix::ObjectId> = commit.parent_ids().map(|id| id.detach()).collect();
+
+        let changes = if parents.len() > 1 {
+            Vec::new()
+        } else {
+            let old_tree = match parents.first() {
+                Some(parent) => Some(commit_tree_id(&repo, path, *parent)?),
+                None => None,
+            };
+            let mut changes = Vec::new();
+            diff_trees(&repo, path, old_tree, Some(tree), "", &mut changes)?;
+            changes.sort_by(|a, b| a.path.cmp(&b.path));
+            changes
+        };
+
+        out.push(CommitRecord {
+            oid: commit.id().detach().to_string(),
+            author_name: author.name.to_string(),
+            author_email: author.email.to_string(),
+            author_time: author_time_seconds(author.time),
+            subject: subject_of(&commit),
+            changes,
+        });
+    }
+    Ok(out)
+}
+
+/// 每条给定路径「最后一次改动」的提交归属。
+///
+/// 语义对齐 `git log -1 --format=%H|%an|%ae|%at -- <path>`：
+/// 从 HEAD 起按提交时间倒序遍历，路径在某提交上「相对所有父提交都不同」时即归属该提交
+/// （即 git 的 TREESAME 规则，合并提交只要是 evil merge 也会被归属）。
+pub fn last_change_per_path(
+    path: &Path,
+    rev: &str,
+    paths: &[String],
+) -> Result<std::collections::HashMap<String, LastChange>, GitRepoError> {
+    let mut found = std::collections::HashMap::new();
+    if paths.is_empty() {
+        return Ok(found);
+    }
+    let wanted: std::collections::HashSet<&str> = paths.iter().map(|p| p.as_str()).collect();
+    let repo = open(path)?;
+    let head = resolve_commit_id(&repo, path, rev)?;
+    let mut walk = repo
+        .rev_walk([head])
+        .sorting(gix::revision::walk::Sorting::ByCommitTime(
+            gix::traverse::commit::simple::CommitTimeOrder::NewestFirst,
+        ))
+        .all()
+        .map_err(|err| corrupt(path, format!("无法启动提交遍历: {err}")))?;
+
+    while found.len() < wanted.len() {
+        let Some(item) = walk.next() else { break };
+        let info = item.map_err(|err| corrupt(path, format!("提交遍历失败: {err}")))?;
+        let commit = info
+            .object()
+            .map_err(|err| corrupt(path, format!("提交对象不可读取: {err}")))?;
+        let tree = commit
+            .tree_id()
+            .map(|id| id.detach())
+            .map_err(|err| corrupt(path, format!("tree id 不可解析: {err}")))?;
+        let parents: Vec<gix::ObjectId> = commit.parent_ids().map(|id| id.detach()).collect();
+
+        let mut candidates: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+        if parents.is_empty() {
+            let mut changes = Vec::new();
+            diff_trees(&repo, path, None, Some(tree), "", &mut changes)?;
+            candidates.extend(changes.into_iter().map(|c| c.path));
+        } else {
+            let mut parent_trees = Vec::with_capacity(parents.len());
+            for parent in &parents {
+                parent_trees.push(commit_tree_id(&repo, path, *parent)?);
+            }
+            for parent_tree in &parent_trees {
+                let mut changes = Vec::new();
+                diff_trees(
+                    &repo,
+                    path,
+                    Some(*parent_tree),
+                    Some(tree),
+                    "",
+                    &mut changes,
+                )?;
+                candidates.extend(changes.into_iter().map(|c| c.path));
+            }
+            if parent_trees.len() > 1 {
+                // 合并提交：只保留「相对所有父提交都不同」的路径（TREESAME 取反）
+                candidates.retain(|rel| {
+                    let current = entry_at(&repo, path, tree, rel);
+                    parent_trees
+                        .iter()
+                        .all(|parent_tree| entry_at(&repo, path, *parent_tree, rel) != current)
+                });
+            }
+        }
+
+        let author = commit
+            .author()
+            .map_err(|err| corrupt(path, format!("作者签名不可解析: {err}")))?;
+        for rel in candidates {
+            if !wanted.contains(rel.as_str()) || found.contains_key(&rel) {
+                continue;
+            }
+            found.insert(
+                rel,
+                LastChange {
+                    commit_oid: commit.id().detach().to_string(),
+                    author_name: author.name.to_string(),
+                    author_email: author.email.to_string(),
+                    author_time: author_time_seconds(author.time),
+                },
+            );
+        }
+    }
+    Ok(found)
+}
+
+/// `git diff --name-only <base>...<head>` 语义：merge-base(base, head) → head 的变更路径。
+///
+/// 无 merge-base（不相交历史）时返回错误，由调用方按旧行为降级为空列表。
+pub fn changed_paths_between(
+    path: &Path,
+    base: &str,
+    head: &str,
+) -> Result<Vec<String>, GitRepoError> {
+    let repo = open(path)?;
+    let base_id = resolve_commit_id(&repo, path, base)?;
+    let head_id = resolve_commit_id(&repo, path, head)?;
+    let merge_base = repo
+        .merge_base(base_id, head_id)
+        .map_err(|err| corrupt(path, format!("merge-base 计算失败: {err}")))?
+        .map(|id| id.detach())
+        .ok_or_else(|| corrupt(path, format!("{base} 与 {head} 没有共同祖先")))?;
+
+    let old_tree = commit_tree_id(&repo, path, merge_base)?;
+    let new_tree = commit_tree_id(&repo, path, head_id)?;
+    let mut changes = Vec::new();
+    diff_trees(
+        &repo,
+        path,
+        Some(old_tree),
+        Some(new_tree),
+        "",
+        &mut changes,
+    )?;
+    let mut paths: Vec<String> = changes.into_iter().map(|c| c.path).collect();
+    paths.sort();
+    paths.dedup();
+    Ok(paths)
+}
+
+/// 打开仓库并把任意 rev 解析为提交对象 id（`^{commit}` 剥离 tag）。
+fn resolve_commit_id(
+    repo: &gix::Repository,
+    path: &Path,
+    rev: &str,
+) -> Result<gix::ObjectId, GitRepoError> {
+    repo.rev_parse_single(format!("{rev}^{{commit}}").as_str())
+        .map(|id| id.detach())
+        .map_err(|err| corrupt(path, format!("无法解析 {rev}^{{commit}}: {err}")))
+}
+
+/// 提交对应的 tree 对象 id。
+fn commit_tree_id(
+    repo: &gix::Repository,
+    path: &Path,
+    commit_id: gix::ObjectId,
+) -> Result<gix::ObjectId, GitRepoError> {
+    let object = repo
+        .find_object(commit_id)
+        .map_err(|err| corrupt(path, format!("提交 {commit_id} 不可读取: {err}")))?;
+    let commit = object
+        .try_into_commit()
+        .map_err(|err| corrupt(path, format!("{commit_id} 不是提交对象: {err}")))?;
+    commit
+        .tree_id()
+        .map(|id| id.detach())
+        .map_err(|err| corrupt(path, format!("提交 {commit_id} 的 tree 不可解析: {err}")))
+}
+
+/// 读取 tree 的条目索引（文件名 → (模式值, oid)）。
+fn tree_entries(
+    repo: &gix::Repository,
+    path: &Path,
+    tree_id: gix::ObjectId,
+) -> Result<TreeEntries, GitRepoError> {
+    let object = repo
+        .find_object(tree_id)
+        .map_err(|err| corrupt(path, format!("tree {tree_id} 不可读取: {err}")))?;
+    let tree = object.into_tree();
+    let decoded = tree
+        .decode()
+        .map_err(|err| corrupt(path, format!("tree {tree_id} 解析失败: {err}")))?;
+    let mut map = TreeEntries::new();
+    for entry in decoded.entries {
+        map.insert(
+            entry.filename.to_string(),
+            (u32::from(entry.mode.value()), entry.oid.to_owned()),
+        );
+    }
+    Ok(map)
+}
+
+/// 递归比较两个 tree（`None` 表示空树），把 (A/M/D, 路径) 追加到 `out`。
+fn diff_trees(
+    repo: &gix::Repository,
+    path: &Path,
+    old: Option<gix::ObjectId>,
+    new: Option<gix::ObjectId>,
+    prefix: &str,
+    out: &mut Vec<FileChange>,
+) -> Result<(), GitRepoError> {
+    if old == new {
+        return Ok(());
+    }
+    let old_map = match old {
+        Some(id) => tree_entries(repo, path, id)?,
+        None => TreeEntries::new(),
+    };
+    let new_map = match new {
+        Some(id) => tree_entries(repo, path, id)?,
+        None => TreeEntries::new(),
+    };
+    let names: std::collections::BTreeSet<&String> = old_map.keys().chain(new_map.keys()).collect();
+
+    for name in names {
+        let rel = format!("{prefix}{name}");
+        match (old_map.get(name), new_map.get(name)) {
+            (Some((old_mode, old_oid)), Some((new_mode, new_oid))) => {
+                if old_mode == new_mode && old_oid == new_oid {
+                    continue;
+                }
+                if *old_mode == MODE_TREE && *new_mode == MODE_TREE {
+                    diff_trees(
+                        repo,
+                        path,
+                        Some(*old_oid),
+                        Some(*new_oid),
+                        &format!("{rel}/"),
+                        out,
+                    )?;
+                } else {
+                    out.push(FileChange {
+                        status: "M".to_string(),
+                        path: rel,
+                    });
+                }
+            }
+            (None, Some((new_mode, new_oid))) => {
+                if *new_mode == MODE_TREE {
+                    diff_trees(repo, path, None, Some(*new_oid), &format!("{rel}/"), out)?;
+                } else {
+                    out.push(FileChange {
+                        status: "A".to_string(),
+                        path: rel,
+                    });
+                }
+            }
+            (Some((old_mode, old_oid)), None) => {
+                if *old_mode == MODE_TREE {
+                    diff_trees(repo, path, Some(*old_oid), None, &format!("{rel}/"), out)?;
+                } else {
+                    out.push(FileChange {
+                        status: "D".to_string(),
+                        path: rel,
+                    });
+                }
+            }
+            (None, None) => {}
+        }
+    }
+    Ok(())
+}
+
+/// 在指定 tree 中按路径查找条目（逐级下降，O(depth)）。
+fn entry_at(
+    repo: &gix::Repository,
+    path: &Path,
+    tree_id: gix::ObjectId,
+    rel: &str,
+) -> Option<(u32, gix::ObjectId)> {
+    let mut current = tree_id;
+    let mut parts = rel.split('/').peekable();
+    while let Some(part) = parts.next() {
+        let entries = tree_entries(repo, path, current).ok()?;
+        let (mode, oid) = entries.get(part)?;
+        if parts.peek().is_some() {
+            if *mode != MODE_TREE {
+                return None;
+            }
+            current = *oid;
+        } else {
+            return Some((*mode, *oid));
+        }
+    }
+    None
+}
+
+/// 解析 `SignatureRef.time` 原始文本（`<unix秒> <±hhmm>`）为 Unix 秒。
+fn author_time_seconds(raw: &str) -> i64 {
+    raw.split_whitespace()
+        .next()
+        .and_then(|secs| secs.parse::<i64>().ok())
+        .unwrap_or(0)
+}
+
+/// 提交主题（消息首行，去掉行尾空白）。
+fn subject_of(commit: &gix::Commit<'_>) -> String {
+    let message = commit.message_raw_sloppy();
+    let text = message.to_string();
+    text.lines().next().unwrap_or("").trim_end().to_string()
+}
+
+/// 构造 `E_GIT_REPO_CORRUPT`。
+fn corrupt(path: &Path, detail: String) -> GitRepoError {
+    GitRepoError::Corrupt {
+        path: path.to_path_buf(),
+        detail,
+    }
+}
+
+/// tree（目录）的八进制模式值。
+const MODE_TREE: u32 = 0o040000;
+
 /// 子模块的父工作树根；非子模块（含 linked worktree）返回 `None`。
 ///
 /// 判定完全基于 gitdir 布局，不读 `.gitmodules`：
@@ -926,5 +1333,238 @@ mod tests {
 
         let err = resolve_tree(&root, "no-such-ref").expect_err("未知 spec 必须失败");
         assert_eq!(err.code(), E_GIT_REPO_CORRUPT);
+    }
+
+    // ============================================
+    // CG-G4：提交遍历 / 最后改动归属 / merge-base diff 与 git 的等价性
+    // ============================================
+
+    /// 带提交时间的 git 包装（固定 author/committer 日期，保证遍历顺序确定）。
+    fn git_at(dir: &Path, args: &[&str], date: &str) -> String {
+        let out = Command::new("git")
+            .args(args)
+            .current_dir(dir)
+            .env("GIT_AUTHOR_NAME", "cg-g4")
+            .env("GIT_AUTHOR_EMAIL", "cg-g4@example.invalid")
+            .env("GIT_COMMITTER_NAME", "cg-g4")
+            .env("GIT_COMMITTER_EMAIL", "cg-g4@example.invalid")
+            .env("GIT_AUTHOR_DATE", date)
+            .env("GIT_COMMITTER_DATE", date)
+            .output()
+            .expect("git 可执行（本仓测试依赖 git）");
+        assert!(
+            out.status.success(),
+            "git {args:?} 失败: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        String::from_utf8_lossy(&out.stdout).trim().to_string()
+    }
+
+    /// 线性历史 + 一条合并提交：c1 → c2 → (c3 在 feature)；c4 在 main；c5 = merge。
+    fn history_fixture(root: &Path) {
+        std::fs::create_dir_all(root).expect("建仓库目录");
+        git(root, &["init", "-q", "-b", "main"]);
+        std::fs::create_dir_all(root.join("src")).expect("建 src");
+        std::fs::write(root.join("a.rs"), "fn a() {}\n").expect("写 a.rs");
+        std::fs::write(root.join("src").join("b.py"), "b = 1\n").expect("写 b.py");
+        git(root, &["add", "-A"]);
+        git_at(
+            root,
+            &["commit", "-q", "-m", "c1: init"],
+            "2026-01-01T00:00:00Z",
+        );
+
+        std::fs::write(root.join("a.rs"), "fn a() { 1; }\n").expect("改 a.rs");
+        std::fs::write(root.join("src").join("c.go"), "package c\n").expect("写 c.go");
+        git(root, &["add", "-A"]);
+        git_at(
+            root,
+            &["commit", "-q", "-m", "c2: touch a"],
+            "2026-01-02T00:00:00Z",
+        );
+
+        git(root, &["checkout", "-q", "-b", "feature"]);
+        std::fs::write(root.join("src").join("b.py"), "b = 2\n").expect("改 b.py");
+        git(root, &["add", "-A"]);
+        git_at(
+            root,
+            &["commit", "-q", "-m", "c3: feature b"],
+            "2026-01-03T00:00:00Z",
+        );
+
+        git(root, &["checkout", "-q", "main"]);
+        std::fs::write(root.join("note.txt"), "note\n").expect("写 note.txt");
+        git(root, &["add", "-A"]);
+        git_at(
+            root,
+            &["commit", "-q", "-m", "c4: note"],
+            "2026-01-04T00:00:00Z",
+        );
+
+        git_at(
+            root,
+            &[
+                "merge",
+                "-q",
+                "--no-ff",
+                "-m",
+                "c5: merge feature",
+                "feature",
+            ],
+            "2026-01-05T00:00:00Z",
+        );
+    }
+
+    /// 解析 `git log --format=%H|%an|%ae|%at|%s --name-status`。
+    ///
+    /// 注意：git 只在「有变更行」时才插入空行分隔，合并提交的头部会**紧跟**下一个头部，
+    /// 因此必须逐行判定头部（40 位 hex + `|`），不能按空行切块。
+    fn git_log_records(root: &Path) -> Vec<(String, String, String, i64, String, Vec<String>)> {
+        let out = git(
+            root,
+            &["log", "--format=%H|%an|%ae|%at|%s", "--name-status"],
+        );
+        let mut rows: Vec<(String, String, String, i64, String, Vec<String>)> = Vec::new();
+        let mut current: Option<usize> = None;
+        for line in out.lines() {
+            let is_header = line.len() > 40
+                && line.as_bytes()[..40].iter().all(|b| b.is_ascii_hexdigit())
+                && line.as_bytes()[40] == b'|';
+            if is_header {
+                let mut parts = line.splitn(5, '|');
+                let (Some(oid), Some(name), Some(email), Some(ts), Some(subject)) = (
+                    parts.next(),
+                    parts.next(),
+                    parts.next(),
+                    parts.next(),
+                    parts.next(),
+                ) else {
+                    current = None;
+                    continue;
+                };
+                rows.push((
+                    oid.to_string(),
+                    name.to_string(),
+                    email.to_string(),
+                    ts.trim().parse().unwrap_or_default(),
+                    subject.trim().to_string(),
+                    Vec::new(),
+                ));
+                current = Some(rows.len() - 1);
+                continue;
+            }
+            let trimmed = line.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            if let Some(idx) = current {
+                rows[idx].5.push(trimmed.to_string());
+            }
+        }
+        for row in &mut rows {
+            row.5.sort();
+        }
+        rows
+    }
+
+    #[test]
+    fn log_with_changes_matches_git_log() {
+        let tmp = tempfile::tempdir().expect("临时目录");
+        let root = tmp.path().join("repo");
+        history_fixture(&root);
+
+        let actual = log_with_changes(&root, "HEAD", 100).expect("遍历提交");
+        let expected = git_log_records(&root);
+        assert_eq!(actual.len(), expected.len(), "提交数量一致");
+
+        for (record, (oid, name, email, ts, subject, changes)) in actual.iter().zip(expected) {
+            assert_eq!(record.oid, oid);
+            assert_eq!(record.author_name, name);
+            assert_eq!(record.author_email, email);
+            assert_eq!(record.author_time, ts);
+            assert_eq!(record.subject, subject);
+            let mut got: Vec<String> = record
+                .changes
+                .iter()
+                .map(|c| format!("{}\t{}", c.status, c.path))
+                .collect();
+            got.sort();
+            assert_eq!(got, changes, "提交 {oid} 的 name-status 必须与 git 一致");
+        }
+
+        let merge = actual
+            .iter()
+            .find(|r| r.subject == "c5: merge feature")
+            .expect("合并提交");
+        assert!(merge.changes.is_empty(), "git log 默认不展开 merge diff");
+    }
+
+    #[test]
+    fn log_with_changes_respects_limit() {
+        let tmp = tempfile::tempdir().expect("临时目录");
+        let root = tmp.path().join("repo");
+        history_fixture(&root);
+        let limited = log_with_changes(&root, "HEAD", 2).expect("遍历提交");
+        assert_eq!(limited.len(), 2, "max_commits 生效");
+        assert_eq!(
+            limited[0].oid,
+            git(&root, &["rev-parse", "HEAD"]),
+            "按提交时间倒序"
+        );
+    }
+
+    #[test]
+    fn last_change_per_path_matches_git_log() {
+        let tmp = tempfile::tempdir().expect("临时目录");
+        let root = tmp.path().join("repo");
+        history_fixture(&root);
+
+        let paths = [
+            "a.rs".to_string(),
+            "src/b.py".to_string(),
+            "note.txt".to_string(),
+            "no/such/file.rs".to_string(),
+        ];
+        let owners = last_change_per_path(&root, "HEAD", &paths).expect("归属计算");
+
+        for rel in ["a.rs", "src/b.py", "note.txt"] {
+            let expected = git(&root, &["log", "-1", "--format=%H", "--", rel]);
+            assert!(!expected.is_empty(), "{rel} 应能在 git 中查到");
+            let got = owners.get(rel).expect("应有归属");
+            assert_eq!(got.commit_oid, expected, "{rel} 最后改动提交与 git 一致");
+            assert_eq!(
+                got.author_time,
+                git(&root, &["log", "-1", "--format=%at", "--", rel])
+                    .parse::<i64>()
+                    .expect("时间戳")
+            );
+        }
+        assert!(
+            !owners.contains_key("no/such/file.rs"),
+            "未提交过的路径不产生归属"
+        );
+    }
+
+    #[test]
+    fn changed_paths_between_matches_git_diff() {
+        let tmp = tempfile::tempdir().expect("临时目录");
+        let root = tmp.path().join("repo");
+        history_fixture(&root);
+
+        let expected: Vec<String> = git(&root, &["diff", "--name-only", "feature...main"])
+            .lines()
+            .map(|l| l.trim().to_string())
+            .filter(|l| !l.is_empty())
+            .collect();
+        let actual = changed_paths_between(&root, "feature", "main").expect("diff");
+        assert_eq!(
+            actual, expected,
+            "merge-base diff 与 git diff feature...main 一致"
+        );
+        assert_eq!(
+            actual,
+            vec!["note.txt".to_string()],
+            "feature...main = merge-base(feature,main)=c3 → main 相对 c3 只新增 note.txt"
+        );
     }
 }

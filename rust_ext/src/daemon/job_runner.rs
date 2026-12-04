@@ -748,59 +748,42 @@ fn exec_git_history(ctx: &JobContext) -> Result<Value, String> {
     // 非版本号，不能由客户端 head_sha 替代），但须先校验是 git 仓库
     ensure_git_repo(&root)?;
     let max_commits = get_int_param_or(&ctx.params, "max_commits", 100);
-    let output = crate::daemon::subprocess::git()
-        .args(["log", "--format=%H|%an|%ae|%at|%s", "--name-status", "-n"])
-        .arg(max_commits.to_string())
-        .current_dir(&root)
-        .output()
-        .map_err(|e| format!("git log 执行失败: {e}"))?;
-    if !output.status.success() {
-        return Err(format!(
-            "git log 失败: {}",
-            String::from_utf8_lossy(&output.stderr).trim()
-        ));
-    }
-    let text = String::from_utf8_lossy(&output.stdout).to_string();
+    // CG-G4：git log --name-status 子进程 → 进程内 gix 提交遍历 + tree diff
+    let records =
+        crate::daemon::git_repo::log_with_changes(&root, "HEAD", max_commits.max(0) as usize)
+            .map_err(|e| format!("git log 等价计算失败: {e}"))?;
     let mut commits = 0usize;
     let mut changes = 0usize;
     let now = now_ts();
     let tx = conn.transaction().map_err(|e| format!("git tx: {e}"))?;
-    for block in text.split("\n\n") {
-        let mut lines = block.lines();
-        let Some(header) = lines.next() else { continue };
-        let mut parts = header.splitn(5, '|');
-        let (Some(hash), Some(author), Some(email), Some(ts_raw), Some(message)) = (
-            parts.next(),
-            parts.next(),
-            parts.next(),
-            parts.next(),
-            parts.next(),
-        ) else { continue };
-        if hash.is_empty() {
-            continue;
-        }
-        let timestamp: f64 = ts_raw.trim().parse().unwrap_or(now);
+    for record in records {
+        let timestamp: f64 = record.author_time as f64;
         tx.execute(
             "INSERT OR IGNORE INTO git_commits (commit_hash, message, author, email, timestamp, workspace_id)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-            rusqlite::params![hash, message.trim(), author, email, timestamp, ctx.workspace_id],
+            rusqlite::params![
+                record.oid,
+                record.subject,
+                record.author_name,
+                record.author_email,
+                timestamp,
+                ctx.workspace_id
+            ],
         )
         .map_err(|e| format!("git_commits insert: {e}"))?;
         commits += 1;
-        for change_line in lines {
-            let mut ch = change_line.splitn(2, '\t');
-            let (Some(change_type), Some(rel)) = (ch.next(), ch.next()) else { continue };
+        for change in record.changes {
             let file_instance_id: i64 = tx
                 .query_row(
                     "SELECT id FROM file_instances WHERE workspace_id = ?1 AND rel_path = ?2 LIMIT 1",
-                    rusqlite::params![ctx.workspace_id, rel],
+                    rusqlite::params![ctx.workspace_id, change.path],
                     |row| row.get(0),
                 )
                 .unwrap_or(0);
             let res = tx.execute(
                 "INSERT INTO git_file_changes (commit_hash, file_instance_id, change_type, lines_added, lines_deleted)
                  VALUES (?1, ?2, ?3, 0, 0)",
-                rusqlite::params![hash, file_instance_id, change_type],
+                rusqlite::params![record.oid, file_instance_id, change.status],
             );
             if res.is_ok() {
                 changes += 1;
@@ -834,29 +817,16 @@ fn exec_git_blame(ctx: &JobContext) -> Result<Value, String> {
         .collect::<Result<Vec<_>, rusqlite::Error>>()
         .map_err(|e| format!("blame collect: {e}"))?;
     let mut attributed = 0usize;
-    let now = now_ts();
     for (file_instance_id, rel) in files {
         if ctx.cancel_flag.load(Ordering::SeqCst) {
             break;
         }
-        let output = crate::daemon::subprocess::git()
-            .args(["log", "-1", "--format=%H|%an|%ae|%at", "--"])
-            .arg(&rel)
-            .current_dir(&root)
-            .output();
-        let Ok(output) = output else { continue };
-        if !output.status.success() {
+        let Some(owner) = owners.get(&rel) else {
             continue;
-        }
-        let line = String::from_utf8_lossy(&output.stdout).trim().to_string();
-        let mut parts = line.splitn(4, '|');
-        let (Some(hash), Some(author), Some(_email), Some(ts_raw)) = (
-            parts.next(),
-            parts.next(),
-            parts.next(),
-            parts.next(),
-        ) else { continue };
-        let ts: f64 = ts_raw.trim().parse().unwrap_or(now);
+        };
+        let author = owner.author_name.as_str();
+        let hash = owner.commit_oid.as_str();
+        let ts: f64 = owner.author_time as f64;
         conn.execute(
             "INSERT INTO file_ownership (file_instance_id, owner, source, confidence, last_commit_hash, last_commit_author, last_commit_time, updated_at)
              VALUES (?1, ?2, 'git_blame', 0.7, ?3, ?2, ?4, ?5)
@@ -925,6 +895,10 @@ fn exec_codeowners(ctx: &JobContext) -> Result<Value, String> {
             }
         }
     }
+    // CG-G4：逐文件 `git log -1 -- <path>` 子进程 → 一次进程内 revwalk 汇总最后改动归属
+    let rel_paths: Vec<String> = files.iter().map(|(_, rel)| rel.clone()).collect();
+    let owners = crate::daemon::git_repo::last_change_per_path(&root, "HEAD", &rel_paths)
+        .map_err(|e| format!("git blame 归属计算失败: {e}"))?;
     Ok(json!({ "rules_parsed": rules.len(), "files_matched": matched, "source": path.to_string_lossy() }))
 }
 

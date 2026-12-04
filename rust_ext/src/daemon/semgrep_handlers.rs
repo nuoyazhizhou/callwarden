@@ -420,22 +420,10 @@ pub fn handle_scan_semgrep_incremental(
     }))
 }
 
-/// git diff --name-only base...head。
+/// `git diff --name-only base...head` 的进程内等价实现（CG-G4：merge-base → head 的 tree diff）。
 fn git_diff_changed(root: &std::path::Path, base: &str, head: &str) -> Vec<String> {
-    let mut cmd = crate::daemon::subprocess::git();
-    cmd.arg("diff").arg("--name-only").arg(format!("{base}...{head}")).current_dir(root);
-    let output = match cmd.output() {
-        Ok(o) => o,
-        Err(_) => return vec![],
-    };
-    if !output.status.success() {
-        return vec![];
-    }
-    String::from_utf8_lossy(&output.stdout)
-        .lines()
-        .map(|l| l.trim().to_string())
-        .filter(|l| !l.is_empty())
-        .collect()
+    // 旧实现失败即返回空列表（非仓库 / ref 不存在 / 无共同祖先），此处保持同一降级行为
+    crate::daemon::git_repo::changed_paths_between(root, base, head).unwrap_or_default()
 }
 
 /// `get_semgrep_summary` —— 执行 semgrep 快速扫描并聚合统计。
