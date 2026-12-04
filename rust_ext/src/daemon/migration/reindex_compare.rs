@@ -96,17 +96,27 @@ pub enum ComparisonStatus {
     NoLegacyBaseline,
 }
 
-/// 单个生产 repo 的新旧符号数比对。
+/// 单个生产 repo 的新旧符号数比对（逐路径口径）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct RepoComparison {
     /// 治理库 repo_id
     pub repo_id: i64,
     /// 治理库 repo 身份键
     pub identity_key: String,
-    /// 旧库符号数（已排除绝对路径重复行与 testcode/）
+    /// **共有路径**上的旧库符号数（偏差判定基）
     pub legacy_symbols: u64,
-    /// 新图库符号数（最新 snapshot，仅 status='ok' 的 parse，已排除 testcode/）
+    /// **共有路径**上的图库符号数（偏差判定基）
     pub graph_symbols: u64,
+    /// 旧库全量符号数（含历史已删除文件，仅披露）
+    pub legacy_total_symbols: u64,
+    /// 图库全量符号数（含新增文件，仅披露）
+    pub graph_total_symbols: u64,
+    /// 参与比对的共有路径数
+    pub compared_paths: u64,
+    /// 仅旧库存在的路径数（历史已删除，不参与偏差）
+    pub legacy_only_paths: u64,
+    /// 仅图库存在的路径数（新增文件，不参与偏差）
+    pub graph_only_paths: u64,
     /// 偏差比例（`|graph-legacy| / legacy`；legacy=0 时 graph=0 → 0，否则 ∞）
     pub deviation: f64,
     /// 结论
@@ -210,10 +220,16 @@ pub fn compare_reindexed_symbols(
 ) -> Result<ReindexCompareReport, ReindexCompareError> {
     let production = production_repo_roots(governance)?;
     let legacy_counts = legacy_symbol_counts(legacy)?;
+    let legacy_files = legacy_file_paths(legacy)?;
+    let legacy_paths = legacy_symbol_counts_by_path(legacy)?;
     let legacy_roots = legacy_workspace_roots(legacy)?;
     let graph_counts = graph_symbol_counts(graph)?;
+    let graph_files = graph_file_paths(graph)?;
+    let graph_paths = graph_symbol_counts_by_path(graph)?;
 
     let mut legacy_by_repo: HashMap<i64, u64> = HashMap::new();
+    // 逐路径口径：repo_id -> (rel_path -> 符号数)，先按文件清单填 0 再叠加符号数
+    let mut legacy_paths_by_repo: HashMap<i64, HashMap<String, u64>> = HashMap::new();
     // 已登记旧 workspace 的 repo 视为「有基线」：即使 0 符号也要参与比对，
     // 避免把「旧库有登记但重索引后凭空多出符号」误判为无基线跳过。
     let mut matched_roots: HashMap<i64, u64> = HashMap::new();
@@ -225,6 +241,44 @@ pub fn compare_reindexed_symbols(
     for (root, count) in &legacy_counts {
         if let Some(repo_id) = production.lookup.get(root) {
             *legacy_by_repo.entry(*repo_id).or_insert(0) += count;
+        }
+    }
+    for (root, rel_path) in &legacy_files {
+        if let Some(repo_id) = production.lookup.get(root) {
+            legacy_paths_by_repo
+                .entry(*repo_id)
+                .or_default()
+                .entry(rel_path.clone())
+                .or_insert(0);
+        }
+    }
+    for (root, rel_path, count) in &legacy_paths {
+        if let Some(repo_id) = production.lookup.get(root) {
+            *legacy_paths_by_repo
+                .entry(*repo_id)
+                .or_default()
+                .entry(rel_path.clone())
+                .or_insert(0) += count;
+        }
+    }
+    // 图库同样先按文件清单填 0，保证「图库有文件但 0 符号」也参与比对
+    let mut graph_paths_by_repo: HashMap<i64, HashMap<String, u64>> = HashMap::new();
+    for (repo_id, rel_paths) in &graph_files {
+        for rel_path in rel_paths {
+            graph_paths_by_repo
+                .entry(*repo_id)
+                .or_default()
+                .entry(rel_path.clone())
+                .or_insert(0);
+        }
+    }
+    for (repo_id, rel_map) in &graph_paths {
+        for (rel_path, count) in rel_map {
+            *graph_paths_by_repo
+                .entry(*repo_id)
+                .or_default()
+                .entry(rel_path.clone())
+                .or_insert(0) += count;
         }
     }
     let mut unmatched_legacy_roots: Vec<String> = legacy_roots
@@ -239,8 +293,34 @@ pub fn compare_reindexed_symbols(
         .repos
         .iter()
         .map(|(repo_id, identity_key)| {
-            let legacy_symbols = *legacy_by_repo.get(repo_id).unwrap_or(&0);
-            let graph_symbols = *graph_counts.get(repo_id).unwrap_or(&0);
+            let legacy_total = *legacy_by_repo.get(repo_id).unwrap_or(&0);
+            let graph_total = *graph_counts.get(repo_id).unwrap_or(&0);
+            // 逐路径口径（2026-12-04 用户授权）：只用两边**同一相对路径**的文件
+            // 比较符号数；历史已删除文件（仅旧库）与新增文件（仅图库）单独披露。
+            // 理由：旧库 symbols/file_instances 保留已删除文件，全量口径比的是
+            // 「历史累积 vs 当前 commit」，无法验证「重新索引是否丢符号」。
+            let empty_legacy: HashMap<String, u64> = HashMap::new();
+            let empty_graph: HashMap<String, u64> = HashMap::new();
+            let legacy_map = legacy_paths_by_repo.get(repo_id).unwrap_or(&empty_legacy);
+            let graph_map = graph_paths_by_repo.get(repo_id).unwrap_or(&empty_graph);
+            let mut legacy_symbols = 0u64;
+            let mut graph_symbols = 0u64;
+            let mut compared_paths = 0u64;
+            let mut graph_only_paths = 0u64;
+            for (rel_path, graph_count) in graph_map {
+                match legacy_map.get(rel_path) {
+                    Some(legacy_count) => {
+                        compared_paths += 1;
+                        legacy_symbols += *legacy_count;
+                        graph_symbols += *graph_count;
+                    }
+                    None => graph_only_paths += 1,
+                }
+            }
+            let legacy_only_paths = legacy_map
+                .keys()
+                .filter(|rel_path| !graph_map.contains_key(*rel_path))
+                .count() as u64;
             let status = if !matched_roots.contains_key(repo_id) {
                 ComparisonStatus::NoLegacyBaseline
             } else if deviation(legacy_symbols, graph_symbols) <= options.tolerance {
@@ -253,6 +333,11 @@ pub fn compare_reindexed_symbols(
                 identity_key: identity_key.clone(),
                 legacy_symbols,
                 graph_symbols,
+                legacy_total_symbols: legacy_total,
+                graph_total_symbols: graph_total,
+                compared_paths,
+                legacy_only_paths,
+                graph_only_paths,
                 deviation: deviation(legacy_symbols, graph_symbols),
                 status,
             }
@@ -265,6 +350,220 @@ pub fn compare_reindexed_symbols(
         repos,
         unmatched_legacy_roots,
     })
+}
+
+/// 旧库文件清单：`(workspace root_path, 相对路径)`，**包含 0 符号文件**。
+///
+/// 逐路径比对必须区分「旧库有该文件但 0 符号」与「旧库根本没有该文件」：
+/// 前者参与偏差（0 vs N 应判失败），后者属新增文件不参与。
+fn legacy_file_paths(
+    legacy: &Connection,
+) -> Result<Vec<(String, String)>, ReindexCompareError> {
+    let mut stmt = legacy
+        .prepare(
+            "SELECT w.root_path, fi.rel_path
+             FROM file_instances fi
+             JOIN workspaces w ON w.id = fi.workspace_id
+             WHERE NOT (
+                 fi.rel_path LIKE '/%'
+                 OR fi.rel_path GLOB '[A-Za-z]:*'
+                 OR substr(fi.rel_path, 1, 2) = char(92, 92)
+             )
+               AND instr(lower(replace(fi.rel_path, char(92), '/')), 'testcode/') = 0
+               AND instr(lower(replace(w.root_path, char(92), '/')), 'testcode') = 0",
+        )
+        .map_err(|err| {
+            ReindexCompareError::new(
+                E_REINDEX_COMPARE_LEGACY_UNREADABLE,
+                format!("读取旧库文件清单失败: {err}"),
+            )
+        })?;
+    let rows = stmt
+        .query_map([], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+        })
+        .map_err(|err| {
+            ReindexCompareError::new(
+                E_REINDEX_COMPARE_LEGACY_UNREADABLE,
+                format!("读取旧库文件清单失败: {err}"),
+            )
+        })?;
+    let mut out = Vec::new();
+    for row in rows {
+        let (root, rel_path) = row.map_err(|err| {
+            ReindexCompareError::new(
+                E_REINDEX_COMPARE_LEGACY_UNREADABLE,
+                format!("读取旧库文件清单行失败: {err}"),
+            )
+        })?;
+        out.push((normalize_root(&root), rel_path.replace('\\', "/")));
+    }
+    Ok(out)
+}
+
+/// 图库文件清单：`repo_id -> [相对路径]`（最新 snapshot，**包含 0 符号文件**）。
+fn graph_file_paths(
+    graph: &Connection,
+) -> Result<HashMap<i64, Vec<String>>, ReindexCompareError> {
+    let mut stmt = graph
+        .prepare(
+            "SELECT snap.repo_id, p.rel_path
+             FROM snapshots snap
+             JOIN snapshot_entries e ON e.snapshot_id = snap.snapshot_id
+             JOIN paths p ON p.path_id = e.path_id
+             WHERE snap.snapshot_id = (
+                 SELECT MAX(s2.snapshot_id) FROM snapshots s2
+                 WHERE s2.repo_id = snap.repo_id
+             )
+               AND instr(lower(replace(p.rel_path, char(92), '/')), 'testcode/') = 0",
+        )
+        .map_err(|err| {
+            ReindexCompareError::new(
+                E_REINDEX_COMPARE_GRAPH_UNREADABLE,
+                format!("读取图库文件清单失败: {err}"),
+            )
+        })?;
+    let rows = stmt
+        .query_map([], |row| {
+            Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
+        })
+        .map_err(|err| {
+            ReindexCompareError::new(
+                E_REINDEX_COMPARE_GRAPH_UNREADABLE,
+                format!("读取图库文件清单失败: {err}"),
+            )
+        })?;
+    let mut out: HashMap<i64, Vec<String>> = HashMap::new();
+    for row in rows {
+        let (repo_id, rel_path) = row.map_err(|err| {
+            ReindexCompareError::new(
+                E_REINDEX_COMPARE_GRAPH_UNREADABLE,
+                format!("读取图库文件清单行失败: {err}"),
+            )
+        })?;
+        out.entry(repo_id)
+            .or_default()
+            .push(rel_path.replace('\\', "/"));
+    }
+    Ok(out)
+}
+
+/// 逐路径统计旧库符号数：`(workspace root_path, 相对路径, 符号数)`。
+///
+/// 过滤条件与 [`legacy_symbol_counts`] 完全一致（排除绝对路径重复行与 testcode/），
+/// 仅额外保留 `rel_path` 维度，供「同一路径」比对使用。
+fn legacy_symbol_counts_by_path(
+    legacy: &Connection,
+) -> Result<Vec<(String, String, u64)>, ReindexCompareError> {
+    let mut stmt = legacy
+        .prepare(
+            "SELECT w.root_path, fi.rel_path, COUNT(*)
+             FROM symbols s
+             JOIN file_instances fi ON fi.id = s.file_instance_id
+             JOIN workspaces w ON w.id = fi.workspace_id
+             WHERE NOT (
+                 fi.rel_path LIKE '/%'
+                 OR fi.rel_path GLOB '[A-Za-z]:*'
+                 OR substr(fi.rel_path, 1, 2) = char(92, 92)
+             )
+               AND instr(lower(replace(fi.rel_path, char(92), '/')), 'testcode/') = 0
+               AND instr(lower(replace(w.root_path, char(92), '/')), 'testcode') = 0
+             GROUP BY w.root_path, fi.rel_path",
+        )
+        .map_err(|err| {
+            ReindexCompareError::new(
+                E_REINDEX_COMPARE_LEGACY_UNREADABLE,
+                format!("读取旧库逐路径符号数失败: {err}"),
+            )
+        })?;
+    let rows = stmt
+        .query_map([], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, i64>(2)?,
+            ))
+        })
+        .map_err(|err| {
+            ReindexCompareError::new(
+                E_REINDEX_COMPARE_LEGACY_UNREADABLE,
+                format!("读取旧库逐路径符号数失败: {err}"),
+            )
+        })?;
+    let mut out: Vec<(String, String, u64)> = Vec::new();
+    for row in rows {
+        let (root, rel_path, count) = row.map_err(|err| {
+            ReindexCompareError::new(
+                E_REINDEX_COMPARE_LEGACY_UNREADABLE,
+                format!("读取旧库逐路径符号数行失败: {err}"),
+            )
+        })?;
+        let rel = rel_path.replace('\\', "/");
+        out.push((normalize_root(&root), rel, count.max(0) as u64));
+    }
+    Ok(out)
+}
+
+/// 逐路径统计图库符号数：`repo_id -> (相对路径 -> 符号数)`。
+///
+/// 口径与 [`graph_symbol_counts`] 一致（最新 snapshot、最新 ok parse、排除 testcode/）。
+fn graph_symbol_counts_by_path(
+    graph: &Connection,
+) -> Result<HashMap<i64, HashMap<String, u64>>, ReindexCompareError> {
+    let mut stmt = graph
+        .prepare(
+            "SELECT snap.repo_id, p.rel_path, COUNT(*)
+             FROM snapshots snap
+             JOIN snapshot_entries e ON e.snapshot_id = snap.snapshot_id
+             JOIN paths p ON p.path_id = e.path_id
+             JOIN blob_parses bp ON bp.blob_id = e.blob_id
+                 AND bp.status = 'ok'
+                 AND bp.parse_id = (
+                     SELECT MAX(x.parse_id) FROM blob_parses x
+                     WHERE x.blob_id = e.blob_id AND x.status = 'ok'
+                 )
+             JOIN blob_symbols bs ON bs.parse_id = bp.parse_id
+             WHERE snap.snapshot_id = (
+                 SELECT MAX(s2.snapshot_id) FROM snapshots s2
+                 WHERE s2.repo_id = snap.repo_id
+             )
+               AND instr(lower(replace(p.rel_path, char(92), '/')), 'testcode/') = 0
+             GROUP BY snap.repo_id, p.rel_path",
+        )
+        .map_err(|err| {
+            ReindexCompareError::new(
+                E_REINDEX_COMPARE_GRAPH_UNREADABLE,
+                format!("读取图库逐路径符号数失败: {err}"),
+            )
+        })?;
+    let rows = stmt
+        .query_map([], |row| {
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, i64>(2)?,
+            ))
+        })
+        .map_err(|err| {
+            ReindexCompareError::new(
+                E_REINDEX_COMPARE_GRAPH_UNREADABLE,
+                format!("读取图库逐路径符号数失败: {err}"),
+            )
+        })?;
+    let mut out: HashMap<i64, HashMap<String, u64>> = HashMap::new();
+    for row in rows {
+        let (repo_id, rel_path, count) = row.map_err(|err| {
+            ReindexCompareError::new(
+                E_REINDEX_COMPARE_GRAPH_UNREADABLE,
+                format!("读取图库逐路径符号数行失败: {err}"),
+            )
+        })?;
+        *out.entry(repo_id)
+            .or_default()
+            .entry(rel_path.replace('\\', "/"))
+            .or_insert(0) += count.max(0) as u64;
+    }
+    Ok(out)
 }
 
 /// 偏差比例：legacy=0 时 graph=0 → 0，graph>0 → ∞（视为 100% 偏离）。
@@ -776,6 +1075,42 @@ mod tests {
         .expect("比对");
         assert!(!fail.within_tolerance(), "98/100 偏差 2% 必须失败");
         assert_eq!(fail.exceeded().len(), 1);
+    }
+
+    /// 逐路径口径（2026-12-04 用户授权）：历史已删除文件（仅旧库）与新增文件
+    /// （仅图库）不参与偏差，只用同一相对路径比较符号数。
+    #[test]
+    fn single_sided_paths_do_not_affect_deviation() {
+        let legacy = legacy_db();
+        insert_legacy_ws(&legacy, 1, "/repo/app");
+        insert_legacy_file(&legacy, 10, 1, "src/a.rs");
+        insert_legacy_file(&legacy, 11, 1, "src/deleted.rs");
+        insert_symbols(&legacy, 10, 10);
+        insert_symbols(&legacy, 11, 400);
+        let governance = governance_db();
+        insert_repo(&governance, 1, "repo-app", "production");
+        insert_workspace(&governance, 1, "/repo/app", Some(1));
+
+        let graph = graph_db();
+        insert_graph_snapshot(&graph, 1, 1, &[("src/a.rs", 10), ("src/new.rs", 50)]);
+
+        let report = compare_reindexed_symbols(
+            &legacy,
+            &graph,
+            &governance,
+            &ReindexCompareOptions::default(),
+        )
+        .expect("比对");
+        let repo = report.repos.iter().find(|r| r.repo_id == 1).expect("repo1");
+        assert_eq!(repo.status, ComparisonStatus::WithinTolerance);
+        assert_eq!(repo.compared_paths, 1);
+        assert_eq!(repo.legacy_symbols, 10);
+        assert_eq!(repo.graph_symbols, 10);
+        assert_eq!(repo.legacy_only_paths, 1);
+        assert_eq!(repo.graph_only_paths, 1);
+        // 全量披露仍保留历史累积与新增
+        assert_eq!(repo.legacy_total_symbols, 410);
+        assert_eq!(repo.graph_total_symbols, 60);
     }
 
     /// 无旧基线不阻塞；旧库 0 而图库 >0 必须失败

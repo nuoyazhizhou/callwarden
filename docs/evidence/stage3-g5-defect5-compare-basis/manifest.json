@@ -1,0 +1,60 @@
+{
+  "task_id": "T-1796365008791-3bf3118c",
+  "title": "[ADR-S3] compare 符号比对口径：改为逐路径比较",
+  "spec": "architecture-adr-convergence",
+  "gap": "stage3-checkpoint-G5-defect5",
+  "requirement_refs": ["15.5", "18.1"],
+  "decision": {
+    "authorized_by": "user",
+    "date": "2026-12-04",
+    "statement": "compare 只对两边同一相对路径的文件比较符号数；仅旧库（历史已删除）与仅图库（新增）的文件单独披露，不参与偏差。"
+  },
+  "symptom": "repo 1: legacy_symbols=24988, graph_symbols=24127, deviation=3.45% > 1% (runtime 20261204-135551-4baaafd)",
+  "evidence_before_fix": {
+    "legacy_files": 1338,
+    "graph_files": 1329,
+    "common_files": 1312,
+    "common_file_symbol_diff": "仅 rust_ext/src/daemon/handlers/graph_model.rs 差 +1（本轮新增测试函数），其余全部相等",
+    "only_legacy": {
+      "files": 26,
+      "symbols": 931,
+      "examples": ["bin/cw.js", "db/db_cas.py", "db/db_daemon.py", "db/db_toolchain.py", "rust_ext/src/bin/cw_cli.rs", "evidence/T-1795513761767-d77a6c10/f595dac-*.rs"]
+    },
+    "only_graph": {
+      "files": 17,
+      "symbols": 69,
+      "examples": [".design/**/payloads/*.py", ".design/**/evidence/tools/*.py"]
+    }
+  },
+  "root_cause": "旧库 symbols/file_instances 保留已删除文件；全量聚合口径比较的是「历史累积 vs 当前 commit」，无法验证「重新索引是否丢符号」。",
+  "fix": [
+    "新增 legacy_file_paths / graph_file_paths（含 0 符号文件），区分「有文件但 0 符号」与「仅单侧有文件」",
+    "新增 legacy_symbol_counts_by_path / graph_symbol_counts_by_path",
+    "legacy_symbols / graph_symbols / deviation 改为共有路径口径",
+    "RepoComparison 新增 legacy_total_symbols / graph_total_symbols / compared_paths / legacy_only_paths / graph_only_paths"
+  ],
+  "deliverables": [
+    {
+      "path": "rust_ext/src/daemon/migration/reindex_compare.rs",
+      "kind": "modify",
+      "summary": "逐路径比对 + 全量/单侧披露字段 + 新增回归单测"
+    }
+  ],
+  "verification": [
+    {
+      "command": "cargo test -p callwarden-core --lib --no-default-features --features sqlite-bundled daemon::migration::reindex_compare::",
+      "result": "7 passed / 0 failed"
+    },
+    {
+      "case": "single_sided_paths_do_not_affect_deviation",
+      "asserts": "旧库删除文件 400 符号 + 图库新增文件 50 符号均不参与；compared_paths=1、deviation=0、WithinTolerance；total 仍披露 410/60"
+    }
+  ],
+  "invariants": [
+    "tolerance 默认 0.01 未放宽",
+    "production repo 映射与 testcode/ 排除规则未改",
+    "旧库有该文件但 0 符号 → 与图库 N 比较仍判失败（fail-closed 保留）"
+  ],
+  "pending": "需部署后重跑生产 compare",
+  "rollback": "恢复全量聚合口径（单函数级回退）"
+}
