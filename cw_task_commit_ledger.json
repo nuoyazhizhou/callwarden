@@ -4871,5 +4871,15 @@
     "note": "CG-G4：daemon 三处 git 历史/diff 子进程切到进程内 gix。(1) exec_git_history 的 `git log --format=%H|%an|%ae|%at|%s --name-status -n N` → git_repo::log_with_changes（rev_walk + Sorting::ByCommitTime(NewestFirst)，每提交用自实现 tree diff 对比首个父提交；合并提交不输出 changes，对齐 git 默认）；顺带修复旧实现按 `\\n\\n` 切块的解析缺陷（git 只在有变更行时插空行，合并提交头部紧跟下一提交头部，导致合并后首个提交被丢）。(2) exec_git_blame 的逐文件 `git log -1 --format=... -- <path>`（子进程数=文件数）→ 一次 git_repo::last_change_per_path（按提交时间倒序、TREESAME 规则判「相对所有父提交都不同」，命中全部目标即提前结束）。(3) semgrep_handlers::git_diff_changed 的 `git diff --name-only base...head` → git_repo::changed_paths_between（repo.merge_base → tree diff；无共同祖先返回错误，调用方按旧行为降级空列表）。新增私有 diff_trees（递归比较、子树 oid 相同即剪枝）/ tree_entries / entry_at / resolve_commit_id / commit_tree_id / author_time_seconds（gix-actor 0.45 的 SignatureRef.time 是原始 &str，需自行解析 Unix 秒）。零新增 gix feature（仍 revision+sha1+sha256）。验收：git_repo 23 用例（含 log_with_changes/last_change_per_path/changed_paths_between 三组对拍 git log/diff，线性+合并历史夹具）、job_runner 5 用例、semgrep 6 用例全绿；daemon 生产路径仅剩 snapshot_git::run_git 供 overlay 的 git status 使用（范围外已披露）。release 54,131,712 字节（G3 基线 54,011,904，净增 +119,808 ≈ +117KiB，门禁 <=+3MB 通过）。verdict=V-e61609daac35f565d02a4a4d。",
     "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
     "updated_at": "2026-12-05"
+  },
+  "T-1796403590708-49688344:s1": {
+    "task_id": "T-1796403590708-49688344",
+    "step_id": "S-1796403590714-49c3d050",
+    "commit_id": "4e9ecac9b81a84fcb73831794be80cc081009f7d",
+    "status": "new_in_master",
+    "scope": "rust_ext/src/cli/{refresh,security,external}.rs、db/{db_base,db_bootstrap,db_build}.py、server/agent_protocol.py、install.py、tests/test_agent_vcs_probe.py、.design/architecture-adr-convergence/evidence/cg-g5-cli-python-git.md",
+    "note": "CG-G5：CLI + Python 侧「只为拿 git 元数据」的子进程收敛。(Rust) cli/refresh.rs::current_git_commit、cli/security.rs::current_git_head 改 git_repo::head_oid（security 保留 .git 存在性前置判断以维持裸仓库空串语义）；cli/external.rs::run_git_import 的 `git log` + 逐提交 `git diff-tree --name-status`（1+N 子进程）改一次 git_repo::log_with_changes。(Python) agent_protocol._probe_git_head 改纯文件解析（HEAD → loose ref → packed-refs；worktree 经 commondir；detached 取内联 sha），零子进程；db/db_base.py 新增 resolve_git_dir/read_git_head_sha/read_git_previous_head_sha（HEAD~1 读 logs/HEAD reflog 最后一条 old），db_bootstrap 三处 rev-parse、db_build._get_head_commit_cached 改为调用之；reflog 缺失时 HEAD~1 保留子进程回退。install.py 修正「daemon git 探测需要 git>=2.36」的过时注释（daemon 已全 gix）。保留并披露：cli/external.rs run_git_show（--stat 需逐文件增删行统计）、cli/task.rs git_stdout（git status 需 gix status feature）、db_git.py/db_impact.py/db_ownership.py/task_snapshot.py/daemon_client.py（不在本卡范围，建议 CG-G6）。验收：cargo lib cli 270 用例、tests/test_agent_vcs_probe.py 17 用例（新增 packed-refs/detached HEAD/HEAD~1 reflog/非仓库）、bootstrap+capture 4 文件 59 用例全绿；py_compile 通过；release cw-daemon 54,131,200 字节（G4 基线 54,131,712，-512B，门禁 <=+3MB 通过）。verdict 见 G5 reviewer verdict。",
+    "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
+    "updated_at": "2026-12-05"
   }
 }
