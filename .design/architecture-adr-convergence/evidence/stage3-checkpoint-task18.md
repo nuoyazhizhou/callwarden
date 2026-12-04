@@ -606,3 +606,65 @@ autostart 拉起，env 就会把它改回旧库。这与 G-6 修的「配置无�
 **建议**：立独立缺陷任务修复 autostart 的 env 优先级（改为「config 已显式声明 `task_db_path` 时不注入
 默认值」），部署后再执行治理层切换；#6 的「移动旧库」仍受 §16.2 的代码图谱 cutover 阻塞，需另行排期。
 
+## 18. 治理层切换完成（2026-12-04 16:30）
+
+### 18.1 缺陷修复（T-1796368918742-9733db08，commit `9c103ab`）
+
+按 §17 建议立卡并闭环（4 步，Executor→Reviewer 4 条 PASS verdict→Adjudicator apply/close）：
+
+- `config.rs` 新增单一权威解析入口 `resolve_authority_task_db_path()`，优先级
+  **显式 `CW_DAEMON_TASK_DB` > `--config` 的 `task_db_path` > 权威默认路径**；
+  `configured_task_db_path()` 用原始 JSON 键存在性区分「未声明」与「显式声明」
+  （serde `default` 无法区分）；`cw_daemon` unix/windows 两个 `main()` 在 CLI 解析后
+  `set_config_path(--config)`；
+- `dispatch` 指纹、`auth_principal`、`cli/pki`、`handlers/graph_model` 全部委托该入口；
+- `server/daemon_autostart.py` 两个 spawn 点改为
+  `setdefault("CW_DAEMON_TASK_DB", 配置声明值 or 历史默认值)`，配置已声明时不再注入旧库默认值；
+- 证据：35 项单测（config 41 passed / mcp_common / dispatch 68 passed）+ pytest 118 passed。
+
+部署 runtime `20261204-154042`（commit `9c103ab`），`cw daemon health` 正常。
+
+### 18.2 首次切库暴露的回归（T-1796371205328-fa51c0b8，commit `b414942`）
+
+将 `task_db_path` 指向 `governance.db` 后 `cw search` 报
+`internal_error: prepare file_instances query failed: no such table: file_instances`。
+
+- 根因：`mcp.common.get_db_path_for_daemon` 的 Python 消费方
+  `_mcp_common._get_db_path_for_daemon()` 把返回值当作 daemon `snapshot.publish` 的
+  **源库**（代码图谱库），不是任务库；`9c103ab` 把它一并改为任务库解析入口后，
+  切库即指向 G 层 `governance.db`（无 `file_instances`）。
+- 处置：**立即回滚**（`task_db_path` → `callwarden.db` + 重启），`cw search` 秒级恢复
+  （实测返回 `config.resolve_authority_task_db_path`）；随后立卡修复，handler 改回
+  `config::default_codegraph_db_path()`（与切库前 `default_authority_task_db_path()`
+  同值），新增 env 独立性回归测试，`cargo test --lib mcp_common` 3 passed。
+- 部署 runtime `20261204-160618`（commit `b414942`）。
+
+### 18.3 二次切库（最终态）
+
+| 项 | 值 |
+| --- | --- |
+| 治理库来源 | `~/.callwarden/governance.db.rebuild-20261204-1628`（从 b414942 部署后的最新旧库重建） |
+| 迁移校验 | `verify_passed=true`：G 层 63 表逐位相等、workspaces 30 行一致、integrity 通过、无新增外键违规 |
+| 任务条数 | 旧库 1952 = 治理库 1952（逐表相等，> 验收下限 1950） |
+| `daemon.json` | `task_db_path = C:\Users\wanpi\.callwarden\governance.db`；`toolchain_db_path` 暂留旧库 |
+| daemon | PID 23868，`git_commit=b414942`，`cw daemon health` 正常 |
+| 治理库活跃证据 | `governance.db-wal`(49472) / `-shm`(32768) 由 daemon 持有 |
+| `cw search` | 正常（代码图谱仍读 `callwarden.db`） |
+| `cw task status-tree T-1796110611001-a2144a64` | 正常，可见检查点与 5/6 步骤 |
+
+**回滚路径（已验证一次）**：`cw daemon stop` → `daemon.json` 的 `task_db_path` 改回
+`callwarden.db`（备份 `~/.callwarden/backups/daemon.json.20261204-155803`）→ `cw daemon start`。
+旧治理库快照保留在 `~/.callwarden/backups/governance.db.20261204-155812`（切换前）与
+`governance.db.20261204-162919`（二次切换前）。
+
+**备份清单**：`daemon.json.20261204-155803`、`governance.db.20261204-150603`、
+`governance.db.20261204-155812`、`governance.db.20261204-162919`；重建中间件
+`governance.db.rebuild-20261204-1506`（未使用）保留待清理，未删除任何文件。
+
+### 18.4 检查点结论
+
+- 治理层（`task_db_path`）**已切到 `governance.db`**，`callwarden.db` 未被移动/删除，仍服务代码图谱；
+- 验收 #6「移动旧库且旧库不得再被打开」**仍被代码图谱 cutover 阻塞**（§16.2），维持未执行；
+- 因此检查点维持 **5/6 NOT PASSED**，缺口仅剩 #6，需先完成「代码图谱读路径切到 graph.db」的独立任务。
+
+
