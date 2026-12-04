@@ -7374,6 +7374,72 @@ cw graph-model migration switch --config /etc/callwarden/daemon.json --graph /da
 cw graph-model migration rollback --config /etc/callwarden/daemon.json
 ```
 
+### `graph-model migration governance`（阶段 2 治理库 bootstrap）
+
+> stage3-checkpoint-G5：阶段 2 的 split（含 `create_governance_schema`）此前只有库函数，
+> 生产数据根从未生成 `governance.db`，导致 `migration compare` 读取 `repos` 直接报
+> `no such table: repos`。本入口把既有编排（`migration::cli::run_migrate_stage2`）接到产品面。
+
+| 子命令 | RPC | OP 分类 |
+| --- | --- | --- |
+| `status` | `graph_model.migration.governance.status` | READ_ONLY |
+| `plan` | `graph_model.migration.governance.plan` | READ_ONLY |
+| `execute` | `graph_model.migration.governance.execute` | PROTECTED_MUTATION |
+
+**用法**
+
+```bash
+cw graph-model migration governance status --legacy <callwarden.db> --governance <governance.db> [--json]
+cw graph-model migration governance plan --legacy <callwarden.db> --registry <registry.db> \
+  --governance <governance.db> [--b2 <b2.db>] [--json]
+cw graph-model migration governance execute --legacy <callwarden.db> --registry <registry.db> \
+  --governance <governance.db> --confirmed-by <who> --note <why> [--b2 <b2.db>] [--json]
+```
+
+**参数**
+
+| 参数 | 必填 | 说明 |
+| --- | --- | --- |
+| `--legacy` | 全部 | 旧库路径（`callwarden.db`，`mode=ro` 只读 attach） |
+| `--governance` | 全部 | 目标治理库路径（必须不存在；split 拒绝覆盖） |
+| `--registry` | plan/execute | daemon `registry.db`（只读；文件不存在按空输入处理） |
+| `--b2` | 否 | B2 基线备份输出路径（默认治理库同目录 `b2-<unix>.db`） |
+| `--confirmed-by` | execute | 计划确认人（Req 17.12） |
+| `--note` | execute | 确认说明（随迁移证据留档） |
+
+**语义与门禁**
+
+- `status` 只读：返回治理库存在性、`repos`/`workspaces`/`workspace_aliases`/`projects`/
+  `project_members`/`authority_meta` 逐表存在性与行数，以及 `needs_bootstrap` /
+  `ready_for_compare` 判定；
+- `plan` 只读：从旧库 `workspaces` + 注册表 `daemon_workspaces` 收集合并输入，渲染确定性
+  合并计划并列出未映射引用；不创建目标库；
+- `execute` 写：确认门通过后执行 split（旧库只读 attach）→ 合并应用 → 迁移校验 → B2 备份；
+- **daemon 停机门禁说明**：Req 15.12 要求迁移只在 daemon 停机时运行；本入口由运行中的
+  daemon 提供，因此跳过 socket 探针（daemon 是该库唯一写入者，且方法在
+  `PROTECTED_MUTATION_METHODS` 串行点执行），旧库仍以只读 attach，响应回显
+  `daemon_probe_skipped=true` 供证据引用。
+
+**fail-closed 语义**
+
+- 路径/确认参数缺失 → `E_GOVERNANCE_PATH_REQUIRED`；
+- 旧库缺失 → `E_GOVERNANCE_LEGACY_UNREADABLE`；
+- 目标治理库已存在 → `E_SPLIT_TARGET_EXISTS`（不覆盖）；
+- 合并计划存在未映射治理引用 → `E_MERGE_UNMAPPED_REFS`；
+- 迁移校验失败 → `E_MIGRATE_FAILED`（不进入 B2 备份之后的切换步骤）。
+
+**示例**
+
+```bash
+cw graph-model migration governance status --legacy ~/.callwarden/callwarden.db \
+  --governance ~/.callwarden/governance.db
+cw graph-model migration governance plan --legacy ~/.callwarden/callwarden.db \
+  --registry ~/.callwarden/daemon/registry.db --governance ~/.callwarden/governance.db
+cw graph-model migration governance execute --legacy ~/.callwarden/callwarden.db \
+  --registry ~/.callwarden/daemon/registry.db --governance ~/.callwarden/governance.db \
+  --confirmed-by "<用户标识>" --note "阶段 2 治理库拆分"
+```
+
 ---
 
 ## cw identity（P3 Agent 身份审计）

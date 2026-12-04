@@ -1,0 +1,69 @@
+{
+  "task_id": "T-1796353152700-c5e3c4f0",
+  "title": "[ADR-S3] 治理库 bootstrap 产品入口（阶段 2 split/schema 引导，daemon RPC + CLI）",
+  "spec": "architecture-adr-convergence",
+  "gap": "stage3-checkpoint-G5",
+  "requirement_refs": ["15.5", "15.8", "15.12", "16.5", "17.1", "17.12"],
+  "created_at": "2026-12-04",
+  "producer": {
+    "agent_id": "executor-adr-s3",
+    "agent_instance_id": "executor-adr-s3-inst1",
+    "model_id": "DeepSeek-V4.1-Flash",
+    "role": "implementer"
+  },
+  "deliverables": [
+    {
+      "path": "rust_ext/src/daemon/handlers/governance_migration.rs",
+      "kind": "new",
+      "summary": "3 RPC: graph_model.migration.governance.{status,plan,execute}；薄适配委托 migration::cli 既有编排"
+    },
+    {
+      "path": "rust_ext/src/daemon/handlers/mod.rs",
+      "kind": "modify",
+      "summary": "注册 pub mod governance_migration"
+    },
+    {
+      "path": "rust_ext/src/daemon/dispatch.rs",
+      "kind": "modify",
+      "summary": "3 个独立 match 臂 + PROTECTED_MUTATION_METHODS 登记 governance.execute"
+    },
+    {
+      "path": "cli/graph_model_commands.py",
+      "kind": "modify",
+      "summary": "cw graph-model migration governance {status,plan,execute} 薄适配"
+    },
+    {
+      "path": "tests/test_graph_model_governance_adapters.py",
+      "kind": "new",
+      "summary": "离线收敛测试：薄壳纯度 / CLI→RPC 映射 / 确认门 / 接线一致 / 委托校验"
+    },
+    {
+      "path": "docs/cli_reference.md",
+      "kind": "modify",
+      "summary": "新增 governance 子命令参考、门禁语义与示例"
+    }
+  ],
+  "verification": [
+    {
+      "command": "cargo test -p callwarden-core --lib --no-default-features --features sqlite-bundled daemon::handlers::governance_migration::",
+      "result": "9 passed / 0 failed",
+      "covers": ["method set", "path/confirmation required", "status read-only", "plan read-only", "execute e2e + legacy byte-invariance", "repeat execute E_SPLIT_TARGET_EXISTS"]
+    },
+    {
+      "command": "python -m pytest tests/test_graph_model_governance_adapters.py -q",
+      "result": "14 passed",
+      "covers": ["CLI purity", "RPC mapping", "confirmation gate", "daemon wiring consistency", "handler delegation"]
+    },
+    {
+      "command": "cw graph-model migration governance --help",
+      "result": "exit 0；status/plan/execute 参数树正确"
+    }
+  ],
+  "invariants": [
+    "旧库以 mode=ro 只读 attach，execute 前后字节不变（Req 15.12）",
+    "目标治理库已存在时 E_SPLIT_TARGET_EXISTS fail-closed，不覆盖",
+    "execute 需 confirmed_by/note（Req 17.12）",
+    "daemon 自身执行跳过 socket 停机探针，响应回显 daemon_probe_skipped=true"
+  ],
+  "rollback": "governance.db 为新建产物，删除即可回滚；callwarden.db 只读不变"
+}

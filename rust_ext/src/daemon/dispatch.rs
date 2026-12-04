@@ -2656,6 +2656,8 @@ pub const PROTECTED_MUTATION_METHODS: &[&str] = &[
     "graph_model.migration.execute",
     "graph_model.migration.switch",
     "graph_model.migration.rollback",
+    // ADR-S3 stage3-checkpoint-G5：阶段 2 治理库 bootstrap 写面（split/合并/校验/B2）
+    "graph_model.migration.governance.execute",
     // Workspace 恢复（写操作：重建状态）
     "workspace.recover",
     // 数据库备份/还原（改变持久化状态）
@@ -3991,6 +3993,19 @@ fn dispatch_inner<S: DaemonStateExt>(
         }
         "graph_model.migration.rollback" => {
             super::handlers::graph_model_migration::dispatch_rpc(method, params)
+        }
+
+        // ---- ADR-S3 stage3-checkpoint-G5 阶段 2 治理库 bootstrap ----
+        // split 走旧库只读 attach，目标 governance.db 必须不存在；写方法在
+        // PROTECTED 列表。daemon 自身执行故跳过 socket 停机探针（见 handler 模块头）。
+        "graph_model.migration.governance.status" => {
+            super::handlers::governance_migration::dispatch_rpc(method, params)
+        }
+        "graph_model.migration.governance.plan" => {
+            super::handlers::governance_migration::dispatch_rpc(method, params)
+        }
+        "graph_model.migration.governance.execute" => {
+            super::handlers::governance_migration::dispatch_rpc(method, params)
         }
 
         // ---- task_loop 公共能力（1D3B cutover）----

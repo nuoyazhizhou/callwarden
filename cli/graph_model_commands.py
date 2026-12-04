@@ -25,6 +25,13 @@
     cw graph-model migration compare --legacy <db> --graph <db> --governance <db>
     cw graph-model migration switch --config <daemon.json> --graph <db>
     cw graph-model migration rollback --config <daemon.json>
+
+阶段 2 治理库 bootstrap（stage3-checkpoint-G5 整改，`graph_model.migration.governance.*`）：
+
+    cw graph-model migration governance status --legacy <db> --governance <db>
+    cw graph-model migration governance plan --legacy <db> --registry <db> --governance <db>
+    cw graph-model migration governance execute --legacy <db> --registry <db> \
+        --governance <db> --confirmed-by <who> --note <why>
 """
 from __future__ import annotations
 
@@ -142,6 +149,31 @@ def _build_parser() -> argparse.ArgumentParser:
                           help="daemon 配置文件路径")
     rollback.add_argument("--json", action="store_true", help=JSON_FLAG_HELP)
 
+    # 阶段 2 治理库 bootstrap（stage3-checkpoint-G5）：split 走旧库只读 attach，
+    # 目标 governance.db 必须不存在；execute 需显式确认人/说明（Req 17.12）。
+    governance = mig_sub.add_parser(
+        "governance", help="阶段 2 治理库 bootstrap（schema 引导 / split / 合并 / B2）",
+    )
+    gov_sub = governance.add_subparsers(dest="gov_action", required=True)
+    gov_status = gov_sub.add_parser("status", help="只读：治理库存在性与 ADR schema 逐表行数")
+    gov_plan = gov_sub.add_parser("plan", help="只读：合并计划渲染、未映射引用与阻断项")
+    gov_execute = gov_sub.add_parser("execute", help="执行 split/合并/校验/B2（写）")
+    for leaf in (gov_status, gov_plan, gov_execute):
+        leaf.add_argument("--legacy", dest="legacy_path", required=True,
+                          help="旧库路径（callwarden.db，只读 attach）")
+        leaf.add_argument("--governance", dest="governance_path", required=True,
+                          help="目标治理库路径（governance.db，必须不存在）")
+        leaf.add_argument("--json", action="store_true", help=JSON_FLAG_HELP)
+    for leaf in (gov_plan, gov_execute):
+        leaf.add_argument("--registry", dest="registry_path", required=True,
+                          help="daemon registry.db 路径（只读；不存在按空输入处理）")
+        leaf.add_argument("--b2", dest="b2_path", default=None,
+                          help="B2 基线备份输出路径（默认同目录 b2-<unix>.db）")
+    gov_execute.add_argument("--confirmed-by", dest="confirmed_by", required=True,
+                             help="计划确认人（Req 17.12）")
+    gov_execute.add_argument("--note", dest="note", required=True,
+                             help="确认说明（随迁移证据留档）")
+
     return parser
 
 
@@ -195,6 +227,21 @@ def _collect(args: argparse.Namespace) -> Tuple[str, Dict[str, Any]]:
         }
     if group == "migration" and action == "rollback":
         return "graph_model.migration.rollback", {"config_path": args.config_path}
+    if group == "migration" and action == "governance":
+        params = {
+            "legacy_path": args.legacy_path,
+            "governance_path": args.governance_path,
+        }
+        registry = getattr(args, "registry_path", None)
+        if registry:
+            params["registry_path"] = registry
+        b2 = getattr(args, "b2_path", None)
+        if b2:
+            params["b2_path"] = b2
+        if args.gov_action == "execute":
+            params["confirmed_by"] = args.confirmed_by
+            params["note"] = args.note
+        return f"graph_model.migration.governance.{args.gov_action}", params
     raise SystemExit(f"ERROR: 未接线的 graph-model 子命令: {group} {action}")
 
 
@@ -279,7 +326,16 @@ def run_graph_model_command(argv: List[str]) -> int:
     args = parser.parse_args(argv)
     args.action = _ACTION_ALIASES.get(args.action, args.action)
     method, params = _collect(args)
-    op_class = "PROTECTED_MUTATION" if (args.group, args.action) in _WRITE_ACTIONS else "READ_ONLY"
+    governance_execute = (
+        args.group == "migration"
+        and args.action == "governance"
+        and getattr(args, "gov_action", None) == "execute"
+    )
+    op_class = (
+        "PROTECTED_MUTATION"
+        if (args.group, args.action) in _WRITE_ACTIONS or governance_execute
+        else "READ_ONLY"
+    )
     result = call_daemon(method, params, op_class)
     list_key = {
         "repo.list": "repos",
