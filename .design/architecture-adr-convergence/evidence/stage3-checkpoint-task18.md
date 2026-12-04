@@ -298,3 +298,76 @@ E_REINDEX_COMPARE_GOVERNANCE_UNREADABLE: 读取生产 repo 映射失败: no such
 
 未创建 `governance.db`、未执行 `compare`、未切换图谱配置、未重启生产 daemon、
 未移动/删除 `callwarden.db`。`graph.db`（127.9 MB）保持 §11 状态。
+
+## 13. 复评 C：生产治理库 bootstrap（2026-12-04 13:32，用户授权）
+
+### 13.1 执行
+
+```text
+cw graph-model migration governance execute \
+  --legacy ~/.callwarden/callwarden.db \
+  --registry ~/.callwarden/daemon/registry.db \
+  --governance ~/.callwarden/governance.db \
+  --confirmed-by user-authorized-2026-12-04 \
+  --note "stage3-checkpoint G-5：阶段 2 治理库拆分（runtime 13910b0，FK 门禁按用户口径）"
+```
+
+- runtime：`20261204-131830-13910b09529d-2ebf0bcf`（commit `13910b0`）；daemon PID 10372；
+- 结果：`verify_passed = true`；
+- `verify_summary`：`迁移校验通过：G 层摘要 63 表逐位相等，workspaces 30 行对照一致，
+  integrity/新增白名单通过，外键无新增违规（继承旧库孤儿 433 条）`。
+
+### 13.2 目标库实测
+
+| 检查项 | 实测 |
+| --- | --- |
+| `~/.callwarden/governance.db` | **新建** 73,900,032 B（73.9 MB），2026-12-04 13:32:15 |
+| 表数 | 69（G 层 + 5 张身份新增表，无 K/H/O 层表） |
+| `PRAGMA integrity_check` | `ok` |
+| `repos` / `workspaces` | 16 / 69 行（`needs_bootstrap=false`、`schema_ready=true`、`ready_for_compare=true`） |
+| 新增身份表 | `repos`、`workspace_aliases`、`projects`、`project_members` 均存在 |
+| `authority_meta` | `db_uuid = 9d32fd29-aa64-4278-a79d-f7cafe898ea8`、`restore_epoch = 0` |
+| 继承外键孤儿 | 433 条（§13.4） |
+
+### 13.3 旧库未改写
+
+- `callwarden.db` **大小不变**：1,712,381,952 B（与 §10/§11 一致）；
+- 旧库全程以 `file:...?mode=ro` 只读 attach，bootstrap 不写旧库；
+- **注**：本轮期间旧库 `sha256` 由 `77edb0c6…` 变为
+  `f2e3d7ac14e9d9f7ad3c2cd3776fac6033747fafc14cb9b9927ddaa8ef8d6713`——该变化来自
+  本轮正常任务写入（新建 3 个缺陷任务、report/handoff/verdict/apply/close、daemon 心跳），
+  **不是** bootstrap 造成。因此「旧库不变」不再以 sha256 为证，改以
+  (a) 只读 attach 实现、(b) G 层 63 表摘要逐位相等、(c) 文件大小不变 三者共同支撑。
+  后续 compare/switch 请以 `f2e3d7ac…` 作为当前基线。
+
+### 13.4 本步骤暴露并已闭环的 3 个实现缺陷
+
+| 缺陷 | 现象 | 根因 | 修复 | 任务 | 提交 |
+| --- | --- | --- | --- | --- | --- |
+| D-1 | `E_MIGRATE_FAILED: Invalid column type Text at index: 0, name: workspace_id` | `collect_merge_inputs` 按 `i64` 读取 `workspace_id`，生产库 `task_events` 为 TEXT、`workspace_principal_grants` 混入 root 路径 | 按 `rusqlite::types::Value` 动态读取；非整数文本告警不阻断 | `T-1796356284447-f08b8158` | `53c90c8` |
+| D-2 | `E_MIGRATION_UNCLASSIFIED_TABLE`（20 张） | §4.1 清单未覆盖 FTS5 影子表 12 张、`clone_groups`/`clone_group_members`、`daemon_branches`、`schema_migrations`、`task_symbol_changes_bak_*` | FTS 按确定性后缀归 O；其余按层级语义补 G/K/O；非 FTS 未知表仍阻断 | `T-1796357433420-74af1754` | `b0f8210` |
+| D-3 | `E_SPLIT_FAILED: [fk:433条]` | 旧库自带 794 条治理账本 FK 孤儿，G 层原样复制必然继承；§8.2「必须为空」使拆分永久不可执行 | **用户 2026-12-04 授权**：改为「不得引入新增违规」，继承数记入 `inherited_fk_violations` | `T-1796361215227-f9ec9c84` | `13910b0` |
+
+D-3 的 794 条分布（旧库自身 `PRAGMA foreign_key_check`）：
+`task_workspace_bindings→tasks` 200、`role_contract_lineages→task_workspace_bindings` 192、
+`workspace_authority_captures→workspaces` 164、`task_workspace_bindings→workspaces` 161、
+`task_lease_events→workspaces` 36、`task_workspace_bindings→workspace_authority_captures` 32、
+`rollback_config→tasks` 9。治理库实际继承 433 条（其余 361 条所属子表不在 G 层，未复制）。
+该类历史债由 `docs/design/db-fk-orphan-governance` 独立治理，不在本次拆分范围。
+
+### 13.5 验收矩阵更新
+
+| # | 条件 | 状态 |
+| --- | --- | --- |
+| 1 | 每生产 repo 符号偏差 ≤1% | **前置就绪，待执行**（`repos` 16 行 / `workspaces` 69 行、`ready_for_compare=true`；仍需重新索引产物后跑 `compare`） |
+| 2 | Layer_H 迁移计数一致 | PASS（§11.1/§11.2） |
+| 3 | W1–W8 不慢于阶段 0 基线 | GAP（G-3，`T-1796342279049-0dbbcb08`） |
+| 4 | 回滚：配置指回旧库、服务可用 | PASS（服务仍在 legacy 路径） |
+| 5 | 删除并重建 `graph.db` | PASS（§11.2） |
+| 6 | 移动 `callwarden.db` 到 `backups/` | 未执行（需 #1/#3 通过 + 单独授权） |
+
+### 13.6 结论
+
+- **G-5 关闭**：治理库 bootstrap 产品入口在生产可用，`governance.db` 已生成并通过全部门禁；
+- 检查点整体仍 **NOT PASSED**：#1 待 compare、#3 GAP（G-3）、#6 待授权；
+- 本次未执行：生产 `compare`、图谱配置切换、`callwarden.db` 移动/删除。`graph.db` 保持 §11 状态。
