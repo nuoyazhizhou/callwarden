@@ -9,7 +9,9 @@
 //! 1. **G 层表摘要逐位相等**（除 `workspaces`）：`governance_table_digest` 逐表
 //!    对照——迁移不得改写任何治理行；
 //! 2. **`PRAGMA integrity_check` = ok**；
-//! 3. **`PRAGMA foreign_key_check` 为空**（tombstone 行补齐后应为空）；
+//! 3. **`PRAGMA foreign_key_check` 无新增违规**（2026-12-04 生产口径修订）：以旧库
+//!    既有违规为基线，治理库只允许「继承」旧库孤儿，不得引入新增违规；继承数量
+//!    随报告返回（`inherited_fk_violations`）供证据记录。干净测试库仍须为空；
 //! 4. **新增表白名单**（Req 16.5）：新库相对旧库只允许新增
 //!    repos / workspace_aliases / projects / project_members / authority_meta；
 //! 5. **`workspaces` 例外校验**（Req 16.3 / §8.2 尾注）：旧表每一行在新表以相同
@@ -24,16 +26,14 @@
 //! 本函数应在合并计划应用（canonical_root/kind/status/display_root 已填写、
 //! workspace_aliases 已写入）之后调用。
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use rusqlite::{Connection, OpenFlags};
 
 use super::split_governance::GOVERNANCE_IDENTITY_EXTRA_TABLES;
 use super::table_classification::{classify, Layer};
-use crate::daemon::governance_store::schema::{
-    GOVERNANCE_ADDED_TABLES, WORKSPACES_LEGACY_COLUMNS,
-};
+use crate::daemon::governance_store::schema::{GOVERNANCE_ADDED_TABLES, WORKSPACES_LEGACY_COLUMNS};
 
 // ============================================
 // 报告
@@ -56,10 +56,10 @@ pub enum VerifyFailure {
         /// integrity_check 输出明细
         detail: String,
     },
-    /// `PRAGMA foreign_key_check` 非空
+    /// `PRAGMA foreign_key_check` 存在**新增**违规（相对旧库基线）
     ForeignKeyViolations {
-        /// 违例行 (table, rowid, referenced_table, fkid)
-        rows: Vec<(String, i64, String, i64)>,
+        /// 新增违规分组 (table, 新增条数, referenced_table, fkid)
+        rows: Vec<(String, u64, String, i64)>,
     },
     /// 新增表超出五张白名单（Req 16.5）
     IllegalNewTables {
@@ -105,6 +105,8 @@ pub struct VerifyReport {
     pub checked_tables: Vec<String>,
     /// workspaces 对照的旧行数
     pub workspace_rows_checked: u64,
+    /// 从旧库继承的外键孤儿条数（不计入失败，仅供证据记录）
+    pub inherited_fk_violations: u64,
 }
 
 impl VerifyReport {
@@ -112,9 +114,10 @@ impl VerifyReport {
     pub fn summary(&self) -> String {
         if self.passed {
             format!(
-                "迁移校验通过：G 层摘要 {} 表逐位相等，workspaces {} 行对照一致，integrity/foreign_key/新增白名单通过",
+                "迁移校验通过：G 层摘要 {} 表逐位相等，workspaces {} 行对照一致，integrity/新增白名单通过，外键无新增违规（继承旧库孤儿 {} 条）",
                 self.checked_tables.len(),
-                self.workspace_rows_checked
+                self.workspace_rows_checked,
+                self.inherited_fk_violations
             )
         } else {
             format!("迁移校验失败 {} 项：{}", self.failures.len(), {
@@ -126,7 +129,8 @@ impl VerifyReport {
                         }
                         VerifyFailure::IntegrityCheck { .. } => out.push_str("[integrity] "),
                         VerifyFailure::ForeignKeyViolations { rows } => {
-                            out.push_str(&format!("[fk:{}条] ", rows.len()))
+                            let added: u64 = rows.iter().map(|r| r.1).sum();
+                            out.push_str(&format!("[fk新增:{added}条/{}组] ", rows.len()))
                         }
                         VerifyFailure::IllegalNewTables { tables } => {
                             out.push_str(&format!("[新增表:{:?}] ", tables))
@@ -162,6 +166,7 @@ pub fn verify_governance_migration(legacy: &Connection, gov: &Connection) -> Ver
     let mut failures = Vec::new();
     let mut checked_tables = Vec::new();
     let mut workspace_rows_checked = 0u64;
+    let mut inherited_fk_violations = 0u64;
 
     // ---- G 层表清单（含治理身份特判，除 workspaces）----
     let legacy_tables = read_user_tables(legacy, "main");
@@ -215,27 +220,34 @@ pub fn verify_governance_migration(legacy: &Connection, gov: &Connection) -> Ver
         failures.push(VerifyFailure::IntegrityCheck { detail: integrity });
     }
 
-    // ---- 3. foreign_key_check 为空 ----
-    match gov.prepare("PRAGMA foreign_key_check") {
-        Err(err) => failures.push(VerifyFailure::IntegrityCheck {
-            detail: format!("foreign_key_check 无法执行: {err}"),
-        }),
-        Ok(mut stmt) => {
-            let fk_rows: Vec<(String, i64, String, i64)> = stmt
-                .query_map([], |r| {
-                    Ok((
-                        r.get::<_, String>(0)?,
-                        r.get::<_, i64>(1)?,
-                        r.get::<_, String>(2)?,
-                        r.get::<_, i64>(3)?,
-                    ))
-                })
-                .and_then(|rows| rows.collect::<Result<Vec<_>, _>>())
-                .unwrap_or_default();
-            if !fk_rows.is_empty() {
-                failures.push(VerifyFailure::ForeignKeyViolations { rows: fk_rows });
+    // ---- 3. foreign_key_check：只禁止「新增」违规（2026-12-04 生产口径修订）----
+    //
+    // 生产旧库自身长期存在治理账本孤儿（见 docs/design/db-fk-orphan-governance），
+    // 而这些表属 G 层会被原样复制，治理库必然继承同一批孤儿。§8.2 的「必须为空」
+    // 在干净测试库成立，但对带历史债的生产库会永久阻断拆分。
+    // 修订口径：以旧库既有违规为基线，治理库不得引入**新增**违规；继承部分逐组
+    // 计数返回（inherited_fk_violations），供证据记录，不清理、不掩盖。
+    match (
+        fk_violation_counts(legacy, "main"),
+        fk_violation_counts(gov, "main"),
+    ) {
+        (Ok(base), Ok(current)) => {
+            let mut new_rows: Vec<(String, u64, String, i64)> = Vec::new();
+            for (key, n) in &current {
+                let allowed = base.get(key).copied().unwrap_or(0);
+                if *n > allowed {
+                    new_rows.push((key.0.clone(), n - allowed, key.1.clone(), key.2));
+                } else {
+                    inherited_fk_violations += *n;
+                }
+            }
+            if !new_rows.is_empty() {
+                failures.push(VerifyFailure::ForeignKeyViolations { rows: new_rows });
             }
         }
+        (Err(err), _) | (_, Err(err)) => failures.push(VerifyFailure::IntegrityCheck {
+            detail: format!("foreign_key_check 无法执行: {err}"),
+        }),
     }
 
     // ---- 4. 新增表白名单（Req 16.5）----
@@ -266,7 +278,12 @@ pub fn verify_governance_migration(legacy: &Connection, gov: &Connection) -> Ver
                 failures.push(VerifyFailure::IntegrityCheck {
                     detail: format!("旧库 authority_meta 不可读: {err}"),
                 });
-                return finish(failures, checked_tables, workspace_rows_checked);
+                return finish(
+                    failures,
+                    checked_tables,
+                    workspace_rows_checked,
+                    inherited_fk_violations,
+                );
             }
         };
         let old_rows: Vec<(String, String)> = stmt
@@ -329,7 +346,12 @@ pub fn verify_governance_migration(legacy: &Connection, gov: &Connection) -> Ver
                 failures.push(VerifyFailure::IntegrityCheck {
                     detail: format!("旧库 workspaces 不可读: {err}"),
                 });
-                return finish(failures, checked_tables, workspace_rows_checked);
+                return finish(
+                    failures,
+                    checked_tables,
+                    workspace_rows_checked,
+                    inherited_fk_violations,
+                );
             }
         };
         let legacy_rows: Vec<(i64, Vec<String>)> = stmt
@@ -392,13 +414,41 @@ pub fn verify_governance_migration(legacy: &Connection, gov: &Connection) -> Ver
         }
     }
 
-    finish(failures, checked_tables, workspace_rows_checked)
+    finish(
+        failures,
+        checked_tables,
+        workspace_rows_checked,
+        inherited_fk_violations,
+    )
+}
+
+/// 统计外键违规分组：`(子表, 父表, fkid) -> 违规条数`。
+///
+/// 用分组计数而非 rowid 集合比较，因为复制会重新分配 rowid（普通表），
+/// 而「同一子表对同一父表的违规条数」在纯复制场景下保持不变——
+/// 这正是「拆分不得引入新增违规」的可判定口径。
+fn fk_violation_counts(
+    conn: &Connection,
+    schema: &str,
+) -> Result<BTreeMap<(String, String, i64), u64>, rusqlite::Error> {
+    // 语法：`PRAGMA <schema>.foreign_key_check`（schema 必须是标识符，不能作字符串参数）
+    let mut stmt = conn.prepare(&format!("PRAGMA {schema}.foreign_key_check"))?;
+    let mut counts: BTreeMap<(String, String, i64), u64> = BTreeMap::new();
+    let mut rows = stmt.query([])?;
+    while let Some(row) = rows.next()? {
+        let table: String = row.get(0)?;
+        let parent: String = row.get(2)?;
+        let fkid: i64 = row.get(3)?;
+        *counts.entry((table, parent, fkid)).or_insert(0) += 1;
+    }
+    Ok(counts)
 }
 
 fn finish(
     failures: Vec<VerifyFailure>,
     checked_tables: Vec<String>,
     workspace_rows_checked: u64,
+    inherited_fk_violations: u64,
 ) -> VerifyReport {
     let passed = failures.is_empty();
     VerifyReport {
@@ -406,6 +456,7 @@ fn finish(
         failures,
         checked_tables,
         workspace_rows_checked,
+        inherited_fk_violations,
     }
 }
 
@@ -522,9 +573,15 @@ mod tests {
             [],
         )
         .unwrap();
-        conn.execute("INSERT INTO tasks VALUES ('T-1', 'first', 'closed')", []).unwrap();
-        conn.execute("INSERT INTO task_steps VALUES ('S-1', 'T-1', 0, 'done')", []).unwrap();
-        conn.execute("INSERT INTO symbols VALUES (1, 'foo')", []).unwrap();
+        conn.execute("INSERT INTO tasks VALUES ('T-1', 'first', 'closed')", [])
+            .unwrap();
+        conn.execute(
+            "INSERT INTO task_steps VALUES ('S-1', 'T-1', 0, 'done')",
+            [],
+        )
+        .unwrap();
+        conn.execute("INSERT INTO symbols VALUES (1, 'foo')", [])
+            .unwrap();
         conn.close().unwrap();
         path
     }
@@ -568,7 +625,9 @@ mod tests {
         };
         assert!(report.passed, "应为空失败集：{:?}", report.failures);
         assert!(report.checked_tables.contains(&"tasks".to_string()));
-        assert!(report.checked_tables.contains(&"authority_meta".to_string()));
+        assert!(report
+            .checked_tables
+            .contains(&"authority_meta".to_string()));
         assert!(!report.checked_tables.contains(&"workspaces".to_string()));
         assert_eq!(report.workspace_rows_checked, 1);
         assert!(report.summary().starts_with("迁移校验通过"));
@@ -631,6 +690,36 @@ mod tests {
             .any(|f| matches!(f, VerifyFailure::IllegalNewTables { tables } if tables.contains(&"sneaky_extra".to_string()))));
     }
 
+    /// 生产口径（2026-12-04）：旧库既有的外键孤儿被治理库继承时**不阻断**，
+    /// 但必须计入 inherited_fk_violations 供证据记录。
+    #[test]
+    fn test_verify_passes_on_inherited_foreign_key_orphans() {
+        let dir = TempDir::new().unwrap();
+        let legacy = make_legacy(&dir);
+        // 旧库自带孤儿：task_steps 指向不存在的 task
+        {
+            let conn = Connection::open(&legacy).unwrap();
+            conn.execute_batch("PRAGMA foreign_keys = OFF; INSERT INTO task_steps (step_id, task_id, seq) VALUES ('S-ORPHAN', 'T-MISSING', 1);")
+                .unwrap();
+        }
+        let gov = dir.path().join("governance.db");
+        let authority = AuthorityService::new(&gov);
+        split_governance(&legacy, &gov, &authority).unwrap();
+        apply_minimal_merge(&gov);
+
+        let report = {
+            let l = open_ro(&legacy);
+            let g = open_ro(&gov);
+            verify_governance_migration(&l, &g)
+        };
+        assert!(report.passed, "继承孤儿不得阻断：{:?}", report.failures);
+        assert_eq!(
+            report.inherited_fk_violations, 1,
+            "应记录 1 条继承孤儿"
+        );
+        assert!(report.summary().contains("继承旧库孤儿 1 条"));
+    }
+
     #[test]
     fn test_verify_fails_on_foreign_key_violation() {
         let dir = TempDir::new().unwrap();
@@ -652,10 +741,9 @@ mod tests {
             verify_governance_migration(&l, &g)
         };
         assert!(!report.passed);
-        assert!(report
-            .failures
-            .iter()
-            .any(|f| matches!(f, VerifyFailure::ForeignKeyViolations { rows } if !rows.is_empty())));
+        assert!(report.failures.iter().any(
+            |f| matches!(f, VerifyFailure::ForeignKeyViolations { rows } if !rows.is_empty())
+        ));
     }
 
     #[test]
@@ -668,8 +756,11 @@ mod tests {
         // 漂移旧列 + 不设置 display_root（模拟应用不完整）
         {
             let conn = Connection::open(&gov).unwrap();
-            conn.execute("UPDATE workspaces SET root_path = 'C:/drifted' WHERE id = 1", [])
-                .unwrap();
+            conn.execute(
+                "UPDATE workspaces SET root_path = 'C:/drifted' WHERE id = 1",
+                [],
+            )
+            .unwrap();
             conn.close().unwrap();
         }
         let report = {
@@ -689,7 +780,8 @@ mod tests {
         // 缺失行
         {
             let conn = Connection::open(&gov).unwrap();
-            conn.execute("DELETE FROM workspaces WHERE id = 1", []).unwrap();
+            conn.execute("DELETE FROM workspaces WHERE id = 1", [])
+                .unwrap();
             conn.close().unwrap();
         }
         let report2 = {

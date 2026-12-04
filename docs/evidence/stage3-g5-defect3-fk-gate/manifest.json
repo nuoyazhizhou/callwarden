@@ -1,0 +1,61 @@
+{
+  "task_id": "T-1796361215227-f9ec9c84",
+  "title": "[ADR-S3] §8.2 外键门禁口径修订：禁止新增违规（继承旧库孤儿只记录）",
+  "spec": "architecture-adr-convergence",
+  "gap": "stage3-checkpoint-G5-defect3",
+  "requirement_refs": ["8.2", "16.2", "16.4"],
+  "decision": {
+    "authorized_by": "user",
+    "date": "2026-12-04",
+    "statement": "§8.2「foreign_key_check 必须为空」修订为「治理库不得引入新增违规」；继承旧库孤儿只记录（inherited_fk_violations），不阻断拆分。"
+  },
+  "symptom": "E_SPLIT_FAILED: 迁移校验失败 1 项：[fk:433条]（runtime 20261204-121413-b0f8210）",
+  "root_cause": {
+    "legacy_fk_violations": 794,
+    "distribution": {
+      "task_workspace_bindings->tasks": 200,
+      "role_contract_lineages->task_workspace_bindings": 192,
+      "workspace_authority_captures->workspaces": 164,
+      "task_workspace_bindings->workspaces": 161,
+      "task_lease_events->workspaces": 36,
+      "task_workspace_bindings->workspace_authority_captures": 32,
+      "rollback_config->tasks": 9
+    },
+    "explanation": "上述表全部属 §4.1 G 层，拆分时原样复制，治理库必然继承同一批历史孤儿；该类历史债由 docs/design/db-fk-orphan-governance 独立治理。"
+  },
+  "fix": [
+    "新增 fk_violation_counts(conn, schema)：PRAGMA <schema>.foreign_key_check 按 (子表, 父表, fkid) 分组计数（复制会重分配 rowid，故不用 rowid 集合比较）",
+    "治理库每组违规数 > 旧库基线 → VerifyFailure::ForeignKeyViolations（rows 改为 (table, 新增条数, parent, fkid)）",
+    "继承条数记入 VerifyReport.inherited_fk_violations，summary 回显「继承旧库孤儿 N 条」",
+    "干净测试库（基线为空）仍要求零违规，fail-closed 语义不变"
+  ],
+  "deliverables": [
+    {
+      "path": "rust_ext/src/daemon/migration/verify.rs",
+      "kind": "modify",
+      "summary": "FK 门禁基线差分 + inherited_fk_violations + 新增继承场景单测"
+    }
+  ],
+  "verification": [
+    {
+      "command": "cargo test -p callwarden-core --lib --no-default-features --features sqlite-bundled daemon::migration::verify::",
+      "result": "8 passed / 0 failed"
+    },
+    {
+      "case": "test_verify_passes_on_inherited_foreign_key_orphans",
+      "asserts": "旧库插入孤儿 → split 后 verify passed，inherited_fk_violations == 1，summary 含「继承旧库孤儿 1 条」"
+    },
+    {
+      "case": "test_verify_fails_on_foreign_key_violation",
+      "asserts": "治理库新增悬空行（基线无）→ 仍失败（fail-closed 保留）"
+    }
+  ],
+  "untouched_gates": [
+    "integrity_check = ok",
+    "G 层摘要逐位相等",
+    "新增表白名单（Req 16.5）",
+    "K/H/O 层表禁入（Req 16.7）",
+    "workspaces 七旧列与 display_root"
+  ],
+  "rollback": "恢复「必须为空」判定，单函数级回退，无 schema 变更"
+}
