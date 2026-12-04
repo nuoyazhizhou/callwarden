@@ -1,0 +1,27 @@
+{
+  "task_id": "T-1796356284447-f08b8158",
+  "title": "[ADR-S3] G-5 生产首跑缺陷：治理引用 workspace_id 动态类型兼容",
+  "spec": "architecture-adr-convergence",
+  "gap": "stage3-checkpoint-G5-defect1",
+  "requirement_refs": ["17.1", "17.12"],
+  "created_at": "2026-12-04",
+  "discovered_by": "生产 governance.plan 首跑（runtime 20261204-112955，commit 689b64a）",
+  "symptom": "E_MIGRATE_FAILED: 数据库操作失败: Invalid column type Text at index: 0, name: workspace_id",
+  "root_cause": "collect_merge_inputs 按 r.get::<i64>(0) 读取 workspace_id；生产旧库存在动态类型混用：task_events.workspace_id 声明 TEXT（18542 行，含 '1'/'1707'/'ws-cli'/空串），workspace_principal_grants.workspace_id 声明 INTEGER 但混入 'c:\\git_work\\callwarden'、'ws_ext936'。",
+  "fix": "按 rusqlite::types::Value 动态读取：Integer / 整值 Real / 可解析为 i64 的 Text 计入 counts；其余累计 ignored_refs 并 eprintln WARN（总数 + 最多 8 样例），不阻断 bootstrap；未改 GovernanceReferences 结构。",
+  "deliverables": [
+    {
+      "path": "rust_ext/src/daemon/migration/cli.rs",
+      "kind": "modify",
+      "summary": "collect_merge_inputs 动态类型兼容 + 回归单测"
+    }
+  ],
+  "verification": [
+    {
+      "command": "cargo test -p callwarden-core --lib --no-default-features --features sqlite-bundled daemon::migration::cli::",
+      "result": "7 passed / 0 failed"
+    }
+  ],
+  "pending": "生产 plan 复跑需部署含本修复的 runtime（重新构建 release + 维护窗口重启）",
+  "rollback": "纯读取兼容逻辑，无 schema/数据变更"
+}

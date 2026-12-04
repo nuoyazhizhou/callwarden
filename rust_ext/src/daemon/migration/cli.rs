@@ -289,7 +289,17 @@ pub fn collect_merge_inputs(
     }
 
     // 治理引用计数：旧库中含 `workspace_id` 列的表逐表累加（F-08 的 28 张表）
+    //
+    // 生产旧库存在 SQLite 动态类型混用（2026-12-04 生产首跑实测）：
+    // - `task_events.workspace_id` 声明 TEXT，值含 "1"/"1707"/"ws-cli"/空串；
+    // - `workspace_principal_grants.workspace_id` 声明 INTEGER，但混入
+    //   `c:\git_work\callwarden`、`ws_ext936` 等历史文本。
+    // 因此按动态类型读取：Integer / 整值 Real / 可解析为 i64 的 Text 计入引用数；
+    // 其余（历史 instance id、root 路径、空串）不指向 `workspaces.id`，忽略并汇总
+    // 告警，不阻断 bootstrap。
     let mut counts: BTreeMap<i64, u64> = BTreeMap::new();
+    let mut ignored_refs: u64 = 0;
+    let mut ignored_samples: BTreeSet<String> = BTreeSet::new();
     let tables: Vec<String> = {
         let mut stmt = legacy.prepare(
             "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'",
@@ -310,11 +320,40 @@ pub fn collect_merge_inputs(
             "SELECT workspace_id, COUNT(*) FROM {} WHERE workspace_id IS NOT NULL GROUP BY workspace_id",
             quote_ident(table)
         ))?;
-        let it = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)))?;
+        let it = stmt.query_map([], |r| {
+            Ok((r.get::<_, rusqlite::types::Value>(0)?, r.get::<_, i64>(1)?))
+        })?;
         for row in it {
-            let (id, n) = row?;
-            *counts.entry(id).or_insert(0) += n as u64;
+            let (raw, n) = row?;
+            let n = n.max(0) as u64;
+            let sample = match &raw {
+                rusqlite::types::Value::Text(text) => Some(text.trim().to_string()),
+                _ => None,
+            };
+            let resolved = match raw {
+                rusqlite::types::Value::Integer(i) => Some(i),
+                rusqlite::types::Value::Real(f) if f.fract() == 0.0 => Some(f as i64),
+                rusqlite::types::Value::Text(text) => text.trim().parse::<i64>().ok(),
+                _ => None,
+            };
+            match resolved {
+                Some(id) => *counts.entry(id).or_insert(0) += n,
+                None => {
+                    ignored_refs += n;
+                    if ignored_samples.len() < 8 {
+                        if let Some(sample) = sample.filter(|s| !s.is_empty()) {
+                            ignored_samples.insert(sample);
+                        }
+                    }
+                }
+            }
         }
+    }
+    if ignored_refs > 0 {
+        eprintln!(
+            "[migration][WARN] 治理表 workspace_id 含非整数引用 {ignored_refs} 行\
+             （历史 instance id / root 路径 / 空串），已忽略且不计入合并引用计数；样例={ignored_samples:?}"
+        );
     }
 
     // 悬空 id：被引用但两源都不存在（M-09）
@@ -1362,5 +1401,48 @@ mod tests {
         std::fs::write(&socket, b"").unwrap();
         let err = ensure_daemon_stopped(&socket).unwrap_err();
         assert_eq!(err.code, E_DAEMON_RUNNING);
+    }
+
+    /// 生产首跑缺陷回归（2026-12-04）：`workspace_id` 列动态类型混用。
+    ///
+    /// 旧库既有声明 TEXT 的 `task_events.workspace_id`（整数串 + `ws-cli` + 空串），
+    /// 也有声明 INTEGER 但混入 root 路径的 `workspace_principal_grants`。
+    /// 读取必须按 SQLite 动态类型兼容：可解析为 i64 的 Text 计入引用，
+    /// 非整数值忽略且不报错。
+    #[test]
+    fn test_collect_merge_inputs_tolerates_mixed_workspace_id_types() {
+        let dir = TempDir::new().unwrap();
+        let legacy = make_legacy(&dir);
+        {
+            let conn = Connection::open(&legacy).unwrap();
+            conn.execute_batch(
+                "CREATE TABLE task_events (
+                     event_id INTEGER PRIMARY KEY,
+                     workspace_id TEXT
+                 );
+                 CREATE TABLE workspace_principal_grants (
+                     grant_id INTEGER PRIMARY KEY,
+                     workspace_id INTEGER
+                 );",
+            )
+            .unwrap();
+            // 整数串：计入 ws1（2 行）
+            conn.execute_batch(
+                "INSERT INTO task_events (event_id, workspace_id) VALUES
+                     (1, '1'), (2, '1'), (3, 'ws-cli'), (4, ''), (5, NULL);
+                 INSERT INTO workspace_principal_grants (grant_id, workspace_id) VALUES
+                     (1, 2), (2, 'c:/git_work/callwarden'), (3, 3);",
+            )
+            .unwrap();
+        }
+        let registry = dir.path().join("registry.db");
+        let inputs = collect_merge_inputs(&legacy, &registry).expect("混合类型不得报错");
+        // 原有 5 条 + TEXT '1' 两条
+        assert_eq!(inputs.refs.counts.get(&1).copied(), Some(7));
+        // INTEGER 与整值路径互不干扰
+        assert_eq!(inputs.refs.counts.get(&2).copied(), Some(3));
+        assert_eq!(inputs.refs.counts.get(&3).copied(), Some(4));
+        // 非整数文本不产生幽灵 id
+        assert!(!inputs.refs.counts.contains_key(&0));
     }
 }
