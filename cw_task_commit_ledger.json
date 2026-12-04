@@ -4911,5 +4911,15 @@
     "note": "CG-D1：1.96 runtime 部署到 ~/.callwarden/runtime/current。三次运行：49ca6d6（20261205-013703，技术成功但部署脚本硬编码 callwarden.db → 在途 CG 卡不可读，触发 CG-D1F）→ 2299960（20261205-020137，task_db=governance.db）→ 0bf23e0（20261205-020642，最终运行态：status=passed、rollback=false、task_db=governance.db、PID 25692、cw-daemon sha256=243ea5e8 54,131,200B、smoke 2/2、脏树 blocking_count=0、未用 -AllowDirtyWorkTree）。任务库权威事故与修复路径已如实写入证据 §4；未移动/删除任何数据库。verdict=V-e25b4fb77fa85538275eed8e（PASS）。",
     "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
     "updated_at": "2026-12-05"
+  },
+  "T-1796426138543-1d1a5dd0:s1": {
+    "task_id": "T-1796426138543-1d1a5dd0",
+    "step_id": "S-1796426138564-1e593b80",
+    "commit_id": "7341654",
+    "status": "new_in_master",
+    "scope": "scripts/refresh_shared_runtime.ps1（Get-CallwardenHomeRoot + Get-DaemonConfigPath）、server/daemon_autostart.py（_daemon_config_json_path）、tests/test_daemon_autostart.py（TestDaemonConfigPath + 脚本静态回归）、docs/deployment.md、.design/architecture-adr-convergence/evidence/cg-d1g-config-root.md",
+    "note": "CG-D1G：daemon 默认配置根去硬编码。两侧统一为 显式 CW_DAEMON_CONFIG > <home_root>/.callwarden/daemon/daemon.json，home_root = CALLWARDEN_HOME > USERPROFILE > HOME（与 daemon default_callwarden_dir() 同序）；Windows 三变量全缺失 fail-closed（拒绝相对路径），非 Windows 无 CALLWARDEN_HOME 时默认仍 /var/lib/callwarden（生产默认不变）。验证：PARSE OK；PS 四分支实测（callwarden_home/userprofile/explicit/fail_closed）与恢复后默认不变；py_compile 0；test_daemon_autostart.py 36 passed 1 skipped、含相关套件合计 53 passed 1 skipped、test_daemon_autostart_windows.py 58 passed。verdict=V-e68300df04db276b2faeac09（PASS）。残留相邻非阻断：手动裸启动 daemon（不带 --config）的 Rust 默认路径仍只看 USERPROFILE/HOME，未在本卡改 Rust。",
+    "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
+    "updated_at": "2026-12-05"
   }
 }
