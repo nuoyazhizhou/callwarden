@@ -128,3 +128,35 @@
   `T-1796342273492-c2868f48`（G-1/G-2/G-4）与 `T-1796342279049-0dbbcb08`（G-3）闭环后，
   由本任务重跑本证据（覆盖 §2 全部 6 条）再走 Reviewer → Adjudicator。
 - 本次未触碰生产数据根：无迁移执行、无图谱库创建、无配置切换、无 `callwarden.db` 移动。
+
+## 10. 复评 A：daemon 重建/重启与入口可达性（2026-12-04 10:13，用户授权）
+
+**动作**：`scripts/refresh_shared_runtime.ps1 -TaskId T-1796110611001-a2144a64 -Configuration release
+-MaintenanceWindow -MaintenanceReason '检查点复评 A…' -RunSmokeTests`
+
+- 构建源：**干净 worktree** `C:\git_work\callwarden-deploy`（`git worktree add --detach … HEAD`，
+  HEAD=`490df95`），刻意避开主工作树中其他并发会话的在途改动；
+- runtime 版本：`20261204-095854-490df95379b2-8e7ef564`；证据 JSON
+  `~/.callwarden/runtime/evidence/20261204-095854-490df95379b2-8e7ef564.json`（`status=passed`）；
+- daemon：旧实例 PID 38492 经 `daemon.shutdown` 优雅排空后退出，新实例 PID 28116
+  （runtime/current，脚本已校验产物 hash 一致）；`cw daemon ping` → `status=ok`，transport=https；
+- smoke（`cw.py --version`、`cw.py daemon ping`）全部 exit 0。
+
+**入口实测（只读调用 + 写方法 fail-closed 探针）**
+
+| RPC | 结果 |
+| --- | --- |
+| `graph_model.migration.status` | 可用。`legacy_exists=true`（`file_versions` 42048、`file_symbol_versions` 405029、`call_versions` 531、`symbol_summaries` 4820、`symbol_embeddings` 5313、`archived_files` 222）；`graph_exists=false`；`graph_switch=~/.callwarden/callwarden.db`；`ready=false` |
+| `graph_model.migration.plan` | 可用。11 张 H 层表、`tolerance=0.01`、`blockers=[]`、`can_execute=true` |
+| `graph_model.migration.execute` | 可达；缺参返回 `E_MIGRATION_PATH_REQUIRED`（无副作用） |
+| `graph_model.migration.switch` / `.rollback` | 可达；缺参返回 `E_MIGRATION_PATH_REQUIRED`（无副作用） |
+
+⇒ **G-4（无执行入口）关闭**：入口在部署后的生产 daemon 上真实可达，且写方法保持 fail-closed。
+
+**验收矩阵变化**：仅 #5 由「N/A（无对象，无入口）」变为「N/A（无对象，入口已就绪）」；
+#1/#2 仍 GAP（G-1：生产迁移/重新索引/切换未执行，需用户授权 B 步）、#3 仍 GAP
+（G-3，已开任务 `T-1796342279049-0dbbcb08`）、#4 仍 PASS、#6 仍待授权。
+
+**结论不变：阶段 3 检查点 NOT PASSED**。本次部署不写入生产数据根（未创建 `graph.db`、
+未切换配置、未移动 `callwarden.db`）；`migration.plan` 虽报 `can_execute=true`，真正执行
+（B 步）仍需用户明确授权。
