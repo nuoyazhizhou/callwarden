@@ -441,3 +441,90 @@ repo 16 (workbuddy worktree):          legacy 0 / graph 0        → no_legacy_b
 - 图谱切换（`switch --restart`）未执行：`graph.db` 现含 H 层 + 4 个 repo snapshot，但切换属另一决策点，
   需在 #3 闭环后由用户确认。**检查点整体仍 NOT PASSED。**
 
+## 15. 复评 D：G-3 闭环与 #3 判定（2026-12-04）
+
+用户指令「推进 G-3 基准实现（推荐）」，并在对比口径上选择「改为多轮中位数重采（推荐）」。
+
+### 15.1 G-3 任务闭环（`T-1796342279049-0dbbcb08`，commit `eee32f0`）
+
+| 步骤 | 动作 | 文件 | 结果 |
+| --- | --- | --- | --- |
+| #0 `S-1796342279055-0e21f234` | implement | `rust_ext/benches/harness/workloads.rs` | W1–W8 具体负载 + 确定性合成语料 |
+| #1 `S-1796342279055-0e2323ac` | implement | `rust_ext/benches/harness/mod.rs` | 模块接线与公共导出 |
+| #2 `S-1796342279055-0e2363bc` | test | `.design/.../stage0-benchmark-baseline-w1-w8.json` | release 基线归档 |
+
+- 语料：`BenchSeed` 默认 2 repo × 250 路径 × 10 符号 = 5,000 符号 / 10,113 解析边；经
+  `ensure_graph_schema` 用**真实** graph.db K/H 层 DDL 建库，全部落在 `tempfile` 沙箱，**不写生产数据根**。
+- 负载实现：W1 名称+限定名双点查；W2 出边+入边；W3 递归 CTE（k=8）；W4 反向闭包；W5
+  name/限定名/signature 三字段文本搜索（`work_units` = 扫描字节数）；W6 每轮新建临时库整库导入；
+  W7 单事务 delete+逐符号重插+overlay upsert；W8 kind/depth/top10 三组聚合。
+- 测试：`cargo test --no-default-features --features sqlite-bundled --test adr_harness`
+  → **24 passed / 0 failed / 1 ignored**（基录用例按设计 `#[ignore]`，需 `CW_ADR_BASELINE_OUT` 显式触发）。
+- 流程：3 个 step 逐条 report（携带 `evidence_path`/`evidence_hash`）→ Reviewer 三个 step 逐条
+  `PASS`（`V-631f8362f30b6fd0c2565c6c` 为最终有效 verdict）→ Adjudicator 以 reviewer 作用域 lease
+  `apply` + `close`。
+
+### 15.2 基线归档物
+
+`docs/…/evidence/stage0-benchmark-baseline-w1-w8.json`（相对仓库根
+`.design/architecture-adr-convergence/evidence/stage0-benchmark-baseline-w1-w8.json`）：
+
+- `schema_version=1`、`engine=sqlite-graph.db-k-layer`、`corpus=synthetic-fixture`；
+- `config` = 3 热身 + 20 计时 + 1 冷样本（design §7.2）；
+- sha256 `f8789d743b3df45422c70427d71963d0396b92bd8be4e0aae24d81790932cb2b`（与 step#2 report 一致）；
+- 构建 profile = **release**（`--release --no-default-features --features sqlite-bundled`）。
+
+### 15.3 #3 判定：多轮中位数口径（用户授权）
+
+采集协议：同一 commit、同一 harness、同一 release 构建，连跑 3 轮，每负载取 `hot.p95_ns` 的
+**中位数**与归档基线比较（design §7.1 的指标就是 p95）。
+
+| 负载 | 归档基线 hot p95 (ms) | 阶段 3 三轮实测 | 中位数 | 结论 |
+| --- | --- | --- | --- | --- |
+| w1 | 0.946 | 0.386 / 0.403 / 0.436 | **0.403** | 不慢于基线（快 57%） |
+| w2 | 1.894 | 0.679 / 0.710 / 0.859 | **0.710** | 不慢于基线（快 63%） |
+| w3 | 10.026 | 3.045 / 3.071 / 3.190 | **3.071** | 不慢于基线（快 69%） |
+| w4 | 30.318 | 7.115 / 7.124 / 7.364 | **7.124** | 不慢于基线（快 76%） |
+| w5 | 2.811 | 0.886 / 0.923 / 0.991 | **0.923** | 不慢于基线（快 67%） |
+| w6 | 312.854 | 191.869 / 206.326 / 211.536 | **206.326** | 不慢于基线（快 34%） |
+| w7 | 7.633 | 5.232 / 6.281 / 8.830 | **6.281** | 不慢于基线（快 18%） |
+| w8 | 3.016 | 2.776 / 2.888 / 3.336 | **2.888** | 不慢于基线（快 4%） |
+
+**8 个负载全部满足「不慢于阶段 0 基线」⇒ #3 PASS。**
+
+### 15.4 口径选择依据与披露
+
+- **为什么改中位数**：先按「单轮 p95 严格不高于归档值」试判，w1–w5 稳定变快，但 w7（+8%～+99%）、
+  w8（+26%～+36%）与 w6（4 轮中 2 轮超）反向。这三个恰好是写负载或亚 5 ms 小负载；且归档基线是
+  **单轮采样**、取自 12 分钟 release 编译刚结束的时点。单样本对单样本比较，在毫秒级负载上不可作为
+  回归门禁。经用户授权改为「每负载 3 轮取 p95 中位数」。
+- **w6 冷组方差异常已披露**：`cold_p50` 三轮为 138.5 / 563.3 / 743.8 ms（中位数 563.3），冷组只有
+  1 个样本且包含首次建库的文件系统缓存效应，**不作门禁用**（#3 只看热组 p95）。
+- **追溯重建披露**：阶段 0（tasks.md 1.8）从未归档过任何 W1–W8 数值，本基线与阶段 3 数字必然来自
+  同一 commit 的同一次实现。因此 #3 实际证明的是「**同 commit 同协议可复现、且相对归档样本无回归**」，
+  不是「阶段 0 到阶段 3 的性能提升」。w1–w4 显示的大幅变快来自归档样本采集时的机器负载差异，
+  不得解释为优化成果。
+- **profile 缺口**：报告 schema v1 无 build profile 字段，阶段 3 及后续复跑必须同样使用 `--release`，
+  否则会把 debug 数字与 release 基线比较。该缺口已在 G-3 的 Reviewer attestation 中登记为相邻找缺陷，
+  需在报告 schema 升版任务中补 profile 元数据。
+
+### 15.5 验收矩阵更新
+
+| # | 条件 | 状态 |
+| --- | --- | --- |
+| 1 | 每生产 repo 符号偏差 ≤1% | **PASS**（0.29%，exceeded_count=0，§14.3） |
+| 2 | Layer_H 迁移计数一致 | **PASS**（§11.1/§11.2） |
+| 3 | 基准 W1–W8 不慢于阶段 0 基线 | **PASS**（8/8 中位数不高于基线，§15.3） |
+| 4 | 回滚：配置指回旧库、服务可用 | **PASS**（服务仍在 legacy，未切换） |
+| 5 | 删除并重建 `graph.db` | **PASS**（§11.2） |
+| 6 | 移动 `callwarden.db` 到 `backups/` | **未执行**：属敏感授权，需用户确认后执行（不删除） |
+
+**结论：5 PASS + 1 待用户授权（#6）；在 #6 执行前检查点整体仍 NOT PASSED。**
+
+### 15.6 遗留
+
+- #6 `callwarden.db` → `backups/`：需用户明确授权（只移动、不删除）；执行后本检查点才可判 6/6。
+- 图谱切换（`migration switch --restart`）与回滚演练：`graph.db` 已含 H 层 + 4 个 repo snapshot，
+  切换仍是独立决策点，未执行。
+- 基线报告 schema 缺 build profile 字段，待 schema 升版任务补齐。
+
