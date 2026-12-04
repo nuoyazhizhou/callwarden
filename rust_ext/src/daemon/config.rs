@@ -111,19 +111,28 @@ pub fn default_stage_toggle_db_path() -> PathBuf {
 
 /// Call Warden 权威任务库路径（对齐 Python `config.py:DB_PATH`）
 ///
-/// 解析 `~/.callwarden/callwarden.db`：Windows 用 `USERPROFILE`，其余用 `HOME`。
-/// 两者都缺失时返回空 `PathBuf`，由 `resolve_task_db_path()` 做 fail-closed 兜底。
+/// 解析 `~/.callwarden/callwarden.db`：home 根顺序
+/// `CALLWARDEN_HOME > USERPROFILE > HOME`（CG-D1I：与裸启动配置根同源，
+/// 隔离 harness 只设 `CALLWARDEN_HOME` 时不再触碰生产任务库）。
+/// 三者都缺失时返回空 `PathBuf`，由 `resolve_task_db_path()` 做 fail-closed 兜底。
 pub fn default_authority_task_db_path() -> PathBuf {
-    let home = std::env::var_os("USERPROFILE")
-        .or_else(|| std::env::var_os("HOME"))
-        .unwrap_or_default();
-    if home.is_empty() {
+    let Some(home) = user_home_root() else {
         // fail-closed：主目录未知时返回空路径，由调用方报配置错误
         return PathBuf::new();
+    };
+    home.join(".callwarden").join("callwarden.db")
+}
+
+/// 用户 home 根：显式 `CALLWARDEN_HOME`（trim 后非空）> `USERPROFILE` > `HOME`。
+fn user_home_root() -> Option<PathBuf> {
+    if let Some(home) = callwarden_home_override() {
+        return Some(home);
     }
-    PathBuf::from(home)
-        .join(".callwarden")
-        .join("callwarden.db")
+    let raw = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME"))?;
+    if raw.is_empty() {
+        return None;
+    }
+    Some(PathBuf::from(raw))
 }
 
 /// 本次进程实际使用的 daemon 配置文件路径。
@@ -1081,13 +1090,15 @@ mod tests {
 
     #[test]
     fn test_default_config_paths() {
+        // CG-D1I：本用例读取 USERPROFILE/HOME，必须持环境锁并固定主目录；
+        // 否则与并行改 env 的用例竞态（10 次重复中 4 次偶发失败）。
+        let env = IsolatedDaemonEnv::new();
+        env.set_home("/home/e2e");
+        let expected_root = super::super::data_root::default_data_root();
         let cfg = DaemonConfig::default();
         assert_eq!(cfg.socket_path, PathBuf::from(DEFAULT_SOCKET_PATH));
-        assert_eq!(cfg.data_root, super::super::data_root::default_data_root());
-        assert_eq!(
-            cfg.registry_db_path,
-            super::super::data_root::default_data_root().join("registry.db")
-        );
+        assert_eq!(cfg.data_root, expected_root);
+        assert_eq!(cfg.registry_db_path, expected_root.join("registry.db"));
         assert_eq!(cfg.max_workers, 16);
         assert_eq!(cfg.socket_mode, 0o660);
     }
@@ -1254,6 +1265,40 @@ mod tests {
         assert_eq!(
             cfg.resolve_task_db_path(),
             PathBuf::from("/home/e2e/.callwarden/callwarden.db")
+        );
+    }
+
+    #[test]
+    fn test_default_task_db_path_prefers_callwarden_home() {
+        // CG-D1I：隔离 harness 只设 CALLWARDEN_HOME 时，权威任务库必须落在隔离根，
+        // 不得回落到 USERPROFILE/HOME 的生产库。
+        let env = IsolatedDaemonEnv::new();
+        env.set_home("/home/platform");
+        env.set("CALLWARDEN_HOME", "/home/run-root");
+        assert_eq!(
+            default_authority_task_db_path(),
+            PathBuf::from("/home/run-root/.callwarden/callwarden.db")
+        );
+        let cfg = DaemonConfig::default();
+        assert_eq!(
+            cfg.task_db_path,
+            PathBuf::from("/home/run-root/.callwarden/callwarden.db")
+        );
+        assert_eq!(
+            cfg.resolve_task_db_path(),
+            PathBuf::from("/home/run-root/.callwarden/callwarden.db")
+        );
+    }
+
+    #[test]
+    fn test_default_task_db_path_ignores_blank_callwarden_home() {
+        // 空白 CALLWARDEN_HOME 视为未设置，仍按平台主目录解析。
+        let env = IsolatedDaemonEnv::new();
+        env.set_home("/home/platform");
+        env.set("CALLWARDEN_HOME", "   ");
+        assert_eq!(
+            default_authority_task_db_path(),
+            PathBuf::from("/home/platform/.callwarden/callwarden.db")
         );
     }
 
