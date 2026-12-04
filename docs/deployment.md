@@ -457,7 +457,8 @@ daemon 启动链路**统一携带 `--config`**：
 `<CALLWARDEN_HOME>/.callwarden/daemon/daemon.json`）。
 `home_root` 解析顺序为 `CALLWARDEN_HOME > USERPROFILE > HOME`，与 daemon 侧
 `default_callwarden_dir()` 及 `scripts/refresh_shared_runtime.ps1` 的
-`Get-DaemonConfigPath` 一致（CG-D1G）。
+`Get-DaemonConfigPath` 一致（CG-D1G）。裸启动 daemon（不带 `--config`）时
+同样按该顺序推导默认配置根，但显式 `CW_DAEMON_DATA_ROOT` 优先（CG-D1H）。
 
 **首次启动自举**：文件不存在时 daemon 以 `DaemonConfig::default()` 生成并落盘
 （`load_or_init_daemon_config`），因此 `--config` 不会因文件缺失而启动失败。

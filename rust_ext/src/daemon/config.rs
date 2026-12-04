@@ -138,10 +138,18 @@ pub fn set_config_path(path: impl Into<PathBuf>) {
     let _ = CONFIG_PATH.set(path.into());
 }
 
-/// 候选配置文件路径：进程登记的 `--config` > `CW_DAEMON_CONFIG` > `<data_root>/daemon.json`。
+/// 候选配置文件路径：进程登记的 `--config` > `CW_DAEMON_CONFIG` > 裸启动默认根。
 ///
-/// 与 `server/daemon_autostart.py::_daemon_config_json_path` 及
-/// `scripts/refresh_shared_runtime.ps1` 的路径推导一致。
+/// 裸启动默认根优先级（与 `server/daemon_autostart.py::_daemon_config_json_path`
+/// 及 `scripts/refresh_shared_runtime.ps1::Get-DaemonConfigPath` 一致）：
+/// `CW_DAEMON_DATA_ROOT` > `<CALLWARDEN_HOME>/.callwarden/daemon`
+/// > 平台默认数据根（Windows `%USERPROFILE%\.callwarden\daemon`，
+/// 其他平台 `/var/lib/callwarden`）。
+///
+/// CG-D1H（T-1796426619683-234e9728）：裸启动此前只认 `USERPROFILE/HOME`，
+/// 忽略 `CALLWARDEN_HOME`，在隔离 harness 中会把配置读写成生产
+/// `~/.callwarden/daemon/daemon.json`。本函数只影响**配置路径**推导，
+/// `data_root` / registry / task_db 的默认语义保持不变。
 fn candidate_config_path() -> Option<PathBuf> {
     if let Some(p) = CONFIG_PATH.get() {
         return Some(p.clone());
@@ -152,14 +160,36 @@ fn candidate_config_path() -> Option<PathBuf> {
             return Some(PathBuf::from(v));
         }
     }
-    let data_root = match std::env::var("CW_DAEMON_DATA_ROOT") {
-        Ok(v) if !v.trim().is_empty() => PathBuf::from(v.trim()),
-        _ => super::data_root::default_data_root(),
-    };
-    if data_root.as_os_str().is_empty() {
+    let config_root = bare_config_root();
+    if config_root.as_os_str().is_empty() {
         None
     } else {
-        Some(data_root.join("daemon.json"))
+        Some(config_root.join("daemon.json"))
+    }
+}
+
+/// 裸启动时的默认配置根（仅配置路径使用）。
+fn bare_config_root() -> PathBuf {
+    if let Ok(v) = std::env::var("CW_DAEMON_DATA_ROOT") {
+        let v = v.trim();
+        if !v.is_empty() {
+            return PathBuf::from(v);
+        }
+    }
+    if let Some(home) = callwarden_home_override() {
+        return home.join(".callwarden").join("daemon");
+    }
+    super::data_root::default_data_root()
+}
+
+/// 显式 `CALLWARDEN_HOME`（隔离/多实例 run 根）；空白值视为未设置。
+fn callwarden_home_override() -> Option<PathBuf> {
+    let raw = std::env::var("CALLWARDEN_HOME").ok()?;
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        None
+    } else {
+        Some(PathBuf::from(trimmed))
     }
 }
 
@@ -998,8 +1028,11 @@ mod tests {
         // 阶段 3 缺陷修复：统一权威解析入口会读 --config，测试必须隔离
         "CW_DAEMON_CONFIG",
     ];
-    /// 权威任务库路径依赖的主目录环境变量（测试中一并隔离）
-    const HOME_ENV_KEYS: [&str; 2] = ["USERPROFILE", "HOME"];
+    /// 主目录 / 配置根解析依赖的环境变量（测试中一并隔离）
+    ///
+    /// CG-D1H：`CALLWARDEN_HOME` 已进入裸启动配置根优先级，必须与其他
+    /// 主目录变量一起隔离，否则宿主环境会污染配置路径断言。
+    const HOME_ENV_KEYS: [&str; 3] = ["USERPROFILE", "HOME", "CALLWARDEN_HOME"];
 
     /// 隔离 daemon 环境变量的测试守卫（持 `DAEMON_ENV_LOCK` 覆盖全生命周期）。
     ///
@@ -1057,6 +1090,78 @@ mod tests {
         );
         assert_eq!(cfg.max_workers, 16);
         assert_eq!(cfg.socket_mode, 0o660);
+    }
+
+    // ------------------------------------------------------------------
+    // CG-D1H：裸启动默认配置根（CALLWARDEN_HOME 优先）
+    // ------------------------------------------------------------------
+
+    #[test]
+    fn test_bare_config_root_prefers_callwarden_home() {
+        let env = IsolatedDaemonEnv::new();
+        let tmp = tempfile::tempdir().unwrap();
+        env.set("CALLWARDEN_HOME", tmp.path().to_str().unwrap());
+        let expected = tmp
+            .path()
+            .join(".callwarden")
+            .join("daemon")
+            .join("daemon.json");
+        assert_eq!(candidate_config_path(), Some(expected));
+    }
+
+    #[test]
+    fn test_bare_config_root_data_root_env_wins_over_callwarden_home() {
+        let env = IsolatedDaemonEnv::new();
+        let home_dir = tempfile::tempdir().unwrap();
+        let data_dir = tempfile::tempdir().unwrap();
+        env.set("CALLWARDEN_HOME", home_dir.path().to_str().unwrap());
+        env.set("CW_DAEMON_DATA_ROOT", data_dir.path().to_str().unwrap());
+        assert_eq!(
+            candidate_config_path(),
+            Some(data_dir.path().join("daemon.json")),
+            "显式 CW_DAEMON_DATA_ROOT 必须优先于 CALLWARDEN_HOME"
+        );
+    }
+
+    #[test]
+    fn test_bare_config_root_defaults_without_overrides() {
+        let env = IsolatedDaemonEnv::new();
+        let home_dir = tempfile::tempdir().unwrap();
+        env.set_home(home_dir.path().to_str().unwrap());
+        let expected = super::super::data_root::default_data_root().join("daemon.json");
+        assert_eq!(
+            candidate_config_path(),
+            Some(expected),
+            "无 CALLWARDEN_HOME/DATA_ROOT 时必须回落到平台默认数据根"
+        );
+    }
+
+    #[test]
+    fn test_bare_config_root_whitespace_callwarden_home_is_ignored() {
+        let env = IsolatedDaemonEnv::new();
+        let home_dir = tempfile::tempdir().unwrap();
+        env.set_home(home_dir.path().to_str().unwrap());
+        env.set("CALLWARDEN_HOME", "   ");
+        let expected = super::super::data_root::default_data_root().join("daemon.json");
+        assert_eq!(candidate_config_path(), Some(expected));
+    }
+
+    #[test]
+    fn test_configured_task_db_path_reads_from_callwarden_home() {
+        let env = IsolatedDaemonEnv::new();
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tmp.path().join("run-home");
+        let config_dir = home.join(".callwarden").join("daemon");
+        std::fs::create_dir_all(&config_dir).unwrap();
+        let task_db = tmp.path().join("gov.db");
+        let body = serde_json::json!({ "task_db_path": task_db }).to_string();
+        std::fs::write(config_dir.join("daemon.json"), body).unwrap();
+        env.set("CALLWARDEN_HOME", home.to_str().unwrap());
+        assert_eq!(
+            configured_task_db_path(),
+            Some(task_db),
+            "裸启动必须从 CALLWARDEN_HOME 下的 daemon.json 读取 task_db_path"
+        );
     }
 
     #[test]
