@@ -4861,5 +4861,15 @@
     "note": "CG-G3：把 graph_store::snapshot_git::build_snapshot 的四处 git 子进程（rev-parse^{tree}、--show-object-format、ls-tree -r -z、cat-file --batch 两处）全部切到 daemon::git_repo 的进程内 gix API。新增 git_repo::resolve_tree（rev_parse_single(\"<spec>^{tree}\") + repo.object_hash()）、list_tree（自实现递归：Object::into_tree().decode() 取 TreeRef.entries，mode 用 format!(\"{:06o}\", mode.value())）、read_blobs（find_object + detach().data，输入去重、缺失对象 fail-closed）。关键设计：gix 0.90 的 Tree::iter() 在 blob-diff feature 后面（会连带 gix-diff/gix-attributes/gix-pathspec/gix-filter/gix-submodule），故改用不设 feature 门的 Tree::decode()，Cargo feature 保持 revision+sha1+sha256 不变；resolve_tree/list_tree 拆分以保留「同 tree 直接复用、不重复扫描」的 Req 7.1 优化。删除 snapshot_git 内的 object_format/cat_file_batch/parse_cat_file_batch/parse_ls_tree/LsEntry 与对应用例。语义保持：symlink(120000)/gitlink(160000) 仍在 build_snapshot 过滤（Req 7.5）、路径统一 / 拼接、非 UTF-8 文件名仍 lossy、非仓库错误码仍 E_SNAPSHOT_GIT_FAILED、缺失对象净效果同旧（跳过行随后仍报错）。验收：git_repo 19 用例（含 resolve_tree/tree_listing/read_blobs 三个与 git plumbing 逐项对拍、missing_object_fails_closed、unresolvable_spec_is_corrupt）、snapshot_git 7 用例、graph_store 90 用例全绿；生产路径 grep 无 ls-tree/cat-file 子进程。release 54,011,904 字节（CG-G2 基线 52,512,768，净增 +1,499,136 ≈ +1.43 MiB，通过 <=+3MB 门禁；口径含工作树他人未提交漂移已披露）。verdict=V-8207155a509664170b133f2c。",
     "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
     "updated_at": "2026-12-05"
+  },
+  "T-1796401970624-14dbbd78:s1": {
+    "task_id": "T-1796401970624-14dbbd78",
+    "step_id": "S-1796401970632-1562a2ac",
+    "commit_id": "4de8a1f30a3b1aa07237e7a2ed1685c5e725d859",
+    "status": "new_in_master",
+    "scope": "rust_ext/src/daemon/git_repo.rs (+640)、job_runner.rs (+23/-44)、semgrep_handlers.rs (+4/-14)、.design/architecture-adr-convergence/evidence/cg-g4-gix-history-diff.md（新增 91 行）",
+    "note": "CG-G4：daemon 三处 git 历史/diff 子进程切到进程内 gix。(1) exec_git_history 的 `git log --format=%H|%an|%ae|%at|%s --name-status -n N` → git_repo::log_with_changes（rev_walk + Sorting::ByCommitTime(NewestFirst)，每提交用自实现 tree diff 对比首个父提交；合并提交不输出 changes，对齐 git 默认）；顺带修复旧实现按 `\\n\\n` 切块的解析缺陷（git 只在有变更行时插空行，合并提交头部紧跟下一提交头部，导致合并后首个提交被丢）。(2) exec_git_blame 的逐文件 `git log -1 --format=... -- <path>`（子进程数=文件数）→ 一次 git_repo::last_change_per_path（按提交时间倒序、TREESAME 规则判「相对所有父提交都不同」，命中全部目标即提前结束）。(3) semgrep_handlers::git_diff_changed 的 `git diff --name-only base...head` → git_repo::changed_paths_between（repo.merge_base → tree diff；无共同祖先返回错误，调用方按旧行为降级空列表）。新增私有 diff_trees（递归比较、子树 oid 相同即剪枝）/ tree_entries / entry_at / resolve_commit_id / commit_tree_id / author_time_seconds（gix-actor 0.45 的 SignatureRef.time 是原始 &str，需自行解析 Unix 秒）。零新增 gix feature（仍 revision+sha1+sha256）。验收：git_repo 23 用例（含 log_with_changes/last_change_per_path/changed_paths_between 三组对拍 git log/diff，线性+合并历史夹具）、job_runner 5 用例、semgrep 6 用例全绿；daemon 生产路径仅剩 snapshot_git::run_git 供 overlay 的 git status 使用（范围外已披露）。release 54,131,712 字节（G3 基线 54,011,904，净增 +119,808 ≈ +117KiB，门禁 <=+3MB 通过）。verdict=V-e61609daac35f565d02a4a4d。",
+    "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
+    "updated_at": "2026-12-05"
   }
 }
