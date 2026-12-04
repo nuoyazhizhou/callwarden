@@ -451,8 +451,13 @@ daemon 启动链路**统一携带 `--config`**：
 | `cw daemon start` / 自动唤起 | `cw-daemon --http-bind <host:port> --config <data_root>/daemon.json` |
 | `scripts/refresh_shared_runtime.ps1` | 同上（`Get-DaemonConfigPath` 解析路径） |
 
-配置文件路径：Windows 为 `%USERPROFILE%\.callwarden\daemon\daemon.json`，
-其它平台为 `/var/lib/callwarden/daemon.json`；`CW_DAEMON_CONFIG` 可覆盖。
+配置文件路径：`CW_DAEMON_CONFIG` 可显式覆盖；否则为
+`<home_root>/.callwarden/daemon/daemon.json`（Windows），非 Windows 默认
+`/var/lib/callwarden/daemon.json`（设置 `CALLWARDEN_HOME` 时改用
+`<CALLWARDEN_HOME>/.callwarden/daemon/daemon.json`）。
+`home_root` 解析顺序为 `CALLWARDEN_HOME > USERPROFILE > HOME`，与 daemon 侧
+`default_callwarden_dir()` 及 `scripts/refresh_shared_runtime.ps1` 的
+`Get-DaemonConfigPath` 一致（CG-D1G）。
 
 **首次启动自举**：文件不存在时 daemon 以 `DaemonConfig::default()` 生成并落盘
 （`load_or_init_daemon_config`），因此 `--config` 不会因文件缺失而启动失败。

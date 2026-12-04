@@ -10,7 +10,10 @@ import sys
 import tempfile
 import threading
 import time
+from pathlib import Path
 from unittest import mock
+
+import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -20,6 +23,7 @@ from callwarden.server.daemon_autostart import (
     BACKOFF_MAX,
     LINUX_SYSTEMD_UNIT,
     MACOS_LAUNCHD_LABEL,
+    _daemon_config_json_path,
     _find_daemon_binary,
     _start_daemon_linux,
     _start_daemon_macos,
@@ -503,3 +507,70 @@ class TestEnsureHttpDaemonBoundedWindow:
             result = ensure_http_daemon("http://127.0.0.1:1", window=5.0)
         assert result == "http://127.0.0.1:1"
         assert m.call_count == 2
+
+
+# ---------------------------------------------------------------------------
+# CG-D1G：daemon --config 默认路径的 home 根解析（与部署脚本同源）
+# ---------------------------------------------------------------------------
+
+
+class TestDaemonConfigPath:
+    """`_daemon_config_json_path` 的优先级与 fail-closed 语义。
+
+    优先级：CW_DAEMON_CONFIG > CALLWARDEN_HOME/.callwarden/daemon/daemon.json
+    > 平台默认（Windows USERPROFILE、其他 /var/lib/callwarden）。
+    """
+
+    def test_explicit_override_wins(self, monkeypatch, tmp_path):
+        monkeypatch.setenv("CW_DAEMON_CONFIG", str(tmp_path / "custom.json"))
+        monkeypatch.setenv("CALLWARDEN_HOME", str(tmp_path / "home"))
+        assert _daemon_config_json_path() == str(tmp_path / "custom.json")
+
+    def test_callwarden_home_wins(self, monkeypatch, tmp_path):
+        monkeypatch.delenv("CW_DAEMON_CONFIG", raising=False)
+        home = str(tmp_path / "cw-home")
+        monkeypatch.setenv("CALLWARDEN_HOME", home)
+        expected = os.path.join(home, ".callwarden", "daemon", "daemon.json")
+        assert _daemon_config_json_path() == expected
+
+    def test_callwarden_home_whitespace_trimmed(self, monkeypatch, tmp_path):
+        monkeypatch.delenv("CW_DAEMON_CONFIG", raising=False)
+        home = str(tmp_path / "cw-home")
+        monkeypatch.setenv("CALLWARDEN_HOME", f"  {home}  ")
+        expected = os.path.join(home, ".callwarden", "daemon", "daemon.json")
+        assert _daemon_config_json_path() == expected
+
+    @pytest.mark.skipif(sys.platform != "win32", reason="Windows 默认根分支")
+    def test_windows_default_uses_userprofile(self, monkeypatch, tmp_path):
+        monkeypatch.delenv("CW_DAEMON_CONFIG", raising=False)
+        monkeypatch.delenv("CALLWARDEN_HOME", raising=False)
+        home = str(tmp_path / "win-home")
+        monkeypatch.setenv("USERPROFILE", home)
+        expected = os.path.join(home, ".callwarden", "daemon", "daemon.json")
+        assert _daemon_config_json_path() == expected
+
+    @pytest.mark.skipif(sys.platform != "win32", reason="Windows fail-closed 分支")
+    def test_windows_fail_closed_without_home(self, monkeypatch):
+        for name in ("CW_DAEMON_CONFIG", "CALLWARDEN_HOME", "USERPROFILE", "HOME"):
+            monkeypatch.delenv(name, raising=False)
+        with pytest.raises(RuntimeError):
+            _daemon_config_json_path()
+
+    @pytest.mark.skipif(sys.platform == "win32", reason="非 Windows 默认根分支")
+    def test_unix_default_is_var_lib_without_callwarden_home(self, monkeypatch):
+        monkeypatch.delenv("CW_DAEMON_CONFIG", raising=False)
+        monkeypatch.delenv("CALLWARDEN_HOME", raising=False)
+        assert _daemon_config_json_path() == "/var/lib/callwarden/daemon.json"
+
+    def test_refresh_script_has_no_hardcoded_userprofile_config_root(self):
+        """部署脚本不得回归硬编码 USERPROFILE 配置根（CG-D1G）。"""
+        script = (
+            Path(__file__).resolve().parents[1]
+            / "scripts"
+            / "refresh_shared_runtime.ps1"
+        ).read_text(encoding="utf-8-sig")
+        assert "CALLWARDEN_HOME" in script, "部署脚本未支持 CALLWARDEN_HOME"
+        assert "Get-DaemonConfigPath" in script
+        assert 'Join-Path $env:USERPROFILE ".callwarden\\daemon"' not in script, (
+            "部署脚本仍硬编码 USERPROFILE 默认配置根"
+        )

@@ -629,13 +629,30 @@ print(json.dumps(out))
 #     中）；中介失败显式抛错（主流程 catch 写入 evidence JSON），绝不静默降级。
 # G-6（stage3-checkpoint-G6）：daemon 配置文件路径。
 # 与 server/daemon_autostart.py::_daemon_config_json_path 保持一致：
-#   Windows = <USERPROFILE>/.callwarden/daemon/daemon.json
+#   显式 CW_DAEMON_CONFIG > <home_root>/.callwarden/daemon/daemon.json
+#   home_root = CALLWARDEN_HOME > USERPROFILE > HOME
+# （home_root 顺序与 daemon 侧 default_callwarden_dir() 相同，见
+#   rust_ext/src/daemon/daemon_server_handlers.rs:33；验收 harness 也用
+#   CALLWARDEN_HOME 隔离 run 根，硬编码 USERPROFILE 会让部署脚本读写生产配置。）
 # daemon 首次启动若文件缺失会以默认配置自举（cw_daemon::load_or_init_daemon_config），
 # 脚本只负责传稳定路径，使 graph_model.migration.switch 的写入在重启后真正生效。
+# 主目录三变量全缺失时 fail-closed：拒绝以相对路径推导配置位置（否则会写到 CWD）。
+function Get-CallwardenHomeRoot {
+    foreach ($name in @("CALLWARDEN_HOME", "USERPROFILE", "HOME")) {
+        $value = [Environment]::GetEnvironmentVariable($name)
+        if (-not [string]::IsNullOrWhiteSpace($value)) { return $value.Trim() }
+    }
+    return $null
+}
+
 function Get-DaemonConfigPath {
     $override = [Environment]::GetEnvironmentVariable("CW_DAEMON_CONFIG")
     if (-not [string]::IsNullOrWhiteSpace($override)) { return $override.Trim() }
-    $base = Join-Path $env:USERPROFILE ".callwarden\daemon"
+    $homeRoot = Get-CallwardenHomeRoot
+    if ([string]::IsNullOrWhiteSpace($homeRoot)) {
+        throw "无法确定用户主目录：CALLWARDEN_HOME/USERPROFILE/HOME 均缺失，拒绝以相对路径推导 daemon 配置路径"
+    }
+    $base = Join-Path $homeRoot ".callwarden\daemon"
     return (Join-Path $base "daemon.json")
 }
 

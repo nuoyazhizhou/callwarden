@@ -965,14 +965,37 @@ def _daemon_config_json_path() -> str:
     只提供稳定路径。
 
     `CW_DAEMON_CONFIG` 环境变量可显式覆盖（测试/多实例隔离）。
+
+    CG-D1G（T-1796426138543-1d1a5dd0）：home 根解析顺序改为
+    `CALLWARDEN_HOME > USERPROFILE > HOME`（与 daemon 侧
+    `default_callwarden_dir()` 一致，见
+    `rust_ext/src/daemon/daemon_server_handlers.rs`）；此前只看平台默认，
+    设置 `CALLWARDEN_HOME` 的隔离 harness 仍会把 `--config` 指到生产配置。
+    Windows 上三者全缺失时 fail-closed（拒绝 `~` 相对路径落盘）；非 Windows
+    默认仍为 `/var/lib/callwarden`，仅显式 `CALLWARDEN_HOME` 时改用该根。
     """
     explicit = os.environ.get("CW_DAEMON_CONFIG", "").strip()
     if explicit:
         return explicit
     if sys.platform == "win32":
-        base = os.path.join(os.path.expanduser("~"), ".callwarden", "daemon")
+        home = (
+            os.environ.get("CALLWARDEN_HOME", "").strip()
+            or os.environ.get("USERPROFILE", "").strip()
+            or os.environ.get("HOME", "").strip()
+        )
+        if not home:
+            raise RuntimeError(
+                "无法确定用户主目录：CALLWARDEN_HOME/USERPROFILE/HOME 均缺失，"
+                "拒绝以相对路径推导 daemon 配置路径"
+            )
+        base = os.path.join(home, ".callwarden", "daemon")
     else:
-        base = "/var/lib/callwarden"
+        explicit_home = os.environ.get("CALLWARDEN_HOME", "").strip()
+        base = (
+            os.path.join(explicit_home, ".callwarden", "daemon")
+            if explicit_home
+            else "/var/lib/callwarden"
+        )
     return os.path.join(base, "daemon.json")
 
 
