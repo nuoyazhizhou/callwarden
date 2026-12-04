@@ -131,6 +131,17 @@ getrandom = "0.3"
 # Phase 6-1 P2/P3: regex 用于 cross_layer_impact 正则提取 + once_cell 缓存编译后正则
 regex = "1.11"
 once_cell = "1.20"
+# CG-G1: gix（gitoxide，纯 Rust）——把 daemon 的只读 git 探测从「起子进程」下沉到
+# 进程内 API，兼带消除 Windows conhost 派生、缩小安装包、降低常驻内存。
+# 刻意 `default-features = false`：gix 默认会带 status/diff/transport/credentials/
+# command 等整包能力，体积与内存远超只读探针所需。当前只开启最小特性集：
+#   revision —— 解析 HEAD/引用并 peel 到对象（隐式带 index）
+#   sha1     —— gix-hash 的 SHA-1 对象 ID 支持（默认集里带，关掉默认后必须显式开启）
+# 由 `daemon::git_repo` 的四个只读能力（open/toplevel/common_dir/head_oid）驱动。
+gix = { version = "0.90", default-features = false, features = [
+    "revision",
+    "sha1",
+] }
 
 # Phase 5-1 A.1: toml 用于分层配置加载（对齐 release/config_loader.py）
 toml = "0.8"

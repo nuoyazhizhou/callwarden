@@ -87,6 +87,11 @@ pub mod serialization;
 /// daemon 侧子进程统一构造（Windows 下 `CREATE_NO_WINDOW`，不弹控制台窗口）
 pub mod subprocess;
 
+/// CG-G1：只读 git 仓库探针（gix / gitoxide，纯 Rust，零子进程）
+/// 提供 open_repo / toplevel / common_dir / head_oid，fail-closed 两档稳定错误码。
+/// 本卡只新增能力、不替换任何现有 git 子进程调用点（替换在 CG-G2..G5 分卡推进）。
+pub mod git_repo;
+
 /// Daemon 侧 Attestation 签发与校验（D0 3.9，Req 14.13）
 /// 基于 Peer_Credential 派生 Identity + Authoritative_Clock 签发，HMAC-SHA256 签名
 pub mod attestation;
