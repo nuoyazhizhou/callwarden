@@ -862,6 +862,7 @@ $result = [ordered]@{
     finished_at = $null; git_head = $head; configuration = $Configuration
     target_dir = $TargetDir; runtime_version = $version; repository = $RepoRoot
     endpoint = $null; binaries = @(); processes_before = @(); processes_after = @()
+    task_db = $null
     python = $null; pyo3_python = $null; daemon_runtime = $null; core_runtime = @(); authority_cli = $null
     smoke = @(); rollback = $false; error = $null
     daemon_stops = @()
@@ -1009,7 +1010,32 @@ try {
         $env:CW_DAEMON_BIN = $daemonPath
     }
     $env:CW_DAEMON_ENDPOINT = $endpointValue
-    $env:CW_DAEMON_TASK_DB = Join-Path $env:USERPROFILE ".callwarden\callwarden.db"
+    # CG-D1F（T-1796407182190-7e6aa5bc）：任务库权威必须与 daemon 解析链同口径。
+    # 解析优先级：显式 CW_DAEMON_TASK_DB > --config 声明的 task_db_path > 权威默认
+    # ~/.callwarden/callwarden.db（见 daemon/config.rs resolve_authority_task_db_path
+    # 与 server/daemon_autostart.py）。旧实现无条件写死 callwarden.db：在 daemon.json
+    # 已按 ADR-S3 阶段 2 显式切到 governance.db 的环境里，env 会永久压过配置，
+    # 部署后 daemon 读到错误任务库，在途任务卡全部不可读（CG-D1 部署核验实证）。
+    if ([string]::IsNullOrWhiteSpace($env:CW_DAEMON_TASK_DB)) {
+        $declaredTaskDb = $null
+        $daemonConfigPath = Join-Path $env:USERPROFILE ".callwarden\daemon\daemon.json"
+        if (Test-Path -LiteralPath $daemonConfigPath -PathType Leaf) {
+            try {
+                $daemonConfigJson = Get-Content -LiteralPath $daemonConfigPath -Raw -Encoding UTF8 | ConvertFrom-Json
+                $declaredValue = [string]$daemonConfigJson.task_db_path
+                if (-not [string]::IsNullOrWhiteSpace($declaredValue)) {
+                    $declaredTaskDb = $declaredValue.Trim()
+                }
+            } catch {
+                $declaredTaskDb = $null
+            }
+        }
+        if ([string]::IsNullOrWhiteSpace($declaredTaskDb)) {
+            $declaredTaskDb = Join-Path $env:USERPROFILE ".callwarden\callwarden.db"
+        }
+        $env:CW_DAEMON_TASK_DB = $declaredTaskDb
+    }
+    $result.task_db = $env:CW_DAEMON_TASK_DB
     $daemonStart = Ensure-DaemonSingleInstance $endpointValue $daemonPath $currentSwappedAt
     $result.daemon_start_action = $daemonStart.action
     $result.daemon_start_pid = $daemonStart.pid
