@@ -1016,9 +1016,11 @@ try {
     # 与 server/daemon_autostart.py）。旧实现无条件写死 callwarden.db：在 daemon.json
     # 已按 ADR-S3 阶段 2 显式切到 governance.db 的环境里，env 会永久压过配置，
     # 部署后 daemon 读到错误任务库，在途任务卡全部不可读（CG-D1 部署核验实证）。
+    # 复核整改（V-ebe97320df7d98de1ee73390）：必须用 Get-DaemonConfigPath 读取，与
+    # daemon 实际 `--config` 同源——CW_DAEMON_CONFIG 覆盖时不能仍读默认 daemon.json。
     if ([string]::IsNullOrWhiteSpace($env:CW_DAEMON_TASK_DB)) {
         $declaredTaskDb = $null
-        $daemonConfigPath = Join-Path $env:USERPROFILE ".callwarden\daemon\daemon.json"
+        $daemonConfigPath = Get-DaemonConfigPath
         if (Test-Path -LiteralPath $daemonConfigPath -PathType Leaf) {
             try {
                 $daemonConfigJson = Get-Content -LiteralPath $daemonConfigPath -Raw -Encoding UTF8 | ConvertFrom-Json
