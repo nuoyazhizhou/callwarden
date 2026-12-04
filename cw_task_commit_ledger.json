@@ -4821,5 +4821,15 @@
     "note": "CG-G1（codegraph-cutover-plan §5 G 组首卡）：引入 gix（gitoxide，纯 Rust）作为 daemon 只读 git 探针底座，零调用点替换。Cargo.toml gix 0.90 default-features=false + revision/sha1（拒绝 libgit2 C 依赖，关闭 status/diff/transport/credentials/command/worktree-*）；锁文件钉 gix-packetline 0.24.1 / gix-parallel 0.50.1 以保持 rustc 1.93.1 MSRV（0.24.2/0.50.2 要求 1.95），并被动接受新依赖图强制的 libc 0.2.186→0.2.191、syn 3.0.3→3.0.10 patch 升级（最小改动重解析可复现）。新增 daemon/git_repo.rs：open_repo/toplevel/common_dir/head_oid 四能力，fail-closed 两档稳定错误码 E_GIT_REPO_NOT_FOUND / E_GIT_REPO_CORRUPT（不依赖 gix 统一错误图，失败后回看 .git/bare 布局分档），零子进程、零写操作、不做 canonicalize。验收：cargo test --lib daemon::git_repo 8 passed / 0 failed；release cw-daemon 51,427,840 字节与基线一致（无调用点，LTO 消除）；独立临时探针实测 gix 边际 +1,538,560 字节（≈1.47 MiB，门禁 ≤+3MB 通过）/ 峰值 RSS +3.85MB；release 构建 13m09s（+1m08s）；探针 head 解析与本机 git rev-parse 一致（900dde5）。",
     "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
     "updated_at": "2026-12-04"
+  },
+  "T-1796390706256-64385a3c:s2": {
+    "task_id": "T-1796390706256-64385a3c",
+    "step_id": "S-1796390706271-651c3964",
+    "commit_id": "a42f426c89b3483cbe6095fb9c17d9216e4717a5",
+    "status": "new_in_master",
+    "scope": "rust-toolchain.toml（新增 15 行）、rust_ext/Cargo.toml (+5)、rust_ext/Cargo.lock (+66/-16)、.design/architecture-adr-convergence/evidence/cg-r1-rust-196-upgrade.md（新增）",
+    "note": "CG-R1：把仓库 Rust 工具链从「本机 rustup 默认 stable = 1.93.1」升级为仓库内显式 1.96.0，并解除 CG-G1 遗留的 MSRV 回退。新增仓库根 rust-toolchain.toml，只写 [toolchain] channel = 1.96.0——刻意不写 components/profile（写 clippy/rustfmt 会让 rustup 在启用本文件的目录强制联网补装，离线即全线 cargo 失败；profile 只在安装时生效，写 minimal 反而在未装机器裁掉 rustfmt）。rust_ext/Cargo.toml 增 rust-version = 1.96，使 MSRV 感知解析器与下游前置报错并与 channel 对齐。cargo update -p gix-packetline -p gix-parallel 解开 CG-G1 的 1.93.1 回退：gix-packetline 0.24.1→0.24.2、gix-parallel 0.50.1→0.50.2；新依赖图强制连带 faster-hex 2.1.0（与 gix-hash 的 0.10.1 并存）与 parking_lot 0.13.0 + lock_api 0.5.0 + parking_lot_core 0.10.0 + redox_syscall 0.9.5（与既有 0.12.5 链并存），共 5 个重复版本条目——因 gix 仍零调用点，lto+strip 全数消除，本次产物不受影响，代价在 CG-G2 接线后计价。验收：release cw-daemon 51,237,888 字节（基线 51,427,840，-189,952/-0.37%，Reviewer 复跑 51,247,104）、构建 09:55（基线 13m09s，不做性能归因）、cw-daemon.exe --version = cw_daemon 0.3.23；cargo test --lib daemon::git_repo 8 passed / 0 failed（Executor 与 Reviewer 各复跑一次）；extension-module 组合 cargo check 通过；cargo check 全 bins 通过。CI 影响以 action.yml 主源核实：全仓 24 处 dtolnay/rust-toolchain（10 个 workflow）均无 with.toolchain、全仓无 RUSTUP_TOOLCHAIN，该 action 只做 rustup toolchain install + rustup default，按 rustup 优先级（工具链文件高于 default）24 处自动跟随 1.96.0，无需改任何 yml。治理副作用：Contract r1 的 allowed_edit_scope 由 steps 的 target_file 生成，漏列 rust_ext/Cargo.toml（objective 已授权），Reviewer 以 warn severity 记录 owner_route=planner，Adjudicator apply 未强制该校验、已裁决完成，后续需 daemon 支持 step 多目标文件声明。另：本机 ~/.cargo/config.toml 重新启用 tuna 源替换（实测 2618ms→193ms），属机器级配置不进仓库，代价是首轮触发全量重编。verdict=V-b69f64e414b63389cecf5c57。",
+    "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
+    "updated_at": "2026-12-04"
   }
 }
