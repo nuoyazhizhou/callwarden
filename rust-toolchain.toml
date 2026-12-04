@@ -1,0 +1,15 @@
+# CG-R1：把整个仓库的 Rust 工具链显式钉到 1.96.0（此前只依赖 rustup 默认 stable = 1.93.1）。
+#
+# 为什么显式钉版本：
+#   - gix 依赖链的最新版本（gix-packetline 0.24.2 / gix-parallel 0.50.2）要求 rustc >= 1.95。
+#     未钉版本时只能靠 Cargo.lock 手工回退到旧版来迁就 1.93.1（见 CG-G1 证据 §1.1）。
+#   - 工具链若只由「本机默认 stable」决定，不同机器 / CI runner 会解析出不同 rustc，
+#     依赖解析、lint 集合和产物体积都可能漂移；rust-toolchain.toml 让它成为仓库内可审计的事实。
+#
+# 刻意只写 channel：
+#   - 不写 components：写 clippy/rustfmt 会让 rustup 在启用本文件的目录里强制联网补装组件，
+#     离线或组件尚未发布的窗口期会让所有 cargo 调用直接失败。
+#   - 不写 profile：profile 只在 rustup「安装」该工具链时生效；本机与 CI 都已装好，
+#     写 minimal 反而会在尚未安装的机器上裁掉 rustfmt 等常用组件。
+[toolchain]
+channel = "1.96.0"

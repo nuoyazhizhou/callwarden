@@ -2,6 +2,11 @@
 name = "callwarden-core"
 version = "0.3.23"
 edition = "2021"
+# CG-R1：声明最低支持的 rustc。与仓库根 rust-toolchain.toml 的 channel = "1.96.0" 对齐，
+# 使 cargo 的 MSRV 感知解析器和下游使用者在版本不足时拿到明确报错，而不是编译中途的
+# 晦涩语法/库错误。此前工具链只由 rustup 默认 stable 决定（1.93.1），gix 依赖链最新版
+# 已要求 1.95，故抬到 1.96 并解开 CG-G1 的 Cargo.lock 回退。
+rust-version = "1.96"
 description = "Call Warden 高性能 PyO3 扩展：parse 热路径 + 批量余弦相似度"
 
 [lib]
