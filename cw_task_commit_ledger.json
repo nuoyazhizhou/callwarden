@@ -4921,5 +4921,15 @@
     "note": "CG-D1G：daemon 默认配置根去硬编码。两侧统一为 显式 CW_DAEMON_CONFIG > <home_root>/.callwarden/daemon/daemon.json，home_root = CALLWARDEN_HOME > USERPROFILE > HOME（与 daemon default_callwarden_dir() 同序）；Windows 三变量全缺失 fail-closed（拒绝相对路径），非 Windows 无 CALLWARDEN_HOME 时默认仍 /var/lib/callwarden（生产默认不变）。验证：PARSE OK；PS 四分支实测（callwarden_home/userprofile/explicit/fail_closed）与恢复后默认不变；py_compile 0；test_daemon_autostart.py 36 passed 1 skipped、含相关套件合计 53 passed 1 skipped、test_daemon_autostart_windows.py 58 passed。verdict=V-e68300df04db276b2faeac09（PASS）。残留相邻非阻断：手动裸启动 daemon（不带 --config）的 Rust 默认路径仍只看 USERPROFILE/HOME，未在本卡改 Rust。",
     "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
     "updated_at": "2026-12-05"
+  },
+  "T-1796426619683-234e9728:s1": {
+    "task_id": "T-1796426619683-234e9728",
+    "step_id": "S-1796426619698-243695c8",
+    "commit_id": "ba1e15a",
+    "status": "new_in_master",
+    "scope": "rust_ext/src/daemon/config.rs（candidate_config_path 默认根 + bare_config_root/callwarden_home_override + 测试隔离变量 + 5 单测）、docs/deployment.md、.design/architecture-adr-convergence/evidence/cg-d1h-rust-config-root.md",
+    "note": "CG-D1H：修复 CG-D1G 相邻 finding——裸启动（无 --config/CW_DAEMON_CONFIG）时 Rust 默认配置根忽略 CALLWARDEN_HOME。优先级改为 --config/CW_DAEMON_CONFIG > CW_DAEMON_DATA_ROOT > <CALLWARDEN_HOME>/.callwarden/daemon > 平台默认（Windows USERPROFILE/.callwarden/daemon，非 Windows /var/lib/callwarden），与部署脚本、server/daemon_autostart.py 同口径；空白 CALLWARDEN_HOME 忽略；不改 data_root/registry/task_db 默认语义。验证：cargo test --no-default-features --features sqlite-bundled --lib daemon::config::tests → 46 passed 0 failed（新增 5 用例）；cargo check --lib 默认 features exit 0（59.88s，无新增告警）；rustfmt 单文件无额外改动。verdict=V-2862989be5952fc59db40e5d（PASS）。残留相邻非阻断：default_authority_task_db_path 仍不读 CALLWARDEN_HOME（裸启动无配置文件时回落生产任务库），建议后续独立任务处理。",
+    "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
+    "updated_at": "2026-12-05"
   }
 }
