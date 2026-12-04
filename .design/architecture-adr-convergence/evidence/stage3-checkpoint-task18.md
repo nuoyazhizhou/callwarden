@@ -160,3 +160,64 @@
 **结论不变：阶段 3 检查点 NOT PASSED**。本次部署不写入生产数据根（未创建 `graph.db`、
 未切换配置、未移动 `callwarden.db`）；`migration.plan` 虽报 `can_execute=true`，真正执行
 （B 步）仍需用户明确授权。
+
+## 11. 复评 B：生产 H 层迁移 / 比对 / 切换（2026-12-04 10:3x，用户授权「执行 B 步骤」）
+
+### 11.1 生产 H 层迁移 — PASS
+
+- 调用：`graph_model.migration.execute`（daemon RPC，显式路径）
+  `{legacy_path: ~/.callwarden/callwarden.db, graph_path: ~/.callwarden/graph.db}`；
+- 结果：`totals.source=457963 / inserted=457963 / skipped=0`，`counts_match=true`、`verified=true`；
+- 逐表一致（legacy == graph）：`file_versions` 42,048、`file_symbol_versions` 405,029、
+  `call_versions` 531、`symbol_summaries` 4,820、`symbol_embeddings` 5,313、`archived_files` 222，
+  其余 5 表两侧均为 0；
+- `graph.db` = 127,905,792 B；**旧库只读**：迁移前后 `callwarden.db` sha256 均为
+  `77edb0c68f0003e29be80adac7dd19c0492a5063e8e124b5ed32198d7a875457`、大小 1,712,381,952 B（Req 15.12）。
+
+### 11.2 回滚演练「删除并重建 graph.db」— PASS
+
+删除 `~/.callwarden/graph.db` 后重新执行 `migration.execute`：再次 `inserted=457963`、
+`counts_match=true`、`verified=true`，`graph.db` 重建后大小与逐表计数完全一致。服务全程仍在
+legacy 路径上，`cw status=ok`。
+
+### 11.3 重新索引比对 — BLOCKED（G-5）
+
+`graph_model.migration.compare {legacy_path, graph_path, governance_path=callwarden.db}` 返回：
+
+```
+E_REINDEX_COMPARE_GOVERNANCE_UNREADABLE: 读取生产 repo 映射失败: no such table: repos
+```
+
+生产数据根从未执行阶段 2 治理库拆分/ADR schema 引导：`callwarden.db` 126 表中无 `repos` /
+`projects`，也无 `governance.db` 文件；产品面（CLI/RPC/bin）**没有**阶段 2 split/verify/schema
+引导入口（`create_governance_schema` 仅被测试与 schema 模块自身引用）。
+⇒ tasks.md 18 #1（符号数偏差 ≤1%）仍 GAP，且该缺口无法靠阶段 3 入口闭合。
+
+### 11.4 图谱切换 — 未执行（G-6 + 前置缺失）
+
+1. `graph.db` 尚无重新索引产物（无 snapshots/blob_* 数据），此时切换会让图谱查询走空库、
+   造成服务能力退化；
+2. 运行中的 daemon 由部署脚本以 `cw-daemon.exe --http-bind 127.0.0.1:6374` 启动，**未带
+   `--config`**；`switch_stage3_config_file` 只写 `<config>.json` 与 `.stage3-backup`，对当前
+   进程无效，需运维级「带 `--config` 重启」才生效（G-6：配置切换无运行时生效路径）。
+
+### 11.5 验收矩阵（本次更新）
+
+| # | 条件 | 状态 |
+| --- | --- | --- |
+| 1 | 每生产 repo 符号偏差 ≤1% | **GAP（G-5：生产无治理 schema/repo 映射）** |
+| 2 | Layer_H 迁移计数一致 | **PASS**（11/11 表相等，§11.1/§11.2） |
+| 3 | W1–W8 不慢于阶段 0 基线 | **GAP（G-3，任务 `T-1796342279049-0dbbcb08`）** |
+| 4 | 回滚：配置指回旧库、服务可用 | PASS（服务仍在 legacy，未切换） |
+| 5 | 删除并重建 `graph.db` | **PASS**（§11.2 演练完成） |
+| 6 | 移动 `callwarden.db` 到 `backups/` | 未执行（需用户授权 + #1/#3 通过） |
+
+**结论：仍 NOT PASSED**（6 条中 3 PASS、1 GAP G-5、1 GAP G-3、1 待授权）。生产 `graph.db`
+已就绪（127.9 MB，H 层完整），本次未切换配置、未移动/删除 `callwarden.db`。
+
+### 11.6 环境观察
+
+- 部署后 daemon PID 28116 在就绪后短时退出（stderr：`ready` 后连接被中止 / TLS 10053），
+  已用 `cw daemon start` 重启为 PID 35132 后完成迁移与演练；未影响 H 层迁移结果。
+- 治理库 `authority_meta` 缺 `db_uuid`（stderr：`E_AUTHORITY_DB_UUID_MISSING`，回退阶段 0
+  内容指纹），属阶段 2 未落生产的同源症状，建议与 G-5 一并处置。
