@@ -17,6 +17,11 @@ param(
     # 未授权且存在健康 daemon 时脚本拒绝构建/替换/停进程（预检见 try 首段）。
     [switch]$MaintenanceWindow,
     [string]$MaintenanceReason = "",
+    # CG-R1-S（T-1796396388483-6353f1f0）：脏工作树显式豁免。默认 fail-closed——
+    # 脚本从 $RepoRoot 工作树构建，evidence 只记 git_head，未提交改动会被编进生产
+    # （事故：T-1796393867020-50704040 把 ADR-S3 在途切库改动带上生产后回滚）。
+    [switch]$AllowDirtyWorkTree,
+    [string]$DirtyWorkTreeReason = "",
     [string]$TargetDir = "",
     [int]$KeepVersions = 3
 )
@@ -37,6 +42,11 @@ if ($TaskId -notmatch '^T-[0-9]+-[0-9a-z-]+$') {
 # 必须携带原因，否则 fail-closed 拒绝执行。
 if ($MaintenanceWindow -and [string]::IsNullOrWhiteSpace($MaintenanceReason)) {
     throw "-MaintenanceWindow 必须搭配 -MaintenanceReason '<原因>'（授权需可追溯）"
+}
+
+# CG-R1-S：豁免脏工作树同样必须可追溯，否则等于给「把未提交改动编进生产」开永久后门。
+if ($AllowDirtyWorkTree -and [string]::IsNullOrWhiteSpace($DirtyWorkTreeReason)) {
+    throw "-AllowDirtyWorkTree 必须搭配 -DirtyWorkTreeReason '<原因>'（豁免需可追溯）"
 }
 $maintenanceStartedAt = [DateTime]::UtcNow.ToString("o")
 
@@ -785,6 +795,59 @@ function Start-DaemonViaWmiBroker([string]$BinPath, [string]$CmdLine, [string]$L
 }
 
 
+# CG-R1-S：构建输入与 git_head 一致性门禁。
+# 事故背景（T-1796393867020-50704040）：本脚本从 $RepoRoot 工作树构建，而 evidence 只记录
+# git_head 提交号；工作树里有 432 项他人未提交改动时，实际编译输入是「HEAD + 全部 drift」，
+# 结果把 ADR-S3 在途的任务库切库改动编进生产，触发权威切换并被迫回滚。
+#
+# 分类规则（刻意的宽严之别）：
+#   - 已跟踪改动（M/A/D/R/C、已暂存、冲突）：**一律阻断**。这些是真正的代码/配置漂移，
+#     正是事故形态。
+#   - 未跟踪文件：只有落在构建输入目录内才阻断；其余仅告警。任务流会常态产生
+#     evidence/tmp-*.json 之类未跟踪文件，一律阻断会让部署在实践中无法进行，反而催生
+#     绕过门禁的坏习惯。
+#   - -AllowDirtyWorkTree + -DirtyWorkTreeReason：显式豁免，原因与样例清单写入 evidence，
+#     使「这次为什么带着脏输入部署」可审计。
+$script:BuildInputPrefixes = @(
+    "rust_ext/src/", "rust_ext/benches/", "rust_ext/build.rs", "rust_ext/Cargo.toml",
+    "cli/", "server/", "db/", "parsers/", "analyzers/", "cicd/", "callwarden/",
+    "callwarden_core.pyd", "config.py", "cw.py"
+)
+
+function Get-WorkTreeDirtyStatus {
+    # core.quotepath=false：中文/特殊字符路径不被 git 转义成 "\346\226\207"，
+    # 否则前缀归属判定会失效。
+    $lines = @(& git -C $RepoRoot -c core.quotepath=false status --porcelain=v1 2>&1)
+    if ($LASTEXITCODE -ne 0) {
+        throw "无法读取工作树状态（git status exit=$LASTEXITCODE）：$($lines -join '; ')"
+    }
+    $tracked = @(); $untrackedInBuild = @(); $untrackedOther = @()
+    foreach ($raw in $lines) {
+        $line = [string]$raw
+        if ([string]::IsNullOrWhiteSpace($line) -or $line.Length -lt 4) { continue }
+        $xy = $line.Substring(0, 2)
+        $path = $line.Substring(3).Trim()
+        # 重命名/复制行形如 "R  old -> new"，按目标路径判定归属
+        if ($path -match '->') { $path = ($path -split '->')[-1].Trim() }
+        $path = $path.Trim('"').Replace('\', '/')
+        if ($xy -eq '??') {
+            $isBuildInput = $false
+            foreach ($p in $script:BuildInputPrefixes) {
+                if ($path.StartsWith($p, [StringComparison]::OrdinalIgnoreCase)) { $isBuildInput = $true; break }
+            }
+            if ($isBuildInput) { $untrackedInBuild += $path } else { $untrackedOther += $path }
+        } else {
+            $tracked += ("{0} {1}" -f $xy, $path)
+        }
+    }
+    return [pscustomobject]@{
+        tracked                  = @($tracked)
+        untracked_in_build_input = @($untrackedInBuild)
+        untracked_other          = @($untrackedOther)
+        blocking_count           = (@($tracked).Count + @($untrackedInBuild).Count)
+    }
+}
+
 $head = (& git -C $RepoRoot rev-parse HEAD).Trim()
 $version = "{0}-{1}-{2}" -f (Get-Date -Format "yyyyMMdd-HHmmss"), $head.Substring(0, 12), ([guid]::NewGuid().ToString("N").Substring(0, 8))
 $buildDir = Join-Path $TargetDir $(if ($Configuration -eq "release") { "release" } else { $Configuration })
@@ -803,10 +866,41 @@ $result = [ordered]@{
     smoke = @(); rollback = $false; error = $null
     daemon_stops = @()
     maintenance = $null
+    worktree = $null
 }
 New-Item -ItemType Directory -Force -Path $VersionRoot, $EvidenceRoot | Out-Null
 
 try {
+    # CG-R1-S：脏工作树门禁放在**最前**——比维护通告、构建、停进程都早。理由：很久以前
+    # 的维护预检只回答「能否打断共享 daemon」，不回答「要部署的是什么代码」；而脏输入的
+    # 部署本身就不该开始（事故 T-1796393867020-50704040 即在维护授权后一路推进到切换）。
+    $worktree = Get-WorkTreeDirtyStatus
+    $result.worktree = [ordered]@{
+        git_head                 = $head
+        tracked_modified         = @($worktree.tracked)
+        untracked_in_build_input = @($worktree.untracked_in_build_input)
+        untracked_other_count    = @($worktree.untracked_other).Count
+        untracked_other_sample   = @($worktree.untracked_other | Select-Object -First 10)
+        blocking_count           = $worktree.blocking_count
+        waiver_reason            = $(if ($AllowDirtyWorkTree) { $DirtyWorkTreeReason } else { $null })
+        build_input_prefixes     = @($script:BuildInputPrefixes)
+    }
+    if ($worktree.blocking_count -gt 0 -and -not $AllowDirtyWorkTree) {
+        $sample = (@($worktree.tracked) + @($worktree.untracked_in_build_input)) | Select-Object -First 10
+        throw ("DIRTY_WORKTREE: 工作树存在 $($worktree.blocking_count) 项会进入构建输入的改动，" +
+            "本次部署会把未提交内容（而非 git_head $($head.Substring(0, 12))）编译进生产：" +
+            "已跟踪改动 $(@($worktree.tracked).Count) 项 / 构建输入目录内未跟踪 $(@($worktree.untracked_in_build_input).Count) 项。" +
+            "样例: " + ($sample -join '; ') +
+            "。请先提交或清理工作树，或以 -AllowDirtyWorkTree -DirtyWorkTreeReason '<原因>' 显式豁免。" +
+            "本次未构建、未替换、未停止任何进程。")
+    }
+    if ($worktree.blocking_count -gt 0) {
+        Info "脏工作树已显式豁免（reason=$DirtyWorkTreeReason）：$($worktree.blocking_count) 项会进入构建输入"
+    }
+    if (@($worktree.untracked_other).Count -gt 0) {
+        Info "另有 $(@($worktree.untracked_other).Count) 项未跟踪文件不在构建输入目录，不阻断（仅告警）"
+    }
+
     # HOTFIX（T-1796049599272-3ba58568 step#1）：任何构建/替换之前的显式维护
     # 授权预检（fail-closed）。健康判定复用 step#0 的 Test-DaemonEndpointAlive
     # （Endpoint 探活 + pid 归属确认）：进程在但探活不通 = 僵尸/冗余（E3），
