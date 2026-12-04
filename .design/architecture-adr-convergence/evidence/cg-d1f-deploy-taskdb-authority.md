@@ -91,9 +91,37 @@ CG-D1 首次部署已把运行态切到 `callwarden.db`。为使在途任务卡�
 
 ## 5. 剩余验证（重跑部署）
 
-修复提交后从干净 worktree 重跑 `refresh_shared_runtime.ps1`，要求：
-- 回执 JSON `task_db` == `~/.callwarden/governance.db`；
-- 新 daemon ping ok、PID 存活、hash 与 stage 一致；
-- 部署后 `cw task show T-1796405071065-f58c3608` 与 `cw task list` 仍正常（任务库未被切走）。
+修复提交 `22999606ecdd0d60217c4a6af8674d0d98cc0b89` 后，从干净 worktree
+（`C:\git_work\cw-deploy\callwarden`，`git reset --hard 2299960`，0 脏项）重跑：
 
-> 重跑结果见本节续（部署完成后追加）。
+```powershell
+.\scripts\refresh_shared_runtime.ps1 -TaskId T-1796407182190-7e6aa5bc `
+  -Configuration release -MaintenanceWindow `
+  -MaintenanceReason 'CG-D1F 修复后重跑部署：验证脚本按 daemon.json 声明的 governance.db 解析任务库（不再硬编码 callwarden.db），二进制同 49ca6d6 功能集' `
+  -RunSmokeTests
+```
+
+回执：`~/.callwarden/runtime/evidence/20261205-020137-22999606ecdd-d58e336b.json`
+
+| 项 | 值 |
+| --- | --- |
+| status / rollback / error | `passed` / `false` / `null` |
+| **task_db（新增字段）** | `C:\Users\wanpi\.callwarden\governance.db` |
+| git_head | `22999606ecdd0d60217c4a6af8674d0d98cc0b89` |
+| 新 daemon | PID 18360，`python_free`，HTTPS，ping exit 0 |
+| cw-daemon.exe | 54,131,200 字节，sha256 `243ea5e8…`（与 stage/回执一致，功能集同 49ca6d6） |
+| 脏工作树门禁 | `blocking_count = 0`（未使用 `-AllowDirtyWorkTree`） |
+| smoke | `cw.py --version` → `callwarden 0.3.23`；`cw.py daemon ping` → ok；均 exit 0 |
+| 维护窗口 | 授权并带原因，结束后通告已删除 |
+
+部署后即时核验（daemon 已用新任务库）：
+
+| 检查 | 结果 |
+| --- | --- |
+| `cw daemon ping` | ok，pid 18360，`task_db_fingerprint` = `68ad3dcd…`（与重启恢复态一致） |
+| `cw task list --flat` 最新卡 | `T-1796407182190-7e6aa5bc`（CG-D1F，governance.db 最新） |
+| `cw task show T-1796405071065-f58c3608` | 正常（CG-D1 卡可读，未再出现 `E_TASK_BINDING_MISSING`） |
+| `runtime/current/cw.exe --version` | `cw 0.3.23` |
+
+结论：部署脚本已按 `显式 env > config 声明 > 权威默认` 解析任务库，重跑部署后端到端一致，
+不再有「部署把在途任务卡切走」的副作用。
