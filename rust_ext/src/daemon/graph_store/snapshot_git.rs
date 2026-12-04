@@ -519,7 +519,7 @@ pub(crate) fn load_blob_hashes(
 
 /// 执行只读 git 命令并返回 stdout（UTF-8 lossy）。
 pub(crate) fn run_git(repo_root: &Path, args: &[&str]) -> Result<String, SnapshotGitError> {
-    let output = Command::new("git")
+    let output = crate::daemon::subprocess::git()
         .arg("-C")
         .arg(repo_root)
         .args(args)
@@ -554,7 +554,7 @@ fn cat_file_batch(
     if oids.is_empty() {
         return Ok(map);
     }
-    let mut child = Command::new("git")
+    let mut child = crate::daemon::subprocess::git()
         .arg("-C")
         .arg(repo_root)
         .args(["cat-file", "--batch"])

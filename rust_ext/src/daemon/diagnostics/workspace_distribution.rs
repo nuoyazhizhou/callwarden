@@ -310,7 +310,7 @@ pub fn probe_repo(canonical_root: &str) -> RepoProbe {
     if !dir.is_dir() {
         return RepoProbe::default();
     }
-    let output = match Command::new("git")
+    let output = match crate::daemon::subprocess::git()
         .arg("-C")
         .arg(dir)
         .arg("rev-parse")

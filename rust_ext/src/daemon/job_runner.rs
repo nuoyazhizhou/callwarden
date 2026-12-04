@@ -493,7 +493,7 @@ fn exec_semgrep(ctx: &JobContext) -> Result<Value, String> {
     let mut conn = open_db(ctx)?;
     let root = workspace_root(&conn, ctx.workspace_id)?;
     let semgrep = which("semgrep").ok_or_else(|| "semgrep 未安装（PATH 中找不到 semgrep）".to_string())?;
-    let mut cmd = std::process::Command::new(&semgrep);
+    let mut cmd = crate::daemon::subprocess::command(&semgrep);
     cmd.arg("--json")
         .arg("--config")
         .arg("p/default")
@@ -748,7 +748,7 @@ fn exec_git_history(ctx: &JobContext) -> Result<Value, String> {
     // 非版本号，不能由客户端 head_sha 替代），但须先校验是 git 仓库
     ensure_git_repo(&root)?;
     let max_commits = get_int_param_or(&ctx.params, "max_commits", 100);
-    let output = std::process::Command::new("git")
+    let output = crate::daemon::subprocess::git()
         .args(["log", "--format=%H|%an|%ae|%at|%s", "--name-status", "-n"])
         .arg(max_commits.to_string())
         .current_dir(&root)
@@ -839,7 +839,7 @@ fn exec_git_blame(ctx: &JobContext) -> Result<Value, String> {
         if ctx.cancel_flag.load(Ordering::SeqCst) {
             break;
         }
-        let output = std::process::Command::new("git")
+        let output = crate::daemon::subprocess::git()
             .args(["log", "-1", "--format=%H|%an|%ae|%at", "--"])
             .arg(&rel)
             .current_dir(&root)

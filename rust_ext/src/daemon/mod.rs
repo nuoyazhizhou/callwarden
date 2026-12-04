@@ -84,6 +84,8 @@ pub mod clock;
 /// Protected_Mutation 串行化点（D0 3.7，Req 14.6, 14.7, 14.14）
 /// daemon 进程内唯一写操作入口，带请求超时
 pub mod serialization;
+/// daemon 侧子进程统一构造（Windows 下 `CREATE_NO_WINDOW`，不弹控制台窗口）
+pub mod subprocess;
 
 /// Daemon 侧 Attestation 签发与校验（D0 3.9，Req 14.13）
 /// 基于 Peer_Credential 派生 Identity + Authoritative_Clock 签发，HMAC-SHA256 签名

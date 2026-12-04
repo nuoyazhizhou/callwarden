@@ -131,7 +131,7 @@ fn run_semgrep_cli(
     let semgrep = find_semgrep_cli().ok_or_else(|| {
         "Semgrep CLI not found. Please run: pip install semgrep".to_string()
     })?;
-    let mut cmd = std::process::Command::new(&semgrep);
+    let mut cmd = crate::daemon::subprocess::command(&semgrep);
     cmd.arg("--config")
         .arg(config)
         .arg("--json")
@@ -422,7 +422,7 @@ pub fn handle_scan_semgrep_incremental(
 
 /// git diff --name-only base...head。
 fn git_diff_changed(root: &std::path::Path, base: &str, head: &str) -> Vec<String> {
-    let mut cmd = std::process::Command::new("git");
+    let mut cmd = crate::daemon::subprocess::git();
     cmd.arg("diff").arg("--name-only").arg(format!("{base}...{head}")).current_dir(root);
     let output = match cmd.output() {
         Ok(o) => o,

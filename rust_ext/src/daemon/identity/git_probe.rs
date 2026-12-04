@@ -231,7 +231,7 @@ pub fn identify_repo(canonical_path: &str) -> Result<RepoIdentity, PathError> {
 
 /// 执行只读 git 命令（参数数组，工作目录由 `-C` 指定）。
 fn run_git(cwd: &str, args: &[&str]) -> Result<std::process::Output, PathError> {
-    std::process::Command::new("git")
+    crate::daemon::subprocess::git()
         .arg("-C")
         .arg(cwd)
         .args(args)

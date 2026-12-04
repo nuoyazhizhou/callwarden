@@ -498,7 +498,7 @@ impl CompatAdapter {
     // ---------- 生命周期内部实现 ----------
 
     fn spawn_locked(&self, inner: &mut CompatWorkerState) -> Result<(), String> {
-        let mut cmd = Command::new(&self.cfg.python);
+        let mut cmd = crate::daemon::subprocess::command(&self.cfg.python);
         cmd.arg(&self.cfg.worker_script)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -617,7 +617,7 @@ mod tests {
         let py = std::env::var("CW_COMPAT_PYTHON").ok().filter(|s| !s.is_empty())
             .unwrap_or_else(_default_python);
         // 探测解释器可用性
-        let probe = Command::new(&py).arg("-c").arg("import sys; print(sys.version_info[0])").output();
+        let probe = crate::daemon::subprocess::command(&py).arg("-c").arg("import sys; print(sys.version_info[0])").output();
         if probe.map(|o| o.status.success()).unwrap_or(false) {
             Some(py)
         } else {

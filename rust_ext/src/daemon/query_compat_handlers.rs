@@ -2362,7 +2362,7 @@ pub fn handle_bootstrap_status(
             .map_err(|e| DaemonRpcError::internal_error(format!("bootstrap workspace: {e}")))?;
         if let Some(root) = &workspace_root {
             if std::path::Path::new(root).join(".git").is_dir() {
-                if let Ok(output) = std::process::Command::new("git")
+                if let Ok(output) = crate::daemon::subprocess::git()
                     .args(["rev-parse", "HEAD"])
                     .current_dir(root)
                     .output()
@@ -6999,7 +6999,7 @@ fn dash_overview_git(conn: &Connection, workspace_id: i64) -> (String, bool, boo
             |r| r.get(0),
         )
         .unwrap_or_default();
-    let git_head = std::process::Command::new("git")
+    let git_head = crate::daemon::subprocess::git()
         .args(["-C", &root, "rev-parse", "HEAD"])
         .output()
         .ok()

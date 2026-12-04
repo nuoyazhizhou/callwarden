@@ -2394,7 +2394,7 @@ pub fn http_manifest_dir() -> PathBuf {
 
 /// 运行时捕获 git commit。
 pub fn current_git_commit() -> String {
-    std::process::Command::new("git")
+    crate::daemon::subprocess::git()
         .args(["rev-parse", "HEAD"])
         .output()
         .ok()
