@@ -79,7 +79,8 @@
 ### 2.2 关键列
 
 - `paths(path_id, rel_path UNIQUE)`；`snapshot_entries(snapshot_id, path_id, blob_id, mode)`
-- `blobs(blob_id, blob_hash UNIQUE, size, total_lines)` —— **无内容列**
+- `blobs(blob_id, blob_hash UNIQUE, size, total_lines)` —— **无内容列**（与 legacy
+  `file_contents` 一致，非缺口，见 §9 决策 2）
 - `blob_parses(parse_id, blob_id, language, parser_fingerprint, status, failure_reason)`
 - `blob_symbols(parse_id, local_id, symbol_hash, name, local_qualified_name, lexical_parent_local_id,
   kind, visibility, start_line/end_line/start_col/end_col, signature, depth)`
@@ -99,7 +100,7 @@
 | `file_instances(workspace_id, rel_path, file_id)` | `paths(rel_path)` + `snapshot_entries(snapshot_id, path_id, blob_id)` + `overlay_entries(workspace_id, path_id, ...)` | **部分覆盖** | workspace→base snapshot 绑定在 registry/workspace 侧，不在 graph.db 内；旧查询的 `fi.id` 无对应 |
 | `file_instances.mtime` | `overlay_entries.observed_mtime_ns`；`file_versions.mtime` | **部分覆盖** | 已提交文件在 K 层无"当前 mtime"，`db_bootstrap` 的非 Git 变化检测会失源 |
 | `files(path, language, size, lines)` | `blobs(size,total_lines)` + `blob_parses.language` | **部分覆盖** | 无"每路径单一语言"视图；同一 blob 多语言 parse 时需规则裁决 |
-| `file_contents(content_hash, content)` | `blobs(blob_hash, size, total_lines)` | **缺列** | `blobs` 不存正文，读正文需回源磁盘/CAS |
+| `file_contents(content_hash, language, total_lines)` | `blobs(blob_hash, size, total_lines)` + `blob_parses.language` | **可覆盖（同一口径）** | legacy `file_contents` 本身不存文件正文（`db/schema.py:26-31`），K 层不存正文与现状一致；正文统一按 §9 决策 2 三级回源 |
 | `symbols(id, qualified_name, kind, lines, parent)` | `blob_symbols(parse_id, local_id, symbol_hash, ...)` | **部分覆盖** | 符号身份改为 `(parse_id, local_id)` + `symbol_hash`；旧 `symbols.id` 数值 id 不具跨版本稳定性 |
 | `calls(caller, callee, line, file_id)` | `blob_raw_calls`（未解析）+ `resolved_edges`（已解析，按 scope） | **部分覆盖** | 未解析态按 `callee_text`；解析态按 `callee_symbol_hash`，两者语义不同 |
 | `file_versions` / `file_symbol_versions` / `call_versions` | H 层同名表 | **可覆盖（同一份列）** | 但 `file_version_id` 关联链见缺口 G1 |
@@ -113,7 +114,10 @@
   而 `file_instances` 不在 graph.db，`file_versions` 也没有 `path_id`。
   ⇒ **任何"workspace W 的 rel_path P 的当前符号/调用"查询都无法从 H 层回答**，
   影响 `impact`、`evolution`、`tests`、orphan/heatmap/comment-coverage、`cw callers` 的版本化路径。
-- **G2**：`blobs` 无正文列 ⇒ `cw file`、`get_file_content`、RAG 上下文回填需回源磁盘或 CAS。
+- **G2（已降级为非缺口，2026-12-04 更正）**：`blobs` 无正文列，但 legacy `file_contents`
+  （`db/schema.py:26-31`）同样只有 `content_hash/language/total_lines`，**从不存文件正文**
+  ⇒ 与现状一致，无需新增列；`cw file`、`get_file_content`、RAG 上下文回填按 §9 决策 2
+  的三级回源（磁盘 → `git show` → CAS）实现。
 - **G3**：无 FTS5 ⇒ 文本/名字模糊检索能力无法等价迁移（需新建索引或改为 K 层前缀扫描）。
 - **G4**：符号身份重定义 ⇒ 所有对外返回 `symbol_id` 的 RPC/MCP 工具需重新约定稳定性口径
   （`(parse_id, local_id)` 是否可跨 snapshot 复用）。
@@ -140,7 +144,8 @@
    （`cw file` 的清单部分、`cw symbol` 的名字检索、`get_file_symbols`、stats 基础计数）。
 2. **必须等 G1 解决才能切**：一切以 `file_versions` 为起点的版本化查询
    （impact / evolution / tests / orphan / heatmap / comment-coverage / 版本化 callers）。
-3. **必须先做数据侧决策**：G2 正文回源策略、G3 检索替代方案、G4 符号 id 口径。
+3. **数据侧决策已定稿（§9）**：正文走三级回源、检索走 graph.db FTS5(trigram)、符号 id 对外用
+   `symbol_hash` + locator；实现分别落在 CG-C1 / CG-C2 / CG-C3，不再在实现卡内重开选项。
 4. 因此**不建议**把 #6「移动旧库」当作本规划的终点条件——本规划只决定"怎么切"，
    真正可移库要等 §5 的 A/B 两组任务全部闭环。
 
@@ -164,7 +169,7 @@
 
 | 卡 | 范围 | 白名单（示例） | 验收 |
 | --- | --- | --- | --- |
-| **CG-B0（前置，阻塞全组）** | G1 方案落地：二选一（见 §9 决策 1）——① 给 `file_versions` 增 `path_id`；② 新增 `file_instance_map(path_id, file_instance_id)` 映射表。含回填迁移 + 唯一约束 + 迁移校验扩展 | `daemon/graph_store/schema.rs`、`daemon/migration/*` | 迁移后 100% `file_versions.file_instance_id` 可解析到 path_id；迁移校验新增该不变量 |
+| **CG-B0（前置，阻塞全组）** | G1 方案落地（§9 决策 1 已定稿）：新增 `file_instance_map(file_instance_id PK, workspace_id, path_id, archived, UNIQUE(workspace_id,path_id))` + `idx_fim_ws_path` 映射表，**不扩** `file_versions`。含回填迁移 + 唯一约束 + 迁移校验扩展 | `daemon/graph_store/schema.rs`、`daemon/migration/*` | 迁移后 100% `file_versions.file_instance_id` 可解析到 path_id；迁移校验新增该不变量 |
 | **CG-B1** | 版本化符号/调用查询改为 `(path_id, snapshot)` 起点 | `daemon/query_compat_handlers.rs` | 对拍：`cw symbol`/`cw callers` 版本化路径差异 0 |
 | **CG-B2** | impact / evolution / tests 三族只读面 | `daemon/*impact*`、`cli/impact.rs`、`cli/issues_tests.rs` | 对拍差异 0；blast radius 集合级完全一致 |
 | **CG-B3** | orphan / heatmap / comment-coverage / top-callers / deepest | `daemon/query_compat_handlers.rs`、`daemon/compat_native_handlers.rs` | 对拍差异 0 |
@@ -173,9 +178,9 @@
 
 | 卡 | 范围 | 验收 |
 | --- | --- | --- |
-| **CG-C1** | 正文读取策略（G2）：`cw file` 正文回源磁盘/CAS，或 `blobs` 增 `content` 列（见 §9 决策 2） | 正文读取与旧库逐字节相等 |
-| **CG-C2** | 检索替代（G3）：FTS5 建到 graph.db / 前缀索引 / 内存索引 三方案对比 + 落地（见 §9 决策 3） | `cw search` Top-N 命中集合与旧库差异 ≤1% |
-| **CG-C3** | 符号 id 口径（G4）：对外返回的 symbol 身份约定 + 兼容层 | 契约测试：同 snapshot 内 id 稳定、跨 snapshot 有明确语义 |
+| **CG-C1** | 正文读取（§9 决策 2 已定稿）：不加 `content` 列，`cw file` / `get_file_content` 走三级回源（磁盘 → `git show` → CAS），符号正文按文件正文 + 行范围重切 | 正文读取与旧库逐字节相等 |
+| **CG-C2** | 检索替代（§9 决策 3 已定稿）：graph.db 建 FTS5 `tokenize='trigram'` 外部内容表（源 `blob_symbols`），CJK 走 LIKE 回退 | `cw search` Top-N 命中集合与旧库差异 ≤1% |
+| **CG-C3** | 符号 id 口径（§9 决策 4 已定稿）：对外 `symbol_hash` + `locator{path,start_line,end_line}`，字段名保留 `symbol_id` 走 1 个版本 deprecation | 契约测试：同 snapshot 内 id 稳定、跨 snapshot 有明确语义 |
 
 ### D 组：收口与灰度
 
@@ -216,24 +221,81 @@
 ## 8. 灰度与回滚
 
 1. **灰度开关**：`CW_CODEGRAPH_SOURCE=legacy|graph`，默认 `legacy`；支持按命令白名单灰度
-   （先 `symbol`/`callers`，再 `impact`，最后全量）。
+   （§9 决策 5 已定稿顺序：`symbol`/`file` → `callers`/`callees` → `impact`/`evolution`/`tests`
+   → `search`/`stats` → 全量）。**每一级需连续 ≥3 天零回退事件**才允许进入下一级。
 2. **数据回滚**：切读不改旧库数据；`graph.db` 只读使用，回滚=改开关。
 3. **移库回滚**（#6 之后）：旧库仅改名进 `backups/`，回滚=改开关 + 改回文件名（已在
    `T-1796368918742-9733db08` 的治理层切库中实测过一次同型回滚）。
-4. **禁止**在 D1 未全绿前执行 #6。
+4. **禁止**在 D1 未全绿前执行 #6。移库前观察期 **≥7 天**（§9 决策 5）；
+   旧库移入 `backups/` 后**保留 30 天**再评估清理。
 
 ---
 
-## 9. 需决策项（进入实现卡前必须关闭）
+## 9. 决策项（已定稿 2026-12-04，用户逐项批准）
 
-| # | 决策 | 选项 | 影响 |
-| --- | --- | --- | --- |
-| 1 | G1 落点 | ① `file_versions` 增 `path_id`（改 H 层列，迁移校验需扩）② 新增 `file_instance_map` 映射表（不改 H 层，多一跳 JOIN） | 决定 B 组全部卡的实现形态 |
-| 2 | 正文策略 | ① 回源磁盘/CAS（graph.db 不存正文）② `blobs` 增 `content` 列（体积约翻倍，但读取自洽） | 决定 CG-C1 与 `cw file` 行为 |
-| 3 | 检索替代 | ① graph.db 建 FTS5 ② 前缀索引 ③ 内存索引（进程内） | 决定 CG-C2 与 `cw search` 语义 |
-| 4 | 符号 id 口径 | ① 保持 `(parse_id, local_id)` 内部身份，对外用 `symbol_hash` ② 对外暴露"路径+行号"稳定键 | 决定 CG-C3 与 MCP 工具契约 |
-| 5 | 观察期与灰度默认 | N 天 + 默认 legacy | 决定 CG-D2/D3 排期 |
+> 以下 5 项原为产品/架构待决项，已于 2026-12-04 由用户逐项批准并定稿。实现卡（A/B/C/D 组）
+> 直接按此口径落地，**不得在卡内重新开选项**；如需变更，走新决策任务并回写本节。
 
-> 上述 5 项都是**产品/架构决策**，不是 Executor 可自行决定的实现细节；建议由 Planner 复核后
-> 交用户裁决，再开 A/B/C/D 各卡。
+### 决策 1：G1 落点 = 新增 `file_instance_map` 映射表（不扩 `file_versions`）
+
+```sql
+CREATE TABLE IF NOT EXISTS file_instance_map (
+    file_instance_id INTEGER PRIMARY KEY,
+    workspace_id     INTEGER NOT NULL,
+    path_id          INTEGER NOT NULL,
+    archived         INTEGER NOT NULL DEFAULT 0,
+    UNIQUE (workspace_id, path_id)
+);
+CREATE INDEX IF NOT EXISTS idx_fim_ws_path ON file_instance_map (workspace_id, path_id);
+```
+
+**依据**
+
+- 实测 525 个 `rel_path` 跨多 workspace（同一路径最多 9 个 `file_instance`）⇒ 必须用
+  `(workspace_id, path_id)` 表达"每 workspace 每路径一个当前实例"；只给 `file_versions`
+  加 `path_id` 会丢掉 workspace 归属维度。
+- `paths.path_id` 仅按 `rel_path` 全局唯一（`rust_ext/src/daemon/graph_store/schema.rs:120-123`），
+  `path_id` 本身不含 workspace。
+- `file_versions` 42052 行 / 42037 个 `file_instance` ⇒ 一行版本只对应一个实例，映射表以
+  `file_instance_id` 作主键即可，1:1 足够。
+- H 层「列与旧库逐列一致」是冻结决策（`schema.rs` 决策披露 1，`migrate_h_layer` 有"不漂移"单测），
+  扩 `file_versions` 列会破坏该不变量与迁移校验。
+
+### 决策 2：正文不加 `content` 列，三级回源；符号正文重切
+
+- `blobs` **不新增** `content` 列。
+- 文件正文读取顺序：① workspace 磁盘当前文件 → ② `git show <commit>:<path>`（历史版本）→
+  ③ CAS 命中（`cas.db` 的 `cas_file_cache`）。
+- 符号正文 = 文件正文 + `[start_line, end_line]` 行范围重切。
+
+**依据**
+
+- legacy `file_contents` 只有 `content_hash / language / total_lines / first_seen_at`
+  （`db/schema.py:26-31`），**从不存文件正文**；只有 `symbol_contents.content`
+  （`db/schema.py:116-125`）存符号级正文。
+- `cas.db` 仅 `cas_file_cache` 2403 / `cas_symbol_contents` 25218，是**增量缓存**而非权威全文库。
+- 因此 graph.db 不存正文 = 与现状一致（原 G2"缺列"表述已更正为非缺口），`cw file` 行为不变。
+
+### 决策 3：检索替代 = graph.db 内建 FTS5 `trigram` 外部内容表
+
+- 新增 FTS5 external-content 表（`content='blob_symbols'`，源表是普通 rowid 表），
+  `tokenize='trigram'`；索引列：`name`、`local_qualified_name`、`signature`。
+- CJK / 短查询（<3 字符）走 `LIKE` 回退——trigram 对此类查询无效，且 `cli/search.rs` 的
+  `build_fts_query("中文")` 现状本就抛错。
+- 口径对齐 legacy `symbols_fts`（`db/schema.py:1080-1084`）。
+
+### 决策 4：符号 id 对外 = `symbol_hash` + `locator`，不暴露自增 id
+
+- 对外稳定身份：`symbol_hash` + `locator{path, start_line, end_line}`。
+- 字段名仍叫 `symbol_id`（值改为 `symbol_hash`），保留 **1 个版本 deprecation 期**；
+  兼容层读旧值时按 `locator` 反查。
+- 内部身份仍是 `(parse_id, local_id)`，不外泄。
+
+### 决策 5：灰度顺序与观察期
+
+- `CW_CODEGRAPH_SOURCE` 默认 `legacy`。
+- 灰度顺序：`symbol`/`file` → `callers`/`callees` → `impact`/`evolution`/`tests` →
+  `search`/`stats` → 全量。
+- 每级需 **≥3 天零回退事件**；移库（#6）前总观察期 **≥7 天**；旧库在 `backups/`
+  保留 **30 天**。
 
