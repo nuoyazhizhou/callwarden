@@ -949,6 +949,28 @@ def authority_daemon_diagnostic(authority_id: str = "") -> Dict[str, Any]:
     }
 
 
+def _daemon_config_json_path() -> str:
+    """Rust daemon 配置文件路径：`<data_root>/daemon.json`。
+
+    stage3-checkpoint-G6：daemon 此前由本函数以 `--http-bind` 启动、从不带
+    `--config`，导致 `graph_model.migration.switch` 写入的配置对运行中进程
+    永久无效。现统一传 `--config`，路径与
+    `scripts/refresh_shared_runtime.ps1` 保持一致；文件本体的生成由 daemon
+    自身负责（`load_or_init_daemon_config`：缺失时自举默认配置），本函数
+    只提供稳定路径。
+
+    `CW_DAEMON_CONFIG` 环境变量可显式覆盖（测试/多实例隔离）。
+    """
+    explicit = os.environ.get("CW_DAEMON_CONFIG", "").strip()
+    if explicit:
+        return explicit
+    if sys.platform == "win32":
+        base = os.path.join(os.path.expanduser("~"), ".callwarden", "daemon")
+    else:
+        base = "/var/lib/callwarden"
+    return os.path.join(base, "daemon.json")
+
+
 def spawn_http_daemon(wait_window: float = 15.0) -> Optional[str]:
     """启动本机 HTTP daemon(detached 进程),返回就绪后的 endpoint;失败返回 None。
 
@@ -1042,7 +1064,10 @@ def spawn_http_daemon(wait_window: float = 15.0) -> Optional[str]:
         child_env["CW_DAEMON_TASK_DB"] = _AUTHORITY_TASK_DB
         # 显式权威 bind：不再 pop 掉交给默认动态端口。
         child_env["CW_DAEMON_HTTP_BIND"] = bind_spec
-        cmd = [daemon_bin, "--http-bind", bind_spec]
+        # G-6：显式 --config，使阶段 3 配置切换在重启后真正生效。
+        cfg_path = _daemon_config_json_path()
+        child_env.setdefault("CW_DAEMON_CONFIG", cfg_path)
+        cmd = [daemon_bin, "--http-bind", bind_spec, "--config", cfg_path]
 
         try:
             if sys.platform == "win32":
@@ -1059,8 +1084,9 @@ def spawn_http_daemon(wait_window: float = 15.0) -> Optional[str]:
                     start_new_session=True,
                     env=child_env,
                 )
-            logger.info("spawn_http_daemon: 已启动 detached daemon: %s --http-bind %s",
-                        daemon_bin, bind_spec)
+            logger.info(
+                "spawn_http_daemon: 已启动 detached daemon: %s --http-bind %s --config %s",
+                daemon_bin, bind_spec, cfg_path)
         except OSError as exc:
             logger.error("spawn_http_daemon: 启动失败: %s", exc)
             return None

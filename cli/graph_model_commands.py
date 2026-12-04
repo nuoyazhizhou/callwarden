@@ -23,7 +23,7 @@
     cw graph-model migration plan --legacy <db> --graph <db> [--tolerance 0.01]
     cw graph-model migration execute --legacy <db> --graph <db>      # 别名 migrate
     cw graph-model migration compare --legacy <db> --graph <db> --governance <db>
-    cw graph-model migration switch --config <daemon.json> --graph <db>
+    cw graph-model migration switch --config <daemon.json> --graph <db> [--restart]
     cw graph-model migration rollback --config <daemon.json>
 
 阶段 2 治理库 bootstrap（stage3-checkpoint-G5 整改，`graph_model.migration.governance.*`）：
@@ -36,7 +36,10 @@
 from __future__ import annotations
 
 import argparse
+import io
 import json
+import sys
+from contextlib import redirect_stdout
 from typing import Any, Dict, List, Optional, Tuple
 
 from .dispatcher import call_daemon
@@ -143,6 +146,18 @@ def _build_parser() -> argparse.ArgumentParser:
     switch.add_argument("--config", dest="config_path", required=True,
                         help="daemon 配置文件路径（在其旁生成 .stage3-backup）")
     switch.add_argument("--graph", dest="graph_path", required=True, help="目标 graph.db 路径")
+    switch.add_argument(
+        "--restart",
+        action="store_true",
+        help="写配置后受控重启 daemon 并校验生效；失败自动 rollback 并再次重启（Req 15.9）",
+    )
+    switch.add_argument(
+        "--restart-timeout",
+        dest="restart_timeout",
+        type=float,
+        default=60.0,
+        help="重启后等待 daemon 就绪的秒数（默认 60）",
+    )
     switch.add_argument("--json", action="store_true", help=JSON_FLAG_HELP)
     rollback = mig_sub.add_parser("rollback", help="按 .stage3-backup 回退图谱路径")
     rollback.add_argument("--config", dest="config_path", required=True,
@@ -316,6 +331,94 @@ def _format(result: Any, as_json: bool, list_key: Optional[str]) -> None:
     print(result)
 
 
+def _same_path(left: str, right: str) -> bool:
+    """路径等价比较（Windows 忽略大小写与分隔符差异，避免误判触发回退）。"""
+    def norm(value: str) -> str:
+        value = value.strip().replace("\\", "/").rstrip("/")
+        return value.lower() if sys.platform == "win32" else value
+
+    return norm(left) == norm(right)
+
+
+def _restart_daemon(wait_seconds: float) -> None:
+    """受控重启本机 HTTP daemon（stop → start --wait）。
+
+    daemon 生命周期命令的 JSON 输出被抑制，避免与本命令结果混淆；
+    非 0 退出码原样转为异常，由调用方决定是否回退。
+    """
+    from .daemon_commands import run_daemon_command
+
+    buffer = io.StringIO()
+    with redirect_stdout(buffer):
+        stop_rc = run_daemon_command(["stop"])
+        start_rc = run_daemon_command(["start", "--wait", str(wait_seconds)]) if stop_rc == 0 else 1
+    if stop_rc != 0:
+        raise RuntimeError(f"E_DAEMON_STOP_FAILED: cw daemon stop 返回 {stop_rc}")
+    if start_rc != 0:
+        raise RuntimeError(f"E_DAEMON_START_FAILED: cw daemon start 返回 {start_rc}")
+
+
+def _verify_effective_config(config_path: str, graph_path: str) -> None:
+    """校验配置文件里的生效图谱路径与切换目标一致（Req 15.9 健康校验）。"""
+    try:
+        with open(config_path, "r", encoding="utf-8") as fh:
+            cfg = json.load(fh)
+    except (OSError, ValueError) as exc:
+        raise RuntimeError(f"E_STAGE_SWITCH_CONFIG_UNREADABLE: {exc}") from exc
+    effective = str(cfg.get("codegraph_db_path_template", ""))
+    if not _same_path(effective, graph_path):
+        raise RuntimeError(
+            f"E_STAGE_SWITCH_NOT_EFFECTIVE: 配置生效值 {effective!r} 与目标 {graph_path!r} 不符"
+        )
+
+
+def _run_switch_with_restart(args: argparse.Namespace) -> int:
+    """配置切换 → 受控重启 → 生效校验；任一步失败自动 rollback 并再次重启。
+
+    Req 15.9：切换后服务不可用或配置未生效时，必须恢复原配置路径并重启。
+    返回 0 表示切换已生效；1 表示已尝试回退（`rolled_back` 字段说明回退是否完整）。
+    """
+    switch_result = call_daemon(
+        "graph_model.migration.switch",
+        {"config_path": args.config_path, "graph_path": args.graph_path},
+        "PROTECTED_MUTATION",
+    )
+    try:
+        _restart_daemon(args.restart_timeout)
+        _verify_effective_config(args.config_path, args.graph_path)
+    except Exception as exc:  # 编排层需捕获任意失败并回退，不得静默继续
+        rollback_errors: List[str] = []
+        try:
+            call_daemon(
+                "graph_model.migration.rollback",
+                {"config_path": args.config_path},
+                "PROTECTED_MUTATION",
+            )
+        except Exception as rb_exc:  # 回退失败必须留痕，不能掩盖原始失败
+            rollback_errors.append(f"rollback: {rb_exc}")
+        try:
+            _restart_daemon(args.restart_timeout)
+        except Exception as restart_exc:  # 回退后的重启失败同样留痕
+            rollback_errors.append(f"restart: {restart_exc}")
+        print(json.dumps({
+            "ok": False,
+            "action": "switch_restart",
+            "stage": "verify",
+            "error": str(exc),
+            "rolled_back": not rollback_errors,
+            "rollback_errors": rollback_errors,
+            "switch": switch_result,
+        }, ensure_ascii=False, indent=2, sort_keys=True))
+        return 1
+    print(json.dumps({
+        "ok": True,
+        "action": "switch_restart",
+        "verified": True,
+        "switch": switch_result,
+    }, ensure_ascii=False, indent=2, sort_keys=True))
+    return 0
+
+
 def run_graph_model_command(argv: List[str]) -> int:
     """入口：解析参数 → 调用 daemon RPC → 格式化输出。"""
     parser = _build_parser()
@@ -325,6 +428,13 @@ def run_graph_model_command(argv: List[str]) -> int:
         argv = ["migration", *argv]
     args = parser.parse_args(argv)
     args.action = _ACTION_ALIASES.get(args.action, args.action)
+    # G-6：switch --restart 走受控重启编排（写配置 → 重启 → 校验 → 失败回退）
+    if (
+        args.group == "migration"
+        and args.action == "switch"
+        and getattr(args, "restart", False)
+    ):
+        return _run_switch_with_restart(args)
     method, params = _collect(args)
     governance_execute = (
         args.group == "migration"

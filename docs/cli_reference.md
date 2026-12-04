@@ -7330,7 +7330,7 @@ cw graph-model migration status --legacy <callwarden.db> --graph <graph.db> [--g
 cw graph-model migration plan --legacy <callwarden.db> --graph <graph.db> [--tolerance 0.01] [--json]
 cw graph-model migration execute --legacy <callwarden.db> --graph <graph.db> [--json]
 cw graph-model migration compare --legacy <callwarden.db> --graph <graph.db> --governance <governance.db> [--tolerance 0.01] [--json]
-cw graph-model migration switch --config <daemon.json> --graph <graph.db> [--json]
+cw graph-model migration switch --config <daemon.json> --graph <graph.db> [--restart] [--json]
 cw graph-model migration rollback --config <daemon.json> [--json]
 ```
 
@@ -7344,6 +7344,8 @@ cw graph-model migration rollback --config <daemon.json> [--json]
 | `--graph` | 全部（rollback 除外） | 目标图库路径（`graph.db`） |
 | `--governance` | compare 必填 | 治理库路径（生产 repo ↔ 旧 workspace 映射来源） |
 | `--config` | switch/rollback | daemon 配置文件路径（备份写在同目录 `.stage3-backup`） |
+| `--restart` | 否（switch） | 写配置后受控重启 daemon 并校验生效；失败自动 rollback 并再次重启（Req 15.9） |
+| `--restart-timeout` | 否 | 重启后等待 daemon 就绪秒数，默认 `60` |
 | `--tolerance` | 否 | 符号数允许偏差，默认 `0.01`（1%） |
 | `--json` | 否 | 以 JSON 输出 |
 
@@ -7353,6 +7355,10 @@ cw graph-model migration rollback --config <daemon.json> [--json]
 - `execute`：旧库与目标图库同文件被拒；迁移失败返回 `E_H_LAYER_*`；
 - `switch`：目标 `graph.db` 不存在 → `E_STAGE_SWITCH_TARGET_MISSING`；已指向目标 →
   `E_STAGE_SWITCH_NOT_SWITCHED`（不覆盖回退依据）；
+- `switch --restart`：重启后配置未生效 → `E_STAGE_SWITCH_NOT_EFFECTIVE`；
+  配置文件不可读/非法 → `E_STAGE_SWITCH_CONFIG_UNREADABLE`；stop/start 非 0 →
+  `E_DAEMON_STOP_FAILED` / `E_DAEMON_START_FAILED`。以上任一失败均触发
+  `rollback` + 再次重启，结果以 `rolled_back` / `rollback_errors` 回显；
 - `rollback`：无 `.stage3-backup` → `E_STAGE_SWITCH_NOT_SWITCHED`。
 
 **退出码**

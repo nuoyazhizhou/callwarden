@@ -1,0 +1,82 @@
+{
+  "task_id": "T-1796353161700-de4eabd4",
+  "title": "[ADR-S3] 配置切换运行时生效：--config 持久化启动 + 受控重启编排与健康回退",
+  "spec": "architecture-adr-convergence",
+  "gap": "stage3-checkpoint-G6",
+  "requirement_refs": ["15.8", "15.9"],
+  "created_at": "2026-12-04",
+  "producer": {
+    "agent_id": "executor-adr-s3",
+    "agent_instance_id": "executor-adr-s3-inst1",
+    "model_id": "DeepSeek-V4.1-Flash",
+    "role": "implementer"
+  },
+  "root_cause": "daemon 由部署脚本与 cw daemon start 以 --http-bind 启动、从不带 --config；DaemonConfig::switch_stage3_config_file 只写 <config>.json 与 .stage3-backup，SIGHUP reload 同样仅在 --config 前提下可用，故配置切换对运行中进程永久无效。",
+  "deliverables": [
+    {
+      "path": "rust_ext/src/bin/cw_daemon.rs",
+      "kind": "modify",
+      "summary": "顶层 load_or_init_daemon_config：文件缺失自举默认配置，解析失败 fail-closed；unix/windows load_config 统一调用"
+    },
+    {
+      "path": "server/daemon_autostart.py",
+      "kind": "modify",
+      "summary": "_daemon_config_json_path + spawn_http_daemon 启动命令追加 --config"
+    },
+    {
+      "path": "scripts/refresh_shared_runtime.ps1",
+      "kind": "modify",
+      "summary": "Get-DaemonConfigPath + Start-DaemonDetached 命令行追加 --config（直启与 WMI broker 共用）"
+    },
+    {
+      "path": "cli/graph_model_commands.py",
+      "kind": "modify",
+      "summary": "switch --restart/--restart-timeout：切换→重启→生效校验→失败 rollback 并再次重启"
+    },
+    {
+      "path": "tests/test_graph_model_migration_restart.py",
+      "kind": "new",
+      "summary": "16 项离线收敛测试（启动链路、自举、校验、编排三结局、重启异常码）"
+    },
+    {
+      "path": "docs/deployment.md",
+      "kind": "modify",
+      "summary": "启动链路 --config 对照表、自举语义、受控切换编排与证据字段"
+    },
+    {
+      "path": "docs/cli_reference.md",
+      "kind": "modify",
+      "summary": "switch 用法/参数与新增 fail-closed 码同步"
+    }
+  ],
+  "verification": [
+    {
+      "command": "cargo test --bin cw-daemon --no-default-features --features sqlite-bundled config_bootstrap",
+      "result": "3 passed / 0 failed"
+    },
+    {
+      "command": "python -m pytest tests/test_graph_model_migration_restart.py -q",
+      "result": "16 passed"
+    },
+    {
+      "command": "python -m pytest tests/test_graph_model_governance_adapters.py -q",
+      "result": "14 passed（CLI 薄壳约束仍成立）"
+    },
+    {
+      "command": "python -m py_compile server/daemon_autostart.py cli/graph_model_commands.py",
+      "result": "OK"
+    },
+    {
+      "command": "PowerShell Parser::ParseFile scripts/refresh_shared_runtime.ps1",
+      "result": "0 errors"
+    }
+  ],
+  "invariants": [
+    "既有 --config 文件严格加载，解析失败不改写原文件（fail-closed）",
+    "switch RPC 失败不触发重启（避免无谓中断）",
+    "校验失败 → rollback（字节级恢复 .stage3-backup）→ 再次重启",
+    "回退失败显式回显 rolled_back=false + rollback_errors，不静默",
+    "无 --restart 时 CLI 仍为纯 RPC 透传"
+  ],
+  "pending_production_validation": "生产数据根真实 switch 需用户授权维护窗口后执行；本任务仅交付生效路径与编排，未对生产配置发起切换"
+}

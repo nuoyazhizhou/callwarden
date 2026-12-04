@@ -617,7 +617,20 @@ print(json.dumps(out))
 #   - winerror=5（job 无 BREAKAWAY_OK 权限，CreateProcess 带 breakaway 被拒）
 #     不再直接 throw：改走 WMI 中介（WmiPrvSE 服务宿主代启，不在调用方 job
 #     中）；中介失败显式抛错（主流程 catch 写入 evidence JSON），绝不静默降级。
-function Start-DaemonDetached([string]$BinPath, [string]$LogPath) {
+# G-6（stage3-checkpoint-G6）：daemon 配置文件路径。
+# 与 server/daemon_autostart.py::_daemon_config_json_path 保持一致：
+#   Windows = <USERPROFILE>/.callwarden/daemon/daemon.json
+# daemon 首次启动若文件缺失会以默认配置自举（cw_daemon::load_or_init_daemon_config），
+# 脚本只负责传稳定路径，使 graph_model.migration.switch 的写入在重启后真正生效。
+function Get-DaemonConfigPath {
+    $override = [Environment]::GetEnvironmentVariable("CW_DAEMON_CONFIG")
+    if (-not [string]::IsNullOrWhiteSpace($override)) { return $override.Trim() }
+    $base = Join-Path $env:USERPROFILE ".callwarden\daemon"
+    return (Join-Path $base "daemon.json")
+}
+
+function Start-DaemonDetached([string]$BinPath, [string]$LogPath, [string]$ConfigPath) {
+    if ([string]::IsNullOrWhiteSpace($ConfigPath)) { $ConfigPath = Get-DaemonConfigPath }
     $signature = @'
 using System;
 using System.Runtime.InteropServices;
@@ -647,7 +660,7 @@ public static class CwDaemonSpawn {
 }
 '@
     if (-not ("CwDaemonSpawn" -as [type])) { Add-Type -TypeDefinition $signature }
-    $cmdLine = "`"$BinPath`" --http-bind 127.0.0.1:6374"
+    $cmdLine = "`"$BinPath`" --http-bind 127.0.0.1:6374 --config `"$ConfigPath`""
     # C5：$LogPath 接线——可继承 append 句柄 + STARTF_USESTDHANDLES；打不开
     # 日志不阻断启动（退回无重定向，与旧行为一致）。
     $logHandle = [IntPtr]::Zero

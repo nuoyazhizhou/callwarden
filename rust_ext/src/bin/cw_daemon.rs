@@ -1187,6 +1187,101 @@ mod resource_tick_tests {
     }
 }
 
+// ============================================
+// G-6：daemon 配置文件自举（`--config` 持久化启动）
+// ============================================
+
+/// 加载 daemon 配置文件；文件不存在时按默认配置生成（一次自举）。
+///
+/// 背景（stage3-checkpoint-G6）：`graph_model.migration.switch` 只写
+/// `<config>.json` 与 `.stage3-backup`，而 daemon 启动链路从未带 `--config`，
+/// 导致切换结果对运行中进程永久无效（SIGHUP reload 同样只在 `--config`
+/// 前提下可用）。启动链路统一带 `--config` 后，首次启动若文件缺失，必须
+/// 生成一份可被 [`DaemonConfig::load_from_file`] 回读的自洽配置，否则
+/// `--config` 会让服务无法启动。
+///
+/// 语义：
+/// - 文件存在 → 严格按文件加载（解析失败 fail-closed，不静默降级为默认值）；
+/// - 文件不存在 → 写 [`DaemonConfig::default`] 并返回该配置（WARN 留痕）；
+/// - 建目录/写盘失败 → 返回 `ConfigError`，由调用方中止启动。
+fn load_or_init_daemon_config(
+    cfg_path: &std::path::Path,
+) -> Result<
+    callwarden_core::daemon::config::DaemonConfig,
+    callwarden_core::daemon::config::ConfigError,
+> {
+    use callwarden_core::daemon::config::DaemonConfig;
+    if cfg_path.exists() {
+        return DaemonConfig::load_from_file(cfg_path);
+    }
+    eprintln!(
+        "[cw_daemon] [WARN] --config 配置文件不存在，按默认配置生成: {}",
+        cfg_path.display()
+    );
+    let cfg = DaemonConfig::default();
+    cfg.save_to_file(cfg_path)?;
+    Ok(cfg)
+}
+
+#[cfg(test)]
+mod config_bootstrap_tests {
+    use super::load_or_init_daemon_config;
+    use callwarden_core::daemon::config::DaemonConfig;
+
+    #[test]
+    fn creates_default_config_when_missing() {
+        let dir = tempfile::tempdir().expect("临时目录");
+        let path = dir.path().join("daemon.json");
+        assert!(!path.exists());
+
+        let cfg = load_or_init_daemon_config(&path).expect("自举应成功");
+        assert!(path.exists(), "缺失文件必须被生成");
+        let reloaded = DaemonConfig::load_from_file(&path).expect("回读应成功");
+        assert_eq!(
+            reloaded.task_db_path, cfg.task_db_path,
+            "生成内容必须可被 load_from_file 回读且一致"
+        );
+        assert_eq!(reloaded.codegraph_db_path_template, cfg.codegraph_db_path_template);
+    }
+
+    #[test]
+    fn existing_config_is_loaded_without_overwrite() {
+        let dir = tempfile::tempdir().expect("临时目录");
+        let path = dir.path().join("daemon.json");
+        let mut cfg = DaemonConfig::default();
+        cfg.max_workers = 7;
+        cfg.codegraph_db_path_template = "C:/data/graph.db".to_string();
+        cfg.save_to_file(&path).expect("写配置");
+        let before = std::fs::read(&path).expect("读原配置");
+
+        let loaded = load_or_init_daemon_config(&path).expect("加载应成功");
+        assert_eq!(loaded.max_workers, 7);
+        assert_eq!(loaded.codegraph_db_path_template, "C:/data/graph.db");
+        assert_eq!(
+            std::fs::read(&path).expect("再读配置"),
+            before,
+            "既有配置不得被覆盖"
+        );
+    }
+
+    #[test]
+    fn invalid_existing_config_fails_closed() {
+        let dir = tempfile::tempdir().expect("临时目录");
+        let path = dir.path().join("daemon.json");
+        std::fs::write(&path, b"{ not-json").expect("写坏配置");
+        let err = load_or_init_daemon_config(&path).unwrap_err();
+        assert!(
+            matches!(err, callwarden_core::daemon::config::ConfigError::Parse { .. }),
+            "既有文件解析失败必须 fail-closed，不得覆盖为默认值: {err}"
+        );
+        assert_eq!(
+            std::fs::read(&path).expect("读坏配置"),
+            b"{ not-json",
+            "失败路径不得改写原文件"
+        );
+    }
+}
+
 #[cfg(unix)]
 mod unix {
     use std::io;
@@ -1973,7 +2068,8 @@ mod unix {
         cli: &Cli,
     ) -> Result<DaemonConfig, callwarden_core::daemon::config::ConfigError> {
         if let Some(cfg_path) = &cli.config {
-            DaemonConfig::load_from_file(cfg_path)
+            // G-6：文件缺失时自举默认配置，保证 --config 启动链路可重复
+            super::load_or_init_daemon_config(cfg_path)
         } else {
             Ok(DaemonConfig::default())
         }
@@ -4167,7 +4263,8 @@ mod windows {
         cli: &Cli,
     ) -> Result<DaemonConfig, callwarden_core::daemon::config::ConfigError> {
         if let Some(cfg_path) = &cli.config {
-            DaemonConfig::load_from_file(cfg_path)
+            // G-6：文件缺失时自举默认配置，保证 --config 启动链路可重复
+            super::load_or_init_daemon_config(cfg_path)
         } else {
             Ok(DaemonConfig::default())
         }

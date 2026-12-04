@@ -442,6 +442,43 @@ cw daemon install --platform macos
 # detached process 存活到客户端进程退出之后
 ```
 
+### daemon 配置文件与阶段 3 配置切换生效（stage3-checkpoint-G6）
+
+daemon 启动链路**统一携带 `--config`**：
+
+| 启动入口 | 实际命令 |
+| --- | --- |
+| `cw daemon start` / 自动唤起 | `cw-daemon --http-bind <host:port> --config <data_root>/daemon.json` |
+| `scripts/refresh_shared_runtime.ps1` | 同上（`Get-DaemonConfigPath` 解析路径） |
+
+配置文件路径：Windows 为 `%USERPROFILE%\.callwarden\daemon\daemon.json`，
+其它平台为 `/var/lib/callwarden/daemon.json`；`CW_DAEMON_CONFIG` 可覆盖。
+
+**首次启动自举**：文件不存在时 daemon 以 `DaemonConfig::default()` 生成并落盘
+（`load_or_init_daemon_config`），因此 `--config` 不会因文件缺失而启动失败。
+文件存在但 JSON 解析失败时 **fail-closed**——daemon 拒绝启动且不改写原文件。
+
+**阶段 3 图谱切换（Req 15.8 / 15.9）**：
+
+```bash
+# 仅写配置（不重启，供外部编排）
+cw graph-model migration switch --config <daemon.json> --graph <graph.db>
+
+# 受控切换：写配置 → 重启 daemon → 校验生效；失败自动回退并再次重启
+cw graph-model migration switch --config <daemon.json> --graph <graph.db> --restart
+```
+
+`--restart` 编排顺序：
+
+1. `graph_model.migration.switch`（备份原配置为 `<config>.stage3-backup`）；
+2. `cw daemon stop` → `cw daemon start --wait <restart-timeout>`；
+3. 校验配置内 `codegraph_db_path_template` 与目标 `graph.db` 等价；
+4. 任一步失败 → `graph_model.migration.rollback`（字节级恢复备份）→ 再次重启；
+5. 输出 `ok`、`verified`、`rolled_back`、`rollback_errors` 供证据引用。
+
+> 未加 `--restart` 时仍只写配置：适用于调用方自行控制重启（例如停机维护窗口）。
+> 回退失败不会被静默忽略，`rolled_back=false` 且 `rollback_errors` 列出具体失败码。
+
 ### Linux systemd 部署
 
 ```bash
