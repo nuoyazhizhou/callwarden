@@ -817,6 +817,11 @@ fn exec_git_blame(ctx: &JobContext) -> Result<Value, String> {
         .collect::<Result<Vec<_>, rusqlite::Error>>()
         .map_err(|e| format!("blame collect: {e}"))?;
     let mut attributed = 0usize;
+    let now = now_ts();
+    // CG-G4：逐文件 `git log -1 -- <path>` 子进程 → 一次进程内 revwalk 汇总最后改动归属
+    let rel_paths: Vec<String> = files.iter().map(|(_, rel)| rel.clone()).collect();
+    let owners = crate::daemon::git_repo::last_change_per_path(&root, "HEAD", &rel_paths)
+        .map_err(|e| format!("git blame 归属计算失败: {e}"))?;
     for (file_instance_id, rel) in files {
         if ctx.cancel_flag.load(Ordering::SeqCst) {
             break;
@@ -895,10 +900,6 @@ fn exec_codeowners(ctx: &JobContext) -> Result<Value, String> {
             }
         }
     }
-    // CG-G4：逐文件 `git log -1 -- <path>` 子进程 → 一次进程内 revwalk 汇总最后改动归属
-    let rel_paths: Vec<String> = files.iter().map(|(_, rel)| rel.clone()).collect();
-    let owners = crate::daemon::git_repo::last_change_per_path(&root, "HEAD", &rel_paths)
-        .map_err(|e| format!("git blame 归属计算失败: {e}"))?;
     Ok(json!({ "rules_parsed": rules.len(), "files_matched": matched, "source": path.to_string_lossy() }))
 }
 
