@@ -533,3 +533,54 @@ repo 16 (workbuddy worktree):          legacy 0 / graph 0        → no_legacy_b
   切换仍是独立决策点，未执行。
 - 基线报告 schema 缺 build profile 字段，待 schema 升版任务补齐。
 
+## 16. 复评 E：#6 前置链路核验（2026-12-04）
+
+用户授权「先切权威任务库再移动旧库」，据此核验前置链路，**结论：治理层可切，代码图谱层不可切，#6 不能执行。**
+
+### 16.1 已完成的核验
+
+1. **旧治理库快照**：`~/.callwarden/backups/governance.db.20261204-150603`（73,900,032 B，sqlite backup API）。
+2. **从当前旧库整库重建治理库**：
+   `cw graph-model migration governance execute --legacy ~/.callwarden/callwarden.db --governance ~/.callwarden/governance.db.rebuild-20261204-1506 --registry ~/.callwarden/daemon/registry.db --confirmed-by user`
+   → `verify_passed: true`（G 层 63 表逐位相等，integrity / 新增白名单通过，外键无新增违规，继承孤儿 433 条）。
+3. **关键表逐表对齐**（旧库 vs 重建库，只读连接）：
+
+   | 表 | 旧库 | 重建库 |
+   | --- | --- | --- |
+   | tasks | 1950 | 1950 |
+   | task_steps | 5669 | 5669 |
+   | task_events | 18656 | 18656 |
+   | task_leases | 4674 | 4674 |
+   | task_lease_events | 8540 | 8540 |
+   | task_verdict_events | 1039 | 1039 |
+   | task_evidence_events | 241 | 241 |
+   | task_gate_decisions | 262 | 262 |
+   | task_operation_ledger | 2036 | 2036 |
+
+   最新 3 条任务与旧库一致（含 `T-1796365008791-3bf3118c`），**重建库不丢本轮工作**。
+   之前的 `governance.db` 停留在 1948 条任务（bootstrap 时点），不可直接切换——这也是必须重建而非增量合并的原因。
+
+### 16.2 阻断点：代码图谱层仍绑旧库
+
+`rust_ext/src/daemon/config.rs`：
+
+- `resolve_task_db_path()` 缺省 = `default_authority_task_db_path()` = `~/.callwarden/callwarden.db`（可用 config `task_db_path` 覆盖）；
+- `codegraph_db_path_template` 缺省为空 → `resolve_codegraph_db_path()` 回退**主机级单库 `~/.callwarden/callwarden.db`**（config.rs:178-186 注释明确此语义）。
+
+`~/.callwarden/daemon/daemon.json` 当前显式写着 `task_db_path` 与 `toolchain_db_path` 均指向 `callwarden.db`，
+`codegraph_db_path_template` 为空。因此移动 `callwarden.db` 会同时打断：
+
+1. 治理链路（可用 `task_db_path` → `governance.db` 修复）；
+2. **代码图谱查询**（`cw search` / `cw file` / `cw symbol` / 符号级 RPC）——graph.db 是 K 层
+   （`paths` / `blobs` / `blob_parses` / `blob_symbols`），与旧 codegraph schema（`files` / `symbols` /
+   `file_instances`）不同构，把 `codegraph_db_path_template` 指到 graph.db **不能**让现有 handler 正常工作。
+   代码图谱读路径切换到 graph.db 是独立工作量，不在本检查点范围内。
+
+### 16.3 结论与建议
+
+- 治理权威库**已具备**切换条件（重建库逐表对齐、verify 通过、备份就绪）；
+- 但 #6「移动旧库且旧库不得再被打开」**必须先完成代码图谱读路径切换**，否则会引入可用性回归；
+- 因此 #6 维持**未执行**，检查点维持 **5/6 NOT PASSED**；
+- 待用户决策：① 只切治理层（`task_db_path` → `governance.db`），旧库保留供代码图谱使用，#6 明确记为
+  「被代码图谱 cutover 阻塞」；② 先立代码图谱 cutover 任务，完成后一次性执行 #6。
+
