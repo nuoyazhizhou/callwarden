@@ -4811,5 +4811,15 @@
     "note": "主理人跨域机械 chore：承 db12813（只修 acceptance 内联 spawn）与 c49ffaa（修 w3_harness 共享 spawn），收口剩余 16 个测试文件各自内联 daemon spawn 未对齐部署版 test_client_guard 的历史欠账。全量扫描 159 F 中 170 处 E_TEST_CLIENT_ON_PRODUCTION 根因：daemon env 从 pytest copy() 继承 PYTEST_CURRENT_TEST/CW_TEST_MODE（env_is_test=true→所有客户端判 test）+ 隔离根缺 data_root.json（SKIP_AUTO_SETUP 跳过建标→按 production）→ 写 RPC fail-closed 拒绝。补丁逐文件纯增量 +13 行（与 acceptance 版逐字同口径）：daemon env 剥 2 个 pytest 标记 + 隔离根写 data_class=test 标记。纯测试基建，不触生产代码/daemon 二进制/部署窗口。验证（逐批）：c21+workspace_snapshot 34 passed（此前 28 F）；rust_cli_diff 全过（此前 37 F，x 为预期 xfail）；c17+http_compat_worker+http_combined_worker+http_daemon_integration 71 passed 1 skipped；principal_authorization+workspace_write+http_transport+http_governance+workspace_rpc+c16+capability_registry 197 passed；default_transport+native_read_cutover+mtls_control_plane 全过；16 文件 py_compile 通过。git commit 时遇并行会话 d99820f 遗留 0 字节 stale index.lock（7.5 分钟无 git 进程持有），清除后提交。全量复跑后台进行中。",
     "executor": "callwarden-alm-team-lead / inline-guard-batch-20261203",
     "updated_at": "2026-12-03"
+  },
+  "T-1796383494628-4db27cd8:s3": {
+    "task_id": "T-1796383494628-4db27cd8",
+    "step_id": "S-1796383494643-4e99e2bc",
+    "commit_id": "8bf1573da727ae09b53aec7288173a737cdbe21a",
+    "status": "new_in_master",
+    "scope": "rust_ext/Cargo.toml (+11)、rust_ext/Cargo.lock (+930)、rust_ext/src/daemon/git_repo.rs（新增 372 行）、rust_ext/src/daemon/mod.rs (+5)、.design/architecture-adr-convergence/evidence/cg-g1-gix-baseline.md（新增）",
+    "note": "CG-G1（codegraph-cutover-plan §5 G 组首卡）：引入 gix（gitoxide，纯 Rust）作为 daemon 只读 git 探针底座，零调用点替换。Cargo.toml gix 0.90 default-features=false + revision/sha1（拒绝 libgit2 C 依赖，关闭 status/diff/transport/credentials/command/worktree-*）；锁文件钉 gix-packetline 0.24.1 / gix-parallel 0.50.1 以保持 rustc 1.93.1 MSRV（0.24.2/0.50.2 要求 1.95），并被动接受新依赖图强制的 libc 0.2.186→0.2.191、syn 3.0.3→3.0.10 patch 升级（最小改动重解析可复现）。新增 daemon/git_repo.rs：open_repo/toplevel/common_dir/head_oid 四能力，fail-closed 两档稳定错误码 E_GIT_REPO_NOT_FOUND / E_GIT_REPO_CORRUPT（不依赖 gix 统一错误图，失败后回看 .git/bare 布局分档），零子进程、零写操作、不做 canonicalize。验收：cargo test --lib daemon::git_repo 8 passed / 0 failed；release cw-daemon 51,427,840 字节与基线一致（无调用点，LTO 消除）；独立临时探针实测 gix 边际 +1,538,560 字节（≈1.47 MiB，门禁 ≤+3MB 通过）/ 峰值 RSS +3.85MB；release 构建 13m09s（+1m08s）；探针 head 解析与本机 git rev-parse 一致（900dde5）。",
+    "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
+    "updated_at": "2026-12-04"
   }
 }
