@@ -2652,6 +2652,10 @@ pub const PROTECTED_MUTATION_METHODS: &[&str] = &[
     "graph_model.project.create",
     "graph_model.snapshot.build",
     "graph_model.snapshot.refresh_overlay",
+    // ADR-S3 18-remediation-A：阶段 3 执行入口写面（H 层迁移、图谱切换/回退）
+    "graph_model.migration.execute",
+    "graph_model.migration.switch",
+    "graph_model.migration.rollback",
     // Workspace 恢复（写操作：重建状态）
     "workspace.recover",
     // 数据库备份/还原（改变持久化状态）
@@ -3966,6 +3970,27 @@ fn dispatch_inner<S: DaemonStateExt>(
         "graph_model.snapshot.refresh_overlay" => {
             let owner_key = peer.owner_key();
             super::handlers::graph_model::dispatch_rpc(method, params, peer.uid, &owner_key)
+        }
+
+        // ---- ADR-S3 18-remediation-A 阶段 3 执行入口（迁移/比对/切换/回退）----
+        // 路径参数全部显式传入，处理器不推导生产数据根；写方法在 PROTECTED 列表。
+        "graph_model.migration.status" => {
+            super::handlers::graph_model_migration::dispatch_rpc(method, params)
+        }
+        "graph_model.migration.plan" => {
+            super::handlers::graph_model_migration::dispatch_rpc(method, params)
+        }
+        "graph_model.migration.execute" => {
+            super::handlers::graph_model_migration::dispatch_rpc(method, params)
+        }
+        "graph_model.migration.compare" => {
+            super::handlers::graph_model_migration::dispatch_rpc(method, params)
+        }
+        "graph_model.migration.switch" => {
+            super::handlers::graph_model_migration::dispatch_rpc(method, params)
+        }
+        "graph_model.migration.rollback" => {
+            super::handlers::graph_model_migration::dispatch_rpc(method, params)
         }
 
         // ---- task_loop 公共能力（1D3B cutover）----

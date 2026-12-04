@@ -1542,7 +1542,9 @@ CREATE TABLE task_lease_events (
 CLI 与 MCP 都是**薄适配层**，只做参数解析/校验、RPC 调用和输出格式化，不含路径
 规范化、去重、忽略规则等业务逻辑（Req 1.3、1.5）。
 
-### RPC 面（`graph_model.*`，9 个）
+### RPC 面（`graph_model.*`，15 个）
+
+图谱模型主面（9 个）：
 
 | 方法 | 类型 | 实现 |
 | --- | --- | --- |
@@ -1556,11 +1558,25 @@ CLI 与 MCP 都是**薄适配层**，只做参数解析/校验、RPC 调用和�
 | `graph_model.snapshot.build` | 写 | `graph_store::snapshot_git::build_snapshot` |
 | `graph_model.snapshot.refresh_overlay` | 写 | `graph_store::overlay::refresh_overlay` |
 
-- 处理器位于 `rust_ext/src/daemon/handlers/graph_model.rs`，dispatch 主路由在
+阶段 3 执行入口（`graph_model.migration.*`，6 个，任务 18-remediation-A）：
+
+| 方法 | 类型 | 实现 |
+| --- | --- | --- |
+| `graph_model.migration.status` | 只读 | 三库存在性 + H 层逐表 `COUNT(*)`（只读打开，不建库） |
+| `graph_model.migration.plan` | 只读 | `H_LAYER_MIGRATION_TABLES` 清单 + blockers/can_execute |
+| `graph_model.migration.execute` | 写 | `migration::migrate_h_layer::migrate_h_layer_from_paths` + `compare_h_layer_counts` 复核 |
+| `graph_model.migration.compare` | 只读 | `migration::reindex_compare::compare_from_paths`（偏差 ≤1%） |
+| `graph_model.migration.switch` | 写 | `DaemonConfig::switch_stage3_config_file`（含 `.stage3-backup`） |
+| `graph_model.migration.rollback` | 写 | `DaemonConfig::rollback_stage3_config_file` |
+
+- 处理器位于 `rust_ext/src/daemon/handlers/graph_model.rs` 与
+  `rust_ext/src/daemon/handlers/graph_model_migration.rs`，dispatch 主路由在
   `rust_ext/src/daemon/dispatch.rs`；**不变量**：治理方法不因图谱库缺失而失败，
   `snapshot.*` 在图谱库不可用时返回 `E_GRAPH_DB_UNAVAILABLE`，只读方法不创建图库。
 - 路径来源：治理库 = daemon 配置 `resolve_task_db_path()`（阶段 2 切换后即
   governance.db）；图谱库 = `CW_DAEMON_GRAPH_DB`，缺省 `<data_root>/graph.db`。
+  阶段 3 执行入口的所有数据路径（`legacy_path`/`graph_path`/`governance_path`/`config_path`）
+  由调用方**显式传入**，daemon 不推导生产数据根（fail-closed，避免误触生产库）。
 - 写方法登记在 Protected_Mutation 列表，经 daemon 唯一串行化点执行（Req 14.6）；
   owner 隔离使用 `PeerCredential` 的 uid/owner_key（Req 5.1）。
 
@@ -1568,7 +1584,7 @@ CLI 与 MCP 都是**薄适配层**，只做参数解析/校验、RPC 调用和�
 
 | 层 | 位置 | 说明 |
 | --- | --- | --- |
-| CLI | `cli/graph_model_commands.py`（`cw graph-model ...`） | 9 个命令一一映射 RPC；daemon 不可用 fail-closed，不降级 SQLite |
+| CLI | `cli/graph_model_commands.py`（`cw graph-model ...`） | 15 个命令（9 主面 + 6 migration）一一映射 RPC；daemon 不可用 fail-closed，不降级 SQLite |
 | MCP | `server/tools/tools_graph_model.py`（`graph_model_*`） | 9 个工具一一映射 RPC；写工具走 `PROTECTED_MUTATION` |
 
 路由矩阵（`deliverables/software-company/tool_migration_matrix.json` +
@@ -1578,6 +1594,21 @@ CLI 与 MCP 都是**薄适配层**，只做参数解析/校验、RPC 调用和�
 
 ### 阶段 3 切换与回退
 
+- **执行入口（任务 18-remediation-A）**：`graph_model.migration.*` 6 个 RPC 把 §8.1 阶段 3 的
+  迁移/比对/切换/回退串成可执行产品面，CLI 为 `cw graph-model migration <action>`：
+
+  | 步骤 | RPC / CLI | 说明 |
+  | --- | --- | --- |
+  | 现状 | `migration.status` | 旧库/图库存在性 + H 层逐表行数（只读，不建库） |
+  | 计划 | `migration.plan` | 迁移表清单、阻断项、`can_execute` |
+  | H 层迁移 | `migration.execute`（别名 `migrate`） | 逐表迁移 + 旧库独立计数复核（Req 15.5） |
+  | 重新索引比对 | `migration.compare`（别名 `reindex-compare`） | 生产 repo 符号数偏差 ≤1%（Req 15.5） |
+  | 图谱切换 | `migration.switch` | 写配置图谱路径，生成 `<config>.stage3-backup` |
+  | 回退 | `migration.rollback` | 从 `.stage3-backup` 字节级恢复配置（Req 15.9） |
+
+  路径参数全部显式传入（不推导生产数据根）；`execute` 只读打开旧库、不修改旧库文件
+  （Req 15.12）；`switch` 目标 `graph.db` 不存在或已指向目标时 fail-closed 拒绝；
+  `rollback` 无备份时拒绝。
 - 图谱路径切换：`DaemonConfig::switch_stage3_graph_db` 只改
   `codegraph_db_path_template`，不动 `task_db_path`（治理库）与 toolchain 路径，
   也不写任何旧库文件（Req 15.8）；

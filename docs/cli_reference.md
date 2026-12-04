@@ -7308,6 +7308,72 @@ cw graph-model snapshot refresh-overlay <root> --workspace-id N [--json]
 cw graph-model snapshot refresh-overlay /path/to/repo --workspace-id 12
 ```
 
+### `graph-model migration`（阶段 3 执行入口）
+
+> 任务 18-remediation-A：把 H 层迁移（16.1）、重新索引比对（16.2）、图谱切换/回退（16.3）
+> 接到产品面。所有路径参数**显式传入**，CLI/daemon 都不推导默认生产数据根；
+> `execute` 只读打开旧库，`switch`/`rollback` 只写 daemon 配置文件。
+
+| 子命令 | RPC | OP 分类 |
+| --- | --- | --- |
+| `status` | `graph_model.migration.status` | READ_ONLY |
+| `plan` | `graph_model.migration.plan` | READ_ONLY |
+| `execute`（别名 `migrate`） | `graph_model.migration.execute` | PROTECTED_MUTATION |
+| `compare`（别名 `reindex-compare`） | `graph_model.migration.compare` | READ_ONLY |
+| `switch` | `graph_model.migration.switch` | PROTECTED_MUTATION |
+| `rollback` | `graph_model.migration.rollback` | PROTECTED_MUTATION |
+
+**用法**
+
+```bash
+cw graph-model migration status --legacy <callwarden.db> --graph <graph.db> [--governance <governance.db>] [--json]
+cw graph-model migration plan --legacy <callwarden.db> --graph <graph.db> [--tolerance 0.01] [--json]
+cw graph-model migration execute --legacy <callwarden.db> --graph <graph.db> [--json]
+cw graph-model migration compare --legacy <callwarden.db> --graph <graph.db> --governance <governance.db> [--tolerance 0.01] [--json]
+cw graph-model migration switch --config <daemon.json> --graph <graph.db> [--json]
+cw graph-model migration rollback --config <daemon.json> [--json]
+```
+
+顶层快捷写法等价：`cw graph-model migrate|reindex-compare|switch|rollback ...`。
+
+**参数**
+
+| 参数 | 必填 | 说明 |
+| --- | --- | --- |
+| `--legacy` | status/plan/execute/compare | 旧库路径（`callwarden.db`，只读打开） |
+| `--graph` | 全部（rollback 除外） | 目标图库路径（`graph.db`） |
+| `--governance` | compare 必填 | 治理库路径（生产 repo ↔ 旧 workspace 映射来源） |
+| `--config` | switch/rollback | daemon 配置文件路径（备份写在同目录 `.stage3-backup`） |
+| `--tolerance` | 否 | 符号数允许偏差，默认 `0.01`（1%） |
+| `--json` | 否 | 以 JSON 输出 |
+
+**fail-closed 语义**
+
+- 路径参数缺失/为空 → `E_MIGRATION_PATH_REQUIRED`（不推导隐式生产路径）；
+- `execute`：旧库与目标图库同文件被拒；迁移失败返回 `E_H_LAYER_*`；
+- `switch`：目标 `graph.db` 不存在 → `E_STAGE_SWITCH_TARGET_MISSING`；已指向目标 →
+  `E_STAGE_SWITCH_NOT_SWITCHED`（不覆盖回退依据）；
+- `rollback`：无 `.stage3-backup` → `E_STAGE_SWITCH_NOT_SWITCHED`。
+
+**退出码**
+
+| 退出码 | 含义 |
+| --- | --- |
+| 0 | 成功 |
+| 1 | daemon 不可达 / RPC 报错 |
+| 2 | 参数或数据库错误 |
+
+**示例**
+
+```bash
+cw graph-model migration plan --legacy ~/.callwarden/callwarden.db --graph /data/stage3/graph.db
+cw graph-model migration execute --legacy ~/.callwarden/callwarden.db --graph /data/stage3/graph.db
+cw graph-model migration reindex-compare --legacy ~/.callwarden/callwarden.db \
+  --graph /data/stage3/graph.db --governance /data/stage3/governance.db
+cw graph-model migration switch --config /etc/callwarden/daemon.json --graph /data/stage3/graph.db
+cw graph-model migration rollback --config /etc/callwarden/daemon.json
+```
+
 ---
 
 ## cw identity（P3 Agent 身份审计）

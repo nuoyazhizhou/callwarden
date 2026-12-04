@@ -16,6 +16,15 @@
     cw graph-model project list
     cw graph-model snapshot build <repo_root> --repo-id N [--commit REF]
     cw graph-model snapshot refresh-overlay <root> --workspace-id N
+
+阶段 3 执行入口（tasks.md 18-remediation-A，`graph_model.migration.*`）：
+
+    cw graph-model migration status --legacy <db> --graph <db>
+    cw graph-model migration plan --legacy <db> --graph <db> [--tolerance 0.01]
+    cw graph-model migration execute --legacy <db> --graph <db>      # 别名 migrate
+    cw graph-model migration compare --legacy <db> --graph <db> --governance <db>
+    cw graph-model migration switch --config <daemon.json> --graph <db>
+    cw graph-model migration rollback --config <daemon.json>
 """
 from __future__ import annotations
 
@@ -31,7 +40,16 @@ _WRITE_ACTIONS = {
     ("project", "create"),
     ("snapshot", "build"),
     ("snapshot", "refresh-overlay"),
+    ("migration", "execute"),
+    ("migration", "switch"),
+    ("migration", "rollback"),
 }
+
+# argparse 别名 → 规范 action（别名只为命令可读性，不改变 RPC 映射）
+_ACTION_ALIASES = {"migrate": "execute", "reindex-compare": "compare"}
+
+# 顶层快捷写法：cw graph-model migrate/... 等价于 cw graph-model migration ...
+_TOP_LEVEL_SHORTCUTS = {"migrate", "reindex-compare", "switch", "rollback"}
 
 JSON_FLAG_HELP = "以 JSON 输出（脚本/Agent 消费）"
 
@@ -85,6 +103,45 @@ def _build_parser() -> argparse.ArgumentParser:
     overlay.add_argument("--workspace-id", dest="workspace_id", type=int, required=True,
                          help="workspace id")
 
+    migration = groups.add_parser(
+        "migration", help="阶段 3 执行入口（H 层迁移 / 重新索引比对 / 图谱切换与回退）",
+    )
+    mig_sub = migration.add_subparsers(dest="action", required=True)
+    for name, help_text, aliases in (
+        ("status", "只读：三库存在性与 H 层逐表行数", []),
+        ("plan", "只读：迁移表清单、阻断项与可执行判定", []),
+        ("execute", "执行 H 层迁移并用旧库计数复核", ["migrate"]),
+        ("compare", "只读：重新索引后符号数偏差比对", ["reindex-compare"]),
+    ):
+        leaf = mig_sub.add_parser(name, aliases=aliases, help=help_text)
+        leaf.add_argument("--legacy", dest="legacy_path", required=True,
+                          help="旧库路径（callwarden.db）")
+        leaf.add_argument("--graph", dest="graph_path", required=True,
+                          help="目标图库路径（graph.db）")
+        if name == "compare":
+            leaf.add_argument("--governance", dest="governance_path", required=True,
+                              help="治理库路径（governance.db）")
+        elif name == "plan":
+            leaf.add_argument("--governance", dest="governance_path",
+                              help="治理库路径（仅记录，不打开）")
+        else:
+            leaf.add_argument("--governance", dest="governance_path",
+                              help="治理库路径（仅状态展示存在性）")
+        if name in ("plan", "compare"):
+            leaf.add_argument("--tolerance", type=float, default=None,
+                              help="符号数允许偏差（默认 0.01 = 1%%）")
+        leaf.add_argument("--json", action="store_true", help=JSON_FLAG_HELP)
+
+    switch = mig_sub.add_parser("switch", help="切换 daemon 配置图谱路径到 graph.db")
+    switch.add_argument("--config", dest="config_path", required=True,
+                        help="daemon 配置文件路径（在其旁生成 .stage3-backup）")
+    switch.add_argument("--graph", dest="graph_path", required=True, help="目标 graph.db 路径")
+    switch.add_argument("--json", action="store_true", help=JSON_FLAG_HELP)
+    rollback = mig_sub.add_parser("rollback", help="按 .stage3-backup 回退图谱路径")
+    rollback.add_argument("--config", dest="config_path", required=True,
+                          help="daemon 配置文件路径")
+    rollback.add_argument("--json", action="store_true", help=JSON_FLAG_HELP)
+
     return parser
 
 
@@ -125,7 +182,32 @@ def _collect(args: argparse.Namespace) -> Tuple[str, Dict[str, Any]]:
             "root": args.root,
             "workspace_id": args.workspace_id,
         }
+    if group == "migration" and action in ("status", "plan", "execute", "compare"):
+        params = _migration_paths(args)
+        tolerance = getattr(args, "tolerance", None)
+        if tolerance is not None:
+            params["tolerance"] = tolerance
+        return f"graph_model.migration.{action}", params
+    if group == "migration" and action == "switch":
+        return "graph_model.migration.switch", {
+            "config_path": args.config_path,
+            "graph_path": args.graph_path,
+        }
+    if group == "migration" and action == "rollback":
+        return "graph_model.migration.rollback", {"config_path": args.config_path}
     raise SystemExit(f"ERROR: 未接线的 graph-model 子命令: {group} {action}")
+
+
+def _migration_paths(args: argparse.Namespace) -> Dict[str, Any]:
+    """阶段 3 路径参数原样透传（客户端不做任何规范化/默认值推导）。"""
+    params: Dict[str, Any] = {
+        "legacy_path": args.legacy_path,
+        "graph_path": args.graph_path,
+    }
+    governance = getattr(args, "governance_path", None)
+    if governance:
+        params["governance_path"] = governance
+    return params
 
 
 # 列表类响应的列定义（键, 标题）；未列出的键按出现顺序保底输出
@@ -190,7 +272,12 @@ def _format(result: Any, as_json: bool, list_key: Optional[str]) -> None:
 def run_graph_model_command(argv: List[str]) -> int:
     """入口：解析参数 → 调用 daemon RPC → 格式化输出。"""
     parser = _build_parser()
+    argv = list(argv)
+    # 顶层快捷写法：cw graph-model migrate/... → cw graph-model migration migrate/...
+    if argv and argv[0] in _TOP_LEVEL_SHORTCUTS:
+        argv = ["migration", *argv]
     args = parser.parse_args(argv)
+    args.action = _ACTION_ALIASES.get(args.action, args.action)
     method, params = _collect(args)
     op_class = "PROTECTED_MUTATION" if (args.group, args.action) in _WRITE_ACTIONS else "READ_ONLY"
     result = call_daemon(method, params, op_class)
