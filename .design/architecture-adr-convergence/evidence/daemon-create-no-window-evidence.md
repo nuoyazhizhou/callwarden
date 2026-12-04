@@ -70,9 +70,31 @@ daemon 生产路径已无未加标志的 git 调用点；`cli/*` 由用户终端
 `git update-index --cacheinfo` 入索引——提交内容 = HEAD + 本次 14 处单行替换，
 不含任何漂移（`git show --stat` 可见 110 插入 / 14 删除全部来自本次改动）。
 
-## 5. 生效条件与回滚
+## 5. 部署与运行时验证（2026-12-04 19:12，已生效）
 
-- **尚未生效**：需重新构建并部署 daemon runtime（当前运行实例仍是旧二进制）。
-  部署 + 重启后，可用用户侧 `watch-processes.ps1` 观察 `conhost`/`OpenConsole`
-  创建事件是否归零来确认。
-- 回滚：`git revert 1fa39ab`；纯构造方式变更，无状态迁移。
+| 项 | 值 |
+| --- | --- |
+| 部署前二进制 | `runtime/current/cw-daemon.exe` sha256 `A393BE6ED711E234…8DFDB98B`（pid 23868） |
+| 备份 | `runtime/versions/20261204-185856-pre-create-no-window.core-backup/cw-daemon.exe` |
+| 构建 | `cargo build --release --no-default-features --features sqlite-bundled --bin cw-daemon` → 12m01s，2 warnings |
+| 部署后二进制 | sha256 `57FB90BC2DE93A4C…8AEE835C02`（size 51427840） |
+| 重启后 | `cw daemon ping` → ok；`cw daemon health` → pid **45272**、schema 62、https_mtls_v1 |
+
+**窗口验证方法**：部署后记录全部 `conhost`/`OpenConsole` 进程 PID 集合为基线，
+触发 daemon 侧 git 调用路径（`cw collab publish` + `cw refresh <file>` + `cw daemon manifest`），
+2 秒后再取集合求差。
+
+**结果**：新增控制台宿主进程 **0 个**（基线 33 个 PID，触发后仍为同一集合）。
+修复前同类路径单分钟曾派生 11 个 OpenConsole + 13 个 conhost。
+
+## 6. 回滚
+
+- 代码：`git revert 1fa39ab d5c262d`；纯构造方式变更，无状态迁移；
+- 运行时：覆盖回 `runtime/versions/20261204-185856-pre-create-no-window.core-backup/cw-daemon.exe`
+  后 `cw daemon stop && cw daemon start`。
+
+## 7. 已知后续项（架构级，未在本次范围）
+
+`git.exe` 的**逐次进程创建**本身仍是架构问题（EDR/杀软视角、启动开销）。已决定迁移到
+`gix`（gitoxide）库化，卡树见 `CG-G1..G5`（规划待开）。
+`subprocess` 模块保留为 CLI 侧与兜底路径使用。
