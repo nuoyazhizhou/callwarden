@@ -14,6 +14,7 @@ pub mod schema;
 pub mod scope_resolver;
 pub mod snapshot_git;
 pub mod snapshot_plain;
+pub mod view_api;
 pub mod view_paths;
 pub mod workspace_view;
 
@@ -37,5 +38,6 @@ pub use scope_resolver::{
 };
 pub use snapshot_git::{build_snapshot, SnapshotBuild, SnapshotGitError, CANON_RULES_VERSION};
 pub use snapshot_plain::{build_plain_snapshot, SnapshotPlainError};
+pub use view_api::{view_files, ParsedBlob, ViewApiError, ViewFileEntry};
 pub use view_paths::{derive_module_path, derive_symbol_view_name, qualify_symbol};
 pub use workspace_view::{files_of, WorkspaceFile, WorkspaceViewError};
