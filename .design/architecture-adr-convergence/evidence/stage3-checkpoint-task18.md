@@ -584,3 +584,25 @@ repo 16 (workbuddy worktree):          legacy 0 / graph 0        → no_legacy_b
 - 待用户决策：① 只切治理层（`task_db_path` → `governance.db`），旧库保留供代码图谱使用，#6 明确记为
   「被代码图谱 cutover 阻塞」；② 先立代码图谱 cutover 任务，完成后一次性执行 #6。
 
+## 17. 复评 F：治理层切换的第二个阻断（2026-12-04）
+
+用户选择「先切治理层」，执行前核验发现**配置切换在 autostart 路径上无法生效**：
+
+- `rust_ext/src/daemon/config.rs:304-308`：`apply_env_overrides()` 对 `CW_DAEMON_TASK_DB`
+  **无条件覆盖** `task_db_path`（不像其它 env 那样"仅在字段为默认值时覆盖"）；
+- `server/daemon_autostart.py:754-756` 与 `:1061-1064`：启动 daemon 时**无条件写入**
+  `child_env["CW_DAEMON_TASK_DB"] = callwarden.config.DB_PATH`（= `~/.callwarden/callwarden.db`）。
+
+即：把 `daemon.json` 的 `task_db_path` 改成 `governance.db` 后，只要 daemon 经 `cw daemon start` /
+autostart 拉起，env 就会把它改回旧库。这与 G-6 修的「配置无运行时生效路径」是同类缺陷，**位置不同**
+（G-6 修的是 `--config` 未传；本次是 `--config` 传了但被 env 无条件覆盖）。
+
+**因此本轮未修改任何生产配置、未移动任何库**，运行态保持原样（daemon/CLI/codegraph 全部仍指旧库）。
+已产生的副作用仅为两个可回滚的备份/重建文件：
+
+- `~/.callwarden/backups/governance.db.20261204-150603`（旧治理库快照）
+- `~/.callwarden/governance.db.rebuild-20261204-1506`（从当前旧库重建、verify_passed=true、9 张关键表逐表对齐）
+
+**建议**：立独立缺陷任务修复 autostart 的 env 优先级（改为「config 已显式声明 `task_db_path` 时不注入
+默认值」），部署后再执行治理层切换；#6 的「移动旧库」仍受 §16.2 的代码图谱 cutover 阻塞，需另行排期。
+
