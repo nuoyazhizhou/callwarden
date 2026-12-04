@@ -221,3 +221,80 @@ E_REINDEX_COMPARE_GOVERNANCE_UNREADABLE: 读取生产 repo 映射失败: no such
   已用 `cw daemon start` 重启为 PID 35132 后完成迁移与演练；未影响 H 层迁移结果。
 - 治理库 `authority_meta` 缺 `db_uuid`（stderr：`E_AUTHORITY_DB_UUID_MISSING`，回退阶段 0
   内容指纹），属阶段 2 未落生产的同源症状，建议与 G-5 一并处置。
+
+## 12. 复评 C：G-5 / G-6 整改交付（2026-12-04，用户指令「先处理 G-5 和 G-6 的整改任务」）
+
+### 12.1 G-5 治理库 bootstrap 产品入口 — 已交付并关闭
+
+- 任务：`T-1796353152700-c5e3c4f0`「[ADR-S3] 治理库 bootstrap 产品入口（阶段 2 split/schema
+  引导，daemon RPC + CLI）」，lifecycle `closed`；
+- 提交：`1d40f3a`（6 文件，1593 行）；
+- 交付：
+  - `rust_ext/src/daemon/handlers/governance_migration.rs`：`graph_model.migration.governance.{status,plan,execute}`
+    三 RPC，薄适配委托 `migration::cli` 既有编排（`collect_merge_inputs` → `dedupe_legacy_workspaces`
+    → `render_merge_plan` → `run_migrate_stage2_with_env`）；
+  - `dispatch.rs` 3 个独立臂 + `PROTECTED_MUTATION_METHODS` 登记 `governance.execute`；
+  - `cli/graph_model_commands.py`：`cw graph-model migration governance {status,plan,execute}`；
+  - 测试：Rust 9 passed、`tests/test_graph_model_governance_adapters.py` 14 passed；
+  - 文档：`docs/cli_reference.md` 新增 governance 小节（门禁、错误码、示例）。
+- 关键语义：旧库 `mode=ro` 只读 attach（Req 15.12 实质约束保持）；目标 `governance.db`
+  已存在时 `E_SPLIT_TARGET_EXISTS` fail-closed；`execute` 强制 `confirmed_by`/`note`
+  （Req 17.12）；daemon 自身执行故跳过 socket 停机探针，响应回显
+  `daemon_probe_skipped=true`（用户决策，2026-12-04）。
+- 对矩阵的影响：#1 的阻断从「产品面无入口」变为「入口就绪，待生产执行」。
+
+### 12.2 G-6 配置切换运行时生效 — 已交付并关闭
+
+- 任务：`T-1796353161700-de4eabd4`「[ADR-S3] 配置切换运行时生效：--config 持久化启动 +
+  受控重启编排与健康回退」，lifecycle `closed`；
+- 提交：`77ed138`（8 文件，637 行）；
+- 根因闭合（三处同时）：
+  1. `rust_ext/src/bin/cw_daemon.rs`：`load_or_init_daemon_config` — `--config` 文件缺失时
+     以 `DaemonConfig::default()` 生成并落盘，解析失败 fail-closed 且不改写原文件；
+     unix/windows 两平台 `load_config` 统一调用；
+  2. `server/daemon_autostart.py`：`_daemon_config_json_path` +
+     `spawn_http_daemon` 启动命令追加 `--config <data_root>/daemon.json`；
+  3. `scripts/refresh_shared_runtime.ps1`：`Get-DaemonConfigPath` +
+     `Start-DaemonDetached` 命令行追加 `--config`（CreateProcess 直启与 WMI broker 共用）；
+- 编排：`cw graph-model migration switch --config <f> --graph <g> --restart`
+  → 写配置 → `cw daemon stop` → `cw daemon start --wait` → 校验
+  `codegraph_db_path_template` 与目标等价；任一步失败 → `rollback`（字节级恢复
+  `.stage3-backup`）→ 再次重启；输出 `ok/verified/rolled_back/rollback_errors`；
+- 测试：Rust `config_bootstrap` 3 passed、`tests/test_graph_model_migration_restart.py`
+  16 passed、G-5 收敛测试 14 passed（薄壳约束仍成立）；
+- 文档：`docs/deployment.md` 新增启动链路与受控切换小节；`docs/cli_reference.md`
+  同步 `--restart/--restart-timeout` 与四个新错误码。
+- 遗留（reviewer 记录，不属本任务 scope）：健康校验为「配置内容等价 + `cw daemon start`
+  成功」的间接验证；`graph_model.migration.status` 的 `graph_switch` 仍取默认配置值，
+  RPC 侧无法直接证明运行中 daemon 已采用新路径。
+
+### 12.3 验收矩阵更新（tasks.md 18）
+
+| # | 条件 | 状态 |
+| --- | --- | --- |
+| 1 | 每生产 repo 符号偏差 ≤1% | **前置就绪，待生产执行**（G-5 入口已交付；需授权执行治理库 bootstrap + `compare`） |
+| 2 | Layer_H 迁移计数一致 | **PASS**（§11.1/§11.2，11/11 表相等） |
+| 3 | W1–W8 不慢于阶段 0 基线 | **GAP（G-3，任务 `T-1796342279049-0dbbcb08` 仍 open）** |
+| 4 | 回滚：配置指回旧库、服务可用 | PASS（当前仍为 legacy；真实「切换后回退」链路待 §12.4 演练） |
+| 5 | 删除并重建 `graph.db` | **PASS**（§11.2） |
+| 6 | 移动 `callwarden.db` 到 `backups/` | 未执行（需用户授权 + #1/#3 通过） |
+
+### 12.4 结论与剩余动作
+
+**结论：仍 NOT PASSED**（2 PASS、1 前置就绪待执行、1 GAP G-3、1 PASS、1 待授权）。
+
+剩余动作（均需用户明确授权，属生产写入/服务中断）：
+
+1. 生产治理库 bootstrap：`cw graph-model migration governance execute --legacy
+   ~/.callwarden/callwarden.db --registry ~/.callwarden/daemon/registry.db
+   --governance ~/.callwarden/governance.db --confirmed-by <用户> --note <说明>`
+   （新建 `governance.db`，旧库只读）；
+2. 生产 `compare`（重新索引后符号数偏差 ≤1%）—— 依赖 1 与重新索引产物；
+3. 受控切换与回退演练：`switch --restart` → 健康观察 → `rollback` + 再重启；
+4. G-3 基准（`T-1796342279049-0dbbcb08`）闭环；
+5. #6 移动 `callwarden.db` 到 `backups/`（不删除）。
+
+### 12.5 本次未执行的生产动作
+
+未创建 `governance.db`、未执行 `compare`、未切换图谱配置、未重启生产 daemon、
+未移动/删除 `callwarden.db`。`graph.db`（127.9 MB）保持 §11 状态。
