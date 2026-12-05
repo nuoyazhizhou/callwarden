@@ -5031,5 +5031,15 @@
     "note": "server 薄客户端会话文件/runtime 根/codegraph 兜底库/daemon 二进制探测统一 CALLWARDEN_HOME/CALLWARDEN_DIR；新增子进程探针；回归 149 passed / 1 skipped",
     "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
     "updated_at": "2026-12-05"
+  },
+  "T-1796436177899-955b5fb8:s1": {
+    "task_id": "T-1796436177899-955b5fb8",
+    "step_id": "S-1796436177905-95b5f39c",
+    "commit_id": "5af12c8",
+    "status": "new_in_master",
+    "scope": "12 个 rust_ext/src/daemon/*_handlers.rs 的 default_callwarden_dir、.design/architecture-adr-convergence/evidence/cg-d1r-handler-home-dedup.md",
+    "note": "handlers home 解析统一委托 crate::daemon::config::user_home_root()（trim 修复）；daemon 全量 2284 passed / 4 既有失败 / 1 ignored；仅暂存本卡 hunk，他人漂移保留",
+    "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
+    "updated_at": "2026-12-05"
   }
 }
