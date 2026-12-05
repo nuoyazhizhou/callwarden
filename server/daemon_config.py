@@ -57,6 +57,12 @@ import secrets
 import time
 from typing import Any, Dict, List, Optional,  Tuple
 
+# 兼容 callwarden.server.* 与顶层 server.* 两种导入身份
+try:
+    from ..config import CALLWARDEN_DIR
+except ImportError:  # pragma: no cover - 顶层 server.* 导入路径
+    from config import CALLWARDEN_DIR
+
 
 # ============================================================
 # 默认配置常量
@@ -200,8 +206,8 @@ class DaemonConfig:
         """
         tpl = self.codegraph_db_path_template
         if not tpl:
-            # 回退到用户级单库（与 AGENTS.md 规则一致）
-            return os.path.join(os.path.expanduser("~"), ".callwarden", "callwarden.db")
+            # 回退到用户级单库（CG-D1Q：跟随 CALLWARDEN_HOME）
+            return os.path.join(CALLWARDEN_DIR, "callwarden.db")
         return tpl.replace("{workspace_instance_id}", workspace_instance_id)
 
     @property

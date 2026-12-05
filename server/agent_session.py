@@ -30,10 +30,15 @@ import uuid
 from typing import Optional, Dict, Any
 
 
-# AgentSession 状态文件默认路径
-DEFAULT_AGENT_SESSION_FILE = os.path.join(
-    os.path.expanduser("~"), ".callwarden", "agent_session.json"
-)
+# 兼容 callwarden.server.* 与顶层 server.* 两种导入身份
+try:
+    from ..config import CALLWARDEN_DIR
+except ImportError:  # pragma: no cover - 顶层 server.* 导入路径
+    from config import CALLWARDEN_DIR
+
+
+# AgentSession 状态文件默认路径（CG-D1Q：跟随 CALLWARDEN_HOME）
+DEFAULT_AGENT_SESSION_FILE = os.path.join(CALLWARDEN_DIR, "agent_session.json")
 
 
 class AgentSession:

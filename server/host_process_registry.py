@@ -35,8 +35,14 @@ VALID_ROLES = frozenset({"bridge", "daemon", "webui"})
 STATUS_ACTIVE = "active"
 STATUS_STALE = "stale"
 
-# 注册表副根节点：~/.callwarden/runtime/
-_RUNTIME_DIR = os.path.join(os.path.expanduser("~"), ".callwarden", "runtime")
+# 兼容 callwarden.server.* 与顶层 server.* 两种导入身份
+try:
+    from ..config import CALLWARDEN_DIR
+except ImportError:  # pragma: no cover - 顶层 server.* 导入路径
+    from config import CALLWARDEN_DIR
+
+# 注册表副根节点：<CALLWARDEN_DIR>/runtime（CG-D1Q：跟随 CALLWARDEN_HOME）
+_RUNTIME_DIR = os.path.join(CALLWARDEN_DIR, "runtime")
 REGISTRY_FILENAME = "host-process-registry.json"
 # Windows named mutex name（host 级，不按 endpoint 派生）
 _WIN_MUTEX_NAME = "Global\\CallWarden_HostProcessRegistry_v1"

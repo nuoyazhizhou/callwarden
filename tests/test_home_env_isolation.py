@@ -4,7 +4,11 @@
 agent pid/log 与盲评实验配置目录上的落点，防止再次回落到裸 `expanduser("~")`。
 """
 
+import json
 import os
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 
@@ -61,3 +65,48 @@ def test_blind_review_dir_ignores_blank_callwarden_home(monkeypatch):
 
     monkeypatch.setenv("CALLWARDEN_HOME", "   ")
     assert bp._callwarden_dir() == os.path.join(os.path.expanduser("~"), ".callwarden")
+
+
+def test_server_paths_honor_callwarden_home(tmp_path):
+    """server 薄客户端（会话文件/runtime 根/codegraph 兜底库）跟随 CALLWARDEN_HOME。
+
+    子进程探针保证在 import 前注入环境变量（CG-D1Q）。
+    """
+    run_root = tmp_path / "run-root"
+    env = os.environ.copy()
+    env["CALLWARDEN_HOME"] = str(run_root)
+    env.pop("CW_DAEMON_CONFIG_DB", None)
+    env.pop("CW_DAEMON_DATA_ROOT", None)
+    repo_parent = str(Path(__file__).resolve().parents[1].parent)
+    env["PYTHONPATH"] = os.pathsep.join(
+        [repo_parent] + ([env["PYTHONPATH"]] if env.get("PYTHONPATH") else [])
+    )
+    code = "\n".join(
+        [
+            "import json",
+            "from callwarden.config import CALLWARDEN_DIR",
+            "from callwarden.server.agent_session import DEFAULT_AGENT_SESSION_FILE",
+            "from callwarden.server.host_process_registry import _RUNTIME_DIR",
+            "from callwarden.server.daemon_config import DaemonConfig",
+            "print(json.dumps({",
+            "    'dir': CALLWARDEN_DIR,",
+            "    'session': DEFAULT_AGENT_SESSION_FILE,",
+            "    'runtime': _RUNTIME_DIR,",
+            "    'db': DaemonConfig({}).resolve_codegraph_db_path('ws-1'),",
+            "}))",
+        ]
+    )
+    completed = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=str(tmp_path),
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    data = json.loads(completed.stdout.strip().splitlines()[-1])
+    expected_dir = os.path.join(str(run_root), ".callwarden")
+    assert data["dir"] == expected_dir
+    assert data["session"] == os.path.join(expected_dir, "agent_session.json")
+    assert data["runtime"] == os.path.join(expected_dir, "runtime")
+    assert data["db"] == os.path.join(expected_dir, "callwarden.db")

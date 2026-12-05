@@ -841,7 +841,13 @@ def _find_daemon_binary() -> Optional[str]:
     # ~/.callwarden/runtime/current/cw-daemon.exe 是 refresh_shared_runtime.ps1
     # 部署的生产 daemon（AGENTS.md §43）。autostart 必须拉起这个而非开发树的
     # debug/release 产物，否则 spawn 出的 daemon 与已部署 runtime 不一致。
-    home = os.environ.get("USERPROFILE") or os.environ.get("HOME") or os.path.expanduser("~")
+    # CG-D1Q：home 根优先 CALLWARDEN_HOME（trim 后非空），与 daemon/config.py 同口径
+    home = (
+        (os.environ.get("CALLWARDEN_HOME") or "").strip()
+        or os.environ.get("USERPROFILE")
+        or os.environ.get("HOME")
+        or os.path.expanduser("~")
+    )
     runtime_name = "cw-daemon.exe" if sys.platform == "win32" else "cw-daemon"
     runtime_bin = os.path.join(home, ".callwarden", "runtime", "current", runtime_name)
     if os.path.isfile(runtime_bin):
