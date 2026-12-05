@@ -14,13 +14,9 @@ const RUST_CAS_WRITE_FEATURE: &str = "rust_cas_write";
 const RUST_REPLICATOR_QUERY_FEATURE: &str = "rust_replicator_snapshot_query";
 
 fn default_callwarden_dir() -> PathBuf {
-    let home = std::env::var("CALLWARDEN_HOME")
-        .ok()
-        .filter(|v| !v.is_empty())
-        .or_else(|| std::env::var("USERPROFILE").ok())
-        .or_else(|| std::env::var("HOME").ok())
-        .unwrap_or_default();
-    PathBuf::from(home).join(".callwarden")
+    crate::daemon::config::user_home_root()
+        .unwrap_or_default()
+        .join(".callwarden")
 }
 
 fn default_db_path() -> PathBuf {

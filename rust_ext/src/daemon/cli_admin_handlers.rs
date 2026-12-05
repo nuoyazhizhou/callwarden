@@ -36,13 +36,9 @@ fn open_readonly(db_path: &str) -> Result<Connection, rusqlite::Error> {
 
 /// 默认 `~/.callwarden` 目录（对齐 Python `config.CALLWARDEN_DIR`）。
 fn default_callwarden_dir() -> PathBuf {
-    let home = std::env::var("CALLWARDEN_HOME")
-        .ok()
-        .filter(|v| !v.is_empty())
-        .or_else(|| std::env::var("USERPROFILE").ok())
-        .or_else(|| std::env::var("HOME").ok())
-        .unwrap_or_default();
-    PathBuf::from(home).join(".callwarden")
+    crate::daemon::config::user_home_root()
+        .unwrap_or_default()
+        .join(".callwarden")
 }
 
 /// 默认用户级单库路径（对齐 Python `get_default_db_path`：

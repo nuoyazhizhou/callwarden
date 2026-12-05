@@ -11,13 +11,9 @@ use serde_json::{json, Value};
 use super::{get_str_param, DaemonRpcError};
 
 fn default_callwarden_dir() -> PathBuf {
-    let home = std::env::var("CALLWARDEN_HOME")
-        .ok()
-        .filter(|value| !value.is_empty())
-        .or_else(|| std::env::var("USERPROFILE").ok())
-        .or_else(|| std::env::var("HOME").ok())
-        .unwrap_or_default();
-    PathBuf::from(home).join(".callwarden")
+    crate::daemon::config::user_home_root()
+        .unwrap_or_default()
+        .join(".callwarden")
 }
 
 fn registry_path(params: &Value) -> PathBuf {
