@@ -4971,5 +4971,15 @@
     "note": "CG-D1L：config.py 剩余 USERPROFILE/HOME 硬编码清零。三处运行期 home 重读统一复用模块级 CALLWARDEN_DIR（已按 CALLWARDEN_HOME > USERPROFILE > HOME > HOMEDRIVE+HOMEPATH fail-closed 解析），显式 CW_BRIDGE_MANIFEST/CW_BRIDGE_TOKEN_FILE 优先级不变，删除 home 为空时退化为 CWD 相对路径的分支。验证：pytest tests/test_config_home_resolution.py → 8 passed；回归 test_p1_f_kill9_stale_e2e/test_agent_registry/test_daemon_autostart/test_refresh_shared_runtime_task_id → 67 passed 1 skipped；py_compile exit 0；cw refresh 3/3。verdict=V-cb1525e4580330fd733013cc（PASS）。残留相邻非阻断：rust_ext http_manifest_dir() 仍不读 CALLWARDEN_HOME（Rust 侧独立缺口）。",
     "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
     "updated_at": "2026-12-05"
+  },
+  "T-1796431338851-e7a05d5c:s1": {
+    "task_id": "T-1796431338851-e7a05d5c",
+    "step_id": "S-1796431338859-e8145c48",
+    "commit_id": "8feccdc",
+    "status": "new_in_master",
+    "scope": "rust_ext/src/daemon/http_server.rs（http_manifest_dir + HomeEnvGuard + 4 单测）、rust_ext/src/daemon/config.rs（user_home_root pub(crate)）、tests/acceptance/harness/bootstrap/BOOTSTRAP_CONTRACT.md、tests/acceptance/harness/bootstrap/daemon_bootstrap.py、.design/architecture-adr-convergence/evidence/cg-d1m-rust-http-manifest-home.md",
+    "note": "CG-D1M：修复 BOOTSTRAP_CONTRACT §3 最高优先隔离漏洞——http_manifest_dir() 只读 USERPROFILE/HOME。改为复用 config::user_home_root()（CALLWARDEN_HOME trim > USERPROFILE > HOME），三来源全缺失仍回退 DEFAULT_DATA_ROOT；Rust 侧 home 解析收敛为单函数。验证：cargo test daemon::http_server::tests::test_http_manifest_dir → 4 passed；daemon::config::tests → 48 passed；cargo check --lib exit 0；cw refresh 5/5。verdict=V-c1e959026e2b2fbbbb942f2d（PASS）。诚实披露：单文件 rustfmt 曾引入约 100 行无关格式化，已 git checkout 回退并只重放目标 hunk，最终 diff 2 hunk + config 5 行。harness 运行时仍同时覆盖 USERPROFILE 以兼容 CG-D1M 前的冻结候选；本改动需下次部署才进入 runtime。",
+    "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
+    "updated_at": "2026-12-05"
   }
 }
