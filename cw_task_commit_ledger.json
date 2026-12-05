@@ -5173,5 +5173,17 @@
     "note": "未跟踪证据整理批次A：evidence/ 291 个历史卡片验收/评审/测试证据入库（3.67MB，唯一 >500KB 为 T-1795665512729-1da61188/cli_main_py_at_b663011-r1.txt 790KB）；入库前已做 token/password/private key 扫描无命中",
     "executor": "trae-executor / inst-1793414579172-exec / sess-untracked-20261205",
     "updated_at": "2026-12-05"
+  },
+  "T-1796467582680-9425fcc8:s2": {
+    "task_id": "T-1796467582680-9425fcc8",
+    "step_id": "S-1796467582686-94867094",
+    "commit_id": "670fe81",
+    "status": "new_in_master",
+    "scope": ".design/（194）、docs/（5）、deliverables/（1）、.agents/tasks/（4 md）",
+    "note": "未跟踪证据整理批次B：.design 证据/载荷 194、docs 5、deliverables 1、.agents findings 4 入库；清理 75 个临时文件；artifact 15 不入库；整理前 585 → 整理后仅 artifact 15",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-untracked-20261205",
+    "evidence_path": ".design/architecture-adr-convergence/evidence/untracked-evidence-triage-20261205.md",
+    "evidence_hash": "sha256:055bcd102263fd41fd18bd88ace86289643142ee09bd4d72b9ac55a79f07c0b4",
+    "updated_at": "2026-12-05"
   }
 }
