@@ -2179,13 +2179,23 @@ impl DaemonStateExt for SnapshotDaemonState {
                 "base/head 不能为空".to_string(),
             ));
         }
-        // 两棵提交树直接 diff（非 merge-base），状态只产 A/M/D。
+        // 两棵提交树直接 diff（非 merge-base），CG-G6I 启用 rename 检测。
         let changes = crate::daemon::git_repo::name_status_between(&root, &base, &head)
             .map_err(git_repo_error_to_rpc)?;
         let count = changes.len();
         let files: Vec<Value> = changes
             .into_iter()
-            .map(|change| json!({ "path": change.path, "status": change.status }))
+            .map(|change| {
+                let mut item = json!({ "path": change.path, "status": change.status });
+                // 仅重命名/复制条目追加 old_path/score，非重命名条目保持 CG-G6F 形状。
+                if let Some(old_path) = change.old_path {
+                    item["old_path"] = Value::String(old_path);
+                }
+                if let Some(score) = change.score {
+                    item["score"] = json!(score);
+                }
+                item
+            })
             .collect();
         Ok(json!({
             "base": base,
@@ -2210,13 +2220,17 @@ impl DaemonStateExt for SnapshotDaemonState {
             .entries
             .into_iter()
             .map(|entry| {
-                json!({
+                let mut item = json!({
                     "path": entry.path,
                     "status": entry.status,
                     "old_oid": entry.old_oid,
                     "new_sha256": entry.new_sha256,
                     "binary": entry.binary,
-                })
+                });
+                if let Some(old_path) = entry.old_path {
+                    item["old_path"] = Value::String(old_path);
+                }
+                item
             })
             .collect();
         Ok(json!({
@@ -2243,6 +2257,17 @@ impl DaemonStateExt for SnapshotDaemonState {
         // 路径校验前置：绝对路径 / UNC / 盘符 / `.` / `..` 一律 invalid_params。
         crate::daemon::git_repo::normalize_repo_rel_path(&path)
             .map_err(|err| DaemonRpcError::invalid_params(err.to_string()))?;
+        // CG-G6I：可选重命名源路径（同样走路径校验，fail-closed）。
+        let old_path: Option<String> = params
+            .get("old_path")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_string);
+        if let Some(old_path) = old_path.as_deref() {
+            crate::daemon::git_repo::normalize_repo_rel_path(old_path)
+                .map_err(|err| DaemonRpcError::invalid_params(err.to_string()))?;
+        }
         let head = {
             let head = get_str_param_or(params, "head", "HEAD");
             let head = head.trim();
@@ -2281,6 +2306,7 @@ impl DaemonStateExt for SnapshotDaemonState {
             base.as_deref(),
             &head,
             &path,
+            old_path.as_deref(),
             context as u32,
             max_chars as usize,
         )
@@ -2290,14 +2316,18 @@ impl DaemonStateExt for SnapshotDaemonState {
                 "path 在指定来源中不存在: {path}"
             )));
         };
-        Ok(json!({
+        let mut payload = json!({
             "path": result.path,
             "mode": result.mode,
             "status": result.status,
             "diff": result.diff,
             "truncated": result.truncated,
             "binary": result.binary,
-        }))
+        });
+        if let Some(old_path) = result.old_path {
+            payload["old_path"] = Value::String(old_path);
+        }
+        Ok(payload)
     }
 
     fn handle_query_commit_tasks(

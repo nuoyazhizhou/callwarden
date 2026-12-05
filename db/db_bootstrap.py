@@ -185,14 +185,16 @@ class BootstrapMixin:
         daemon 不可用（local/test）、RPC 报错或返回结构不符时，回退本地
         `git diff --name-status base...HEAD` 子进程，返回语义不变。
 
-        口径披露：daemon 侧不做 rename 检测，重命名呈现为 D + A 两条记录
-        （子进程为 `R100\told\tnew`），path 均为新路径。
+        口径披露（CG-G6I）：daemon 侧已启用 rename 检测（对齐 git 默认
+        `diff.renames=true`），重命名返回单条 `status="R"` + `old_path`；
+        子进程回退同样解析 `R<score>\\told\\tnew`，状态归一化为首字母。
 
         Args:
             base_commit: 基线 commit（空串则返回空列表：无变更）
 
         Returns:
-            [{"path": ..., "status": ...}, ...]，status 为 A/M/D 等
+            [{"path": ..., "status": ...}, ...]，status 为 A/M/D/R 等；
+            重命名条目额外携带 "old_path"。
         """
         if not base_commit:
             return []
@@ -217,15 +219,25 @@ class BootstrapMixin:
         for line in output.splitlines():
             if not line:
                 continue
-            parts = line.split("\t", 1)
+            parts = line.split("\t")
             if len(parts) < 2:
                 continue
-            status_code = parts[0].strip()
-            path = parts[1].strip()
-            # 重命名: R100\told\tnew
-            if " -> " in path:
-                path = path.split(" -> ")[-1]
-            results.append({"path": path, "status": status_code})
+            # 归一化为首字母：R100/C75 → R/C，与 daemon 契约一致
+            status_code = parts[0].strip()[:1]
+            if not status_code:
+                continue
+            if status_code in ("R", "C"):
+                if len(parts) < 3:
+                    continue
+                results.append(
+                    {
+                        "path": parts[2].strip(),
+                        "status": status_code,
+                        "old_path": parts[1].strip(),
+                    }
+                )
+                continue
+            results.append({"path": parts[1].strip(), "status": status_code})
         return results
 
     def _get_git_diff_files_via_daemon(
@@ -234,7 +246,8 @@ class BootstrapMixin:
         """尝试 daemon `git.merge_base` + `git.name_status` 取变更文件。
 
         任一 RPC 抛异常或返回结构不符合预期时返回 None（由调用方回退子进程）；
-        成功时返回 [{"path", "status"}]（可为空列表）。
+        成功时返回 [{"path", "status"}]（可为空列表）；CG-G6I 起重命名条目
+        额外携带 "old_path"。
         """
         try:
             mb_res = _daemon_git_rpc(
@@ -268,7 +281,11 @@ class BootstrapMixin:
             status = item.get("status")
             if not isinstance(path, str) or not path or not isinstance(status, str):
                 return None
-            mapped.append({"path": path, "status": status})
+            entry: Dict[str, str] = {"path": path, "status": status}
+            old_path = item.get("old_path")
+            if isinstance(old_path, str) and old_path:
+                entry["old_path"] = old_path
+            mapped.append(entry)
         return mapped
 
     # ============================================
@@ -590,6 +607,7 @@ class BootstrapMixin:
         rel_path: str,
         status_code: str,
         base_commit: str,
+        old_path: str = "",
         max_diff_chars: int = 200_000,
     ) -> str:
         """计算单个变更文件的 diff 文本（T-1785574343867 G0 补实验用）。
@@ -612,6 +630,9 @@ class BootstrapMixin:
         untracked → untracked。RPC 命中且 `diff` 为字符串时直接采用（仍按本函数
         上限截断）；RPC 报错或结构不符时**原样保留**上述子进程回退链（含
         commit_range 为空后继续尝试 worktree，以及 untracked 的 --no-index 兜底）。
+
+        CG-G6I：`old_path` 非空（重命名条目）时作为 RPC 的 old 侧路径，产出
+        old→new 语义的 diff；为空时行为与 CG-G6G 完全一致。
         """
         if not self._is_git_repo():
             return ""
@@ -622,7 +643,8 @@ class BootstrapMixin:
             if status_code in ("A", "M", "R"):
                 if base_commit:
                     rpc_diff = self._file_diff_via_daemon(
-                        "commit_range", rel_path, base=base_commit, head="HEAD"
+                        "commit_range", rel_path, base=base_commit, head="HEAD",
+                        old_path=old_path,
                     )
                     if rpc_diff:
                         diff_text = rpc_diff
@@ -635,7 +657,7 @@ class BootstrapMixin:
                             diff_text = ""
                 if not diff_text:
                     rpc_diff = self._file_diff_via_daemon(
-                        "worktree", rel_path, base="HEAD"
+                        "worktree", rel_path, base="HEAD", old_path=old_path
                     )
                     if rpc_diff:
                         diff_text = rpc_diff
@@ -680,13 +702,20 @@ class BootstrapMixin:
         return diff_text
 
     def _file_diff_via_daemon(
-        self, mode: str, rel_path: str, base: str = "", head: str = "HEAD"
+        self,
+        mode: str,
+        rel_path: str,
+        base: str = "",
+        head: str = "HEAD",
+        old_path: str = "",
     ) -> Optional[str]:
         """尝试 daemon `git.file_diff` 取单文件 diff 文本。
 
         返回 diff 字符串（可为空串）表示 RPC 命中；返回 None 表示 daemon 不可用、
         RPC 报错、返回结构不符合预期，或命中二进制文件（保留子进程的
         “Binary files ... differ” 文本），由调用方回退子进程。
+
+        CG-G6I：`old_path` 非空时作为重命名 old 侧路径透传（untracked 模式忽略）。
         """
         root = getattr(self, "workspace_root", "")
         if not root:
@@ -696,6 +725,8 @@ class BootstrapMixin:
             params["base"] = base
         if mode == "commit_range":
             params["head"] = head
+        if old_path and old_path != rel_path and mode != "untracked":
+            params["old_path"] = old_path
         try:
             res = _daemon_git_rpc("git.file_diff", root, **params)
         except Exception:
@@ -931,7 +962,10 @@ class BootstrapMixin:
             # 计算实际 diff（G0 补实验：nontrivial 自动判定依赖非注释代码行数）。
             # 此前恒为空串，导致 change_audit 无 diff 数据、nontrivial 恒 False。
             diff_text = self._compute_file_diff(
-                rel_path, status_code, changes.get("base_commit", "")
+                rel_path,
+                status_code,
+                changes.get("base_commit", ""),
+                f.get("old_path", ""),
             )
 
             # 生成 change_id 并写入 change_audit

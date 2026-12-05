@@ -957,3 +957,106 @@ def test_compute_file_diff_falls_back_on_rpc_error(monkeypatch, git_repo):
 
     assert out, "commit_range 为空后应继续走 worktree 回退"
     assert "+    return 3" in out
+
+
+# ----------------------------------------------------------------------
+# 8. CG-G6I：rename 检测增强（name_status old_path / file_diff old_path）
+# ----------------------------------------------------------------------
+
+@requires_git
+def test_get_git_diff_files_maps_rename_old_path(monkeypatch, git_repo):
+    """daemon name_status 返回 R + old_path 时按原样映射；非重命名条目形状不变。"""
+    head = _git("rev-parse", "HEAD", cwd=git_repo).stdout.strip()
+    calls = []
+
+    def _responder(method, params):
+        calls.append((method, params))
+        if method == "git.merge_base":
+            return {"merge_base": "mb-sha", "is_ancestor": False}
+        if method == "git.name_status":
+            return {
+                "base": "mb-sha",
+                "head": head,
+                "count": 3,
+                "files": [
+                    {"path": "new.py", "status": "R", "old_path": "old.py", "score": 100},
+                    {"path": "mod.py", "status": "M"},
+                    {"path": "gone.py", "status": "D"},
+                ],
+            }
+        raise AssertionError(f"未预期的 RPC: {method}")
+
+    _patch_client(monkeypatch, _FakeGitClient(_responder))
+    monkeypatch.setattr("callwarden.db.db_bootstrap.subprocess.run", _boom)
+
+    out = _BootstrapStub(git_repo)._get_git_diff_files("base-sha")
+
+    assert [call[0] for call in calls] == ["git.merge_base", "git.name_status"]
+    assert out == [
+        {"path": "new.py", "status": "R", "old_path": "old.py"},
+        {"path": "mod.py", "status": "M"},
+        {"path": "gone.py", "status": "D"},
+    ]
+
+
+@requires_git
+def test_get_git_diff_files_subprocess_parses_rename(monkeypatch, tmp_path):
+    """RPC 不可用时子进程回退：`R100\\told\\tnew` 解析为 status=R + old_path。"""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    assert _git("init", "-b", "main", cwd=repo).returncode == 0
+    _git("config", "user.email", "dev@example.com", cwd=repo)
+    _git("config", "user.name", "Dev", cwd=repo)
+    (repo / "old.txt").write_text("v1\nv2\nv3\n", encoding="utf-8")
+    _git("add", "-A", cwd=repo)
+    assert _git("commit", "-m", "base", cwd=repo).returncode == 0
+    base = _git("rev-parse", "HEAD", cwd=repo).stdout.strip()
+
+    _git("mv", "old.txt", "new.txt", cwd=repo)
+    assert _git("commit", "-m", "rename", cwd=repo).returncode == 0
+
+    def _raise(method, params):
+        raise RuntimeError("daemon unavailable")
+
+    _patch_client(monkeypatch, _FakeGitClient(_raise))
+
+    out = _BootstrapStub(repo)._get_git_diff_files(base)
+
+    assert out == [{"path": "new.txt", "status": "R", "old_path": "old.txt"}]
+
+
+@requires_git
+def test_compute_file_diff_rename_passes_old_path(monkeypatch, git_repo):
+    """status=R 且提供 old_path → file_diff 透传 old_path，产出 old→new diff。"""
+    diff_text = (
+        "diff --git a/old.py b/new.py\n--- a/old.py\n+++ b/new.py\n"
+        "@@ -1 +1 @@\n+renamed and changed\n"
+    )
+    client = _FakeGitClient(
+        lambda method, params: {
+            "path": "new.py",
+            "old_path": "old.py",
+            "mode": "commit_range",
+            "status": "M",
+            "diff": diff_text,
+            "truncated": False,
+            "binary": False,
+        }
+    )
+    _patch_client(monkeypatch, client)
+    monkeypatch.setattr("callwarden.db.db_bootstrap.subprocess.run", _boom)
+
+    out = _BootstrapStub(git_repo)._compute_file_diff(
+        "new.py", "R", "base-sha", "old.py"
+    )
+
+    assert out == diff_text
+    assert client.calls[0][0] == "git.file_diff"
+    assert client.calls[0][2] == {
+        "mode": "commit_range",
+        "path": "new.py",
+        "base": "base-sha",
+        "head": "HEAD",
+        "old_path": "old.py",
+    }
+

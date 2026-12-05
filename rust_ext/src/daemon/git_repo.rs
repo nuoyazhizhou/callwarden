@@ -785,37 +785,150 @@ pub fn changed_line_ranges(
 // CG-G6F：name-status / 工作区 diff 清单 / 单文件 diff（全进程内）
 // ============================================
 
-/// `git.name_status` 语义：两棵提交树**直接** diff（非 merge-base），不做 rename 检测。
+/// `git.name_status` 的单文件条目（CG-G6I：rename 增强）。
 ///
-/// 复用 [`diff_trees`]：状态只可能是 `A` / `M` / `D`，重命名自然呈现为 `D` + `A`
-/// 两条记录。结果按路径升序，保证同一输入多次调用字节稳定。
+/// - `status`：`A`（新增）/ `M`（修改）/ `D`（删除）/ `R`（重命名）；
+///   `C`（复制）在默认配置（`copies = None`）下不会出现，保留映射以便后续启用；
+/// - `old_path` / `score` 仅在 `R`（或 `C`）时非空；精确重命名为 `score = 100`。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NameStatusEntry {
+    /// 状态字母
+    pub status: String,
+    /// 新侧路径（删除为被删路径）
+    pub path: String,
+    /// 重命名 / 复制的源路径
+    pub old_path: Option<String>,
+    /// 相似度百分比（0-100）
+    pub score: Option<u32>,
+}
+
+/// `git.name_status` 语义：两棵提交树**直接** diff（非 merge-base），启用 rename 检测。
+///
+/// 对齐 `git diff --name-status` 的默认行为（`diff.renames = true`）：
+///
+/// - 相似度阈值 50%（[`gix::diff::Rewrites`] 默认值，与 `git -M` 默认一致）；
+/// - rename limit 1000（git 默认 `diff.renameLimit`）；
+/// - 不检测 copy（git 默认不开启）；
+/// - 精确重命名（blob oid 相同）恒为 `R100`；
+/// - 目录重命名不单独成行（git 同样只列 blob 叶子），叶子逐条以 `R` 给出。
+///
+/// 相似度分值来自 gix 的 rewrite tracker（与 git 的分值算法不完全一致，仅保证
+/// 阈值语义与精确重命名一致），已在本卡证据中披露。
+/// 结果按新侧路径升序，保证同一输入多次调用字节稳定。
 pub fn name_status_between(
     path: &Path,
     base: &str,
     head: &str,
-) -> Result<Vec<FileChange>, GitRepoError> {
+) -> Result<Vec<NameStatusEntry>, GitRepoError> {
     let repo = open(path)?;
-    let base_tree = commit_tree_id(&repo, path, resolve_commit_id(&repo, path, base)?)?;
-    let head_tree = commit_tree_id(&repo, path, resolve_commit_id(&repo, path, head)?)?;
-    let mut changes = Vec::new();
-    diff_trees(
-        &repo,
-        path,
-        Some(base_tree),
-        Some(head_tree),
-        "",
-        &mut changes,
-    )?;
-    changes.sort_by(|a, b| a.path.cmp(&b.path));
-    Ok(changes)
+    let base_tree_id = commit_tree_id(&repo, path, resolve_commit_id(&repo, path, base)?)?;
+    let head_tree_id = commit_tree_id(&repo, path, resolve_commit_id(&repo, path, head)?)?;
+    let old_tree = repo
+        .find_tree(base_tree_id)
+        .map_err(|err| corrupt(path, format!("tree {base_tree_id} 不可读取: {err}")))?;
+    let new_tree = repo
+        .find_tree(head_tree_id)
+        .map_err(|err| corrupt(path, format!("tree {head_tree_id} 不可读取: {err}")))?;
+
+    // git 默认：similarity 50% / limit 1000 / 不检测 copy / 不跟踪空文件。
+    let options = gix::diff::Options::default().with_rewrites(Some(gix::diff::Rewrites::default()));
+    let changes = repo
+        .diff_tree_to_tree(Some(&old_tree), Some(&new_tree), Some(options))
+        .map_err(|err| corrupt(path, format!("tree diff 失败: {err}")))?;
+
+    let mut entries = Vec::with_capacity(changes.len());
+    for change in changes {
+        use gix::object::tree::diff::ChangeDetached;
+        let entry = match change {
+            ChangeDetached::Addition {
+                entry_mode,
+                location,
+                ..
+            } => {
+                // 目录重命名会额外产出一条 tree 级 Rewrite；git 只列 blob 叶子。
+                if entry_mode.is_tree() {
+                    continue;
+                }
+                NameStatusEntry {
+                    status: "A".to_string(),
+                    path: location_to_string(&location),
+                    old_path: None,
+                    score: None,
+                }
+            }
+            ChangeDetached::Deletion {
+                entry_mode,
+                location,
+                ..
+            } => {
+                if entry_mode.is_tree() {
+                    continue;
+                }
+                NameStatusEntry {
+                    status: "D".to_string(),
+                    path: location_to_string(&location),
+                    old_path: None,
+                    score: None,
+                }
+            }
+            ChangeDetached::Modification {
+                entry_mode,
+                location,
+                ..
+            } => {
+                if entry_mode.is_tree() {
+                    continue;
+                }
+                NameStatusEntry {
+                    status: "M".to_string(),
+                    path: location_to_string(&location),
+                    old_path: None,
+                    score: None,
+                }
+            }
+            ChangeDetached::Rewrite {
+                source_location,
+                entry_mode,
+                location,
+                copy,
+                diff,
+                ..
+            } => {
+                if entry_mode.is_tree() {
+                    continue;
+                }
+                // 精确重命名（oid 相同）时 gix 不计算行统计，按 git 口径记 R100。
+                let score = diff
+                    .map(|stats| (stats.similarity * 100.0).round().clamp(0.0, 100.0) as u32)
+                    .unwrap_or(100);
+                NameStatusEntry {
+                    status: if copy { "C" } else { "R" }.to_string(),
+                    path: location_to_string(&location),
+                    old_path: Some(location_to_string(&source_location)),
+                    score: Some(score),
+                }
+            }
+        };
+        if entry.path.is_empty() {
+            continue;
+        }
+        entries.push(entry);
+    }
+    entries.sort_by(|a, b| a.path.cmp(&b.path));
+    Ok(entries)
+}
+
+/// `BString` 仓库相对路径 → `String`（非 UTF-8 字节宽松替换，与 status/diff 路径口径一致）。
+fn location_to_string(location: &gix::bstr::BString) -> String {
+    String::from_utf8_lossy(location.as_ref()).into_owned()
 }
 
 /// `git.worktree_diff` 的单文件条目。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WorktreeDiffEntry {
-    /// 相对仓库根路径（`/` 分隔）
+    /// 相对仓库根路径（`/` 分隔；重命名时为新路径）
     pub path: String,
-    /// `A`（新增）/ `M`（修改）/ `D`（删除）
+    /// `A`（新增）/ `M`（修改）/ `D`（删除）/ `R`（重命名，CG-G6I）
     pub status: String,
     /// base 树中该路径的 blob oid；新增文件为 `None`
     pub old_oid: Option<String>,
@@ -823,6 +936,8 @@ pub struct WorktreeDiffEntry {
     pub new_sha256: Option<String>,
     /// 任一侧内容含 NUL（前 8000 字节）
     pub binary: bool,
+    /// 重命名源路径（仅 `R`）
+    pub old_path: Option<String>,
 }
 
 /// `git.worktree_diff` 的结果。
@@ -841,9 +956,12 @@ pub struct WorktreeDiff {
 /// - 只覆盖**已跟踪**文件：`git status` 的纯 untracked 条目被排除；
 /// - staged（index vs base）与 unstaged（worktree vs index）变更都覆盖，
 ///   同一路径的暂存 + 未暂存改动合并为一条（`gix status` 的合并语义）；
-/// - 不做 rename 检测：重命名呈现为旧路径 `D` + 新路径 `A`；
+/// - CG-G6I：已跟踪的**精确重命名**（删除项与新增项内容完全一致，如 `git mv`）
+///   合并为一条 `R100` 并给出 `old_path`；纯工作树 mv（新路径仍是 untracked）
+///   不参与配对，与 `git diff HEAD` 一致；内容有改动的不完全重命名不配对；
 /// - `hash` 由按路径排序后的 `[{path,status,old_oid,new_sha256}]`（固定键序紧凑
-///   JSON）做 sha256 得到，连续两次调用同值，内容变更即变值。
+///   JSON）做 sha256 得到，连续两次调用同值，内容变更即变值；重命名条目额外
+///   携带 `old_path` 键（非重命名条目的序列化字节与 CG-G6F 完全一致）。
 pub fn worktree_diff(path: &Path, base: Option<&str>) -> Result<WorktreeDiff, GitRepoError> {
     let repo = open(path)?;
     let work_dir = repo.workdir().map(Path::to_path_buf).ok_or_else(|| {
@@ -862,7 +980,8 @@ pub fn worktree_diff(path: &Path, base: Option<&str>) -> Result<WorktreeDiff, Gi
     let statuses = crate::daemon::graph_store::overlay::worktree_status(path)
         .map_err(|err| corrupt(path, format!("gix status 失败: {}", err.message)))?;
 
-    let mut entries = Vec::new();
+    // 内容字节仅用于配重命名，不进入 RPC 契约。
+    let mut pending: Vec<(WorktreeDiffEntry, Vec<u8>, Option<Vec<u8>>)> = Vec::new();
     for status in statuses {
         if status.untracked {
             // `git diff HEAD` 不包含纯 untracked 文件。
@@ -882,13 +1001,59 @@ pub fn worktree_diff(path: &Path, base: Option<&str>) -> Result<WorktreeDiff, Gi
         let old_bytes = blob_bytes(&repo, path, old_oid)?;
         let binary = looks_binary(&old_bytes)
             || new_bytes.as_deref().map(looks_binary).unwrap_or(false);
-        entries.push(WorktreeDiffEntry {
-            path: rel,
-            status: status_code.to_string(),
-            old_oid: old_oid.map(|oid| oid.to_string()),
-            new_sha256,
-            binary,
-        });
+        pending.push((
+            WorktreeDiffEntry {
+                path: rel,
+                status: status_code.to_string(),
+                old_oid: old_oid.map(|oid| oid.to_string()),
+                new_sha256,
+                binary,
+                old_path: None,
+            },
+            old_bytes,
+            new_bytes,
+        ));
+    }
+
+    // CG-G6I：精确重命名配对（内容完全一致）。按条目顺序（路径升序）贪心匹配，
+    // 同一输入结果确定；空文件与 git 默认一致不参与重命名检测。
+    let mut consumed = vec![false; pending.len()];
+    for del_idx in 0..pending.len() {
+        if consumed[del_idx] || pending[del_idx].0.status != "D" {
+            continue;
+        }
+        let old_bytes = &pending[del_idx].1;
+        if old_bytes.is_empty() {
+            continue;
+        }
+        let Some(add_idx) = (0..pending.len()).find(|&idx| {
+            !consumed[idx]
+                && pending[idx].0.status == "A"
+                && pending[idx].2.as_deref() == Some(old_bytes.as_slice())
+        }) else {
+            continue;
+        };
+        consumed[del_idx] = true;
+        consumed[add_idx] = true;
+        let new_path = pending[add_idx].0.path.clone();
+        let new_sha256 = pending[add_idx].0.new_sha256.clone();
+        let new_binary = pending[add_idx].0.binary;
+        let old_path = pending[del_idx].0.path.clone();
+        let entry = &mut pending[del_idx].0;
+        entry.path = new_path;
+        entry.status = "R".to_string();
+        entry.old_path = Some(old_path);
+        entry.new_sha256 = new_sha256;
+        entry.binary = entry.binary || new_binary;
+    }
+
+    let mut entries: Vec<WorktreeDiffEntry> = Vec::new();
+    for (idx, (entry, _, _)) in pending.into_iter().enumerate() {
+        if consumed[idx] && entry.status == "A" {
+            // 已被合并为 R 的新增项不再单独成行。
+            continue;
+        }
+        entries.push(entry);
     }
     entries.sort_by(|a, b| a.path.cmp(&b.path));
 
@@ -896,12 +1061,17 @@ pub fn worktree_diff(path: &Path, base: Option<&str>) -> Result<WorktreeDiff, Gi
     let rows: Vec<serde_json::Value> = entries
         .iter()
         .map(|entry| {
-            serde_json::json!({
+            let mut row = serde_json::json!({
                 "path": entry.path,
                 "status": entry.status,
                 "old_oid": entry.old_oid,
                 "new_sha256": entry.new_sha256,
-            })
+            });
+            // 仅重命名条目追加 old_path，避免非重命名状态的指纹口径变化。
+            if let Some(old_path) = &entry.old_path {
+                row["old_path"] = serde_json::Value::String(old_path.clone());
+            }
+            row
         })
         .collect();
     let payload = serde_json::to_string(&serde_json::Value::Array(rows))
@@ -918,8 +1088,10 @@ pub fn worktree_diff(path: &Path, base: Option<&str>) -> Result<WorktreeDiff, Gi
 /// `git.file_diff` 的结果。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FileDiff {
-    /// 相对仓库根路径（`/` 分隔）
+    /// 相对仓库根路径（`/` 分隔；重命名时为新路径）
     pub path: String,
+    /// 重命名源路径（调用方显式传入 old_path 且 mode 非 untracked 时非空）
+    pub old_path: Option<String>,
     /// 请求的 mode
     pub mode: String,
     /// `A`（新增）/ `M`（修改）/ `D`（删除）
@@ -938,6 +1110,9 @@ pub struct FileDiff {
 /// - `worktree`：old = base 树 blob，new = 工作树文件字节（文件不存在视为删除）；
 /// - `untracked`：old 为空，new = 工作树文件字节。
 ///
+/// CG-G6I：`old_path` 非空时 old 侧从该路径取内容（重命名 diff 的 old→new），
+/// 未提供时 old 侧与 `rel_path` 相同；`untracked` 模式忽略 `old_path`。
+///
 /// 返回 `Ok(None)` 表示该路径在两种来源中都不存在（调用方按契约报错或返回空结果）。
 /// 文本格式与 `git diff` 语义等价（非逐字节一致）：`diff --git` 头 + `---`/`+++`
 /// + `@@ -a,b +c,d @@` hunk（1-based 行号）+ `-`/`+`/空格 行。
@@ -947,10 +1122,17 @@ pub fn file_diff(
     base: Option<&str>,
     head: &str,
     rel_path: &str,
+    old_path: Option<&str>,
     context: u32,
     max_chars: usize,
 ) -> Result<Option<FileDiff>, GitRepoError> {
     let rel = normalize_repo_rel_path(rel_path)?;
+    // 重命名 diff 的 old 侧路径（未提供时回落到同一路径）。
+    let old_rel = match old_path.map(str::trim).filter(|value| !value.is_empty()) {
+        Some(raw) => Some(normalize_repo_rel_path(raw)?),
+        None => None,
+    };
+    let old_rel_for_content = old_rel.as_deref().unwrap_or(&rel);
     let repo = open(path)?;
 
     let (old_bytes, new_bytes) = match mode {
@@ -964,7 +1146,7 @@ pub fn file_diff(
             let head_rev = if head.trim().is_empty() { "HEAD" } else { head };
             let head_tree =
                 commit_tree_id(&repo, path, resolve_commit_id(&repo, path, head_rev)?)?;
-            let old = entry_at(&repo, path, base_tree, &rel)
+            let old = entry_at(&repo, path, base_tree, old_rel_for_content)
                 .map(|(_, oid)| blob_bytes(&repo, path, Some(oid)))
                 .transpose()?;
             let new = entry_at(&repo, path, head_tree, &rel)
@@ -988,7 +1170,7 @@ pub fn file_diff(
                 .unwrap_or("HEAD");
             let base_tree =
                 commit_tree_id(&repo, path, resolve_commit_id(&repo, path, base_rev)?)?;
-            let old = entry_at(&repo, path, base_tree, &rel)
+            let old = entry_at(&repo, path, base_tree, old_rel_for_content)
                 .map(|(_, oid)| blob_bytes(&repo, path, Some(oid)))
                 .transpose()?;
             let new = worktree_file_bytes(&work_dir, path, &rel)?;
@@ -1031,19 +1213,29 @@ pub fn file_diff(
         // 契约：二进制文件 diff 返回空串。
         String::new()
     } else {
-        let mut text = format!("diff --git a/{rel} b/{rel}\n");
+        // 重命名 diff 的 header old 侧使用 old_path（未提供时与 rel 相同）。
+        let header_old = old_rel.as_deref().unwrap_or(&rel);
+        let mut text = if header_old == rel {
+            format!("diff --git a/{rel} b/{rel}\n")
+        } else {
+            format!("diff --git a/{header_old} b/{rel}\n")
+        };
         match status {
             "A" => text.push_str(&format!("--- /dev/null\n+++ b/{rel}\n")),
-            "D" => text.push_str(&format!("--- a/{rel}\n+++ /dev/null\n")),
-            _ => text.push_str(&format!("--- a/{rel}\n+++ b/{rel}\n")),
+            "D" => text.push_str(&format!("--- a/{header_old}\n+++ /dev/null\n")),
+            _ => text.push_str(&format!("--- a/{header_old}\n+++ b/{rel}\n")),
         }
         text.push_str(&unified_diff_hunks(old_slice, new_slice, context));
         text
     };
     let (diff, truncated) = truncate_chars(text, max_chars);
 
+    // untracked 模式语义上没有 old 侧，忽略调用方传入的 old_path。
+    let result_old_path = if mode == "untracked" { None } else { old_rel };
+
     Ok(Some(FileDiff {
         path: rel,
+        old_path: result_old_path,
         mode: mode.to_string(),
         status: status.to_string(),
         diff,
@@ -2568,6 +2760,78 @@ mod tests {
     }
 
     #[test]
+    fn name_status_detects_renames_like_git() {
+        let tmp = tempfile::tempdir().expect("临时目录");
+        let root = tmp.path().join("repo");
+        std::fs::create_dir_all(&root).expect("建目录");
+        git(&root, &["init", "-q"]);
+        // 精确重命名：内容不变
+        std::fs::write(root.join("old.txt"), "l1\nl2\nl3\nl4\nl5\n").expect("写文件");
+        // 相似重命名：移动后改一行（相似度 >= 50%）
+        std::fs::write(root.join("partial.txt"), "p1\np2\np3\np4\np5\np6\n").expect("写文件");
+        std::fs::write(root.join("keep.txt"), "keep\n").expect("写文件");
+        git(&root, &["add", "-A"]);
+        git(&root, &["commit", "-q", "-m", "c1"]);
+
+        std::fs::rename(root.join("old.txt"), root.join("new.txt")).expect("重命名");
+        std::fs::rename(root.join("partial.txt"), root.join("partial_new.txt")).expect("重命名");
+        std::fs::write(root.join("partial_new.txt"), "p1\np2\np3\np4\np5\nCHANGED\n")
+            .expect("改一行");
+        git(&root, &["add", "-A"]);
+        git(&root, &["commit", "-q", "-m", "c2"]);
+
+        let entries = name_status_between(&root, "HEAD~1", "HEAD").expect("name-status");
+
+        let exact = entries
+            .iter()
+            .find(|entry| entry.path == "new.txt")
+            .expect("精确重命名应命中");
+        assert_eq!(exact.status, "R");
+        assert_eq!(exact.old_path.as_deref(), Some("old.txt"));
+        assert_eq!(exact.score, Some(100), "精确重命名必须是 R100");
+
+        let similar = entries
+            .iter()
+            .find(|entry| entry.path == "partial_new.txt")
+            .expect("相似重命名应命中");
+        assert_eq!(similar.status, "R");
+        assert_eq!(similar.old_path.as_deref(), Some("partial.txt"));
+        let score = similar.score.expect("相似重命名应有分值");
+        assert!((50..=99).contains(&score), "相似度应在 50-99: {score}");
+
+        assert!(
+            entries
+                .iter()
+                .all(|entry| entry.path != "old.txt" && entry.path != "partial.txt"),
+            "重命名后不应再出现旧路径记录: {entries:?}"
+        );
+
+        // git 子进程对照：重命名配对（old, new）必须一致。
+        let raw = git(&root, &["diff", "--name-status", "HEAD~1", "HEAD"]);
+        let mut expected: Vec<(String, String)> = raw
+            .lines()
+            .filter_map(|line| {
+                let mut parts = line.split('\t');
+                let status = parts.next()?;
+                if !status.starts_with('R') {
+                    return None;
+                }
+                let old = parts.next()?.to_string();
+                let new = parts.next()?.to_string();
+                Some((old, new))
+            })
+            .collect();
+        expected.sort();
+        let mut actual: Vec<(String, String)> = entries
+            .iter()
+            .filter(|entry| entry.status == "R")
+            .map(|entry| (entry.old_path.clone().unwrap_or_default(), entry.path.clone()))
+            .collect();
+        actual.sort();
+        assert_eq!(actual, expected, "重命名配对必须与 git diff --name-status 一致");
+    }
+
+    #[test]
     fn worktree_diff_covers_staged_and_unstaged_and_excludes_untracked() {
         let tmp = tempfile::tempdir().expect("临时目录");
         let root = tmp.path().join("repo");
@@ -2626,6 +2890,100 @@ mod tests {
     }
 
     #[test]
+    fn worktree_diff_detects_exact_staged_rename_as_r100() {
+        let tmp = tempfile::tempdir().expect("临时目录");
+        let root = tmp.path().join("repo");
+        std::fs::create_dir_all(&root).expect("建目录");
+        git(&root, &["init", "-q"]);
+        std::fs::write(root.join("a.txt"), "a1\na2\n").expect("写文件");
+        std::fs::write(root.join("b.txt"), "b1\n").expect("写文件");
+        git(&root, &["add", "-A"]);
+        git(&root, &["commit", "-q", "-m", "c1"]);
+
+        // staged `git mv`：旧路径 D + 新路径 A → 合并为 R100
+        git(&root, &["mv", "a.txt", "c.txt"]);
+        // 纯工作树 mv（未 add）：新路径仍 untracked，不参与配对（与 git diff HEAD 一致）
+        std::fs::rename(root.join("b.txt"), root.join("d.txt")).expect("重命名");
+
+        let diff = worktree_diff(&root, None).expect("worktree diff");
+        let paths: Vec<&str> = diff.entries.iter().map(|e| e.path.as_str()).collect();
+        assert_eq!(paths, vec!["b.txt", "c.txt"], "untracked 新路径不出现");
+
+        assert_eq!(diff.entries[0].status, "D", "未 add 的工作树 mv 仍为 D");
+        let renamed = &diff.entries[1];
+        assert_eq!(renamed.status, "R");
+        assert_eq!(renamed.old_path.as_deref(), Some("a.txt"));
+        assert!(renamed.old_oid.is_some(), "重命名条目保留 base blob oid");
+        assert!(renamed.new_sha256.is_some());
+
+        // git 子进程对照：已暂存重命名在 `git diff HEAD --name-status` 中为 R100。
+        let raw = git(&root, &["diff", "--name-status", "HEAD"]);
+        assert!(
+            raw.lines().any(|line| line == "R100\ta.txt\tc.txt"),
+            "git 应报告 R100 a.txt → c.txt: {raw}"
+        );
+
+        // 同一状态连续调用 hash 必须稳定
+        let again = worktree_diff(&root, None).expect("再次采集");
+        assert_eq!(diff.hash, again.hash);
+    }
+
+    #[test]
+    fn file_diff_old_path_renders_rename_diff() {
+        let tmp = tempfile::tempdir().expect("临时目录");
+        let root = tmp.path().join("repo");
+        std::fs::create_dir_all(&root).expect("建目录");
+        git(&root, &["init", "-q"]);
+        std::fs::write(root.join("from.txt"), "line1\nline2\nline3\n").expect("写文件");
+        git(&root, &["add", "-A"]);
+        git(&root, &["commit", "-q", "-m", "c1"]);
+
+        std::fs::rename(root.join("from.txt"), root.join("to.txt")).expect("重命名");
+        std::fs::write(root.join("to.txt"), "line1\nline2-changed\nline3\n").expect("改一行");
+        git(&root, &["add", "-A"]);
+        git(&root, &["commit", "-q", "-m", "c2"]);
+
+        let renamed = file_diff(
+            &root,
+            "commit_range",
+            Some("HEAD~1"),
+            "HEAD",
+            "to.txt",
+            Some("from.txt"),
+            3,
+            200_000,
+        )
+        .expect("commit_range")
+        .expect("路径存在");
+        assert_eq!(renamed.old_path.as_deref(), Some("from.txt"));
+        assert!(
+            renamed.diff.contains("diff --git a/from.txt b/to.txt"),
+            "重命名 header 应包含 old→new: {}",
+            renamed.diff
+        );
+        assert!(renamed.diff.contains("--- a/from.txt"));
+        assert!(renamed.diff.contains("+++ b/to.txt"));
+        assert!(renamed.diff.contains("\n-line2\n"), "{}", renamed.diff);
+        assert!(renamed.diff.contains("\n+line2-changed\n"), "{}", renamed.diff);
+
+        // 不提供 old_path 时，新路径在 base 不存在 → 按全新增处理（A）。
+        let as_add = file_diff(
+            &root,
+            "commit_range",
+            Some("HEAD~1"),
+            "HEAD",
+            "to.txt",
+            None,
+            3,
+            200_000,
+        )
+        .expect("commit_range")
+        .expect("路径存在");
+        assert_eq!(as_add.status, "A");
+        assert_eq!(as_add.old_path, None);
+    }
+
+    #[test]
     fn file_diff_commit_range_worktree_untracked_and_binary() {
         let tmp = tempfile::tempdir().expect("临时目录");
         let root = tmp.path().join("repo");
@@ -2641,7 +2999,7 @@ mod tests {
         git(&root, &["commit", "-q", "-m", "c2"]);
 
         // commit_range：修改文件输出 -old / +new
-        let changed = file_diff(&root, "commit_range", Some("HEAD~1"), "HEAD", "old.txt", 3, 200_000)
+        let changed = file_diff(&root, "commit_range", Some("HEAD~1"), "HEAD", "old.txt", None, 3, 200_000)
             .expect("commit_range")
             .expect("路径存在");
         assert_eq!(changed.status, "M");
@@ -2660,14 +3018,14 @@ mod tests {
         assert!(changed.diff.contains("@@ -1,3 +1,3 @@"), "hunk 头应 1-based: {}", changed.diff);
 
         // max_chars 截断
-        let truncated = file_diff(&root, "commit_range", Some("HEAD~1"), "HEAD", "old.txt", 3, 10)
+        let truncated = file_diff(&root, "commit_range", Some("HEAD~1"), "HEAD", "old.txt", None, 3, 10)
             .expect("commit_range")
             .expect("路径存在");
         assert!(truncated.truncated);
         assert_eq!(truncated.diff.chars().count(), 10);
 
         // commit_range：二进制 → binary=true 且 diff 为空
-        let binary = file_diff(&root, "commit_range", Some("HEAD~1"), "HEAD", "bin.dat", 3, 200_000)
+        let binary = file_diff(&root, "commit_range", Some("HEAD~1"), "HEAD", "bin.dat", None, 3, 200_000)
             .expect("commit_range")
             .expect("路径存在");
         assert!(binary.binary, "含 NUL 的文件应判为二进制");
@@ -2675,7 +3033,7 @@ mod tests {
 
         // worktree：base 树 blob vs 工作树字节
         std::fs::write(root.join("old.txt"), "line1\nworktree\nline3\n").expect("写文件");
-        let worktree = file_diff(&root, "worktree", Some("HEAD"), "HEAD", "old.txt", 3, 200_000)
+        let worktree = file_diff(&root, "worktree", Some("HEAD"), "HEAD", "old.txt", None, 3, 200_000)
             .expect("worktree")
             .expect("路径存在");
         assert_eq!(worktree.status, "M");
@@ -2687,7 +3045,7 @@ mod tests {
 
         // untracked：old 为空 → --- /dev/null
         std::fs::write(root.join("fresh.txt"), "hello\n").expect("写文件");
-        let untracked = file_diff(&root, "untracked", None, "HEAD", "fresh.txt", 3, 200_000)
+        let untracked = file_diff(&root, "untracked", None, "HEAD", "fresh.txt", None, 3, 200_000)
             .expect("untracked")
             .expect("路径存在");
         assert_eq!(untracked.status, "A");
@@ -2697,11 +3055,11 @@ mod tests {
 
         // 不存在的 path：契约选择 fail-closed（返回 None，由 handler 报 invalid_params）
         let missing =
-            file_diff(&root, "commit_range", Some("HEAD~1"), "HEAD", "nope.txt", 3, 200_000)
+            file_diff(&root, "commit_range", Some("HEAD~1"), "HEAD", "nope.txt", None, 3, 200_000)
                 .expect("缺失路径不应是 IO 错误");
         assert!(missing.is_none());
         let missing_untracked =
-            file_diff(&root, "untracked", None, "HEAD", "nope.txt", 3, 200_000).expect("untracked");
+            file_diff(&root, "untracked", None, "HEAD", "nope.txt", None, 3, 200_000).expect("untracked");
         assert!(missing_untracked.is_none());
 
         // 路径安全：绝对路径 / `..` 必须被拒绝
