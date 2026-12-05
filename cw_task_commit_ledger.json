@@ -5011,5 +5011,15 @@
     "note": "CLI/bin/部署脚本 home 根统一 CALLWARDEN_HOME（user_home_dir + ps1 Get-CallwardenHomeRoot 上移）；cli 273 passed、cw_agent 9 passed、bins check 通过、ps1 AST 0 错误",
     "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
     "updated_at": "2026-12-05"
+  },
+  "T-1796433437134-73049e50:s1": {
+    "task_id": "T-1796433437134-73049e50",
+    "step_id": "S-1796433437143-739936f0",
+    "commit_id": "d25a3cc",
+    "status": "new_in_master",
+    "scope": "db/db_audit_chain.py、db/db_task_gate.py、journal_store.py、experiments/blind_review_protocol.py、cli/main.py、cli/agent_registry.py、release/pyinstaller/entry_cw_agent.py、tests/test_home_env_isolation.py、3 个既有测试、.design/architecture-adr-convergence/evidence/cg-d1p-python-home.md",
+    "note": "Python 消费方统一 CALLWARDEN_DIR/CALLWARDEN_HOME；新增 5 例隔离回归，扩展回归 207 passed；明确排除 db_external 工具链缓存与 install.py semgrep 缓存",
+    "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
+    "updated_at": "2026-12-05"
   }
 }
