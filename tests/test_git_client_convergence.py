@@ -7,7 +7,9 @@
 3. `import_ownership_from_git_blame` 批量 `git.last_change` 与逐文件回退；
 4. `import_git_history` / `_import_git_file_changes` / 符号级变更走
    `git.log` / `git.numstat` / `git.changed_lines` RPC，以及回退路径；
-5. `task_snapshot.get_head_commit` 纯文件 HEAD 与 `git rev-parse HEAD` 一致。
+5. `task_snapshot.get_head_commit` 纯文件 HEAD 与 `git rev-parse HEAD` 一致；
+6. db_bootstrap 的 HEAD 纯文件读取与工作区状态 `git.status` RPC；
+7. CG-G6G：dirty diff hash / name-status / 单文件 diff 的 RPC 优先与子进程回退。
 
 测试不启动真实 daemon：通过 monkeypatch 替换 `HttpDaemonRpcClient.get_instance`。
 """
@@ -727,3 +729,231 @@ def test_bootstrap_status_parses_daemon_lines(monkeypatch, git_repo):
 
     assert [p["path"] for p in parsed] == ["mod.py", "renamed.py"]
     assert [p["status"] for p in parsed] == ["staged-M", "staged-R"]
+
+
+# ----------------------------------------------------------------------
+# 7. CG-G6G：dirty diff hash / name-status / 单文件 diff
+# ----------------------------------------------------------------------
+
+_RPC_DIFF_HASH = "sha256:" + "a" * 64
+
+
+def _boom(*args, **kwargs):
+    raise AssertionError("RPC 命中时不应派生 git 子进程")
+
+
+def test_dirty_diff_hash_uses_daemon_rpc(monkeypatch, tmp_path):
+    """git.worktree_diff 的 hash 直接作为脏工作区指纹，零子进程。"""
+    client = _FakeGitClient(
+        lambda method, params: {
+            "base": "HEAD",
+            "count": 0,
+            "hash": _RPC_DIFF_HASH,
+            "files": [],
+        }
+    )
+    _patch_client(monkeypatch, client)
+    monkeypatch.setattr("callwarden.db.task_snapshot.subprocess.run", _boom)
+
+    assert task_snapshot.get_dirty_diff_hash(str(tmp_path)) == _RPC_DIFF_HASH
+    assert client.calls[0][0] == "git.worktree_diff"
+    assert client.calls[0][2] == {"base": "HEAD"}
+
+
+@requires_git
+def test_dirty_diff_hash_falls_back_to_subprocess(monkeypatch, git_repo):
+    """RPC 报错 → 回退 git diff HEAD 子进程，hash 口径与既有实现一致。"""
+    (git_repo / "mod.py").write_text(
+        "def alpha():\n    return 99\n", encoding="utf-8"
+    )
+
+    def _raise(method, params):
+        raise RuntimeError("daemon unavailable")
+
+    _patch_client(monkeypatch, _FakeGitClient(_raise))
+
+    expected_text = _git("diff", "HEAD", cwd=git_repo).stdout.strip()
+    expected = "sha256:" + hashlib.sha256(
+        expected_text.encode("utf-8")
+    ).hexdigest()
+    assert task_snapshot.get_dirty_diff_hash(str(git_repo)) == expected
+
+
+@requires_git
+def test_get_git_diff_files_uses_merge_base_then_name_status(monkeypatch, git_repo):
+    """先 merge_base 再 name_status，参数与映射结果正确，零子进程。"""
+    head = _git("rev-parse", "HEAD", cwd=git_repo).stdout.strip()
+    calls = []
+
+    def _responder(method, params):
+        calls.append((method, params))
+        if method == "git.merge_base":
+            assert params == {"base": "base-sha", "head": head}
+            return {"merge_base": "mb-sha", "is_ancestor": False}
+        if method == "git.name_status":
+            assert params == {"base": "mb-sha", "head": head}
+            return {
+                "base": "mb-sha",
+                "head": head,
+                "count": 3,
+                "files": [
+                    {"path": "a.txt", "status": "A"},
+                    {"path": "b.txt", "status": "M"},
+                    {"path": "c.txt", "status": "D"},
+                ],
+            }
+        raise AssertionError(f"未预期的 RPC: {method}")
+
+    _patch_client(monkeypatch, _FakeGitClient(_responder))
+    monkeypatch.setattr("callwarden.db.db_bootstrap.subprocess.run", _boom)
+
+    out = _BootstrapStub(git_repo)._get_git_diff_files("base-sha")
+
+    assert [call[0] for call in calls] == ["git.merge_base", "git.name_status"]
+    assert out == [
+        {"path": "a.txt", "status": "A"},
+        {"path": "b.txt", "status": "M"},
+        {"path": "c.txt", "status": "D"},
+    ]
+
+
+@requires_git
+def test_get_git_diff_files_falls_back_to_subprocess(monkeypatch, tmp_path):
+    """RPC 报错 → 回退 git diff --name-status，A/M/D 状态正确。"""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    assert _git("init", "-b", "main", cwd=repo).returncode == 0
+    _git("config", "user.email", "dev@example.com", cwd=repo)
+    _git("config", "user.name", "Dev", cwd=repo)
+    for name in ("keep.txt", "mod.txt", "gone.txt"):
+        (repo / name).write_text("v1\n", encoding="utf-8")
+    _git("add", "-A", cwd=repo)
+    assert _git("commit", "-m", "base", cwd=repo).returncode == 0
+    base = _git("rev-parse", "HEAD", cwd=repo).stdout.strip()
+
+    (repo / "mod.txt").write_text("v2\n", encoding="utf-8")
+    (repo / "gone.txt").unlink()
+    (repo / "added.txt").write_text("new\n", encoding="utf-8")
+    _git("add", "-A", cwd=repo)
+    assert _git("commit", "-m", "next", cwd=repo).returncode == 0
+
+    def _raise(method, params):
+        raise RuntimeError("daemon unavailable")
+
+    _patch_client(monkeypatch, _FakeGitClient(_raise))
+
+    out = _BootstrapStub(repo)._get_git_diff_files(base)
+    assert {(item["path"], item["status"]) for item in out} == {
+        ("mod.txt", "M"),
+        ("gone.txt", "D"),
+        ("added.txt", "A"),
+    }
+
+
+@requires_git
+def test_compute_file_diff_commit_range_uses_daemon_rpc(monkeypatch, git_repo):
+    """有 base_commit 的已跟踪文件 → file_diff mode=commit_range。"""
+    diff_text = (
+        "diff --git a/mod.py b/mod.py\n--- a/mod.py\n+++ b/mod.py\n"
+        "@@ -1 +1 @@\n+added line\n"
+    )
+    client = _FakeGitClient(
+        lambda method, params: {
+            "path": "mod.py",
+            "mode": "commit_range",
+            "status": "M",
+            "diff": diff_text,
+            "truncated": False,
+            "binary": False,
+        }
+    )
+    _patch_client(monkeypatch, client)
+    monkeypatch.setattr("callwarden.db.db_bootstrap.subprocess.run", _boom)
+
+    out = _BootstrapStub(git_repo)._compute_file_diff("mod.py", "M", "base-sha")
+
+    assert out == diff_text
+    assert "+added line" in out
+    assert client.calls[0][0] == "git.file_diff"
+    assert client.calls[0][2] == {
+        "mode": "commit_range",
+        "path": "mod.py",
+        "base": "base-sha",
+        "head": "HEAD",
+    }
+
+
+@requires_git
+def test_compute_file_diff_worktree_mode_without_base(monkeypatch, git_repo):
+    """无 base_commit 的已跟踪文件 → file_diff mode=worktree（base=HEAD）。"""
+    diff_text = (
+        "diff --git a/mod.py b/mod.py\n@@ -4,0 +5 @@\n+worktree change\n"
+    )
+    client = _FakeGitClient(
+        lambda method, params: {
+            "path": "mod.py",
+            "mode": "worktree",
+            "status": "M",
+            "diff": diff_text,
+            "truncated": False,
+            "binary": False,
+        }
+    )
+    _patch_client(monkeypatch, client)
+    monkeypatch.setattr("callwarden.db.db_bootstrap.subprocess.run", _boom)
+
+    out = _BootstrapStub(git_repo)._compute_file_diff("mod.py", "M", "")
+
+    assert out == diff_text
+    assert client.calls[0][2] == {
+        "mode": "worktree",
+        "path": "mod.py",
+        "base": "HEAD",
+    }
+
+
+@requires_git
+def test_compute_file_diff_untracked_mode(monkeypatch, git_repo):
+    """untracked 且文件存在 → file_diff mode=untracked。"""
+    (git_repo / "new.txt").write_text("hello\n", encoding="utf-8")
+    diff_text = (
+        "diff --git a/new.txt b/new.txt\nnew file mode 100644\n"
+        "@@ -0,0 +1 @@\n+hello\n"
+    )
+    client = _FakeGitClient(
+        lambda method, params: {
+            "path": "new.txt",
+            "mode": "untracked",
+            "status": "A",
+            "diff": diff_text,
+            "truncated": False,
+            "binary": False,
+        }
+    )
+    _patch_client(monkeypatch, client)
+    monkeypatch.setattr("callwarden.db.db_bootstrap.subprocess.run", _boom)
+
+    out = _BootstrapStub(git_repo)._compute_file_diff("new.txt", "untracked", "")
+
+    assert out == diff_text
+    assert client.calls[0][2] == {"mode": "untracked", "path": "new.txt"}
+
+
+@requires_git
+def test_compute_file_diff_falls_back_on_rpc_error(monkeypatch, git_repo):
+    """RPC 报错 → 保留 commit_range→worktree 子进程回退链，取得未提交 diff。"""
+    (git_repo / "mod.py").write_text(
+        "def alpha():\n    return 1\n\n\ndef beta():\n    return 3\n",
+        encoding="utf-8",
+    )
+    base = _git("rev-parse", "HEAD", cwd=git_repo).stdout.strip()
+
+    def _raise(method, params):
+        raise RuntimeError("daemon unavailable")
+
+    _patch_client(monkeypatch, _FakeGitClient(_raise))
+
+    out = _BootstrapStub(git_repo)._compute_file_diff("mod.py", "M", base)
+
+    assert out, "commit_range 为空后应继续走 worktree 回退"
+    assert "+    return 3" in out

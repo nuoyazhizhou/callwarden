@@ -177,16 +177,36 @@ class BootstrapMixin:
         return results
 
     def _get_git_diff_files(self, base_commit: str) -> List[Dict[str, str]]:
-        """通过 git diff --name-status 获取 base..HEAD 的变更文件
+        """获取 base...HEAD 的变更文件
+
+        CG-G6G：优先走 daemon 只读 RPC——先用 `git.merge_base` 求出
+        `base...HEAD` 的三点语义基线（合并基），再用 `git.name_status`
+        {base: merge_base, head} 取逐文件状态（进程内 gix，零子进程）。
+        daemon 不可用（local/test）、RPC 报错或返回结构不符时，回退本地
+        `git diff --name-status base...HEAD` 子进程，返回语义不变。
+
+        口径披露：daemon 侧不做 rename 检测，重命名呈现为 D + A 两条记录
+        （子进程为 `R100\told\tnew`），path 均为新路径。
 
         Args:
-            base_commit: 基线 commit（空串则使用 HEAD 自身，无变更）
+            base_commit: 基线 commit（空串则返回空列表：无变更）
 
         Returns:
-            [{"path": ..., "status": ...}, ...]，status 为 A/M/D/R/C 等
+            [{"path": ..., "status": ...}, ...]，status 为 A/M/D 等
         """
         if not base_commit:
             return []
+
+        root = getattr(self, "workspace_root", "")
+        head = read_git_head_sha(root) if root else ""
+        if not root or not head:
+            return []
+
+        rpc_files = self._get_git_diff_files_via_daemon(root, base_commit, head)
+        if rpc_files is not None:
+            return rpc_files
+
+        # 回退：daemon 不可用 / RPC 报错 / 结构不符
         try:
             output = self._run_git(
                 ["diff", "--name-status", f"{base_commit}...HEAD"]
@@ -207,6 +227,49 @@ class BootstrapMixin:
                 path = path.split(" -> ")[-1]
             results.append({"path": path, "status": status_code})
         return results
+
+    def _get_git_diff_files_via_daemon(
+        self, root: str, base_commit: str, head: str
+    ) -> Optional[List[Dict[str, str]]]:
+        """尝试 daemon `git.merge_base` + `git.name_status` 取变更文件。
+
+        任一 RPC 抛异常或返回结构不符合预期时返回 None（由调用方回退子进程）；
+        成功时返回 [{"path", "status"}]（可为空列表）。
+        """
+        try:
+            mb_res = _daemon_git_rpc(
+                "git.merge_base", root, base=base_commit, head=head
+            )
+        except Exception:
+            return None
+        if not isinstance(mb_res, dict):
+            return None
+        merge_base = mb_res.get("merge_base")
+        if not isinstance(merge_base, str) or not merge_base:
+            return None
+
+        try:
+            res = _daemon_git_rpc(
+                "git.name_status", root, base=merge_base, head=head
+            )
+        except Exception:
+            return None
+        if not isinstance(res, dict):
+            return None
+        files = res.get("files")
+        if not isinstance(files, list):
+            return None
+
+        mapped: List[Dict[str, str]] = []
+        for item in files:
+            if not isinstance(item, dict):
+                return None
+            path = item.get("path")
+            status = item.get("status")
+            if not isinstance(path, str) or not path or not isinstance(status, str):
+                return None
+            mapped.append({"path": path, "status": status})
+        return mapped
 
     # ============================================
     # 非 Git 项目变化检测（file_instances 回退）
@@ -543,6 +606,12 @@ class BootstrapMixin:
         - 删除文件（D）：`git diff <base>..HEAD -- <path>` 通常已覆盖
         - untracked 文件：`git diff --no-index /dev/null <path>`（视为全新增）
         纯格式/生成文件由上游判定，本函数不预判；超长 diff 截断避免 JSONL/审计膨胀。
+
+        CG-G6G：优先走 daemon 只读 RPC `git.file_diff`，按分支映射 mode：
+        已跟踪 + base 非空 → commit_range；已跟踪 + base 为空 → worktree；
+        untracked → untracked。RPC 命中且 `diff` 为字符串时直接采用（仍按本函数
+        上限截断）；RPC 报错或结构不符时**原样保留**上述子进程回退链（含
+        commit_range 为空后继续尝试 worktree，以及 untracked 的 --no-index 兜底）。
         """
         if not self._is_git_repo():
             return ""
@@ -552,41 +621,96 @@ class BootstrapMixin:
         try:
             if status_code in ("A", "M", "R"):
                 if base_commit:
-                    try:
-                        diff_text = self._run_git(
-                            ["diff", f"{base_commit}..HEAD", "--", rel_path]
-                        )
-                    except (subprocess.CalledProcessError, FileNotFoundError, subprocess.TimeoutExpired):
-                        diff_text = ""
+                    rpc_diff = self._file_diff_via_daemon(
+                        "commit_range", rel_path, base=base_commit, head="HEAD"
+                    )
+                    if rpc_diff:
+                        diff_text = rpc_diff
+                    elif rpc_diff is None:
+                        try:
+                            diff_text = self._run_git(
+                                ["diff", f"{base_commit}..HEAD", "--", rel_path]
+                            )
+                        except (subprocess.CalledProcessError, FileNotFoundError, subprocess.TimeoutExpired):
+                            diff_text = ""
                 if not diff_text:
-                    try:
-                        diff_text = self._run_git(
-                            ["diff", "HEAD", "--", rel_path]
-                        )
-                    except (subprocess.CalledProcessError, FileNotFoundError, subprocess.TimeoutExpired):
-                        diff_text = ""
+                    rpc_diff = self._file_diff_via_daemon(
+                        "worktree", rel_path, base="HEAD"
+                    )
+                    if rpc_diff:
+                        diff_text = rpc_diff
+                    elif rpc_diff is None:
+                        try:
+                            diff_text = self._run_git(
+                                ["diff", "HEAD", "--", rel_path]
+                            )
+                        except (subprocess.CalledProcessError, FileNotFoundError, subprocess.TimeoutExpired):
+                            diff_text = ""
             elif status_code == "D":
                 if base_commit:
-                    try:
-                        diff_text = self._run_git(
-                            ["diff", f"{base_commit}..HEAD", "--", rel_path]
-                        )
-                    except (subprocess.CalledProcessError, FileNotFoundError, subprocess.TimeoutExpired):
-                        diff_text = ""
+                    rpc_diff = self._file_diff_via_daemon(
+                        "commit_range", rel_path, base=base_commit, head="HEAD"
+                    )
+                    if rpc_diff:
+                        diff_text = rpc_diff
+                    elif rpc_diff is None:
+                        try:
+                            diff_text = self._run_git(
+                                ["diff", f"{base_commit}..HEAD", "--", rel_path]
+                            )
+                        except (subprocess.CalledProcessError, FileNotFoundError, subprocess.TimeoutExpired):
+                            diff_text = ""
             else:  # untracked / 未知：按新增文件 diff
                 if os.path.exists(abs_path):
-                    try:
-                        diff_text = self._run_git(
-                            ["diff", "--no-index", "/dev/null", abs_path]
-                        )
-                    except (subprocess.CalledProcessError, FileNotFoundError, subprocess.TimeoutExpired):
-                        diff_text = ""
+                    rpc_diff = self._file_diff_via_daemon("untracked", rel_path)
+                    if rpc_diff:
+                        diff_text = rpc_diff
+                    elif rpc_diff is None:
+                        try:
+                            diff_text = self._run_git(
+                                ["diff", "--no-index", "/dev/null", abs_path]
+                            )
+                        except (subprocess.CalledProcessError, FileNotFoundError, subprocess.TimeoutExpired):
+                            diff_text = ""
         except Exception:
             return ""
         # 截断超长 diff（上限默认 200KB），避免审计链/JSONL 膨胀
         if len(diff_text) > max_diff_chars:
             diff_text = diff_text[:max_diff_chars]
         return diff_text
+
+    def _file_diff_via_daemon(
+        self, mode: str, rel_path: str, base: str = "", head: str = "HEAD"
+    ) -> Optional[str]:
+        """尝试 daemon `git.file_diff` 取单文件 diff 文本。
+
+        返回 diff 字符串（可为空串）表示 RPC 命中；返回 None 表示 daemon 不可用、
+        RPC 报错、返回结构不符合预期，或命中二进制文件（保留子进程的
+        “Binary files ... differ” 文本），由调用方回退子进程。
+        """
+        root = getattr(self, "workspace_root", "")
+        if not root:
+            return None
+        params: Dict[str, Any] = {"mode": mode, "path": rel_path}
+        if base:
+            params["base"] = base
+        if mode == "commit_range":
+            params["head"] = head
+        try:
+            res = _daemon_git_rpc("git.file_diff", root, **params)
+        except Exception:
+            return None
+        if not isinstance(res, dict):
+            return None
+        # 二进制文件：daemon 契约返回空 diff + binary=true。子进程 `git diff`
+        # 会给出 “Binary files ... differ” 文本，为保证 change_audit 行为不变，
+        # 这里视为未命中，继续走原子进程回退链。
+        if res.get("binary") is True:
+            return None
+        diff = res.get("diff")
+        if not isinstance(diff, str):
+            return None
+        return diff
 
     # 显式排除的临时/非源码文件模式（G0 归因治理：Req 12.26 排除临时/生成文件）。
     # 这些文件即使被 git 捕获也不应进入 change_audit——它们不代表任务的可审代码变更。

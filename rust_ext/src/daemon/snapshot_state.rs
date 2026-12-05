@@ -2164,6 +2164,142 @@ impl DaemonStateExt for SnapshotDaemonState {
         Ok(git_status_value(&entries))
     }
 
+    // ---- CG-G6F（T-1796460656621-fadc2350）：name-status / 工作区 diff / 单文件 diff ----
+
+    fn handle_git_name_status(
+        &mut self,
+        peer: PeerCredential,
+        params: &Value,
+    ) -> Result<Value, DaemonRpcError> {
+        let root = git_workspace_root(&self.base.registry, peer, params)?;
+        let base = require_str_param(params, "base")?.trim().to_string();
+        let head = require_str_param(params, "head")?.trim().to_string();
+        if base.is_empty() || head.is_empty() {
+            return Err(DaemonRpcError::invalid_params(
+                "base/head 不能为空".to_string(),
+            ));
+        }
+        // 两棵提交树直接 diff（非 merge-base），状态只产 A/M/D。
+        let changes = crate::daemon::git_repo::name_status_between(&root, &base, &head)
+            .map_err(git_repo_error_to_rpc)?;
+        let count = changes.len();
+        let files: Vec<Value> = changes
+            .into_iter()
+            .map(|change| json!({ "path": change.path, "status": change.status }))
+            .collect();
+        Ok(json!({
+            "base": base,
+            "head": head,
+            "files": files,
+            "count": count,
+        }))
+    }
+
+    fn handle_git_worktree_diff(
+        &mut self,
+        peer: PeerCredential,
+        params: &Value,
+    ) -> Result<Value, DaemonRpcError> {
+        let root = git_workspace_root(&self.base.registry, peer, params)?;
+        let base = get_str_param_or(params, "base", "HEAD");
+        // 只覆盖已跟踪文件（staged + unstaged），排除 untracked；hash 由清单确定性生成。
+        let result = crate::daemon::git_repo::worktree_diff(&root, Some(&base))
+            .map_err(git_repo_error_to_rpc)?;
+        let count = result.entries.len();
+        let files: Vec<Value> = result
+            .entries
+            .into_iter()
+            .map(|entry| {
+                json!({
+                    "path": entry.path,
+                    "status": entry.status,
+                    "old_oid": entry.old_oid,
+                    "new_sha256": entry.new_sha256,
+                    "binary": entry.binary,
+                })
+            })
+            .collect();
+        Ok(json!({
+            "base": result.base,
+            "count": count,
+            "hash": result.hash,
+            "files": files,
+        }))
+    }
+
+    fn handle_git_file_diff(
+        &mut self,
+        peer: PeerCredential,
+        params: &Value,
+    ) -> Result<Value, DaemonRpcError> {
+        let root = git_workspace_root(&self.base.registry, peer, params)?;
+        let mode = require_str_param(params, "mode")?.trim().to_string();
+        if !matches!(mode.as_str(), "commit_range" | "worktree" | "untracked") {
+            return Err(DaemonRpcError::invalid_params(format!(
+                "不支持的 mode: {mode}（仅 commit_range/worktree/untracked）"
+            )));
+        }
+        let path = require_str_param(params, "path")?.to_string();
+        // 路径校验前置：绝对路径 / UNC / 盘符 / `.` / `..` 一律 invalid_params。
+        crate::daemon::git_repo::normalize_repo_rel_path(&path)
+            .map_err(|err| DaemonRpcError::invalid_params(err.to_string()))?;
+        let head = {
+            let head = get_str_param_or(params, "head", "HEAD");
+            let head = head.trim();
+            if head.is_empty() {
+                "HEAD".to_string()
+            } else {
+                head.to_string()
+            }
+        };
+        let base = params
+            .get("base")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|rev| !rev.is_empty())
+            .map(str::to_string);
+        if mode == "commit_range" && base.is_none() {
+            return Err(DaemonRpcError::invalid_params(
+                "commit_range 模式必须提供 base".to_string(),
+            ));
+        }
+        let context = get_int_param_or(params, "context", 3);
+        if context < 0 {
+            return Err(DaemonRpcError::invalid_params(
+                "context 不能为负数".to_string(),
+            ));
+        }
+        let max_chars = get_int_param_or(params, "max_chars", 200_000);
+        if max_chars < 0 {
+            return Err(DaemonRpcError::invalid_params(
+                "max_chars 不能为负数".to_string(),
+            ));
+        }
+        let result = crate::daemon::git_repo::file_diff(
+            &root,
+            &mode,
+            base.as_deref(),
+            &head,
+            &path,
+            context as u32,
+            max_chars as usize,
+        )
+        .map_err(git_repo_error_to_rpc)?;
+        let Some(result) = result else {
+            return Err(DaemonRpcError::invalid_params(format!(
+                "path 在指定来源中不存在: {path}"
+            )));
+        };
+        Ok(json!({
+            "path": result.path,
+            "mode": result.mode,
+            "status": result.status,
+            "diff": result.diff,
+            "truncated": result.truncated,
+            "binary": result.binary,
+        }))
+    }
+
     fn handle_query_commit_tasks(
         &mut self,
         peer: PeerCredential,

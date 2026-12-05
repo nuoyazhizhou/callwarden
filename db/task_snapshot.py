@@ -16,6 +16,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 from dataclasses import dataclass, field
@@ -40,6 +41,9 @@ except ImportError:  # 脚本直跑（非包内导入）时按仓库根目录的
 # ============================================
 
 SNAPSHOT_ID_PREFIX = "wsnap:sha256:"
+
+# daemon `git.worktree_diff` 返回的 hash 口径：sha256:<64 位小写 hex>
+_WORKTREE_DIFF_HASH_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
 
 
 # ============================================
@@ -234,11 +238,31 @@ def get_head_commit(workspace_root: str) -> str:
 def get_dirty_diff_hash(workspace_root: str) -> str:
     """计算规范化 dirty diff 的 sha256（含 staged + unstaged）。
 
-    git diff HEAD 覆盖工作区与 HEAD 的所有差异（含 staged 和 unstaged）。
+    CG-G6G：优先走 daemon 只读 RPC `git.worktree_diff`（base 默认 "HEAD"，
+    进程内 gix，零子进程）；返回的 `hash` 形如 `sha256:<64 hex>` 时直接采用。
+    daemon 不可用（local/test 模式）、RPC 报错或返回结构不符合预期时，回退原有
+    `git diff HEAD` 子进程并按 diff 文本计算 sha256，返回语义不变（clean 工作区
+    为空内容 hash）。
 
-    本卡例外：工作区差异需要 daemon 侧的 gix status 能力，暂保留 `git diff`
-    子进程（后续单独卡迁移）；失败时沿用原有 fail-soft 语义（空内容 hash）。
+    hash 口径披露：RPC 命中时 hash 是 daemon 对「结构化变更描述」
+    （path/status/old_oid/new_sha256/binary）的摘要，而非 diff 文本摘要；因此
+    数值与旧「diff 文本 hash」不同，属一次性基线指纹变化（该列只写不读）。
     """
+    try:
+        from .db_git import _daemon_git_rpc
+    except ImportError:  # 脚本直跑（非包内导入）时按仓库根目录的 db 包导入
+        from db.db_git import _daemon_git_rpc
+
+    try:
+        res = _daemon_git_rpc("git.worktree_diff", workspace_root, base="HEAD")
+    except Exception:
+        res = None
+    if isinstance(res, dict):
+        rpc_hash = res.get("hash")
+        # 只接受完整 64 位小写 hex，格式不符一律回退子进程
+        if isinstance(rpc_hash, str) and _WORKTREE_DIFF_HASH_RE.match(rpc_hash):
+            return rpc_hash
+
     diff = _run_git(workspace_root, ["diff", "HEAD"])
     if not diff:
         # 无差异（clean working tree）→ 空内容的 hash

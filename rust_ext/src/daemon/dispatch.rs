@@ -933,6 +933,36 @@ pub trait DaemonStateExt {
         Err(DaemonRpcError::method_not_found("git.status"))
     }
 
+    /// CG-G6F：两棵提交树直接 diff 的 name-status 清单。
+    fn handle_git_name_status(
+        &mut self,
+        peer: PeerCredential,
+        params: &Value,
+    ) -> Result<Value, DaemonRpcError> {
+        let _ = (peer, params);
+        Err(DaemonRpcError::method_not_found("git.name_status"))
+    }
+
+    /// CG-G6F：工作区相对 base 的变更清单（已跟踪文件，含 staged + unstaged）。
+    fn handle_git_worktree_diff(
+        &mut self,
+        peer: PeerCredential,
+        params: &Value,
+    ) -> Result<Value, DaemonRpcError> {
+        let _ = (peer, params);
+        Err(DaemonRpcError::method_not_found("git.worktree_diff"))
+    }
+
+    /// CG-G6F：单文件统一 diff（commit_range / worktree / untracked）。
+    fn handle_git_file_diff(
+        &mut self,
+        peer: PeerCredential,
+        params: &Value,
+    ) -> Result<Value, DaemonRpcError> {
+        let _ = (peer, params);
+        Err(DaemonRpcError::method_not_found("git.file_diff"))
+    }
+
     // W4-2（T-1786886251769-22b94ee8-sub-2）：coverage/review 读组迁移新增
     // 两个 handler（query.coverage_for_symbol / query.diff_to_symbol），
     // 默认 method_not_found，SnapshotDaemonState 重写。
@@ -3765,6 +3795,11 @@ fn dispatch_inner<S: DaemonStateExt>(
         // 进程内）。返回 entries + porcelain v1 文本，供 Python 侧去
         // `git status` 子进程；ACL 复用 git_workspace_root。
         "git.status" => state.handle_git_status(peer, params),
+        // CG-G6F（T-1796460656621-fadc2350）：Python 侧剩余 git diff 子进程收敛。
+        // name-status / 工作区变更清单 / 单文件 diff 全部由 gix + imara-diff 进程内产出。
+        "git.name_status" => state.handle_git_name_status(peer, params),
+        "git.worktree_diff" => state.handle_git_worktree_diff(peer, params),
+        "git.file_diff" => state.handle_git_file_diff(peer, params),
         // W4-2（T-1786886251769-22b94ee8-sub-2）：coverage/review 读组迁移。
         // get_coverage_for_symbol / diff_to_symbol 从 python_compat 迁移为
         // rust_native，注册对应 native handler。
