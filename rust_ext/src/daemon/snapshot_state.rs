@@ -2142,6 +2142,28 @@ impl DaemonStateExt for SnapshotDaemonState {
         Ok(json!({ "commit": commit, "path": path, "ranges": ranges }))
     }
 
+    // ---- CG-G6E（T-1796453071147-d961ac00）：工作区状态只读 RPC（gix 进程内）----
+
+    fn handle_git_status(
+        &mut self,
+        peer: PeerCredential,
+        params: &Value,
+    ) -> Result<Value, DaemonRpcError> {
+        let root = git_workspace_root(&self.base.registry, peer, params)?;
+        // 先用 git_repo 探测归类：非仓库 → E_GIT_REPO_NOT_FOUND，损坏 → E_GIT_REPO_CORRUPT，
+        // bare（无工作树）→ invalid_params；均不降级为空列表。
+        let info = crate::daemon::git_repo::open_repo(&root).map_err(git_repo_error_to_rpc)?;
+        if info.shape != crate::daemon::git_repo::RepoShape::WorkTree {
+            return Err(DaemonRpcError::invalid_params(format!(
+                "不是 git 工作树（bare 仓库）: {}",
+                root.display()
+            )));
+        }
+        let entries = crate::daemon::graph_store::overlay::worktree_status(&root)
+            .map_err(overlay_error_to_rpc)?;
+        Ok(git_status_value(&entries))
+    }
+
     fn handle_query_commit_tasks(
         &mut self,
         peer: PeerCredential,
@@ -5457,6 +5479,45 @@ fn git_workspace_root(
 /// CG-G6A：`git_repo` 稳定错误码 → daemon 结构化 RPC 错误（fail-closed，不降级）。
 fn git_repo_error_to_rpc(err: crate::daemon::git_repo::GitRepoError) -> DaemonRpcError {
     DaemonRpcError::new(err.code(), err.to_string())
+}
+
+/// CG-G6E：overlay 稳定错误码（`E_OVERLAY_FAILED`）→ daemon 结构化 RPC 错误。
+fn overlay_error_to_rpc(
+    err: crate::daemon::graph_store::overlay::OverlayError,
+) -> DaemonRpcError {
+    DaemonRpcError::new(&err.code, err.message)
+}
+
+/// CG-G6E：`git.status` 返回体。
+///
+/// - `entries`：结构化状态（`path` / `xy` / `index` / `worktree` / `untracked`）；
+/// - `porcelain_lines`：`XY <path>` 文本行，供消费方按 porcelain v1 口径做 hash；
+/// - `count`：条目数。
+///
+/// 条目顺序沿用 `worktree_status` 的路径字典序，保证同一工作区状态下字节稳定。
+fn git_status_value(entries: &[crate::daemon::graph_store::overlay::StatusEntry]) -> Value {
+    let rows: Vec<Value> = entries
+        .iter()
+        .map(|entry| {
+            let (x, y) = entry.xy();
+            json!({
+                "path": entry.rel_path,
+                "xy": format!("{x}{y}"),
+                "index": entry.index.map(|c| c.to_string()),
+                "worktree": entry.worktree.map(|c| c.to_string()),
+                "untracked": entry.untracked,
+            })
+        })
+        .collect();
+    let porcelain_lines: Vec<String> = entries
+        .iter()
+        .map(crate::daemon::graph_store::overlay::StatusEntry::porcelain_v1_line)
+        .collect();
+    json!({
+        "entries": rows,
+        "porcelain_lines": porcelain_lines,
+        "count": entries.len(),
+    })
 }
 
 fn import_compile_commands_parse(content: &str, workspace_root: &str) -> Result<Value, String> {
@@ -11525,5 +11586,120 @@ mod tests {
             "源库缺 file_instances 必须 fail-closed，实际: {}",
             err.message
         );
+    }
+
+    // ---- CG-G6E：git.status（gix 进程内工作区状态）----
+
+    /// 注册一个真实 git 仓库 workspace，返回 `workspace_instance_id`。
+    fn register_git_workspace(state: &mut SnapshotDaemonState, peer: PeerCredential, root: &std::path::Path) -> String {
+        let params = json!({
+            "client_view_root": root.to_str().unwrap(),
+            "git_remote_url": "https://example.com/g6e.git",
+            "git_head_commit_sha": "abc123",
+            "toolchain_fingerprint": "test"
+        });
+        let response = dispatch(state, peer, "workspace.register", &params);
+        assert_eq!(response["ok"], true, "{response}");
+        response["result"]["workspace_instance_id"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    }
+
+    fn run_git_in(root: &std::path::Path, args: &[&str]) {
+        let out = std::process::Command::new("git")
+            .arg("-C")
+            .arg(root)
+            .args(args)
+            .output()
+            .expect("git");
+        assert!(
+            out.status.success(),
+            "git {args:?} 失败: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+
+    #[test]
+    fn test_git_status_returns_sorted_entries_and_porcelain_lines() {
+        let mut state = make_state();
+        let peer = make_peer(0);
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("repo");
+        std::fs::create_dir_all(&root).unwrap();
+        run_git_in(&root, &["init", "-q"]);
+        std::fs::write(root.join("a.txt"), "one\n").unwrap();
+        run_git_in(&root, &["add", "a.txt"]);
+        run_git_in(
+            &root,
+            &["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "init"],
+        );
+        std::fs::write(root.join("a.txt"), "two\n").unwrap();
+        std::fs::write(root.join("b.txt"), "new\n").unwrap();
+
+        let instance = register_git_workspace(&mut state, peer, &root);
+        let response = dispatch(
+            &mut state,
+            peer,
+            "git.status",
+            &json!({ "workspace_instance_id": instance }),
+        );
+        assert_eq!(response["ok"], true, "{response}");
+        let result = &response["result"];
+        assert_eq!(result["count"], 2);
+        assert_eq!(result["porcelain_lines"], json!([" M a.txt", "?? b.txt"]));
+        assert_eq!(result["entries"][0]["path"], "a.txt");
+        assert_eq!(result["entries"][0]["xy"], " M");
+        assert_eq!(result["entries"][0]["index"], Value::Null);
+        assert_eq!(result["entries"][0]["worktree"], "M");
+        assert_eq!(result["entries"][0]["untracked"], false);
+        assert_eq!(result["entries"][1]["path"], "b.txt");
+        assert_eq!(result["entries"][1]["xy"], "??");
+        assert_eq!(result["entries"][1]["untracked"], true);
+    }
+
+    #[test]
+    fn test_git_status_non_git_root_fails_closed() {
+        let mut state = make_state();
+        let peer = make_peer(0);
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("plain");
+        std::fs::create_dir_all(&root).unwrap();
+
+        let instance = register_git_workspace(&mut state, peer, &root);
+        let response = dispatch(
+            &mut state,
+            peer,
+            "git.status",
+            &json!({ "workspace_instance_id": instance }),
+        );
+        assert_eq!(response["ok"], false, "{response}");
+        assert_eq!(
+            response["error"]["code"],
+            crate::daemon::git_repo::E_GIT_REPO_NOT_FOUND
+        );
+    }
+
+    #[test]
+    fn test_git_status_bare_repo_rejected_upstream() {
+        let mut state = make_state();
+        let peer = make_peer(0);
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("bare.git");
+        std::fs::create_dir_all(&root).unwrap();
+        run_git_in(&root, &["init", "--bare", "-q"]);
+
+        // 裸仓库在 workspace.register 前置探测即被拒绝（E_GIT_PROBE_FAILED），
+        // 因此无法成为 workspace 根；handler 内的 bare 分支只是 registry 中存在
+        // 过期绑定时的一道防御，正常路径不可达。
+        let params = json!({
+            "client_view_root": root.to_str().unwrap(),
+            "git_remote_url": "https://example.com/g6e.git",
+            "git_head_commit_sha": "abc123",
+            "toolchain_fingerprint": "test"
+        });
+        let response = dispatch(&mut state, peer, "workspace.register", &params);
+        assert_eq!(response["ok"], false, "{response}");
+        assert_eq!(response["error"]["code"], "E_GIT_PROBE_FAILED");
     }
 }

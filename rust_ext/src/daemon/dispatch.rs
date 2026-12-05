@@ -923,6 +923,16 @@ pub trait DaemonStateExt {
         Err(DaemonRpcError::method_not_found("git.changed_lines"))
     }
 
+    /// CG-G6E：工作区状态（`git status --porcelain=v1 --untracked-files=all` 语义）。
+    fn handle_git_status(
+        &mut self,
+        peer: PeerCredential,
+        params: &Value,
+    ) -> Result<Value, DaemonRpcError> {
+        let _ = (peer, params);
+        Err(DaemonRpcError::method_not_found("git.status"))
+    }
+
     // W4-2（T-1786886251769-22b94ee8-sub-2）：coverage/review 读组迁移新增
     // 两个 handler（query.coverage_for_symbol / query.diff_to_symbol），
     // 默认 method_not_found，SnapshotDaemonState 重写。
@@ -3751,6 +3761,10 @@ fn dispatch_inner<S: DaemonStateExt>(
         // CG-G6B（T-1796440646162-ee9e3c44）：行级 diff RPC（imara-diff，进程内）。
         "git.numstat" => state.handle_git_numstat(peer, params),
         "git.changed_lines" => state.handle_git_changed_lines(peer, params),
+        // CG-G6E（T-1796453071147-d961ac00）：工作区状态只读 RPC（gix status，
+        // 进程内）。返回 entries + porcelain v1 文本，供 Python 侧去
+        // `git status` 子进程；ACL 复用 git_workspace_root。
+        "git.status" => state.handle_git_status(peer, params),
         // W4-2（T-1786886251769-22b94ee8-sub-2）：coverage/review 读组迁移。
         // get_coverage_for_symbol / diff_to_symbol 从 python_compat 迁移为
         // rust_native，注册对应 native handler。
