@@ -3541,16 +3541,22 @@ fn collect_workspace_changes(
                 }
             }
         }
-        let status = git_stdout(root, &["status", "--porcelain=v1", "--untracked-files=all"])?;
-        raw.push_str(&status);
-        for line in status.lines() {
-            if let Some((path, worktree_status)) = parse_git_porcelain_line(line) {
-                if seen_paths.insert(path.clone()) {
-                    changes.push(ChangedFile {
-                        path,
-                        status: worktree_status,
-                    });
-                }
+        // CG-G6D：改用 gix 进程内 status（零子进程），语义对齐
+        // `git status --porcelain=v1 --untracked-files=all`。
+        let status_entries = crate::daemon::graph_store::overlay::worktree_status(root)
+            .map_err(|err| format!("cannot collect workspace status: {err}"))?;
+        let status_lines: Vec<String> = status_entries
+            .iter()
+            .map(|entry| entry.porcelain_v1_line())
+            .collect();
+        raw.push_str(&status_lines.join("\n"));
+        for entry in &status_entries {
+            let path = normalize_rel_path(&entry.rel_path);
+            if seen_paths.insert(path.clone()) {
+                changes.push(ChangedFile {
+                    path,
+                    status: status_from_entry(entry),
+                });
             }
         }
         return Ok((changes, raw));
@@ -3607,32 +3613,25 @@ fn git_stdout(root: &Path, args: &[&str]) -> Result<String, String> {
         .to_string())
 }
 
-fn parse_git_porcelain_line(line: &str) -> Option<(String, String)> {
-    if line.len() < 4 || !line.is_char_boundary(2) || !line.is_char_boundary(3) {
-        return None;
+/// 进程内 status 条目 → capture-diff 的 status 字符串。
+///
+/// 口径与旧 `parse_git_porcelain_line`（porcelain v1 `XY`）逐字一致：
+/// `??` → `untracked`；两侧都有 → `staged+worktree`；仅 X → `staged-X`；
+/// 仅 Y → `worktree-Y`；两侧皆空 → `modified`。
+fn status_from_entry(entry: &crate::daemon::graph_store::overlay::StatusEntry) -> String {
+    if entry.untracked {
+        return "untracked".to_string();
     }
-    let code = &line[..2];
-    let mut path = line[3..].trim();
-    if let Some((_, renamed)) = path.rsplit_once(" -> ") {
-        path = renamed;
-    }
-    let path = path.trim_matches('"');
-    if path.is_empty() {
-        return None;
-    }
-    let bytes = code.as_bytes();
-    let status = if code == "??" {
-        "untracked".to_string()
-    } else if bytes[0] != b' ' && bytes[1] != b' ' {
+    let (x, y) = entry.xy();
+    if x != ' ' && y != ' ' {
         "staged+worktree".to_string()
-    } else if bytes[0] != b' ' {
-        format!("staged-{}", bytes[0] as char)
-    } else if bytes[1] != b' ' {
-        format!("worktree-{}", bytes[1] as char)
+    } else if x != ' ' {
+        format!("staged-{x}")
+    } else if y != ' ' {
+        format!("worktree-{y}")
     } else {
         "modified".to_string()
-    };
-    Some((normalize_rel_path(path), status))
+    }
 }
 
 fn normalize_git_status(code: &str) -> String {
@@ -4375,18 +4374,26 @@ mod tests {
     }
 
     #[test]
-    fn porcelain_parser_preserves_leading_status_space_and_path() {
+    fn status_from_entry_matches_porcelain_v1_semantics() {
+        use crate::daemon::graph_store::overlay::StatusEntry;
+        let entry = |index: Option<char>, worktree: Option<char>, untracked: bool| StatusEntry {
+            rel_path: "x".to_string(),
+            index,
+            worktree,
+            untracked,
+        };
         assert_eq!(
-            parse_git_porcelain_line(" M tracked.py"),
-            Some(("tracked.py".to_string(), "worktree-M".to_string()))
+            status_from_entry(&entry(None, Some('M'), false)),
+            "worktree-M"
+        );
+        assert_eq!(status_from_entry(&entry(None, None, true)), "untracked");
+        assert_eq!(
+            status_from_entry(&entry(Some('R'), Some('M'), false)),
+            "staged+worktree"
         );
         assert_eq!(
-            parse_git_porcelain_line("?? new.py"),
-            Some(("new.py".to_string(), "untracked".to_string()))
-        );
-        assert_eq!(
-            parse_git_porcelain_line("RM old.py -> renamed.py"),
-            Some(("renamed.py".to_string(), "staged+worktree".to_string()))
+            status_from_entry(&entry(Some('A'), None, false)),
+            "staged-A"
         );
     }
 

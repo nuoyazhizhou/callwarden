@@ -1,13 +1,14 @@
 //! Workspace overlay（tasks.md 13.3 / design §6.2、Req 7.3/7.4）。
 //!
 //! overlay 表达 Workspace_View 相对基准 snapshot 的未提交改动：修改、
-//! 新增未跟踪、删除。刷新由 `git status --porcelain=v2 -z
-//! --untracked-files=all --no-renames` 驱动（只读命令，Req 7.7），status
-//! 只列出**有变化**的路径，未列出的路径按「已提交或已还原」从 overlay
-//! 剪除（design 伪代码 `delete_overlay_rows_not_in`）。
+//! 新增未跟踪、删除。刷新由 gix 进程内的 [`worktree_status`] 驱动（CG-G6D，
+//! 语义对齐 `git status --porcelain=v1 --untracked-files=all --no-renames`，
+//! 零子进程、只读，Req 7.7），status 只列出**有变化**的路径，未列出的路径
+//! 按「已提交或已还原」从 overlay 剪除（design 伪代码
+//! `delete_overlay_rows_not_in`）。
 //!
 //! 流程：
-//! 1. `git status --porcelain=v2 -z ...` 收集变化路径集合
+//! 1. [`worktree_status`] 收集变化路径集合（进程内，无 `git` 子进程）
 //! 2. 过滤：`IgnoreRules` + 语言过滤（Req 7.3：结果等于磁盘文件集合）
 //! 3. 对每个变化路径：磁盘存在（非 symlink）→ 读文件 → ingest →
 //!    upsert(blob, mtime_ns, size)；不存在 → upsert(blob=NULL)（删除语义）
@@ -37,7 +38,6 @@ use rusqlite::{params, Connection};
 use sha2::{Digest, Sha256};
 
 use super::blob_store::{BlobStore, ParseOutcome};
-use super::snapshot_git::run_git;
 use crate::canonicalize::canonicalize_bytes;
 use crate::daemon::ignore_rules::IgnoreRules;
 use crate::daemon::replicator::detect_language_from_path;
@@ -71,6 +71,127 @@ fn overlay_sql(e: rusqlite::Error) -> OverlayError {
         code: E_OVERLAY_FAILED.to_string(),
         message: format!("overlay SQL 失败: {e}"),
     }
+}
+
+// ============================================
+// 进程内工作区状态（CG-G6D）
+// ============================================
+
+/// 一条工作区状态：语义对齐 `git status --porcelain=v1` 的 `XY <path>` 行，
+/// 但由 gix（gitoxide）在进程内产出，**零子进程**。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StatusEntry {
+    /// 相对仓库根的路径，恒以 `/` 分隔。
+    pub rel_path: String,
+    /// index（暂存区）状态字符，等价 porcelain v1 的 `X`：`A`/`M`/`D`/`R`/`C`/`U`。
+    pub index: Option<char>,
+    /// worktree 状态字符，等价 porcelain v1 的 `Y`：`M`/`D`/`T`/`A`/`U`。
+    pub worktree: Option<char>,
+    /// 未跟踪文件（porcelain `??`）。
+    pub untracked: bool,
+}
+
+impl StatusEntry {
+    /// porcelain v1 的 `XY` 两字符（未跟踪恒为 `??`）。
+    pub fn xy(&self) -> (char, char) {
+        if self.untracked {
+            return ('?', '?');
+        }
+        (self.index.unwrap_or(' '), self.worktree.unwrap_or(' '))
+    }
+
+    /// porcelain v1 的完整一行（`XY <path>`），供 `git_status_hash` 口径复用。
+    pub fn porcelain_v1_line(&self) -> String {
+        let (x, y) = self.xy();
+        format!("{x}{y} {}", self.rel_path)
+    }
+}
+
+/// 用 gix 在进程内收集工作区状态（零子进程）。
+///
+/// 语义对齐 `git status --porcelain=v1 --untracked-files=all --no-renames`：
+///
+/// - 未跟踪：`UntrackedFiles::Files`，等价 `--untracked-files=all`（逐个文件而非折叠目录）；
+/// - 重命名：`index_worktree_rewrites(None)` + `TrackRenames::Disabled`，等价 `--no-renames`；
+/// - 忽略：沿用 gix dirwalk 的 `.gitignore` / `.git/info/exclude` 求值，不列出；
+/// - 同一路径既有暂存又有工作区改动 → 合并为一行 `XY`（与 porcelain v1 一致）；
+/// - `git add -N`（intent-to-add）映射为 ` A`，与 git 自身输出一致。
+///
+/// 结果按路径字典序排序，保证同一工作区状态下多次调用字节稳定
+/// （`cli::task` 的 `git_status_hash` 依赖该稳定性）。
+pub fn worktree_status(root: &Path) -> Result<Vec<StatusEntry>, OverlayError> {
+    let repo = gix::discover(root)
+        .map_err(|err| overlay_err(format!("打开 git 仓库失败: {err}")))?;
+    if repo.work_dir().is_none() {
+        return Err(overlay_err(format!(
+            "不是 git 工作树（bare 仓库）: {}",
+            root.display()
+        )));
+    }
+    let iter = repo
+        .status(gix::progress::Discard)
+        .map_err(|err| overlay_err(format!("gix status 初始化失败: {err}")))?
+        .untracked_files(gix::status::UntrackedFiles::Files)
+        .index_worktree_rewrites(None)
+        .tree_index_track_renames(gix::status::tree_index::TrackRenames::Disabled)
+        .into_iter(Vec::new())
+        .map_err(|err| overlay_err(format!("gix status 失败: {err}")))?;
+
+    let mut entries: std::collections::BTreeMap<String, StatusEntry> =
+        std::collections::BTreeMap::new();
+    for item in iter {
+        let item = item.map_err(|err| overlay_err(format!("gix status 失败: {err}")))?;
+        let rel_path = String::from_utf8_lossy(item.location()).into_owned();
+        if rel_path.is_empty() {
+            continue;
+        }
+        let entry = entries.entry(rel_path.clone()).or_insert(StatusEntry {
+            rel_path,
+            index: None,
+            worktree: None,
+            untracked: false,
+        });
+        match item {
+            gix::status::Item::TreeIndex(change) => {
+                use gix::diff::index::Change;
+                entry.index = Some(match change {
+                    Change::Addition { .. } => 'A',
+                    Change::Deletion { .. } => 'D',
+                    Change::Modification { .. } => 'M',
+                    Change::Rewrite { copy, .. } => {
+                        if copy {
+                            'C'
+                        } else {
+                            'R'
+                        }
+                    }
+                });
+            }
+            gix::status::Item::IndexWorktree(change) => {
+                use gix::status::index_worktree::iter::Summary;
+                let Some(summary) = change.summary() else {
+                    // NeedsUpdate：只是 index 缓存统计可优化，不是真实变更
+                    continue;
+                };
+                match summary {
+                    Summary::Removed => entry.worktree = Some('D'),
+                    Summary::Added => entry.untracked = true,
+                    Summary::Modified => entry.worktree = Some('M'),
+                    Summary::TypeChange => entry.worktree = Some('T'),
+                    Summary::Renamed => entry.worktree = Some('R'),
+                    Summary::Copied => entry.worktree = Some('C'),
+                    // `git add -N`：git 自身在 porcelain v1 报 ` A`
+                    Summary::IntentToAdd => entry.worktree = Some('A'),
+                    // 冲突在 porcelain v1 报 `UU`（两侧同字符）
+                    Summary::Conflict => {
+                        entry.index = Some('U');
+                        entry.worktree = Some('U');
+                    }
+                }
+            }
+        }
+    }
+    Ok(entries.into_values().collect())
 }
 
 // ============================================
@@ -116,20 +237,11 @@ pub fn refresh_overlay(
         )));
     }
 
-    // 1. git status --porcelain=v2 -z（只读，Req 7.7）
-    let out = run_git(
-        root,
-        &[
-            "status",
-            "--porcelain=v2",
-            "-z",
-            "--untracked-files=all",
-            "--no-renames",
-        ],
-    )
-    .map_err(|e| overlay_err(format!("git status 失败: {}", e.message)))?;
-    let changes: Vec<String> = parse_status_porcelain_v2(out.as_bytes())
+    // 1. gix 进程内 status（零子进程，语义对齐 `git status --porcelain=v2
+    //    --untracked-files=all --no-renames`）
+    let changes: Vec<String> = worktree_status(root)?
         .into_iter()
+        .map(|entry| entry.rel_path)
         .filter(|p| !rules.is_ignored(p, false) && !detect_language_from_path(p).is_empty())
         .collect();
 
@@ -392,59 +504,6 @@ fn json_string_array(items: &[String]) -> String {
     )
 }
 
-/// 解析 `git status --porcelain=v2 -z` 输出，返回变化路径列表（去重保序）。
-///
-/// 记录格式（NUL 分隔）：
-/// - `? <path>`（untracked，纳入）
-/// - `1 <XY> <sub> <mH> <mI> <mW> <hH> <hI> <path>`（changed，纳入）
-/// - `2 <XY> <sub> <mH> <mI> <mW> <hH> <hI> <X> <score> <path>`（rename，
-///   --no-renames 下不出现；防御性取 path）
-/// - `u <XY> <sub1> <sub2> <sub3> <m1> <m2> <m3> <h1> <h2> <h3> <path>`
-///   （unmerged，纳入）
-/// - `! <path>`（ignored，--ignored 未开不会出现；防御性丢弃）
-///
-/// `-z` 模式下路径不被引号包裹、可含空格，因此 path 取固定数量前置字段
-/// 之后的**剩余整体**，而非按空格切分。
-fn parse_status_porcelain_v2(stdout: &[u8]) -> Vec<String> {
-    /// 跳过 `fields` 个空格分隔的前置字段，剩余整体为 path
-    fn path_after_fields(mut s: &str, fields: usize) -> Option<String> {
-        for _ in 0..fields {
-            let sp = s.find(' ')?;
-            s = &s[sp + 1..];
-        }
-        if s.is_empty() {
-            None
-        } else {
-            Some(s.to_string())
-        }
-    }
-    let mut out: Vec<String> = Vec::new();
-    let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
-    for rec in stdout.split(|&b| b == 0) {
-        if rec.is_empty() {
-            continue;
-        }
-        let s = String::from_utf8_lossy(rec);
-        let path = if let Some(p) = s.strip_prefix("? ") {
-            Some(p.to_string())
-        } else if s.starts_with("1 ") {
-            path_after_fields(&s, 8) // 1 + XY sub mH mI mW hH hI
-        } else if s.starts_with("2 ") {
-            path_after_fields(&s, 10) // 2 + XY sub mH mI mW hH hI X score
-        } else if s.starts_with("u ") {
-            path_after_fields(&s, 11) // u + XY sub1..3 m1..3 h1..3
-        } else {
-            None // `!` 与 rename 的 origPath 段
-        };
-        if let Some(p) = path {
-            if !p.is_empty() && seen.insert(p.clone()) {
-                out.push(p);
-            }
-        }
-    }
-    out
-}
-
 // ============================================
 // 测试
 // ============================================
@@ -455,22 +514,84 @@ mod tests {
     use std::io::Write;
     use std::process::Command;
 
-    /// `-z` 模式路径不被引号包裹、可含空格；`1`/`2`/`u` 取固定前置字段后的
-    /// 剩余整体为 path；`!` 丢弃
-    #[test]
-    fn parse_porcelain_v2_paths_with_spaces() {
-        let raw = b"1 .M. N... 100644 100644 100644 aa bb my file.rs\0\
-u DU N... 100644 100644 100644 aa bb cc dd ee conf lict.rs\0\
-? new dir/x.py\0! ignored.log\0";
-        let paths = parse_status_porcelain_v2(raw);
-        assert_eq!(
-            paths,
-            vec![
-                "my file.rs".to_string(),
-                "conf lict.rs".to_string(),
-                "new dir/x.py".to_string(),
-            ]
+    /// `git status --porcelain=v1 -z --untracked-files=all` 的原始记录（NUL 分隔，
+    /// 路径不被引号包裹），供与 [`worktree_status`] 做逐行对拍。
+    fn git_porcelain_v1_z(root: &Path) -> Vec<String> {
+        let out = Command::new("git")
+            .arg("-C")
+            .arg(root)
+            .args([
+                "status",
+                "--porcelain=v1",
+                "-z",
+                "--untracked-files=all",
+            ])
+            .output()
+            .expect("git status");
+        assert!(
+            out.status.success(),
+            "git status 失败: {}",
+            String::from_utf8_lossy(&out.stderr)
         );
+        let mut records: Vec<String> = String::from_utf8_lossy(&out.stdout)
+            .split('\0')
+            .filter(|record| !record.is_empty())
+            .map(str::to_string)
+            .collect();
+        records.sort();
+        records
+    }
+
+    /// 语义对拍：未跟踪 / 修改 / 删除 / 暂存 / intent-to-add / 忽略 /
+    /// 空格路径，`worktree_status` 必须与 `git status --porcelain=v1` 逐行一致。
+    #[test]
+    fn worktree_status_matches_git_porcelain_v1() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = dir.path().join("ws");
+        init_repo(&root);
+        write_file(&root, ".gitignore", "*.tmp\n");
+        write_file(&root, "main.rs", "fn main() {}\n");
+        write_file(&root, "goner.rs", "fn gone() {}\n");
+        write_file(&root, "space name.rs", "fn spaced() {}\n");
+        commit_all(&root, "init");
+
+        // 同一路径既有暂存又有工作区改动（`MM`）
+        write_file(&root, "main.rs", "fn main() { 1 }\n");
+        git(&root, &["add", "main.rs"]);
+        write_file(&root, "main.rs", "fn main() { 2 }\n");
+        // 工作区删除、暂存新增、未跟踪、intent-to-add、被忽略
+        fs::remove_file(root.join("goner.rs")).expect("rm");
+        write_file(&root, "staged.rs", "fn staged() {}\n");
+        git(&root, &["add", "staged.rs"]);
+        write_file(&root, "untracked.py", "x = 1\n");
+        write_file(&root, "ita.rs", "fn ita() {}\n");
+        git(&root, &["add", "-N", "ita.rs"]);
+        write_file(&root, "noise.tmp", "ignored\n");
+
+        let actual: Vec<String> = {
+            let mut lines: Vec<String> = worktree_status(&root)
+                .expect("worktree_status")
+                .iter()
+                .map(StatusEntry::porcelain_v1_line)
+                .collect();
+            lines.sort();
+            lines
+        };
+        assert_eq!(actual, git_porcelain_v1_z(&root));
+        assert!(
+            !actual.iter().any(|line| line.ends_with("noise.tmp")),
+            "忽略文件不得进入状态集合"
+        );
+    }
+
+    /// 非 git 目录 fail-closed（E_OVERLAY_FAILED）
+    #[test]
+    fn worktree_status_non_git_dir_errors() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = dir.path().join("plain");
+        fs::create_dir_all(&root).expect("mkdir");
+        let err = worktree_status(&root).unwrap_err();
+        assert_eq!(err.code, E_OVERLAY_FAILED);
     }
 
     fn temp_store() -> (tempfile::TempDir, BlobStore) {

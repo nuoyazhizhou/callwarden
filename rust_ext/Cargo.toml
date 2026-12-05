@@ -144,11 +144,17 @@ once_cell = "1.20"
 #   sha1     —— gix-hash 的 SHA-1 对象 ID 支持（默认集里带，关掉默认后必须显式开启）
 #   sha256   —— CG-G2：`git rev-parse --show-object-format` 语义等价需要能打开
 #               objectFormat=sha256 的仓库（否则此类仓库会被误判为 E_GIT_REPO_CORRUPT）
-# 由 `daemon::git_repo` 的只读能力（open/toplevel/common_dir/head_oid）驱动。
+#   status   —— CG-G6D：进程内 `git status`（index↔worktree 改动 + dirwalk 未跟踪
+#               文件），替代 overlay 与 capture-diff 的 `git status` 子进程。
+#               隐式带 dirwalk / index / blob-diff；体积增量已预检（+45 KiB，
+#               远低于 +3MB 门禁）
+# 由 `daemon::git_repo` 的只读能力（open/toplevel/common_dir/head_oid）与
+# `daemon::graph_store::overlay::worktree_status` 驱动。
 gix = { version = "0.90", default-features = false, features = [
     "revision",
     "sha1",
     "sha256",
+    "status",
 ] }
 
 # Phase 5-1 A.1: toml 用于分层配置加载（对齐 release/config_loader.py）
