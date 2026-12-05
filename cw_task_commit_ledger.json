@@ -59,6 +59,16 @@
     "verified_status": "closed; 3/3 steps done; reviewer verdict V-a36c262edf1f7b4a6d6bd6ba (blind_first_pass, pass); adjudicator accepted → applied → closed; 双读对拍 3 文件差异 0; cw status=ok",
     "note": "message includes task_id; view_api 16/16 绿; 全量 2807 passed/4 failed（4 失败均为既有，git stash 基线 HEAD 复现）; daemon 新二进制 PID 4256（备份 previous-20261206_033035）; 四角色闭环完成（executor 交付 → reviewer PASS → adjudicator apply/close）"
   },
+  "t1796108999469_cga2_delivery_20261206": {
+    "task_id": "T-1796108999469-6b442af4-sub-2",
+    "commit_id": "40cae55a9c8c2931e84e5c804c7859c324cd2c3d",
+    "status": "new_in_master",
+    "scope": "CG-A2 raw_calls K 层读路径补建（补建分支）：view_api.rs ViewRawCall/raw_calls + 5 单测；规划偏差已披露（query.raw_calls RPC 全链路不存在；实现落 view_api.rs 而非任务卡 allowed paths）",
+    "report_request_id": "req-35f1962f5938",
+    "evidence_sha256": "8baf2c60b466d052bc5255e7237c002c64a53294480a604e55311ad605c22056",
+    "verified_status": "in_progress; 2/2 steps done; view_api 16/16 绿（含 5 个 raw_calls 测试）；四角色闭环进行中",
+    "note": "代码随 CG-A1 提交 40cae55 入库（同文件复用）；evidence_commit 见后续提交；独立 review 与 close 待 reviewer/adjudicator"
+  },
   "schema_version": 1,
   "description": "Call Warden task_id <-> commit_id 恢复台账（新纪律）。每次完成一个任务即追加/刷新 entry，损失隔离到单任务；不做整批 200+ 重做。",
   "updated_at": "2026-12-06T04:05:00+08:00",
