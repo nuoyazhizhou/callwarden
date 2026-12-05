@@ -120,5 +120,76 @@ def test_abnormal_callwarden_home_fails_closed():
     assert out.strip() == ""
 
 
+def test_bridge_manifest_uses_callwarden_dir_not_platform_home(
+        tmp_path, monkeypatch):
+    """CG-D1L：bridge manifest 从 CALLWARDEN_DIR 读取，不再重读 USERPROFILE/HOME。"""
+    from callwarden import config
+
+    cw_dir = tmp_path / "callwarden-root" / ".callwarden"
+    cw_dir.mkdir(parents=True)
+    platform_home = tmp_path / "platform-home"
+    token_file = tmp_path / "bridge.token"
+    (cw_dir / "bridge.manifest.json").write_text(
+        json.dumps({
+            "authority": "windows-host",
+            "transport": "windows-bridge",
+            "endpoint": "tcp://127.0.0.1:47001",
+            "token_file": str(token_file),
+        }),
+        encoding="utf-8",
+    )
+    # 平台 home 下放一份“错误” manifest，证明实现不再读取它。
+    (platform_home / ".callwarden").mkdir(parents=True)
+    (platform_home / ".callwarden" / "bridge.manifest.json").write_text(
+        json.dumps({
+            "authority": "windows-host",
+            "transport": "windows-bridge",
+            "endpoint": "tcp://127.0.0.1:1",
+        }),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(config, "CALLWARDEN_DIR", str(cw_dir))
+    monkeypatch.delenv("CW_BRIDGE_MANIFEST", raising=False)
+    monkeypatch.setenv("USERPROFILE", str(platform_home))
+    monkeypatch.setenv("HOME", str(platform_home))
+
+    payload = config._read_bridge_manifest()
+    assert payload["endpoint"] == "tcp://127.0.0.1:47001"
+    assert payload["token_file"] == str(token_file)
+
+
+def test_bridge_token_uses_callwarden_dir_not_platform_home(
+        tmp_path, monkeypatch):
+    """CG-D1L：默认 bridge token 从 CALLWARDEN_DIR 读取（与 manifest 同源）。"""
+    from callwarden import config
+
+    cw_dir = tmp_path / "callwarden-root" / ".callwarden"
+    cw_dir.mkdir(parents=True)
+    (cw_dir / "bridge.token").write_text("  secret-token\n", encoding="utf-8")
+    platform_home = tmp_path / "platform-home"
+    (platform_home / ".callwarden").mkdir(parents=True)
+    (platform_home / ".callwarden" / "bridge.token").write_text(
+        "wrong-token", encoding="utf-8")
+    monkeypatch.setattr(config, "CALLWARDEN_DIR", str(cw_dir))
+    monkeypatch.delenv("CW_BRIDGE_TOKEN_FILE", raising=False)
+    monkeypatch.delenv("CW_BRIDGE_MANIFEST", raising=False)
+    monkeypatch.setenv("USERPROFILE", str(platform_home))
+    monkeypatch.setenv("HOME", str(platform_home))
+
+    assert config.get_bridge_token() == "secret-token"
+
+
+def test_shadow_diagnostics_path_uses_callwarden_dir(tmp_path, monkeypatch):
+    """CG-D1L：shadow diagnostics 落在 CALLWARDEN_DIR 下，home 为空也不退化为 CWD。"""
+    from callwarden import config
+
+    cw_dir = tmp_path / "callwarden-root" / ".callwarden"
+    monkeypatch.setattr(config, "CALLWARDEN_DIR", str(cw_dir))
+    monkeypatch.setenv("CW_PARSE_MODE", "shadow")
+
+    assert config.ParseMode.shadow_diagnostics_path() == os.path.join(
+        str(cw_dir), "shadow_diagnostics")
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q"]))

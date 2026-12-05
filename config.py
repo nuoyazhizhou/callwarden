@@ -1551,7 +1551,9 @@ def get_daemon_transport() -> str:
 def _read_bridge_manifest() -> Dict[str, str]:
     """从 bridge manifest 读取实际端点（P1：随机端口的消费机制）。
 
-    manifest 路径：CW_BRIDGE_MANIFEST 或 ~/.callwarden/bridge.manifest.json。
+    manifest 路径：CW_BRIDGE_MANIFEST 或 ``<CALLWARDEN_DIR>/bridge.manifest.json``
+    （`CALLWARDEN_DIR` 已按 `CALLWARDEN_HOME > USERPROFILE > HOME` fail-closed
+    解析，禁止在此重读平台 home 变量）。
     读取失败或 authority/transport 不匹配时返回空 dict。manifest 只能声明
     Windows authority 的 windows-bridge/cli-bridge 端点，不能成为跨 authority
     的隐式路由来源。
@@ -1560,8 +1562,7 @@ def _read_bridge_manifest() -> Dict[str, str]:
 
     path = os.environ.get("CW_BRIDGE_MANIFEST", "").strip()
     if not path:
-        home = os.environ.get("USERPROFILE") or os.environ.get("HOME") or ""
-        path = os.path.join(home, ".callwarden", "bridge.manifest.json")
+        path = os.path.join(CALLWARDEN_DIR, "bridge.manifest.json")
     try:
         with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
@@ -1587,7 +1588,8 @@ def _read_bridge_manifest() -> Dict[str, str]:
 def get_bridge_token() -> str:
     """读取 bridge token（WSL 客户端注入请求用）。
 
-    优先级：CW_BRIDGE_TOKEN_FILE 指向的文件内容 > 默认 ~/.callwarden/bridge.token。
+    优先级：CW_BRIDGE_TOKEN_FILE 指向的文件内容 >
+    ``<CALLWARDEN_DIR>/bridge.token``（与 manifest 同源，均不重读平台 home）。
     读取失败返回空串（调用方应 fail-closed，不发起未认证请求）。
     """
     path = os.environ.get("CW_BRIDGE_TOKEN_FILE", "").strip()
@@ -1600,8 +1602,7 @@ def get_bridge_token() -> str:
         if not path and os.environ.get("CW_BRIDGE_MANIFEST", "").strip():
             return ""
     if not path:
-        home = os.environ.get("USERPROFILE") or os.environ.get("HOME") or ""
-        path = os.path.join(home, ".callwarden", "bridge.token")
+        path = os.path.join(CALLWARDEN_DIR, "bridge.token")
     try:
         with open(path, "r", encoding="utf-8") as f:
             return f.read().strip()
@@ -2044,17 +2045,14 @@ class ParseMode:
 
         Returns:
             非 shadow 模式返回 None；shadow 模式返回
-            ``$HOME/.callwarden/shadow_diagnostics/`` 路径字符串
+            ``<CALLWARDEN_DIR>/shadow_diagnostics/`` 路径字符串
         """
         try:
             if cls.get_active_mode() != cls.SHADOW:
                 return None
         except ValueError:
             return None
-        home = os.environ.get("USERPROFILE") or os.environ.get("HOME") or ""
-        if not home:
-            home = os.path.expanduser("~")
-        return os.path.join(home, ".callwarden", "shadow_diagnostics")
+        return os.path.join(CALLWARDEN_DIR, "shadow_diagnostics")
 
     @classmethod
     def allows_python_reference(cls) -> bool:
