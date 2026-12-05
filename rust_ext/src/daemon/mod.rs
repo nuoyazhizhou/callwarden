@@ -92,6 +92,12 @@ pub mod subprocess;
 /// 本卡只新增能力、不替换任何现有 git 子进程调用点（替换在 CG-G2..G5 分卡推进）。
 pub mod git_repo;
 
+/// CG-G6K 拆分：git 历史语义（log / name-status / numstat / merge-base / 行区间）
+pub mod git_repo_history;
+
+/// CG-G6K 拆分：工作区与单文件 diff（worktree_diff / file_diff / 行相似度）
+pub mod git_repo_diff;
+
 /// Daemon 侧 Attestation 签发与校验（D0 3.9，Req 14.13）
 /// 基于 Peer_Credential 派生 Identity + Authoritative_Clock 签发，HMAC-SHA256 签名
 pub mod attestation;
