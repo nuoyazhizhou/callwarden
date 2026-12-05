@@ -2230,6 +2230,10 @@ impl DaemonStateExt for SnapshotDaemonState {
                 if let Some(old_path) = entry.old_path {
                     item["old_path"] = Value::String(old_path);
                 }
+                // CG-G6J：R 条目附带相似度分值（精确重命名 100；不进 hash 指纹）。
+                if let Some(score) = entry.score {
+                    item["score"] = json!(score);
+                }
                 item
             })
             .collect();

@@ -937,6 +937,42 @@ fn location_to_string(location: &gix::bstr::BString) -> String {
     String::from_utf8_lossy(location.as_ref()).into_owned()
 }
 
+/// 重命名相似度阈值（与 `git -M` 默认 50% / gix `Rewrites::default()` 一致）。
+const RENAME_THRESHOLD: u32 = 50;
+
+/// 相似度候选对数上限（与 git 默认 `diff.renameLimit = 1000` 一致）。
+const RENAME_LIMIT: usize = 1000;
+
+/// 行级相似度（0-100），复刻 gix rewrite tracker 口径：
+/// `(old_len - removed_bytes) / max(old_len, new_len)`。
+///
+/// `removed_bytes` 是行 diff 删除侧 token 的字节数；分词与算法
+/// （按 `\n` 切行 + Histogram）与 gix 默认 blob diff 一致。
+/// 任一侧为空（或仅含空内容）时返回 `None`：git 默认 `track_empty = false`，
+/// 空文件不参与重命名检测。
+fn line_similarity(old: &[u8], new: &[u8]) -> Option<u32> {
+    if old.is_empty() || new.is_empty() {
+        return None;
+    }
+    let denominator = old.len().max(new.len());
+    if denominator == 0 {
+        return None;
+    }
+    let input = gix_imara_diff::InternedInput::new(old, new);
+    let diff = gix_imara_diff::Diff::compute(gix_imara_diff::Algorithm::Histogram, &input);
+    let removed_bytes: usize = diff
+        .hunks()
+        .map(|hunk| {
+            input.before[hunk.before.start as usize..hunk.before.end as usize]
+                .iter()
+                .map(|token| input.interner[*token].len())
+                .sum::<usize>()
+        })
+        .sum();
+    let similarity = old.len().saturating_sub(removed_bytes) as f64 / denominator as f64;
+    Some((similarity * 100.0).round().clamp(0.0, 100.0) as u32)
+}
+
 /// `git.worktree_diff` 的单文件条目。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WorktreeDiffEntry {
@@ -952,6 +988,8 @@ pub struct WorktreeDiffEntry {
     pub binary: bool,
     /// 重命名源路径（仅 `R`）
     pub old_path: Option<String>,
+    /// 重命名相似度百分比（仅 `R`；精确重命名恒 100，CG-G6J）
+    pub score: Option<u32>,
 }
 
 /// `git.worktree_diff` 的结果。
@@ -970,12 +1008,15 @@ pub struct WorktreeDiff {
 /// - 只覆盖**已跟踪**文件：`git status` 的纯 untracked 条目被排除；
 /// - staged（index vs base）与 unstaged（worktree vs index）变更都覆盖，
 ///   同一路径的暂存 + 未暂存改动合并为一条（`gix status` 的合并语义）；
-/// - CG-G6I：已跟踪的**精确重命名**（删除项与新增项内容完全一致，如 `git mv`）
-///   合并为一条 `R100` 并给出 `old_path`；纯工作树 mv（新路径仍是 untracked）
-///   不参与配对，与 `git diff HEAD` 一致；内容有改动的不完全重命名不配对；
+/// CG-G6I：已跟踪的**精确重命名**（删除项与新增项内容完全一致，如 `git mv`）
+/// 合并为一条 `R100` 并给出 `old_path`；CG-G6J：精确配对之后对剩余 `D`/`A`
+/// 候选用行级相似度（阈值 50%、空文件/二进制跳过、候选对数 > 1000 时跳过）
+/// 做相似重命名配对，`score` 给出 gix 同族口径的分值；纯工作树 mv（新路径仍是
+/// untracked）不参与配对，与 `git diff HEAD` 一致；
 /// - `hash` 由按路径排序后的 `[{path,status,old_oid,new_sha256}]`（固定键序紧凑
 ///   JSON）做 sha256 得到，连续两次调用同值，内容变更即变值；重命名条目额外
-///   携带 `old_path` 键（非重命名条目的序列化字节与 CG-G6F 完全一致）。
+///   携带 `old_path` 键（非重命名条目的序列化字节与 CG-G6F 完全一致）；
+///   `score` 只作信息字段，不进入指纹。
 pub fn worktree_diff(path: &Path, base: Option<&str>) -> Result<WorktreeDiff, GitRepoError> {
     let repo = open(path)?;
     let work_dir = repo.workdir().map(Path::to_path_buf).ok_or_else(|| {
@@ -1023,6 +1064,7 @@ pub fn worktree_diff(path: &Path, base: Option<&str>) -> Result<WorktreeDiff, Gi
                 new_sha256,
                 binary,
                 old_path: None,
+                score: None,
             },
             old_bytes,
             new_bytes,
@@ -1057,8 +1099,68 @@ pub fn worktree_diff(path: &Path, base: Option<&str>) -> Result<WorktreeDiff, Gi
         entry.path = new_path;
         entry.status = "R".to_string();
         entry.old_path = Some(old_path);
+        entry.score = Some(100);
         entry.new_sha256 = new_sha256;
         entry.binary = entry.binary || new_binary;
+    }
+
+    // CG-G6J：相似重命名配对（已暂存且内容有改动的重命名，如 `git mv` + edit + add）。
+    // 口径与 gix rewrite tracker 一致：(old_len - removed_bytes) / max(old_len, new_len)，
+    // 阈值 50%；空文件 / 二进制候选跳过；候选对数超过 git 默认 renameLimit(1000) 时
+    // 整体跳过（与 git 超限退化为 D+A 的行为一致）。全局按分值降序贪心，同分按
+    // (新路径, 旧路径) 升序，保证同一输入结果确定。
+    let del_candidates: Vec<usize> = (0..pending.len())
+        .filter(|&idx| !consumed[idx] && pending[idx].0.status == "D")
+        .collect();
+    let add_candidates: Vec<usize> = (0..pending.len())
+        .filter(|&idx| !consumed[idx] && pending[idx].0.status == "A")
+        .collect();
+    if !del_candidates.is_empty()
+        && !add_candidates.is_empty()
+        && del_candidates.len() * add_candidates.len() <= RENAME_LIMIT
+    {
+        let mut matches: Vec<(u32, usize, usize)> = Vec::new();
+        for &add_idx in &add_candidates {
+            if pending[add_idx].0.binary {
+                continue;
+            }
+            let Some(new_bytes) = pending[add_idx].2.as_deref() else {
+                continue;
+            };
+            for &del_idx in &del_candidates {
+                if pending[del_idx].0.binary {
+                    continue;
+                }
+                if let Some(score) = line_similarity(&pending[del_idx].1, new_bytes) {
+                    if score >= RENAME_THRESHOLD {
+                        matches.push((score, del_idx, add_idx));
+                    }
+                }
+            }
+        }
+        matches.sort_by(|a, b| {
+            b.0.cmp(&a.0)
+                .then_with(|| pending[a.2].0.path.cmp(&pending[b.2].0.path))
+                .then_with(|| pending[a.1].0.path.cmp(&pending[b.1].0.path))
+        });
+        for (score, del_idx, add_idx) in matches {
+            if consumed[del_idx] || consumed[add_idx] {
+                continue;
+            }
+            consumed[del_idx] = true;
+            consumed[add_idx] = true;
+            let new_path = pending[add_idx].0.path.clone();
+            let new_sha256 = pending[add_idx].0.new_sha256.clone();
+            let new_binary = pending[add_idx].0.binary;
+            let old_path = pending[del_idx].0.path.clone();
+            let entry = &mut pending[del_idx].0;
+            entry.path = new_path;
+            entry.status = "R".to_string();
+            entry.old_path = Some(old_path);
+            entry.score = Some(score);
+            entry.new_sha256 = new_sha256;
+            entry.binary = entry.binary || new_binary;
+        }
     }
 
     let mut entries: Vec<WorktreeDiffEntry> = Vec::new();
@@ -3013,6 +3115,95 @@ mod tests {
         // 同一状态连续调用 hash 必须稳定
         let again = worktree_diff(&root, None).expect("再次采集");
         assert_eq!(diff.hash, again.hash);
+    }
+
+    #[test]
+    fn worktree_diff_detects_similar_staged_rename_with_score() {
+        let tmp = tempfile::tempdir().expect("临时目录");
+        let root = tmp.path().join("repo");
+        std::fs::create_dir_all(&root).expect("建目录");
+        git(&root, &["init", "-q"]);
+        let original: String = (1..=20).map(|i| format!("line {i}\n")).collect();
+        std::fs::write(root.join("old.txt"), &original).expect("写文件");
+        git(&root, &["add", "-A"]);
+        git(&root, &["commit", "-q", "-m", "c1"]);
+
+        // staged rename + 内容改动：20 行里改 2 行 → 精确配对失败，应走相似度配对。
+        git(&root, &["mv", "old.txt", "new.txt"]);
+        let modified = original
+            .replace("line 3\n", "line three\n")
+            .replace("line 11\n", "line eleven\n");
+        std::fs::write(root.join("new.txt"), &modified).expect("改文件");
+        git(&root, &["add", "-A"]);
+
+        let diff = worktree_diff(&root, None).expect("worktree diff");
+        assert_eq!(diff.entries.len(), 1, "D+A 应合并为单条 R，不得残留 D/A");
+        let renamed = &diff.entries[0];
+        assert_eq!(renamed.status, "R");
+        assert_eq!(renamed.path, "new.txt");
+        assert_eq!(renamed.old_path.as_deref(), Some("old.txt"));
+        let score = renamed.score.expect("相似重命名必须有 score");
+        assert!(
+            (50..100).contains(&score),
+            "内容有改动时 score 应落在 50-99，实际 {score}"
+        );
+
+        // git 子进程对照：配对一致且 git 也判为相似重命名（非 R100）。
+        let raw = git(&root, &["diff", "--name-status", "HEAD"]);
+        let line = raw.lines().next().expect("git 应有输出");
+        let parts: Vec<&str> = line.split('\t').collect();
+        assert_eq!(parts.len(), 3, "git name-status: {raw}");
+        assert!(parts[0].starts_with('R'), "git 应判为 R: {raw}");
+        assert_ne!(parts[0], "R100", "内容有改动不应是精确重命名: {raw}");
+        assert_eq!((parts[1], parts[2]), ("old.txt", "new.txt"));
+
+        // 同一状态连续调用 hash 必须稳定
+        let again = worktree_diff(&root, None).expect("再次采集");
+        assert_eq!(diff.hash, again.hash);
+    }
+
+    #[test]
+    fn worktree_diff_similar_rename_multi_candidate_is_deterministic() {
+        let tmp = tempfile::tempdir().expect("临时目录");
+        let root = tmp.path().join("repo");
+        std::fs::create_dir_all(&root).expect("建目录");
+        git(&root, &["init", "-q"]);
+        // 两个候选共享 18 行，仅第 19/20 行不同，保证二者都能过 50% 阈值。
+        let common: String = (1..=18).map(|i| format!("line {i}\n")).collect();
+        let one = format!("{common}one-a\none-b\n");
+        let two = format!("{common}two-a\ntwo-b\n");
+        std::fs::write(root.join("cand_one.txt"), &one).expect("写文件");
+        std::fs::write(root.join("cand_two.txt"), &two).expect("写文件");
+        git(&root, &["add", "-A"]);
+        git(&root, &["commit", "-q", "-m", "c1"]);
+
+        // 删除两个候选，新增一个与 cand_two 更接近的文件。
+        std::fs::remove_file(root.join("cand_one.txt")).expect("删文件");
+        std::fs::remove_file(root.join("cand_two.txt")).expect("删文件");
+        std::fs::write(
+            root.join("winner.txt"),
+            format!("{common}two-a\ntwo-b-changed\n"),
+        )
+        .expect("写文件");
+        git(&root, &["add", "-A"]);
+
+        let first = worktree_diff(&root, None).expect("worktree diff");
+        let second = worktree_diff(&root, None).expect("再次采集");
+        assert_eq!(
+            first.entries, second.entries,
+            "多候选配对必须确定（同输入同输出）"
+        );
+        assert_eq!(first.hash, second.hash);
+
+        let renamed: Vec<_> = first.entries.iter().filter(|e| e.status == "R").collect();
+        assert_eq!(renamed.len(), 1, "应只配对一条 R");
+        assert_eq!(renamed[0].path, "winner.txt");
+        assert_eq!(
+            renamed[0].old_path.as_deref(),
+            Some("cand_two.txt"),
+            "应选相似度更高的候选"
+        );
+        assert!(renamed[0].score.unwrap_or_default() >= 50);
     }
 
     #[test]
