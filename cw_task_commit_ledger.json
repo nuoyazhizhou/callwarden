@@ -4961,5 +4961,15 @@
     "note": "CG-D1K：Python home 根/DB_PATH 与 Rust default_authority_task_db_path(4e11307)、bare_config_root(ba1e15a)、daemon_autostart(7341654)、refresh_shared_runtime.ps1 四方一致。优先级 CALLWARDEN_HOME（trim 非空）> USERPROFILE > HOME > HOMEDRIVE+HOMEPATH；空白值忽略；全缺失 fail-closed；CALLWARDEN_HOME 语义为 home 根，CALLWARDEN_DIR 仍拼 .callwarden。验证：py_compile exit 0；pytest tests/test_config_home_resolution.py → 5 passed；回归 test_agent_registry/test_daemon_autostart/test_refresh_shared_runtime_task_id → 53 passed 1 skipped；cw refresh 3/3。verdict=V-71492d9ebe4d2690653d49b6（PASS）。残留相邻非阻断：config.py 另三处直接读 USERPROFILE/HOME（bridge manifest/token、shadow diagnostics）与 rust http_manifest_dir() 未纳入本卡。",
     "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
     "updated_at": "2026-12-05"
+  },
+  "T-1796430957222-0cc11b34:s1": {
+    "task_id": "T-1796430957222-0cc11b34",
+    "step_id": "S-1796430957233-0d6d3694",
+    "commit_id": "0cbf360",
+    "status": "new_in_master",
+    "scope": "config.py（_read_bridge_manifest / get_bridge_token / ParseMode.shadow_diagnostics_path 改用 CALLWARDEN_DIR）、tests/test_config_home_resolution.py（+3 例）、.design/architecture-adr-convergence/evidence/cg-d1l-config-home-consumers.md",
+    "note": "CG-D1L：config.py 剩余 USERPROFILE/HOME 硬编码清零。三处运行期 home 重读统一复用模块级 CALLWARDEN_DIR（已按 CALLWARDEN_HOME > USERPROFILE > HOME > HOMEDRIVE+HOMEPATH fail-closed 解析），显式 CW_BRIDGE_MANIFEST/CW_BRIDGE_TOKEN_FILE 优先级不变，删除 home 为空时退化为 CWD 相对路径的分支。验证：pytest tests/test_config_home_resolution.py → 8 passed；回归 test_p1_f_kill9_stale_e2e/test_agent_registry/test_daemon_autostart/test_refresh_shared_runtime_task_id → 67 passed 1 skipped；py_compile exit 0；cw refresh 3/3。verdict=V-cb1525e4580330fd733013cc（PASS）。残留相邻非阻断：rust_ext http_manifest_dir() 仍不读 CALLWARDEN_HOME（Rust 侧独立缺口）。",
+    "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
+    "updated_at": "2026-12-05"
   }
 }
