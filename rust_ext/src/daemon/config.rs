@@ -124,7 +124,10 @@ pub fn default_authority_task_db_path() -> PathBuf {
 }
 
 /// 用户 home 根：显式 `CALLWARDEN_HOME`（trim 后非空）> `USERPROFILE` > `HOME`。
-fn user_home_root() -> Option<PathBuf> {
+///
+/// `http_server::http_manifest_dir()` 与任务库默认路径共用本函数，保证
+/// manifest 目录、权威任务库、restart 配置根三处 home 口径唯一。
+pub(crate) fn user_home_root() -> Option<PathBuf> {
     if let Some(home) = callwarden_home_override() {
         return Some(home);
     }

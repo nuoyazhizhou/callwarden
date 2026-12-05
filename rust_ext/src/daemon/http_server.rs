@@ -2380,15 +2380,17 @@ pub fn http_manifest_filename(authority_id: &str) -> String {
 ///
 /// H6 修复：manifest 必须与权威任务库同根（Python 客户端按 `get_http_manifest_path`
 /// 读取）；不能随 Rust 默认 `data_root`（`/var/lib/callwarden`），否则客户端发现不到。
-/// home 不可用时（罕见，如无 USERPROFILE/HOME）回退默认 data_root，保证可写不阻断启动。
+///
+/// CG-D1M：home 根复用 [`super::config::user_home_root`]
+/// （`CALLWARDEN_HOME` trim 后非空 > `USERPROFILE` > `HOME`）。此前只读
+/// `USERPROFILE/HOME`，隔离 harness 只设 `CALLWARDEN_HOME` 时 manifest 会写进
+/// 生产 `~/.callwarden`，并与同 owner 生产 daemon 同名相撞
+/// （`E_HTTP_MANIFEST_STALE`，见 `tests/acceptance/harness/bootstrap/BOOTSTRAP_CONTRACT.md` §3）。
+/// home 不可用时（罕见，如三个来源全缺失）回退默认 data_root，保证可写不阻断启动。
 pub fn http_manifest_dir() -> PathBuf {
-    let home = std::env::var_os("USERPROFILE")
-        .or_else(|| std::env::var_os("HOME"))
-        .unwrap_or_default();
-    if home.is_empty() {
-        PathBuf::from(super::config::DEFAULT_DATA_ROOT)
-    } else {
-        PathBuf::from(home).join(".callwarden")
+    match super::config::user_home_root() {
+        Some(home) => home.join(".callwarden"),
+        None => PathBuf::from(super::config::DEFAULT_DATA_ROOT),
     }
 }
 
@@ -6026,6 +6028,94 @@ mod tests {
             "structured_error_fixture": "fixture-demo-err",
             "owner": "T-1795251651321-7f78a7b8"
         })
+    }
+
+    /// CG-D1M：`http_manifest_dir()` 读取 home 环境变量，测试必须持
+    /// `DAEMON_ENV_LOCK`（与 config.rs 的 `IsolatedDaemonEnv` 共用同一把锁，
+    /// 避免跨模块并发改写）并在 drop 时精确恢复。
+    struct HomeEnvGuard {
+        saved: Vec<(&'static str, Option<std::ffi::OsString>)>,
+        _lock: std::sync::MutexGuard<'static, ()>,
+    }
+
+    impl HomeEnvGuard {
+        fn new() -> Self {
+            let lock = crate::daemon::config::test_env_lock::DAEMON_ENV_LOCK
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let keys = ["CALLWARDEN_HOME", "USERPROFILE", "HOME"];
+            let saved = keys
+                .iter()
+                .map(|key| (*key, std::env::var_os(key)))
+                .collect();
+            for key in keys {
+                std::env::remove_var(key);
+            }
+            Self { saved, _lock: lock }
+        }
+
+        fn set(&self, key: &'static str, value: &str) {
+            std::env::set_var(key, value);
+        }
+    }
+
+    impl Drop for HomeEnvGuard {
+        fn drop(&mut self) {
+            for (key, value) in self.saved.drain(..) {
+                match value {
+                    Some(value) => std::env::set_var(key, value),
+                    None => std::env::remove_var(key),
+                }
+            }
+        }
+    }
+
+    /// CG-D1M：`CALLWARDEN_HOME` 优先于 `USERPROFILE/HOME`，隔离 harness 不再
+    /// 需要额外覆盖 `USERPROFILE` 才能避开生产 manifest。
+    #[test]
+    fn test_http_manifest_dir_prefers_callwarden_home() {
+        let env = HomeEnvGuard::new();
+        env.set("CALLWARDEN_HOME", "/home/run-root");
+        env.set("USERPROFILE", "/home/platform");
+        env.set("HOME", "/home/platform");
+        assert_eq!(
+            http_manifest_dir(),
+            PathBuf::from("/home/run-root").join(".callwarden")
+        );
+    }
+
+    /// CG-D1M：`CALLWARDEN_HOME` 首尾空白必须 trim（与 Python/autostart 同口径）。
+    #[test]
+    fn test_http_manifest_dir_trims_callwarden_home() {
+        let env = HomeEnvGuard::new();
+        env.set("CALLWARDEN_HOME", "  /home/run-root  ");
+        assert_eq!(
+            http_manifest_dir(),
+            PathBuf::from("/home/run-root").join(".callwarden")
+        );
+    }
+
+    /// CG-D1M：空白 `CALLWARDEN_HOME` 视为未设置，回退 `USERPROFILE > HOME`。
+    #[test]
+    fn test_http_manifest_dir_ignores_blank_callwarden_home() {
+        let env = HomeEnvGuard::new();
+        env.set("CALLWARDEN_HOME", "   ");
+        env.set("USERPROFILE", "/home/platform");
+        env.set("HOME", "/home/ignored");
+        assert_eq!(
+            http_manifest_dir(),
+            PathBuf::from("/home/platform").join(".callwarden")
+        );
+    }
+
+    /// CG-D1M：三个 home 来源全缺失时保持原有 fail-safe 回退（不阻断启动）。
+    #[test]
+    fn test_http_manifest_dir_falls_back_to_default_data_root() {
+        let _env = HomeEnvGuard::new();
+        assert_eq!(
+            http_manifest_dir(),
+            PathBuf::from(crate::daemon::config::DEFAULT_DATA_ROOT)
+        );
     }
 
     /// 安全取证 #2：mTLS 合成 peer 身份坍缩契约锁定——任务面 owner 身份恒等于

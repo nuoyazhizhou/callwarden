@@ -4,9 +4,11 @@
 核验 source/hash/PID/manifest 一致性，并在 teardown 时保证进程退出、只清理 run 根。
 
 隔离要点（源码实证，见 BOOTSTRAP_CONTRACT.md §3）：
-- `http_manifest_dir()` 读 **USERPROFILE/HOME**（不读 CALLWARDEN_HOME），故必须同时
-  覆盖 USERPROFILE，否则 manifest 会写入生产 `~/.callwarden` 并与同 owner 的生产
-  daemon manifest 同名相撞（authority_id 相同 → 同文件名），制造 E_HTTP_MANIFEST_STALE。
+- `http_manifest_dir()` 读 CALLWARDEN_HOME → USERPROFILE → HOME（CG-D1M 起与
+  `default_callwarden_dir()` 同源）；本底座仍同时覆盖 USERPROFILE，因为被启动的
+  冻结候选可能早于 CG-D1M，否则 manifest 会写入生产 `~/.callwarden` 并与同 owner
+  的生产 daemon manifest 同名相撞（authority_id 相同 → 同文件名），制造
+  E_HTTP_MANIFEST_STALE。
 - `default_callwarden_dir()` 读 CALLWARDEN_HOME → USERPROFILE → HOME；任务库与 registry
   另有 CALLWARDEN_DB / CALLWARDEN_DAEMON_REGISTRY_DB / --registry 显式覆盖。
 """

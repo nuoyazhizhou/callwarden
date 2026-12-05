@@ -32,12 +32,12 @@ daemon 状态目录的解析路径分散在三处，**必须同时覆盖**才能
 
 | 源码位置 | 读取顺序 | 隔离手段 |
 |---|---|---|
-| `http_server.rs:1624 http_manifest_dir()` | **USERPROFILE → HOME**（不读 CALLWARDEN_HOME） | `USERPROFILE` / `HOME` → run 根 home |
+| `http_server.rs:2379 http_manifest_dir()` | CALLWARDEN_HOME → USERPROFILE → HOME（CG-D1M 起与 `default_callwarden_dir()` 同源） | `CALLWARDEN_HOME` → run 根 home（同时覆盖 `USERPROFILE` 以兼容 CG-D1M 前的冻结候选） |
 | `daemon_server_handlers.rs:33 default_callwarden_dir()` | CALLWARDEN_HOME → USERPROFILE → HOME | `CALLWARDEN_HOME` → run 根 home |
 | `daemon_server_handlers.rs:57 default_registry_db_path()` | `CALLWARDEN_DAEMON_REGISTRY_DB` → `CW_DAEMON_DATA_ROOT` → 默认 | 显式 `--registry` + `CALLWARDEN_DAEMON_REGISTRY_DB` |
 | `daemon_server_handlers.rs:45 default_db_path()` | `CALLWARDEN_DB` → 默认 | `CALLWARDEN_DB` → run 根 |
 
-**🔴 关键坑**：只设 `CALLWARDEN_HOME` **不够**——`http_manifest_dir()` 根本不读它。若不覆盖 `USERPROFILE`，manifest 会写入生产 `~/.callwarden/http-daemon.<authority>.manifest.json`；又因 Windows 上 `authority_id = current_daemon_owner_key()`（同 owner 同名），测试 daemon 会**覆盖生产 daemon 的 manifest**，对生产客户端制造 `E_HTTP_MANIFEST_STALE`。这正是本卡「禁止 production 发现」负向义务要堵的漏洞。
+**🟠 历史关键坑（CG-D1M 已修复）**：CG-D1M 之前 `http_manifest_dir()` 只读 `USERPROFILE/HOME`，只设 `CALLWARDEN_HOME` 不够——manifest 会写入生产 `~/.callwarden/http-daemon.<authority>.manifest.json`；又因 Windows 上 `authority_id = current_daemon_owner_key()`（同 owner 同名），测试 daemon 会**覆盖生产 daemon 的 manifest**，对生产客户端制造 `E_HTTP_MANIFEST_STALE`。现源码已改为 `CALLWARDEN_HOME → USERPROFILE → HOME`；harness 仍**同时**覆盖两者，因为冻结候选二进制可能早于 CG-D1M。
 
 transport：迁移期默认 HTTP（`CW_DAEMON_TRANSPORT` 清空继承值，由本卡显式控制）；绑定 `127.0.0.1:0` 动态端口，`resolve_loopback` 在 bind 前对非 loopback fail-closed（`E_HTTP_MVP_LOOPBACK_ONLY`）。
 
