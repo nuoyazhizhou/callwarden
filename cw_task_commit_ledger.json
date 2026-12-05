@@ -5091,5 +5091,15 @@
     "note": "gix status feature 启用；overlay 新增 worktree_status/StatusEntry（进程内 status，语义对齐 porcelain v1，MM/intent-to-add/忽略/空格路径逐行对拍一致）；refresh_overlay 与 cli capture-diff 状态收集去子进程；daemon 2291 passed/4 既有失败/1 ignored；release 体积 55,939,072（+1,713,664 字节 ≤ 3MB）；overlay.rs 仅按 hunk 暂存本卡改动，未吸入他人 rustfmt 漂移",
     "executor": "trae-executor / inst-1793414579172-exec / sess-1796449205",
     "updated_at": "2026-12-05"
+  },
+  "T-1796453071147-d961ac00:s1": {
+    "task_id": "T-1796453071147-d961ac00",
+    "step_id": "S-1796453071150-d99c0774",
+    "commit_id": "f315b4c",
+    "status": "new_in_master",
+    "scope": "rust_ext/src/daemon/snapshot_state.rs、rust_ext/src/daemon/dispatch.rs、.design/architecture-adr-convergence/evidence/cg-g6e-git-status-rpc.md",
+    "note": "新增只读 RPC git.status（ACL 复用 git_workspace_root；open_repo 形态归类 + overlay::worktree_status 投影 entries/porcelain_lines/count；错误码 E_GIT_REPO_NOT_FOUND/E_GIT_REPO_CORRUPT/E_OVERLAY_FAILED，不降级）；trait 默认 method_not_found + 分发表注册；3 条新单测；daemon 2294 passed/4 既有失败/1 ignored；release 55,950,848（+11,776 字节）；snapshot_state.rs 仅按 hunk 暂存本卡 3 处改动，未吸入他人 34 处漂移",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-1796453071",
+    "updated_at": "2026-12-05"
   }
 }
