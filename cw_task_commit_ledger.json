@@ -5021,5 +5021,15 @@
     "note": "Python 消费方统一 CALLWARDEN_DIR/CALLWARDEN_HOME；新增 5 例隔离回归，扩展回归 207 passed；明确排除 db_external 工具链缓存与 install.py semgrep 缓存",
     "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
     "updated_at": "2026-12-05"
+  },
+  "T-1796435598666-b861d280:s1": {
+    "task_id": "T-1796435598666-b861d280",
+    "step_id": "S-1796435598678-b917f31c",
+    "commit_id": "c4dca0c",
+    "status": "new_in_master",
+    "scope": "server/agent_session.py、server/host_process_registry.py、server/daemon_config.py、server/daemon_autostart.py、tests/test_home_env_isolation.py、.design/architecture-adr-convergence/evidence/cg-d1q-server-home.md",
+    "note": "server 薄客户端会话文件/runtime 根/codegraph 兜底库/daemon 二进制探测统一 CALLWARDEN_HOME/CALLWARDEN_DIR；新增子进程探针；回归 149 passed / 1 skipped",
+    "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
+    "updated_at": "2026-12-05"
   }
 }
