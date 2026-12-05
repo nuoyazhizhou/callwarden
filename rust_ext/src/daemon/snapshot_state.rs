@@ -2974,6 +2974,14 @@ impl DaemonStateExt for SnapshotDaemonState {
     ) -> Result<Value, DaemonRpcError> {
         let workspace_instance_id = require_str_param(params, "workspace_instance_id")?;
         let file_path = require_str_param(params, "file_path")?;
+        // CG-A1 切面：K 层（graph.db）可用时走 view_api 读符号；
+        // 任一环节不可用（graph.db 缺失 / workspace 未建 snapshot / 无 ok
+        // parse / 路径不在视图）则返回 None 回落旧读路径（开关语义）。
+        if let Some(value) =
+            query_file_symbols_via_graph(&self.base.registry, &peer, workspace_instance_id, file_path)?
+        {
+            return Ok(value);
+        }
         let (workspace_id, conn) = self.open_query_connection(peer, workspace_instance_id)?;
         query_local_file_symbols(&conn, workspace_id, file_path)
             .map_err(DaemonRpcError::internal_error)
@@ -5687,6 +5695,190 @@ fn git_status_value(entries: &[crate::daemon::graph_store::overlay::StatusEntry]
         "entries": rows,
         "porcelain_lines": porcelain_lines,
         "count": entries.len(),
+    })
+}
+
+// ============================================
+// CG-A1：query.file K 层切面 helper
+// ============================================
+
+/// CG-A1 切面：query.file 符号查询优先走 K 层 `graph.db`。
+///
+/// 链路：ACL 校验（与旧路径同源）→ `client_view_root` 规范化匹配治理库
+/// `workspaces.root_path` 取 `(id, repo_id, scope_prefix)` → graph.db 取该
+/// `repo_id` 最新 snapshot 作为 base → `view_api::file_symbols`。
+/// 返回 `Ok(None)` 表示 K 层不可用，调用侧回落旧读路径；
+/// 切面内部失败按 `Ok(None)` 回落（不把 K 层故障升级为 RPC 错误）。
+fn query_file_symbols_via_graph(
+    registry: &WorkspaceRegistry,
+    peer: &PeerCredential,
+    workspace_instance_id: &str,
+    file_path: &str,
+) -> Result<Option<Value>, DaemonRpcError> {
+    // ACL：与旧路径同一道校验，切面不得绕过
+    let workspace = owned_workspace(registry, peer.uid, workspace_instance_id)?;
+    let client_view_root = workspace
+        .get("client_view_root")
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    if client_view_root.is_empty() {
+        return Ok(None);
+    }
+
+    let graph_path = graph_store_db_path_for_query();
+    if !graph_path.exists() {
+        return Ok(None);
+    }
+    let gov_path = crate::daemon::config::resolve_authority_task_db_path();
+    let gov = match Connection::open_with_flags(
+        &gov_path,
+        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+    ) {
+        Ok(conn) => conn,
+        Err(_) => return Ok(None),
+    };
+    // client_view_root 与 workspaces.root_path 的写法（盘符大小写、`\\?\` 前缀、
+    // 斜杠方向）不统一，规范化后在 Rust 侧匹配；行数少（几十），全量拉取可接受。
+    let want_root = normalize_windows_path(client_view_root);
+    // 候选元组：(ws_id, repo_id, scope_prefix, root_path, status)
+    let mut candidates: Vec<(i64, i64, String, String, String)> = Vec::new();
+    let prepare_result = gov
+        .prepare(
+            "SELECT id, repo_id, scope_prefix, root_path, status FROM workspaces
+             WHERE repo_id IS NOT NULL",
+        )
+        .and_then(|mut stmt| {
+            let mapped = stmt.query_map([], |r| {
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, i64>(1)?,
+                    r.get::<_, String>(2)?,
+                    r.get::<_, String>(3)?,
+                    r.get::<_, String>(4)?,
+                ))
+            })?;
+            for row in mapped {
+                candidates.push(row?);
+            }
+            Ok(())
+        });
+    if prepare_result.is_err() {
+        return Ok(None);
+    }
+    // 匹配规则：root_path 规范化相等；active 优先，其次 id 最小（确定性）
+    let matched = candidates
+        .into_iter()
+        .filter(|(_, _, _, root_path, _)| normalize_windows_path(root_path) == want_root)
+        .min_by_key(|(id, _, _, _, status)| (!(*status == "active"), *id));
+    let (ws_id, repo_id, scope_prefix) = match matched {
+        Some((id, repo_id, scope_prefix, _, _)) => (id, repo_id, scope_prefix),
+        None => return Ok(None),
+    };
+    drop(gov);
+
+    let conn = match Connection::open_with_flags(
+        &graph_path,
+        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+    ) {
+        Ok(conn) => conn,
+        Err(_) => return Ok(None),
+    };
+    let base_snapshot: Option<i64> = conn
+        .query_row(
+            "SELECT snapshot_id FROM snapshots WHERE repo_id = ?1
+             ORDER BY snapshot_id DESC LIMIT 1",
+            params![repo_id],
+            |r| r.get(0),
+        )
+        .optional()
+        .unwrap_or(None);
+    let store =
+        match crate::daemon::graph_store::BlobStore::open_with_schema(conn) {
+            Ok(store) => store,
+            Err(_) => return Ok(None),
+        };
+
+    let rel_path = normalize_query_file_rel_path(client_view_root, file_path);
+    let symbols = match crate::daemon::graph_store::view_api::file_symbols(
+        &store,
+        ws_id,
+        base_snapshot,
+        &scope_prefix,
+        &rel_path,
+    ) {
+        Ok(symbols) => symbols,
+        Err(_) => return Ok(None),
+    };
+    let rows = match symbols {
+        Some(rows) => rows,
+        None => return Ok(None),
+    };
+    let symbols_json: Vec<Value> = rows.iter().map(view_symbol_json).collect();
+    // 与旧路径 query_local_file_symbols 同构：直接返回 JSON 数组
+    // （daemon_client.get_file_symbols 把 RPC 结果当 List[Dict] 用，不可包一层对象）
+    Ok(Some(Value::Array(symbols_json)))
+}
+
+/// Windows 路径规范化：去 `\\?\` 前缀、统一反斜杠、小写（盘符/路径大小写不敏感）。
+fn normalize_windows_path(path: &str) -> String {
+    let stripped = path.strip_prefix(r"\\?\").unwrap_or(path);
+    stripped.replace('/', "\\").to_lowercase()
+}
+
+/// graph.db 路径解析（与 `handlers/graph_model.rs` 同口径）：
+/// `CW_DAEMON_GRAPH_DB` 优先，否则取治理权威库同目录下的 `graph.db`。
+fn graph_store_db_path_for_query() -> PathBuf {
+    if let Ok(path) = std::env::var("CW_DAEMON_GRAPH_DB") {
+        let path = PathBuf::from(path);
+        if !path.as_os_str().is_empty() {
+            return path;
+        }
+    }
+    crate::daemon::config::default_authority_task_db_path()
+        .parent()
+        .map(|dir| dir.join("graph.db"))
+        .unwrap_or_else(|| PathBuf::from("graph.db"))
+}
+
+/// 把客户端传入的 `file_path` 规范化为 K 层 `paths.rel_path`（POSIX 相对路径）。
+///
+/// 绝对路径先按 workspace `root_path` strip（失败则原样保留，与旧
+/// `normalize_workspace_path` 行为一致），再统一 `\` → `/`。
+fn normalize_query_file_rel_path(root_path: &str, file_path: &str) -> String {
+    let path = std::path::Path::new(file_path);
+    let relative = if path.is_absolute() {
+        path.strip_prefix(std::path::Path::new(root_path)).unwrap_or(path)
+    } else {
+        path
+    };
+    relative.to_string_lossy().replace('\\', "/")
+}
+
+/// K 层符号行 → 与旧 `query_local_file_symbols` 同构的 JSON。
+///
+/// 字段口径（已披露的差异）：`id` 用 parse 内 `local_id`、
+/// `file_instance_id` 填 0（K 层无旧库数值 id）；`has_comment` /
+/// `comment_status` / `module_path` 无 K 层对应，输出 null；
+/// `qualified_name` 用 `local_qualified_name`。对拍口径为
+/// name/kind/start_line/end_line。
+fn view_symbol_json(symbol: &crate::daemon::graph_store::view_api::ViewFileSymbol) -> Value {
+    json!({
+        "id": symbol.local_id,
+        "file_instance_id": 0,
+        "symbol_hash": symbol.symbol_hash,
+        "name": symbol.name,
+        "kind": symbol.kind,
+        "visibility": symbol.visibility,
+        "start_line": symbol.start_line,
+        "end_line": symbol.end_line,
+        "start_col": symbol.start_col,
+        "end_col": symbol.end_col,
+        "signature": symbol.signature,
+        "has_comment": Value::Null,
+        "comment_status": Value::Null,
+        "module_path": Value::Null,
+        "qualified_name": symbol.local_qualified_name,
+        "depth": symbol.depth,
     })
 }
 

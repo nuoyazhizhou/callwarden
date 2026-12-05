@@ -224,6 +224,218 @@ pub fn view_files(
 }
 
 // ============================================
+// CG-A1：单文件符号读取（query.file 切面数据源）
+// ============================================
+
+/// `file_symbols` 输出行：`blob_symbols` 一行 + 旧 RPC 兼容字段所需的最小集。
+///
+/// `snapshot_state.rs` 的 query.file 切面把它映射为与旧
+/// `query_local_file_symbols` 同构的 JSON（字段名一致；`id` 用 parse 内
+/// `local_id`、`file_instance_id` 填 0——K 层无旧库数值 id，属已披露的
+/// 口径变化，对拍口径为 name/kind/start_line/end_line）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ViewFileSymbol {
+    /// `blob_symbols.local_id`（parse 内稳定）
+    pub local_id: i64,
+    /// `blob_symbols.symbol_hash`
+    pub symbol_hash: String,
+    /// 短名
+    pub name: String,
+    /// 符号种类（fn/struct/…）
+    pub kind: String,
+    /// 可见性（K 层 NOT NULL）
+    pub visibility: String,
+    /// 起始行（1-based）
+    pub start_line: i64,
+    /// 结束行（含）
+    pub end_line: i64,
+    /// 起始列
+    pub start_col: i64,
+    /// 结束列
+    pub end_col: i64,
+    /// 签名文本（K 层 NOT NULL，可能为空串）
+    pub signature: String,
+    /// parse 内限定名
+    pub local_qualified_name: String,
+    /// 词法嵌套深度
+    pub depth: i64,
+}
+
+/// rel_path 防御性校验：POSIX 相对路径、无尾斜杠、不含空段/`.`/`..`。
+/// 非法输入由调用侧回落旧读路径（返回 false）。
+fn is_valid_rel_path(rel_path: &str) -> bool {
+    !rel_path.is_empty()
+        && !rel_path.starts_with('/')
+        && !rel_path.ends_with('/')
+        && !rel_path.contains('\\')
+        && rel_path
+            .split('/')
+            .all(|seg| !seg.is_empty() && seg != "." && seg != "..")
+}
+
+/// `rel_path` 是否落在 `scope_prefix` 范围内（`scope` 为空 = 整仓）。
+fn path_within_scope(rel_path: &str, scope_prefix: &str) -> bool {
+    scope_prefix.is_empty()
+        || rel_path == scope_prefix
+        || rel_path.starts_with(&format!("{scope_prefix}/"))
+}
+
+/// 单文件视图条目：在 `view_files` 基础上按 `rel_path` 精确定位。
+///
+/// 先校验 `rel_path` 落在 `scope_prefix`（workspace 范围）内；再用
+/// `rel_path` 的父目录作为 `scope_prefix` 缩小合并集合（父目录不深于
+/// workspace 范围时退回 scope 本身），避免全量列举大 workspace。
+/// 找不到返回 `Ok(None)`。
+pub fn view_file_entry(
+    store: &BlobStore,
+    workspace_id: i64,
+    base_snapshot_id: Option<i64>,
+    scope_prefix: &str,
+    rel_path: &str,
+) -> Result<Option<ViewFileEntry>, ViewApiError> {
+    if !is_valid_rel_path(rel_path) {
+        return Ok(None);
+    }
+    if !path_within_scope(rel_path, scope_prefix) {
+        return Ok(None);
+    }
+    let parent = rel_path.rfind('/').map(|idx| &rel_path[..idx]);
+    let prefix = match parent {
+        Some(p)
+            if !p.is_empty()
+                && (scope_prefix.is_empty() || p.starts_with(&format!("{scope_prefix}/"))) =>
+        {
+            p
+        }
+        _ => scope_prefix,
+    };
+    let files = view_files(store, workspace_id, base_snapshot_id, prefix)?;
+    Ok(files.into_iter().find(|e| e.rel_path == rel_path))
+}
+
+/// `file_symbols(workspace, base_snapshot, scope_prefix, rel_path)`：
+/// K 层单文件符号读取。
+///
+/// 链路：`view_file_entry` → 选该 blob 的 `status='ok'` parse（多个时取
+/// 最小 `parse_id`，确定性）→ `BlobStore::symbols_of` → 按
+/// `(start_line, start_col)` 升序（与旧 `ORDER BY s.start_line` 对齐）。
+///
+/// 返回 `None` 的情形（调用侧回落旧读路径）：路径不存在于 workspace
+/// 视图、落在 scope 外、blob 尚无成功 parse（未解析 / failed /
+/// skipped_too_large）。
+pub fn file_symbols(
+    store: &BlobStore,
+    workspace_id: i64,
+    base_snapshot_id: Option<i64>,
+    scope_prefix: &str,
+    rel_path: &str,
+) -> Result<Option<Vec<ViewFileSymbol>>, ViewApiError> {
+    let entry = match view_file_entry(store, workspace_id, base_snapshot_id, scope_prefix, rel_path)? {
+        Some(entry) => entry,
+        None => return Ok(None),
+    };
+    let parse_id = entry
+        .parses
+        .iter()
+        .filter(|p| p.status == "ok")
+        .map(|p| p.parse_id)
+        .min();
+    let parse_id = match parse_id {
+        Some(parse_id) => parse_id,
+        None => return Ok(None),
+    };
+    let rows = store
+        .symbols_of(parse_id)
+        .map_err(|e| ViewApiError { code: e.code, message: e.message })?;
+    let mut symbols: Vec<ViewFileSymbol> = rows
+        .into_iter()
+        .map(|s| ViewFileSymbol {
+            local_id: s.local_id,
+            symbol_hash: s.symbol_hash,
+            name: s.name,
+            kind: s.kind,
+            visibility: s.visibility,
+            start_line: s.start_line,
+            end_line: s.end_line,
+            start_col: s.start_col,
+            end_col: s.end_col,
+            signature: s.signature,
+            local_qualified_name: s.local_qualified_name,
+            depth: s.depth,
+        })
+        .collect();
+    symbols.sort_by_key(|s| (s.start_line, s.start_col));
+    Ok(Some(symbols))
+}
+
+// ============================================
+// CG-A2：单文件 raw_calls 读取（K 层读路径补建）
+// ============================================
+
+/// `raw_calls` 输出行：`blob_raw_calls` 一行。
+///
+/// 规划稿（cutover-plan §5）声称 `query.raw_calls` RPC 存在，但实测
+/// daemon dispatch / MCP / Python 全链路均无该路由——属规划事实错误，
+/// 已在 CG-A2 report 披露。本读取按任务卡预判分支补建为 K 层读路径，
+/// 供后续 RPC/E 组接线复用（无既有 RPC 对拍要求，验收为单测全绿）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ViewRawCall {
+    /// 调用方符号的 parse 内 `local_id`（未解析调用方为 `None`）
+    pub caller_local_id: Option<i64>,
+    /// 被调方文本（未解析态，保留原文）
+    pub callee_text: String,
+    /// 调用发生行（1-based）
+    pub call_line: i64,
+    /// 同行内序号
+    pub call_ordinal: i64,
+}
+
+/// `raw_calls(workspace, base_snapshot, scope_prefix, rel_path)`：
+/// K 层单文件 raw_calls 读取。
+///
+/// 链路与 `file_symbols` 同构：`view_file_entry` → 选该 blob 的
+/// `status='ok'` parse（多个时取最小 `parse_id`）→ `BlobStore::raw_calls_of`
+/// （已按 `(call_line, call_ordinal)` 升序）。
+///
+/// 返回 `None` 的情形（与 `file_symbols` 一致）：路径不存在于 workspace
+/// 视图、落在 scope 外、blob 尚无成功 parse。
+pub fn raw_calls(
+    store: &BlobStore,
+    workspace_id: i64,
+    base_snapshot_id: Option<i64>,
+    scope_prefix: &str,
+    rel_path: &str,
+) -> Result<Option<Vec<ViewRawCall>>, ViewApiError> {
+    let entry = match view_file_entry(store, workspace_id, base_snapshot_id, scope_prefix, rel_path)? {
+        Some(entry) => entry,
+        None => return Ok(None),
+    };
+    let parse_id = entry
+        .parses
+        .iter()
+        .filter(|p| p.status == "ok")
+        .map(|p| p.parse_id)
+        .min();
+    let parse_id = match parse_id {
+        Some(parse_id) => parse_id,
+        None => return Ok(None),
+    };
+    let rows = store
+        .raw_calls_of(parse_id)
+        .map_err(|e| ViewApiError { code: e.code, message: e.message })?;
+    let calls = rows
+        .into_iter()
+        .map(|c| ViewRawCall {
+            caller_local_id: c.caller_local_id,
+            callee_text: c.callee_text,
+            call_line: c.call_line,
+            call_ordinal: c.call_ordinal,
+        })
+        .collect();
+    Ok(Some(calls))
+}
+
+// ============================================
 // 测试
 // ============================================
 
@@ -395,5 +607,179 @@ mod tests {
         assert!(entries[0].blob_id > 0);
         assert_eq!(entries[0].parses.len(), 1);
         assert_eq!(entries[0].parses[0].status, "skipped_too_large");
+    }
+
+    #[test]
+    fn file_symbols_returns_symbols_sorted_by_start_line() {
+        let (dir, store) = temp_store();
+        let root = dir.path().join("ws");
+        init_repo(&root);
+        write_file(&root, "lib.rs", "fn alpha() {}\nstruct Beta {}\n");
+        commit_all(&root, "init");
+        let snap = build_snapshot(&store, &root, 1, "HEAD", &rules()).expect("snapshot");
+
+        let symbols =
+            file_symbols(&store, 7, Some(snap.snapshot_id), "", "lib.rs").expect("query");
+        let symbols = symbols.expect("文件存在且有 ok parse");
+        let names: Vec<&str> = symbols.iter().map(|s| s.name.as_str()).collect();
+        assert!(names.contains(&"alpha"), "names: {names:?}");
+        assert!(names.contains(&"Beta"), "names: {names:?}");
+        // 按 (start_line, start_col) 升序（与旧 ORDER BY s.start_line 对齐）
+        let lines: Vec<i64> = symbols.iter().map(|s| s.start_line).collect();
+        let mut sorted = lines.clone();
+        sorted.sort_unstable();
+        assert_eq!(lines, sorted);
+        // K 层必填列非空
+        for s in &symbols {
+            assert!(!s.symbol_hash.is_empty());
+            assert!(!s.kind.is_empty());
+        }
+    }
+
+    #[test]
+    fn file_symbols_nested_path_uses_parent_scope() {
+        let (dir, store) = temp_store();
+        let root = dir.path().join("ws");
+        init_repo(&root);
+        write_file(&root, "sub/lib.rs", "fn nested() {}\n");
+        write_file(&root, "top.rs", "fn top() {}\n");
+        commit_all(&root, "init");
+        let snap = build_snapshot(&store, &root, 1, "HEAD", &rules()).expect("snapshot");
+
+        let symbols =
+            file_symbols(&store, 7, Some(snap.snapshot_id), "sub", "sub/lib.rs").expect("query");
+        let symbols = symbols.expect("嵌套路径可定位");
+        assert_eq!(symbols.len(), 1);
+        assert_eq!(symbols[0].name, "nested");
+    }
+
+    #[test]
+    fn file_symbols_outside_scope_is_none() {
+        let (dir, store) = temp_store();
+        let root = dir.path().join("ws");
+        init_repo(&root);
+        write_file(&root, "sub/lib.rs", "fn nested() {}\n");
+        write_file(&root, "top.rs", "fn top() {}\n");
+        commit_all(&root, "init");
+        let snap = build_snapshot(&store, &root, 1, "HEAD", &rules()).expect("snapshot");
+
+        // scope="sub" 时 top.rs 落在范围外 → None（不泄露范围外路径）
+        let out =
+            file_symbols(&store, 7, Some(snap.snapshot_id), "sub", "top.rs").expect("query");
+        assert!(out.is_none(), "scope 外路径应返回 None");
+    }
+
+    #[test]
+    fn file_symbols_missing_path_is_none() {
+        let (dir, store) = temp_store();
+        let root = dir.path().join("ws");
+        init_repo(&root);
+        write_file(&root, "lib.rs", "fn alpha() {}\n");
+        commit_all(&root, "init");
+        let snap = build_snapshot(&store, &root, 1, "HEAD", &rules()).expect("snapshot");
+
+        let out = file_symbols(&store, 7, Some(snap.snapshot_id), "", "nope.rs").expect("query");
+        assert!(out.is_none(), "不存在的路径应返回 None（回落旧路径）");
+    }
+
+    #[test]
+    fn file_symbols_without_ok_parse_is_none() {
+        let (dir, store) = temp_store();
+        store.set_max_parse_bytes(1);
+        let root = dir.path().join("ws");
+        init_repo(&root);
+        write_file(&root, "big.rs", "fn big() {}\n");
+        commit_all(&root, "init");
+        let snap = build_snapshot(&store, &root, 1, "HEAD", &rules()).expect("snapshot");
+
+        let out = file_symbols(&store, 7, Some(snap.snapshot_id), "", "big.rs").expect("query");
+        assert!(out.is_none(), "无 ok parse 应返回 None（回落旧路径）");
+    }
+
+    #[test]
+    fn file_symbols_rejects_invalid_rel_path() {
+        let (_dir, store) = temp_store();
+        for bad in ["/abs.rs", "a\\b.rs", "sub/", "a/../b.rs", ""] {
+            let out = file_symbols(&store, 7, None, "", bad).expect("query");
+            assert!(out.is_none(), "非法 rel_path {bad:?} 应返回 None");
+        }
+    }
+
+    #[test]
+    fn raw_calls_returns_calls_for_ok_parse() {
+        let (dir, store) = temp_store();
+        let root = dir.path().join("ws");
+        init_repo(&root);
+        write_file(
+            &root,
+            "lib.rs",
+            "fn callee() {}\nfn caller() { callee(); }\n",
+        );
+        commit_all(&root, "init");
+        let snap = build_snapshot(&store, &root, 1, "HEAD", &rules()).expect("snapshot");
+
+        let calls = raw_calls(&store, 7, Some(snap.snapshot_id), "", "lib.rs").expect("query");
+        let calls = calls.expect("文件存在且有 ok parse");
+        assert!(!calls.is_empty(), "至少一条 raw call");
+        let callees: Vec<&str> = calls.iter().map(|c| c.callee_text.as_str()).collect();
+        assert!(callees.contains(&"callee"), "callees: {callees:?}");
+        // 按 (call_line, call_ordinal) 升序（store 层保证）
+        let keys: Vec<(i64, i64)> = calls
+            .iter()
+            .map(|c| (c.call_line, c.call_ordinal))
+            .collect();
+        let mut sorted = keys.clone();
+        sorted.sort_unstable();
+        assert_eq!(keys, sorted);
+    }
+
+    #[test]
+    fn raw_calls_missing_path_is_none() {
+        let (dir, store) = temp_store();
+        let root = dir.path().join("ws");
+        init_repo(&root);
+        write_file(&root, "lib.rs", "fn alpha() {}\n");
+        commit_all(&root, "init");
+        let snap = build_snapshot(&store, &root, 1, "HEAD", &rules()).expect("snapshot");
+
+        let out = raw_calls(&store, 7, Some(snap.snapshot_id), "", "nope.rs").expect("query");
+        assert!(out.is_none(), "不存在的路径应返回 None");
+    }
+
+    #[test]
+    fn raw_calls_without_ok_parse_is_none() {
+        let (dir, store) = temp_store();
+        store.set_max_parse_bytes(1);
+        let root = dir.path().join("ws");
+        init_repo(&root);
+        write_file(&root, "big.rs", "fn big() {}\n");
+        commit_all(&root, "init");
+        let snap = build_snapshot(&store, &root, 1, "HEAD", &rules()).expect("snapshot");
+
+        let out = raw_calls(&store, 7, Some(snap.snapshot_id), "", "big.rs").expect("query");
+        assert!(out.is_none(), "无 ok parse 应返回 None");
+    }
+
+    #[test]
+    fn raw_calls_outside_scope_is_none() {
+        let (dir, store) = temp_store();
+        let root = dir.path().join("ws");
+        init_repo(&root);
+        write_file(&root, "sub/lib.rs", "fn nested() {}\n");
+        write_file(&root, "top.rs", "fn top() {}\n");
+        commit_all(&root, "init");
+        let snap = build_snapshot(&store, &root, 1, "HEAD", &rules()).expect("snapshot");
+
+        let out = raw_calls(&store, 7, Some(snap.snapshot_id), "sub", "top.rs").expect("query");
+        assert!(out.is_none(), "scope 外路径应返回 None");
+    }
+
+    #[test]
+    fn raw_calls_rejects_invalid_rel_path() {
+        let (_dir, store) = temp_store();
+        for bad in ["/abs.rs", "a\\b.rs", "sub/", "a/../b.rs", ""] {
+            let out = raw_calls(&store, 7, None, "", bad).expect("query");
+            assert!(out.is_none(), "非法 rel_path {bad:?} 应返回 None");
+        }
     }
 }
