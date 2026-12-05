@@ -4981,5 +4981,15 @@
     "note": "CG-D1M：修复 BOOTSTRAP_CONTRACT §3 最高优先隔离漏洞——http_manifest_dir() 只读 USERPROFILE/HOME。改为复用 config::user_home_root()（CALLWARDEN_HOME trim > USERPROFILE > HOME），三来源全缺失仍回退 DEFAULT_DATA_ROOT；Rust 侧 home 解析收敛为单函数。验证：cargo test daemon::http_server::tests::test_http_manifest_dir → 4 passed；daemon::config::tests → 48 passed；cargo check --lib exit 0；cw refresh 5/5。verdict=V-c1e959026e2b2fbbbb942f2d（PASS）。诚实披露：单文件 rustfmt 曾引入约 100 行无关格式化，已 git checkout 回退并只重放目标 hunk，最终 diff 2 hunk + config 5 行。harness 运行时仍同时覆盖 USERPROFILE 以兼容 CG-D1M 前的冻结候选；本改动需下次部署才进入 runtime。",
     "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
     "updated_at": "2026-12-05"
+  },
+  "T-1796432478079-26e80a00:s1": {
+    "task_id": "T-1796432478079-26e80a00",
+    "step_id": "S-1796432478091-27a5c900",
+    "commit_id": "1c3fc6d",
+    "status": "new_in_master",
+    "scope": ".design/architecture-adr-convergence/evidence/cg-d1m-runtime-deploy.md（13ce667 runtime 部署回执、运行态核验与隔离路径残留清单）",
+    "note": "部署 13ce667 到 runtime/current：status=passed, rollback=false, daemon 25692->10760, task_db=governance.db；未用脏工作树豁免",
+    "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
+    "updated_at": "2026-12-05"
   }
 }
