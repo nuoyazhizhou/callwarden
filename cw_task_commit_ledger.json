@@ -5131,5 +5131,15 @@
     "note": "新增 3 个只读 RPC：git.name_status（两树直接 diff、A/M/D、无 rename 检测）、git.worktree_diff（gix status 合并 staged+unstaged、排除 untracked、old_oid/new_sha256/binary + 固定键序紧凑 JSON 的 sha256 指纹）、git.file_diff（commit_range/worktree/untracked、diff --git + @@ hunk、二进制空 diff + binary=true、max_chars 截断、路径越界 fail-closed）；Python 三处 diff 子进程改为 RPC 优先 + 原回退链（binary=true 视为未命中以保留 Binary files differ 文本）；cargo test --lib git_ 62 passed / 0 failed，pytest 31 + 55 passed；部署与真实工作区对拍见 step 4/5",
     "executor": "trae-executor / inst-1793414579172-exec / sess-20261205163500",
     "updated_at": "2026-12-05"
+  },
+  "T-1796460656621-fadc2350:s2": {
+    "task_id": "T-1796460656621-fadc2350",
+    "step_id": "S-1796460656656-fd008284",
+    "commit_id": "8f17fb6",
+    "status": "new_in_master",
+    "scope": ".design/architecture-adr-convergence/evidence/cg-g6g-diff-rpc-convergence.md",
+    "note": "CG-G6G 证据：三 RPC 契约/实现位置、Rust 62 passed、Python 31/55 passed、部署 runtime 20261205-170758（HEAD d6869af、PID 22344、sha256 a07c1a6d、56,012,800 B）、真实工作区对拍（name_status 全等、worktree_diff 稳定 sha256:4f53cda1、file_diff 27/3 全等、三入口禁用子进程仍命中）、dirty_diff_hash 口径一次性变化与无 rename 检测披露",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-20261205163500",
+    "updated_at": "2026-12-05"
   }
 }
