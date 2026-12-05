@@ -5111,5 +5111,15 @@
     "note": "db_bootstrap 的 _get_git_head 改纯文件 read_git_head_sha（零子进程）、_get_git_status_porcelain 优先 daemon git.status RPC（porcelain_lines 还原，空列表=干净不回退，异常回退子进程）；7 条新 Python 用例（23/55/96 passed）；Rust git_status 3 passed + worktree_status 2 passed；生产 daemon 未含 git.status，现场实测回退分支 731 行与 git 完全一致、HEAD 一致（无回归）；refresh_shared_runtime 因共享工作树 146 项他人漂移被 DIRTY_WORKTREE 门禁阻断（未豁免，漂移忽略空白后仍 139 文件/9214 insertions，非纯格式）；git_status_hash 口径一次性变化已披露（该列只写不读）；task_snapshot/db_bootstrap 的 diff 子进程留 CG-G6G",
     "executor": "trae-executor / inst-1793414579172-exec / sess-20261205152015",
     "updated_at": "2026-12-05"
+  },
+  "T-1796457164661-f1da7980:s1": {
+    "task_id": "T-1796457164661-f1da7980",
+    "step_id": "S-1796457164669-f2542eec",
+    "commit_id": "7024ec0",
+    "status": "new_in_master",
+    "scope": ".design/architecture-adr-convergence/evidence/cg-g6h-worktree-drift-archive.md（另：漂移归档提交 5367588 在本地分支 wip/rustfmt-drift-20261205，未入 master）",
+    "note": "共享工作树 433 项漂移处置：140 个 rust 文件经 rustfmt 1.9.0 逐字节校验 136 个等价、4 个仅 2 处注释+1 处未用变量删除；143 项已跟踪改动归档到 wip/rustfmt-drift-20261205（5367588，+18032/−12454），master tracked 归零，289 项未跟踪按用户决策保留；refresh_shared_runtime.ps1 部署成功（HEAD 372678f，worktree 门禁 tracked_modified=[]，daemon PID 10936→41132，三端 sha256 0913f620…2291，cw-daemon 55,950,848 B，ping/health ok）；git.status 端到端 585 行与 git status -uall 集合+顺序完全一致，CG-G6F 的 RPC 分支首次在生产 runtime 命中",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-20261205155600",
+    "updated_at": "2026-12-05"
   }
 }
