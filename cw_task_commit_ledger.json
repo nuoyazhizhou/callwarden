@@ -5001,5 +5001,15 @@
     "note": "daemon 侧 home 解析统一 CALLWARDEN_HOME（user_home/default_codegraph_db_path/daemon.toml 探测/WARN 文案）；相关单测 config 49、data_root 6、resources 40 全通过；4 处 daemon 全量失败已在基线 13ce667 复现，属既有缺陷",
     "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
     "updated_at": "2026-12-05"
+  },
+  "T-1796433431874-3986eb0c:s1": {
+    "task_id": "T-1796433431874-3986eb0c",
+    "step_id": "S-1796433431884-3a1fcbc4",
+    "commit_id": "c1e3cbb",
+    "status": "new_in_master",
+    "scope": "rust_ext/src/cli/{config,runtime,security,task}.rs、rust_ext/src/bin/cw_agent.rs、scripts/refresh_shared_runtime.ps1、.design/architecture-adr-convergence/evidence/cg-d1o-cli-home.md",
+    "note": "CLI/bin/部署脚本 home 根统一 CALLWARDEN_HOME（user_home_dir + ps1 Get-CallwardenHomeRoot 上移）；cli 273 passed、cw_agent 9 passed、bins check 通过、ps1 AST 0 错误",
+    "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
+    "updated_at": "2026-12-05"
   }
 }
