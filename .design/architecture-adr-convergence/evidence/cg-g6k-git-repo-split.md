@@ -40,3 +40,24 @@ history 导入。禁止全局 cargo fmt / 单文件 rustfmt，拆分后保持原
 - `daemon/mod.rs` 的两行模块声明属任务级白名单、不在任何步骤白名单内，随本任务 commit 捕获
   （步骤 report 的 changes-json 受步骤白名单 fail-closed 限制，仅含各自主文件）。
 - 无 adjacent_defect；未触碰 RPC 契约、未新增依赖、未改任何 git 语义。
+
+## RPC 字节对拍结果（2026-12-05，部署新 runtime 后）
+
+部署回执：`C:\Users\wanpi\.callwarden\runtime\evidence\20261205-231156-0cdf1776075f-0bc87615.json`
+（daemon 新实例 PID 40056）。对拍方法：拆分前基线（HEAD=5fbbb72）与拆分后部署各跑一次
+`cg_g6k_probe.py`，11 个探针 JSON 以 `json.dumps(ensure_ascii=False, sort_keys=True, indent=1)` +
+`newline='\n'` 规范化后逐文件字节比对。
+
+| 探针 | 结果 | 说明 |
+| ---- | ---- | ---- |
+| git.changed_lines / changed_paths / commit_numstat / file_diff(plain) / file_diff(rename) / last_change / merge_base / name_status | **字节级一致**（8/11） | 全部锚定固定 SHA（RENAME_C=63f47b1），无任何差异 |
+| git.log | 仅 HEAD 漂移 | 基线窗口（HEAD=5fbbb72）与拆分后窗口（HEAD=0cdf177）相差本任务两个提交；锚点提交 5fbbb72 条目在两次输出中逐字段一致（oid/author/email/subject/timestamp） |
+| git.worktree_diff（clean） | 仅 `base` 字段漂移 | count=0/files=[]/diff 哈希 `sha256:4f53cda1…` 完全一致 |
+| git.worktree_diff（暂存重命名变体） | 仅 `base` 字段漂移 | files 载荷（status=R/score=99/old_path/new_path/oid/sha256）与 diff 哈希 `sha256:ece8920…` 完全一致 |
+
+结论：**RPC 契约字节对拍通过**——3 个 DIFF 均为预期 HEAD 漂移（`base`/日志窗口随新提交移动），
+零语义变化。备注：daemon 刚重启后首次探针在 `git.last_change` 上遇一次读取超时（冷启动），
+重试后 11/11 全部成功；两次采集间工作树均由探针断言干净并 finally 回滚。
+
+证据文件哈希演进：step #2 report 时为 `2864a6395e1d82fa85ca07da8b5ea11b0a1fb15668d42160808d959616aa3cc4`；
+本节追加对拍结果后更新为最终哈希（见 handoff evidence_hash 字段），差异仅为本节追加，前文未改。
