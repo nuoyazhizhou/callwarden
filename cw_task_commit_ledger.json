@@ -5188,7 +5188,7 @@
   },
   "T-1796467582680-9425fcc8:s3": {
     "task_id": "T-1796467582680-9425fcc8",
-    "step_id": "S-1796467582687-9489a1e4",
+    "step_id": "S-1796467582686-9486a618",
     "commit_id": "28cee2f",
     "status": "new_in_master",
     "scope": ".design/architecture-adr-convergence/evidence/untracked-evidence-triage-20261205.md、cw_task_commit_ledger.json",
