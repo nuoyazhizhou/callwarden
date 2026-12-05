@@ -4991,5 +4991,15 @@
     "note": "部署 13ce667 到 runtime/current：status=passed, rollback=false, daemon 25692->10760, task_db=governance.db；未用脏工作树豁免",
     "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
     "updated_at": "2026-12-05"
+  },
+  "T-1796433426018-dc78a7d0:s1": {
+    "task_id": "T-1796433426018-dc78a7d0",
+    "step_id": "S-1796433426027-dd00f39c",
+    "commit_id": "3feb466",
+    "status": "new_in_master",
+    "scope": "rust_ext/src/daemon/data_root.rs、config.rs、build_journal.rs、resources.rs、rust_ext/src/bin/cw_daemon.rs、.design/architecture-adr-convergence/evidence/cg-d1n-rust-daemon-home.md",
+    "note": "daemon 侧 home 解析统一 CALLWARDEN_HOME（user_home/default_codegraph_db_path/daemon.toml 探测/WARN 文案）；相关单测 config 49、data_root 6、resources 40 全通过；4 处 daemon 全量失败已在基线 13ce667 复现，属既有缺陷",
+    "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
+    "updated_at": "2026-12-05"
   }
 }
