@@ -5141,5 +5141,15 @@
     "note": "CG-G6G 证据：三 RPC 契约/实现位置、Rust 62 passed、Python 31/55 passed、部署 runtime 20261205-170758（HEAD d6869af、PID 22344、sha256 a07c1a6d、56,012,800 B）、真实工作区对拍（name_status 全等、worktree_diff 稳定 sha256:4f53cda1、file_diff 27/3 全等、三入口禁用子进程仍命中）、dirty_diff_hash 口径一次性变化与无 rename 检测披露",
     "executor": "trae-executor / inst-1793414579172-exec / sess-20261205163500",
     "updated_at": "2026-12-05"
+  },
+  "T-1796464651239-0caec178:s1": {
+    "task_id": "T-1796464651239-0caec178",
+    "step_id": "S-1796464651274-0ebf2f98",
+    "commit_id": "891ecb5",
+    "status": "new_in_master",
+    "scope": "rust_ext/src/daemon/git_repo.rs、rust_ext/src/daemon/snapshot_state.rs、db/db_bootstrap.py、tests/test_git_client_convergence.py",
+    "note": "CG-G6I rename 检测：name_status 走 gix rewrite tracking（R+old_path+score，50%/limit1000，过滤 tree 级条目）；worktree_diff 精确内容一致 R100 配对（old_path，空文件不配对，hash 仅重命名条目追加 old_path 键）；file_diff 新增 old_path（commit_range/worktree old 侧改路径，header a/old b/new）；Python name_status 映射 old_path、子进程回退修正 R<score>\\told\\tnew 解析、file_diff 透传 old_path；cargo test --lib git_ 65 passed / 0 failed，pytest 34 + 55 passed",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-cg-g6i-20261205",
+    "updated_at": "2026-12-05"
   }
 }
