@@ -39,12 +39,27 @@ SRC_DIR = os.path.join(_EXE_DIR, "..", "src")
 def _resolve_user_home() -> str:
     """解析用户主目录并返回绝对路径（fail-closed）。
 
-    os.path.expanduser("~") 在环境同时缺少 USERPROFILE/HOME/HOMEDRIVE+HOMEPATH
-    时会原样返回 "~"（Windows 下常见于环境被裁剪的子进程）。此时若继续用
-    os.path.join 拼接，会得到以 ~ 开头的相对路径，最终把 MCP 配置/标记文件写进
-    进程 CWD 下的字面 ~ 目录（曾出现 C:\\git_work\\callwarden\\~ 残留）。
-    这里显式兜底：取不到主目录时直接报错，拒绝以字面 ~ 相对路径落盘。
+    home 根优先级与 Rust `default_authority_task_db_path()` /
+    `server/daemon_autostart.py::_daemon_config_json_path` /
+    `scripts/refresh_shared_runtime.ps1` 保持一致：
+    `CALLWARDEN_HOME`（trim 后非空）> `USERPROFILE` > `HOME` >
+    `HOMEDRIVE`+`HOMEPATH`。`CALLWARDEN_HOME` 的语义是「home 根目录」（不是
+    `.callwarden` 目录），`CALLWARDEN_DIR` 仍在其下拼 `.callwarden`。
+
+    os.path.expanduser("~") 在环境同时缺少以上变量时会原样返回 "~"（Windows
+    下常见于环境被裁剪的子进程）。此时若继续用 os.path.join 拼接，会得到以 ~
+    开头的相对路径，最终把 MCP 配置/标记文件写进进程 CWD 下的字面 ~ 目录
+    （曾出现 C:\\git_work\\callwarden\\~ 残留）。这里显式兜底：取不到主目录时
+    直接报错，拒绝以字面 ~ 相对路径落盘。
     """
+    override = os.environ.get("CALLWARDEN_HOME", "").strip()
+    if override:
+        home = os.path.expanduser(override)
+        if home.startswith("~"):
+            raise RuntimeError(
+                "CALLWARDEN_HOME 取值异常（{0}），无法展开为主目录，"
+                "拒绝以字面 '~' 相对路径创建文件".format(override))
+        return os.path.normpath(home)
     home = os.path.expanduser("~")
     if not home.startswith("~"):
         return os.path.normpath(home)
@@ -61,8 +76,8 @@ def _resolve_user_home() -> str:
             home = drive + home_path
         else:
             raise RuntimeError(
-                "无法确定用户主目录：USERPROFILE/HOME/HOMEDRIVE+HOMEPATH "
-                "环境变量均缺失，拒绝以字面 '~' 相对路径创建文件")
+                "无法确定用户主目录：CALLWARDEN_HOME/USERPROFILE/HOME/"
+                "HOMEDRIVE+HOMEPATH 环境变量均缺失，拒绝以字面 '~' 相对路径创建文件")
     # 兜底值仍以 ~ 开头说明环境取值异常（如 HOME='~'），同样拒绝落盘到 CWD\\~
     if home.startswith("~"):
         raise RuntimeError(
