@@ -11,6 +11,7 @@
 
 测试不启动真实 daemon：通过 monkeypatch 替换 `HttpDaemonRpcClient.get_instance`。
 """
+import hashlib
 import os
 import shutil
 import sqlite3
@@ -22,6 +23,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from callwarden.db.db_bootstrap import BootstrapMixin  # noqa: E402
 from callwarden.db.db_git import GitMixin  # noqa: E402
 from callwarden.db.db_impact import ImpactMixin  # noqa: E402
 from callwarden.db.db_ownership import OwnershipMixin  # noqa: E402
@@ -597,3 +599,131 @@ def test_task_snapshot_head_commit_non_repo(tmp_path):
     plain = tmp_path / "plain"
     plain.mkdir()
     assert task_snapshot.get_head_commit(str(plain)) == ""
+
+
+# ----------------------------------------------------------------------
+# 6. db_bootstrap：HEAD 纯文件 + 工作区状态 daemon RPC（CG-G6F）
+# ----------------------------------------------------------------------
+
+class _BootstrapStub(BootstrapMixin):
+    """绑定 BootstrapMixin 的最小宿主（只提供 workspace 元数据）。"""
+
+    def __init__(self, root, ws_id=1):
+        self.workspace_root = str(root)
+        self._ws_id = ws_id
+
+    def _get_active_workspace_id(self):
+        return self._ws_id
+
+    def get_active_workspace(self):
+        return {"id": self._ws_id, "root_path": self.workspace_root}
+
+
+@requires_git
+def test_bootstrap_head_pure_file_zero_subprocess(git_repo, monkeypatch):
+    """_get_git_head 纯文件读取，与 git rev-parse HEAD 一致且不派生子进程。"""
+    expected = _git("rev-parse", "HEAD", cwd=git_repo).stdout.strip()
+
+    def _boom(*args, **kwargs):
+        raise AssertionError("_get_git_head 不应派生 git 子进程")
+
+    monkeypatch.setattr("callwarden.db.db_bootstrap.subprocess.run", _boom)
+    assert _BootstrapStub(git_repo)._get_git_head() == expected
+
+
+def test_bootstrap_status_uses_daemon_rpc(monkeypatch, tmp_path):
+    """daemon 返回 porcelain_lines → 原样拼接，不回退子进程。"""
+    client = _FakeGitClient(
+        lambda method, params: {
+            "entries": [{"path": "a.txt", "xy": " M", "index": None,
+                         "worktree": "M", "untracked": False}],
+            "porcelain_lines": [" M a.txt", "?? b.txt"],
+            "count": 2,
+        }
+    )
+    _patch_client(monkeypatch, client)
+
+    def _boom(*args, **kwargs):
+        raise AssertionError("daemon 命中时不应回退 git status 子进程")
+
+    monkeypatch.setattr("callwarden.db.db_bootstrap.subprocess.run", _boom)
+
+    out = _BootstrapStub(tmp_path)._get_git_status_porcelain()
+
+    assert out == " M a.txt\n?? b.txt", "首行前导空格必须保留"
+    assert client.calls[0][0] == "git.status"
+    assert client.calls[0][1] == str(tmp_path)
+
+
+def test_bootstrap_status_clean_rpc_empty_list_skips_fallback(monkeypatch, tmp_path):
+    """daemon 成功返回空列表（工作区干净）→ 空串，且不回退子进程。"""
+    _patch_client(
+        monkeypatch,
+        _FakeGitClient(
+            lambda method, params: {"entries": [], "porcelain_lines": [], "count": 0}
+        ),
+    )
+
+    def _boom(*args, **kwargs):
+        raise AssertionError("空列表已表示干净，不应回退子进程")
+
+    monkeypatch.setattr("callwarden.db.db_bootstrap.subprocess.run", _boom)
+    assert _BootstrapStub(tmp_path)._get_git_status_porcelain() == ""
+
+
+@requires_git
+def test_bootstrap_status_falls_back_to_subprocess(monkeypatch, git_repo):
+    """daemon 不可用 → 回退 git status 子进程，untracked 文件可见。"""
+    (git_repo / "new.txt").write_text("x", encoding="utf-8")
+
+    def _raise(method, params):
+        raise RuntimeError("daemon unavailable")
+
+    _patch_client(monkeypatch, _FakeGitClient(_raise))
+    out = _BootstrapStub(git_repo)._get_git_status_porcelain()
+
+    assert "?? new.txt" in out.splitlines()
+
+
+def test_bootstrap_status_non_repo_empty(monkeypatch, tmp_path):
+    """非 git 目录：daemon 报错 + 子进程失败 → 空串，不抛异常。"""
+    plain = tmp_path / "plain"
+    plain.mkdir()
+
+    def _raise(method, params):
+        raise RuntimeError("not a git repo")
+
+    _patch_client(monkeypatch, _FakeGitClient(_raise))
+    assert _BootstrapStub(plain)._get_git_status_porcelain() == ""
+
+
+def test_bootstrap_status_hash_matches_daemon_lines(monkeypatch, tmp_path):
+    """git_status_hash 口径 = sha256(porcelain 文本)[:16]。"""
+    lines = [" M a.txt", "?? b.txt"]
+    _patch_client(
+        monkeypatch,
+        _FakeGitClient(
+            lambda method, params: {"porcelain_lines": lines, "count": len(lines)}
+        ),
+    )
+    expected = hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()[:16]
+    assert _BootstrapStub(tmp_path)._compute_git_status_hash() == expected
+
+
+@requires_git
+def test_bootstrap_status_parses_daemon_lines(monkeypatch, git_repo):
+    """daemon 行（含 --no-renames 的 `R  new`）可被 _parse_git_porcelain 解析。"""
+    _patch_client(
+        monkeypatch,
+        _FakeGitClient(
+            lambda method, params: {
+                "porcelain_lines": ["M  mod.py", "R  renamed.py"],
+                "count": 2,
+            }
+        ),
+    )
+    stub = _BootstrapStub(git_repo)
+    parsed = stub._parse_git_porcelain(stub._get_git_status_porcelain())
+
+    assert [p["path"] for p in parsed] == ["mod.py", "renamed.py"]
+    assert [p["status"] for p in parsed] == ["staged-M", "staged-R"]

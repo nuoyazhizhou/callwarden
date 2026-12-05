@@ -32,6 +32,7 @@ from typing import Any, Dict, List, Optional
 
 from ..config import read_file_normalized
 from .db_base import read_git_head_sha, read_git_previous_head_sha
+from .db_git import _daemon_git_rpc
 
 
 class BootstrapMixin:
@@ -82,24 +83,47 @@ class BootstrapMixin:
         return result.stdout.rstrip("\r\n")
 
     def _get_git_head(self) -> str:
-        """获取当前 HEAD commit hash，失败返回空串"""
-        try:
-            return self._run_git(["rev-parse", "HEAD"])
-        except (subprocess.CalledProcessError, FileNotFoundError, subprocess.TimeoutExpired):
-            return ""
+        """获取当前 HEAD commit hash，失败返回空串
+
+        CG-G6F：改为纯文件读取（HEAD → loose ref → packed-refs，worktree 经
+        commondir），零子进程；复用 db_base.read_git_head_sha。
+        """
+        return read_git_head_sha(getattr(self, "workspace_root", ""))
 
     def _get_git_status_porcelain(self) -> str:
-        """获取 git status --porcelain=v1 原始输出
+        """获取工作区状态（porcelain v1 的 `XY <path>` 文本行，以 `\\n` 连接）
 
         包含 staged/unstaged/untracked 文件状态。
+
+        CG-G6F：优先走 daemon 只读 RPC `git.status`（进程内 gix，零子进程），
+        由返回的 `porcelain_lines` 还原文本；daemon 不可用（local/test 模式）或
+        RPC 报错时回退本地 `git status` 子进程。daemon 成功返回空列表表示工作区
+        干净，此时**不**再回退子进程。
         """
+        root = getattr(self, "workspace_root", "")
+        if root:
+            try:
+                res = _daemon_git_rpc("git.status", root)
+            except Exception:
+                # 回退仅用于 daemon 不可用 / local / test 模式
+                res = None
+            if isinstance(res, dict):
+                lines = res.get("porcelain_lines")
+                if isinstance(lines, list):
+                    return "\n".join(str(line) for line in lines)
         try:
             return self._run_git(["status", "--porcelain=v1", "--untracked-files=all"])
         except (subprocess.CalledProcessError, FileNotFoundError, subprocess.TimeoutExpired):
             return ""
 
     def _compute_git_status_hash(self) -> str:
-        """计算 git status 的 hash，用于快速判断 dirty 状态是否变化"""
+        """计算 git status 的 hash，用于快速判断 dirty 状态是否变化
+
+        口径披露（CG-G6F）：daemon `git.status` 用 gix 进程内产出，语义为
+        `--no-renames` 且路径为原始 UTF-8（不做 core.quotePath 引用）；因此
+        工作区存在重命名或非 ASCII dirty 路径时，hash 数值与旧 `git status`
+        子进程口径不同（该列只写不读，属一次性基线指纹变化）。
+        """
         status = self._get_git_status_porcelain()
         if not status:
             return ""
