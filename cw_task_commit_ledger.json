@@ -5207,5 +5207,57 @@
     "note": "新增 artifact/worktree-cleanup-*/ 忽略规则，消除部署告警中剩余 15 项未跟踪验收产物；文件保留本地不入库，未删除、未移动；git status -uall 未跟踪归零",
     "executor": "trae-executor / inst-1793414579172-exec / sess-artifact-ignore-20261205",
     "updated_at": "2026-12-05"
+  },
+  "T-1796469575868-a76c64d0:s0": {
+    "task_id": "T-1796469575868-a76c64d0",
+    "step_id": "S-1796469575873-a7b832ac",
+    "commit_id": "eac6c54",
+    "status": "new_in_master",
+    "scope": "rust_ext/src/daemon/git_repo.rs",
+    "note": "FileChange 增 old_path/score + tree_changes_with_rewrites helper；log_with_changes 启用 rename 检测；Rust 单测对拍 git -M（66 passed）",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-cg-g6j-20261205",
+    "updated_at": "2026-12-05"
+  },
+  "T-1796469575868-a76c64d0:s1": {
+    "task_id": "T-1796469575868-a76c64d0",
+    "step_id": "S-1796469575873-a7b8c71c",
+    "commit_id": "eac6c54",
+    "status": "new_in_master",
+    "scope": "rust_ext/src/cli/external.rs、rust_ext/src/daemon/job_runner.rs",
+    "note": "git 导入消费方确认 change_type 透传 R，仅补注释披露（表无 old_path 列）",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-cg-g6j-20261205",
+    "updated_at": "2026-12-05"
+  },
+  "T-1796469575868-a76c64d0:s2": {
+    "task_id": "T-1796469575868-a76c64d0",
+    "step_id": "S-1796469575873-a7b8f340",
+    "commit_id": "eac6c54",
+    "status": "new_in_master",
+    "scope": "db/db_bootstrap.py、tests/test_bootstrap_capture.py、tests/test_git_client_convergence.py",
+    "note": "_parse_git_porcelain 输出 R+old_path；新增/更新用例；pytest 90 passed",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-cg-g6j-20261205",
+    "updated_at": "2026-12-05"
+  },
+  "T-1796469575868-a76c64d0:s3": {
+    "task_id": "T-1796469575868-a76c64d0",
+    "step_id": "S-1796469575873-a7b91730",
+    "commit_id": "eac6c54",
+    "status": "new_in_master",
+    "scope": "rust_ext/src/daemon/git_repo.rs、tests/*",
+    "note": "验收执行：cargo lib 2799 passed/4 既有失败；git_ 66 passed；pytest 三文件 90 passed",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-cg-g6j-20261205",
+    "updated_at": "2026-12-05"
+  },
+  "T-1796469575868-a76c64d0:s4": {
+    "task_id": "T-1796469575868-a76c64d0",
+    "step_id": "S-1796469575873-a7b93abc",
+    "commit_id": "e91deb0",
+    "status": "new_in_master",
+    "scope": ".design/architecture-adr-convergence/evidence/cg-g6j-log-porcelain.md、cw_task_commit_ledger.json",
+    "note": "证据：2,281 提交扫描/8 rename 提交/51 对拍（配对 100%、分值 98.04% 精确）；部署 runtime 20261205-192553；扩容受阻与偏差披露",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-cg-g6j-20261205",
+    "updated_at": "2026-12-05",
+    "evidence_path": ".design/architecture-adr-convergence/evidence/cg-g6j-log-porcelain.md",
+    "evidence_hash": "sha256:3ab94d92c0081ac36e17d5fd0d6ea2b7e5328bada7f7bfa3a2d73e9f97273940"
   }
 }
