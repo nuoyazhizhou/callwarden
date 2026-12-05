@@ -56,8 +56,8 @@
     "evidence_commit_id": "43caaa0afc7f90a394c5a5bdc95fee1dbfa07a8f",
     "report_request_id": "req-73f6b4f8257c",
     "evidence_sha256": "c8ff0a64aab8192b5a55b74ef14c1c34eee0ecc5b99f087e50bc057716c64bfb",
-    "verified_status": "in_progress; 3/3 steps done; executor lease L-93444b5c7462a1ed fencing=1; 双读对拍 3 文件差异 0; cw status=ok",
-    "note": "message includes task_id; view_api 16/16 绿; 全量 2807 passed/4 failed（4 失败均为既有，git stash 基线 HEAD 复现）; daemon 新二进制 PID 4256（备份 previous-20261206_033035）; 独立 review 与 close 待 reviewer/adjudicator"
+    "verified_status": "closed; 3/3 steps done; reviewer verdict V-a36c262edf1f7b4a6d6bd6ba (blind_first_pass, pass); adjudicator accepted → applied → closed; 双读对拍 3 文件差异 0; cw status=ok",
+    "note": "message includes task_id; view_api 16/16 绿; 全量 2807 passed/4 failed（4 失败均为既有，git stash 基线 HEAD 复现）; daemon 新二进制 PID 4256（备份 previous-20261206_033035）; 四角色闭环完成（executor 交付 → reviewer PASS → adjudicator apply/close）"
   },
   "schema_version": 1,
   "description": "Call Warden task_id <-> commit_id 恢复台账（新纪律）。每次完成一个任务即追加/刷新 entry，损失隔离到单任务；不做整批 200+ 重做。",
