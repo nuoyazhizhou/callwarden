@@ -66,12 +66,12 @@
     "scope": "CG-A2 raw_calls K 层读路径补建（补建分支）：view_api.rs ViewRawCall/raw_calls + 5 单测；规划偏差已披露（query.raw_calls RPC 全链路不存在；实现落 view_api.rs 而非任务卡 allowed paths）",
     "report_request_id": "req-35f1962f5938",
     "evidence_sha256": "8baf2c60b466d052bc5255e7237c002c64a53294480a604e55311ad605c22056",
-    "verified_status": "in_progress; 2/2 steps done; view_api 16/16 绿（含 5 个 raw_calls 测试）；四角色闭环进行中",
-    "note": "代码随 CG-A1 提交 40cae55 入库（同文件复用）；evidence_commit 见后续提交；独立 review 与 close 待 reviewer/adjudicator"
+    "verified_status": "closed; 2/2 steps done; reviewer verdict V-46e4b8873e4ae9d0ba098312 (blind_first_pass, pass); adjudicator accepted → applied → closed; 规划偏差（RPC 不存在→补建分支）披露完整; cw status=ok",
+    "note": "message includes task_id; 代码随 CG-A1 提交 40cae55 入库（同文件复用）; view_api 16/16 绿（含 5 个 raw_calls 测试）; 四角色闭环完成（executor 交付 → reviewer PASS → adjudicator apply/close）"
   },
   "schema_version": 1,
   "description": "Call Warden task_id <-> commit_id 恢复台账（新纪律）。每次完成一个任务即追加/刷新 entry，损失隔离到单任务；不做整批 200+ 重做。",
-  "updated_at": "2026-12-06T04:05:00+08:00",
+  "updated_at": "2026-12-06T05:30:00+08:00",
   "discipline": {
     "rule": "完成一次刷新一次：git commit 后立即把 task_id 与 commit_id 关联写入本台账（并可选同步到 cw 库 task_evidence_events）",
     "loss_isolation": "即便后续 git prune/重建，也能按台账逐任务恢复或重做，而非全部重来"
