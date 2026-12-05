@@ -1,0 +1,5 @@
+workspace_instance_id=4baea3ff12c2ea5c repo_id=1 scope_prefix=''
+[OK] rust_ext/src/daemon/graph_store/blob_store.rs: k=31 legacy=31 missing=0 extra=0
+[OK] rust_ext/src/daemon/workspace.rs: k=103 legacy=103 missing=0 extra=0
+[OK] rust_ext/src/cli/file_query.rs: k=9 legacy=9 missing=0 extra=0
+DUAL_READ_COMPARE: PASS
