@@ -5313,5 +5313,16 @@
     "updated_at": "2026-12-05",
     "evidence_path": ".design/architecture-adr-convergence/evidence/cg-g6k-git-repo-split.md",
     "evidence_hash": "sha256:2864a6395e1d82fa85ca07da8b5ea11b0a1fb15668d42160808d959616aa3cc4"
+  },
+  "T-1796474504501-30dd8620:evidence-parity": {
+    "task_id": "T-1796474504501-30dd8620",
+    "commit_id": "5bd372e1c478f62bf6dbcd2ec9b6202384809bd7",
+    "status": "new_in_master",
+    "scope": ".design/architecture-adr-convergence/evidence/cg-g6k-git-repo-split.md",
+    "note": "RPC 字节对拍结果落盘：部署回执 20261205-231156-0cdf1776075f-0bc87615（daemon PID 40056）；11 探针中 8 个固定 SHA 探针字节级一致，log.json 与两个 worktree_diff 探针仅 base/HEAD 漂移（diff 哈希与载荷一致），零语义变化；证据文件哈希 2864a639… → 3ee046a7…（仅追加对拍节，前文未改）",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-1796476798799",
+    "updated_at": "2026-12-05",
+    "evidence_path": ".design/architecture-adr-convergence/evidence/cg-g6k-git-repo-split.md",
+    "evidence_hash": "sha256:3ee046a7bea7a63654cbd6e3f92efecdf1384f57f20371ff3d1ea1e299aa47ca"
   }
 }
