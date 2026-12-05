@@ -1,0 +1,179 @@
+{
+  "schema": "cw.e1b.job-diagnose.v1",
+  "rounds": 2,
+  "cases": [
+    {
+      "mode": "no-job",
+      "round": 0,
+      "host": {
+        "mode": "no-job",
+        "self_in_some_job": 1,
+        "self_in_some_job_lasterror": null,
+        "spawn": {
+          "ok": true,
+          "pid": 30356,
+          "used_breakaway_flag": false
+        }
+      },
+      "grandchild_alive_after_host_exit": true,
+      "grandchild_killed_by_cleanup": true
+    },
+    {
+      "mode": "no-job",
+      "round": 1,
+      "host": {
+        "mode": "no-job",
+        "self_in_some_job": 1,
+        "self_in_some_job_lasterror": null,
+        "spawn": {
+          "ok": true,
+          "pid": 29592,
+          "used_breakaway_flag": false
+        }
+      },
+      "grandchild_alive_after_host_exit": true,
+      "grandchild_killed_by_cleanup": true
+    },
+    {
+      "mode": "no-breakaway",
+      "round": 0,
+      "host": {
+        "mode": "no-breakaway",
+        "self_in_some_job": 1,
+        "self_in_some_job_lasterror": null,
+        "create_job_ok": true,
+        "set_limits_ok": true,
+        "assign_ok": true,
+        "assign_lasterror": null,
+        "self_in_new_job": 1,
+        "queried_limit_flags": "0x2000",
+        "spawn": {
+          "ok": true,
+          "pid": 29928,
+          "used_breakaway_flag": false
+        },
+        "child_in_new_job": 1
+      },
+      "grandchild_alive_after_host_exit": false,
+      "grandchild_killed_by_cleanup": true
+    },
+    {
+      "mode": "no-breakaway",
+      "round": 1,
+      "host": {
+        "mode": "no-breakaway",
+        "self_in_some_job": 1,
+        "self_in_some_job_lasterror": null,
+        "create_job_ok": true,
+        "set_limits_ok": true,
+        "assign_ok": true,
+        "assign_lasterror": null,
+        "self_in_new_job": 1,
+        "queried_limit_flags": "0x2000",
+        "spawn": {
+          "ok": true,
+          "pid": 13848,
+          "used_breakaway_flag": false
+        },
+        "child_in_new_job": 1
+      },
+      "grandchild_alive_after_host_exit": false,
+      "grandchild_killed_by_cleanup": true
+    },
+    {
+      "mode": "trigger",
+      "round": 0,
+      "host": {
+        "mode": "trigger",
+        "self_in_some_job": 1,
+        "self_in_some_job_lasterror": null,
+        "create_job_ok": true,
+        "set_limits_ok": true,
+        "assign_ok": true,
+        "assign_lasterror": null,
+        "self_in_new_job": 1,
+        "queried_limit_flags": "0x2000",
+        "spawn": {
+          "ok": true,
+          "pid": 27252,
+          "downgraded": true,
+          "first_winerror": 5
+        },
+        "child_in_new_job": 1
+      },
+      "grandchild_alive_after_host_exit": false,
+      "grandchild_killed_by_cleanup": true
+    },
+    {
+      "mode": "trigger",
+      "round": 1,
+      "host": {
+        "mode": "trigger",
+        "self_in_some_job": 1,
+        "self_in_some_job_lasterror": null,
+        "create_job_ok": true,
+        "set_limits_ok": true,
+        "assign_ok": true,
+        "assign_lasterror": null,
+        "self_in_new_job": 1,
+        "queried_limit_flags": "0x2000",
+        "spawn": {
+          "ok": true,
+          "pid": 7420,
+          "downgraded": true,
+          "first_winerror": 5
+        },
+        "child_in_new_job": 1
+      },
+      "grandchild_alive_after_host_exit": false,
+      "grandchild_killed_by_cleanup": true
+    },
+    {
+      "mode": "breakaway-ok",
+      "round": 0,
+      "host": {
+        "mode": "breakaway-ok",
+        "self_in_some_job": 1,
+        "self_in_some_job_lasterror": null,
+        "create_job_ok": true,
+        "set_limits_ok": true,
+        "assign_ok": true,
+        "assign_lasterror": null,
+        "self_in_new_job": 1,
+        "queried_limit_flags": "0x2800",
+        "spawn": {
+          "ok": true,
+          "pid": 11900,
+          "used_breakaway_flag": true
+        },
+        "child_in_new_job": 0
+      },
+      "grandchild_alive_after_host_exit": true,
+      "grandchild_killed_by_cleanup": true
+    },
+    {
+      "mode": "breakaway-ok",
+      "round": 1,
+      "host": {
+        "mode": "breakaway-ok",
+        "self_in_some_job": 1,
+        "self_in_some_job_lasterror": null,
+        "create_job_ok": true,
+        "set_limits_ok": true,
+        "assign_ok": true,
+        "assign_lasterror": null,
+        "self_in_new_job": 1,
+        "queried_limit_flags": "0x2800",
+        "spawn": {
+          "ok": true,
+          "pid": 11676,
+          "used_breakaway_flag": true
+        },
+        "child_in_new_job": 0
+      },
+      "grandchild_alive_after_host_exit": true,
+      "grandchild_killed_by_cleanup": true
+    }
+  ],
+  "coordinator_in_some_job": 1
+}

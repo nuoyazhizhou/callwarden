@@ -1,0 +1,51 @@
+{
+  "contract_id": "TC-T-1796090376982-888a4f2c",
+  "revision": 3,
+  "supersedes_revision": 2,
+  "supersedes_contract_hash": "sha256:129a6feccd1a11fd6483c5895681a249985600e87c6e495ef7199eb8964f7bf4",
+  "profile": "code_change",
+  "objective": "REQ-SUPERSEDE-TERMINAL | must | 🔴 blocker\nr1 范围（关系感知投影修复）不变：evaluate_next_action_inner 在终态短路后查 task_supersede_relations，命中即 superseded_outcome，workflow_status_for 增 superseded 臂；否决写 tasks.status（方案 B）与新动作投影（方案 C）。\nr2 新增（用户裁决：现在就防重领，同一单修，原 open-01 \"等实证再另立单\" 作废）：方案 A 把旧卡 workflow_status 改成 superseded（非 governance_blocked）后，CLI _governance_gate 放行 executor 的 lease.acquire/task report（cli/main.py:16029-16085，仅拦 governance_blocked；:16630 / :4982 调用点），daemon claim 只看 tasks.status in (open,in_progress)（task_collab_lease.rs:264-274），两张 superseded 旧卡 status 仍 in_progress 且无 contract/binding → 旧卡被重领。配套修复：daemon claim 权威防线 = status 检查后查 task_supersede_relations，命中即拒绝（task_conflict 或专用 E_TASK_SUPERSEDED_CLAIM_FORBIDDEN）；CLI 附加防线 = _governance_gate 对 workflow_status=superseded 也拒绝 executor 写（docstring 明说非单点，不可只靠它）；不得放宽无指针裸卡 fail-closed；不得破坏 reviewer lease 治理修复前置票（supersede/contract-bootstrap/contract-revise/attest-legacy-workspace-binding 仍需可在该类卡上 acquire reviewer lease）。\n硬约束：daemon 权威防线优先于 CLI 附加防线；不改 task.supersede 写路径/幂等键/evidence hash/adjudicator+reviewer lease 门禁；不新增 action 枚举消费面；实施基于 HEAD 1f3efd9e（含 9a3c79e review WAIT 修复），不得覆盖。\n验收：AC-1..AC-6，见 .design/supersede-terminal-state/ac-map.md。\n\nr3 追加（BLOCKED 回路）：恢复 identity_policy=legacy_identity_v1（r2 envelope 缺槽位致 claim fail-closed，根因与修复见 source_provenance）；AC-5 实施锚点更新为 HEAD 03f068a。",
+  "source_provenance": "planner-r2-to-r3: 修复 r2 envelope 丢失 identity_policy 槽位导致 TaskContractPolicyState::Unresolved、claim fail-closed（E_TASK_IDENTITY_POLICY_MISMATCH）的编排失误；r2 其余条款原样继承，identity_policy 显式恢复 legacy_identity_v1 与 r1 一致；AC-5 锚点更新 1f3efd9e->03f068a（03f068a=1f3efd9e+相邻单 9a3c79e review WAIT 修复与 REQ-LEASE-AMBIGUOUS-ACTIVE，均不覆盖）。",
+  "interfaces": [
+    "task.contract_revise",
+    "task.governance_projection.get",
+    "task.next_action",
+    "task.superseded_by",
+    "task.lease.acquire",
+    "task.report"
+  ],
+  "allowed_edit_scope": [
+    "rust_ext/src/daemon/task_loop/next_action.rs",
+    "rust_ext/src/daemon/task_collab_lease.rs",
+    "rust_ext/src/daemon/task_loop/next_action_test.rs",
+    "rust_ext/src/daemon/task_collab_lease_test.rs",
+    "cli/main.py",
+    ".design/supersede-terminal-state/end-to-end-evidence.md"
+  ],
+  "acceptance_clauses": [
+    "AC-1 Given 旧卡有 task_supersede_relations 指针且无 contract/binding，When evaluate_next_action_inner，Then decision=COMPLETE、workflow_status=superseded、next_action=finalize、blocking_conditions=[]、prerequisites=[]、routing.reason 含 superseding_task_id",
+    "AC-2 Given 指针查询 DB 失败，When 调用，Then infra_error 上抛而非 BLOCKED；无指针+无合同裸卡仍 governance_blocked；workflow_status_for(NONE,none) 仍 governance_blocked",
+    "AC-3 回归：closed/reverted 终态短路与相邻单 review+WAIT=>review_pending 臂不变；cargo test -p cw_daemon next_action 相关集全绿",
+    "AC-4 异常分支：supersedence 表查询失败上抛；替代链成环只看直接指针不递归；超长/非 ASCII id 原样透传无截断",
+    "AC-5 版本与消费方：实施基于 HEAD 03f068a（含 1f3efd9e/9a3c79e review WAIT 修复与 03f068a REQ-LEASE-AMBIGUOUS-ACTIVE），未覆盖相邻单语义；git log 对账 + 只读代码核对",
+    "AC-6 防重领：Given 旧卡有权威 supersedence 指针且 workflow_status=superseded（非 governance_blocked）且 tasks.status 仍 in_progress，When executor 走 daemon claim 或 CLI lease.acquire/task report，Then 全部拒绝；daemon claim 在 status 检查后查 task_supersede_relations 命中即 task_conflict/专用错误码（权威防线），CLI _governance_gate 对 workflow_status=superseded 也拒绝 executor 的 lease.acquire/task report（附加防线，不替代 daemon）；When role=reviewer 的 lease.acquire，Then 仍放行（治理修复前置票不受影响）；When 无指针裸卡，Then fail-closed 行为零变化。证据：daemon claim 单测 + CLI gate 单测 + 两笔 12-01 实例只读投影对账，写 .design/supersede-terminal-state/evidence/AC-06.md"
+  ],
+  "risks": [
+    "governance: partial projection is forbidden",
+    "anti-reclaim: superseded 投影解除 CLI governance_blocked 门禁后旧卡被 executor 重领（daemon claim 权威防线 + CLI 附加防线双保险）",
+    "identity: CLI 附加防线不得拦 reviewer lease，避免治理修复路径自锁死锁",
+    "scope: r2 扩大 allowed_edit_scope 至 task_collab_lease.rs / cli/main.py；task_steps 级 scope 需另行治理修订，仅改 contract envelope 不足以放行 report",
+    "evidence: 两笔 12-01 现场旧卡当前 RPC 复读 superseded_by 返回 found=false 且 governance-projection 报 E_TASK_BINDING_MISSING（见证据清单），不得据此洗白裸卡"
+  ],
+  "rollback": [
+    "append-only historical records; failed transaction rolls back",
+    "若 r2 实施出现回归，追加 compensating revision r3 回退 AC-6 与扩大后的 allowed_edit_scope，不删除 r2 历史"
+  ],
+  "dependencies": [
+    "independent reviewer lease（治理修订前置票）",
+    "adjudicator identity（须与 reviewer lease holder 的 agent_id/instance_id/session_id 三者均不同）",
+    "operation ledger（request_id 幂等）",
+    "HEAD 1f3efd9e（含 9a3c79e）"
+  ],
+  "identity_policy": "legacy_identity_v1"
+}

@@ -1,0 +1,42 @@
+{
+  "contract_id": "TC-T-1796201799946-e2c41a07",
+  "revision": 1,
+  "profile": "code_change",
+  "objective": "REQ-RUST-GAP3 | must | 第三方域（T-1795584884815-7777ebbc，登记 726d977）遗留生产缺陷收口：fresh/全新库直接调 MCP 读面 query_write_audit_events 返回 internal_error（no such table: write_audit_events）而非空集——写治理表仅在 write grant/commit 懒建（fs_handlers.rs ensure_write_governance_tables），读 handler 裸 prepare 未处理表缺失（query_compat_handlers.rs:2191-2193）。planner 取舍方案 a：读 handler prepare 失败且为缺表（精确匹配 no such table: write_audit_events）返空数组（读语义：无记录=空集）；否决方案 b（workspace 注册时预建治理表——触面大于缺陷、对存量/旁路恢复库不生效、违反最小修复）。读语义最小改动、写路径与注册分发面零改动。硬约束：fs_handlers.rs 及权威审计链零改动、route_matrix/dispatch/http_server/snapshot_state 零改动、python 侧零改动、diff 触面限 rust 读臂与测试。运维前置：收口 T2 复跑需 daemon 新构建 binary 并重启（stale runtime 会 method_not_found 伪影），部署窗口由主理人统筹。实施时 HEAD 可能已前移，以开工时点实际 HEAD 为准登记（锚点按符号名定位）。",
+  "source_provenance": "planner（蓝图远）2026-12-02 依主理人派工建单（精简链）。缺陷取自主理人 GAP#3-rust 裁决（登记 726d977）；锚点已在 HEAD 0dbcd7e6ae5c906c3e195ec71209df27ec78e0a8 源码实测核验（query_compat_handlers.rs:2151/:2191-2193/:9939-10110、fs_handlers.rs:3581/:3615/:4208/:4475、dispatch.rs:2791、http_server.rs:4517-4518、route_matrix.rs:278、snapshot_state.rs:4003/:4021-4022、baseline_backup.rs:122、tests/convergence/test_t2_mcp_full_invocation.py::test_all_mcp_tools_no_defect）。建单前 task list open 22 单查重无重复；query_compat_handlers.rs 无并行在途改动（git status + 近期 log）。参考格式 .design/legacy-drift-production-fix/（先例）。",
+  "interfaces": [
+    "rust_ext/src/daemon/query_compat_handlers.rs::handle_query_write_audit_events（读臂，extend 目标）",
+    "rust_ext/src/daemon/fs_handlers.rs::ensure_write_governance_tables（写侧懒建权威实现，只读引用，本单零改动）",
+    "rust_ext/src/daemon/snapshot_state.rs::4021 分发入口（只读引用，零改动）",
+    "rust_ext/src/daemon/route_matrix.rs:278（ReadOnly 路由登记，只读引用，零改动）",
+    "tests/convergence/test_t2_mcp_full_invocation.py::test_all_mcp_tools_no_defect（T2 wire 收口锚点）"
+  ],
+  "allowed_edit_scope": [
+    "rust_ext/src/daemon/query_compat_handlers.rs",
+    ".design/rust-gap-write-audit-read/evidence/",
+    ".design/rust-gap-write-audit-read/evidence/closure-evidence.md"
+  ],
+  "acceptance_clauses": [
+    "AC-1 Given fresh 库（无 write_audit_events 表），When 调 handle_query_write_audit_events，Then 返回 Ok([]) 而非 internal_error，且 prepare 其他失败仍保持 internal_error 语义（负向单测 test_query_write_audit_events_missing_table_returns_empty + 既有单测组零回归）",
+    "AC-2 Given daemon 新构建 binary 并重启（运维前置，主理人放行），When 跑 T2 wire 全调用，Then tests/convergence/test_t2_mcp_full_invocation.py::test_all_mcp_tools_no_defect 通过",
+    "AC-3 Given 本单全部改动，When 对账写路径，Then fs_handlers.rs 零改动且写治理表懒建/append-only 触发器/审计链写入语义零变化（fs_handlers 治理表测试组全绿）",
+    "AC-4 Given 全部 git diff，When 触面对账，Then 改动限 allowed_edit_scope，且开工/收尾双 HEAD 登记于 closure-evidence.md 并逐项甄别锚点漂移"
+  ],
+  "risks": [
+    "scope: 禁止改 fs_handlers.rs 及一切写路径；禁止改 dispatch.rs/http_server.rs/route_matrix.rs/snapshot_state.rs；禁止改 python 侧与权威审计链；缺表判别必须精确匹配表名 write_audit_events，不得宽匹配任意 no such table；发现修复需超出边界，停手上报主理人另立单",
+    "open: rusqlite 缺表错误判别 API（错误码 vs 消息匹配）由实施者按依赖版本实测定（open-01，阻塞 S0），契约只约束行为",
+    "parallel: 实施前核对 task list 在途单与近邻 git log，query_compat_handlers.rs 若出现并行在途改动，停手上报",
+    "ops: AC-2 依赖 daemon 重建+重启（stale runtime method_not_found 伪影），部署窗口由主理人统筹；窗口未开时 S2 先归档 rust 单测证据，T2 复跑登记为待放行运维项，不得单方面豁免 AC-2",
+    "drift: HEAD 前移致行号漂移，锚点一律按符号名（handle_query_write_audit_events / ensure_write_governance_tables）定位"
+  ],
+  "rollback": [
+    "全部改动为单文件级：git revert/checkout 即可回退，无 schema 迁移、无数据变更",
+    "daemon 回退旧 binary 即恢复现状（含原缺陷），无持久化副作用"
+  ],
+  "dependencies": [
+    "无前序单阻塞；三 step 串行（S0→S1→S2），S2 收口依赖前序全部完成 + daemon 重建部署窗口（主理人放行）",
+    "上游 GAP#3-rust 登记（726d977，第三方 T-1795584884815-7777ebbc 域）由主理人裁决转入本单",
+    "authority: workspace_id 与 instance 由 daemon 按 canonical 工作区（c:/git_work/callwarden）fail-closed 自解析，以建单回执为准"
+  ],
+  "identity_policy": "legacy_identity_v1"
+}

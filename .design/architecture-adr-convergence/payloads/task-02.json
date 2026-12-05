@@ -1,0 +1,16 @@
+{
+  "no": 2,
+  "title": "[ADR-S0] 检查点：阶段 0 验收",
+  "desc": "REQ-ADR-3.3,13.6,15.1 | spec=architecture-adr-convergence | task=2\n【来源】Kiro spec architecture-adr-convergence，tasks.md 顶层任务 2：检查点：阶段 0 验收（design §8.1 阶段 0）。\n【阶段与依赖】阶段 0。无前置阶段（阶段 0 无写入，无需回滚）。\n【allowed paths】.design/architecture-adr-convergence/evidence/stage0-checkpoint-task2.md\n【excluded】.kiro/specs/** 下任何文件（requirements/design/tasks.md 只读）；不得 git add . / -A；不得 git stash；不得吸入无关 dirty/untracked 文件（逐路径白名单 capture）。\n【检查点验收要点（取自 tasks.md）】\n- 验收：备份文件可打开且 `integrity_check = ok`，摘要清单与分布表已产出，冻结门禁在 CI 运行，ADR 已落档，PyO3 清单与性能定性文档已产出\n- 阶段 0 无写入，无需回滚；将基线与证据归档\n- Ensure all tests pass, ask the user if questions arise.\n【证据】检查点步骤产出验收记录与回滚演练记录，落 .design/architecture-adr-convergence/evidence/；关联任务各 step 的 commit/测试日志逐条引用。\n【回滚条件】按 tasks.md 对应检查点的回滚方式：阶段 0 无写入，无需回滚。\n【步骤编号】2（step 顺序与 tasks.md 一致）",
+  "steps": [
+    {
+      "action": "audit",
+      "target_file": ".design/architecture-adr-convergence/evidence/stage0-checkpoint-task2.md",
+      "target_symbol": "",
+      "check_items": "tasks.md 2 检查点：阶段 0 验收（检查点；证据落 .design/architecture-adr-convergence/evidence/stage0-checkpoint-task2.md，不改 .kiro/specs）\n验收：备份文件可打开且 `integrity_check = ok`，摘要清单与分布表已产出，冻结门禁在 CI 运行，ADR 已落档，PyO3 清单与性能定性文档已产出\n阶段 0 无写入，无需回滚；将基线与证据归档\nEnsure all tests pass, ask the user if questions arise.\nRequirements: 3.3, 13.6, 15.1"
+    }
+  ],
+  "step_ids": [
+    "2"
+  ]
+}

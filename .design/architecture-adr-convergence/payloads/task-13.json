@@ -1,0 +1,58 @@
+{
+  "no": 13,
+  "title": "[ADR-S3] 阶段 3：snapshot 与 overlay",
+  "desc": "REQ-ADR-5.4,5.8,7.1,7.2,7.3,7.4,7.5,7.7,7.8,7.9,10.4,11.6,11.7 | spec=architecture-adr-convergence | task=13\n【来源】Kiro spec architecture-adr-convergence，tasks.md 顶层任务 13：阶段 3：snapshot 与 overlay（design §8.1 阶段 3）。\n【阶段与依赖】阶段 3。依赖阶段 2 检查点（任务 11）通过。\n【跨任务依赖（文字约定，daemon 不强制）】任务 4、任务 5、任务 12\n【allowed paths】rust_ext/src/daemon/graph_store/snapshot_git.rs, rust_ext/src/daemon/graph_store/snapshot_plain.rs, rust_ext/src/daemon/graph_store/overlay.rs, rust_ext/src/daemon/graph_store/workspace_view.rs, rust_ext/src/daemon/graph_store/data_class_guard.rs, install.py, rust_ext/tests/snapshot_integration.rs\n【excluded】.kiro/specs/** 下任何文件（requirements/design/tasks.md 只读）；不得 git add . / -A；不得 git stash；不得吸入无关 dirty/untracked 文件（逐路径白名单 capture）。\n【验收与证据】各 step 的 check_items 为验收依据（含 Requirements/Property 引用）；Rust 用例 cargo test 指定测试名，Python 用例 pytest 指定文件；测试日志与 commit hash 随 task.report 上报。可选测试步骤（标 [可选]）为 tasks.md 带 * 的子任务，建为 step 但不阻塞核心实现。\n【回滚条件】按 tasks.md 对应检查点的回滚方式：阶段 3 把图谱配置指回旧库（只读）；graph.db 可删除重建；callwarden.db 不删除。\n【复杂度预检】本任务含 7 个 step，属同一 ownership 线程内的有序 steps，不是并行子任务。Executor 若发现需拆分，改代码前按规则走重规划请求（pre-cutover 登记内部治理缺口交 Planner），不得自行拆 child。\n【步骤编号】13.1, 13.2, 13.3, 13.4, 13.5, 13.6, 13.7（step 顺序与 tasks.md 一致）",
+  "steps": [
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/graph_store/snapshot_git.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 13.1 实现 git 仓库的 `build_snapshot`\n目标文件：`rust_ext/src/daemon/graph_store/snapshot_git.rs`（新增）；依赖任务 12.2、4.7\n`ls-tree` 加 `cat-file --batch`，相同 `(repo, tree_sha, ignore_rules_hash)` 返回同一 `snapshot_id`；跳过符号链接与子模块；未改动路径在不同 snapshot 中指向同一 `blob_id`；`git_oid_cache` 免读文件\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 12.2、4.7\nRequirements: 7.1, 7.2, 7.5, 7.7"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/graph_store/snapshot_plain.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 13.2 实现 plain repo 的 snapshot\n目标文件：`rust_ext/src/daemon/graph_store/snapshot_plain.rs`（新增）；依赖任务 12.2\n文件系统扫描生成清单，清单哈希作为 `tree_sha`\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 12.2\nRequirements: 7.9"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/graph_store/overlay.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 13.3 实现 `refresh_overlay`\n目标文件：`rust_ext/src/daemon/graph_store/overlay.rs`（新增）；依赖任务 13.1\n`git status --porcelain=v2` 驱动；mtime 与 size 未变则跳过重读；结果等于磁盘文件集合（应用忽略规则与语言过滤后）\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 13.1\nRequirements: 7.3, 7.4"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/graph_store/workspace_view.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 13.4 实现 workspace 文件集合视图与 scoped_view 过滤\n目标文件：`rust_ext/src/daemon/graph_store/workspace_view.rs`（新增）；依赖任务 13.3\n文件集合等于 base snapshot 与 overlay 合并后，再按 `scope_prefix` 过滤；scoped_view 不拥有 snapshot、overlay、blob\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 13.3\nRequirements: 5.4, 10.4"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/graph_store/data_class_guard.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 13.5 实现外部 repo 不入生产图谱\n目标文件：`rust_ext/src/daemon/graph_store/data_class_guard.rs`（新增）；依赖任务 13.1\n`data_class=external` 与 `test` 的 repo 不建 snapshot、不写生产 `graph.db`；`testcode/` 只进基准数据根\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 13.1\nRequirements: 5.8, 11.6, 11.7"
+    },
+    {
+      "action": "implement",
+      "target_file": "install.py",
+      "target_symbol": "",
+      "check_items": "tasks.md 13.6 实现安装器 git 版本检查\n目标文件：`install.py`（git 版本检测函数）；与任务 20.7 涉及的部署脚本不同文件，无冲突\n要求 git 版本不低于 2.36\nRequirements: 7.8"
+    },
+    {
+      "action": "test",
+      "target_file": "rust_ext/tests/snapshot_integration.rs",
+      "target_symbol": "",
+      "check_items": "[可选] tasks.md 13.7 编写 snapshot 与 overlay 集成测试\n目标文件：`rust_ext/tests/snapshot_integration.rs`（新增）；依赖任务 13.4、5.5\n**Property 11: 分支共享（CP-11）**\n**Property 12: overlay 正确（CP-12）**\n**Validates: Requirements 7.2, 7.3**\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 13.4、5.5\nRequirements: 7.2, 7.3\nProperties: Property 11: 分支共享（CP-11）；Property 12: overlay 正确（CP-12）"
+    }
+  ],
+  "step_ids": [
+    "13.1",
+    "13.2",
+    "13.3",
+    "13.4",
+    "13.5",
+    "13.6",
+    "13.7"
+  ]
+}

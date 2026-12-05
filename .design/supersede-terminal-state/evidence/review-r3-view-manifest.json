@@ -1,0 +1,48 @@
+{
+ "commits_reviewed": [
+  "7971fdb",
+  "1e9c11d",
+  "e513e5b",
+  "2e8d991",
+  "6a08d60",
+  "03f068a"
+ ],
+ "contract_hash": "sha256:f0d31ca4b803f396079aeb0d92e1c9c91d4351ab1c7bc2590b42e2504833c3ce",
+ "files": [
+  {
+   "path": "rust_ext/src/daemon/task_loop/next_action.rs",
+   "sha256": "c313e1f6ae5e503e9d43bf08e3211e9944001893668e606aa33a86168ad6d357"
+  },
+  {
+   "path": "rust_ext/src/daemon/task_loop/next_action_test.rs",
+   "sha256": "9b29b12733a3fbd5262919df953ad82db5a45b4ed6bd2996113d5e9d6266d758"
+  },
+  {
+   "path": "rust_ext/src/daemon/task_collab_lease.rs",
+   "sha256": "26d44b037dfc5795d4c5c46202ab19a1fd8c4fb7378e75933dc2d4251cfe3d9b"
+  },
+  {
+   "path": "cli/main.py",
+   "sha256": "36d7ea663515650401b8c867f0de833c6573bb1d6f819d3ba7c7610c908727fc"
+  },
+  {
+   "path": ".design/supersede-terminal-state/end-to-end-evidence.md",
+   "sha256": "522f5362ba90803c91bd63a1b8d0328e80c32ab16908f915b2d596dec7eaad92"
+  },
+  {
+   "path": ".design/supersede-terminal-state/contracts.md",
+   "sha256": "975f78896f82f04c6d9313ee8ef44d3e8af50cf715ba2a11648091540e6acccd"
+  },
+  {
+   "path": ".design/supersede-terminal-state/gate-card.md",
+   "sha256": "2a475d7020b04d3a8b16b7068d4d8b3ca85a7664a623a90d8d15b298702fc399"
+  },
+  {
+   "path": ".design/supersede-terminal-state/ac-map.md",
+   "sha256": "dcd36b34014159a9e604d869d649b2d25e82541c02ef54ac12843c58bfa2a057"
+  }
+ ],
+ "request_id": "req-review-t1796090376982-r3-7c14a9e2d05b4f31",
+ "review": "T-1796090376982-888a4f2c contract r3 first-pass independent review",
+ "reviewer": "callwarden-alm-reviewer"
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "action": "implement",
+    "target_file": "rust_ext/src/daemon/task_loop/lifecycle_lease.rs + rust_ext/src/daemon/task_loop/verdict_evidence_gate.rs + rust_ext/src/daemon/task_collab_lifecycle_ops.rs",
+    "target_symbol": "validate_cross_role_independence（新增判定函数）+ lease acquire 双活检查后接入 + verdict_evidence_gate author=reviewer 检查后接入 + validate_reviewer_lease_for_adjudication 追加 holder 历史 implementer 检查",
+    "check_items": "1) 新增判定函数 validate_cross_role_independence（lifecycle_lease.rs）：target_role∈{reviewer,adjudicator} 时按 workspace_id+task_id+agent_id 查 task_leases 历史行（任意 status，含 released），命中 role∈{executor,implementer} 即返回新错误码 E_GOVERNANCE_CROSS_ROLE_INDEPENDENCE，fail-closed\n2) 三入口接入：①lease acquire（双活检查之后）②verdict submit（verdict_evidence_gate.rs author=reviewer 检查之后，对 input.agent_id 做历史检查——即使 lease 校验通过，提交者也不得有本 task implementer 历史）③contract-revise/apply/close 的 validate_reviewer_lease_for_adjudication（task_collab_lifecycle_ops.rs）在现有三者分离之外追加 holder agent_id 无本 task implementer 历史\n3) 方向性：governance→implementer 类 v1 不拦截（step-resolve 工作流依赖）；按 agent_id 匹配，换 session_id 不构成规避\n4) 负向用例（设计 §4.5 ①②③④）：同 agent executor(released)→reviewer acquire 拒、executor→adjudicator verdict 拒、implementer→apply 的 reviewer holder 拒、换 session 同 agent_id 仍拒；正向⑤⑥：不同 agent 全链通过、无 implementer 历史的 reviewer 正常 verdict\n5) 并发双 acquire 竞态沿用现有事务+fencing counter，不新增窗口"
+  },
+  {
+    "action": "implement",
+    "target_file": "rust_ext/src/daemon/task_collab_lifecycle.rs",
+    "target_symbol": "handle_task_step_resolve validate_lease_for_mutation 作用域语义化：implementer 硬编码 → planner",
+    "check_items": "1) handle_task_step_resolve 的 validate_lease_for_mutation 作用域由 \"implementer\" 改为 \"planner\"（该动作本属 planner 治理修复，设计 §4.4/§7-2 同批实施）\n2) 同步既有工作流测试：step-resolve 在 planner scope 下正常工作，implementer scope 被拒\n3) 主理人已批准同批实施（设计 §7-2）；实现期间以测试开关保证既有工作流不回归"
+  },
+  {
+    "action": "test",
+    "target_file": "rust_ext/src/daemon/task_loop/lifecycle_lease_test.rs",
+    "target_symbol": "跨角色独立性门禁与 step-resolve 新 scope 测试：负向 4 组 + 正向 3 组（设计 §4.5）+ 回归过滤集",
+    "check_items": "1) §4.5 全组用例全绿：负向①②③④ + 正向⑤⑥，含 step-resolve 新 scope 的负向/正向用例\n2) 回归：cargo test lifecycle_lease 与 cargo test verdict 过滤集不回归；py -3 cw.py task list 投影回归（设计 §8 验收命令）\n3) legacy 脏数据场景：task_leases 历史按 agent_id+task_id 匹配，与 workspace 脏数据无交集，加回归测试（设计 §6）\n4) 验收命令输出 + sha256 落 evidence 目录（设计 §8 证据要求）"
+  }
+]

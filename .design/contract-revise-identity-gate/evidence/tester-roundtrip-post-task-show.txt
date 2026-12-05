@@ -1,0 +1,12 @@
+Task Detail
+--------------------------------------------------
+  ID: T-1796102753284-fb28ec7c
+  Title: rust_ext/src/daemon/task_collab_contract.rs:handle_task_contract_revise fix revise 缺 identity_policy 槽位 envelope 直接落库门禁缺口
+  Status: review
+  Description: REQ-REVISE-IDENTITY-POLICY | must | contract-revise identity_policy 门禁缺口：handle_task_contract_revise（task_collab_contract.rs:1033）policy 路由块 :1181-1201 仅拦 role_worker 降级，current=Some(legacy)+new=None（缺槽位）与 current=None(Unresolved)+new=None 两臂均放行落库，直到 claim 侧 get_current_task_contract_policy_state（task_collab.rs:1276-1316）解析失败 → Unresolved → E_TASK_IDENTITY_POLICY_MISMATCH fail-closed——T-1796 r2 编排失误精确路径。修复（方案 A：daemon 写入点门禁 + CLI 预检）：缺槽位一律 E_CONTRACT_IDENTITY_POLICY_MISSING（新码）；Unresolved 链允许显式 legacy_identity_v1 重锚（全量 fail-closed 会永久冻结 broken legacy 链，违反「不破坏既有 legacy 任务 revise 能力」；显式声明不洗白）；CLI 预检 :6355 后 route_task_write :6385 前同语义 fail-fast RC=2。约束：不改 claim 侧权威语义与 create 侧门禁；健康 legacy 链 revise 须显式带槽位=有意收紧；实施基于 HEAD 2e8d991，不得覆盖并行提交；task_collab_contract.rs 当前有并行在途修改（git status M），实施放行前须主理人对账（gate-card open-02）。评审注意：对既有 revise 流程的兼容。设计：.design/contract-revise-identity-gate/（contracts.md 卡 C1/C2/C3 + gate-card 四件套 + ac-map AC-1..AC-6 + contract-r1-envelope.json）。
+  Creator: S-1-5-21-1583625257-826939952-3615027596-1001
+  Created: 2026-12-01 13:29:06
+  Progress: 5/5 (100.00%)
+  Steps (5):
+    #0 [done] fix
+        File: rust_ext/src/daemon/task_collab_contract.rs

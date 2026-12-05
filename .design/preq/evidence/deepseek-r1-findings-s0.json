@@ -1,0 +1,3 @@
+[
+  {"id": "R1-S0-001", "severity": "🟡", "title": "pipeline.ts 三个 interface 行锚点小幅偏移（语义正确，非阻塞）", "evidence": "步骤0证据 docs/evidence/T-1795466680543-e3d7b7e4-deepseek-harness-located-files.md 引 ToolExecutionSource L13-25 / ToolAskResolution L44-46 / ToolCancellationState L49-52 / FusedToolSignal L55-58；实测 packages/core/tools/src/pipeline.ts 中 ToolExecutionSource L17、ToolAskResolution L41-44、ToolCancellationState L47-50、FusedToolSignal L53-56，偏差 2-3 行，接口语义描述与源码一致", "conclusion": "🟡 非阻塞：行号小幅漂移但语义匹配，源文件 HEAD 4b399c39 与评审时一致，建议后续证据修订时校正行号"}
+]

@@ -1,0 +1,28 @@
+REQ-GAP | hotfix=deploy-stop | 部署脚本停 daemon 前缺少优雅排空与显式维护授权（止血）；完整维护窗口协调见 Kiro spec callwarden-feature-inventory 需求 15
+
+【问题】多 agent / 同一 agent 多窗口共用本机唯一 daemon（单库 ~/.callwarden/callwarden.db、单端口 127.0.0.1:6374）。scripts/refresh_shared_runtime.ps1 在 runtime/current 替换后由 Ensure-DaemonSingleInstance（:385-426）调 Get-AllDaemons（:360-378，按 Name='cw-daemon.exe' 全量枚举）→ Stop-Owned（:345-359，Stop-Process，10s 后 -Force）。回滚路径 :747/:755 同样调用。后果：其他 worker 的在途 RPC、lease 续约、build/refresh 被直接中断；当前"广播 + 看 watermark"只靠 agent 自律，脚本无机器门禁。实读基线 HEAD 472f856（executor 开工须 git rev-parse HEAD 重读并写入证据）。
+
+【已有能力（复用，不新造）】daemon.shutdown RPC（rust_ext/src/daemon/http_server.rs:1464-1480，置 shutdown_flag → accept loop 停止 accept 并 drain 在途请求，上限 CW_HTTP_DRAIN_TIMEOUT_SECS 默认 10s；allow_remote 时拒绝）；cw daemon stop（cli/daemon_commands.py:476-581，优先 daemon.shutdown，pid 与 manifest 交叉核对，--wait 超时 rc 1）。
+
+【设计约束（重要）】Get-AllDaemons 全量枚举是 P2 单实例去重的刻意设计：本机只应有一个 daemon，冗余实例必须清掉。本卡不改为"按路径过滤"，否则会留下冗余实例违反单实例语义。止血点是"怎么停"和"谁授权停"，不是"停哪些"。
+
+【修复目标】
+1. 优雅停止：对"当前健康、可经 Endpoint 探活的 daemon"先走 daemon.shutdown（经 cw daemon stop --wait 或等价 RPC），等待 drain + 进程退出；仅当 shutdown 不可用或超时后才回退 Stop-Process（保留现有 10s → -Force 语义）。不可探活的冗余/僵尸实例维持现有 Stop-Owned 路径。每个被停进程记录 mechanism（shutdown_rpc / stop_process / force）写入 evidence JSON。
+2. 显式维护授权（fail-closed）：新增 -MaintenanceWindow 开关与 -MaintenanceReason 字符串参数。脚本在任何构建/替换之前预检：若存在健康 daemon 且未传 -MaintenanceWindow，打印"将中断共享 daemon 上所有 worker，需用户授权维护窗口"并以非零码退出，不构建、不替换、不停进程。传入时把 maintenance{authorized, reason, task_id, started_at, ended_at} 写入 evidence JSON。无运行中 daemon 时无需授权（首次部署/已停机）。
+3. 维护通告文件（轻量广播）：授权后、停 daemon 前原子写 ~/.callwarden/runtime/maintenance.json（task_id、reason、started_at、预计动作），脚本结束（成功、失败、回滚）时在 finally 中删除或标记 ended_at。仅作为可读通告，daemon 与客户端本卡不读取它（读取与拒绝写请求属需求 15 后续卡）。
+
+【范围白名单】
+- scripts/refresh_shared_runtime.ps1（step#1、step#2、step#3 串行，同一文件）
+- tests/test_refresh_shared_runtime_maintenance.py（new，step#4 静态/解析测试）
+- docs/evidence/deploy-stop-hotfix-acceptance.md（new，全卡证据）
+
+【明确排除】
+- 不改 Get-AllDaemons 的全量枚举语义、不改 Ensure-DaemonSingleInstance 的 reuse/start 判定
+- 不改 daemon Rust 代码、不新增 RPC（活跃 lease 全局查询、maintenance_pending 拒绝写请求属需求 15 后续卡；当前 lease.status 只能按 task_id 查，无全局列表，故本卡不做 lease 预检）
+- 不改 cli/daemon_commands.py 的 stop 语义（只调用）
+- 验收期间不得真实执行部署（会中断共享 daemon）；验证用静态解析测试 + -WhatIf 风格的预检分支测试；真实部署由用户另行授权
+- 不做 git add . / -A / stash；不碰工作区其他未跟踪文件
+
+【异常场景】E1 daemon.shutdown 返回 allow_remote 拒绝 → 回退 Stop-Process 并记录；E2 shutdown 后 RPC 不可达但 pid 存活（drain 中）→ 按 --wait 等待，超时才强停；E3 预检时 daemon 不健康但进程存在 → 视为僵尸，不要求授权，走 Stop-Owned；E4 回滚路径 :747/:755 同样走优雅停止；E5 maintenance.json 写入失败 → fail-closed 中止，不停 daemon；E6 脚本异常中途退出 → finally 标记 ended_at。
+
+【回滚】单文件脚本改动，git revert 本卡提交即可；maintenance.json 为临时通告文件，可手工删除。

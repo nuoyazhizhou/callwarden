@@ -1,0 +1,48 @@
+{
+  "contract_id": "TC-T-1796102753284-fb28ec7c",
+  "revision": 1,
+  "profile": "code_change",
+  "objective": "REQ-REVISE-IDENTITY-POLICY | must | contract-revise identity_policy 门禁缺口：handle_task_contract_revise（rust_ext/src/daemon/task_collab_contract.rs:1033）的 policy 路由块 :1181-1201 唯一拒绝臂是 role_worker 降级（:1198-1201），current=Some(legacy)+new=None（缺槽位）与 current=None(Unresolved 链)+new=None 两条臂均放行落库（append-only 链无法回滚），直到 claim 侧 get_current_task_contract_policy_state（task_collab.rs:1276-1316）读最新 revision 解析失败 → Unresolved → fail-closed（E_TASK_IDENTITY_POLICY_MISMATCH）——T-1796 r2 编排失误的精确路径（r3 envelope source_provenance 自述互证）。\n修复（方案 A：daemon 写入点门禁 + CLI 预检，槽位硬门禁 + 显式 legacy 重锚豁免）：①daemon：新 revision envelope 缺可解析 identity_policy 槽位一律 E_CONTRACT_IDENTITY_POLICY_MISSING（新码），拒绝在 dedupe 后、append 前同事务内，失败整事务回滚；既有 role_worker 降级臂 :1198-1201 原样保留；Unresolved 链允许显式声明 legacy_identity_v1 重锚（豁免理由：全量 fail-closed 会永久冻结 broken legacy 链，违反「不破坏既有 legacy 任务 revise 能力」；显式声明非静默默认，先例=T-1796 r3 显式恢复 legacy 修复 r2；role_worker 显式升级仍走全凭据门禁）；②CLI 预检：cli/main.py contract-revise 分支 :6355 后、route_task_write :6385 前本地校验槽位，缺失/非法 → E_CONTRACT_IDENTITY_POLICY_MISSING + RC=2 fail-fast，不发 RPC；daemon 为权威层，CLI 为 UX 层，语义一致（daemon 拒绝而 CLI 放行为允许的防御纵深，反向不允许）；③双侧单测：Rust 负矩阵（缺槽位两臂拒 + 重锚臂通 + 既有 role_worker 负矩阵 :1460-1491 回归）+ Python 预检（RC=2 + RPC 未调用 + 含槽位放行）+ 全量回归。\n硬约束：不改 claim 侧权威语义（task_collab.rs:1276-1316 零改动）；不改 create 侧门禁（task_collab.rs:726-800）；健康 legacy 链（Declared legacy）未来 revise 须显式带槽位=有意收紧（与 create :4617-4618 口径对齐），能力保留；实施基于 HEAD 2e8d991，不得覆盖并行提交；task_collab_contract.rs 当前有并行在途修改（git status M），实施放行前须主理人对账（gate-card open-02）。验收 AC-1..AC-6，见 .design/contract-revise-identity-gate/ac-map.md。",
+  "source_provenance": "planner-精简链 2026-12-01：主理人派工（T-1796090376982 关单两条遗留之单B）。本角色只读核实：revise 路由块锚点 :1181-1201、缺口两臂、CLI 入口 :6335-6394（envelope 读取 :6349-6355、route_task_write :6385）、claim 权威判定 task_collab.rs:1276-1316、既有负矩阵 task_collab_tests_projection.rs:1460-1491。legacy 策略三方案对比（A 槽位硬门禁+显式重锚 / B 全量 fail-closed / C 仅 CLI 预检），B/C 否决理由见 gate-card.md。",
+  "interfaces": [
+    "task.contract_revise",
+    "handle_task_contract_revise",
+    "get_current_task_contract_policy",
+    "parse_identity_policy",
+    "envelope_has_policy_slot",
+    "cw.py task contract-revise"
+  ],
+  "allowed_edit_scope": [
+    "rust_ext/src/daemon/task_collab_contract.rs",
+    "rust_ext/src/daemon/task_collab_tests_projection.rs",
+    "cli/main.py",
+    "tests/test_cli_contract_revise_preflight.py",
+    ".design/contract-revise-identity-gate/evidence/end-to-end-evidence.md"
+  ],
+  "acceptance_clauses": [
+    "AC-1 Given 当前链 latest revision 已声明 legacy_identity_v1，When revise envelope 缺 identity_policy 槽位，Then 事务内拒绝 E_CONTRACT_IDENTITY_POLICY_MISSING 且 task_contract_revisions 链 revision 列表不变",
+    "AC-2 Given 当前链 Unresolved，When revise envelope 缺槽位，Then 同码拒绝；When 显式 identity_policy=legacy_identity_v1，Then 允许落库且 get_current_task_contract_policy_state 转 Declared(legacy_identity_v1)；When 显式 role_worker_v1，Then 走既有 worker 凭据门禁升级路径",
+    "AC-3 既有负矩阵回归：role_worker revise 显式 legacy 降级/隐式缺槽位拒绝（task_collab_tests_projection.rs:1460-1477）与拒绝后链不污染（:1479-1491）断言零修改、全绿",
+    "AC-4 CLI 预检：缺槽位 envelope 在 route_task_write 前以 RC=2 输出 E_CONTRACT_IDENTITY_POLICY_MISSING 且 daemon RPC 未被调用；含可解析槽位 envelope 预检放行",
+    "AC-5 合法回归：current=Some(legacy)+new=legacy 显式 revise 成功且 contract_hash 链续接；全量 cargo test -p cw_daemon task_collab + py -3 -m pytest tests/ -q 回归绿",
+    "AC-6 实施基于 HEAD 2e8d991a67d56cd183947b2f1e19dface4a0ed08，不得覆盖并行提交；git diff 仅触及 allowed_edit_scope 白名单；cli/main.py 改动局限于 contract-revise 分支（不触碰 _governance_gate）"
+  ],
+  "risks": [
+    "compatibility: 健康 legacy 链 revise 输入变更（envelope 必须带 identity_policy 槽位）——有意收紧，须在评审专项复核既有 revise 流程兼容",
+    "downgrade-abuse: Unresolved+显式 legacy 重锚理论上可被滥用于 worker 链降级 → 约束：仅允许显式 legacy_identity_v1；role_worker 链重锚须走治理修复",
+    "baseline: task_collab_contract.rs 有并行在途修改（git status M），实施放行前须主理人对账（open-02）",
+    "scope: cli/main.py 与单 A（T-1796102750284-57abfb81）相交但分支不相交，改动不得触碰 _governance_gate 及其调用点（:4982/:16655）",
+    "ledger: 被拒请求的 ledger 记录行为留实施核实（open-01），拒绝行为本身已定"
+  ],
+  "rollback": [
+    "append-only historical records; failed transaction rolls back",
+    "若实施出现回归，追加 compensating revision 移除新增拒绝臂，不删除历史 revision；CLI 预检独立可单独 revert"
+  ],
+  "dependencies": [
+    "无前序单；与 T-1796102750284-57abfb81（cli-gate-direct-tests）互相独立无阻塞",
+    "operation ledger（request_id 幂等，既有）",
+    "reviewer lease / adjudicator 凭据门禁（既有，本单不改）",
+    "HEAD 2e8d991"
+  ],
+  "identity_policy": "legacy_identity_v1"
+}

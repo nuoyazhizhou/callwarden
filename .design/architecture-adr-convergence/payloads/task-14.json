@@ -1,0 +1,23 @@
+{
+  "no": 14,
+  "title": "[ADR-S3] 阶段 3：workspace 与 project 接入图谱模型",
+  "desc": "REQ-ADR-5.3,5.4,5.6,5.7,10.1,10.2 | spec=architecture-adr-convergence | task=14\n【来源】Kiro spec architecture-adr-convergence，tasks.md 顶层任务 14：阶段 3：workspace 与 project 接入图谱模型（design §8.1 阶段 3）。\n【阶段与依赖】阶段 3。依赖阶段 2 检查点（任务 11）通过。\n【跨任务依赖（文字约定，daemon 不强制）】任务 4、任务 7、任务 13\n【allowed paths】rust_ext/src/daemon/identity/register_workspace.rs, rust_ext/src/daemon/identity/project_store.rs\n【excluded】.kiro/specs/** 下任何文件（requirements/design/tasks.md 只读）；不得 git add . / -A；不得 git stash；不得吸入无关 dirty/untracked 文件（逐路径白名单 capture）。\n【验收与证据】各 step 的 check_items 为验收依据（含 Requirements/Property 引用）；Rust 用例 cargo test 指定测试名，Python 用例 pytest 指定文件；测试日志与 commit hash 随 task.report 上报。可选测试步骤（标 [可选]）为 tasks.md 带 * 的子任务，建为 step 但不阻塞核心实现。\n【回滚条件】按 tasks.md 对应检查点的回滚方式：阶段 3 把图谱配置指回旧库（只读）；graph.db 可删除重建；callwarden.db 不删除。\n【步骤编号】14.1, 14.2（step 顺序与 tasks.md 一致）",
+  "steps": [
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/identity/register_workspace.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 14.1 实现完整 `register_workspace`（写入 `governance.db`）\n目标文件：`rust_ext/src/daemon/identity/register_workspace.rs`（新增）；依赖任务 4.4、7.1、13.1\n同一 git common dir 的主仓与 worktree 归同一 repo、各自一个 view；保留 `workspace_instance_id` 现行公式用于治理绑定，图谱分组用 repo 身份\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 4.4、7.1、13.1\nRequirements: 5.3, 5.4, 5.6, 10.1, 10.2"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/identity/project_store.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 14.2 实现 project 定义存储\n目标文件：`rust_ext/src/daemon/identity/project_store.rs`（新增）；依赖任务 7.1\n`projects`、`project_members` 与 `ref_selector`（`workspace:<id>`、`ref:<name>`、`commit:<sha>`）\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 7.1\nRequirements: 5.7"
+    }
+  ],
+  "step_ids": [
+    "14.1",
+    "14.2"
+  ]
+}

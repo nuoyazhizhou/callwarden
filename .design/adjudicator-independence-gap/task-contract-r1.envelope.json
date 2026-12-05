@@ -1,0 +1,48 @@
+{
+  "contract_id": "TC-T-1796043628048-0ec1094d",
+  "revision": 1,
+  "profile": "code_change",
+  "objective": "REQ-GAP | governance gap T-1796038874622-34ae9ae4（同一 agent 跨角色持有 lease 破坏独立性）| 🔴 blocker。落地设计 docs/design/adjudicator-independence-gap.md §4/§8（主理人已批准）：同一 task 内，已持有 implementer 类角色（executor/implementer）lease 的 agent_id，不得再持有 governance 类角色（reviewer/adjudicator）lease；verdict 提交者与 apply/close 的 reviewer lease holder 同受此约束，fail-closed（新错误码 E_GOVERNANCE_CROSS_ROLE_INDEPENDENCE）。同批实施 §7-2：handle_task_step_resolve 的 lease 作用域由 implementer 硬编码语义化为 planner，从需求端消除 governance 角色反向借用 implementer lease 的动机。本任务仅按冻结 scope 实现，不含身份复用缺口处置（另立任务，§7-3）。",
+  "source_provenance": "planner（蓝图远）依据已获主理人批准的设计文档 docs/design/adjudicator-independence-gap.md 建单（T-1796038874622-34ae9ae4 step#0 设计产物）；baseline HEAD=2e5242d2bc105ad0eed6f68ba70cf0837f4c21c7；符号锚定已逐处核实：lifecycle_lease.rs ERR_LEASE_ACTIVE_EXISTS（acquire 双活检查段）、task_collab_lifecycle_ops.rs:validate_reviewer_lease_for_adjudication、task_collab_lifecycle.rs:handle_task_step_resolve validate_lease_for_mutation(\"implementer\") 硬编码。",
+  "interfaces": [
+    "validate_cross_role_independence（新增判定函数，lifecycle_lease.rs）",
+    "E_GOVERNANCE_CROSS_ROLE_INDEPENDENCE（新错误码）",
+    "lease.acquire / verdict.submit / contract-revise+apply+close reviewer holder 检查（三入口接入）",
+    "handle_task_step_resolve / validate_lease_for_mutation（scope 语义化）"
+  ],
+  "allowed_edit_scope": [
+    "rust_ext/src/daemon/task_loop/lifecycle_lease.rs",
+    "rust_ext/src/daemon/task_loop/verdict_evidence_gate.rs",
+    "rust_ext/src/daemon/task_collab_lifecycle_ops.rs",
+    "rust_ext/src/daemon/task_collab_lifecycle.rs",
+    "rust_ext/src/daemon/task_loop/lifecycle_lease_test.rs"
+  ],
+  "acceptance_clauses": [
+    "A1 三入口门禁：lease acquire（双活检查之后）、verdict submit（author=reviewer 检查之后）、contract-revise/apply/close 的 validate_reviewer_lease_for_adjudication 三处均接入历史角色独立性检查：target_role∈{reviewer,adjudicator} 且同 workspace_id+task_id+agent_id 历史存在 role∈{executor,implementer}（任意 status，含 released）→ 拒绝并返回 E_GOVERNANCE_CROSS_ROLE_INDEPENDENCE，fail-closed；按 agent_id 匹配，换 session_id 不构成规避",
+    "A2 方向性：governance→implementer 类方向 v1 不拦截（step-resolve 工作流依赖，设计 §4.1/§6）；并发双 acquire 竞态沿用现有事务+fencing counter，不新增窗口",
+    "A3 step-resolve lease scope 语义化：handle_task_step_resolve 的 validate_lease_for_mutation 作用域由 implementer 改为 planner；step-resolve 在 planner scope 下正常工作、implementer scope 被拒；既有工作流测试同步不回归（§7-2 同批实施）",
+    "A4 测试全绿：设计 §4.5 负向 4 组（①released executor→reviewer acquire 拒 ②executor→adjudicator verdict 拒 ③implementer→apply reviewer holder 拒 ④换 session 同 agent_id 仍拒）+ 正向 3 组（⑤不同 agent 全链通过 ⑥无 implementer 历史的 reviewer 正常 verdict ⑦既有 lease/verdict 回归）全绿；cargo test lifecycle_lease 与 cargo test verdict 过滤集不回归",
+    "A5 投影回归：py -3 cw.py task list / cw task governance-projection 无回归；legacy 脏数据场景按 agent_id+task_id 匹配加回归测试（设计 §6）",
+    "关单门禁：验收命令输出 + sha256 落 evidence 目录；§7-4 已批准的 Rust 重建 + daemon 重启随实现任务的验收步骤执行"
+  ],
+  "risks": [
+    "partial projection is forbidden：实现不得越 allowed_edit_scope；排除项：contract hash 计算、governance projection 展示字段、identity_policy、MCP schema、legacy 模板（设计 §8）",
+    "governance_exception 留痕事件（F-3 追认，设计 §5/§7-1）如 daemon 无该事件类型，作为验收外 follow-up 在任务描述登记，不阻塞实现",
+    "task_leases 历史含 legacy 脏数据时判定按 agent_id+task_id 匹配，与 workspace 脏数据无交集；实现时加回归测试"
+  ],
+  "rollback": [
+    "revert 单提交；新错误码 E_GOVERNANCE_CROSS_ROLE_INDEPENDENCE 为增量，旧客户端不受影响（设计 §8）"
+  ],
+  "dependencies": [
+    "design: docs/design/adjudicator-independence-gap.md（T-1796038874622-34ae9ae4 step#0，主理人已批准 §7 四项裁决与 §8 实现草案）",
+    "authority: workspace_id=1 / workspace_instance_id=4baea3ff12c2ea5c（canonical：c:/git_work/callwarden）",
+    "baseline: HEAD=2e5242d2bc105ad0eed6f68ba70cf0837f4c21c7",
+    "follow-up: 身份复用缺口另立任务（§7-3），F-4 的 19132/19133 事件在该任务处置；governance_exception 留痕随本批次实现落地或登记 follow-up"
+  ],
+  "handoff": {
+    "from": "executor",
+    "to": "reviewer",
+    "independence_requirement": "required"
+  },
+  "identity_policy": "legacy_identity_v1"
+}

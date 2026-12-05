@@ -1,0 +1,33 @@
+{
+  "contract_id": "TC-T-1795331166364-09564dc0",
+  "revision": 1,
+  "profile": "code_change",
+  "objective": "REQ-03 | must | R3 基线 e9135e4 卡片 C-07。cli/main.py 新增子命令（挂到现有 workspace 命令组）：cmd_workspace_migrate(args)，用法 cw workspace migrate [--dry-run]。entries 来源：workspace.list RPC 取本 owner 全部 root_path → 逐 root 本地解析 remote + main_root（复用 _workspace_snapshot_metadata；git 失败的 root 按空值带上，daemon 侧 fail-open）。调 RPC workspace.migrate，打印对账表（scanned/groups/merged_rows/rewired/grant_conflicts/pl06_cleaned/backup_path），exit 0。失败：daemon 不可用→E_HTTP_DAEMON_UNAVAILABLE 语义退出非 0（fail-closed，禁止本地直连 SQLite 改库，C-09 单写点）；部分 root git 解析失败照常上送空值并在报告体现。help 文案注明「一次性迁移，幂等可重跑，迁移前自动备份」。",
+  "source_provenance": "legacy 卡 2026-11-22 建卡时未落 Task Contract（governance_blocked），2026-12-01 主理人派工补 bootstrap；实现已在 dc6d060 落地",
+  "interfaces": [
+    "server/cli/main.py::cmd_workspace_migrate",
+    "workspace.migrate RPC"
+  ],
+  "allowed_edit_scope": [
+    "server/cli/main.py"
+  ],
+  "acceptance_clauses": [
+    "AC-1 Given 现有 workspace 命令组（_handle_workspace subparsers），When 执行 cw workspace migrate [--dry-run]，Then 子命令挂载进现有命令组并路由到 cmd_workspace_migrate(args)；--dry-run 仅预览迁移报告、不产生持久写入",
+    "AC-2 Given workspace.list 取得本 owner 全部 root_path（外加 --root 追加项），逐 root 经 _workspace_snapshot_metadata 本地解析 git_remote_url/git_main_root（git 解析失败的 root 按空值上送），When 调 workspace.migrate RPC，Then 打印对账表 scanned/groups/merged_rows/rewired/grant_conflicts/pl06_cleaned/backup_path 并 exit 0",
+    "AC-3 Given daemon 不可用或 RPC 报错，When 执行 migrate，Then fail-closed：以 E_HTTP_DAEMON_UNAVAILABLE 语义退出非 0，CLI 不做本地直连 SQLite 改库（单写点在 daemon 侧）",
+    "AC-4 Given 子命令 help/文档，When 用户查看 cw workspace migrate 帮助，Then 文案注明「一次性迁移，幂等可重跑，迁移前自动备份」"
+  ],
+  "risks": [
+    "legacy 卡无原始合同，AC 由任务描述重建",
+    "实现提交 dc6d060 横跨多卡（C-07 仅取 cli/main.py 部分）",
+    "path: 卡片 step#0 File 字段记 server/cli/main.py，实际实现路径为 cli/main.py（dc6d060 提交时路径，两者同指 cmd_workspace_migrate）；本合同按卡面记 server/cli/main.py，实现核对以 cli/main.py 为准"
+  ],
+  "rollback": [
+    "append-only historical records; failed transaction rolls back"
+  ],
+  "dependencies": [
+    "T-1795331159944-8aade1c8（dispatch 路由，已 closed）",
+    "dc6d060"
+  ],
+  "identity_policy": "legacy_identity_v1"
+}

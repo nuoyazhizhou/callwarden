@@ -1,0 +1,64 @@
+{
+  "schema": "cw.e1c.outer-job-probe.v1",
+  "rounds": 2,
+  "cases": [
+    {
+      "probe": "P1",
+      "round": 0,
+      "host": {
+        "probe": "P1",
+        "self_in_some_job": 1,
+        "spawn": {
+          "ok": false,
+          "winerror": 5
+        }
+      }
+    },
+    {
+      "probe": "P1",
+      "round": 1,
+      "host": {
+        "probe": "P1",
+        "self_in_some_job": 1,
+        "spawn": {
+          "ok": false,
+          "winerror": 5
+        }
+      }
+    },
+    {
+      "probe": "P2",
+      "round": 0,
+      "host": {
+        "probe": "P2",
+        "self_in_some_job": 1,
+        "set_limits_ok": true,
+        "assign_ok": true,
+        "spawn": {
+          "ok": true,
+          "pid": 27932
+        },
+        "child_in_inner_job": 0,
+        "child_in_any_job": 1
+      },
+      "grandchild_alive": true
+    },
+    {
+      "probe": "P2",
+      "round": 1,
+      "host": {
+        "probe": "P2",
+        "self_in_some_job": 1,
+        "set_limits_ok": true,
+        "assign_ok": true,
+        "spawn": {
+          "ok": true,
+          "pid": 6680
+        },
+        "child_in_inner_job": 0,
+        "child_in_any_job": 1
+      },
+      "grandchild_alive": true
+    }
+  ]
+}

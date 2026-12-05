@@ -1,0 +1,51 @@
+{
+  "no": 8,
+  "title": "[ADR-S2] 阶段 2：迁移执行、校验与切换",
+  "desc": "REQ-ADR-4.1,4.2,12.8,15.8,15.9,15.12,16.2,16.3,16.4,16.5,16.6,16.7,18.1,18.3 | spec=architecture-adr-convergence | task=8\n【来源】Kiro spec architecture-adr-convergence，tasks.md 顶层任务 8：阶段 2：迁移执行、校验与切换（design §8.1 阶段 2）。\n【阶段与依赖】阶段 2。依赖阶段 1 检查点（任务 6）通过。\n【跨任务依赖（文字约定，daemon 不强制）】任务 1、任务 3、任务 7、任务 10\n【共享文件串行次序】rust_ext/src/daemon/config.rs：3.2 → 8.5 → 16.3。Executor 在 target_file 相交时必须先核前序步骤已完成。\n【allowed paths】rust_ext/src/daemon/migration/split_governance.rs, rust_ext/src/daemon/migration/verify.rs, rust_ext/src/daemon/migration/b2_backup.rs, rust_ext/src/daemon/migration/cli.rs, rust_ext/src/daemon/config.rs, rust_ext/tests/migration_zero_loss.rs\n【excluded】.kiro/specs/** 下任何文件（requirements/design/tasks.md 只读）；不得 git add . / -A；不得 git stash；不得吸入无关 dirty/untracked 文件（逐路径白名单 capture）。\n【验收与证据】各 step 的 check_items 为验收依据（含 Requirements/Property 引用）；Rust 用例 cargo test 指定测试名，Python 用例 pytest 指定文件；测试日志与 commit hash 随 task.report 上报。可选测试步骤（标 [可选]）为 tasks.md 带 * 的子任务，建为 step 但不阻塞核心实现。\n【回滚条件】按 tasks.md 对应检查点的回滚方式：阶段 2 在 24 小时回滚窗口内经 export/import_governance_delta 回切旧配置；旧库只读、不写。\n【复杂度预检】本任务含 6 个 step，属同一 ownership 线程内的有序 steps，不是并行子任务。Executor 若发现需拆分，改代码前按规则走重规划请求（pre-cutover 登记内部治理缺口交 Planner），不得自行拆 child。\n【步骤编号】8.1, 8.2, 8.3, 8.4, 8.5, 8.6（step 顺序与 tasks.md 一致）",
+  "steps": [
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/migration/split_governance.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 8.1 实现 `split_governance`\n目标文件：`rust_ext/src/daemon/migration/split_governance.rs`（新增）；依赖任务 7.1、7.2、7.4\ndaemon 停机时运行，旧库只读打开；复制 G 层表，不改写任何治理行；O 层不迁移；调用 `init_authority_meta`\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 7.1、7.2、7.4\nRequirements: 4.1, 4.2, 12.8, 15.12, 16.6"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/migration/verify.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 8.2 实现 `verify_governance_migration`\n目标文件：`rust_ext/src/daemon/migration/verify.rs`（新增）；依赖任务 8.1、1.6\n除 `workspaces` 外各 G 层表摘要相等；`workspaces` 旧行同 id、七个旧列不变；`integrity_check = ok`；`foreign_key_check` 无行；新增表仅限白名单\n任一摘要不等则中止，输出逐表差异，回滚并删除部分生成的 `governance.db`、`-wal`、`-shm` 与临时文件\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 8.1、1.6\nRequirements: 16.2, 16.3, 16.4, 16.5, 16.7"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/migration/b2_backup.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 8.3 实现 B2 基线备份\n目标文件：`rust_ext/src/daemon/migration/b2_backup.rs`（新增）；依赖任务 8.2\n校验通过后、daemon 以新配置启动前，用在线备份 API 创建 B2 并记录 SHA-256\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 8.2\nRequirements: 18.1"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/migration/cli.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 8.4 实现迁移与回滚子命令入口\n目标文件：`rust_ext/src/daemon/migration/cli.rs`（新增）；串行于任务 8.1 至 8.3、10.1 至 10.3\n只在 daemon 停机时运行；不用 Python 直连实现\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：串行于任务 8.1 至 8.3、10.1 至 10.3\nRequirements: 15.12, 18.3"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/config.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 8.5 实现配置切换与回退\n目标文件：`rust_ext/src/daemon/config.rs`；串行于任务 3.2、8.4\n阶段切换只改配置路径，不写旧文件；`task_db_path` 指向 `governance.db`，图谱路径暂指旧库只读；验收失败则恢复原配置路径并重启\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：串行于任务 3.2、8.4\nRequirements: 15.8, 15.9"
+    },
+    {
+      "action": "test",
+      "target_file": "rust_ext/tests/migration_zero_loss.rs",
+      "target_symbol": "",
+      "check_items": "[可选] tasks.md 8.6 编写迁移零丢失属性测试\n目标文件：`rust_ext/tests/migration_zero_loss.rs`（新增）\n随机治理数据集写入旧 schema 库，迁移后断言摘要相等、外键完整\n**Property 13: 迁移零丢失（CP-13）**\n**Property 15: 外键完整（CP-15）**\n**Validates: Requirements 16.2, 16.3, 16.4**\nRequirements: 16.2, 16.3, 16.4\nProperties: Property 13: 迁移零丢失（CP-13）；Property 15: 外键完整（CP-15）"
+    }
+  ],
+  "step_ids": [
+    "8.1",
+    "8.2",
+    "8.3",
+    "8.4",
+    "8.5",
+    "8.6"
+  ]
+}

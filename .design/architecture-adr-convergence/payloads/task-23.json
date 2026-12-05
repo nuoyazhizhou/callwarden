@@ -1,0 +1,51 @@
+{
+  "no": 23,
+  "title": "[ADR-S5] 阶段 5：存储引擎评估",
+  "desc": "REQ-ADR-11.7,14.1,14.2,14.4,14.5,14.6,14.7,15.7 | spec=architecture-adr-convergence | task=23\n【来源】Kiro spec architecture-adr-convergence，tasks.md 顶层任务 23：阶段 5：存储引擎评估（design §8.1 阶段 5）。\n【阶段与依赖】阶段 5。依赖阶段 3 检查点（任务 18）与阶段 0 诊断结论（任务 1.9 产出）；因 rust_ext/Cargo.toml 冲突，排在阶段 4 检查点（任务 22）之后。\n【跨任务依赖（文字约定，daemon 不强制）】任务 20\n【共享文件串行次序】rust_ext/Cargo.toml：19.2 → 19.3 → 19.4 → 20.7 → 23.4。Executor 在 target_file 相交时必须先核前序步骤已完成。\n【allowed paths】rust_ext/benches/harness/preconditions.rs, rust_ext/benches/corpus/, rust_ext/benches/baseline_sqlite.rs, rust_ext/benches/candidates/, rust_ext/Cargo.toml, rust_ext/benches/decision_gate.rs, docs/design/adr-006-*.md\n【excluded】.kiro/specs/** 下任何文件（requirements/design/tasks.md 只读）；不得 git add . / -A；不得 git stash；不得吸入无关 dirty/untracked 文件（逐路径白名单 capture）。\n【验收与证据】各 step 的 check_items 为验收依据（含 Requirements/Property 引用）；Rust 用例 cargo test 指定测试名，Python 用例 pytest 指定文件；测试日志与 commit hash 随 task.report 上报。可选测试步骤（标 [可选]）为 tasks.md 带 * 的子任务，建为 step 但不阻塞核心实现。\n【回滚条件】按 tasks.md 对应检查点的回滚方式：阶段 5 不涉及生产数据，无需回滚。\n【复杂度预检】本任务含 6 个 step，属同一 ownership 线程内的有序 steps，不是并行子任务。Executor 若发现需拆分，改代码前按规则走重规划请求（pre-cutover 登记内部治理缺口交 Planner），不得自行拆 child。\n【步骤编号】23.1, 23.2, 23.3, 23.4, 23.5, 23.6（step 顺序与 tasks.md 一致）",
+  "steps": [
+    {
+      "action": "implement",
+      "target_file": "rust_ext/benches/harness/preconditions.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 23.1 实现阶段 5 前置检查\n目标文件：`rust_ext/benches/harness/preconditions.rs`（新增）\n评估开始前核验阶段 3 已完成且需求 13 的诊断结论已记录\nRequirements: 14.7"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/benches/corpus/",
+      "target_symbol": "",
+      "check_items": "tasks.md 23.2 构建基准语料与基准数据根\n目标文件：`rust_ext/benches/corpus/`（新增清单与固定 commit 配置）\n语料只在 `data_class=test` 的基准数据根中索引，包含多仓库固件合成项目\nRequirements: 11.7, 14.2"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/benches/baseline_sqlite.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 23.3 实现调优 SQLite 基线\n目标文件：`rust_ext/benches/baseline_sqlite.rs`（新增）；依赖任务 23.2\n§5.6 schema、必要索引、`WITHOUT ROWID`、`mmap_size`、4 KB 与 16 KB 页对比，加内存 CSR `GraphStore`；治理库固定 SQLite，不纳入评估\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 23.2\nRequirements: 14.1, 14.4"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/benches/candidates/,rust_ext/Cargo.toml",
+      "target_symbol": "",
+      "check_items": "tasks.md 23.4 实现候选引擎适配器（仅评估用）\n目标文件：`rust_ext/benches/candidates/`（新增）、`rust_ext/Cargo.toml` 的 dev-dependencies；串行于任务 20.7\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：串行于任务 20.7\nRequirements: 14.5"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/benches/decision_gate.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 23.5 实现决策门槛评估器\n目标文件：`rust_ext/benches/decision_gate.rs`（新增）；依赖任务 23.3、23.4\n前三频繁负载中至少两项 p95 不高于基线的 1/5；其余负载 p95 退化不超过 20%；W9 读退化不超过基线；嵌入式、Rust 绑定维护中、三平台、许可证兼容、在线一致性备份；W6 导入路径可用。任一不满足则保留 SQLite\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 23.3、23.4\nRequirements: 14.5, 14.6"
+    },
+    {
+      "action": "implement",
+      "target_file": "docs/design/adr-006-*.md",
+      "target_symbol": "",
+      "check_items": "tasks.md 23.6 记录评估结果与决策\n目标文件：`docs/design/adr-006-*.md`（附录）；依赖任务 23.5\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 23.5\nRequirements: 14.6, 15.7"
+    }
+  ],
+  "step_ids": [
+    "23.1",
+    "23.2",
+    "23.3",
+    "23.4",
+    "23.5",
+    "23.6"
+  ]
+}

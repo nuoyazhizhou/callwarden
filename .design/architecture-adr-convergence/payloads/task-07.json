@@ -1,0 +1,51 @@
+{
+  "no": 7,
+  "title": "[ADR-S2] 阶段 2：治理库 schema 与迁移规划",
+  "desc": "REQ-ADR-4.3,4.4,4.5,4.10,5.2,5.7,10.9,16.5,16.8,17.1,17.2,17.3,17.4,17.5,17.6,17.7,17.9,17.10,17.11,17.12 | spec=architecture-adr-convergence | task=7\n【来源】Kiro spec architecture-adr-convergence，tasks.md 顶层任务 7：阶段 2：治理库 schema 与迁移规划（design §8.1 阶段 2）。\n【阶段与依赖】阶段 2。依赖阶段 1 检查点（任务 6）通过。\n【allowed paths】rust_ext/src/daemon/governance_store/schema.rs, rust_ext/src/daemon/migration/table_classification.rs, rust_ext/src/daemon/migration/workspace_merge.rs, rust_ext/src/daemon/migration/plan_report.rs, rust_ext/tests/workspace_merge_props.rs, rust_ext/tests/workspace_merge_reasons.rs\n【excluded】.kiro/specs/** 下任何文件（requirements/design/tasks.md 只读）；不得 git add . / -A；不得 git stash；不得吸入无关 dirty/untracked 文件（逐路径白名单 capture）。\n【验收与证据】各 step 的 check_items 为验收依据（含 Requirements/Property 引用）；Rust 用例 cargo test 指定测试名，Python 用例 pytest 指定文件；测试日志与 commit hash 随 task.report 上报。可选测试步骤（标 [可选]）为 tasks.md 带 * 的子任务，建为 step 但不阻塞核心实现。\n【用户确认节点】7.4 迁移计划呈现与确认门：未经用户确认不得执行迁移（见任务 11 前置）。\n【回滚条件】按 tasks.md 对应检查点的回滚方式：阶段 2 在 24 小时回滚窗口内经 export/import_governance_delta 回切旧配置；旧库只读、不写。\n【复杂度预检】本任务含 6 个 step，属同一 ownership 线程内的有序 steps，不是并行子任务。Executor 若发现需拆分，改代码前按规则走重规划请求（pre-cutover 登记内部治理缺口交 Planner），不得自行拆 child。\n【步骤编号】7.1, 7.2, 7.3, 7.4, 7.5, 7.6（step 顺序与 tasks.md 一致）",
+  "steps": [
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/governance_store/schema.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 7.1 定义 `governance.db` schema\n目标文件：`rust_ext/src/daemon/governance_store/schema.rs`（新增）\n新增 `repos`（`UNIQUE(owner_key, identity_key)`）、`workspace_aliases`、`projects`、`project_members`、`authority_meta`；`workspaces` 追加列并保留旧列；`(canonical_root, scope_prefix)` 的 active 行部分唯一索引；记录唯一性收窄的 schema 变更\nRequirements: 4.5, 5.2, 5.7, 10.9, 16.5, 16.8"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/migration/table_classification.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 7.2 实现表分类与阻断检查\n目标文件：`rust_ext/src/daemon/migration/table_classification.rs`（新增）\n从实际库 `sqlite_master` 生成表清单，与 design §4.1 对照；未分类表阻断迁移；`defect_patterns`/`defect_fixes` 归 H 层，`token_savings_ledger` 归 O 层\nRequirements: 4.3, 4.4, 4.10"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/migration/workspace_merge.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 7.3 实现 `dedupe_legacy_workspaces`（纯函数）\n目标文件：`rust_ext/src/daemon/migration/workspace_merge.rs`（新增）\n每个旧行恰好入一个桶；存活 id 取治理引用最多者，并列取最小 id；tombstone reason：`test_residue`、`relative_path`、`path_missing`、`nested_scope`、`dangling_reference`；worktree 目录存在则独立 view，不存在则保留 tombstone；`testcode/` 标记 `data_class=external`；测试残留治理行原样保留\nRequirements: 17.1, 17.3, 17.4, 17.5, 17.6, 17.7, 17.9, 17.10, 17.11"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/migration/plan_report.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 7.4 实现迁移计划呈现与确认门\n目标文件：`rust_ext/src/daemon/migration/plan_report.rs`（新增）；依赖任务 7.3\n输出计划供用户确认，未确认不执行\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 7.3\nRequirements: 17.12"
+    },
+    {
+      "action": "test",
+      "target_file": "rust_ext/tests/workspace_merge_props.rs",
+      "target_symbol": "",
+      "check_items": "[可选] tasks.md 7.5 编写合并计划属性测试\n目标文件：`rust_ext/tests/workspace_merge_props.rs`（新增）\n**Property 20: 合并计划完备（CP-20）**\n**Property 21: 合并计划确定（CP-21）**\n**Validates: Requirements 17.1, 17.2, 17.3**\nRequirements: 17.1, 17.2, 17.3\nProperties: Property 20: 合并计划完备（CP-20）；Property 21: 合并计划确定（CP-21）"
+    },
+    {
+      "action": "test",
+      "target_file": "rust_ext/tests/workspace_merge_reasons.rs",
+      "target_symbol": "",
+      "check_items": "[可选] tasks.md 7.6 编写 tombstone reason 单元测试\n目标文件：`rust_ext/tests/workspace_merge_reasons.rs`（新增）\n覆盖五种 reason、worktree 与 `testcode/` 分支\nRequirements: 17.4, 17.5, 17.6, 17.9, 17.10, 17.11"
+    }
+  ],
+  "step_ids": [
+    "7.1",
+    "7.2",
+    "7.3",
+    "7.4",
+    "7.5",
+    "7.6"
+  ]
+}

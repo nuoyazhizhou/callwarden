@@ -1,0 +1,90 @@
+﻿py : usage: cw collab [-h] [--json] {publish,verdict,reveal,gate-trigger} ...
+所在位置 行:513 字符: 705
++ ...  全新注册无重叠。'; py -3 -X utf8 cw.py collab verdict --task-id T-1796043628 ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (usage: cw colla...te-trigger} ... 
+   :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+cw collab: error: unrecognized arguments: 馃敶 lease.acquire 鐢熶骇鍏ュ彛鏈帴鍏ヨ法瑙掕壊鐙珛鎬ч
+棬绂佲€斺€旈棬绂佸彧钀藉湪鏈帴绾跨殑 task_loop 鍩熷叆鍙?,
+ fact: dispatch.rs:3789 灏?lease.acquire 璺敱鍒?TaskCollabStore::handle_lease_acqu
+ire锛坱ask_collab_lease.rs:1268锛夛紝璇ュ嚱鏁拌嚜鍖呭惈鍙屾椿/鍥炴敹妫€鏌ヤ笌 INSERT(:1440)锛屽叏鏂囨棤 cross
+_role_independence_violation 璋冪敤锛涙柊澧為棬绂佷綅浜?task_loop/lifecycle_lease.rs:write_a
+cquire(:1167)锛屽叾鍞竴涓婃父 lease_acquire(:946) 浠呰 lifecycle_lease_test.rs 寮曠敤锛泃ask
+_loop 鍏叡璺敱 dispatch_task_loop 浠呭紑鏀?task.create/task_loop.public_promote锛坮oute
+.rs:52-55锛夛紝dispatch.rs:4065 娉ㄦ槑 shim 宸蹭簬 1D3B 绉婚櫎銆傚悗鏋滐細鏈夋湰 task implementer 绫诲
+巻鍙?lease锛堝惈 released锛夌殑 agent 浠嶅彲缁忕敓浜?RPC cw lease acquire 鍙栧緱 reviewer/adjudic
+ator lease锛孉1 绗?1 鍏ュ彛瀹炶川鏈敓鏁堛€備慨濂芥潯浠讹細鍦?handle_lease_acquire 鍙屾椿/鍥炴敹妫€鏌ヤ箣鍚庛€両NS
+ERT 涔嬪墠鎺ュ叆鍚屽垽瀹氾紙workspace_id 缁?task_bound_workspace_id 瑙ｆ瀽锛孨one 鏃舵寜 task_id+age
+nt_id 鍖归厤锛岃璁?搂6锛夛紱task_collab_lease.rs 涓嶅湪 allowed_edit_scope锛岄渶 Planner 鍏堜慨璁?
+scope銆傞獙鏀讹細鐢ㄦ湁 executor released 鍘嗗彶鐨?agent_id 缁忕敓浜?RPC acquire reviewer 杩斿洖 E_
+GOVERNANCE_CROSS_ROLE_INDEPENDENCE銆?
+  },
+  {
+    severity: block,
+    subject: [owner_route:planner][scope:in_scope] 馃敶 verdict.submit 鐢熶骇鍏ュ彛鏈帴鍏
+ヨ法瑙掕壊鐙珛鎬ч棬绂?,
+ fact: dispatch.rs:2253 涓?:3798 灏?verdict.submit 璺敱鍒?TaskCollabStore::handle_v
+erdict_submit锛坱ask_collab_verdict.rs:7锛泂erver/tools/tools_collab.py:295 娉ㄦ槑 GOV
+ERNANCE_WRITE 閫忎紶鑷宠 handler锛夛紝鍏ㄦ枃鏃?cross_role_independence_violation锛涙柊澧為棬绂佷綅浜
+?task_loop/verdict_evidence_gate.rs:write_domain(:461)锛屽叾鍞竴鐢熶骇褰㈢姸涓婃父 submit_ve
+rdict(:351) 浠呰娴嬭瘯寮曠敤锛坙ifecycle_lease_test.rs:1025/:1132銆乶ext_action_test.rs:58
+2銆乿erdict_evidence_gate_test.rs:288/:322锛夈€傚悗鏋滐細鏈?implementer 绫诲巻鍙茬殑 agent 浠?re
+viewer 韬唤缁忕敓浜?RPC 鎻愪氦 verdict 涓嶈鎷︼紝A1 绗?2 鍏ュ彛瀹炶川鏈敓鏁堛€備慨濂芥潯浠讹細鍦?handle_verdic
+t_submit 鐨?reviewer-role 妫€鏌ヤ箣鍚庛€乿alidate_lease_for_mutation 涔嬪墠鎺ュ叆鍚屽垽瀹氾紙worksp
+ace_id 鐢?task_bound_workspace_id锛孨one 鍥為€€ 搂6锛夛紱楠屾敹缁忕敓浜?RPC 澶嶇幇鎷掔粷銆?
+  },
+  {
+    severity: block,
+    subject: [owner_route:planner][scope:in_scope] 馃敶 task.apply/task.close 鏃?r
+eviewer lease holder 鍘嗗彶鐙珛鎬ф鏌ワ紙A1 鏄庢枃鍚?apply/close锛?,
+ fact: 鐢熶骇 task.apply/task.close锛坉ispatch.rs:3752/:3753 鈫?handle_task_apply/clo
+se锛宼ask_collab_lifecycle_apply.rs:125/:233锛変粎璋冪敤 validate_lease_for_mutation("r
+eviewer")锛屼粠涓嶈皟鐢?validate_reviewer_lease_for_adjudication锛屼篃鏃犺法瑙掕壊鍘嗗彶鍒ゅ畾锛泇alida
+te_reviewer_lease_for_adjudication 鍏ㄩ儴鐢熶骇璋冪敤鏂癸紙task_collab_contract.rs:941/:129
+2/:1943銆乼ask_collab_lease.rs:765銆乼ask_collab_query.rs:276銆乼ask_supersede.rs:454
+/:804锛変笉鍚?apply/close銆傚悗鏋滐細鍗充娇鍓嶄袱鏉′慨澶嶏紝A1 鐨?apply/close 闃茬嚎浠嶇己鈥斺€斿巻鍙查仐鐣?reviewe
+r lease 鎴?bridge 绛惧彂 lease 鐨勬寔鏈夎€咃紙鏈?implementer 鍘嗗彶锛夊彲鐩存帴 apply/close銆備慨濂芥潯浠讹細
+apply/close 鏀硅蛋 validate_reviewer_lease_for_adjudication 鎴栧悓浜嬪姟杩藉姞 holder agent
+_id 鍘嗗彶鍒ゅ畾锛涘悓鏍锋秹鍙?allowed_edit_scope 淇銆?
+  },
+  {
+    severity: warn,
+    subject: [owner_route:planner][scope:adjacent_defect][introduced_by_change:
+no] bootstrap_review_bridge 鐩存帴绛惧彂 reviewer lease 缁曡繃鐙珛鎬ч棬绂?,
+ fact: task_loop/bootstrap_review_bridge.rs:384 鐩存彃 active reviewer lease锛岀嫭绔嬫€
+т粎鏍￠獙 reviewer 涓?executor 鐨?agent_instance_id/session 涓嶅悓锛?340-350锛夛紝涓嶆牎楠?agent
+_id 鍘嗗彶锛涜 lease 鍙洿鎺ョ敤浜?apply/close锛坴alidate_lease_for_mutation 鍙瘮 holder ide
+ntity锛夈€傚喎鍚姩 legacy 闈€侀潪鏈换鍔￠樆濉為」锛屽缓璁殢闂ㄧ鎵╁睍缁熶竴瑕嗙洊骞剁櫥璁?follow-up銆?
+  },
+  {
+    severity: warn,
+    subject: [owner_route:planner][scope:adjacent_defect][introduced_by_change:
+no] identity_policy_repair 閫氶亾鏈?reviewer lease 鏍￠獙浣嗘棤璺ㄨ鑹插巻鍙叉鏌?,
+ fact: task_collab_contract.rs:81 瀵?identity.role 鐢?validate_lease_for_mutation
+ 鏍￠獙 lease+fencing锛屼絾鏃?cross_role_independence_violation銆備富鐞嗕汉灏嗗叾鎺掗櫎鍑烘湰浠诲姟璇箟闈㈡
+垚绔嬶紙role worker 鍑瘉闈€侀潪 A1 涓夊叆鍙ｏ級锛屼絾涓?bootstrap_review_bridge 鍚屽睘闂ㄧ瑕嗙洊缂哄彛锛屽缓璁
+粺涓€鐧昏 follow-up銆?
+  },
+  {
+    severity: info,
+    subject: [owner_route:planner][scope:in_scope] 馃挱 璐熷悜娴嬭瘯鈶犫憽鍦ㄤ笉鍙揪灞傛柇瑷€锛屼慨澶嶅
+悗闇€琛ョ敓浜у叆鍙ｅ悓鍨嬫祴璇?,
+ fact: cross_role_gate_rejects_released_executor_then_governance_acquire 涓?cros
+s_role_gate_rejects_verdict_by_agent_with_executor_history 鍒嗗埆缁?task_loop lease
+_acquire/submit_verdict 鏂█ E_GOVERNANCE_CROSS_ROLE_INDEPENDENCE锛堟柇瑷€鐪熷疄銆侀潪绌鸿浆锛
+夛紝浣嗚灞傚綋鍓嶆棤鐢熶骇璋冪敤鏂癸紱馃敶-1/2 淇鑻ュ彧鏀?store 鍏ュ彛鑰屾棤鏂版祴璇曪紝鍥炲綊闃叉姢浠嶇己銆備慨濂芥潯浠讹細瀵?store.
+handle_lease_acquire/handle_verdict_submit 琛?RPC 绾ф垨 store 绾ц礋鍚戠敤渚嬨€?
+  },
+  {
+    severity: info,
+    subject: [owner_route:planner][scope:in_scope] 鈩癸笍 contract-bootstrap role_
+worker_v1 璺緞瀹為檯宸茬粡杩囬棬绂侊紙淇鎺掗櫎鍙ｅ緞锛?,
+ fact: contract-bootstrap 鐨?lease 鏍￠獙锛坱ask_collab_contract.rs:941 validate_revi
+ewer_lease_for_adjudication锛夊湪 identity policy 璺敱锛?950锛変箣鍓嶆棤鏉′欢鎵ц锛宭egacy 涓?ro
+le_worker_v1 涓よ矾寰勫潎缁ф壙鏂伴棬绂侊紱涓荤悊浜烘帓闄ら」绗?4 鏉′腑 bootstrap(:958) 鐨勬弿杩颁笌浠ｇ爜涓嶇锛坕dent
+ity_policy_repair 鐨勬帓闄ゆ垚绔嬶級銆傛棤闇€鍔ㄤ綔锛屼粎淇浜嬪疄璁板綍銆?
+  }
+]
+

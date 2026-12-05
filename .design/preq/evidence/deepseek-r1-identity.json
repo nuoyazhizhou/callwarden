@@ -1,0 +1,15 @@
+{
+ "ts": "1796139394",
+ "identity": {
+  "agent_id": "deepseek-reviewer-r1",
+  "agent_instance_id": "deepseek-reviewer-r1-inst",
+  "client_id": "workbuddy-reviewer",
+  "provider": "workbuddy",
+  "model_id": "hunyuan-hy",
+  "model_mode": "agent",
+  "system_fingerprint": "workbuddy",
+  "session_id": "sess-deepseek-r1-1796139394",
+  "role": "reviewer",
+  "runtime_hash": "workbuddy-deepseek-reviewer-r1"
+ }
+}

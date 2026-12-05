@@ -1,0 +1,22 @@
+Task Detail
+--------------------------------------------------
+  ID: T-1796102750284-57abfb81
+  Title: tests/test_cli_governance_gate.py:superseded 拒绝臂直接单测 test 补 CLI gate 关单遗留缺口
+  Status: review
+  Description: REQ-GATE-OBS-2A | must | 关单遗留：T-1796090376982-888a4f2c AC-6 的 CLI gate superseded 拒绝臂（cli/main.py _governance_gate :16029-16085，superseded 臂 :16080-16085，提交 2e8d991）未补直接单测。本单补齐：①superseded 卡写操作被拒（E_TASK_SUPERSEDED_WRITE_FORBIDDEN，lease acquire/task report 两通道）；②reviewer 放行先于投影查询（替身哨兵证明）；③非 superseded 卡回归不受影响（既有 11 用例零修改全绿 + 全量 pytest 回归绿）。纯测试补充：不改生产代码。设计：.design/cli-gate-direct-tests/（contracts.md 卡 C1 + gate-card 四件套 + ac-map AC-1..AC-4 + contract-r1-envelope.json）。实施基线 HEAD 2e8d991，不得覆盖并行提交。
+  Creator: S-1-5-21-1583625257-826939952-3615027596-1001
+  Created: 2026-12-01 13:28:36
+  Progress: 2/2 (100.00%)
+  Steps (2):
+    #0 [done] test
+        File: tests/test_cli_governance_gate.py
+    #1 [done] audit
+        File: .design/cli-gate-direct-tests/evidence/end-to-end-evidence.md
+── Governance ──
+  lifecycle_status: review
+  workflow_status: adjudication_pending
+  current_role: adjudicator
+  next_role: adjudicator
+  next_action: adjudicate_current_verdict
+  review: passed verdict=V-049e09fd1d02970c0db59162 findings=4
+

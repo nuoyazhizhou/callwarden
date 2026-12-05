@@ -1,0 +1,65 @@
+{
+  "no": 20,
+  "title": "[ADR-S4] 阶段 4：PyO3 替代与 Python 薄客户端收敛",
+  "desc": "REQ-ADR-1.1,1.2,1.3,1.4,2.6,2.7,2.8,7.6 | spec=architecture-adr-convergence | task=20\n【来源】Kiro spec architecture-adr-convergence，tasks.md 顶层任务 20：阶段 4：PyO3 替代与 Python 薄客户端收敛（design §8.1 阶段 4）。\n【阶段与依赖】阶段 4。依赖阶段 3 检查点（任务 18）通过。\n【跨任务依赖（文字约定，daemon 不强制）】任务 1、任务 17、任务 19\n【共享文件串行次序】cli/main.py：1.3 → 17.2 → 20.5 → 19.5 → 20.6；rust_ext/Cargo.toml：19.2 → 19.3 → 19.4 → 20.7 → 23.4。Executor 在 target_file 相交时必须先核前序步骤已完成。\n【allowed paths】docs/design/pyo3-callsite-inventory.md, db/db_build.py, db/db_base.py, db/rust_parser_facade.py, db/db_vector.py, db/schema.py, db/db_impact.py, db/db_evolution.py, db/db_clone_detection.py, db/db_audit_chain.py, server/backup_restore.py, server/replicator.py, server/staging_log.py, server/snapshot_manager.py, server/agent_watcher.py, server/watcher.py, server/daemon_protocol.py, server/query_budget.py, server/metrics.py, server/health_check.py, cli/main.py, cicd/artifact_e2e.py, db/, config.py, analyzers/ignore_spec.py, rust_ext/Cargo.toml, scripts/refresh_shared_runtime.ps1, tests/\n【excluded】.kiro/specs/** 下任何文件（requirements/design/tasks.md 只读）；不得 git add . / -A；不得 git stash；不得吸入无关 dirty/untracked 文件（逐路径白名单 capture）。\n【验收与证据】各 step 的 check_items 为验收依据（含 Requirements/Property 引用）；Rust 用例 cargo test 指定测试名，Python 用例 pytest 指定文件；测试日志与 commit hash 随 task.report 上报。可选测试步骤（标 [可选]）为 tasks.md 带 * 的子任务，建为 step 但不阻塞核心实现。\n【回滚条件】按 tasks.md 对应检查点的回滚方式：阶段 4 按提交逐项回退（autobins、cw.exe 部署清理）。\n【复杂度预检】本任务含 8 个 step，属同一 ownership 线程内的有序 steps，不是并行子任务。Executor 若发现需拆分，改代码前按规则走重规划请求（pre-cutover 登记内部治理缺口交 Planner），不得自行拆 child。\n【步骤编号】20.1, 20.2, 20.3, 20.4, 20.5, 20.6, 20.7, 20.8（step 顺序与 tasks.md 一致）",
+  "steps": [
+    {
+      "action": "implement",
+      "target_file": "docs/design/pyo3-callsite-inventory.md",
+      "target_symbol": "",
+      "check_items": "tasks.md 20.1 登记缺失 RPC 清单\n目标文件：`docs/design/pyo3-callsite-inventory.md`（更新）；依赖任务 1.10\n无替代 RPC 的调用点各登记为独立 daemon 任务，实现并验证之后才允许移除对应调用点\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 1.10\nRequirements: 2.7"
+    },
+    {
+      "action": "implement",
+      "target_file": "db/db_build.py,db/db_base.py,db/rust_parser_facade.py",
+      "target_symbol": "",
+      "check_items": "tasks.md 20.2 替换构建与基础层调用点\n目标文件：`db/db_build.py`、`db/db_base.py`、`db/rust_parser_facade.py`；依赖任务 20.1\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 20.1\nRequirements: 1.1, 1.2, 2.6"
+    },
+    {
+      "action": "implement",
+      "target_file": "db/db_vector.py,db/schema.py,db/db_impact.py,db/db_evolution.py,db/db_clone_detection.py,db/db_audit_chain.py",
+      "target_symbol": "",
+      "check_items": "tasks.md 20.3 替换向量、影响、演化、克隆、审计链调用点\n目标文件：`db/db_vector.py`、`db/schema.py`、`db/db_impact.py`、`db/db_evolution.py`、`db/db_clone_detection.py`、`db/db_audit_chain.py`；依赖任务 20.1\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 20.1\nRequirements: 1.1, 1.2, 2.6"
+    },
+    {
+      "action": "implement",
+      "target_file": "server/backup_restore.py,server/replicator.py,server/staging_log.py,server/snapshot_manager.py,server/agent_watcher.py,server/watcher.py,server/daemon_protocol.py,server/query_budget.py,server/metrics.py,server/health_check.py",
+      "target_symbol": "",
+      "check_items": "tasks.md 20.4 替换 `server/` 下调用点\n目标文件：`server/backup_restore.py`、`server/replicator.py`、`server/staging_log.py`、`server/snapshot_manager.py`、`server/agent_watcher.py`、`server/watcher.py`、`server/daemon_protocol.py`、`server/query_budget.py`、`server/metrics.py`、`server/health_check.py`；依赖任务 20.1\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 20.1\nRequirements: 1.1, 1.2, 2.6"
+    },
+    {
+      "action": "implement",
+      "target_file": "cli/main.py,cicd/artifact_e2e.py",
+      "target_symbol": "",
+      "check_items": "tasks.md 20.5 替换 `cli/` 与 `cicd/` 调用点\n目标文件：`cli/main.py`（stats 输出改用 Python 格式化）、`cicd/artifact_e2e.py`（改为检查扩展不存在）；依赖任务 20.1、17.2\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 20.1、17.2\nRequirements: 1.3, 2.6"
+    },
+    {
+      "action": "implement",
+      "target_file": "cli/main.py,db/,config.py,analyzers/ignore_spec.py",
+      "target_symbol": "",
+      "check_items": "tasks.md 20.6 删除 Python 本地直连模式、`db/` 生产路径与重复忽略规则\n目标文件：`cli/main.py` 的 local/auto 模式分支、`db/` 包、`config.py` 的 `_DEFAULT_IGNORE_PATTERNS`、`analyzers/ignore_spec.py`；依赖任务 20.2 至 20.5\ndaemon 不可用时只报告 `DaemonUnavailableError` 并以非零码退出，不打开任何数据库文件\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 20.2 至 20.5\nRequirements: 1.1, 1.2, 1.4, 7.6"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/Cargo.toml,scripts/refresh_shared_runtime.ps1",
+      "target_symbol": "",
+      "check_items": "tasks.md 20.7 移除 cdylib、pyo3、numpy 与扩展部署步骤\n目标文件：`rust_ext/Cargo.toml`、`scripts/refresh_shared_runtime.ps1`；串行于任务 19.4、20.8\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：串行于任务 19.4、20.8\nRequirements: 2.8"
+    },
+    {
+      "action": "implement",
+      "target_file": "tests/",
+      "target_symbol": "callwarden_core",
+      "check_items": "tasks.md 20.8 迁移引用 `callwarden_core` 的测试\n目标文件：`tests/` 下引用 `callwarden_core` 的文件；依赖任务 20.6\n按\"迁到 Rust 单元测试\"\"改为调用 daemon\"\"随功能删除\"三类处理\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 20.6\nRequirements: 2.6, 2.8"
+    }
+  ],
+  "step_ids": [
+    "20.1",
+    "20.2",
+    "20.3",
+    "20.4",
+    "20.5",
+    "20.6",
+    "20.7",
+    "20.8"
+  ]
+}

@@ -1,0 +1,8 @@
+# round-trip 前置链状态（round-trip 执行前的 contract-show 实测输出转录）
+
+采集时点：round-trip probe 执行之前（2026-12-01 19:05 +0800 前后，会话记录转录）。
+用途：与 tester-roundtrip-post-contract-show.txt 逐字比对 = 链零污染证据。
+说明：另一次 pre 态 task show 采集因 shell cwd 错误未取得 daemon 输出（未触及 daemon），如实披露；链状态以 contract-show 为准。
+
+✓ Task Contract：TC-T-1796102753284-fb28ec7c r1 hash=sha256:0530f4dc4c099345c200150968d979520b34645f37c03f7f9ecc169558b1aac9
+  created_by: S-1-5-21-1583625257-826939952-3615027596-1001  created_at: 1796102946.1172705

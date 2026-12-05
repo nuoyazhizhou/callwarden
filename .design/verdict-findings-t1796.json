@@ -1,0 +1,37 @@
+[
+  {
+    "severity": "block",
+    "subject": "[owner_route:planner][scope:in_scope] 🔴 lease.acquire 生产入口未接入跨角色独立性门禁——门禁只落在未接线的 task_loop 域入口",
+    "fact": "dispatch.rs:3789 将 lease.acquire 路由到 TaskCollabStore::handle_lease_acquire（task_collab_lease.rs:1268），该函数自包含双活/回收检查与 INSERT(:1440)，全文无 cross_role_independence_violation 调用；新增门禁位于 task_loop/lifecycle_lease.rs:write_acquire(:1167)，其唯一上游 lease_acquire(:946) 仅被 lifecycle_lease_test.rs 引用；task_loop 公共路由 dispatch_task_loop 仅开放 task.create/task_loop.public_promote（route.rs:52-55），dispatch.rs:4065 注明 shim 已于 1D3B 移除。后果：有本 task implementer 类历史 lease（含 released）的 agent 仍可经生产 RPC cw lease acquire 取得 reviewer/adjudicator lease，A1 第 1 入口实质未生效。修好条件：在 handle_lease_acquire 双活/回收检查之后、INSERT 之前接入同判定（workspace_id 经 task_bound_workspace_id 解析，None 时按 task_id+agent_id 匹配，设计 §6）；task_collab_lease.rs 不在 allowed_edit_scope，需 Planner 先修订 scope。验收：用有 executor released 历史的 agent_id 经生产 RPC acquire reviewer 返回 E_GOVERNANCE_CROSS_ROLE_INDEPENDENCE。"
+  },
+  {
+    "severity": "block",
+    "subject": "[owner_route:planner][scope:in_scope] 🔴 verdict.submit 生产入口未接入跨角色独立性门禁",
+    "fact": "dispatch.rs:2253 与 :3798 将 verdict.submit 路由到 TaskCollabStore::handle_verdict_submit（task_collab_verdict.rs:7；server/tools/tools_collab.py:295 注明 GOVERNANCE_WRITE 透传至该 handler），全文无 cross_role_independence_violation；新增门禁位于 task_loop/verdict_evidence_gate.rs:write_domain(:461)，其唯一生产形状上游 submit_verdict(:351) 仅被测试引用（lifecycle_lease_test.rs:1025/:1132、next_action_test.rs:582、verdict_evidence_gate_test.rs:288/:322）。后果：有 implementer 类历史的 agent 以 reviewer 身份经生产 RPC 提交 verdict 不被拦，A1 第 2 入口实质未生效。修好条件：在 handle_verdict_submit 的 reviewer-role 检查之后、validate_lease_for_mutation 之前接入同判定（workspace_id 用 task_bound_workspace_id，None 回退 §6）；验收经生产 RPC 复现拒绝。"
+  },
+  {
+    "severity": "block",
+    "subject": "[owner_route:planner][scope:in_scope] 🔴 task.apply/task.close 无 reviewer lease holder 历史独立性检查（A1 明文含 apply/close）",
+    "fact": "生产 task.apply/task.close（dispatch.rs:3752/:3753 → handle_task_apply/close，task_collab_lifecycle_apply.rs:125/:233）仅调用 validate_lease_for_mutation(\"reviewer\")，从不调用 validate_reviewer_lease_for_adjudication，也无跨角色历史判定；validate_reviewer_lease_for_adjudication 全部生产调用方（task_collab_contract.rs:941/:1292/:1943、task_collab_lease.rs:765、task_collab_query.rs:276、task_supersede.rs:454/:804）不含 apply/close。后果：即使前两条修复，A1 的 apply/close 防线仍缺——历史遗留 reviewer lease 或 bridge 签发 lease 的持有者（有 implementer 历史）可直接 apply/close。修好条件：apply/close 改走 validate_reviewer_lease_for_adjudication 或同事务追加 holder agent_id 历史判定；同样涉及 allowed_edit_scope 修订。"
+  },
+  {
+    "severity": "warn",
+    "subject": "[owner_route:planner][scope:adjacent_defect][introduced_by_change:no] bootstrap_review_bridge 直接签发 reviewer lease 绕过独立性门禁",
+    "fact": "task_loop/bootstrap_review_bridge.rs:384 直插 active reviewer lease，独立性仅校验 reviewer 与 executor 的 agent_instance_id/session 不同（:340-350），不校验 agent_id 历史；该 lease 可直接用于 apply/close（validate_lease_for_mutation 只比 holder identity）。冷启动 legacy 面、非本任务阻塞项，建议随门禁扩展统一覆盖并登记 follow-up。"
+  },
+  {
+    "severity": "warn",
+    "subject": "[owner_route:planner][scope:adjacent_defect][introduced_by_change:no] identity_policy_repair 通道有 reviewer lease 校验但无跨角色历史检查",
+    "fact": "task_collab_contract.rs:81 对 identity.role 用 validate_lease_for_mutation 校验 lease+fencing，但无 cross_role_independence_violation。主理人将其排除出本任务语义面成立（role worker 凭证面、非 A1 三入口），但与 bootstrap_review_bridge 同属门禁覆盖缺口，建议统一登记 follow-up。"
+  },
+  {
+    "severity": "info",
+    "subject": "[owner_route:planner][scope:in_scope] 💭 负向测试①②在不可达层断言，修复后需补生产入口同型测试",
+    "fact": "cross_role_gate_rejects_released_executor_then_governance_acquire 与 cross_role_gate_rejects_verdict_by_agent_with_executor_history 分别经 task_loop lease_acquire/submit_verdict 断言 E_GOVERNANCE_CROSS_ROLE_INDEPENDENCE（断言真实、非空转），但该层当前无生产调用方；🔴-1/2 修复若只改 store 入口而无新测试，回归防护仍缺。修好条件：对 store.handle_lease_acquire/handle_verdict_submit 补 RPC 级或 store 级负向用例。"
+  },
+  {
+    "severity": "info",
+    "subject": "[owner_route:planner][scope:in_scope] ℹ️ contract-bootstrap role_worker_v1 路径实际已经过门禁（修正排除口径）",
+    "fact": "contract-bootstrap 的 lease 校验（task_collab_contract.rs:941 validate_reviewer_lease_for_adjudication）在 identity policy 路由（:950）之前无条件执行，legacy 与 role_worker_v1 两路径均继承新门禁；主理人排除项第 4 条中 bootstrap(:958) 的描述与代码不符（identity_policy_repair 的排除成立）。无需动作，仅修正事实记录。"
+  }
+]

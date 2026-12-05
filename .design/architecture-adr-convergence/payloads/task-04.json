@@ -1,0 +1,86 @@
+{
+  "no": 4,
+  "title": "[ADR-S1] 阶段 1：路径规范化与 workspace 登记",
+  "desc": "REQ-ADR-5.1,5.2,5.3,5.5,7.6,7.7,9.1,9.2,9.3,9.4,9.5,9.6,9.7,9.8,9.9,10.1,10.2,10.3,10.4,10.5,10.6,10.7,10.8,11.3 | spec=architecture-adr-convergence | task=4\n【来源】Kiro spec architecture-adr-convergence，tasks.md 顶层任务 4：阶段 1：路径规范化与 workspace 登记（design §8.1 阶段 1）。\n【阶段与依赖】阶段 1。依赖止血任务 T-1796049599272-3ba58568 已交付或同批交付（tasks.md 任务 3.1，对应 E_STAGE1_PREREQ_MISSING）；同时依赖阶段 0 检查点（任务 2）。\n【跨任务依赖（文字约定，daemon 不强制）】任务 3、任务 5\n【共享文件串行次序】server/daemon_client.py：3.5 → 4.5。Executor 在 target_file 相交时必须先核前序步骤已完成。\n【allowed paths】rust_ext/src/daemon/identity/path_canon.rs, rust_ext/src/daemon/identity/git_probe.rs, rust_ext/src/daemon/identity/register_decision.rs, rust_ext/src/daemon/workspace.rs, server/daemon_client.py, rust_ext/src/daemon/identity/rel_path_guard.rs, rust_ext/src/daemon/ignore_rules.rs, rust_ext/tests/path_canon_props.rs, rust_ext/tests/rel_path_props.rs, rust_ext/tests/register_integration.rs, rust_ext/tests/register_errors.rs\n【excluded】.kiro/specs/** 下任何文件（requirements/design/tasks.md 只读）；不得 git add . / -A；不得 git stash；不得吸入无关 dirty/untracked 文件（逐路径白名单 capture）。\n【验收与证据】各 step 的 check_items 为验收依据（含 Requirements/Property 引用）；Rust 用例 cargo test 指定测试名，Python 用例 pytest 指定文件；测试日志与 commit hash 随 task.report 上报。可选测试步骤（标 [可选]）为 tasks.md 带 * 的子任务，建为 step 但不阻塞核心实现。\n【回滚条件】按 tasks.md 对应检查点的回滚方式：阶段 1 逐个关闭变更开关并用 CW_DAEMON_AUTHORITY_ID pin 保持客户端连续性。\n【复杂度预检】本任务含 11 个 step，属同一 ownership 线程内的有序 steps，不是并行子任务。Executor 若发现需拆分，改代码前按规则走重规划请求（pre-cutover 登记内部治理缺口交 Planner），不得自行拆 child。\n【步骤编号】4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 4.10, 4.11（step 顺序与 tasks.md 一致）",
+  "steps": [
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/identity/path_canon.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 4.1 实现路径规范化 `canonicalize_root` 与 `canonicalize_rel_path`\n目标文件：`rust_ext/src/daemon/identity/path_canon.rs`（新增）\n规则 R1 至 R6 与 P1 至 P3；错误码 `E_PATH_NOT_ABSOLUTE`、`E_PATH_NOT_FOUND`、`E_REL_PATH_ABSOLUTE`、`E_REL_PATH_TRAVERSAL`；Windows 用 `GetFinalPathNameByHandleW`；macOS 首版按大小写不敏感处理并在代码与文档中记录\nRequirements: 9.1, 9.2, 9.3, 9.4, 9.6, 9.8, 9.9"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/identity/git_probe.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 4.2 实现 git 探测与 repo 识别\n目标文件：`rust_ext/src/daemon/identity/git_probe.rs`（新增）\n只读 git 命令，参数数组传递；`identify_repo` 以 common dir 为身份；探测失败返回 `E_GIT_PROBE_FAILED`，不静默降级为 plain；`origin_key` 作为非唯一属性\nRequirements: 5.1, 5.5, 7.7, 10.7"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/identity/register_decision.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 4.3 实现登记判定函数\n目标文件：`rust_ext/src/daemon/identity/register_decision.rs`（新增）；依赖任务 4.1、4.2\n嵌套判定（checkout / scoped_view / plain）、容器拒绝 `E_WORKSPACE_CONTAINS_REPOS`、不合格根拒绝 `E_ROOT_NOT_ELIGIBLE`、子模块独立 repo、按 `owner_key` 隔离\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 4.1、4.2\nRequirements: 10.1, 10.3, 10.5, 10.6, 10.8, 11.3"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/workspace.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 4.4 将登记判定接入现行登记入口\n目标文件：`rust_ext/src/daemon/workspace.rs`；串行于任务 4.3、3.4\n登记前执行规范化与判定；相对路径、不存在路径、不合格根被拒绝且不改变任何表\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：串行于任务 4.3、3.4\nRequirements: 9.6, 9.8, 10.1, 10.5, 11.3"
+    },
+    {
+      "action": "implement",
+      "target_file": "server/daemon_client.py",
+      "target_symbol": "",
+      "check_items": "tasks.md 4.5 实现 Python 客户端相对路径绝对化\n目标文件：`server/daemon_client.py`；串行于任务 3.5\n相对路径参数在客户端以自身 cwd 解析为绝对路径后再发送\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：串行于任务 3.5\nRequirements: 9.7"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/identity/rel_path_guard.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 4.6 实现 rel_path 写入校验与越界丢弃\n目标文件：`rust_ext/src/daemon/identity/rel_path_guard.rs`（新增）；依赖任务 4.1；接入点以符号检索确认现行文件登记写入处后冻结\n绝对 rel_path 返回 `E_REL_PATH_ABSOLUTE`；含 `..` 返回 `E_REL_PATH_TRAVERSAL`；扫描结果越出 root 时丢弃并记录\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 4.1\nRequirements: 9.3, 9.4, 9.5"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/ignore_rules.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 4.7 实现忽略规则唯一实现\n目标文件：`rust_ext/src/daemon/ignore_rules.rs`（新增）\n默认基线含 `.venv*/` 与 `venv*/`；Python 与 Rust CLI 中的副本留到阶段 4 删除\nRequirements: 7.6"
+    },
+    {
+      "action": "test",
+      "target_file": "rust_ext/tests/path_canon_props.rs",
+      "target_symbol": "",
+      "check_items": "[可选] tasks.md 4.8 编写路径规范化属性测试\n目标文件：`rust_ext/tests/path_canon_props.rs`（新增）\n**Property 1: 路径规范化幂等（CP-01）**\n**Property 2: 写法无关（CP-02）**\n**Validates: Requirements 9.1, 9.2**\nRequirements: 9.1, 9.2\nProperties: Property 1: 路径规范化幂等（CP-01）；Property 2: 写法无关（CP-02）"
+    },
+    {
+      "action": "test",
+      "target_file": "rust_ext/tests/rel_path_props.rs",
+      "target_symbol": "",
+      "check_items": "[可选] tasks.md 4.9 编写 rel_path 属性测试\n目标文件：`rust_ext/tests/rel_path_props.rs`（新增）\n**Property 3: rel_path 永不为绝对路径（CP-03）**\n**Validates: Requirements 9.3, 9.4**\nRequirements: 9.3, 9.4\nProperties: Property 3: rel_path 永不为绝对路径（CP-03）"
+    },
+    {
+      "action": "test",
+      "target_file": "rust_ext/tests/register_integration.rs",
+      "target_symbol": "",
+      "check_items": "[可选] tasks.md 4.10 编写登记集成测试\n目标文件：`rust_ext/tests/register_integration.rs`（新增）；依赖任务 4.4、5.5\n使用真实 git 仓库（主仓、worktree、子模块、两个分支），只用基准数据根\n**Property 4: 注册去重（CP-04）**\n**Property 5: 同一 repo 唯一（CP-05）**\n**Property 6: 嵌套不产生数据（CP-06）**\n**Property 7: 容器拒绝（CP-07）**\n**Validates: Requirements 5.2, 5.3, 10.1, 10.2, 10.3, 10.4, 10.5**\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 4.4、5.5\nRequirements: 5.2, 5.3, 10.1, 10.2, 10.3, 10.4, 10.5\nProperties: Property 4: 注册去重（CP-04）；Property 5: 同一 repo 唯一（CP-05）；Property 6: 嵌套不产生数据（CP-06）；Property 7: 容器拒绝（CP-07）"
+    },
+    {
+      "action": "test",
+      "target_file": "rust_ext/tests/register_errors.rs",
+      "target_symbol": "",
+      "check_items": "[可选] tasks.md 4.11 编写登记与路径错误码单元测试\n目标文件：`rust_ext/tests/register_errors.rs`（新增）；依赖任务 4.3、4.6\n覆盖 `E_PATH_NOT_ABSOLUTE`、`E_PATH_NOT_FOUND`、`E_ROOT_NOT_ELIGIBLE`、`E_GIT_PROBE_FAILED`、`E_REL_PATH_*`\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 4.3、4.6\nRequirements: 9.4, 9.6, 9.8, 10.7, 11.3"
+    }
+  ],
+  "step_ids": [
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6",
+    "4.7",
+    "4.8",
+    "4.9",
+    "4.10",
+    "4.11"
+  ]
+}

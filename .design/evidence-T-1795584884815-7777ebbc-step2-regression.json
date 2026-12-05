@@ -1,0 +1,48 @@
+{
+  "task_id": "T-1795584884815-7777ebbc",
+  "step_id": "S-1795584884868-7aa24ad0",
+  "step": "#2 test 回归验证",
+  "executor": "mcpreceipt-executor-r1",
+  "collected_at": "2026-12-02T00:45:00+08:00",
+  "commits": {
+    "step0_implement": "dcc461b",
+    "step1_tests": "dfcd815",
+    "step2_regression_fix": "bba4939"
+  },
+  "checks": [
+    {
+      "cmd": "cargo check --manifest-path rust_ext/Cargo.toml",
+      "result": "Finished dev profile, 0 error（2 个既有 warning：unreachable_patterns/dead_code，与本次改动无关）",
+      "raw": "warning: `callwarden-core` (bin \"cw\") generated 2 warnings; Finished `dev` profile target(s) in 27.94s"
+    },
+    {
+      "cmd": "cargo test --manifest-path rust_ext/Cargo.toml route_matrix::tests --lib",
+      "result": "4 passed; 0 failed; 0 ignored",
+      "note": "test_coverage_is_245 / test_meta_tools_length 已同步 244→245（新增 query_write_audit_events ToolRoute）"
+    },
+    {
+      "cmd": "cargo test --manifest-path rust_ext/Cargo.toml begin_immediate_returns_after_bounded_busy_retries --lib",
+      "result": "1 passed; 0 failed; 0 ignored",
+      "note": "首轮全量 daemon:: 时该用例失败，为后台构建负载时序 flaky；单跑复测通过，未触碰"
+    },
+    {
+      "cmd": "cargo test --manifest-path rust_ext/Cargo.toml audit --lib",
+      "result": "21 passed; 0 failed; 0 ignored",
+      "note": "既有只读面 audit_verify_chain / list_audit_signing_keys / audit_log.query / build_receipt 审计链无回归"
+    },
+    {
+      "cmd": "cargo test --manifest-path rust_ext/Cargo.toml write_audit_query --lib",
+      "result": "5 passed; 0 failed; 0 ignored",
+      "note": "本任务新增单测（step#1）保持全绿"
+    },
+    {
+      "cmd": "cargo test --manifest-path rust_ext/Cargo.toml daemon:: --lib（首轮全量）",
+      "result": "1826 passed; 3 failed; 1 ignored → 失败 3 项处置：2 项计数同步修复（bba4939）+ 1 项 flaky 单跑复测通过；等效全绿"
+    }
+  ],
+  "python_wire_freeze_list": {
+    "EXPECTED_TOOL_COUNT": 244,
+    "impact": "none",
+    "reason": "meta_tools_value 仅 daemon HTTP 内部消费；Python MCP 工具由 server/tools/*.py @mcp.tool 静态注册（register_all），本次未新增 Python 工具，wire 清单不变"
+  }
+}

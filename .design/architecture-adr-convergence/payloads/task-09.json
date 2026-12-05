@@ -1,0 +1,30 @@
+{
+  "no": 9,
+  "title": "[ADR-S2] 阶段 2：双库运行语义",
+  "desc": "REQ-ADR-4.6,4.7,4.8,4.12,17.8 | spec=architecture-adr-convergence | task=9\n【来源】Kiro spec architecture-adr-convergence，tasks.md 顶层任务 9：阶段 2：双库运行语义（design §8.1 阶段 2）。\n【阶段与依赖】阶段 2。依赖阶段 1 检查点（任务 6）通过。\n【跨任务依赖（文字约定，daemon 不强制）】任务 7\n【allowed paths】rust_ext/src/daemon/governance_store/graph_access.rs, rust_ext/src/daemon/governance_store/resolve.rs, scripts/ci/check_cross_db_sql.py\n【excluded】.kiro/specs/** 下任何文件（requirements/design/tasks.md 只读）；不得 git add . / -A；不得 git stash；不得吸入无关 dirty/untracked 文件（逐路径白名单 capture）。\n【验收与证据】各 step 的 check_items 为验收依据（含 Requirements/Property 引用）；Rust 用例 cargo test 指定测试名，Python 用例 pytest 指定文件；测试日志与 commit hash 随 task.report 上报。可选测试步骤（标 [可选]）为 tasks.md 带 * 的子任务，建为 step 但不阻塞核心实现。\n【回滚条件】按 tasks.md 对应检查点的回滚方式：阶段 2 在 24 小时回滚窗口内经 export/import_governance_delta 回切旧配置；旧库只读、不写。\n【步骤编号】9.1, 9.2, 9.3（step 顺序与 tasks.md 一致）",
+  "steps": [
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/governance_store/graph_access.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 9.1 实现 `graph_unavailable` 降级与禁止跨库事务\n目标文件：`rust_ext/src/daemon/governance_store/graph_access.rs`（新增）\n图谱库缺失或打不开时，图谱 RPC 返回 `graph_unavailable`，治理 RPC 保持可用；不使用跨库事务；`graph.db` 只以整数值引用 repo 与 workspace，不声明外键\nRequirements: 4.6, 4.7, 4.8"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/governance_store/resolve.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 9.2 实现别名与 tombstone 解析及来源标记\n目标文件：`rust_ext/src/daemon/governance_store/resolve.rs`（新增）；依赖任务 7.1、7.3\n`resolve_workspace` 将别名与 tombstone 解析到存活 view；绑定到 `test_residue` tombstone 的治理行返回时标记来源；`task_symbol_changes`、`task_quality_findings` 引用的 `symbol_hash` 在图谱中不存在时仍返回治理行\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 7.1、7.3\nRequirements: 4.12, 17.8"
+    },
+    {
+      "action": "implement",
+      "target_file": "scripts/ci/check_cross_db_sql.py",
+      "target_symbol": "",
+      "check_items": "tasks.md 9.3 实现跨库 SQL 静态扫描门禁\n目标文件：`scripts/ci/check_cross_db_sql.py`（新增）\n扫描 daemon 内同时出现 G 层与 K 层表名的 SQL，未登记的即失败\nRequirements: 4.7"
+    }
+  ],
+  "step_ids": [
+    "9.1",
+    "9.2",
+    "9.3"
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "schema": "cw.e1.job-mechanism.v1",
+  "rounds": 3,
+  "cases": [
+    {
+      "mode": "no-breakaway",
+      "round": 0,
+      "spawn": {
+        "ok": true,
+        "pid": 15892,
+        "breakaway": false
+      },
+      "grandchild_alive_after_host_exit": true
+    },
+    {
+      "mode": "no-breakaway",
+      "round": 1,
+      "spawn": {
+        "ok": true,
+        "pid": 30100,
+        "breakaway": false
+      },
+      "grandchild_alive_after_host_exit": true
+    },
+    {
+      "mode": "no-breakaway",
+      "round": 2,
+      "spawn": {
+        "ok": true,
+        "pid": 20964,
+        "breakaway": false
+      },
+      "grandchild_alive_after_host_exit": true
+    },
+    {
+      "mode": "breakaway-ok",
+      "round": 0,
+      "spawn": {
+        "ok": false,
+        "winerror": 5
+      },
+      "grandchild_alive_after_host_exit": null
+    },
+    {
+      "mode": "breakaway-ok",
+      "round": 1,
+      "spawn": {
+        "ok": false,
+        "winerror": 5
+      },
+      "grandchild_alive_after_host_exit": null
+    },
+    {
+      "mode": "breakaway-ok",
+      "round": 2,
+      "spawn": {
+        "ok": false,
+        "winerror": 5
+      },
+      "grandchild_alive_after_host_exit": null
+    }
+  ]
+}

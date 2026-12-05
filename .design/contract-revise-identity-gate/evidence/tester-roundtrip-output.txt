@@ -1,0 +1,5 @@
+round-trip rejection (expected):
+  type: DaemonRemoteError
+  detail: E_CONTRACT_IDENTITY_POLICY_MISSING: task.contract_revise envelope 缺少可解析的 identity_policy 槽位（zero policy fail-closed）；请在 envelope 显式声明 identity_policy：健康 legacy 链带 legacy_identity_v1，broken（Unresolved）链可显式声明 legacy_identity_v1 重锚，role_worker_v1 升级走既有 worker 凭据门禁
+
+verification: contract chain must remain r1

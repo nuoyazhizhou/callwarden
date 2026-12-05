@@ -1,0 +1,9 @@
+Task T-1795451985855-842b3b64 is superseded by T-1795466935294-3433ca6c
+  reason: 历史重复卡归档：contract 缺失（task_contract_revisions 无行），工作已由 T-1795466935294-3433ca6c 完成（提交 9496098/1cca6aa），对账 evidence reconciliation-20261201.json sha256=2428b36d6df8b2591b65553b1c14e8e251e97ede20cbde2ee6f37c316fe7925c
+  by: callwarden-alm-adjudicator
+  workspace_id: 1
+  supersedence_id: SUP-c2f060e9a44cd1a4
+  reason_code: governance_supersede
+  request_id: 2b6e8d41-9a57-43f0-8c73-e4f1a09d6c52
+  evidence_hash: 2428b36d6df8b2591b65553b1c14e8e251e97ede20cbde2ee6f37c316fe7925c
+

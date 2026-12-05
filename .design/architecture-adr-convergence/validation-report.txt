@@ -1,0 +1,32 @@
+PASS 顶层任务数 = 24（期望 24）
+INFO 子任务 step = 110，检查点 step = 6，合计 116（用户口径 112；tasks.md 实测 110 子任务 + 6 检查点）
+PASS tasks.md 子任务 step = 110（期望 110，与文件实测一致）
+PASS 任务 1 step = 14（期望 14）
+PASS 标题无重复
+PASS 任务 1 描述首行 REQ-
+PASS 任务 2 描述首行 REQ-
+PASS 任务 3 描述首行 REQ-
+PASS 任务 4 描述首行 REQ-
+PASS 任务 5 描述首行 REQ-
+PASS 任务 6 描述首行 REQ-
+PASS 任务 7 描述首行 REQ-
+PASS 任务 8 描述首行 REQ-
+PASS 任务 9 描述首行 REQ-
+PASS 任务 10 描述首行 REQ-
+PASS 任务 11 描述首行 REQ-
+PASS 任务 12 描述首行 REQ-
+PASS 任务 13 描述首行 REQ-
+PASS 任务 14 描述首行 REQ-
+PASS 任务 15 描述首行 REQ-
+PASS 任务 16 描述首行 REQ-
+PASS 任务 17 描述首行 REQ-
+PASS 任务 18 描述首行 REQ-
+PASS 任务 19 描述首行 REQ-
+PASS 任务 20 描述首行 REQ-
+PASS 任务 21 描述首行 REQ-
+PASS 任务 22 描述首行 REQ-
+PASS 任务 23 描述首行 REQ-
+PASS 任务 24 描述首行 REQ-
+PASS 任务 0 描述首行 REQ-
+INFO 最大参数长度 = 6632
+VALIDATION OK

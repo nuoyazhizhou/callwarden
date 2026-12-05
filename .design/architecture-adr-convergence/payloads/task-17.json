@@ -1,0 +1,44 @@
+{
+  "no": 17,
+  "title": "[ADR-S3] 阶段 3：RPC、CLI、MCP 适配与文档",
+  "desc": "REQ-ADR-1.3,1.5,5.3,5.7 | spec=architecture-adr-convergence | task=17\n【来源】Kiro spec architecture-adr-convergence，tasks.md 顶层任务 17：阶段 3：RPC、CLI、MCP 适配与文档（design §8.1 阶段 3）。\n【阶段与依赖】阶段 3。依赖阶段 2 检查点（任务 11）通过。\n【跨任务依赖（文字约定，daemon 不强制）】任务 1、任务 13、任务 14、任务 15\n【共享文件串行次序】cli/main.py：1.3 → 17.2 → 20.5 → 19.5 → 20.6。Executor 在 target_file 相交时必须先核前序步骤已完成。\n【allowed paths】rust_ext/src/daemon/handlers/graph_model.rs, cli/graph_model_commands.py, cli/main.py, server/tools/tools_graph_model.py, docs/cli_reference.md, docs/mcp_tools.md, docs/architecture.md, tests/convergence/test_graph_model_adapters.py\n【excluded】.kiro/specs/** 下任何文件（requirements/design/tasks.md 只读）；不得 git add . / -A；不得 git stash；不得吸入无关 dirty/untracked 文件（逐路径白名单 capture）。\n【验收与证据】各 step 的 check_items 为验收依据（含 Requirements/Property 引用）；Rust 用例 cargo test 指定测试名，Python 用例 pytest 指定文件；测试日志与 commit hash 随 task.report 上报。可选测试步骤（标 [可选]）为 tasks.md 带 * 的子任务，建为 step 但不阻塞核心实现。\n【回滚条件】按 tasks.md 对应检查点的回滚方式：阶段 3 把图谱配置指回旧库（只读）；graph.db 可删除重建；callwarden.db 不删除。\n【步骤编号】17.1, 17.2, 17.3, 17.4, 17.5（step 顺序与 tasks.md 一致）",
+  "steps": [
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/handlers/graph_model.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 17.1 实现 daemon RPC 处理器\n目标文件：`rust_ext/src/daemon/handlers/graph_model.rs`（新增）；依赖任务 13.4、14.1、14.2、15.2\n暴露 repo、workspace view、project、snapshot 的注册、查询与刷新 RPC\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 13.4、14.1、14.2、15.2\nRequirements: 1.5, 5.3, 5.7"
+    },
+    {
+      "action": "implement",
+      "target_file": "cli/graph_model_commands.py,cli/main.py",
+      "target_symbol": "",
+      "check_items": "tasks.md 17.2 实现 CLI 薄适配\n目标文件：`cli/graph_model_commands.py`（新增）与 `cli/main.py` 的单点挂接；串行于任务 1.3、17.1\n只做参数解析、RPC 调用与输出格式化\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：串行于任务 1.3、17.1\nRequirements: 1.3, 1.5"
+    },
+    {
+      "action": "implement",
+      "target_file": "server/tools/tools_graph_model.py",
+      "target_symbol": "",
+      "check_items": "tasks.md 17.3 实现 MCP 薄适配\n目标文件：`server/tools/tools_graph_model.py`（新增）；依赖任务 17.1\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 17.1\nRequirements: 1.3, 1.5"
+    },
+    {
+      "action": "implement",
+      "target_file": "docs/cli_reference.md,docs/mcp_tools.md,docs/architecture.md",
+      "target_symbol": "",
+      "check_items": "tasks.md 17.4 更新文档\n目标文件：`docs/cli_reference.md`、`docs/mcp_tools.md`、`docs/architecture.md`；依赖任务 17.2、17.3\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 17.2、17.3\nRequirements: 1.5"
+    },
+    {
+      "action": "test",
+      "target_file": "tests/convergence/test_graph_model_adapters.py",
+      "target_symbol": "",
+      "check_items": "[可选] tasks.md 17.5 编写适配层单元测试\n目标文件：`tests/convergence/test_graph_model_adapters.py`（新增）\n校验客户端不含业务逻辑、RPC 参数与输出格式\nRequirements: 1.3, 1.5"
+    }
+  ],
+  "step_ids": [
+    "17.1",
+    "17.2",
+    "17.3",
+    "17.4",
+    "17.5"
+  ]
+}

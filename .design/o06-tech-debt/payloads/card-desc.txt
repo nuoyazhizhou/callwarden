@@ -1,0 +1,35 @@
+REQ-GAP | debt=O-06 | 上游卡 T-1795956932379-8a5cda68（closed @0594d07）验证期技术债收口：5 必收 + 2 可选（F9 / adj-01 均并入）
+
+【问题】上一卡（daemon::workspace 并行测试 hang 修复）验证与执行过程累积 5 项技术债 + 2 项可选债，本轮一卡收口。全部事实经本轮实读代码/数据复核（行号以开工 HEAD 实读为准）：
+1. 多文件 target_file 白名单失效（治理正确性）：task_collab_lifecycle.rs:285-286 split([',', ';']) 不含 '+'，:311 精确相等。失效机制：'+' 声明 → allowed 仅 1 个整串元素 → 单文件 report 永不匹配 → 一律 E_CHANGE_PATH_NOT_ALLOWED（过严拒绝型）。存量实证（task DB 只读直查）：37 行 '+' 声明属 22 个 closed 任务、0 行混用分隔符、0 个单文件名含 '+'、git ls-files 0 个 '+' 文件名 → 方案冻结为 split 集合加入 '+'（向后兼容历史写法，零文件名冲突），逗号仍为新卡指定规范。
+2. applied_pending_close 死锁诱导（治理可用性）：next_action.rs:1763-1770 规则 6 先于规则 11——applied 状态存在 active lease 即返回 WAITING/WAIT，但 applied→close 的 close 动作恰恰需要 adjudicator 持有该 lease → 被引导等待自己持有的 lease，next_action 永远循环（直接 close RPC 可绕过，上一卡即手工 close 收口）。修复：规则 6 对 applied 状态豁免（holder 为 adjudicator 时不再 WAITING，落入规则 11）。
+3. 生产启动 2× 全量哈希（性能）：dispatch.rs:209-221 DaemonState::default() → authority_id_from_env()（:216，内部 :3070）+ task_db_fingerprint_from_env()（:218）各做一次主库+-wal 全量 SHA-256；authority_id_from_env 全仓仅 default() 一个调用者（grep 实证）。实测 1.6 GiB 生产启动 187s。修复：default() 内恰好哈希一次，authority 从算出的指纹构造，保留 CW_DAEMON_AUTHORITY_ID 显式 pin 短路语义（pin 态改前 1 次 / 改后 1 次；unpinned 态 2→1）。
+4. dispatch.rs:198-199 字段注释与实现不符（文档债）：注释写 sha256 of task_db realpath + size（O(1)），实现（:3093-3148）是 O(size) 全量内容哈希。与第 3 项同文件同函数簇，合并为一个 step。
+5. wshang_probe 未门控（代码卫生）：workspace.rs:596 pub mod wshang_probe 非 #[cfg(test)]；14 个 wshang_probe:: 调用点（:860-:2484）全部位于非 test 编译路径（#[cfg(test)] mod tests 起于 :5010）→ cfg(test) 门控不可行（生产调用点编译失败）。修复：整体移除（模块 + 14 调用点 + 后台输出线程）；历史证据 docs/evidence 只读保留；上一卡 D+ 修复 base_for_test_or_prod（:2349-2366）保留不动。
+可选两项均并入：F9 = config.rs:536 DAEMON_ENV_LOCK（mod tests 内私有 static）暴露为 #[cfg(test)] pub(crate)，TempTaskDbEnv 持有，防跨模块测试 env 竞态（U-08：裸竞态会永久污染指纹）——为第 3 项新测试的前置；adj-01 = .design/daemon-workspace-test-hang/ac-map.md:294/:463 冻结 AC 测试名 test_task_db_fingerprint_contract 与实际名 task_db_fingerprint_is_nonempty_hex_when_env_set（workspace.rs:5076）不符，按该文件 v2.x 惯例做版本化勘误。
+
+【第 3 项并入/拆出判断】并入（与第 4 项合并为 step#4），仅并入「2→1 去重」；O(size)→O(1) 算法变更（scope-revision-e7.md §8bis.3 甲/乙/丙/丁）是语义决策，不进本卡，留 open 由主理人 + reviewer 裁。理由：①去重是语义保持重构，authority_id_from_env 单调用者使重构面收敛于 dispatch.rs；②与注释订正同文件同函数簇，合并一次 review 一次回归；③算法变更改指纹含义与 authority_id 碰撞面，主理人已裁单独立卡。
+
+【范围白名单】
+- rust_ext/src/daemon/task_collab_lifecycle.rs（step#1）
+- rust_ext/src/daemon/task_collab_tests_core.rs（step#1 测试）
+- rust_ext/src/daemon/task_loop/next_action.rs（step#2）
+- rust_ext/src/daemon/task_loop/next_action_test.rs（step#2 测试）
+- rust_ext/src/daemon/config.rs（step#3 F9）
+- rust_ext/src/daemon/workspace.rs（step#3 F9 + step#5 移除探针，串行）
+- rust_ext/src/daemon/dispatch.rs（step#4）
+- .design/daemon-workspace-test-hang/ac-map.md（step#6 勘误）
+- docs/evidence/o06-acceptance.md（new，全卡验收证据）
+
+【明确排除】
+- 不改指纹算法语义（O(size)→O(1) 留后续语义决策卡，OPEN-1）
+- 不改 docs/design/windows-wsl-daemon-coexistence-contract.md（:357 O(1) 描述与 :350 verify_authority「已落地」声称的订正属另一文档债，§8bis.5-#4 有案，不在本轮派工 5 项内，登记 OPEN-2 不扩围）
+- 不删不改 docs/evidence/ 任何历史证据（只读）
+- 不重启 daemon；cw 操作一律 --workspace-id 1（task DB 权威 id，已实查 workspaces.id=1 = callwarden；非 registry ROWID）
+- 不做 git add . / -A / stash
+
+【设计工件】.design/o06-tech-debt/{requirements-brief.md, task-map.md, payloads/}
+【任务图】task-map.md（唯一追溯映射表；建卡后回填 task_id）
+【门禁四件套】见 task-map.md §3：方案对比（step#1 两案、step#5 三案、step#4 三案，含否决理由）；异常场景矩阵 E1-E8；未决项三态（open 3 / assumption 1 / confirmed 5）；基线 d028e60（executor 开工须 git rev-parse HEAD 重读并写进证据）。
+
+【纪律提示】step#4 依赖 step#3（共享 env 锁）；step#5 与 step#3 相交 workspace.rs 串行放行；step#7 收口全量回归。blocked-by 是文字约定，daemon 不强制，实际放行由主理人按 task-map.md 核对前序回执。已知限制：单文件名含 '+' 的声明在 step#1 后会被拆分（仓内 0 个此类文件，测试钉住）。

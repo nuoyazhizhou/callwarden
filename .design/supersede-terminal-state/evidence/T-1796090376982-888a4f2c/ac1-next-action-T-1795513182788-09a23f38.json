@@ -1,0 +1,70 @@
+{
+  "task_id": "T-1795513182788-09a23f38",
+  "lifecycle_status": "superseded",
+  "workflow_status": "superseded",
+  "current_role": null,
+  "next_role": "superseded",
+  "next_action": "finalize",
+  "review": {
+    "state": "not_in_review"
+  },
+  "decision": "COMPLETE",
+  "action": "NONE",
+  "required_role": null,
+  "step_id": null,
+  "task_contract": null,
+  "role_contract": null,
+  "authorization": {
+    "acting_role": null,
+    "lease_role": null,
+    "lease_required": false,
+    "fencing_required": false,
+    "different_agent_instance_from": [],
+    "different_session_from": []
+  },
+  "allowed_paths": [],
+  "forbidden_paths": [],
+  "eligibility": {
+    "verdict": "not_evaluated",
+    "evidence_gate": "not_evaluated",
+    "snapshot": "not_evaluated",
+    "mutation_recheck_required": true
+  },
+  "blocking_conditions": [],
+  "blocking_reasons": [],
+  "prerequisites": [],
+  "revision_hint": null,
+  "routing": {
+    "origin_kind": "system_evaluator",
+    "next_role": "superseded",
+    "next_action": "finalize",
+    "reason": [
+      "已被 T-1795513761767-d77a6c10 替代（终态）"
+    ]
+  },
+  "next_session": null,
+  "source": {
+    "task_status": "superseded",
+    "task_contract_hash": "",
+    "role_contract_hash": "",
+    "evaluated_at": "1796099506.158405"
+  },
+  "inbound_handoff": {
+    "diagnosis": "no_handoff"
+  },
+  "work_order": {
+    "objective": null,
+    "task_title": "rust_ext/src/daemon/fs_handlers.rs:handle_build_graph_async fix 后台闭包open失败出口单飞泄漏与失败回执缺失",
+    "allowed_paths": [],
+    "excluded_paths": [],
+    "acceptance_checks": [],
+    "required_evidence": [],
+    "commands": [],
+    "prior_attempts": [],
+    "prior_handoffs": []
+  },
+  "assignment": null,
+  "assignment_status": "unassigned",
+  "identity_policy": null,
+  "identity_policy_status": "no_contract_revision"
+}

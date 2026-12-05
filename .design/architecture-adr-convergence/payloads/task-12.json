@@ -1,0 +1,58 @@
+{
+  "no": 12,
+  "title": "[ADR-S3] 阶段 3：`graph.db` schema 与 blob 层",
+  "desc": "REQ-ADR-4.1,4.6,4.9,4.11,6.1,6.2,6.3,6.4,6.5,6.6,6.7,6.8,6.9 | spec=architecture-adr-convergence | task=12\n【来源】Kiro spec architecture-adr-convergence，tasks.md 顶层任务 12：阶段 3：`graph.db` schema 与 blob 层（design §8.1 阶段 3）。\n【阶段与依赖】阶段 3。依赖阶段 2 检查点（任务 11）通过。\n【allowed paths】rust_ext/src/daemon/graph_store/schema.rs, rust_ext/src/daemon/graph_store/blob_store.rs, rust_ext/src/daemon/cas.rs, rust_ext/src/daemon/graph_store/gc.rs, rust_ext/src/daemon/graph_store/view_paths.rs, rust_ext/src/daemon/graph_store/batch_writer.rs, rust_ext/tests/blob_props.rs\n【excluded】.kiro/specs/** 下任何文件（requirements/design/tasks.md 只读）；不得 git add . / -A；不得 git stash；不得吸入无关 dirty/untracked 文件（逐路径白名单 capture）。\n【验收与证据】各 step 的 check_items 为验收依据（含 Requirements/Property 引用）；Rust 用例 cargo test 指定测试名，Python 用例 pytest 指定文件；测试日志与 commit hash 随 task.report 上报。可选测试步骤（标 [可选]）为 tasks.md 带 * 的子任务，建为 step 但不阻塞核心实现。\n【回滚条件】按 tasks.md 对应检查点的回滚方式：阶段 3 把图谱配置指回旧库（只读）；graph.db 可删除重建；callwarden.db 不删除。\n【复杂度预检】本任务含 7 个 step，属同一 ownership 线程内的有序 steps，不是并行子任务。Executor 若发现需拆分，改代码前按规则走重规划请求（pre-cutover 登记内部治理缺口交 Planner），不得自行拆 child。\n【步骤编号】12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7（step 顺序与 tasks.md 一致）",
+  "steps": [
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/graph_store/schema.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 12.1 定义 `graph.db` schema\n目标文件：`rust_ext/src/daemon/graph_store/schema.rs`（新增）\n按 design §5.6 建 `snapshots`、`paths`、`snapshot_entries`、`overlay_entries`、`blobs`、`git_oid_cache`、`blob_parses`、`blob_symbols`、`blob_raw_calls`、`blob_imports`、`resolution_scopes`、`resolved_edges` 及 H 层表；`blob_parses` 对 `(blob_id, language, parser_fingerprint)` 加唯一约束\nRequirements: 4.1, 4.6, 6.3"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/graph_store/blob_store.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 12.2 实现 BlobStore（入库与解析）\n目标文件：`rust_ext/src/daemon/graph_store/blob_store.rs`（新增）；依赖任务 12.1\n`ingest_blob` 规范化后按内容哈希去重；`ensure_parsed` 只接收字节与语言；并发写入由唯一约束保证只留一行，落败请求报错或重试；解析失败或超时记录 `status=failed` 且不阻塞快照生成；解析器指纹变化时重新解析\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 12.1\nRequirements: 6.1, 6.2, 6.3, 6.4, 6.6, 6.7"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/cas.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 12.3 将 CAS 并入 blob 层\n目标文件：`rust_ext/src/daemon/cas.rs`；串行于任务 12.2\n`cas_file_cache`、`cas_symbols`、`cas_raw_calls`、`cas_imports` 并入 `graph.db`，不再使用 `cas.db`、`global-cas.db`\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：串行于任务 12.2\nRequirements: 4.11"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/graph_store/gc.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 12.4 实现 blob 垃圾回收与字节缓存策略\n目标文件：`rust_ext/src/daemon/graph_store/gc.rs`（新增）；依赖任务 12.1\n仅回收不被任何 snapshot、overlay、H 层记录引用的 blob；plain repo 与 overlay 的原始字节不缓存\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 12.1\nRequirements: 6.8, 6.9"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/graph_store/view_paths.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 12.5 实现视图层模块路径派生\n目标文件：`rust_ext/src/daemon/graph_store/view_paths.rs`（新增）\n由 `(language, rel_path)` 派生模块路径，不写入 blob 数据\nRequirements: 6.5"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/graph_store/batch_writer.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 12.6 实现图谱批量导入分批提交\n目标文件：`rust_ext/src/daemon/graph_store/batch_writer.rs`（新增）\n单批事务时长不超过 200 ms，可配置\nRequirements: 4.9"
+    },
+    {
+      "action": "test",
+      "target_file": "rust_ext/tests/blob_props.rs",
+      "target_symbol": "",
+      "check_items": "[可选] tasks.md 12.7 编写 blob 属性测试\n目标文件：`rust_ext/tests/blob_props.rs`（新增）；依赖任务 12.2\n**Property 8: blob 去重（CP-08）**\n**Property 9: 内容决定符号（CP-09）**\n**Property 10: 解析至多一次（CP-10）**\n**Validates: Requirements 6.1, 6.2, 6.3, 6.4**\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 12.2\nRequirements: 6.1, 6.2, 6.3, 6.4\nProperties: Property 8: blob 去重（CP-08）；Property 9: 内容决定符号（CP-09）；Property 10: 解析至多一次（CP-10）"
+    }
+  ],
+  "step_ids": [
+    "12.1",
+    "12.2",
+    "12.3",
+    "12.4",
+    "12.5",
+    "12.6",
+    "12.7"
+  ]
+}

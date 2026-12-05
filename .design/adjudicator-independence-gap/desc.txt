@@ -1,0 +1,16 @@
+REQ-GAP | governance gap T-1796038874622-34ae9ae4（同一 agent 跨角色持有 lease 破坏独立性）| 🔴 blocker
+
+目标（设计 docs/design/adjudicator-independence-gap.md §2，主理人已批准）：同一 task 内，已持有 implementer 类角色（executor/implementer）lease 的 agent_id，不得再持有 governance 类角色（reviewer/adjudicator）lease；verdict 提交者与 apply/close 的 reviewer lease holder 同受此约束。fail-closed，新错误码 E_GOVERNANCE_CROSS_ROLE_INDEPENDENCE。
+
+改动一（三入口门禁）：新增判定函数 validate_cross_role_independence（lifecycle_lease.rs），接入 ①lease acquire（双活检查之后）②verdict submit（verdict_evidence_gate.rs，author=reviewer 检查之后）③contract-revise/apply/close 的 validate_reviewer_lease_for_adjudication（task_collab_lifecycle_ops.rs）。按 workspace_id+task_id+agent_id 匹配 task_leases 历史（任意 status 含 released）；governance→implementer 方向 v1 不拦截（step-resolve 工作流依赖，§4.1）；换 session 不构成规避。
+
+改动二（step-resolve lease scope 语义化，§7-2 同批实施）：task_collab_lifecycle.rs:handle_task_step_resolve 的 validate_lease_for_mutation 作用域由 implementer 硬编码改为 planner，同步既有工作流测试。
+
+白名单（contract allowed_edit_scope）：rust_ext/src/daemon/task_loop/lifecycle_lease.rs、rust_ext/src/daemon/task_loop/verdict_evidence_gate.rs、rust_ext/src/daemon/task_collab_lifecycle_ops.rs、rust_ext/src/daemon/task_collab_lifecycle.rs、rust_ext/src/daemon/task_loop/lifecycle_lease_test.rs。
+排除：contract hash 计算、governance projection 展示字段、identity_policy、MCP schema、legacy 模板（§8）。
+
+验收：§4.5 全组用例（负向 4 组 + 正向 3 组，含 step-resolve 新 scope 的负向/正向）全绿；cargo test lifecycle_lease / cargo test verdict 过滤集不回归；cw task list 投影回归。证据：命令输出 + sha256 落 evidence 目录。回滚：revert 单提交，新错误码为增量。
+
+交付附带：governance_exception 留痕事件（F-3 追认，§5/§7-1）——若 daemon 无该事件类型，作为验收外 follow-up 登记（后续任务补事件类型），不阻塞本任务实现。
+
+blocked-by: 无前置依赖。依据基线 HEAD=2e5242d2bc105ad0eed6f68ba70cf0837f4c21c7，canonical workspace 1 / instance 4baea3ff12c2ea5c。身份复用缺口另立任务处置（§7-3），不并入本任务。

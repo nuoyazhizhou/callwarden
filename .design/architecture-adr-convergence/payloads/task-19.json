@@ -1,0 +1,44 @@
+{
+  "no": 19,
+  "title": "[ADR-S4] 阶段 4：删除 Rust CLI 与半成品二进制",
+  "desc": "REQ-ADR-2.1,2.2,2.3,2.4,2.5,2.9 | spec=architecture-adr-convergence | task=19\n【来源】Kiro spec architecture-adr-convergence，tasks.md 顶层任务 19：阶段 4：删除 Rust CLI 与半成品二进制（design §8.1 阶段 4）。\n【阶段与依赖】阶段 4。依赖阶段 3 检查点（任务 18）通过。\n【跨任务依赖（文字约定，daemon 不强制）】任务 20\n【共享文件串行次序】cli/main.py：1.3 → 17.2 → 20.5 → 19.5 → 20.6；rust_ext/Cargo.toml：19.2 → 19.3 → 19.4 → 20.7 → 23.4。Executor 在 target_file 相交时必须先核前序步骤已完成。\n【allowed paths】rust_ext/src/cli/security, rust_ext/src/cli/task, rust_ext/src/cli/pki, rust_ext/src/cli/external, rust_ext/src/cli/file_query, rust_ext/src/cli/grep, rust_ext/src/cli/impact, rust_ext/src/cli/issues_tests, rust_ext/src/cli/search, rust_ext/src/cli/status, rust_ext/src/daemon/services/, rust_ext/src/bin/cw_agent.rs, rust_ext/Cargo.toml, rust_ext/src/bin/cw_client.rs, rust_ext/src/cw_cli.rs, runtime/current, cli/main.py\n【excluded】.kiro/specs/** 下任何文件（requirements/design/tasks.md 只读）；不得 git add . / -A；不得 git stash；不得吸入无关 dirty/untracked 文件（逐路径白名单 capture）。\n【验收与证据】各 step 的 check_items 为验收依据（含 Requirements/Property 引用）；Rust 用例 cargo test 指定测试名，Python 用例 pytest 指定文件；测试日志与 commit hash 随 task.report 上报。可选测试步骤（标 [可选]）为 tasks.md 带 * 的子任务，建为 step 但不阻塞核心实现。\n【回滚条件】按 tasks.md 对应检查点的回滚方式：阶段 4 按提交逐项回退（autobins、cw.exe 部署清理）。\n【步骤编号】19.1, 19.2, 19.3, 19.4, 19.5（step 顺序与 tasks.md 一致）",
+  "steps": [
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/cli/security,rust_ext/src/cli/task,rust_ext/src/cli/pki,rust_ext/src/cli/external,rust_ext/src/cli/file_query,rust_ext/src/cli/grep,rust_ext/src/cli/impact,rust_ext/src/cli/issues_tests,rust_ext/src/cli/search,rust_ext/src/cli/status,rust_ext/src/daemon/services/",
+      "target_symbol": "",
+      "check_items": "tasks.md 19.1 迁移 daemon 复用的 10 个 CLI 库模块\n目标文件：`rust_ext/src/cli/{security,task,pki,external,file_query,grep,impact,issues_tests,search,status}` 移入 `rust_ext/src/daemon/services/`，行为不变，单独提交\n不得在删除 Rust CLI 命令树时删除这些模块\nRequirements: 2.1, 2.2"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/bin/cw_agent.rs,rust_ext/Cargo.toml",
+      "target_symbol": "",
+      "check_items": "tasks.md 19.2 删除 `cw_agent` 并设置 `autobins = false`\n目标文件：`rust_ext/src/bin/cw_agent.rs`、`rust_ext/Cargo.toml`；依赖任务 19.1\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 19.1\nRequirements: 2.3"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/bin/cw_client.rs,rust_ext/Cargo.toml",
+      "target_symbol": "",
+      "check_items": "tasks.md 19.3 删除 `cw-client`\n目标文件：`rust_ext/src/bin/cw_client.rs`、`rust_ext/Cargo.toml` 与部署步骤；串行于任务 19.2\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：串行于任务 19.2\nRequirements: 2.4"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/cw_cli.rs,rust_ext/Cargo.toml,runtime/current",
+      "target_symbol": "",
+      "check_items": "tasks.md 19.4 删除 Rust `cw` bin 并清理已部署文件\n目标文件：`rust_ext/src/cw_cli.rs`、仅服务 CLI 的模块、`rust_ext/Cargo.toml`、`runtime/current` 部署清单、安装器中的旧文件清理；串行于任务 19.3\n消除 PATH 遮蔽风险\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：串行于任务 19.3\nRequirements: 2.5"
+    },
+    {
+      "action": "implement",
+      "target_file": "cli/main.py",
+      "target_symbol": "build_graph_from_c_files",
+      "check_items": "tasks.md 19.5 处置 `cw graph`\n目标文件：`cli/main.py` 中 `build_graph_from_c_files` 相关代码；串行于任务 20.5\n无使用记录则下线；有使用记录则提供 daemon RPC\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：串行于任务 20.5\nRequirements: 2.9"
+    }
+  ],
+  "step_ids": [
+    "19.1",
+    "19.2",
+    "19.3",
+    "19.4",
+    "19.5"
+  ]
+}

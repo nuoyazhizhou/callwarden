@@ -1,0 +1,107 @@
+{
+  "no": 1,
+  "title": "[ADR-S0] 阶段 0：迁移冻结、基线采集与性能诊断",
+  "desc": "REQ-ADR-1.6,2.6,2.7,3.1,3.2,3.3,12.11,13.1,13.2,13.3,13.4,13.5,13.6,13.7,13.8,14.2,14.3,15.1,15.5,16.1,19.1,19.3 | spec=architecture-adr-convergence | task=1\n【来源】Kiro spec architecture-adr-convergence，tasks.md 顶层任务 1：阶段 0：迁移冻结、基线采集与性能诊断（design §8.1 阶段 0）。\n【阶段与依赖】阶段 0。无前置阶段（阶段 0 无写入，无需回滚）。\n【共享文件串行次序】cli/main.py：1.3 → 17.2 → 20.5 → 19.5 → 20.6。Executor 在 target_file 相交时必须先核前序步骤已完成。\n【allowed paths】scripts/ci/check_migration_freeze.py, scripts/ci/baselines/python_authority_refs.txt, scripts/ci/baselines/cargo_bins.txt, rust_ext/src/daemon/diagnostics/timing.rs, cli/timing_option.py, cli/main.py, rust_ext/src/daemon/diagnostics/db_stats.rs, rust_ext/src/daemon/diagnostics/workspace_distribution.rs, rust_ext/src/daemon/migration/digest.rs, rust_ext/src/daemon/migration/baseline_backup.rs, rust_ext/benches/harness/, docs/design/perf-diagnosis-baseline.md, docs/design/pyo3-callsite-inventory.md, docs/design/adr-003-*.md, adr-004-*.md, adr-005-*.md, adr-006-*.md, rust_ext/tests/timing_flag.rs, rust_ext/tests/digest_props.rs, rust_ext/tests/baseline_backup.rs\n【excluded】.kiro/specs/** 下任何文件（requirements/design/tasks.md 只读）；不得 git add . / -A；不得 git stash；不得吸入无关 dirty/untracked 文件（逐路径白名单 capture）。\n【验收与证据】各 step 的 check_items 为验收依据（含 Requirements/Property 引用）；Rust 用例 cargo test 指定测试名，Python 用例 pytest 指定文件；测试日志与 commit hash 随 task.report 上报。可选测试步骤（标 [可选]）为 tasks.md 带 * 的子任务，建为 step 但不阻塞核心实现。\n【回滚条件】按 tasks.md 对应检查点的回滚方式：阶段 0 无写入，无需回滚。\n【复杂度预检】本任务含 14 个 step，属同一 ownership 线程内的有序 steps，不是并行子任务。Executor 若发现需拆分，改代码前按规则走重规划请求（pre-cutover 登记内部治理缺口交 Planner），不得自行拆 child。\n【步骤编号】1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.14（step 顺序与 tasks.md 一致）",
+  "steps": [
+    {
+      "action": "implement",
+      "target_file": "scripts/ci/check_migration_freeze.py,scripts/ci/baselines/python_authority_refs.txt,scripts/ci/baselines/cargo_bins.txt",
+      "target_symbol": "",
+      "check_items": "tasks.md 1.1 实现迁移冻结 CI 门禁（\"不得新增\"模式）\n目标文件：`scripts/ci/check_migration_freeze.py`、`scripts/ci/baselines/python_authority_refs.txt`、`scripts/ci/baselines/cargo_bins.txt`\n扫描 `cli/`、`server/`、`cicd/` 中的 `import callwarden_core`、`from callwarden_core`、`sqlite3.connect(`、`CodeGraphDB(`，基线清单之外的新出现即失败\n检查 `rust_ext/Cargo.toml` 的 `[[bin]]` 数量与 `autobins`，数量变化即失败\n模式参数 `--mode no-new|zero`，本阶段只启用 `no-new`\nRequirements: 3.1, 3.2, 3.3, 19.1, 19.3"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/diagnostics/timing.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 1.2 实现 daemon 计时诊断（TimingReport）\n目标文件：`rust_ext/src/daemon/diagnostics/timing.rs`（新增）及 HTTP 层的最小接入点\n识别请求头 `X-CW-Timing: 1`，返回 design §3.1 的 `TimingReport`；开关关闭时不采集 `sql_statements`\nRequirements: 13.1, 13.3"
+    },
+    {
+      "action": "implement",
+      "target_file": "cli/timing_option.py,cli/main.py",
+      "target_symbol": "",
+      "check_items": "tasks.md 1.3 实现 Python 客户端 `--timing` 选项\n目标文件：`cli/timing_option.py`（新增）与 `cli/main.py` 的单点挂接；串行于任务 1.2\n输出一行 JSON，合并 S1 至 S4 与 `TimingReport`；`CW_TIMING=1` 转成请求头\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：串行于任务 1.2\nRequirements: 13.2"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/diagnostics/db_stats.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 1.4 实现只读数据库统计工具\n目标文件：`rust_ext/src/daemon/diagnostics/db_stats.rs`（新增）\n只读连接（`mode=ro` + `PRAGMA query_only=1`），单条语句，30 秒预算；表与索引空间统计只在在线备份副本上运行，不在生产库上跑 `dbstat`\nRequirements: 13.4, 13.5"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/diagnostics/workspace_distribution.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 1.5 实现 workspace 分布表与三项指标\n目标文件：`rust_ext/src/daemon/diagnostics/workspace_distribution.rs`（新增）\n产出 design §3.3 的分布表，计算路径别名率、内容重复率、越界收录率\nRequirements: 13.6"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/migration/digest.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 1.6 实现治理表摘要函数 `governance_table_digest`\n目标文件：`rust_ext/src/daemon/migration/digest.rs`（新增）\n行规范编码后排序再哈希，结果与行顺序、rowid、`VACUUM`、页布局无关\nRequirements: 16.1"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/migration/baseline_backup.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 1.7 实现阶段 0 备份与基线清单工具\n目标文件：`rust_ext/src/daemon/migration/baseline_backup.rs`（新增）；依赖任务 1.6\n用 SQLite 在线备份 API 备份 `callwarden.db`、`C:\\var\\lib\\callwarden\\registry.db`、`cas.db`、`global-cas.db`；记录 SHA-256；要求 `PRAGMA integrity_check` 返回 `ok`；生成摘要清单与分布表\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 1.6\nRequirements: 15.1"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/benches/harness/",
+      "target_symbol": "",
+      "check_items": "tasks.md 1.8 实现 Benchmark_Harness 基础框架\n目标文件：`rust_ext/benches/harness/`（新增目录，仅测试构建）\n定义 W1 至 W9 负载接口、3 次热身加 20 次计时、冷缓存与热缓存两组结果，输出 JSON\n同时用于阶段 0 基线采集（供阶段 3 对比 W1 至 W8）\nRequirements: 14.2, 14.3, 15.5"
+    },
+    {
+      "action": "implement",
+      "target_file": "docs/design/perf-diagnosis-baseline.md",
+      "target_symbol": "",
+      "check_items": "tasks.md 1.9 产出性能定性、指纹消费方与待测项分类文档\n目标文件：`docs/design/perf-diagnosis-baseline.md`（新增）；依赖任务 1.2、1.4、1.5\n记录每个问题的证据、根因文件与符号、类别（架构/设计/实现）、修复所属阶段\n列出 `authority_id` 与指纹的全部消费方，确认无依赖\"内容变则指纹变\"的逻辑\n对 `cw grep` 超时、`cw stats` watchdog 失败、168.6 秒聚合（M-10）、统计口径差异（M-11）逐项归类\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 1.2、1.4、1.5\nRequirements: 12.11, 13.7, 13.8"
+    },
+    {
+      "action": "implement",
+      "target_file": "docs/design/pyo3-callsite-inventory.md",
+      "target_symbol": "",
+      "check_items": "tasks.md 1.10 产出 PyO3 调用点清单\n目标文件：`docs/design/pyo3-callsite-inventory.md`（新增）\n列出 `callwarden_core` 的每个调用点（约 181 处、23 个生产文件）、替代 RPC 及其是否已存在\n无现成 RPC 的调用点单列，供阶段 4 登记为独立 daemon 任务\nRequirements: 2.6, 2.7"
+    },
+    {
+      "action": "implement",
+      "target_file": "docs/design/adr-003-*.md,adr-004-*.md,adr-005-*.md,adr-006-*.md",
+      "target_symbol": "",
+      "check_items": "tasks.md 1.11 落档 ADR-003 至 ADR-006\n目标文件：`docs/design/adr-003-*.md`、`adr-004-*.md`、`adr-005-*.md`、`adr-006-*.md`（新增，不改动 ADR-001、ADR-002）\n内容取自 design §2 的四份 ADR\nRequirements: 1.6"
+    },
+    {
+      "action": "test",
+      "target_file": "rust_ext/tests/timing_flag.rs",
+      "target_symbol": "",
+      "check_items": "[可选] tasks.md 1.12 编写计时开关单元测试\n目标文件：`rust_ext/tests/timing_flag.rs`（新增）\n开关关闭时响应不含 `sql_statements`；开启时字段齐全\nRequirements: 13.1, 13.3"
+    },
+    {
+      "action": "test",
+      "target_file": "rust_ext/tests/digest_props.rs",
+      "target_symbol": "",
+      "check_items": "[可选] tasks.md 1.13 编写摘要属性测试\n目标文件：`rust_ext/tests/digest_props.rs`（新增）\n**Property 14: 摘要与物理布局无关（CP-14）**\n**Validates: Requirements 16.1**\nRequirements: 16.1\nProperties: Property 14: 摘要与物理布局无关（CP-14）"
+    },
+    {
+      "action": "test",
+      "target_file": "rust_ext/tests/baseline_backup.rs",
+      "target_symbol": "",
+      "check_items": "[可选] tasks.md 1.14 编写备份工具单元测试\n目标文件：`rust_ext/tests/baseline_backup.rs`（新增）\n校验 SHA-256 记录、`integrity_check` 非 `ok` 时失败\nRequirements: 15.1"
+    }
+  ],
+  "step_ids": [
+    "1.1",
+    "1.2",
+    "1.3",
+    "1.4",
+    "1.5",
+    "1.6",
+    "1.7",
+    "1.8",
+    "1.9",
+    "1.10",
+    "1.11",
+    "1.12",
+    "1.13",
+    "1.14"
+  ]
+}

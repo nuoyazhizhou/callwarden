@@ -1,0 +1,44 @@
+{
+  "no": 10,
+  "title": "[ADR-S2] 阶段 2：回滚窗口与增量导回",
+  "desc": "REQ-ADR-15.4,15.9,15.11,18.2,18.3,18.4,18.5,18.6,18.7,18.8,18.9,18.10,18.11 | spec=architecture-adr-convergence | task=10\n【来源】Kiro spec architecture-adr-convergence，tasks.md 顶层任务 10：阶段 2：回滚窗口与增量导回（design §8.1 阶段 2）。\n【阶段与依赖】阶段 2。依赖阶段 1 检查点（任务 6）通过。\n【跨任务依赖（文字约定，daemon 不强制）】任务 1、任务 7、任务 8\n【allowed paths】rust_ext/src/daemon/migration/delta_export.rs, rust_ext/src/daemon/migration/delta_import.rs, rust_ext/src/daemon/migration/rollback_window.rs, rust_ext/tests/delta_roundtrip_props.rs, docs/design/migration-stage2-runbook.md\n【excluded】.kiro/specs/** 下任何文件（requirements/design/tasks.md 只读）；不得 git add . / -A；不得 git stash；不得吸入无关 dirty/untracked 文件（逐路径白名单 capture）。\n【验收与证据】各 step 的 check_items 为验收依据（含 Requirements/Property 引用）；Rust 用例 cargo test 指定测试名，Python 用例 pytest 指定文件；测试日志与 commit hash 随 task.report 上报。可选测试步骤（标 [可选]）为 tasks.md 带 * 的子任务，建为 step 但不阻塞核心实现。\n【回滚条件】按 tasks.md 对应检查点的回滚方式：阶段 2 在 24 小时回滚窗口内经 export/import_governance_delta 回切旧配置；旧库只读、不写。\n【步骤编号】10.1, 10.2, 10.3, 10.4, 10.5（step 顺序与 tasks.md 一致）",
+  "steps": [
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/migration/delta_export.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 10.1 实现 `export_governance_delta`\n目标文件：`rust_ext/src/daemon/migration/delta_export.rs`（新增）；依赖任务 1.6、7.1\n要求 daemon 已停机且已执行 `wal_checkpoint(TRUNCATE)`；以 B2 为基线按主键（无主键表用全部列的多重集键）比较，得出各表插入、更新、删除；排除 `repos`、`workspace_aliases`、`projects`、`project_members`、`authority_meta`\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 1.6、7.1\nRequirements: 18.3, 18.4"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/migration/delta_import.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 10.2 实现 `import_governance_delta`\n目标文件：`rust_ext/src/daemon/migration/delta_import.rs`（新增）；依赖任务 10.1\n导入前核验旧库文件哈希等于阶段 0 备份并复制导入前备份；单个 `BEGIN IMMEDIATE` 事务，按外键拓扑顺序依次应用删除、更新、插入，保留原主键并同步 `sqlite_sequence`\n校验各表摘要（`workspaces` 按七个旧列投影）与 `foreign_key_check`；任一失败则整体判定失败、事务回滚、配置仍指向 `governance.db`，不报告部分成功\n窗口内写入新增表的内容不导回，随 `governance.db` 存档并列出行数；记录每表增删改行数与摘要\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 10.1\nRequirements: 18.5, 18.6, 18.7, 18.8, 18.9, 18.11"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/migration/rollback_window.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 10.3 实现 24 小时回滚窗口管理\n目标文件：`rust_ext/src/daemon/migration/rollback_window.rs`（新增）；依赖任务 7.1\n窗口自配置切换起 24 小时，窗口内不暂停任务写入；窗口结束后不再提供回滚到旧治理库的路径，保留 B2 与阶段 0 备份\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 7.1\nRequirements: 15.11, 18.2, 18.10"
+    },
+    {
+      "action": "test",
+      "target_file": "rust_ext/tests/delta_roundtrip_props.rs",
+      "target_symbol": "",
+      "check_items": "[可选] tasks.md 10.4 编写增量导回属性测试\n目标文件：`rust_ext/tests/delta_roundtrip_props.rs`（新增）\n**Property 23: 增量导回后治理表摘要一致（CP-23）**\n**Validates: Requirements 18.4, 18.6, 18.7**\nRequirements: 18.4, 18.6, 18.7\nProperties: Property 23: 增量导回后治理表摘要一致（CP-23）"
+    },
+    {
+      "action": "test",
+      "target_file": "docs/design/migration-stage2-runbook.md",
+      "target_symbol": "",
+      "check_items": "tasks.md 10.5 编写阶段 2 迁移与回滚运行手册\n目标文件：`docs/design/migration-stage2-runbook.md`（新增）；依赖任务 8.5、10.2\n内容：迁移步骤、校验清单、回滚步骤、证据模板\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 8.5、10.2\nRequirements: 15.4, 15.9, 18.11"
+    }
+  ],
+  "step_ids": [
+    "10.1",
+    "10.2",
+    "10.3",
+    "10.4",
+    "10.5"
+  ]
+}

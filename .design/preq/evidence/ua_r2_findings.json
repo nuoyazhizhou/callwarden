@@ -1,0 +1,65 @@
+[
+  {
+    "id": "UA-01-01",
+    "severity": "blocker",
+    "r1_claim": "第27条动作矩阵与源码不符，两处错锚（staleness.ts、prepare-incremental.mjs:357-360）",
+    "status": "closed",
+    "evidence": "a426efb 将矩阵改为 change-classifier.ts 实测规则，逐档核对：structuralCount===0→SKIP(:31-44)；>30 或 >50%→FULL_UPDATE(:47-63)；顶层目录变化或 >10→ARCHITECTURE_UPDATE(:73-83)；其余→PARTIAL_UPDATE(:85-93)，与 :15-19 docstring 一致。错锚 staleness.ts 已移除（全文 grep 无 staleness.ts: 引用）；prepare-incremental.mjs 锚点改 :353-360（无指纹基线保守判 STRUCTURAL，实测 :353-361）与 :595-600（classifyUpdate 调用，实测 :595-600）。fingerprint.ts:112-161（指纹字段 :123-132）、:153-161（无结构分析保守 STRUCTURAL）均实测一致"
+  },
+  {
+    "id": "UA-01-02",
+    "severity": "blocker",
+    "r1_claim": "第28条虚构 >10% 阈值与失败升级 FULL_UPDATE 路径",
+    "status": "closed",
+    "evidence": "a426efb 删除 10% 阈值与升级路径（全文 grep 无 '10%' 残留）。二元判定实测 validate-incremental-symbols.mjs:374 report.ok=errors.length===0&&unresolvedFiles.length===0，:372 unresolvedFiles=含未确认缺失符号的文件；'确认源码删除才放行' 实测 :243 still-present / :268 deleted（仅在 base/head 严格解析、无 compatible gaps/effects 时赋值）；finalize-incremental.mjs:501-503 抛 'Unresolved incremental symbol loss; baseline not advanced'，抛错在 :504 图写入与 :518-519 基线推进之前；:413-415 FULL_UPDATE 拒绝增量 finalize；prepare-symbol-retry.mjs:2 exactly-one、:22-23 仅 PARTIAL/ARCHITECTURE、:37 按 unresolvedFiles 定向、:28-30 同 commits 已用即拒、:101-105 attempt=1 先持久化再改批次；SKILL.md:418 符号门、:432 恰好一次修复、:440 失败 STOP 不发布不推进，逐行命中"
+  },
+  {
+    "id": "UA-01-03",
+    "severity": "suggestion",
+    "r1_claim": "第26条回退表述失实（无解析器或脚本失败才回退纯 LLM）",
+    "status": "closed",
+    "evidence": "a426efb 改为脚本失败=硬失败止于报告。实测 file-analyzer.md:78 'the bundled script is the sole extraction path'、:80 缺输出文件亦按硬失败、:150 'Do NOT re-read the source files unless the script skipped a file or you need to understand a specific pattern that the script could not capture'、:148 Phase 2 标题、:17/:254 语义字段 summary/tags/complexity/edges；'按 fileCategory 映射' 有 extract-structure-result.mjs:134（callGraph 按 fileCategory 选择）与 file-analyzer.md:124-135（非码类结构字段/子节点前缀）支撑"
+  },
+  {
+    "id": "UA-01-04",
+    "severity": "suggestion",
+    "r1_claim": "第30条 SKILL.md 行号越界（1066,1167-1180）",
+    "status": "closed",
+    "evidence": "SKILL.md 实测 1024 行（wc -l）；:346 'Run up to 5 subagents concurrently'、:363 batch-<batchIndex>.json 输出命名、:380 'Output naming is per-batchIndex — no fusion' 三行 grep -n 精确命中；merge-batch-graphs.py:163 parse_batch_filename（正则 :173）、file-analyzer.md:75 临时目录+batchIndex、:493-498 命名契约均一致"
+  },
+  {
+    "id": "UA-01-05",
+    "severity": "suggestion",
+    "r1_claim": "第32条依赖名 @xadanile-claude/louvain-graph 不存在",
+    "status": "closed",
+    "evidence": "实测 compute-batches.mjs:56 import louvain from 'graphology-communities-louvain'；package.json:14 graphology-communities-louvain ^2.0.2；原包名已从报告移除"
+  },
+  {
+    "id": "UA-01-06",
+    "severity": "suggestion",
+    "r1_claim": "不适用第4条引用不存在的 voice agent、批量≤12 归属错误",
+    "status": "closed",
+    "evidence": "agents/ 目录无 understand-voice*/interactive-chat/repo-documenter 文件；实测 tour-builder.md:4-5 '5-15 pedagogical steps'；SKILL.md:678 'batches of at most 12' 归属 code-lesson-writer；改写为课程化教学输出属实"
+  },
+  {
+    "id": "UA-02-02",
+    "severity": "suggestion",
+    "r1_claim": "复核记录 agents 清单与实际不符",
+    "status": "closed",
+    "evidence": "实测 agents/ 恰 12 个 .md：architecture-analyzer/article-analyzer/assemble-reviewer/code-lesson-writer/container-namer/design-analyzer/domain-analyzer/file-analyzer/graph-reviewer/knowledge-graph-guide/project-scanner/tour-builder，与修订后清单逐一一致"
+  },
+  {
+    "id": "UA-02-03",
+    "severity": "suggestion",
+    "r1_claim": "第四节摘要沿用旧符号丢失门表述",
+    "status": "closed",
+    "evidence": "报告 :289 摘要已同步为 '符号丢失门（未确认删除即阻断发布 + 恰一次定向重试，失败基线不推进）'，与第28条修订语义一致"
+  },
+  {
+    "id": "UA-R2-RESIDUAL",
+    "severity": "nit",
+    "r1_claim": "（R2 新增自查项）全文残留与新不实表述清查",
+    "status": "closed",
+    "evidence": "全文 grep '10%|1066|1167|1600 行|understand-voice|repo-documenter|@xadanile|staleness.ts:|专跑|SKIP 文件'：仅命中修订后的 26/27/28/摘要行及无关章节（hermes/orca/code-review-graph 的'升级/四档/重试一次'属不同语境）；第97行 SKILL.md 行数改 1024 实测吻合、辅读新增 change-classifier.ts 文件存在；未发现新引入的不实表述。备注（不阻塞）：第30条 merge-batch-graphs.py:178 锚点为 batch_sort_key（正则在 :173，属 :163 函数内），为沿用的函数级锚定，非不实表述"
+  }
+]

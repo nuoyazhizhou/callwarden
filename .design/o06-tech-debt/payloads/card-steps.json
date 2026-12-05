@@ -1,0 +1,44 @@
+[
+  {
+    "action": "fix",
+    "target_file": "rust_ext/src/daemon/task_collab_lifecycle.rs, rust_ext/src/daemon/task_collab_tests_core.rs",
+    "target_symbol": "handle_task_report",
+    "check_items": "C-O6-1 多文件 target_file 白名单修复（第 1 项，治理正确性）。方案已按证据冻结：task_collab_lifecycle.rs:285-286 的 split 集合由 [',', ';'] 加入 '+' 变为 [',', ';', '+']。依据（task DB 只读直查 + git ls-files）：37 行 '+' 声明属 22 个 closed 任务、0 行混用分隔符、0 个单文件名含 '+'、仓内 0 个 '+' 文件名——'+' 是历史既成写法，加入后零文件名冲突且向后兼容。必达：①:311 精确相等语义不变；②新增单测（落 task_collab_tests_core.rs，沿用 handle_task_report 既有夹具）三例：a.rs,b.rs 声明两文件 report 均通过；a.rs+b.rs 声明两文件 report 均通过（缺陷修复本体）；单文件常规名声明 report 通过无回归；③已知限制钉测试：单文件名含 '+'（如 c++.rs）声明会被拆分导致不匹配——测试注释与证据写明；④cargo test --lib daemon::task_collab 全绿；⑤产物 docs/evidence/o06-acceptance.md 记录 diff 与测试原文。禁区：不改 :311 匹配语义（不得放宽为前缀/通配匹配）、不改其他校验分支、不改 E_CHANGE_PATH_NOT_ALLOWED 错误码。"
+  },
+  {
+    "action": "fix",
+    "target_file": "rust_ext/src/daemon/task_loop/next_action.rs, rust_ext/src/daemon/task_loop/next_action_test.rs",
+    "target_symbol": "evaluate_next_action_inner",
+    "check_items": "C-O6-2 applied_pending_close 死锁诱导豁免（第 2 项，治理可用性）。机制（实读确认）：next_action.rs:1763-1770 规则 6 先于规则 11，applied 状态只要有 active lease 就返回 WAITING/WAIT；而 applied→close 的 close 动作需要 adjudicator 持有该 lease → 被引导等待自己持有的 lease，next_action 永远循环（直接 close RPC 可绕过，上一卡即手工 close 收口）。修复：规则 6 对 applied 状态豁免——豁免条件收窄为两条件同时成立：task_status==\"applied\" 且 active lease holder 为 adjudicator，此时不再返回 WAITING，落入规则 11 的 adjudicate_outcome（phase applied_pending_close）。必达：①新增单测（落 next_action_test.rs）四例：applied+adjudicator lease → 规则 11 结果非 WAITING；applied+非 adjudicator lease → 仍 WAITING；非 applied（如 in_progress）+adjudicator lease → 仍 WAITING（规则 6 对非 applied 不变）；applied+无 lease → 规则 11 结果（原路径不变）；②若既有测试断言旧行为（applied+lease→WAITING），属行为变更本意，改测试须在证据中逐条声明理由；③cargo test --lib daemon::task_loop 全绿；④产物 docs/evidence/o06-acceptance.md 记录 diff、四例测试原文与豁免条件说明。禁区：豁免不得放宽到非 applied 状态、不得改 wait_outcome / active_lease_role 语义、不得动 lease 过期逻辑。"
+  },
+  {
+    "action": "fix",
+    "target_file": "rust_ext/src/daemon/config.rs, rust_ext/src/daemon/workspace.rs",
+    "target_symbol": "DAEMON_ENV_LOCK",
+    "check_items": "C-O6-3 F9：DAEMON_ENV_LOCK 跨模块共享（可选第 1 项，test-only，step#4 前置）。现状（实读）：config.rs:536 static DAEMON_ENV_LOCK 位于 mod tests（:520 起）内模块私有，workspace.rs 的 TempTaskDbEnv 无法持有 → 跨模块 env 竞态（U-08：config.rs:694 测试窗口内写假路径，其他模块并发构造 DaemonState 会永久持有错指纹）。修复：①将 DAEMON_ENV_LOCK 移到 #[cfg(test)] pub(crate) 可达位置（config.rs 内或独立 test-only 模块），IsolatedDaemonEnv 与 workspace.rs TempTaskDbEnv 共用同一把锁；②TempTaskDbEnv 持锁覆盖 guard 全生命周期（RAII）；③两处 doc comment 写明「不可嵌套获取」约束（Mutex 非重入，嵌套死锁）；④新增单测：两 guard 顺序（非嵌套）获取不死锁。必达：config.rs 既有 IsolatedDaemonEnv 测试全绿（含 test_apply_env_overrides_task_db）；cargo test --lib daemon::config 与 daemon::workspace 全绿；纯 test 改动，生产路径零改动（cargo build --lib 后 rlib grep -a DAEMON_ENV_LOCK | wc -l == 0）。产物 docs/evidence/o06-acceptance.md 记录 diff 与锁所有权说明。禁区：不改 IsolatedDaemonEnv 语义、不引入生产可见的锁、不得用裸 OnceLock 缓存指纹（属后续算法卡决策面）。"
+  },
+  {
+    "action": "fix",
+    "target_file": "rust_ext/src/daemon/dispatch.rs",
+    "target_symbol": "DaemonState::default",
+    "check_items": "C-O6-4 生产启动指纹 2→1 去重 + :198 注释订正（第 3+4 项合并，性能 + 文档债）。现状（实读）：dispatch.rs:209-221 DaemonState::default() 调 authority_id_from_env()（:216，内部 :3070 调 task_db_fingerprint_from_env()）+ task_db_fingerprint_from_env()（:218）各做一次主库+-wal 全量 SHA-256；authority_id_from_env 全仓仅 default() 一个调用者（grep 实证）；1.6 GiB 生产启动实测 187s。修复：①default() 内 task_db_fingerprint_from_env() 恰好调用 1 次，authority 从算出的指纹构造（新增内部辅助或参数化），保留 CW_DAEMON_AUTHORITY_ID 显式 pin 短路语义——pin 态改前 1 次哈希、改后仍 1 次；unpinned 态 2→1；②dispatch.rs:198-199 字段注释订正为与实现一致：sha256(主库与 -wal 规范路径、存在标志、长度与全文件内容)（O(size)），删去「realpath + size」O(1) 表述；③算法语义零改动（O(size)→O(1) 属 §8bis.3 语义决策，不进本卡）。必达：①行为等价测试（临时小 task DB 文件防撞 60s watchdog，必须在 step#3 的共享 DAEMON_ENV_LOCK 内运行）：default().task_db_fingerprint == task_db_fingerprint_from_env() 且 default().authority_id == authority_id_from_env()，有/无 CW_DAEMON_AUTHORITY_ID pin 各一轮；②结构证据：diff 显示 default() 路径仅一次指纹调用；③cargo test --lib daemon::dispatch 全绿（62 个既有测试不降）；④产物 docs/evidence/o06-acceptance.md 记录 diff 与等价测试原文。禁区：不改指纹算法与 authority_id 派生格式（host/platform/user/fingerprint 逐位不变）、不改 pin 短路语义、不动 :3093-3148 实现、不得引入 OnceLock/全局缓存（U-08 已否决）。"
+  },
+  {
+    "action": "fix",
+    "target_file": "rust_ext/src/daemon/workspace.rs",
+    "target_symbol": "wshang_probe",
+    "check_items": "C-O6-5 wshang_probe 整体移除（第 5 项，代码卫生）。定性（实读）：workspace.rs:596 pub mod wshang_probe 非 #[cfg(test)]；14 个 wshang_probe:: 调用点（:860/:879/:941/:969/:974/:978/:990/:1630/:1671/:1829/:1935/:2373/:2394/:2484）全部位于非 test 编译路径（#[cfg(test)] mod tests 起于 :5010，调用点全在其前）→ cfg(test) 门控编译不可行，修复=整体移除。必达：①删除 wshang_probe 模块全部代码（含后台输出线程与 CALLWARDEN_WSHANG_PROBE env 读取）、14 个调用点及其专用注释；②上一卡 D+ 修复 base_for_test_or_prod（:2349-2366 的 #[cfg(test)] 占位分支）保留不动——那是 hang 修复本体，不是探针；③docs/evidence/ 历史证据只读不删（探针归因表是已归档诊断记录）；④源码 grep -rn wshang_probe（rust_ext/）== 0；⑤cargo build --lib 成功，重建后 rlib grep -a -o wshang_probe | wc -l == 0（附命令原文与重建时间戳）；⑥cargo test --lib daemon::workspace 全绿且 passed >= 185（上一卡基线不降、不新增 #[ignore]）；⑦与 step#3 相交本文件，串行放行（blocked-by step#3）。产物 docs/evidence/o06-acceptance.md 记录删除清单与 rlib 验证原文。禁区：只删插桩行，不得顺带改 read_conn/init_conn/属主探测业务语义、不得动 D+ 分支、不得改 docs/evidence。"
+  },
+  {
+    "action": "fix",
+    "target_file": ".design/daemon-workspace-test-hang/ac-map.md",
+    "target_symbol": "AC-1-7",
+    "check_items": "C-O6-6 adj-01：冻结名勘误（可选第 2 项，纯文档）。事实（实读）：.design/daemon-workspace-test-hang/ac-map.md:294 与 :463 冻结 AC 写的测试名 test_task_db_fingerprint_contract 不存在；实际测试名为 task_db_fingerprint_is_nonempty_hex_when_env_set（workspace.rs:5076）。修复：按该文件既有 v2.x 版本化惯例加勘误记录（v2.7+），把 :294 验收命令与 :463 AC-1-7 判据中的测试名改为实际名，勘误段注明原冻结名、更正理由（冻结名从未存在，实读 workspace.rs:5076）与更正时间。必达：①两处测试名与 workspace.rs:5076 一致；②勘误以版本化条目呈现，不篡改历史版本记录（v2.3-v2.6 原文保留）；③grep ac-map.md 中 test_task_db_fingerprint_contract 仅允许出现在勘误说明的「原值引用」中；④纯文档改动，零源码变更（git status 仅 ac-map.md）；⑤产物 docs/evidence/o06-acceptance.md 记录勘误 diff。禁区：不改其他 AC 判据强度、不改 task_id/verdict 引用、不动该文件其他段落语义。"
+  },
+  {
+    "action": "test",
+    "target_file": "docs/evidence/o06-acceptance.md",
+    "target_symbol": "DaemonState::default",
+    "check_items": "C-O6-7 全卡收口回归 + 验收证据（blocked-by step#1..#6 全部回执）。必达：①cargo test --lib 全量跑完：filtered out == 0、failed == 0、计数闭合 passed+failed+ignored == 收集数，结果行原文整行摘录（不转述）；②grep -c 'has been running for over 60 seconds' == 0（上一卡已清零，本卡不得回退）；③全量墙钟与上一卡 closed 基线（HEAD 0594d07 时代）同阶或更优，记录宿主负载说明；④六步逐项验收结论汇总表（C-O6-1..C-O6-6 各自 PASS/FAIL 与证据指针）；⑤所有 step 的产物统一落在 docs/evidence/o06-acceptance.md（每 step 追加段落），全文无空值、无孤值（每个数值可追到原始日志某一行）。红线：本卡不做指纹算法语义变更、不重验内存泄漏、不对 T6-02 泄漏下任何结论。若全量出现新 fail，判 FAIL 回 planner，不得以「与本项目无关」豁免。"
+  }
+]

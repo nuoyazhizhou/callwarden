@@ -1,0 +1,16 @@
+{
+  "no": 6,
+  "title": "[ADR-S1] 检查点：阶段 1 验收",
+  "desc": "REQ-ADR-15.2,15.3,15.13,15.14 | spec=architecture-adr-convergence | task=6\n【来源】Kiro spec architecture-adr-convergence，tasks.md 顶层任务 6：检查点：阶段 1 验收（design §8.1 阶段 1）。\n【阶段与依赖】阶段 1。依赖止血任务 T-1796049599272-3ba58568 已交付或同批交付（tasks.md 任务 3.1，对应 E_STAGE1_PREREQ_MISSING）；同时依赖阶段 0 检查点（任务 2）。\n【allowed paths】.design/architecture-adr-convergence/evidence/stage1-checkpoint-task6.md\n【excluded】.kiro/specs/** 下任何文件（requirements/design/tasks.md 只读）；不得 git add . / -A；不得 git stash；不得吸入无关 dirty/untracked 文件（逐路径白名单 capture）。\n【检查点验收要点（取自 tasks.md）】\n- 验收：指纹阶段对 1.6 GB 库小于 1 秒；测试套件不在生产数据根产生文件；相对登记根与绝对 rel_path 被拒绝；`E_STAGE1_PREREQ_MISSING` 检查生效\n- 回滚演练：逐个关闭阶段 1 开关，确认行为恢复；用 `CW_DAEMON_AUTHORITY_ID` pin 验证客户端连续性\n- Ensure all tests pass, ask the user if questions arise.\n【证据】检查点步骤产出验收记录与回滚演练记录，落 .design/architecture-adr-convergence/evidence/；关联任务各 step 的 commit/测试日志逐条引用。\n【回滚条件】按 tasks.md 对应检查点的回滚方式：阶段 1 逐个关闭变更开关并用 CW_DAEMON_AUTHORITY_ID pin 保持客户端连续性。\n【步骤编号】6（step 顺序与 tasks.md 一致）",
+  "steps": [
+    {
+      "action": "audit",
+      "target_file": ".design/architecture-adr-convergence/evidence/stage1-checkpoint-task6.md",
+      "target_symbol": "",
+      "check_items": "tasks.md 6 检查点：阶段 1 验收（检查点；证据落 .design/architecture-adr-convergence/evidence/stage1-checkpoint-task6.md，不改 .kiro/specs）\n验收：指纹阶段对 1.6 GB 库小于 1 秒；测试套件不在生产数据根产生文件；相对登记根与绝对 rel_path 被拒绝；`E_STAGE1_PREREQ_MISSING` 检查生效\n回滚演练：逐个关闭阶段 1 开关，确认行为恢复；用 `CW_DAEMON_AUTHORITY_ID` pin 验证客户端连续性\nEnsure all tests pass, ask the user if questions arise.\nRequirements: 15.2, 15.3, 15.13, 15.14"
+    }
+  ],
+  "step_ids": [
+    "6"
+  ]
+}

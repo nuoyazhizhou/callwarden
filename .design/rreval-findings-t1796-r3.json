@@ -1,0 +1,17 @@
+[
+  {
+    "severity": "info",
+    "subject": "[owner_route:planner][scope:in_scope] ℹ️ 越界在途改动未进入整改提交链——task_collab_contract.rs（rustfmt 风格化）与 server_authority_residue_audit.json 仍未提交",
+    "fact": "工作树存在 M rust_ext/src/daemon/task_collab_contract.rs（+103/-40，经抽查为 import 排序/行折叠/纯格式重排，无语义变化）与 M deliverables/software-company/server_authority_residue_audit.json（审计副产品）。三个整改提交（c1a676b/55cb617/ffcb7cf）的 --name-only 均不含这两文件，提交链隔离成立。处置建议：按 r3 handoff §二纪律（不触碰归属未对账的 task_collab_contract.rs 在途改动）保持未提交，待归属对账后由对应任务收编；不阻塞本 verdict。"
+  },
+  {
+    "severity": "info",
+    "subject": "[owner_route:planner][scope:adjacent_defect] ℹ️ 接线③ holder 查询 map_err 吞掉底层错误类型且按 id ASC 取首个 active reviewer lease",
+    "fact": "task_collab_lifecycle_apply.rs 两处 reviewer holder 查询以 .map_err(|_| E_LEASE_NOT_FOUND) 统一映射，不区分 QueryReturnedNoRows 与 infra 错误；且 ORDER BY id ASC LIMIT 1 在存在多行 active reviewer lease 时取首个——依赖 acquire 路径强制的单 active 槽位不变量。前置 validate_lease_for_mutation 已在同一事务验证调用者持有 active reviewer lease，实际风险极低。处置建议：登记 follow-up，后续区分错误类型并显式断言单 active 行。"
+  },
+  {
+    "severity": "info",
+    "subject": "[owner_route:planner][scope:in_scope] ℹ️ 域层 implementer 类变体集比设计 §4.1 字面更宽（含 planner/tester/evidence），fail-closed 更严",
+    "fact": "cross_role_independence_violation 经 role_in_match(executor) 匹配 role IN (executor,planner,implementer,tester,evidence)，比设计 §4.1 字面 {executor, implementer} 宽。该语义为 r2 已批准的域层实现且本批零改动（git diff e82e9b8..ffcb7cf 对域层文件为空），生产入口复用同一函数，无漂移。无需动作，仅留痕口径。"
+  }
+]

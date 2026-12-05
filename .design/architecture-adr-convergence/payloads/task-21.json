@@ -1,0 +1,37 @@
+{
+  "no": 21,
+  "title": "[ADR-S4] 阶段 4：门禁收紧、发布物检查与文档",
+  "desc": "REQ-ADR-1.4,2.10,15.6,19.2,19.3 | spec=architecture-adr-convergence | task=21\n【来源】Kiro spec architecture-adr-convergence，tasks.md 顶层任务 21：阶段 4：门禁收紧、发布物检查与文档（design §8.1 阶段 4）。\n【阶段与依赖】阶段 4。依赖阶段 3 检查点（任务 18）通过。\n【跨任务依赖（文字约定，daemon 不强制）】任务 20\n【allowed paths】scripts/ci/check_migration_freeze.py, scripts/ci/check_cargo_bins.py, scripts/ci/check_release_artifacts.py, docs/design/migration-manifest.md, tests/convergence/test_daemon_unavailable.py\n【excluded】.kiro/specs/** 下任何文件（requirements/design/tasks.md 只读）；不得 git add . / -A；不得 git stash；不得吸入无关 dirty/untracked 文件（逐路径白名单 capture）。\n【验收与证据】各 step 的 check_items 为验收依据（含 Requirements/Property 引用）；Rust 用例 cargo test 指定测试名，Python 用例 pytest 指定文件；测试日志与 commit hash 随 task.report 上报。可选测试步骤（标 [可选]）为 tasks.md 带 * 的子任务，建为 step 但不阻塞核心实现。\n【回滚条件】按 tasks.md 对应检查点的回滚方式：阶段 4 按提交逐项回退（autobins、cw.exe 部署清理）。\n【步骤编号】21.1, 21.2, 21.3, 21.4（step 顺序与 tasks.md 一致）",
+  "steps": [
+    {
+      "action": "implement",
+      "target_file": "scripts/ci/check_migration_freeze.py,scripts/ci/check_cargo_bins.py",
+      "target_symbol": "zero",
+      "check_items": "tasks.md 21.1 将 CI 门禁切换为零容忍\n目标文件：`scripts/ci/check_migration_freeze.py`（模式切到 `zero`）、`scripts/ci/check_cargo_bins.py`（新增，校验 `autobins=false`、`[[bin]]` 数量、`crate-type` 不含 `cdylib`）；依赖任务 20.7\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 20.7\nRequirements: 19.2, 19.3"
+    },
+    {
+      "action": "implement",
+      "target_file": "scripts/ci/check_release_artifacts.py",
+      "target_symbol": "",
+      "check_items": "tasks.md 21.2 实现发布物检查\n目标文件：`scripts/ci/check_release_artifacts.py`（新增）\n发布物不得含 Rust `cw.exe`、`cw-client.exe`、`callwarden_core`\nRequirements: 15.6"
+    },
+    {
+      "action": "implement",
+      "target_file": "docs/design/migration-manifest.md",
+      "target_symbol": "",
+      "check_items": "tasks.md 21.3 更新 migration-manifest\n目标文件：`docs/design/migration-manifest.md`\n删除双实现条目，解决 Rust CLI 状态的矛盾描述\nRequirements: 2.10"
+    },
+    {
+      "action": "test",
+      "target_file": "tests/convergence/test_daemon_unavailable.py",
+      "target_symbol": "",
+      "check_items": "[可选] tasks.md 21.4 编写 daemon 不可用行为测试\n目标文件：`tests/convergence/test_daemon_unavailable.py`（新增）\n断言报告 `DaemonUnavailableError`、非零退出、未打开任何数据库文件\nRequirements: 1.4"
+    }
+  ],
+  "step_ids": [
+    "21.1",
+    "21.2",
+    "21.3",
+    "21.4"
+  ]
+}

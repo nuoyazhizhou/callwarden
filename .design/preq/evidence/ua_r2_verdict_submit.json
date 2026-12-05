@@ -1,0 +1,14 @@
+request_id=req-ua-r2-remediation-23a16987-7d87-4574-be3e-e21dc193fe82
+rc=0
+{
+  "ok": true,
+  "method": "verdict.submit",
+  "result": {
+    "success": true,
+    "task_id": "T-1795466680015-c461ec68",
+    "verdict_id": "V-87b4f522b16797c32234dae6",
+    "event_id": 1009,
+    "submitted_at": 1796125316.0,
+    "replayed": false
+  }
+}

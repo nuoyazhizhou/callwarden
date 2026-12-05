@@ -1,0 +1,58 @@
+{
+  "no": 5,
+  "title": "[ADR-S1] 阶段 1：authority 指纹与 CI 门禁",
+  "desc": "REQ-ADR-12.1,12.2,12.3,12.4,12.5,12.6,12.7,12.8,12.9,12.10,15.3,19.4,19.5,19.6,19.7 | spec=architecture-adr-convergence | task=5\n【来源】Kiro spec architecture-adr-convergence，tasks.md 顶层任务 5：阶段 1：authority 指纹与 CI 门禁（design §8.1 阶段 1）。\n【阶段与依赖】阶段 1。依赖止血任务 T-1796049599272-3ba58568 已交付或同批交付（tasks.md 任务 3.1，对应 E_STAGE1_PREREQ_MISSING）；同时依赖阶段 0 检查点（任务 2）。\n【共享文件串行次序】rust_ext/src/daemon/dispatch.rs：仅 5.2（体量大，同批不得有其他任务修改）。Executor 在 target_file 相交时必须先核前序步骤已完成。\n【allowed paths】rust_ext/src/daemon/authority_service.rs, rust_ext/src/daemon/dispatch.rs, scripts/ci/check_startup_bench.py, rust_ext/benches/startup_bench.rs, scripts/ci/check_property_coverage.py, tests/convergence/git_fixtures.py, rust_ext/tests/authority_props.rs, rust_ext/tests/authority_unit.rs\n【excluded】.kiro/specs/** 下任何文件（requirements/design/tasks.md 只读）；不得 git add . / -A；不得 git stash；不得吸入无关 dirty/untracked 文件（逐路径白名单 capture）。\n【验收与证据】各 step 的 check_items 为验收依据（含 Requirements/Property 引用）；Rust 用例 cargo test 指定测试名，Python 用例 pytest 指定文件；测试日志与 commit hash 随 task.report 上报。可选测试步骤（标 [可选]）为 tasks.md 带 * 的子任务，建为 step 但不阻塞核心实现。\n【回滚条件】按 tasks.md 对应检查点的回滚方式：阶段 1 逐个关闭变更开关并用 CW_DAEMON_AUTHORITY_ID pin 保持客户端连续性。\n【复杂度预检】本任务含 7 个 step，属同一 ownership 线程内的有序 steps，不是并行子任务。Executor 若发现需拆分，改代码前按规则走重规划请求（pre-cutover 登记内部治理缺口交 Planner），不得自行拆 child。\n【步骤编号】5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7（step 顺序与 tasks.md 一致）",
+  "steps": [
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/authority_service.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 5.1 实现 AuthorityService\n目标文件：`rust_ext/src/daemon/authority_service.rs`（新增）\n`governance_fingerprint` 基于规范路径、`db_uuid`、`restore_epoch`、文件身份，不打开 `graph.db`，读取字节数与库大小无关；`init_authority_meta` 用 OS CSPRNG 生成 `db_uuid`；`on_restore_from_backup` 递增 `restore_epoch`；缺少 `db_uuid` 时拒绝启动；文件身份不可用时用空串并记录降级\nRequirements: 12.1, 12.2, 12.3, 12.4, 12.5, 12.7, 12.8, 12.10"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/dispatch.rs",
+      "target_symbol": "authority_and_fingerprint_from_env",
+      "check_items": "tasks.md 5.2 将新指纹接入 daemon 启动\n目标文件：`rust_ext/src/daemon/dispatch.rs`（替换 `authority_and_fingerprint_from_env` 的调用）；串行于任务 5.1，此文件体量大，同批不得有其他任务修改\n`CW_DAEMON_AUTHORITY_ID` 优先于计算值，受阶段 1 开关控制\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：串行于任务 5.1\nRequirements: 12.6, 15.3"
+    },
+    {
+      "action": "implement",
+      "target_file": "scripts/ci/check_startup_bench.py,rust_ext/benches/startup_bench.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 5.3 实现启动基准门禁（fail-closed）\n目标文件：`scripts/ci/check_startup_bench.py`、`rust_ext/benches/startup_bench.rs`（新增）；依赖任务 5.2\n两个库规模下比较启动时间比值，超阈值失败；基准因基础设施错误或被跳过而无测量值时按失败处理；1.6 GB 级库的指纹阶段需小于 1 秒\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 5.2\nRequirements: 12.9, 19.4, 19.7"
+    },
+    {
+      "action": "implement",
+      "target_file": "scripts/ci/check_property_coverage.py",
+      "target_symbol": "",
+      "check_items": "tasks.md 5.4 实现属性测试覆盖矩阵检查\n目标文件：`scripts/ci/check_property_coverage.py`（新增）\n校验 CP-01 至 CP-23 均有对应属性测试且迭代次数不少于 100\nRequirements: 19.5"
+    },
+    {
+      "action": "test",
+      "target_file": "tests/convergence/git_fixtures.py",
+      "target_symbol": "",
+      "check_items": "tasks.md 5.5 实现真实 git 集成测试夹具\n目标文件：`tests/convergence/git_fixtures.py`（新增）\n构造主仓、worktree、子模块、两个分支，以及多仓库 C 项目；只使用基准数据根\nRequirements: 19.6"
+    },
+    {
+      "action": "test",
+      "target_file": "rust_ext/tests/authority_props.rs",
+      "target_symbol": "",
+      "check_items": "[可选] tasks.md 5.6 编写指纹属性测试\n目标文件：`rust_ext/tests/authority_props.rs`（新增）\n**Property 16: 指纹不读图谱库（CP-16）**\n**Property 17: 指纹 O(1)（CP-17）**\n**Property 18: 指纹区分库（CP-18）**\n**Validates: Requirements 12.1, 12.2, 12.3, 12.4, 12.5, 12.9**\nRequirements: 12.1, 12.2, 12.3, 12.4, 12.5, 12.9\nProperties: Property 16: 指纹不读图谱库（CP-16）；Property 17: 指纹 O(1)（CP-17）；Property 18: 指纹区分库（CP-18）"
+    },
+    {
+      "action": "test",
+      "target_file": "rust_ext/tests/authority_unit.rs",
+      "target_symbol": "",
+      "check_items": "[可选] tasks.md 5.7 编写指纹单元测试\n目标文件：`rust_ext/tests/authority_unit.rs`（新增）\n覆盖 pin 优先级、缺少 `db_uuid` 拒绝启动、文件身份降级\nRequirements: 12.6, 12.7, 12.10"
+    }
+  ],
+  "step_ids": [
+    "5.1",
+    "5.2",
+    "5.3",
+    "5.4",
+    "5.5",
+    "5.6",
+    "5.7"
+  ]
+}

@@ -1,0 +1,32 @@
+[
+  {
+    "action": "fix",
+    "target_file": "scripts/refresh_shared_runtime.ps1",
+    "target_symbol": "Stop-Owned",
+    "check_items": "C-DS-1 优雅停止。对可经 Endpoint 探活且 pid 与 health 一致的 daemon，先调用 daemon.shutdown（优先复用 cw daemon stop --wait <N>，N 默认 30 可参数化），等待 drain 与进程退出；仅在 shutdown 不可用（E_* 业务错误、allow_remote 拒绝、连接失败）或超时后回退现有 Stop-Process→10s→-Force 路径。不可探活的冗余/僵尸实例保持现有 Stop-Owned 行为。Ensure-DaemonSingleInstance（:410/:414）与回滚路径（:747/:755）全部改走同一优雅停止函数。每个被停进程把 {pid, mechanism: shutdown_rpc|stop_process|force, waited_ms} 追加到 evidence JSON 的 stopped_daemons。必达：Get-AllDaemons 全量枚举语义不变；reuse/start 判定不变；PowerShell 解析零错误（[System.Management.Automation.Language.Parser]::ParseFile 无 errors）。禁区：不改 Get-AllDaemons、不改 Start-DaemonDetached/WMI 中介、不新增 RPC。"
+  },
+  {
+    "action": "fix",
+    "target_file": "scripts/refresh_shared_runtime.ps1",
+    "target_symbol": "param",
+    "check_items": "C-DS-2 显式维护授权 fail-closed（blocked-by C-DS-1，同文件串行）。新增 [switch]$MaintenanceWindow 与 [string]$MaintenanceReason。在 TaskId 校验之后、任何 cargo 构建/runtime 替换/进程停止之前预检：若 Endpoint 探活成功（存在健康 daemon）且未传 -MaintenanceWindow → 输出明确提示（将中断共享 daemon 上所有 worker，需用户授权维护窗口；示例命令）并 exit 非零，且不写 runtime、不停任何进程；传 -MaintenanceWindow 时 MaintenanceReason 必须非空，否则同样拒绝。无健康 daemon 时不要求授权。evidence JSON 新增 maintenance {authorized, reason, task_id, started_at, ended_at}。必达：未授权分支在构建之前返回；脚本头部注释说明授权语义与用户控制时机；PowerShell 解析零错误。禁区：不得把 -MaintenanceWindow 设为默认开启、不得读取环境变量隐式授权。"
+  },
+  {
+    "action": "fix",
+    "target_file": "scripts/refresh_shared_runtime.ps1",
+    "target_symbol": "Atomic-Json",
+    "check_items": "C-DS-3 维护通告文件（blocked-by C-DS-2，同文件串行）。授权通过后、首次停止 daemon 之前，用既有 Atomic-Json 原子写 $RuntimeRoot\\maintenance.json：{schema: 'cw-maintenance-notice-v1', task_id, reason, started_at, planned_actions, host_pid: $PID}；主流程 finally（成功/失败/回滚均覆盖）写入 ended_at 与 outcome 后保留文件或删除（二选一并在证据说明理由）。写入失败 → fail-closed：不停止 daemon、exit 非零。必达：异常路径也会落 ended_at；文件只是可读通告，daemon/客户端本卡不读取。禁区：不改 daemon、不改客户端、不把通告文件当作 authority。"
+  },
+  {
+    "action": "test",
+    "target_file": "tests/test_refresh_shared_runtime_maintenance.py",
+    "target_symbol": "Ensure-DaemonSingleInstance",
+    "check_items": "C-DS-4 静态与解析测试（blocked-by C-DS-1..3）。沿用 tests/test_refresh_shared_runtime_task_id.py 与 tests/test_daemon_autostart_windows.py 的读脚本源码方式，不得真实执行部署。用例至少：①pwsh 解析脚本零 ParseError（无 pwsh 时 skip 并写明原因）；②param 块含 MaintenanceWindow 与 MaintenanceReason；③未授权拒绝分支位于 cargo build 调用之前（按源码偏移断言）；④Ensure-DaemonSingleInstance 与回滚路径不再直接对 Get-AllDaemons 结果调用 Stop-Owned，而是调用优雅停止函数；⑤优雅停止函数中 daemon.shutdown/cw daemon stop 调用位于 Stop-Process 之前；⑥maintenance.json 写入使用 Atomic-Json 且存在 finally 写 ended_at；⑦Get-AllDaemons 仍按 Name='cw-daemon.exe' 全量枚举（防误改单实例语义）。运行：python -m pytest tests/test_refresh_shared_runtime_maintenance.py tests/test_refresh_shared_runtime_task_id.py tests/test_daemon_autostart_windows.py -q，全绿且无新增 skip（pwsh 缺失 skip 除外）。"
+  },
+  {
+    "action": "test",
+    "target_file": "docs/evidence/deploy-stop-hotfix-acceptance.md",
+    "target_symbol": "Ensure-DaemonSingleInstance",
+    "check_items": "C-DS-5 收口证据（blocked-by C-DS-4）。记录：开工 HEAD 与收口 HEAD；四个 step 的 diff 摘要；pytest 结果行原文；PowerShell 解析结果原文；未授权预检分支的人工演练（在无健康 daemon 的隔离环境，或仅读取源码证明，不得对共享 daemon 实操）；已知限制（无全局 lease 预检、通告文件不被 daemon 读取，均指向需求 15 后续卡）。红线：验收全程不得执行真实部署、不得停止共享 daemon；需要真机部署验证时以 executor_blocked_to_user 请用户授权维护窗口。"
+  }
+]

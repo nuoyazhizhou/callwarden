@@ -1,0 +1,85 @@
+{
+  "task_id": "T-1795451985855-842b3b64",
+  "lifecycle_status": "superseded",
+  "workflow_status": "superseded",
+  "current_role": null,
+  "next_role": "superseded",
+  "next_action": "finalize",
+  "review": {
+    "state": "not_in_review"
+  },
+  "decision": "COMPLETE",
+  "action": "NONE",
+  "required_role": null,
+  "step_id": null,
+  "task_contract": null,
+  "role_contract": null,
+  "authorization": {
+    "acting_role": null,
+    "lease_role": null,
+    "lease_required": false,
+    "fencing_required": false,
+    "different_agent_instance_from": [],
+    "different_session_from": []
+  },
+  "allowed_paths": [],
+  "forbidden_paths": [],
+  "eligibility": {
+    "verdict": "not_evaluated",
+    "evidence_gate": "not_evaluated",
+    "snapshot": "not_evaluated",
+    "mutation_recheck_required": true
+  },
+  "blocking_conditions": [],
+  "blocking_reasons": [],
+  "prerequisites": [],
+  "revision_hint": null,
+  "routing": {
+    "origin_kind": "system_evaluator",
+    "next_role": "superseded",
+    "next_action": "finalize",
+    "reason": [
+      "已被 T-1795466935294-3433ca6c 替代（终态）"
+    ]
+  },
+  "next_session": null,
+  "source": {
+    "task_status": "superseded",
+    "task_contract_hash": "",
+    "role_contract_hash": "",
+    "evaluated_at": "1796099508.559276"
+  },
+  "inbound_handoff": {
+    "diagnosis": "no_handoff"
+  },
+  "work_order": {
+    "objective": null,
+    "task_title": "receipts 审计：build_graph 成功/失败/转后台均落可验证审计回执",
+    "allowed_paths": [],
+    "excluded_paths": [],
+    "acceptance_checks": [],
+    "required_evidence": [],
+    "commands": [],
+    "prior_attempts": [],
+    "prior_handoffs": []
+  },
+  "assignment": {
+    "assignment_id": "A-d58eca1c763eb7989c81965f",
+    "task_id": "T-1795451985855-842b3b64",
+    "step_id": "S-1795451985860-8481439c",
+    "role": "executor",
+    "status": "queued",
+    "holder_agent_id": "",
+    "holder_session_id": "",
+    "holder_model_id": "",
+    "queued_at": 1795451985.8552015,
+    "claimed_at": null,
+    "last_heartbeat_at": null,
+    "source_request_id": "task.create:T-1795451985855-842b3b64",
+    "source_event_id": null,
+    "last_event_id": 17047
+  },
+  "assignment_status": "queued",
+  "identity_policy": null,
+  "identity_policy_status": "no_contract_revision"
+}

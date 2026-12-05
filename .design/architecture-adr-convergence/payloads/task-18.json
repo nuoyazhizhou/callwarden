@@ -1,0 +1,16 @@
+{
+  "no": 18,
+  "title": "[ADR-S3] 检查点：阶段 3 验收",
+  "desc": "REQ-ADR-15.5,15.9,15.10 | spec=architecture-adr-convergence | task=18\n【来源】Kiro spec architecture-adr-convergence，tasks.md 顶层任务 18：检查点：阶段 3 验收（design §8.1 阶段 3）。\n【阶段与依赖】阶段 3。依赖阶段 2 检查点（任务 11）通过。\n【allowed paths】.design/architecture-adr-convergence/evidence/stage3-checkpoint-task18.md\n【excluded】.kiro/specs/** 下任何文件（requirements/design/tasks.md 只读）；不得 git add . / -A；不得 git stash；不得吸入无关 dirty/untracked 文件（逐路径白名单 capture）。\n【检查点验收要点（取自 tasks.md）】\n- 验收：每个生产 repo 符号数偏差不超过 1%；Layer_H 迁移计数一致；基准 W1 至 W8 不慢于阶段 0 基线\n- 回滚演练：把图谱配置指回旧库（只读），确认服务可用；删除并重建 `graph.db`\n- 用户确认后才把 `callwarden.db` 移入 `backups/`，不删除\n- Ensure all tests pass, ask the user if questions arise.\n【证据】检查点步骤产出验收记录与回滚演练记录，落 .design/architecture-adr-convergence/evidence/；关联任务各 step 的 commit/测试日志逐条引用。\n【用户确认节点】用户确认后才把 callwarden.db 移入 backups/（不删除）。该确认属敏感授权，需用户决策时 Executor 用 outcome executor_blocked_to_user 升级，reason 写明缺口。\n【回滚条件】按 tasks.md 对应检查点的回滚方式：阶段 3 把图谱配置指回旧库（只读）；graph.db 可删除重建；callwarden.db 不删除。\n【步骤编号】18（step 顺序与 tasks.md 一致）",
+  "steps": [
+    {
+      "action": "audit",
+      "target_file": ".design/architecture-adr-convergence/evidence/stage3-checkpoint-task18.md",
+      "target_symbol": "",
+      "check_items": "tasks.md 18 检查点：阶段 3 验收（检查点；证据落 .design/architecture-adr-convergence/evidence/stage3-checkpoint-task18.md，不改 .kiro/specs）\n验收：每个生产 repo 符号数偏差不超过 1%；Layer_H 迁移计数一致；基准 W1 至 W8 不慢于阶段 0 基线\n回滚演练：把图谱配置指回旧库（只读），确认服务可用；删除并重建 `graph.db`\n用户确认后才把 `callwarden.db` 移入 `backups/`，不删除\nEnsure all tests pass, ask the user if questions arise.\nRequirements: 15.5, 15.9, 15.10"
+    }
+  ],
+  "step_ids": [
+    "18"
+  ]
+}

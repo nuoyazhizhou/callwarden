@@ -1,0 +1,34 @@
+{
+ "identity": {
+  "agent_id": "ua-reviewer-r2",
+  "agent_instance_id": "ua-reviewer-r2-inst",
+  "client_id": "workbuddy-reviewer",
+  "provider": "workbuddy",
+  "model_id": "hunyuan-hy",
+  "model_mode": "agent",
+  "system_fingerprint": "workbuddy",
+  "session_id": "sess-ua-r2-20261201-192351",
+  "role": "reviewer",
+  "runtime_hash": "workbuddy-ua-reviewer-r2"
+ },
+ "register": {
+  "agent_id": "ua-reviewer-r2",
+  "status": "registered",
+  "owner_key": "S-1-5-21-1583625257-826939952-3615027596-1001",
+  "agent_instance_id": "ua-reviewer-r2-inst",
+  "client_id": "workbuddy-reviewer",
+  "provider": "workbuddy",
+  "model_id": "hunyuan-hy",
+  "session_id": "sess-ua-r2-20261201-192351",
+  "role": "reviewer"
+ },
+ "lease": {
+  "lease_id": "L-e90c2f5cc906df87",
+  "task_id": "T-1795466680015-c461ec68",
+  "role": "reviewer",
+  "token": "17dd4cf15c50a0712fbddf48c4027a6d574bb1153324fa51d992d6434b7be8e6",
+  "fencing_counter": 2,
+  "acquired_at": 1796124233.0,
+  "expires_at": 1796127833.0
+ }
+}

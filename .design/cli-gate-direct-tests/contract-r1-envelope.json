@@ -1,0 +1,35 @@
+{
+  "contract_id": "TC-T-1796102750284-57abfb81",
+  "revision": 1,
+  "profile": "code_change",
+  "objective": "REQ-GATE-OBS-2A | must | 关单遗留：T-1796090376982-888a4f2c AC-6 的 CLI gate superseded 拒绝臂（cli/main.py _governance_gate :16029-16085，superseded 臂 :16080-16085，reviewer 放行短路 :16045-16047，提交 2e8d991）落地时 tests/test_cli_governance_gate.py 在原 contract scope 外，未补直接单测。本单补齐：①superseded 卡写操作被拒（E_TASK_SUPERSEDED_WRITE_FORBIDDEN，lease acquire / task report 两通道，executor 语义）；②reviewer/independent_reviewer 放行先于投影查询（替身哨兵证明本地短路在 task.governance_projection.get 之前）；③非 superseded 卡回归不受影响（既有 11 用例零修改全绿 + 全量 pytest 回归绿）。纯测试补充：不改 cli/main.py 生产代码，不依赖 daemon 端到端。验收 AC-1..AC-4，见 .design/cli-gate-direct-tests/ac-map.md。",
+  "source_provenance": "planner-精简链 2026-12-01：主理人派工（T-1796090376982 关单两条遗留之单A）。本角色只读核实缺口：tests/test_cli_governance_gate.py 现有 11 test 函数，superseded 臂 0 覆盖；reviewer 放行仅 daemon-down 场景（test_gate_reviewer_exemption_does_not_need_daemon :173），缺「先于投影查询」断言。复用文件内 _stub_daemon_client 替身基建（:31-61）。",
+  "interfaces": [
+    "callwarden.cli.main._governance_gate",
+    "tests/test_cli_governance_gate.py::_stub_daemon_client"
+  ],
+  "allowed_edit_scope": [
+    "tests/test_cli_governance_gate.py",
+    ".design/cli-gate-direct-tests/evidence/end-to-end-evidence.md"
+  ],
+  "acceptance_clauses": [
+    "AC-1 Given 替身投影 workflow_status=superseded，When 以 executor 语义（role=None/executor）分别对 lease acquire 与 task report 调 cli_main._governance_gate，Then 返回 reason 非 None、code=E_TASK_SUPERSEDED_WRITE_FORBIDDEN、workflow_status=superseded；直接 import，无 daemon 端到端",
+    "AC-2 Given 替身投影 superseded 且投影查询内置哨兵（被调即置位），When role=reviewer 与 role=independent_reviewer 调 gate，Then 返回 None 且哨兵未触发（本地短路先于投影 RPC）",
+    "AC-3 既有 11 用例零修改全绿；全量 py -3 -m pytest tests/ -q 回归绿（先对账全量基线，若存在历史红用例须先与主理人对账）",
+    "AC-4 实施基于 HEAD 2e8d991a67d56cd183947b2f1e19dface4a0ed08，不得覆盖并行提交；git diff 仅触及 allowed_edit_scope 白名单；cli/main.py 生产代码零改动"
+  ],
+  "risks": [
+    "scope: 纯测试单，禁止顺手改生产代码；发现 gate 行为与 :16080-16085 源码不符时停手上报 planner，bug 另立单",
+    "baseline: HEAD 2e8d991 为实施基线，不得覆盖并行提交",
+    "flaky: 替身哨兵方案为 assumption，若注入点不可达改用 monkeypatch 计数断言"
+  ],
+  "rollback": [
+    "append-only historical records; failed transaction rolls back",
+    "纯测试补充：git revert 单文件即可回滚，无生产代码影响"
+  ],
+  "dependencies": [
+    "无前序单；与 T-1796102753284-fb28ec7c（contract-revise-identity-gate）互相独立无阻塞",
+    "HEAD 2e8d991"
+  ],
+  "identity_policy": "legacy_identity_v1"
+}

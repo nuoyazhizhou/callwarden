@@ -1,0 +1,65 @@
+{
+  "no": 3,
+  "title": "[ADR-S1] 阶段 1：数据根、测试隔离与前置检查",
+  "desc": "REQ-ADR-11.1,11.2,11.4,11.5,11.8,15.3,15.13,15.14 | spec=architecture-adr-convergence | task=3\n【来源】Kiro spec architecture-adr-convergence，tasks.md 顶层任务 3：阶段 1：数据根、测试隔离与前置检查（design §8.1 阶段 1）。\n【阶段与依赖】阶段 1。依赖止血任务 T-1796049599272-3ba58568 已交付或同批交付（tasks.md 任务 3.1，对应 E_STAGE1_PREREQ_MISSING）；同时依赖阶段 0 检查点（任务 2）。\n【共享文件串行次序】server/daemon_client.py：3.5 → 4.5；rust_ext/src/daemon/config.rs：3.2 → 8.5 → 16.3。Executor 在 target_file 相交时必须先核前序步骤已完成。\n【allowed paths】rust_ext/src/daemon/migration/stage_prereq.rs, rust_ext/src/daemon/data_root.rs, rust_ext/src/daemon/config.rs, rust_ext/src/daemon/migration/legacy_root_inventory.rs, rust_ext/src/daemon/guards/test_client_guard.rs, server/daemon_client.py, tests/convergence/conftest.py, rust_ext/tests/data_root_guard.rs, rust_ext/src/daemon/stage1_switches.rs\n【excluded】.kiro/specs/** 下任何文件（requirements/design/tasks.md 只读）；不得 git add . / -A；不得 git stash；不得吸入无关 dirty/untracked 文件（逐路径白名单 capture）。\n【验收与证据】各 step 的 check_items 为验收依据（含 Requirements/Property 引用）；Rust 用例 cargo test 指定测试名，Python 用例 pytest 指定文件；测试日志与 commit hash 随 task.report 上报。可选测试步骤（标 [可选]）为 tasks.md 带 * 的子任务，建为 step 但不阻塞核心实现。\n【回滚条件】按 tasks.md 对应检查点的回滚方式：阶段 1 逐个关闭变更开关并用 CW_DAEMON_AUTHORITY_ID pin 保持客户端连续性。\n【复杂度预检】本任务含 8 个 step，属同一 ownership 线程内的有序 steps，不是并行子任务。Executor 若发现需拆分，改代码前按规则走重规划请求（pre-cutover 登记内部治理缺口交 Planner），不得自行拆 child。\n【步骤编号】3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8（step 顺序与 tasks.md 一致）",
+  "steps": [
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/migration/stage_prereq.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 3.1 实现阶段 1 前置检查 `E_STAGE1_PREREQ_MISSING`\n目标文件：`rust_ext/src/daemon/migration/stage_prereq.rs`（新增）\n阶段 1 启动前核验任务 `T-1796049599272-3ba58568` 已交付或与阶段 1 同批；否则阻止阶段 1 并返回 `E_STAGE1_PREREQ_MISSING`\nRequirements: 15.13, 15.14"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/data_root.rs,rust_ext/src/daemon/config.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 3.2 实现 `data_root.json` 与 Windows 默认数据根修复\n目标文件：`rust_ext/src/daemon/data_root.rs`（新增）、`rust_ext/src/daemon/config.rs`\n启动读取 `data_root.json`，缺失按生产处理并创建；Windows 默认数据根为 `%USERPROFILE%\\.callwarden\\daemon`，不再解析到 `C:\\var\\lib\\callwarden`\nRequirements: 11.1, 11.4"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/migration/legacy_root_inventory.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 3.3 实现旧数据根迁移清单工具\n目标文件：`rust_ext/src/daemon/migration/legacy_root_inventory.rs`（新增）\n阶段 1 启动时读取 `C:\\var\\lib\\callwarden` 并生成内容清单\nRequirements: 11.5"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/guards/test_client_guard.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 3.4 实现测试客户端写 RPC 拒绝\n目标文件：`rust_ext/src/daemon/guards/test_client_guard.rs`（新增）；依赖任务 3.2\n`client_class=test` 对 `data_class=production` 的写 RPC 返回 `E_TEST_CLIENT_ON_PRODUCTION`，不改变任何表\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 3.2\nRequirements: 11.2"
+    },
+    {
+      "action": "implement",
+      "target_file": "server/daemon_client.py",
+      "target_symbol": "",
+      "check_items": "tasks.md 3.5 实现 Python 客户端 `client_class` 声明\n目标文件：`server/daemon_client.py`（hello 声明，检测 `PYTEST_CURRENT_TEST`、`CW_TEST_MODE=1`）；依赖任务 3.4；与任务 4.5 同文件，须先于 4.5\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 3.4\nRequirements: 11.2"
+    },
+    {
+      "action": "implement",
+      "target_file": "tests/convergence/conftest.py",
+      "target_symbol": "",
+      "check_items": "tasks.md 3.6 实现测试夹具：生产数据根不变断言\n目标文件：`tests/convergence/conftest.py`（若已存在则在其基础上扩展）\n测试结束时断言 `%USERPROFILE%\\.callwarden` 与 `C:\\var\\lib\\callwarden` 无新增或修改文件\nRequirements: 11.8"
+    },
+    {
+      "action": "test",
+      "target_file": "rust_ext/tests/data_root_guard.rs",
+      "target_symbol": "",
+      "check_items": "[可选] tasks.md 3.7 编写数据根与测试隔离单元测试\n目标文件：`rust_ext/tests/data_root_guard.rs`（新增）\n**Property 19: 测试隔离（CP-19）**\n**Validates: Requirements 11.2**\nRequirements: 11.2\nProperties: Property 19: 测试隔离（CP-19）"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/stage1_switches.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 3.8 实现阶段 1 变更开关\n目标文件：`rust_ext/src/daemon/stage1_switches.rs`（新增）；依赖任务 3.2\n为数据根、测试隔离、路径校验、新指纹各设独立开关；指纹可通过 `CW_DAEMON_AUTHORITY_ID` 过渡\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 3.2\nRequirements: 15.3"
+    }
+  ],
+  "step_ids": [
+    "3.1",
+    "3.2",
+    "3.3",
+    "3.4",
+    "3.5",
+    "3.6",
+    "3.7",
+    "3.8"
+  ]
+}

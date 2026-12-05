@@ -1,0 +1,56 @@
+{
+  "contract_id": "TC-T-1796187953825-70595ac9",
+  "revision": 1,
+  "profile": "code_change",
+  "objective": "REQ-PYTEST-BASELINE | must | 第三方并行会话遗留生产缺陷收口（复评官 V-77b47fd657b586932f18170f 对 T-1796112148603-2a733bcc 的 warn 行动项，防 GAP 孤儿化）：三缺陷逐类处置+收口验证。GAP#1 cli 纯净度违例——第三方 72488f7 在 cli/journal.py:18 引入 import sqlite3 触发 scripts/check_client_purity.py 软门禁（cli/ 薄壳禁触 sqlite3，只减不加）；planner 取舍方案 b'：sqlite3 持久层搬出 cli/（新模块落非 cli 目录，cli/journal.py 改薄壳转发），否决门禁加 sanctioned 窗口（先例滑坡）与 daemon RPC 写（超最小修复范围，登记后续演进）。GAP#2 query_write_audit_events 部分实现——第三方 dcc461b（T-1795584884815-7777ebbc）只做 rust 侧（route_matrix.rs/snapshot_state.rs/query_compat_handlers.rs 已就位），缺 python facade（server/tools/tools_task.py 沿同族 audit_verify_chain :486 的 @mcp.tool+_route 模板）与 scripts/gen_route_matrix.py TOOL_MODULES/ROUTE_OVERRIDES 登记，致 verify_route_matrix mirror⊆M 红 + test_route_matrix_generation.py 3 测红 + convergence/test_m1_route_matrix.py 1 测红；修法：补 facade+登记+--emit-json 重生成（disk==build_matrix 幂等判据），rust_ext 零改动。GAP#3 生产 i18n 回潮——第三方 ae78373 在 server/mcp_server.py:127 引入硬编码中文 fallback（t() error 实参），当前以 baseline_exempt 豁免 #7 挂账；修法：t() 化 + i18n/zh_CN.json、en_US.json 双 catalog 补 mcp.messages key + 撤豁免恢复门禁。硬约束：生产面最小改动、权威审计链（db/db_audit_chain.py 等）零改动、不动三个门禁测试的断言本体（应自然转绿）、不改 check_client_purity.py 门禁脚本。实施时 HEAD 可能已前移，以开工时点实际 HEAD 为准登记（锚点按符号名定位）。",
+  "source_provenance": "planner（蓝图远）2026-12-02 13:05 +0800 依主理人派工建单（精简链）。缺陷清单取自复评官 V-77b47fd657b586932f18170f warn 裁决与 REQ-PYTEST-BASELINE（T-1796112148603-2a733bcc）挂账记录；三项锚点已在 HEAD f17c6286ed5138a21d47cc5689376d5e044a40b2 源码实测核验（cli/journal.py:15-28、scripts/check_client_purity.py:67-107、server/tools/tools_task.py:486-512、scripts/gen_route_matrix.py:40/188、rust_ext/src/daemon/route_matrix.rs、server/mcp_server.py:126-127、i18n/*.json:2260、tests/test_mcp_i18n_messages.py:24/76/89、.design/pytest-baseline-reconciliation/exemptions.md #7）。参考格式 .design/pytest-baseline-reconciliation/（单 C 先例）。",
+  "interfaces": [
+    "scripts/check_client_purity.py（cli/ 纯净度软门禁，s2_client_exec_names sanctioned 先例只读引用，本单不改）",
+    "server/tools/tools_task.py::audit_verify_chain（同族读面 facade 模板，只读引用）",
+    "scripts/gen_route_matrix.py --emit-json / scripts/verify_route_matrix.py（矩阵派生与校验，mirror⊆M 门禁）",
+    "rust_ext/src/daemon/query_compat_handlers.rs::handle_query_write_audit_events（rust 侧权威语义，只读引用）",
+    "i18n/zh_CN.json、i18n/en_US.json（mcp.messages 命名空间 catalog）",
+    "tests/conftest.py baseline_exempt marker 与 .design/pytest-baseline-reconciliation/exemptions.md（豁免一致性约定）"
+  ],
+  "allowed_edit_scope": [
+    "cli/journal.py",
+    "server/tools/tools_task.py",
+    "scripts/gen_route_matrix.py",
+    "deliverables/software-company/tool_migration_matrix.json",
+    "server/mcp_server.py",
+    "i18n/zh_CN.json",
+    "i18n/en_US.json",
+    "tests/test_cli_journal.py",
+    "tests/test_mcp_i18n_messages.py",
+    ".design/pytest-baseline-reconciliation/exemptions.md",
+    ".design/legacy-drift-production-fix/end-to-end-evidence.md",
+    ".design/legacy-drift-production-fix/evidence/closure-evidence.md",
+    ".design/legacy-drift-production-fix/evidence/gates-open.txt",
+    ".design/legacy-drift-production-fix/evidence/gates-close.txt"
+  ],
+  "acceptance_clauses": [
+    "AC-1 Given GAP#1，When b' 搬移收口，Then py -3 scripts/check_client_purity.py rc=0 且 test_check_client_purity_script_exit_zero 转绿且 journal CLI 行为/并发语义零回归",
+    "AC-2 Given GAP#2，When 补 facade+登记+重生成，Then py -3 scripts/verify_route_matrix.py rc=0 且 test_route_matrix_generation.py 3 测与 convergence/test_m1_route_matrix.py 1 测转绿且 --emit-json 二次运行 diff 为空",
+    "AC-3 Given GAP#3，When t() 化+双 catalog 补 key+撤豁免，Then test_converted_module_has_no_runtime_chinese_literals[server/mcp_server.py] 转绿且 exemptions.md 无 #7 且 -m baseline_exempt --collect-only 与清单一致",
+    "AC-4 Given 全部 git diff，When 对账，Then 触面限于 allowed_edit_scope、rust_ext 与权威审计链零改动、三个门禁测试断言本体零改动",
+    "AC-5 Given 开工与收尾时点，When HEAD 对账，Then 双 HEAD 登记于 closure-evidence.md 并逐项甄别锚点漂移，不得覆盖并行提交"
+  ],
+  "risks": [
+    "scope: 禁止改 rust_ext/**、db/db_audit_chain.py 及权威审计链；禁止改 check_client_purity.py 门禁脚本；禁止改三个门禁测试断言本体；发现修复需超出以上边界，停手上报主理人另立单",
+    "open: b' 搬移目标须先实跑 check_client_purity.py 验证不在扫描违例面（open-01，阻塞 S0）；test_cli_journal.py 并发用例适配面（open-02）",
+    "parallel: 实施前核对 task list 在途单与近邻 git log，tools_task.py/mcp_server.py 若有并行在途改动，停手上报",
+    "drift: HEAD 前移致行号漂移，锚点一律按符号名（import sqlite3 / query_write_audit_events / daemon_http_autostart_failed error 实参）定位",
+    "misexempt: 撤豁免后不得新增任何豁免；若门禁仍红属修复未完成而非豁免理由"
+  ],
+  "rollback": [
+    "全部改动为单文件级：git revert/checkout 即可回退，无 schema 迁移、无数据变更",
+    "tool_migration_matrix.json 为派生物，重跑 gen_route_matrix.py --emit-json 即可恢复",
+    "i18n key 新增为增量，删除即回退；exemptions.md #7 删除行可从 git 历史恢复"
+  ],
+  "dependencies": [
+    "无前序单阻塞；三 step 串行（S0→S1→S2→S3），S3 收口依赖前序全部完成",
+    "上游 REQ-PYTEST-BASELINE（T-1796112148603-2a733bcc）已进入收尾，本单为其 warn 挂账项的独立后续单",
+    "authority: workspace_id 与 instance 由 daemon 按 canonical 工作区（c:/git_work/callwarden）fail-closed 自解析，以建单回执为准"
+  ],
+  "identity_policy": "legacy_identity_v1"
+}

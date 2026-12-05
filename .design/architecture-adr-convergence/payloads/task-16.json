@@ -1,0 +1,30 @@
+{
+  "no": 16,
+  "title": "[ADR-S3] 阶段 3：H 层迁移、重新索引与图谱切换",
+  "desc": "REQ-ADR-4.10,15.5,15.8,15.9 | spec=architecture-adr-convergence | task=16\n【来源】Kiro spec architecture-adr-convergence，tasks.md 顶层任务 16：阶段 3：H 层迁移、重新索引与图谱切换（design §8.1 阶段 3）。\n【阶段与依赖】阶段 3。依赖阶段 2 检查点（任务 11）通过。\n【跨任务依赖（文字约定，daemon 不强制）】任务 8、任务 12、任务 13、任务 14\n【共享文件串行次序】rust_ext/src/daemon/config.rs：3.2 → 8.5 → 16.3。Executor 在 target_file 相交时必须先核前序步骤已完成。\n【allowed paths】rust_ext/src/daemon/migration/migrate_h_layer.rs, rust_ext/src/daemon/migration/reindex_compare.rs, rust_ext/src/daemon/config.rs\n【excluded】.kiro/specs/** 下任何文件（requirements/design/tasks.md 只读）；不得 git add . / -A；不得 git stash；不得吸入无关 dirty/untracked 文件（逐路径白名单 capture）。\n【验收与证据】各 step 的 check_items 为验收依据（含 Requirements/Property 引用）；Rust 用例 cargo test 指定测试名，Python 用例 pytest 指定文件；测试日志与 commit hash 随 task.report 上报。可选测试步骤（标 [可选]）为 tasks.md 带 * 的子任务，建为 step 但不阻塞核心实现。\n【回滚条件】按 tasks.md 对应检查点的回滚方式：阶段 3 把图谱配置指回旧库（只读）；graph.db 可删除重建；callwarden.db 不删除。\n【步骤编号】16.1, 16.2, 16.3（step 顺序与 tasks.md 一致）",
+  "steps": [
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/migration/migrate_h_layer.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 16.1 实现 `migrate_h_layer`\n目标文件：`rust_ext/src/daemon/migration/migrate_h_layer.rs`（新增）；依赖任务 12.3\n按 `symbol_hash` 与 `blob_hash` 为键迁移 `file_versions`、`comments`、`symbol_summaries`、`symbol_embeddings`、`defect_patterns`、`defect_fixes` 等；输出迁移计数\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 12.3\nRequirements: 4.10, 15.5"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/migration/reindex_compare.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 16.2 实现重新索引与符号数比对工具\n目标文件：`rust_ext/src/daemon/migration/reindex_compare.rs`（新增）；依赖任务 13.4、13.5、14.1、16.1\n对每个生产 repo 比较新旧符号数，排除绝对路径重复行与 `testcode/` 数据，偏差不超过 1%；对照 Layer_H 迁移计数\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：依赖任务 13.4、13.5、14.1、16.1\nRequirements: 15.5"
+    },
+    {
+      "action": "implement",
+      "target_file": "rust_ext/src/daemon/config.rs",
+      "target_symbol": "",
+      "check_items": "tasks.md 16.3 实现图谱路径切换与回退\n目标文件：`rust_ext/src/daemon/config.rs`；串行于任务 8.5、16.2\n只改配置路径，不写旧文件；`graph.db` 可删除重建\nblocked-by（文字约定，daemon 不强制，派工前由主理人核前序实际状态）：串行于任务 8.5、16.2\nRequirements: 15.8, 15.9"
+    }
+  ],
+  "step_ids": [
+    "16.1",
+    "16.2",
+    "16.3"
+  ]
+}
