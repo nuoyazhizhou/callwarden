@@ -5197,5 +5197,15 @@
     "evidence_path": ".design/architecture-adr-convergence/evidence/untracked-evidence-triage-20261205.md",
     "evidence_hash": "sha256:055bcd102263fd41fd18bd88ace86289643142ee09bd4d72b9ac55a79f07c0b4",
     "updated_at": "2026-12-05"
+  },
+  "T-1796468529876-1d74a574:s1": {
+    "task_id": "T-1796468529876-1d74a574",
+    "step_id": "S-1796468529884-1de9e708",
+    "commit_id": "bb1387b",
+    "status": "new_in_master",
+    "scope": ".gitignore",
+    "note": "新增 artifact/worktree-cleanup-*/ 忽略规则，消除部署告警中剩余 15 项未跟踪验收产物；文件保留本地不入库，未删除、未移动；git status -uall 未跟踪归零",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-artifact-ignore-20261205",
+    "updated_at": "2026-12-05"
   }
 }
