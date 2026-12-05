@@ -5071,5 +5071,15 @@
     "note": "新增 git.numstat/git.changed_lines（gix-imara-diff 0.3.4，Myers，进程内）；daemon 2290 passed / 4 既有失败 / 1 ignored（G6A 基线 2287/4/1）；release 体积 54,225,408（+94,208 字节，含 G6A）；提交树独立 worktree cargo check 通过；snapshot_state 仅按 hunk 暂存 41 行",
     "executor": "trae-executor / inst-1793414579172-exec / sess-cg-g6b",
     "updated_at": "2026-12-05"
+  },
+  "T-1796443613820-e4ca4054:s1": {
+    "task_id": "T-1796443613820-e4ca4054",
+    "step_id": "S-1796443613827-e5345f20",
+    "commit_id": "fc29d29",
+    "status": "new_in_master",
+    "scope": "server/daemon_client.py、db/db_impact.py、db/db_ownership.py、db/db_git.py、db/task_snapshot.py、tests/test_git_client_convergence.py、.design/architecture-adr-convergence/evidence/cg-g6c-python-git-convergence.md",
+    "note": "Python git 子进程切换到 daemon RPC/纯文件：provenance 纯文件化 + call_git_rpc + impact/ownership/db_git 改 RPC（保留 local/test 回退），task_snapshot HEAD 纯文件；新测试 16 passed，相关既有套件全绿；dirty diff 保留为后续 gix status 卡",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-cg-g6c",
+    "updated_at": "2026-12-05"
   }
 }
