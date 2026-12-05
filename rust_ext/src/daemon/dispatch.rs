@@ -859,6 +859,50 @@ pub trait DaemonStateExt {
         Err(DaemonRpcError::method_not_found("query.commit_tasks"))
     }
 
+    // ---- CG-G6A：git 只读 RPC（gix 进程内，零子进程）----
+    // 供 Python db 层替换 git log / merge-base 子进程；默认 fail-closed，
+    // 由 SnapshotDaemonState 基于 owned_workspace + client_view_root 实现。
+
+    /// 提交日志（`git log [-n N] [-- <path>]` 语义）。
+    fn handle_git_log(
+        &mut self,
+        peer: PeerCredential,
+        params: &Value,
+    ) -> Result<Value, DaemonRpcError> {
+        let _ = (peer, params);
+        Err(DaemonRpcError::method_not_found("git.log"))
+    }
+
+    /// 每条路径最后一次改动的提交归属（`git log -1 -- <path>` 语义）。
+    fn handle_git_last_change(
+        &mut self,
+        peer: PeerCredential,
+        params: &Value,
+    ) -> Result<Value, DaemonRpcError> {
+        let _ = (peer, params);
+        Err(DaemonRpcError::method_not_found("git.last_change"))
+    }
+
+    /// 两提交的 merge-base 与祖先关系（`git merge-base [--is-ancestor]` 语义）。
+    fn handle_git_merge_base(
+        &mut self,
+        peer: PeerCredential,
+        params: &Value,
+    ) -> Result<Value, DaemonRpcError> {
+        let _ = (peer, params);
+        Err(DaemonRpcError::method_not_found("git.merge_base"))
+    }
+
+    /// 两提交之间的变更路径（`git diff --name-only base...head` 语义）。
+    fn handle_git_changed_paths(
+        &mut self,
+        peer: PeerCredential,
+        params: &Value,
+    ) -> Result<Value, DaemonRpcError> {
+        let _ = (peer, params);
+        Err(DaemonRpcError::method_not_found("git.changed_paths"))
+    }
+
     // W4-2（T-1786886251769-22b94ee8-sub-2）：coverage/review 读组迁移新增
     // 两个 handler（query.coverage_for_symbol / query.diff_to_symbol），
     // 默认 method_not_found，SnapshotDaemonState 重写。
@@ -3677,6 +3721,13 @@ fn dispatch_inner<S: DaemonStateExt>(
         "query.git_commit_changes" => state.handle_query_git_commit_changes(peer, params),
         "query.git_stats" => state.handle_query_git_stats(peer, params),
         "query.commit_tasks" => state.handle_query_commit_tasks(peer, params),
+        // CG-G6A（T-1796439254296-dce4a5a0）：git 只读 RPC 注册（gix 进程内）。
+        // Python db 层经此替换 git log / merge-base 子进程；ACL 复用
+        // owned_workspace + workspace 的 client_view_root。
+        "git.log" => state.handle_git_log(peer, params),
+        "git.last_change" => state.handle_git_last_change(peer, params),
+        "git.merge_base" => state.handle_git_merge_base(peer, params),
+        "git.changed_paths" => state.handle_git_changed_paths(peer, params),
         // W4-2（T-1786886251769-22b94ee8-sub-2）：coverage/review 读组迁移。
         // get_coverage_for_symbol / diff_to_symbol 从 python_compat 迁移为
         // rust_native，注册对应 native handler。

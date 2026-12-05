@@ -1996,6 +1996,111 @@ impl DaemonStateExt for SnapshotDaemonState {
         query_local_git_stats(&conn, workspace_id).map_err(DaemonRpcError::internal_error)
     }
 
+    // ---- CG-G6A（T-1796439254296-dce4a5a0）：git 只读 RPC（gix 进程内）----
+
+    fn handle_git_log(
+        &mut self,
+        peer: PeerCredential,
+        params: &Value,
+    ) -> Result<Value, DaemonRpcError> {
+        let root = git_workspace_root(&self.base.registry, peer, params)?;
+        let max_commits = get_int_param_or(params, "max_commits", 100);
+        if max_commits < 0 {
+            return Err(DaemonRpcError::invalid_params(
+                "max_commits 不能为负数".to_string(),
+            ));
+        }
+        let path_filter = params
+            .get("path")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|rel| !rel.is_empty());
+        let entries =
+            crate::daemon::git_repo::commit_log(&root, "HEAD", max_commits as usize, path_filter)
+                .map_err(git_repo_error_to_rpc)?;
+        let commits: Vec<Value> = entries
+            .into_iter()
+            .map(|entry| {
+                json!({
+                    "commit_hash": entry.oid,
+                    "subject": entry.subject,
+                    "author": entry.author_name,
+                    "email": entry.author_email,
+                    "timestamp": entry.author_time,
+                })
+            })
+            .collect();
+        Ok(json!({ "commits": commits }))
+    }
+
+    fn handle_git_last_change(
+        &mut self,
+        peer: PeerCredential,
+        params: &Value,
+    ) -> Result<Value, DaemonRpcError> {
+        let root = git_workspace_root(&self.base.registry, peer, params)?;
+        let paths: Vec<String> = params
+            .get("paths")
+            .and_then(Value::as_array)
+            .map(|items| {
+                items
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .map(str::trim)
+                    .filter(|rel| !rel.is_empty())
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default();
+        if paths.is_empty() {
+            return Ok(json!({ "changes": {} }));
+        }
+        let owners = crate::daemon::git_repo::last_change_per_path(&root, "HEAD", &paths)
+            .map_err(git_repo_error_to_rpc)?;
+        let mut changes = serde_json::Map::new();
+        for (rel, last) in owners {
+            changes.insert(
+                rel,
+                json!({
+                    "commit_hash": last.commit_oid,
+                    "author": last.author_name,
+                    "email": last.author_email,
+                    "timestamp": last.author_time,
+                }),
+            );
+        }
+        Ok(json!({ "changes": Value::Object(changes) }))
+    }
+
+    fn handle_git_merge_base(
+        &mut self,
+        peer: PeerCredential,
+        params: &Value,
+    ) -> Result<Value, DaemonRpcError> {
+        let root = git_workspace_root(&self.base.registry, peer, params)?;
+        let base = require_str_param(params, "base")?;
+        let head = require_str_param(params, "head")?;
+        let result = crate::daemon::git_repo::merge_base_between(&root, base, head)
+            .map_err(git_repo_error_to_rpc)?;
+        Ok(json!({
+            "merge_base": result.merge_base,
+            "is_ancestor": result.is_ancestor,
+        }))
+    }
+
+    fn handle_git_changed_paths(
+        &mut self,
+        peer: PeerCredential,
+        params: &Value,
+    ) -> Result<Value, DaemonRpcError> {
+        let root = git_workspace_root(&self.base.registry, peer, params)?;
+        let base = require_str_param(params, "base")?;
+        let head = require_str_param(params, "head")?;
+        let paths = crate::daemon::git_repo::changed_paths_between(&root, base, head)
+            .map_err(git_repo_error_to_rpc)?;
+        Ok(json!({ "paths": paths }))
+    }
+
     fn handle_query_commit_tasks(
         &mut self,
         peer: PeerCredential,
@@ -5286,6 +5391,32 @@ fn compute_from_calls(conn: &Connection, workspace_id: i64) -> Result<Value, Str
 // G4：compile_commands.json 解析引擎（Rust 移植）
 // 真相源：analyzers/compile_commands.py（parse + aggregate + 路径规范化）
 // ============================================
+
+/// CG-G6A：`owned_workspace` ACL + `client_view_root` → 只读 git RPC 的仓库根。
+fn git_workspace_root(
+    registry: &WorkspaceRegistry,
+    peer: PeerCredential,
+    params: &Value,
+) -> Result<PathBuf, DaemonRpcError> {
+    let workspace_instance_id = require_str_param(params, "workspace_instance_id")?;
+    let workspace = owned_workspace(registry, peer.uid, workspace_instance_id)?;
+    let root = workspace
+        .get("client_view_root")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .unwrap_or("");
+    if root.is_empty() {
+        return Err(DaemonRpcError::internal_error(format!(
+            "workspace {workspace_instance_id} 缺少 client_view_root"
+        )));
+    }
+    Ok(PathBuf::from(root))
+}
+
+/// CG-G6A：`git_repo` 稳定错误码 → daemon 结构化 RPC 错误（fail-closed，不降级）。
+fn git_repo_error_to_rpc(err: crate::daemon::git_repo::GitRepoError) -> DaemonRpcError {
+    DaemonRpcError::new(err.code(), err.to_string())
+}
 
 fn import_compile_commands_parse(content: &str, workspace_root: &str) -> Result<Value, String> {
     let data: Value = serde_json::from_str(content)
