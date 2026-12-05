@@ -50,7 +50,7 @@
   },
   "schema_version": 1,
   "description": "Call Warden task_id <-> commit_id 恢复台账（新纪律）。每次完成一个任务即追加/刷新 entry，损失隔离到单任务；不做整批 200+ 重做。",
-  "updated_at": "2026-12-02T00:30:00+08:00",
+  "updated_at": "2026-12-05T23:11:22+08:00",
   "discipline": {
     "rule": "完成一次刷新一次：git commit 后立即把 task_id 与 commit_id 关联写入本台账（并可选同步到 cw 库 task_evidence_events）",
     "loss_isolation": "即便后续 git prune/重建，也能按台账逐任务恢复或重做，而非全部重来"
@@ -5301,5 +5301,17 @@
     "updated_at": "2026-12-05",
     "evidence_path": ".design/architecture-adr-convergence/evidence/cg-g6j-similarity-comparison.md",
     "evidence_hash": "sha256:e868851b5e461e6af407eb791a1f77ea128be08358cf9653d5d63378d1c8a9a6"
+  },
+  "T-1796474504501-30dd8620:s2": {
+    "task_id": "T-1796474504501-30dd8620",
+    "step_id": "S-1796474504509-315c09a0",
+    "commit_id": "bcb54d23e381b260a62d586eb6695f4ef27abe2a",
+    "status": "new_in_master",
+    "scope": "rust_ext/src/daemon/git_repo.rs、git_repo_history.rs、git_repo_diff.rs、daemon/mod.rs、.design/architecture-adr-convergence/evidence/cg-g6k-git-repo-split.md",
+    "note": "git_repo.rs 3353 行按职责拆分三模块：git_repo_history.rs 1395 行（log/name-status/numstat/merge-base/行区间）、git_repo_diff.rs 975 行（worktree_diff/file_diff/行相似度/路径规范化）、git_repo.rs 1079 行（仓库与对象探针 + 11 函数 pub use 再导出）；测试按边界迁移（repo 25/history 18/diff 6）；cargo test --lib git_ 68 passed 0 failed；三文件均 <1500 行（规则 47）；mod.rs 两行模块声明不在任何步骤白名单内，随本 commit 捕获",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-1796476798799",
+    "updated_at": "2026-12-05",
+    "evidence_path": ".design/architecture-adr-convergence/evidence/cg-g6k-git-repo-split.md",
+    "evidence_hash": "sha256:2864a6395e1d82fa85ca07da8b5ea11b0a1fb15668d42160808d959616aa3cc4"
   }
 }
