@@ -313,6 +313,85 @@ def _norm_root(root_path: str) -> str:
     return _normalize_identity_root(root_path)
 
 
+def _is_git_oid(value: str) -> bool:
+    """是否 40/64 位十六进制对象 id（兼容 sha1/sha256 仓库）。"""
+    if len(value) not in (40, 64):
+        return False
+    return all(c in "0123456789abcdef" for c in value.lower())
+
+
+def _read_git_config_url(config_path: str) -> str:
+    """从 `<commondir>/config` 读取 `[remote "origin"]` 段的 `url`。
+
+    git config 语法要点：段名大小写不敏感、subsection（远程名）大小写敏感；
+    值允许行内空白、双引号包裹与 `#`/`;` 注释；`\\` 为转义符。
+    读取失败（文件缺失/编码异常）返回空串。
+    """
+    try:
+        with open(config_path, "r", encoding="utf-8", errors="replace") as f:
+            lines = f.readlines()
+    except OSError:
+        return ""
+
+    in_origin = False
+    for raw_line in lines:
+        line = raw_line.strip()
+        if not line or line[0] in "#;":
+            continue
+        if line.startswith("["):
+            # 段头形如 `[remote "origin"]`；旧式 `[remote.origin]` 亦兼容
+            header = line[1:line.index("]")] if "]" in line else line[1:]
+            header = header.strip()
+            if '"' in header:
+                name, _, rest = header.partition('"')
+                sub = rest.split('"', 1)[0]
+            elif "." in header:
+                name, _, sub = header.partition(".")
+                sub = sub.strip()
+            else:
+                name, sub = header, ""
+            in_origin = name.strip().lower() == "remote" and sub == "origin"
+            continue
+        if not in_origin:
+            continue
+        key, sep, value = line.partition("=")
+        if not sep or key.strip().lower() != "url":
+            continue
+        value = value.strip()
+        # 去掉引号外的行内注释（git 要求注释符前有空白）
+        quoted = False
+        escaped = False
+        cut = len(value)
+        for idx, ch in enumerate(value):
+            if escaped:
+                escaped = False
+                continue
+            if ch == "\\" and quoted:
+                escaped = True
+                continue
+            if ch == '"':
+                quoted = not quoted
+                continue
+            if not quoted and ch in "#;" and (idx == 0 or value[idx - 1] in " \t"):
+                cut = idx
+                break
+        value = value[:cut].strip()
+        if len(value) >= 2 and value[0] == '"' and value[-1] == '"':
+            value = (
+                value[1:-1]
+                .replace("\\\\", "\\")
+                .replace('\\"', '"')
+                .replace("\\n", "\n")
+                .replace("\\t", "\t")
+                .replace("\\b", "\b")
+            )
+        elif value.startswith('"'):
+            # 引号未闭合 → 视为不可解析
+            return ""
+        return value
+    return ""
+
+
 def _workspace_snapshot_metadata(project_root: str) -> Dict[str, str]:
     """读取注册 workspace 所需的稳定 Git provenance。
 
@@ -322,38 +401,105 @@ def _workspace_snapshot_metadata(project_root: str) -> Dict[str, str]:
 
     C-03（REQ-02）：新增 `git_main_root`（worktree 场景下的主仓绝对路径），
     供 daemon 做 tier2 仓库级身份收敛；各键按可用性独立返回（不再整体为空）。
+
+    实现方式（CG-G6B）：全部改为**纯文件读取**——直接解析 `.git` 目录/指针文件、
+    `commondir`、`HEAD`、loose ref、`packed-refs` 与 `config`，不再派生 `git`
+    子进程。原因：MCP stdio 宿主的 stdin 是宿主按需写入的长期 JSON-RPC 管道，
+    子进程继承该句柄时可能在管道上阻塞，单线程 MCP server 随之卡死（所有
+    tools/call 超时而 daemon 空闲）。元数据是可选 provenance，因此任何异常
+    一律 fail-open 返回空值，绝不阻塞宿主。
     """
     if not project_root:
         return {}
 
-    # FIX(2026-10-29 B 类重测挂死)：MCP stdio 宿主的 stdin 是一条长期打开、
-    # 由宿主按需写入的 JSON-RPC 管道。子进程默认继承该句柄——`git` 一旦在该
-    # 管道上阻塞读取，`subprocess.run` 永不返回，单线程 MCP server 随之整体
-    # 卡死（表现为所有 tools/call 超时，daemon 侧却全程空闲）。故显式切断
-    # stdin，并加超时兜底：元数据是可选 provenance，取不到就退化为空值，
-    # 绝不阻塞宿主。
-    def _git(args: list) -> str:
-        try:
-            return subprocess.run(
-                ["git", "-C", project_root, *args],
-                capture_output=True, text=True, check=False,
-                stdin=subprocess.DEVNULL, timeout=10,
-            ).stdout.strip()
-        except (OSError, ValueError, subprocess.TimeoutExpired):
-            return ""
+    # 1) 定位 gitdir：`.git` 目录 → 自身；`.git` 文件 → 首行 `gitdir: <path>`
+    entry = os.path.join(project_root, ".git")
+    gitdir = ""
+    try:
+        if os.path.isdir(entry):
+            gitdir = entry
+        elif os.path.isfile(entry):
+            with open(entry, "r", encoding="utf-8", errors="replace") as f:
+                first = f.readline().strip()
+            if first.lower().startswith("gitdir:"):
+                target = first[len("gitdir:"):].strip()
+                if target:
+                    if not os.path.isabs(target):
+                        target = os.path.join(project_root, target)
+                    gitdir = os.path.normpath(target)
+    except (OSError, UnicodeDecodeError):
+        return {}
+    if not gitdir or not os.path.isdir(gitdir):
+        return {}
 
-    remote = _git(["config", "--get", "remote.origin.url"])
-    head = _git(["rev-parse", "HEAD"])
-    # C-03（REQ-02）：主仓绝对路径 —— worktree 场景下 `--git-common-dir`
-    # 返回主仓 `.git` 目录，取其父目录即主仓工作树 root（普通仓返回自身
-    # `.git`，父目录仍是自身）。`--path-format=absolute` 需 git ≥ 2.31，
-    # 低版本/非 git 目录一律失败返回空串（fail-open，不阻塞宿主）。
-    common_dir = _git(
-        ["rev-parse", "--path-format=absolute", "--git-common-dir"]
-    )
-    main_root = ""
-    if common_dir:
-        main_root = os.path.realpath(os.path.dirname(common_dir.rstrip("/\\")))
+    # 2) commondir：worktree 的 refs/config 在主仓，需读 `<gitdir>/commondir`
+    commondir = gitdir
+    try:
+        with open(os.path.join(gitdir, "commondir"), "r", encoding="utf-8") as f:
+            common = f.readline().strip()
+        if common:
+            cand = common if os.path.isabs(common) else os.path.join(gitdir, common)
+            cand = os.path.normpath(cand)
+            if os.path.isdir(cand):
+                commondir = cand
+    except (OSError, UnicodeDecodeError):
+        pass
+
+    # 与 git 的仓库判定对齐：HEAD 必须可读，且仓库自身有 objects 目录
+    # （worktree 的 objects 在主仓，此时以 commondir 不同为有效信号）。
+    # 空 `.git` 占位目录 / 损坏目录继续返回空 dict（fail-open）。
+    if not os.path.isfile(os.path.join(gitdir, "HEAD")):
+        return {}
+    if commondir == gitdir and not os.path.isdir(os.path.join(gitdir, "objects")):
+        return {}
+
+    # 3) HEAD：`ref: refs/...` → loose ref → packed-refs；或直接是对象 id
+    head = ""
+    try:
+        with open(os.path.join(gitdir, "HEAD"), "r", encoding="utf-8") as f:
+            head_line = f.readline().strip()
+    except (OSError, UnicodeDecodeError):
+        head_line = ""
+    if head_line.startswith("ref:"):
+        ref = head_line[len("ref:"):].strip()
+        for base in (commondir, gitdir):
+            try:
+                with open(
+                    os.path.join(base, *ref.split("/")), "r", encoding="utf-8"
+                ) as f:
+                    sha = f.readline().strip()
+                if _is_git_oid(sha):
+                    head = sha
+                    break
+            except (OSError, UnicodeDecodeError):
+                continue
+        if not head and ref:
+            for base in (commondir, gitdir):
+                try:
+                    with open(
+                        os.path.join(base, "packed-refs"), "r", encoding="utf-8"
+                    ) as f:
+                        for line in f:
+                            line = line.strip()
+                            if not line or line[0] in "#^":
+                                continue
+                            parts = line.split(" ", 1)
+                            if len(parts) == 2 and parts[1] == ref and _is_git_oid(parts[0]):
+                                head = parts[0]
+                                break
+                except (OSError, UnicodeDecodeError):
+                    continue
+                if head:
+                    break
+    elif _is_git_oid(head_line):
+        head = head_line
+
+    # 4) remote.origin.url：解析 commondir 下的 config
+    remote = _read_git_config_url(os.path.join(commondir, "config"))
+
+    # 5) 主仓工作树 root：commondir 的父目录（普通仓即自身 `.git` 的父目录）
+    main_root = os.path.realpath(os.path.dirname(commondir.rstrip("/\\")))
+
     metadata: Dict[str, str] = {}
     if remote:
         metadata["git_remote_url"] = remote
@@ -3408,6 +3554,32 @@ class HttpDaemonRpcClient:
             )
         self._workspace_instance_by_root[key] = workspace["workspace_instance_id"]
         return workspace["workspace_instance_id"]
+
+    def call_git_rpc(self, method: str, root_path: str, **params: Any) -> Dict[str, Any]:
+        """调用 daemon 只读 git RPC（git.log / git.last_change / ...）。
+
+        统一注入权威 workspace_instance_id；只读 ACL 由 daemon 侧按
+        `owned_workspace` + 仓库 `client_view_root` 校验，客户端不自行推导。
+
+        Args:
+            method: git 只读 RPC 方法名（如 "git.log"）。
+            root_path: workspace 根目录（client_view_root）。
+            **params: 该方法的业务参数（max_commits/path/paths/commit/base/head）。
+
+        Returns:
+            daemon 响应的 result 对象（dict）。
+
+        Raises:
+            DaemonUnavailableError: daemon 不可达，或响应不是 JSON 对象。
+            DaemonRemoteError: daemon 返回结构化业务错误（如非 git 仓库）。
+        """
+        workspace_instance_id = self._resolve_workspace_instance(root_path)
+        payload: Dict[str, Any] = {"workspace_instance_id": workspace_instance_id}
+        payload.update(params)
+        result = self.call(method, payload)
+        if not isinstance(result, dict):
+            raise DaemonUnavailableError(f"{method} 响应非对象: {result!r}")
+        return result
 
     def workspace_activate(self, root_path: str) -> dict:
         """激活 workspace 的 daemon 注册表状态（RPC workspace.activate）。

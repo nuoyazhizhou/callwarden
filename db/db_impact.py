@@ -1632,10 +1632,28 @@ class ImpactMixin:
         return any(seg.startswith("test") for seg in path.split("/") if seg)
 
     def _count_recent_commits(self, rel_path: str) -> int:
-        """源文件近期提交次数（变更热度信号；非 git 仓库/失败回退 0）。"""
+        """源文件近期提交次数（变更热度信号；非 git 仓库/失败回退 0）。
+
+        口径：等价 `git log -- <path>` 的提交计数，通过 daemon 只读 RPC
+        `git.log` 取（上限 10000 次提交，远大于单文件历史长度，语义等价）。
+        daemon 不可用（local/test 模式）时才回退本地子进程。
+        """
         root = getattr(self, "workspace_root", "") or ""
         if not root or not rel_path:
             return 0
+        try:
+            try:
+                from callwarden.server.daemon_client import HttpDaemonRpcClient
+            except ImportError:  # 脚本直跑时走 server 绝对路径
+                from server.daemon_client import HttpDaemonRpcClient
+            client = HttpDaemonRpcClient.get_instance()
+            res = client.call_git_rpc(
+                "git.log", root, max_commits=10000, path=rel_path
+            )
+            return len(res.get("commits") or [])
+        except Exception:
+            # 回退仅用于 daemon 不可用 / local / test 模式；失败按原口径返回 0。
+            pass
         try:
             proc = subprocess.run(
                 ["git", "-C", root, "log", "--oneline", "--", rel_path],

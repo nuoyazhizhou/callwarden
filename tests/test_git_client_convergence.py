@@ -1,0 +1,599 @@
+"""Python 客户端 git 收敛测试（daemon 只读 RPC / 纯文件读取）。
+
+覆盖：
+1. `_workspace_snapshot_metadata` 纯文件 provenance（HEAD / remote / main_root，
+   worktree 主仓定位，空 `.git` 占位目录 fail-open）；
+2. `_count_recent_commits` 走 `git.log` RPC 与 daemon 不可用时子进程回退；
+3. `import_ownership_from_git_blame` 批量 `git.last_change` 与逐文件回退；
+4. `import_git_history` / `_import_git_file_changes` / 符号级变更走
+   `git.log` / `git.numstat` / `git.changed_lines` RPC，以及回退路径；
+5. `task_snapshot.get_head_commit` 纯文件 HEAD 与 `git rev-parse HEAD` 一致。
+
+测试不启动真实 daemon：通过 monkeypatch 替换 `HttpDaemonRpcClient.get_instance`。
+"""
+import os
+import shutil
+import sqlite3
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from callwarden.db.db_git import GitMixin  # noqa: E402
+from callwarden.db.db_impact import ImpactMixin  # noqa: E402
+from callwarden.db.db_ownership import OwnershipMixin  # noqa: E402
+from callwarden.db import task_snapshot  # noqa: E402
+from callwarden.server import daemon_client  # noqa: E402
+from callwarden.server.daemon_client import (  # noqa: E402
+    DaemonUnavailableError,
+    HttpDaemonRpcClient,
+)
+
+GIT_AVAILABLE = shutil.which("git") is not None
+requires_git = pytest.mark.skipif(not GIT_AVAILABLE, reason="git 不可用")
+
+
+# ----------------------------------------------------------------------
+# 测试辅助
+# ----------------------------------------------------------------------
+
+def _git(*args, cwd):
+    """执行 git 命令（测试建仓用；被测代码不应派生 git 子进程）。"""
+    return subprocess.run(
+        ["git", *args],
+        cwd=str(cwd),
+        capture_output=True,
+        text=True,
+        check=False,
+        stdin=subprocess.DEVNULL,
+        timeout=60,
+    )
+
+
+@pytest.fixture()
+def git_repo(tmp_path):
+    """真实 git 仓库：mod.py 含两个函数。"""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    assert _git("init", "-b", "main", cwd=repo).returncode == 0
+    _git("config", "user.email", "dev@example.com", cwd=repo)
+    _git("config", "user.name", "Dev", cwd=repo)
+    _git("remote", "add", "origin", "https://github.com/u/r.git", cwd=repo)
+    (repo / "mod.py").write_text(
+        "def alpha():\n    return 1\n\n\ndef beta():\n    return 2\n",
+        encoding="utf-8",
+    )
+    _git("add", "mod.py", cwd=repo)
+    assert _git("commit", "-m", "init mod", cwd=repo).returncode == 0
+    return repo
+
+
+class _FakeGitClient:
+    """假 daemon client：按 method 返回预设结果或抛异常。"""
+
+    def __init__(self, responder):
+        self.responder = responder
+        self.calls = []
+
+    def call_git_rpc(self, method, root_path, **params):
+        self.calls.append((method, root_path, params))
+        return self.responder(method, params)
+
+
+def _patch_client(monkeypatch, client):
+    """替换 `HttpDaemonRpcClient.get_instance` 返回假 client。"""
+    monkeypatch.setattr(
+        HttpDaemonRpcClient, "get_instance", staticmethod(lambda: client)
+    )
+
+
+def _make_conn():
+    """最小 schema（只建被测代码触及的表）。"""
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    conn.executescript(
+        """
+        CREATE TABLE file_instances (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            workspace_id INTEGER NOT NULL,
+            rel_path TEXT NOT NULL,
+            abs_path TEXT NOT NULL,
+            status TEXT DEFAULT 'pending'
+        );
+        CREATE TABLE symbols (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            file_instance_id INTEGER NOT NULL,
+            symbol_hash TEXT NOT NULL,
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            start_line INTEGER NOT NULL,
+            end_line INTEGER NOT NULL,
+            qualified_name TEXT DEFAULT ''
+        );
+        CREATE TABLE git_commits (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            commit_hash TEXT UNIQUE NOT NULL,
+            message TEXT DEFAULT '',
+            author TEXT DEFAULT '',
+            email TEXT DEFAULT '',
+            timestamp REAL NOT NULL,
+            workspace_id INTEGER NOT NULL
+        );
+        CREATE TABLE git_file_changes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            commit_hash TEXT NOT NULL,
+            file_instance_id INTEGER NOT NULL,
+            change_type TEXT NOT NULL,
+            old_content_hash TEXT DEFAULT '',
+            new_content_hash TEXT DEFAULT '',
+            lines_added INTEGER DEFAULT 0,
+            lines_deleted INTEGER DEFAULT 0
+        );
+        CREATE TABLE git_symbol_changes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            commit_hash TEXT NOT NULL,
+            symbol_hash TEXT NOT NULL,
+            change_type TEXT NOT NULL,
+            old_content TEXT DEFAULT '',
+            new_content TEXT DEFAULT ''
+        );
+        CREATE TABLE file_ownership (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            file_instance_id INTEGER NOT NULL,
+            owner TEXT NOT NULL,
+            source TEXT NOT NULL DEFAULT 'codeowners',
+            confidence REAL DEFAULT 1.0,
+            last_commit_hash TEXT DEFAULT '',
+            last_commit_author TEXT DEFAULT '',
+            last_commit_time REAL,
+            updated_at REAL NOT NULL
+        );
+        """
+    )
+    return conn
+
+
+class _DbStub(GitMixin, OwnershipMixin):
+    """绑定 Mixin 方法的最小宿主（只提供 conn / workspace 元数据）。"""
+
+    def __init__(self, conn, root, ws_id=1):
+        self.conn = conn
+        self.workspace_root = str(root)
+        self._ws_id = ws_id
+
+    def _get_active_workspace_id(self):
+        return self._ws_id
+
+    def get_active_workspace(self):
+        return {"id": self._ws_id, "root_path": self.workspace_root}
+
+
+# ----------------------------------------------------------------------
+# 1. 纯文件 provenance
+# ----------------------------------------------------------------------
+
+@requires_git
+def test_snapshot_metadata_pure_file_matches_git(git_repo, monkeypatch):
+    """HEAD / remote / main_root 与 git 命令结果一致，且不派生 git 子进程。"""
+    expected_head = _git("rev-parse", "HEAD", cwd=git_repo).stdout.strip()
+    expected_url = _git(
+        "config", "--get", "remote.origin.url", cwd=git_repo
+    ).stdout.strip()
+
+    def _boom(*args, **kwargs):
+        raise AssertionError("_workspace_snapshot_metadata 不应派生 git 子进程")
+
+    monkeypatch.setattr(daemon_client.subprocess, "run", _boom)
+
+    meta = daemon_client._workspace_snapshot_metadata(str(git_repo))
+    assert meta["git_head_commit_sha"] == expected_head
+    assert meta["git_remote_url"] == expected_url
+    assert Path(meta["git_main_root"]).resolve() == git_repo.resolve()
+
+
+@requires_git
+def test_snapshot_metadata_worktree_main_root(git_repo, tmp_path):
+    """worktree 的 main_root 指向主仓，HEAD/remote 与 git 一致。"""
+    wt = tmp_path / "wt"
+    result = _git("worktree", "add", "-b", "feat", str(wt), cwd=git_repo)
+    if result.returncode != 0:
+        pytest.skip(f"git worktree add 失败: {result.stderr}")
+
+    meta = daemon_client._workspace_snapshot_metadata(str(wt))
+    assert meta["git_head_commit_sha"] == _git(
+        "rev-parse", "HEAD", cwd=wt
+    ).stdout.strip()
+    assert meta["git_remote_url"] == "https://github.com/u/r.git"
+    assert Path(meta["git_main_root"]).resolve() == git_repo.resolve()
+
+
+def test_snapshot_metadata_placeholder_git_dir_is_empty(tmp_path):
+    """空 `.git` 占位目录（非真实仓库）返回空 dict，不抛异常。"""
+    plain = tmp_path / "plain"
+    (plain / ".git").mkdir(parents=True)
+    assert daemon_client._workspace_snapshot_metadata(str(plain)) == {}
+
+
+def test_call_git_rpc_injects_workspace_instance(monkeypatch):
+    """call_git_rpc 注入权威 workspace_instance_id 并原样传递业务参数。"""
+    captured = {}
+
+    def _fake_call(self, method, params=None, *args, **kwargs):
+        captured["method"] = method
+        captured["params"] = params
+        return {"commits": []}
+
+    monkeypatch.setattr(
+        HttpDaemonRpcClient,
+        "_resolve_workspace_instance",
+        lambda self, root: "inst-1",
+    )
+    monkeypatch.setattr(HttpDaemonRpcClient, "call", _fake_call)
+
+    client = HttpDaemonRpcClient.__new__(HttpDaemonRpcClient)
+    result = client.call_git_rpc("git.log", "/tmp/ws", max_commits=7, path="a.py")
+
+    assert result == {"commits": []}
+    assert captured["method"] == "git.log"
+    assert captured["params"] == {
+        "workspace_instance_id": "inst-1",
+        "max_commits": 7,
+        "path": "a.py",
+    }
+
+
+def test_call_git_rpc_rejects_non_object(monkeypatch):
+    """响应非 JSON 对象时抛 DaemonUnavailableError。"""
+    monkeypatch.setattr(
+        HttpDaemonRpcClient,
+        "_resolve_workspace_instance",
+        lambda self, root: "inst-1",
+    )
+    monkeypatch.setattr(
+        HttpDaemonRpcClient, "call", lambda self, method, params=None, *a, **k: []
+    )
+    client = HttpDaemonRpcClient.__new__(HttpDaemonRpcClient)
+    with pytest.raises(DaemonUnavailableError):
+        client.call_git_rpc("git.log", "/tmp/ws")
+
+
+# ----------------------------------------------------------------------
+# 2. _count_recent_commits
+# ----------------------------------------------------------------------
+
+def _impact(root):
+    obj = ImpactMixin()
+    obj.workspace_root = str(root)
+    return obj
+
+
+def test_count_recent_commits_uses_daemon_rpc(monkeypatch, tmp_path):
+    """daemon 返回 N 条 commits → 计数为 N，且传入 path 参数。"""
+    client = _FakeGitClient(lambda method, params: {"commits": [{"x": 1}] * 4})
+    _patch_client(monkeypatch, client)
+
+    assert _impact(tmp_path)._count_recent_commits("mod.py") == 4
+    assert client.calls[0][0] == "git.log"
+    assert client.calls[0][2]["path"] == "mod.py"
+    assert client.calls[0][2]["max_commits"] == 10000
+
+
+@requires_git
+def test_count_recent_commits_falls_back_to_subprocess(monkeypatch, git_repo):
+    """daemon 不可用时回退 git log 子进程（同一文件历史计数 ≥ 1）。"""
+
+    def _raise(method, params):
+        raise RuntimeError("daemon unavailable")
+
+    _patch_client(monkeypatch, _FakeGitClient(_raise))
+    assert _impact(git_repo)._count_recent_commits("mod.py") >= 1
+
+
+# ----------------------------------------------------------------------
+# 3. ownership 批量 last_change
+# ----------------------------------------------------------------------
+
+def _seed_ownership_files(conn, root):
+    conn.execute(
+        "INSERT INTO file_instances (workspace_id, rel_path, abs_path) VALUES (1, 'a.py', ?)",
+        (os.path.join(str(root), "a.py"),),
+    )
+    conn.execute(
+        "INSERT INTO file_instances (workspace_id, rel_path, abs_path) VALUES (1, 'b.py', ?)",
+        (os.path.join(str(root), "b.py"),),
+    )
+    # 重复 rel_path：验证 paths 去重
+    conn.execute(
+        "INSERT INTO file_instances (workspace_id, rel_path, abs_path) VALUES (1, 'a.py', ?)",
+        (os.path.join(str(root), "a_copy.py"),),
+    )
+    conn.commit()
+
+
+@requires_git
+def test_import_ownership_uses_batch_last_change(monkeypatch, git_repo):
+    """一次批量 RPC 填充所有文件归属，paths 去重且顺序稳定。"""
+    conn = _make_conn()
+    _seed_ownership_files(conn, git_repo)
+    calls = []
+
+    def _responder(method, params):
+        calls.append((method, params))
+        return {
+            "changes": {
+                "a.py": {
+                    "commit_hash": "sha-a",
+                    "author": "Alice",
+                    "email": "alice@example.com",
+                    "timestamp": 1700000000,
+                },
+                "b.py": {
+                    "commit_hash": "sha-b",
+                    "author": "Bob",
+                    "email": "bob@example.com",
+                    "timestamp": 1700000100,
+                },
+            }
+        }
+
+    _patch_client(monkeypatch, _FakeGitClient(_responder))
+    db = _DbStub(conn, git_repo)
+
+    stats = db.import_ownership_from_git_blame()
+
+    assert len(calls) == 1, "应只发一次批量 RPC"
+    assert calls[0][0] == "git.last_change"
+    assert calls[0][1]["paths"] == ["a.py", "b.py"], "paths 需去重且保持顺序"
+    assert stats["success"] is True
+    assert stats["files_total"] == 3
+    assert stats["files_updated"] == 3
+    assert stats["errors"] == 0
+
+    rows = conn.execute(
+        "SELECT owner, last_commit_hash, last_commit_time FROM file_ownership "
+        "ORDER BY file_instance_id"
+    ).fetchall()
+    assert [(r["owner"], r["last_commit_hash"]) for r in rows] == [
+        ("Alice", "sha-a"),
+        ("Bob", "sha-b"),
+        ("Alice", "sha-a"),
+    ]
+    assert rows[0]["last_commit_time"] == 1700000000.0
+
+
+@requires_git
+def test_import_ownership_fallback_runs(monkeypatch, git_repo):
+    """daemon 不可用时回退逐文件子进程，行为不崩且写入归属。"""
+    conn = _make_conn()
+    conn.execute(
+        "INSERT INTO file_instances (workspace_id, rel_path, abs_path) VALUES (1, 'mod.py', ?)",
+        (os.path.join(str(git_repo), "mod.py"),),
+    )
+    conn.commit()
+
+    def _raise(method, params):
+        raise RuntimeError("daemon unavailable")
+
+    _patch_client(monkeypatch, _FakeGitClient(_raise))
+    db = _DbStub(conn, git_repo)
+
+    stats = db.import_ownership_from_git_blame()
+
+    assert stats["success"] is True
+    assert stats["files_processed"] == 1
+    assert stats["files_updated"] == 1
+    row = conn.execute(
+        "SELECT owner, last_commit_hash FROM file_ownership"
+    ).fetchone()
+    assert row["owner"] == "Dev"
+    assert len(row["last_commit_hash"]) == 40
+
+
+# ----------------------------------------------------------------------
+# 4. db_git：log / numstat / changed_lines
+# ----------------------------------------------------------------------
+
+def _seed_git_db(conn, root):
+    conn.execute(
+        "INSERT INTO file_instances (workspace_id, rel_path, abs_path) VALUES (1, 'mod.py', ?)",
+        (os.path.normpath(os.path.join(str(root), "mod.py")).replace("\\", "/"),),
+    )
+    file_instance_id = conn.execute("SELECT id FROM file_instances").fetchone()["id"]
+    conn.execute(
+        "INSERT INTO symbols (file_instance_id, symbol_hash, name, kind, start_line, end_line) "
+        "VALUES (?, 'h-alpha', 'alpha', 'function', 1, 2)",
+        (file_instance_id,),
+    )
+    conn.execute(
+        "INSERT INTO symbols (file_instance_id, symbol_hash, name, kind, start_line, end_line) "
+        "VALUES (?, 'h-beta', 'beta', 'function', 10, 12)",
+        (file_instance_id,),
+    )
+    conn.commit()
+
+
+@requires_git
+def test_import_git_history_uses_daemon_rpc(monkeypatch, git_repo):
+    """log/numstat/changed_lines 三个 RPC 协作写入三张表。"""
+
+    def _responder(method, params):
+        if method == "git.log":
+            return {
+                "commits": [
+                    {
+                        "commit_hash": "deadbeef",
+                        "subject": "tweak mod",
+                        "author": "Alice",
+                        "email": "alice@example.com",
+                        "timestamp": 1700000000,
+                    }
+                ]
+            }
+        if method == "git.numstat":
+            assert params["commit"] == "deadbeef"
+            return {
+                "commit": "deadbeef",
+                "files": [
+                    {
+                        "path": "mod.py",
+                        "status": "M",
+                        "added": 3,
+                        "deleted": 1,
+                        "binary": False,
+                    },
+                    {
+                        "path": "logo.png",
+                        "status": "A",
+                        "added": 7,
+                        "deleted": 9,
+                        "binary": True,
+                    },
+                ],
+            }
+        if method == "git.changed_lines":
+            assert params["commit"] == "deadbeef"
+            assert params["path"] == "mod.py"
+            return {"commit": "deadbeef", "path": "mod.py",
+                    "ranges": [{"start": 1, "end": 2}]}
+        raise AssertionError(f"未预期的 RPC: {method}")
+
+    conn = _make_conn()
+    _seed_git_db(conn, git_repo)
+    # 二进制文件也注册为 file_instance，用于验证行数记 0
+    conn.execute(
+        "INSERT INTO file_instances (workspace_id, rel_path, abs_path) VALUES (1, 'logo.png', ?)",
+        (os.path.normpath(os.path.join(str(git_repo), "logo.png")).replace("\\", "/"),),
+    )
+    conn.commit()
+
+    client = _FakeGitClient(_responder)
+    _patch_client(monkeypatch, client)
+    db = _DbStub(conn, git_repo)
+
+    stats = db.import_git_history(max_commits=5)
+
+    assert stats["success"] is True
+    assert stats["commits_imported"] == 1
+    assert stats["total_commits"] == 1
+    assert client.calls[0][2]["max_commits"] == 5
+
+    commit_row = conn.execute(
+        "SELECT message, author, email, timestamp FROM git_commits"
+    ).fetchone()
+    assert commit_row["message"] == "tweak mod"
+    assert commit_row["author"] == "Alice"
+    assert commit_row["email"] == "alice@example.com"
+    assert commit_row["timestamp"] == 1700000000.0
+
+    changes = conn.execute(
+        "SELECT change_type, lines_added, lines_deleted FROM git_file_changes "
+        "ORDER BY id"
+    ).fetchall()
+    assert [(r["change_type"], r["lines_added"], r["lines_deleted"]) for r in changes] == [
+        ("M", 3, 1),
+        ("A", 0, 0),  # 二进制：行数记 0
+    ]
+
+    symbol_changes = conn.execute(
+        "SELECT symbol_hash, change_type FROM git_symbol_changes"
+    ).fetchall()
+    assert [r["symbol_hash"] for r in symbol_changes] == ["h-alpha"]
+
+
+@requires_git
+def test_import_git_history_fallback_runs(monkeypatch, git_repo):
+    """daemon 不可用时回退子进程路径，写库结果不崩。"""
+
+    def _raise(method, params):
+        raise RuntimeError("daemon unavailable")
+
+    conn = _make_conn()
+    _seed_git_db(conn, git_repo)
+    _patch_client(monkeypatch, _FakeGitClient(_raise))
+    db = _DbStub(conn, git_repo)
+
+    stats = db.import_git_history(max_commits=10)
+
+    assert stats["success"] is True
+    assert stats["commits_imported"] >= 1
+    assert conn.execute("SELECT COUNT(*) AS c FROM git_commits").fetchone()["c"] >= 1
+    file_changes = conn.execute("SELECT * FROM git_file_changes").fetchall()
+    assert len(file_changes) >= 1
+    assert file_changes[0]["lines_added"] >= 1
+
+
+@requires_git
+def test_changed_lines_empty_ranges_skips_symbols(monkeypatch, git_repo):
+    """删除型变更（ranges 为空）不写符号级变更。"""
+
+    def _responder(method, params):
+        if method == "git.numstat":
+            return {
+                "commit": params["commit"],
+                "files": [{"path": "mod.py", "status": "M",
+                           "added": 0, "deleted": 5, "binary": False}],
+            }
+        if method == "git.changed_lines":
+            return {"commit": params["commit"], "path": params["path"], "ranges": []}
+        raise AssertionError(f"未预期的 RPC: {method}")
+
+    conn = _make_conn()
+    _seed_git_db(conn, git_repo)
+    _patch_client(monkeypatch, _FakeGitClient(_responder))
+    db = _DbStub(conn, git_repo)
+    db._import_git_file_changes(
+        [{"hash": "c0ffee", "message": "", "author": "", "email": "", "timestamp": 0.0}],
+        str(git_repo),
+    )
+
+    assert conn.execute(
+        "SELECT COUNT(*) AS c FROM git_symbol_changes"
+    ).fetchone()["c"] == 0
+    assert conn.execute(
+        "SELECT COUNT(*) AS c FROM git_file_changes"
+    ).fetchone()["c"] == 1
+
+
+@requires_git
+def test_check_force_push_uses_merge_base_rpc(monkeypatch, git_repo):
+    """merge_base RPC 的 is_ancestor 决定 force push 判定。"""
+    head = _git("rev-parse", "HEAD", cwd=git_repo).stdout.strip()
+
+    def _responder(method, params):
+        assert method == "git.merge_base"
+        assert params == {"base": head, "head": head}
+        return {"merge_base": head, "is_ancestor": True}
+
+    _patch_client(monkeypatch, _FakeGitClient(_responder))
+    db = _DbStub(_make_conn(), git_repo)
+    assert db.check_force_push(head, head) is False
+
+
+# ----------------------------------------------------------------------
+# 5. task_snapshot HEAD 纯文件读取
+# ----------------------------------------------------------------------
+
+@requires_git
+def test_task_snapshot_head_commit_matches_git(git_repo):
+    expected = _git("rev-parse", "HEAD", cwd=git_repo).stdout.strip()
+    assert task_snapshot.get_head_commit(str(git_repo)) == expected
+
+
+@requires_git
+def test_task_snapshot_head_commit_worktree(git_repo, tmp_path):
+    wt = tmp_path / "wt"
+    result = _git("worktree", "add", "-b", "feat2", str(wt), cwd=git_repo)
+    if result.returncode != 0:
+        pytest.skip(f"git worktree add 失败: {result.stderr}")
+    assert task_snapshot.get_head_commit(str(wt)) == _git(
+        "rev-parse", "HEAD", cwd=wt
+    ).stdout.strip()
+
+
+def test_task_snapshot_head_commit_non_repo(tmp_path):
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    assert task_snapshot.get_head_commit(str(plain)) == ""

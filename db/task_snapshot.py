@@ -26,6 +26,13 @@ _PKG_PARENT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _PKG_PARENT not in sys.path:
     sys.path.insert(0, _PKG_PARENT)
 
+# CG-G5 已实现零子进程 HEAD 解析（HEAD → loose ref → packed-refs，worktree
+# 经 commondir），此处直接复用，不再派生 `git rev-parse HEAD` 子进程。
+try:
+    from .db_base import read_git_head_sha
+except ImportError:  # 脚本直跑（非包内导入）时按仓库根目录的 db 包导入
+    from db.db_base import read_git_head_sha
+
 
 
 # ============================================
@@ -216,14 +223,21 @@ def _run_git(workspace_root: str, args: List[str]) -> str:
 
 
 def get_head_commit(workspace_root: str) -> str:
-    """获取 HEAD commit hash（未出生仓库返回空字符串）。"""
-    return _run_git(workspace_root, ["rev-parse", "HEAD"])
+    """获取 HEAD commit hash（未出生仓库返回空字符串）。
+
+    纯文件读取：HEAD →（ref:）loose ref → packed-refs；worktree 经
+    `.git` 指针文件 + `commondir` 定位主仓 refs（零子进程，复用 db_base）。
+    """
+    return read_git_head_sha(workspace_root)
 
 
 def get_dirty_diff_hash(workspace_root: str) -> str:
     """计算规范化 dirty diff 的 sha256（含 staged + unstaged）。
 
     git diff HEAD 覆盖工作区与 HEAD 的所有差异（含 staged 和 unstaged）。
+
+    本卡例外：工作区差异需要 daemon 侧的 gix status 能力，暂保留 `git diff`
+    子进程（后续单独卡迁移）；失败时沿用原有 fail-soft 语义（空内容 hash）。
     """
     diff = _run_git(workspace_root, ["diff", "HEAD"])
     if not diff:

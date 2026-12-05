@@ -16,6 +16,19 @@ from typing import Any, Dict, List,  Tuple
 from ..i18n import t
 
 
+def _daemon_git_rpc(method: str, root: str, **params: Any) -> Dict[str, Any]:
+    """调用 daemon 只读 git RPC（失败时抛异常，由调用方回退子进程）。
+
+    daemon 侧用 `owned_workspace` + 仓库 `client_view_root` 做 ACL；
+    客户端只传业务参数，不自行推导 workspace 身份。
+    """
+    try:
+        from callwarden.server.daemon_client import HttpDaemonRpcClient
+    except ImportError:  # 包内导入失败（脚本直跑）时走 server 绝对路径
+        from server.daemon_client import HttpDaemonRpcClient
+    return HttpDaemonRpcClient.get_instance().call_git_rpc(method, root, **params)
+
+
 class GitMixin:
     """Git 集成功能 Mixin
 
@@ -24,6 +37,9 @@ class GitMixin:
 
     def import_git_history(self, max_commits: int = 100) -> Dict[str, Any]:
         """导入 Git 历史记录到数据库
+
+        优先走 daemon 只读 RPC `git.log`（进程内 gix，零子进程）；
+        daemon 不可用（local/test 模式）时才回退本地 `git log` 子进程。
 
         Args:
             max_commits: 最大导入 commit 数量
@@ -41,33 +57,60 @@ class GitMixin:
         if not workspace_root or not os.path.exists(os.path.join(workspace_root, '.git')):
             return {"success": False, "error": t("cli.messages.git_repo_not_found", default="Git repository not found"), "commits_imported": 0}
 
+        commits: List[Dict[str, Any]] = []
+        rpc_ok = False
         try:
-            result = subprocess.run(
-                ["git", "log", f"--max-count={max_commits}",
-                 "--format=%H|%s|%an|%ae|%ct"],
-                cwd=workspace_root,
-                capture_output=True,
-                text=True, encoding="utf-8", errors="replace",
-                check=True,
-            )
-        except (subprocess.CalledProcessError, FileNotFoundError) as e:
-            return {"success": False, "error": str(e), "commits_imported": 0}
+            res = _daemon_git_rpc("git.log", workspace_root, max_commits=max_commits)
+            raw_commits = res.get("commits")
+            if isinstance(raw_commits, list):
+                for item in raw_commits:
+                    if not isinstance(item, dict):
+                        continue
+                    try:
+                        ts = float(item.get("timestamp") or 0.0)
+                    except (TypeError, ValueError):
+                        ts = 0.0
+                    commits.append({
+                        'hash': item.get("commit_hash") or '',
+                        'message': item.get("subject") or '',
+                        'author': item.get("author") or '',
+                        'email': item.get("email") or '',
+                        'timestamp': ts,
+                    })
+                rpc_ok = True
+        except Exception:
+            # 回退仅用于 daemon 不可用 / local / test 模式
+            rpc_ok = False
 
-        lines = result.stdout.strip().split('\n')
-        if not lines or not lines[0]:
+        if not rpc_ok:
+            try:
+                result = subprocess.run(
+                    ["git", "log", f"--max-count={max_commits}",
+                     "--format=%H|%s|%an|%ae|%ct"],
+                    cwd=workspace_root,
+                    capture_output=True,
+                    text=True, encoding="utf-8", errors="replace",
+                    check=True,
+                )
+            except (subprocess.CalledProcessError, FileNotFoundError) as e:
+                return {"success": False, "error": str(e), "commits_imported": 0}
+
+            lines = result.stdout.strip().split('\n')
+            if not lines or not lines[0]:
+                return {"success": True, "commits_imported": 0}
+
+            for line in lines:
+                parts = line.split('|', 4)
+                if len(parts) >= 5:
+                    commits.append({
+                        'hash': parts[0],
+                        'message': parts[1],
+                        'author': parts[2],
+                        'email': parts[3],
+                        'timestamp': float(parts[4]),
+                    })
+        elif not commits:
             return {"success": True, "commits_imported": 0}
-
-        commits = []
-        for line in lines:
-            parts = line.split('|', 4)
-            if len(parts) >= 5:
-                commits.append({
-                    'hash': parts[0],
-                    'message': parts[1],
-                    'author': parts[2],
-                    'email': parts[3],
-                    'timestamp': float(parts[4]),
-                })
 
         imported = 0
         for commit in commits:
@@ -94,11 +137,13 @@ class GitMixin:
         """导入 Git 文件变更记录
 
         对每个 commit：
-        1. 用 `git show --name-status` 获取文件级变更类型（A/M/D/R）
-        2. 用 `git show --numstat` 获取行数变更（added/deleted）
-        3. 合并后写入 git_file_changes 表（含 lines_added / lines_deleted）
-        4. 对每个变更文件，用 `git show <commit> -- <file>` 获取 diff，
-           通过行号范围匹配 symbols 表，提取符号级变更写入 git_symbol_changes 表
+        1. 优先用 daemon 只读 RPC `git.numstat` 一次取回
+           `[{path,status,added,deleted,binary}]`（进程内 gix，零子进程）；
+        2. daemon 不可用时回退原有 `git show --name-status` + `--numstat` 子进程；
+        3. 写入 git_file_changes 表（含 lines_added / lines_deleted，二进制记 0）
+        4. 对每个变更文件取该 commit 的变更行区间（RPC `git.changed_lines`，
+           回退 `git show` unified diff），通过行号范围匹配 symbols 表，
+           提取符号级变更写入 git_symbol_changes 表
 
         Args:
             commits: commit 列表
@@ -109,55 +154,98 @@ class GitMixin:
         for commit in commits:
             commit_hash = commit['hash']
 
-            # 1. name-status: 获取变更类型
+            # 每个 commit 的文件级变更：[{path,status,added,deleted,binary}]
+            file_changes: List[Dict[str, Any]] = []
+            rpc_ok = False
             try:
-                result_status = subprocess.run(
-                    ["git", "show", "--name-status", "--format=", commit_hash],
-                    cwd=repo_root,
-                    capture_output=True,
-                    text=True, encoding="utf-8", errors="replace",
-                    check=True,
-                )
-            except subprocess.CalledProcessError:
-                continue
+                res = _daemon_git_rpc("git.numstat", repo_root, commit=commit_hash)
+                raw_files = res.get("files")
+                if isinstance(raw_files, list):
+                    for item in raw_files:
+                        if not isinstance(item, dict):
+                            continue
+                        file_path = item.get("path") or ""
+                        if not file_path:
+                            continue
+                        added = item.get("added")
+                        deleted = item.get("deleted")
+                        status = str(item.get("status") or "M")[:1] or "M"
+                        binary = bool(item.get("binary"))
+                        file_changes.append({
+                            "path": file_path,
+                            "status": status,
+                            "added": added if isinstance(added, int) else 0,
+                            "deleted": deleted if isinstance(deleted, int) else 0,
+                            "binary": binary,
+                        })
+                    rpc_ok = True
+            except Exception:
+                # 回退仅用于 daemon 不可用 / local / test 模式
+                rpc_ok = False
 
-            # 2. numstat: 获取行数变更
-            try:
-                result_numstat = subprocess.run(
-                    ["git", "show", "--numstat", "--format=", commit_hash],
-                    cwd=repo_root,
-                    capture_output=True,
-                    text=True, encoding="utf-8", errors="replace",
-                    check=True,
-                )
-            except subprocess.CalledProcessError:
-                result_numstat = None
+            if not rpc_ok:
+                # 1. name-status: 获取变更类型
+                try:
+                    result_status = subprocess.run(
+                        ["git", "show", "--name-status", "--format=", commit_hash],
+                        cwd=repo_root,
+                        capture_output=True,
+                        text=True, encoding="utf-8", errors="replace",
+                        check=True,
+                    )
+                except subprocess.CalledProcessError:
+                    continue
 
-            # 构建 file_path → (added, deleted) 映射
-            numstat_map: Dict[str, Tuple[int, int]] = {}
-            if result_numstat:
-                for line in result_numstat.stdout.strip().split('\n'):
+                # 2. numstat: 获取行数变更
+                try:
+                    result_numstat = subprocess.run(
+                        ["git", "show", "--numstat", "--format=", commit_hash],
+                        cwd=repo_root,
+                        capture_output=True,
+                        text=True, encoding="utf-8", errors="replace",
+                        check=True,
+                    )
+                except subprocess.CalledProcessError:
+                    result_numstat = None
+
+                # 构建 file_path → (added, deleted) 映射
+                numstat_map: Dict[str, Tuple[int, int]] = {}
+                if result_numstat:
+                    for line in result_numstat.stdout.strip().split('\n'):
+                        if not line.strip():
+                            continue
+                        parts = line.split('\t')
+                        if len(parts) >= 3:
+                            added_str, deleted_str = parts[0], parts[1]
+                            file_path_ns = parts[-1]
+                            # 二进制文件显示为 "-"，跳过
+                            added = int(added_str) if added_str.isdigit() else 0
+                            deleted = int(deleted_str) if deleted_str.isdigit() else 0
+                            numstat_map[file_path_ns] = (added, deleted)
+
+                # 3. 合并 name-status + numstat
+                for line in result_status.stdout.strip().split('\n'):
                     if not line.strip():
                         continue
                     parts = line.split('\t')
-                    if len(parts) >= 3:
-                        added_str, deleted_str = parts[0], parts[1]
-                        file_path_ns = parts[-1]
-                        # 二进制文件显示为 "-"，跳过
-                        added = int(added_str) if added_str.isdigit() else 0
-                        deleted = int(deleted_str) if deleted_str.isdigit() else 0
-                        numstat_map[file_path_ns] = (added, deleted)
+                    if len(parts) < 2:
+                        continue
+                    file_path = parts[-1]
+                    added, deleted = numstat_map.get(file_path, (0, 0))
+                    file_changes.append({
+                        "path": file_path,
+                        "status": parts[0][0] if parts[0] else 'M',
+                        "added": added,
+                        "deleted": deleted,
+                        "binary": False,
+                    })
 
-            # 3. 合并 name-status + numstat
-            for line in result_status.stdout.strip().split('\n'):
-                if not line.strip():
-                    continue
-                parts = line.split('\t')
-                if len(parts) < 2:
-                    continue
-
-                change_type = parts[0][0] if parts[0] else 'M'
-                file_path = parts[-1]
+            for change in file_changes:
+                change_type = change["status"]
+                file_path = change["path"]
+                # 二进制文件行数记 0（numstat 为 "-"，不可计数）
+                lines_added = 0 if change["binary"] else change["added"]
+                lines_deleted = 0 if change["binary"] else change["deleted"]
                 abs_path = os.path.join(repo_root, file_path)
                 norm_abs = os.path.normpath(abs_path).replace('\\', '/')
 
@@ -169,7 +257,6 @@ class GitMixin:
                 file_instance_id = row['id'] if row else 0
 
                 if file_instance_id > 0:
-                    lines_added, lines_deleted = numstat_map.get(file_path, (0, 0))
                     self.conn.execute(
                         "INSERT OR IGNORE INTO git_file_changes "
                         "(commit_hash, file_instance_id, change_type, lines_added, lines_deleted) "
@@ -186,7 +273,6 @@ class GitMixin:
                             (lines_added, lines_deleted, commit_hash, file_instance_id),
                         )
                     # 提取符号级变更并写入 git_symbol_changes 表
-                    # 复用 ImpactMixin.diff_to_symbol 的行号匹配逻辑（通过 git diff 提取变更行号）
                     self._extract_and_store_symbol_changes(
                         commit_hash, file_instance_id, file_path, repo_root
                     )
@@ -197,10 +283,13 @@ class GitMixin:
         """提取单个 commit 中单个文件的符号级变更，写入 git_symbol_changes 表
 
         实现思路：
-        1. 用 `git show <commit> -- <file>` 获取该文件在该 commit 的 diff
-        2. 解析 diff 的 hunk header（@@ -old,n +new,m @@）获取变更行号范围
-        3. 查询 symbols 表，找到行号范围与符号 start_line/end_line 重叠的符号
-        4. 将符号变更写入 git_symbol_changes 表（commit_hash + symbol_hash + change_type）
+        1. 优先用 daemon RPC `git.changed_lines` 取新侧改动行区间
+           （等价 `git show -U0` 的 `+` 行号，1-based 闭区间）；
+           daemon 不可用时回退 `git show <commit> -- <file>` 并解析 hunk header
+        2. 查询 symbols 表，找到行号范围与符号 start_line/end_line 重叠的符号
+        3. 将符号变更写入 git_symbol_changes 表（commit_hash + symbol_hash + change_type）
+
+        删除型变更（RPC ranges 为空 / 无 `+` 行）跳过符号变更写入。
 
         幂等性：用 INSERT OR IGNORE 避免重复导入。
 
@@ -210,36 +299,58 @@ class GitMixin:
             file_path: 文件相对路径（git 路径格式）
             repo_root: 仓库根目录
         """
-        import re
-
-        # 获取该 commit 对该文件的 diff
-        try:
-            diff_result = subprocess.run(
-                ["git", "show", commit_hash, "--", file_path],
-                cwd=repo_root,
-                capture_output=True,
-                text=True, encoding="utf-8", errors="replace",
-                check=True,
-            )
-        except subprocess.CalledProcessError:
-            return
-
-        diff_text = diff_result.stdout
-        if not diff_text:
-            return
-
-        # 解析 diff hunks，提取变更行号范围
-        # hunk 格式: @@ -old_start,old_len +new_start,new_len @@ context
-        hunk_re = re.compile(r"^@@ -(\d+)(?:,(\d+))?\s+\+(\d+)(?:,(\d+))?\s*@@")
         changed_ranges: List[tuple] = []  # [(new_start, new_end), ...]
+        rpc_ok = False
+        try:
+            res = _daemon_git_rpc(
+                "git.changed_lines", repo_root, commit=commit_hash, path=file_path
+            )
+            raw_ranges = res.get("ranges")
+            if isinstance(raw_ranges, list):
+                for item in raw_ranges:
+                    if not isinstance(item, dict):
+                        continue
+                    start = item.get("start")
+                    end = item.get("end")
+                    if not isinstance(start, int) or start <= 0:
+                        continue
+                    end = end if isinstance(end, int) and end >= start else start
+                    changed_ranges.append((start, end))
+                rpc_ok = True
+        except Exception:
+            # 回退仅用于 daemon 不可用 / local / test 模式
+            rpc_ok = False
 
-        for line in diff_text.splitlines():
-            m = hunk_re.match(line)
-            if m:
-                new_start = int(m.group(3))
-                new_len = int(m.group(4)) if m.group(4) else 1
-                new_end = new_start + max(new_len, 1) - 1
-                changed_ranges.append((new_start, new_end))
+        if not rpc_ok:
+            import re
+
+            # 获取该 commit 对该文件的 diff
+            try:
+                diff_result = subprocess.run(
+                    ["git", "show", commit_hash, "--", file_path],
+                    cwd=repo_root,
+                    capture_output=True,
+                    text=True, encoding="utf-8", errors="replace",
+                    check=True,
+                )
+            except subprocess.CalledProcessError:
+                return
+
+            diff_text = diff_result.stdout
+            if not diff_text:
+                return
+
+            # 解析 diff hunks，提取变更行号范围
+            # hunk 格式: @@ -old_start,old_len +new_start,new_len @@ context
+            hunk_re = re.compile(r"^@@ -(\d+)(?:,(\d+))?\s+\+(\d+)(?:,(\d+))?\s*@@")
+
+            for line in diff_text.splitlines():
+                m = hunk_re.match(line)
+                if m:
+                    new_start = int(m.group(3))
+                    new_len = int(m.group(4)) if m.group(4) else 1
+                    new_end = new_start + max(new_len, 1) - 1
+                    changed_ranges.append((new_start, new_end))
 
         if not changed_ranges:
             return
@@ -484,8 +595,10 @@ class GitMixin:
     ) -> bool:
         """检测是否为 force push
 
-        通过 git merge-base --is-ancestor 判断 remote_sha 是否为 local_sha 的祖先。
-        如果不是祖先关系，则为 force push（非 fast-forward）。
+        优先走 daemon 只读 RPC `git.merge_base`（base=remote_sha,
+        head=local_sha）取祖先关系；daemon 不可用时回退
+        `git merge-base --is-ancestor`。remote 不是 local 的祖先即为
+        force push（非 fast-forward）。
 
         Args:
             local_sha: 本地 commit sha
@@ -510,6 +623,16 @@ class GitMixin:
 
         if not workspace_root:
             return False
+
+        try:
+            res = _daemon_git_rpc(
+                "git.merge_base", workspace_root, base=remote_sha, head=local_sha
+            )
+            # is_ancestor=True → remote 是 local 的祖先（fast-forward）
+            return not bool(res.get("is_ancestor"))
+        except Exception:
+            # 回退仅用于 daemon 不可用 / local / test 模式
+            pass
 
         try:
             result = subprocess.run(

@@ -274,8 +274,9 @@ class OwnershipMixin:
     def import_ownership_from_git_blame(self) -> Dict[str, Any]:
         """从 git log 导入每个文件最近一次提交者信息
 
-        对每个 file_instance 执行 `git log -1 --format=... -- <file>` 获取
-        最近一次 commit 的 hash、作者、时间，写入 file_ownership 表：
+        优先通过 daemon 只读 RPC `git.last_change` **一次批量**取回全部文件
+        的最近提交归属（等价逐文件 `git log -1 --format=... -- <file>`），
+        daemon 不可用时才回退逐文件子进程。归属写入 file_ownership 表：
         - 若已有 codeowners 记录：仅更新 last_commit_* 字段，保留 owner/source
         - 若无记录：以最近提交者作为 owner，source='git_blame'，confidence=0.7
 
@@ -298,6 +299,33 @@ class OwnershipMixin:
         )
         files = [dict(row) for row in cur.fetchall()]
 
+        # 批量路径：一次 `git.last_change` RPC 取回全部文件的最近提交归属，
+        # 替代逐文件 `git log -1` 子进程。paths 去重且保持查询顺序稳定。
+        rel_paths: List[str] = []
+        for fi in files:
+            rel = (fi["rel_path"] or "").replace("\\", "/")
+            if rel and rel not in rel_paths:
+                rel_paths.append(rel)
+        changes: Dict[str, Dict[str, Any]] = {}
+        batch_ok = False
+        if rel_paths:
+            try:
+                try:
+                    from callwarden.server.daemon_client import HttpDaemonRpcClient
+                except ImportError:  # 脚本直跑时走 server 绝对路径
+                    from server.daemon_client import HttpDaemonRpcClient
+                client = HttpDaemonRpcClient.get_instance()
+                res = client.call_git_rpc(
+                    "git.last_change", workspace_root, paths=rel_paths
+                )
+                raw_changes = res.get("changes")
+                if isinstance(raw_changes, dict):
+                    changes = raw_changes
+                    batch_ok = True
+            except Exception:
+                # 回退仅用于 daemon 不可用 / local / test 模式
+                batch_ok = False
+
         files_processed = 0
         files_updated = 0
         errors = 0
@@ -310,30 +338,45 @@ class OwnershipMixin:
 
             files_processed += 1
 
-            try:
-                result = subprocess.run(
-                    ["git", "log", "-1", "--format=%H|%an|%ae|%ct", "--", rel_path],
-                    cwd=workspace_root,
-                    capture_output=True,
-                    text=True, encoding="utf-8", errors="replace",
-                    check=False,
-                )
-            except (subprocess.CalledProcessError, FileNotFoundError):
-                errors += 1
-                continue
+            if batch_ok:
+                info = changes.get(rel_path)
+                if not isinstance(info, dict):
+                    # 无提交归属：等价 `git log -1` 空输出，跳过
+                    continue
+                commit_hash = info.get("commit_hash") or ""
+                if not commit_hash:
+                    continue
+                author = info.get("author") or ""
+                try:
+                    commit_time = float(info.get("timestamp") or 0.0)
+                except (TypeError, ValueError):
+                    commit_time = 0.0
+            else:
+                # 回退仅用于 daemon 不可用 / local / test 模式
+                try:
+                    result = subprocess.run(
+                        ["git", "log", "-1", "--format=%H|%an|%ae|%ct", "--", rel_path],
+                        cwd=workspace_root,
+                        capture_output=True,
+                        text=True, encoding="utf-8", errors="replace",
+                        check=False,
+                    )
+                except (subprocess.CalledProcessError, FileNotFoundError):
+                    errors += 1
+                    continue
 
-            output = result.stdout.strip()
-            if not output:
-                continue
+                output = result.stdout.strip()
+                if not output:
+                    continue
 
-            parts = output.split("|", 3)
-            if len(parts) < 4:
-                continue
-            commit_hash, author, _email, ts_str = parts
-            try:
-                commit_time = float(ts_str)
-            except ValueError:
-                commit_time = 0.0
+                parts = output.split("|", 3)
+                if len(parts) < 4:
+                    continue
+                commit_hash, author, _email, ts_str = parts
+                try:
+                    commit_time = float(ts_str)
+                except ValueError:
+                    commit_time = 0.0
 
             file_instance_id = fi["id"]
 
