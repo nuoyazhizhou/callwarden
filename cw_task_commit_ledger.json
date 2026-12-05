@@ -5051,5 +5051,15 @@
     "note": "部署 c52d8b1 到 runtime/current：status=passed, rollback=false, daemon 10760->33440, task_db=governance.db；ping ok、cw 0.3.23；未用脏树豁免",
     "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
     "updated_at": "2026-12-05"
+  },
+  "T-1796439254296-dce4a5a0:s1": {
+    "task_id": "T-1796439254296-dce4a5a0",
+    "step_id": "S-1796439254307-dd8a2340",
+    "commit_id": "954ed76",
+    "status": "new_in_master",
+    "scope": "rust_ext/src/daemon/git_repo.rs、rust_ext/src/daemon/dispatch.rs、rust_ext/src/daemon/snapshot_state.rs、.design/architecture-adr-convergence/evidence/cg-g6a-git-read-rpc.md",
+    "note": "新增 git 只读 RPC（git.log/last_change/merge_base/changed_paths，gix 进程内，零子进程）；daemon 2287 passed / 4 既有失败 / 1 ignored（基线 2284/4/1）；提交树独立 worktree cargo check 通过；仅暂存本卡 hunk，他人漂移保留",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-cg-g6a",
+    "updated_at": "2026-12-05"
   }
 }
