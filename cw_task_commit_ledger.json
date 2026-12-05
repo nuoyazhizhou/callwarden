@@ -5121,5 +5121,15 @@
     "note": "共享工作树 433 项漂移处置：140 个 rust 文件经 rustfmt 1.9.0 逐字节校验 136 个等价、4 个仅 2 处注释+1 处未用变量删除；143 项已跟踪改动归档到 wip/rustfmt-drift-20261205（5367588，+18032/−12454），master tracked 归零，289 项未跟踪按用户决策保留；refresh_shared_runtime.ps1 部署成功（HEAD 372678f，worktree 门禁 tracked_modified=[]，daemon PID 10936→41132，三端 sha256 0913f620…2291，cw-daemon 55,950,848 B，ping/health ok）；git.status 端到端 585 行与 git status -uall 集合+顺序完全一致，CG-G6F 的 RPC 分支首次在生产 runtime 命中",
     "executor": "trae-executor / inst-1793414579172-exec / sess-20261205155600",
     "updated_at": "2026-12-05"
+  },
+  "T-1796460656621-fadc2350:s1": {
+    "task_id": "T-1796460656621-fadc2350",
+    "step_id": "S-1796460656656-fcffb890",
+    "commit_id": "b98663a",
+    "status": "new_in_master",
+    "scope": "rust_ext/src/daemon/git_repo.rs、rust_ext/src/daemon/snapshot_state.rs、rust_ext/src/daemon/dispatch.rs、db/task_snapshot.py、db/db_bootstrap.py、tests/test_git_client_convergence.py",
+    "note": "新增 3 个只读 RPC：git.name_status（两树直接 diff、A/M/D、无 rename 检测）、git.worktree_diff（gix status 合并 staged+unstaged、排除 untracked、old_oid/new_sha256/binary + 固定键序紧凑 JSON 的 sha256 指纹）、git.file_diff（commit_range/worktree/untracked、diff --git + @@ hunk、二进制空 diff + binary=true、max_chars 截断、路径越界 fail-closed）；Python 三处 diff 子进程改为 RPC 优先 + 原回退链（binary=true 视为未命中以保留 Binary files differ 文本）；cargo test --lib git_ 62 passed / 0 failed，pytest 31 + 55 passed；部署与真实工作区对拍见 step 4/5",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-20261205163500",
+    "updated_at": "2026-12-05"
   }
 }
