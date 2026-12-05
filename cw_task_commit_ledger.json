@@ -4951,5 +4951,15 @@
     "note": "CG-D1J：部署脚本单参数化——仅 -TaskId 必填；RunSmokeTests/MaintenanceWindow 默认 true；MaintenanceReason 为空自动生成含 TaskId 的可追溯原因；AllowDirtyWorkTree 仍默认关闭、MaintenanceWindow:$false 保留严格门禁；TaskId 语法门禁与构建/切换/回滚逻辑未改。验证：AST parse_errors=0，参数默认值实测；自动原因三分支执行验证；pytest tests/test_refresh_shared_runtime_task_id.py 4 passed；未执行真实部署。verdict=V-3f6df0301a9bbfe5a03deebe（PASS）。注：提交信息中 PowerShell 转义产生 '\\True/\\False' 文案瑕疵，不影响代码。",
     "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
     "updated_at": "2026-12-05"
+  },
+  "T-1796428944772-7d63cafc:s1": {
+    "task_id": "T-1796428944772-7d63cafc",
+    "step_id": "S-1796428944780-7dd977fc",
+    "commit_id": "50e96ed",
+    "status": "new_in_master",
+    "scope": "config.py（_resolve_user_home 增加 CALLWARDEN_HOME 第一优先级 + 错误文案）、tests/test_config_home_resolution.py（5 例子进程探针）、.design/architecture-adr-convergence/evidence/cg-d1k-python-db-home.md",
+    "note": "CG-D1K：Python home 根/DB_PATH 与 Rust default_authority_task_db_path(4e11307)、bare_config_root(ba1e15a)、daemon_autostart(7341654)、refresh_shared_runtime.ps1 四方一致。优先级 CALLWARDEN_HOME（trim 非空）> USERPROFILE > HOME > HOMEDRIVE+HOMEPATH；空白值忽略；全缺失 fail-closed；CALLWARDEN_HOME 语义为 home 根，CALLWARDEN_DIR 仍拼 .callwarden。验证：py_compile exit 0；pytest tests/test_config_home_resolution.py → 5 passed；回归 test_agent_registry/test_daemon_autostart/test_refresh_shared_runtime_task_id → 53 passed 1 skipped；cw refresh 3/3。verdict=V-71492d9ebe4d2690653d49b6（PASS）。残留相邻非阻断：config.py 另三处直接读 USERPROFILE/HOME（bridge manifest/token、shadow diagnostics）与 rust http_manifest_dir() 未纳入本卡。",
+    "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261204",
+    "updated_at": "2026-12-05"
   }
 }
