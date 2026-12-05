@@ -13897,19 +13897,21 @@ def _print_agent_usage() -> None:
 
 
 def _agent_pid_file() -> str:
-    """agent PID 文件路径（per-UID）：~/.callwarden/agent.pid。"""
+    """agent PID 文件路径（per-UID）：<CALLWARDEN_DIR>/agent.pid。"""
     import os as _os
-    return _os.path.join(
-        _os.path.expanduser("~"), ".callwarden", "agent.pid",
-    )
+
+    from ..config import CALLWARDEN_DIR
+
+    return _os.path.join(CALLWARDEN_DIR, "agent.pid")
 
 
 def _agent_log_file() -> str:
-    """agent 日志文件路径：~/.callwarden/agent.log。"""
+    """agent 日志文件路径：<CALLWARDEN_DIR>/agent.log。"""
     import os as _os
-    return _os.path.join(
-        _os.path.expanduser("~"), ".callwarden", "agent.log",
-    )
+
+    from ..config import CALLWARDEN_DIR
+
+    return _os.path.join(CALLWARDEN_DIR, "agent.log")
 
 
 def _parse_agent_start_args(argv: list) -> dict:
@@ -14516,7 +14518,9 @@ def _handle_experiment(args, db):
 
     # 公共辅助：JSONL 文件路径
     def _jsonl_path(batch_id: str) -> str:
-        exp_dir = os.path.join(os.path.expanduser("~"), ".callwarden", "experiments")
+        from ..config import CALLWARDEN_DIR
+
+        exp_dir = os.path.join(CALLWARDEN_DIR, "experiments")
         os.makedirs(exp_dir, exist_ok=True)
         return os.path.join(exp_dir, f"{batch_id}.jsonl")
 
@@ -15240,12 +15244,14 @@ def _handle_experiment(args, db):
 
             if opts.artifacts_dir:
                 try:
+                    from ..config import USER_HOME
+
                     bundle = write_evidence_bundle(
                         jsonl_path=jsonl_path,
                         artifacts_dir=opts.artifacts_dir,
                         batch_id=opts.batch_id,
                         report=report_data,
-                        reviewer_home=os.path.expanduser("~"),
+                        reviewer_home=USER_HOME,
                         reviewer_phase="final",
                     )
                 except (OSError, ValueError) as exc:

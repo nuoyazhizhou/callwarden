@@ -949,13 +949,24 @@ class StageToggleChange:
         )
 
 
+def _callwarden_dir() -> str:
+    """用户数据目录：`CALLWARDEN_HOME`（trim 后非空）> `~/.callwarden`。
+
+    CG-D1P：与 `config.CALLWARDEN_DIR` 同口径；实验包不反向依赖 config，
+    以保证 `experiments.*` 与 `callwarden.experiments.*` 双导入身份都可用。
+    """
+    override = os.environ.get("CALLWARDEN_HOME", "").strip()
+    if override:
+        return os.path.join(os.path.expanduser(override), ".callwarden")
+    return os.path.join(os.path.expanduser("~"), ".callwarden")
+
+
 def _default_config_path() -> str:
     """Experiment_Batch_Config 默认路径。
 
-    与 config.CALLWARDEN_DIR（~/.callwarden）约定一致，置于其下 experiments/ 子目录。
-    为避免实验包反向依赖重量级 config 模块，这里直接展开用户主目录。
+    置于 `CALLWARDEN_DIR/experiments/` 下（CG-D1P 起跟随 `CALLWARDEN_HOME`）。
     """
-    return os.path.join(os.path.expanduser("~"), ".callwarden", "experiments", "batch_config.json")
+    return os.path.join(_callwarden_dir(), "experiments", "batch_config.json")
 
 
 def resolve_stage_toggle(

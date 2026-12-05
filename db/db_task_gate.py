@@ -180,7 +180,10 @@ class TaskGateMixin:
         override = os.environ.get("CW_DAEMON_CONFIG_DB", "")
         if override:
             return override
-        return os.path.join(os.path.expanduser("~"), ".callwarden", "daemon_config.db")
+        # CG-D1P：跟随 config.CALLWARDEN_DIR（CALLWARDEN_HOME 优先），不再裸 expanduser
+        from ..config import CALLWARDEN_DIR
+
+        return os.path.join(CALLWARDEN_DIR, "daemon_config.db")
 
     def _resolve_stage_toggle(
         self,

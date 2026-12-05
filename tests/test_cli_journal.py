@@ -164,7 +164,13 @@ def test_env_override_default_path(tmp_path, monkeypatch):
     assert os.path.exists(override)
 
     monkeypatch.delenv("CW_RUN_JOURNAL_DB")
-    assert journal_mod.default_db_path().endswith(os.path.join(".callwarden", "run-journal.db"))
+    # CG-D1P：默认路径跟随 config.CALLWARDEN_DIR（CALLWARDEN_HOME 优先），
+    # 不再直接展开 ~；conftest 会把 CALLWARDEN_DIR 隔离到每测试 tmp。
+    from callwarden import config as _config
+
+    assert journal_mod.default_db_path() == os.path.join(
+        _config.CALLWARDEN_DIR, "run-journal.db"
+    )
 
 
 def test_append_normalizes_ts_to_naive_local(db):

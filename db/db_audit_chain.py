@@ -95,8 +95,15 @@ def _rust_audit_available() -> bool:
     return _RUST_AUDIT_AVAILABLE and not _is_rust_audit_rolled_back()
 
 
-# HMAC 密钥文件路径（按用户主目录展开）
-_AUDIT_KEY_FILE = os.path.expanduser("~/.callwarden/audit.key")
+def _audit_key_file() -> str:
+    """HMAC 密钥文件路径：`<CALLWARDEN_DIR>/audit.key`（CG-D1P）。
+
+    跟随 `config.CALLWARDEN_DIR`（`CALLWARDEN_HOME` 优先）；延迟导入以保持
+    db 模块加载顺序不变，并让测试可 monkeypatch `config.CALLWARDEN_DIR`。
+    """
+    from ..config import CALLWARDEN_DIR
+
+    return os.path.join(CALLWARDEN_DIR, "audit.key")
 
 
 def _get_hmac_key() -> Optional[bytes]:
@@ -116,9 +123,10 @@ def _get_hmac_key() -> Optional[bytes]:
         return env_key.encode("utf-8")
 
     # 2. 密钥文件
-    if os.path.isfile(_AUDIT_KEY_FILE):
+    key_file = _audit_key_file()
+    if os.path.isfile(key_file):
         try:
-            with open(_AUDIT_KEY_FILE, "rb") as f:
+            with open(key_file, "rb") as f:
                 content = f.read().strip()
                 if content:
                     return content

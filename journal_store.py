@@ -52,12 +52,16 @@ _INDEXES = (
 
 
 def default_db_path() -> str:
-    """运行日志数据库路径：CW_RUN_JOURNAL_DB 覆盖，否则 ~/.callwarden/run-journal.db。"""
+    """运行日志数据库路径：CW_RUN_JOURNAL_DB 覆盖，否则 <CALLWARDEN_DIR>/run-journal.db。
+
+    CG-D1P：跟随 `config.CALLWARDEN_DIR`（`CALLWARDEN_HOME` 优先），不再裸 expanduser。
+    """
     override = os.environ.get("CW_RUN_JOURNAL_DB", "").strip()
     if override:
         return override
-    home = os.path.expanduser("~")
-    return os.path.join(home, ".callwarden", "run-journal.db")
+    from .config import CALLWARDEN_DIR
+
+    return os.path.join(CALLWARDEN_DIR, "run-journal.db")
 
 
 def _now_iso() -> str:

@@ -578,9 +578,12 @@ def load_registry_overlay(overlay_path: str = "") -> Dict[str, dict]:
     - 文件不存在或解析失败：静默返回空 dict
     """
     if not overlay_path:
-        # 默认路径：.callwarden/agent_registry.json（相对于用户数据目录）
-        home = os.path.expanduser("~")
-        overlay_path = os.path.join(home, ".callwarden", "agent_registry.json")
+        # 默认路径：<CALLWARDEN_DIR>/agent_registry.json（CG-D1P：CALLWARDEN_HOME 优先）
+        try:
+            from ..config import CALLWARDEN_DIR
+        except ImportError:  # 兼容 tests 以顶层 cli.* 导入
+            from config import CALLWARDEN_DIR
+        overlay_path = os.path.join(CALLWARDEN_DIR, "agent_registry.json")
 
     if not os.path.exists(overlay_path):
         return {}

@@ -210,7 +210,7 @@ def test_get_active_signing_key_falls_back_to_hash_only(monkeypatch):
         # 确保没有 audit.key 文件（通过 mock os.path.isfile 返回 False）
         import callwarden.db.db_audit_chain as ac
         original_isfile = os.path.isfile
-        monkeypatch.setattr(os.path, "isfile", lambda p: False if p == ac._AUDIT_KEY_FILE else original_isfile(p))
+        monkeypatch.setattr(os.path, "isfile", lambda p: False if p == ac._audit_key_file() else original_isfile(p))
 
         key_id, key_bytes, level = db._get_active_signing_key()
         assert key_id == "local"

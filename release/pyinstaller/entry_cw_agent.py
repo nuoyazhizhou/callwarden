@@ -61,13 +61,17 @@ if 'callwarden.db' not in sys.modules:
 # === cw-agent 辅助函数（等价于 cli/main.py 的 _agent_* 系列）===
 
 def _agent_pid_file():
-    """agent PID 文件路径（per-UID）：~/.callwarden/agent.pid。"""
-    return os.path.join(os.path.expanduser('~'), '.callwarden', 'agent.pid')
+    """agent PID 文件路径（per-UID）：<CALLWARDEN_DIR>/agent.pid。"""
+    from callwarden.config import CALLWARDEN_DIR
+
+    return os.path.join(CALLWARDEN_DIR, 'agent.pid')
 
 
 def _agent_log_file():
-    """agent 日志文件路径：~/.callwarden/agent.log。"""
-    return os.path.join(os.path.expanduser('~'), '.callwarden', 'agent.log')
+    """agent 日志文件路径：<CALLWARDEN_DIR>/agent.log。"""
+    from callwarden.config import CALLWARDEN_DIR
+
+    return os.path.join(CALLWARDEN_DIR, 'agent.log')
 
 
 def _print_agent_usage():

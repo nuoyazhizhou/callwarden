@@ -421,6 +421,13 @@ class TestExperimentAdmitCliGuards:
     def _prepare_batch(tmp_path, monkeypatch, seed=17):
         monkeypatch.setenv("USERPROFILE", str(tmp_path))
         monkeypatch.setenv("HOME", str(tmp_path))
+        # CG-D1P：CLI 消费方（_jsonl_path 等）改为跟随 config.CALLWARDEN_DIR，
+        # 不再在调用期展开 ~，因此还需把该常量一并隔离到 tmp。
+        from callwarden import config as cw_config
+
+        monkeypatch.setattr(
+            cw_config, "CALLWARDEN_DIR", str(tmp_path / ".callwarden")
+        )
         config_path = tmp_path / ".callwarden" / "experiments" / "batch_config.json"
         config_path.parent.mkdir(parents=True, exist_ok=True)
         config = Experiment_Batch_Config(path=str(config_path))
