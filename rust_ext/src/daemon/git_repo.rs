@@ -698,6 +698,163 @@ fn path_changed_at_commit(
     Ok(false)
 }
 
+/// 单文件行数统计（`git show --numstat` 的一行）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NumStat {
+    /// 相对仓库根路径（`/` 分隔）
+    pub path: String,
+    /// `A`（新增）/ `M`（修改）/ `D`（删除）
+    pub status: String,
+    /// 新增行数（二进制文件记 0）
+    pub added: u64,
+    /// 删除行数（二进制文件记 0）
+    pub deleted: u64,
+    /// 是否二进制文件（git numstat 输出 `-`）
+    pub binary: bool,
+}
+
+/// 计算提交相对首父的逐文件行数统计（`git show --numstat --format=` 语义）。
+///
+/// 与 git 默认输出对齐：
+/// - 合并提交按**首父**计算（git 2.4x 的 `show --numstat` 默认输出首父差异）；
+/// - 根提交相对空树，全部记新增；
+/// - 二进制（前 8000 字节含 NUL）记 `binary = true`、added/deleted = 0。
+pub fn commit_numstat(path: &Path, commit: &str) -> Result<Vec<NumStat>, GitRepoError> {
+    let repo = open(path)?;
+    let id = resolve_commit_id(&repo, path, commit)?;
+    let (tree, parent_tree) = commit_and_parent_trees(&repo, path, id)?;
+    let mut changes = Vec::new();
+    diff_trees(&repo, path, parent_tree, Some(tree), "", &mut changes)?;
+    let mut out = Vec::with_capacity(changes.len());
+    for change in changes {
+        let old_oid = parent_tree
+            .and_then(|tree| entry_at(&repo, path, tree, &change.path))
+            .map(|(_, oid)| oid);
+        let new_oid = entry_at(&repo, path, tree, &change.path).map(|(_, oid)| oid);
+        let old_bytes = blob_bytes(&repo, path, old_oid)?;
+        let new_bytes = blob_bytes(&repo, path, new_oid)?;
+        let binary = looks_binary(&old_bytes) || looks_binary(&new_bytes);
+        let (added, deleted) = if binary {
+            (0, 0)
+        } else {
+            line_counts(&old_bytes, &new_bytes)
+        };
+        out.push(NumStat {
+            path: change.path,
+            status: change.status,
+            added,
+            deleted,
+            binary,
+        });
+    }
+    Ok(out)
+}
+
+/// 单文件相对首父的新侧改动行区间（1-based 闭区间）。
+///
+/// 对齐 `git show -U0 --format= <commit> -- <path>` 中的 `+` 行号（合并提交按首父）；
+/// 二进制文件返回空。
+pub fn changed_line_ranges(
+    path: &Path,
+    commit: &str,
+    rel_path: &str,
+) -> Result<Vec<(u32, u32)>, GitRepoError> {
+    let rel = rel_path.trim();
+    if rel.is_empty() {
+        return Ok(Vec::new());
+    }
+    let repo = open(path)?;
+    let id = resolve_commit_id(&repo, path, commit)?;
+    let (tree, parent_tree) = commit_and_parent_trees(&repo, path, id)?;
+    let old_oid = parent_tree
+        .and_then(|tree| entry_at(&repo, path, tree, rel))
+        .map(|(_, oid)| oid);
+    let new_oid = entry_at(&repo, path, tree, rel).map(|(_, oid)| oid);
+    let old_bytes = blob_bytes(&repo, path, old_oid)?;
+    let new_bytes = blob_bytes(&repo, path, new_oid)?;
+    if looks_binary(&old_bytes) || looks_binary(&new_bytes) {
+        return Ok(Vec::new());
+    }
+    Ok(line_ranges(&old_bytes, &new_bytes))
+}
+
+/// 提交 tree 与首父 tree（根提交首父为 `None`；合并提交取首父）。
+fn commit_and_parent_trees(
+    repo: &gix::Repository,
+    path: &Path,
+    id: gix::ObjectId,
+) -> Result<(gix::ObjectId, Option<gix::ObjectId>), GitRepoError> {
+    let object = repo
+        .find_object(id)
+        .map_err(|err| corrupt(path, format!("提交 {id} 不可读取: {err}")))?;
+    let commit = object
+        .try_into_commit()
+        .map_err(|err| corrupt(path, format!("{id} 不是提交对象: {err}")))?;
+    let tree = commit
+        .tree_id()
+        .map(|tree| tree.detach())
+        .map_err(|err| corrupt(path, format!("提交 {id} 的 tree 不可解析: {err}")))?;
+    let parent_tree = match commit.parent_ids().next() {
+        Some(parent) => Some(commit_tree_id(repo, path, parent.detach())?),
+        None => None,
+    };
+    Ok((tree, parent_tree))
+}
+
+/// 读取 blob 内容（`None` 视为空内容）。
+fn blob_bytes(
+    repo: &gix::Repository,
+    path: &Path,
+    oid: Option<gix::ObjectId>,
+) -> Result<Vec<u8>, GitRepoError> {
+    let Some(oid) = oid else {
+        return Ok(Vec::new());
+    };
+    let object = repo
+        .find_object(oid)
+        .map_err(|err| corrupt(path, format!("对象 {oid} 不可读取: {err}")))?;
+    let blob = object
+        .try_into_blob()
+        .map_err(|err| corrupt(path, format!("{oid} 不是 blob 对象: {err}")))?;
+    Ok(blob.data.clone())
+}
+
+/// git 风格二进制判定：前 8000 字节含 NUL。
+fn looks_binary(bytes: &[u8]) -> bool {
+    bytes.iter().take(8000).any(|byte| *byte == 0)
+}
+
+/// 行级 diff（默认 Myers，对齐 git 默认 `--diff-algorithm=myers`）。
+fn line_diff(old: &[u8], new: &[u8]) -> gix_imara_diff::Diff {
+    let input = gix_imara_diff::InternedInput::new(old, new);
+    gix_imara_diff::Diff::compute(gix_imara_diff::Algorithm::Myers, &input)
+}
+
+/// 新增/删除行数（numstat 口径）。
+fn line_counts(old: &[u8], new: &[u8]) -> (u64, u64) {
+    let diff = line_diff(old, new);
+    let mut added = 0_u64;
+    let mut deleted = 0_u64;
+    for hunk in diff.hunks() {
+        added += hunk.after.len() as u64;
+        deleted += hunk.before.len() as u64;
+    }
+    (added, deleted)
+}
+
+/// 新侧新增行区间（1-based 闭区间）。
+fn line_ranges(old: &[u8], new: &[u8]) -> Vec<(u32, u32)> {
+    let diff = line_diff(old, new);
+    let mut ranges = Vec::new();
+    for hunk in diff.hunks() {
+        if hunk.after.is_empty() {
+            continue;
+        }
+        ranges.push((hunk.after.start + 1, hunk.after.end));
+    }
+    ranges
+}
+
 /// 打开仓库并把任意 rev 解析为提交对象 id（`^{commit}` 剥离 tag）。
 fn resolve_commit_id(
     repo: &gix::Repository,
@@ -1786,5 +1943,135 @@ mod tests {
                 .is_ancestor,
             "main 不是 feature 的祖先"
         );
+    }
+
+    // ============================================
+    // CG-G6B：numstat / changed line ranges（git 仅作为测试基线）
+    // ============================================
+
+    fn diff_fixture(root: &Path) {
+        std::fs::create_dir_all(root).expect("建目录");
+        git(root, &["init", "-q", "-b", "main"]);
+        std::fs::write(root.join("a.txt"), "l1\nl2\nl3\nl4\n").expect("写文件");
+        std::fs::write(root.join("bin.dat"), b"\x00\x01\x02").expect("写文件");
+        git(root, &["add", "-A"]);
+        git(root, &["commit", "-q", "-m", "c1: base"]);
+        std::fs::write(root.join("a.txt"), "l1\nl2x\nl3\nl4\nl5\n").expect("写文件");
+        std::fs::write(root.join("bin.dat"), b"\x00\x09").expect("写文件");
+        std::fs::write(root.join("new.txt"), "n1\nn2\n").expect("写文件");
+        git(root, &["add", "-A"]);
+        git(root, &["commit", "-q", "-m", "c2: change"]);
+    }
+
+    /// `git show --numstat` → path → (added, deleted)；`-` 解析为 `None`。
+    fn parse_git_numstat(raw: &str) -> std::collections::BTreeMap<String, (Option<u64>, Option<u64>)> {
+        let mut map = std::collections::BTreeMap::new();
+        for line in raw.lines() {
+            let mut parts = line.split('\t');
+            let (Some(added), Some(deleted), Some(path)) =
+                (parts.next(), parts.next(), parts.next())
+            else {
+                continue;
+            };
+            map.insert(
+                path.to_string(),
+                (added.parse::<u64>().ok(), deleted.parse::<u64>().ok()),
+            );
+        }
+        map
+    }
+
+    #[test]
+    fn commit_numstat_matches_git_show_numstat() {
+        let tmp = tempfile::tempdir().expect("临时目录");
+        let root = tmp.path().join("repo");
+        diff_fixture(&root);
+
+        let expected = parse_git_numstat(&git(&root, &["show", "--numstat", "--format=", "HEAD"]));
+        let actual: std::collections::BTreeMap<String, (Option<u64>, Option<u64>)> =
+            commit_numstat(&root, "HEAD")
+                .expect("numstat")
+                .into_iter()
+                .map(|stat| {
+                    (
+                        stat.path,
+                        (
+                            if stat.binary { None } else { Some(stat.added) },
+                            if stat.binary { None } else { Some(stat.deleted) },
+                        ),
+                    )
+                })
+                .collect();
+        assert_eq!(actual, expected, "numstat 必须与 git show --numstat 一致");
+        assert_eq!(
+            expected.get("bin.dat"),
+            Some(&(None, None)),
+            "二进制文件 git 输出 -/-"
+        );
+    }
+
+    #[test]
+    fn changed_line_ranges_match_git_diff_u0() {
+        let tmp = tempfile::tempdir().expect("临时目录");
+        let root = tmp.path().join("repo");
+        diff_fixture(&root);
+
+        let raw = git(&root, &["show", "-U0", "--format=", "HEAD", "--", "a.txt"]);
+        let mut expected = Vec::new();
+        for line in raw.lines() {
+            if !line.starts_with("@@") {
+                continue;
+            }
+            let Some(plus) = line.split('+').nth(1) else {
+                continue;
+            };
+            let spec: Vec<&str> = plus
+                .split("@@")
+                .next()
+                .unwrap_or("")
+                .trim()
+                .split(',')
+                .collect();
+            let start: u32 = spec[0].parse().expect("起始行");
+            let count: u32 = spec.get(1).and_then(|c| c.parse().ok()).unwrap_or(1);
+            if count == 0 {
+                continue;
+            }
+            expected.push((start, start + count - 1));
+        }
+        let actual = changed_line_ranges(&root, "HEAD", "a.txt").expect("ranges");
+        assert_eq!(
+            actual, expected,
+            "新侧改动区间必须与 git diff -U0 的 + 行号一致"
+        );
+        assert_eq!(actual, vec![(2, 2), (5, 5)]);
+    }
+
+    #[test]
+    fn commit_numstat_merge_commit_uses_first_parent_like_git() {
+        let tmp = tempfile::tempdir().expect("临时目录");
+        let root = tmp.path().join("repo");
+        history_fixture(&root);
+
+        let expected = parse_git_numstat(&git(&root, &["show", "--numstat", "--format=", "main"]));
+        assert!(
+            !expected.is_empty(),
+            "git show --numstat 对合并提交输出首父差异"
+        );
+        let actual: std::collections::BTreeMap<String, (Option<u64>, Option<u64>)> =
+            commit_numstat(&root, "main")
+                .expect("numstat")
+                .into_iter()
+                .map(|stat| {
+                    (
+                        stat.path,
+                        (
+                            if stat.binary { None } else { Some(stat.added) },
+                            if stat.binary { None } else { Some(stat.deleted) },
+                        ),
+                    )
+                })
+                .collect();
+        assert_eq!(actual, expected, "合并提交按首父计算，与 git 一致");
     }
 }

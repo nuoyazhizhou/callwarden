@@ -2101,6 +2101,47 @@ impl DaemonStateExt for SnapshotDaemonState {
         Ok(json!({ "paths": paths }))
     }
 
+    fn handle_git_numstat(
+        &mut self,
+        peer: PeerCredential,
+        params: &Value,
+    ) -> Result<Value, DaemonRpcError> {
+        let root = git_workspace_root(&self.base.registry, peer, params)?;
+        let commit = require_str_param(params, "commit")?;
+        let stats = crate::daemon::git_repo::commit_numstat(&root, commit)
+            .map_err(git_repo_error_to_rpc)?;
+        let files: Vec<Value> = stats
+            .into_iter()
+            .map(|stat| {
+                json!({
+                    "path": stat.path,
+                    "status": stat.status,
+                    "added": stat.added,
+                    "deleted": stat.deleted,
+                    "binary": stat.binary,
+                })
+            })
+            .collect();
+        Ok(json!({ "commit": commit, "files": files }))
+    }
+
+    fn handle_git_changed_lines(
+        &mut self,
+        peer: PeerCredential,
+        params: &Value,
+    ) -> Result<Value, DaemonRpcError> {
+        let root = git_workspace_root(&self.base.registry, peer, params)?;
+        let commit = require_str_param(params, "commit")?;
+        let path = require_str_param(params, "path")?;
+        let ranges = crate::daemon::git_repo::changed_line_ranges(&root, commit, path)
+            .map_err(git_repo_error_to_rpc)?;
+        let ranges: Vec<Value> = ranges
+            .into_iter()
+            .map(|(start, end)| json!({ "start": start, "end": end }))
+            .collect();
+        Ok(json!({ "commit": commit, "path": path, "ranges": ranges }))
+    }
+
     fn handle_query_commit_tasks(
         &mut self,
         peer: PeerCredential,

@@ -306,6 +306,7 @@ dependencies = [
  "fs2",
  "getrandom 0.3.4",
  "gix",
+ "gix-imara-diff",
  "hex",
  "hmac",
  "hyper",
@@ -1111,6 +1112,16 @@ dependencies = [
  "gix-hash",
  "hashbrown 0.17.1",
  "parking_lot 0.12.5",
+]
+
+[[package]]
+name = "gix-imara-diff"
+version = "0.3.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "23347fa4a29a440eebf045d0bc21da465c0dc70434c2a4bcdfcc658f16c9e27e"
+dependencies = [
+ "bstr",
+ "hashbrown 0.17.1",
 ]
 
 [[package]]

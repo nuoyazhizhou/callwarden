@@ -903,6 +903,26 @@ pub trait DaemonStateExt {
         Err(DaemonRpcError::method_not_found("git.changed_paths"))
     }
 
+    /// 提交的逐文件行数统计（`git show --numstat` 语义）。
+    fn handle_git_numstat(
+        &mut self,
+        peer: PeerCredential,
+        params: &Value,
+    ) -> Result<Value, DaemonRpcError> {
+        let _ = (peer, params);
+        Err(DaemonRpcError::method_not_found("git.numstat"))
+    }
+
+    /// 单文件新侧改动行区间（`git diff -U0` 的 `+` 行号语义）。
+    fn handle_git_changed_lines(
+        &mut self,
+        peer: PeerCredential,
+        params: &Value,
+    ) -> Result<Value, DaemonRpcError> {
+        let _ = (peer, params);
+        Err(DaemonRpcError::method_not_found("git.changed_lines"))
+    }
+
     // W4-2（T-1786886251769-22b94ee8-sub-2）：coverage/review 读组迁移新增
     // 两个 handler（query.coverage_for_symbol / query.diff_to_symbol），
     // 默认 method_not_found，SnapshotDaemonState 重写。
@@ -3728,6 +3748,9 @@ fn dispatch_inner<S: DaemonStateExt>(
         "git.last_change" => state.handle_git_last_change(peer, params),
         "git.merge_base" => state.handle_git_merge_base(peer, params),
         "git.changed_paths" => state.handle_git_changed_paths(peer, params),
+        // CG-G6B（T-1796440646162-ee9e3c44）：行级 diff RPC（imara-diff，进程内）。
+        "git.numstat" => state.handle_git_numstat(peer, params),
+        "git.changed_lines" => state.handle_git_changed_lines(peer, params),
         // W4-2（T-1786886251769-22b94ee8-sub-2）：coverage/review 读组迁移。
         // get_coverage_for_symbol / diff_to_symbol 从 python_compat 迁移为
         // rust_native，注册对应 native handler。
