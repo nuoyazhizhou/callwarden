@@ -5061,5 +5061,15 @@
     "note": "新增 git 只读 RPC（git.log/last_change/merge_base/changed_paths，gix 进程内，零子进程）；daemon 2287 passed / 4 既有失败 / 1 ignored（基线 2284/4/1）；提交树独立 worktree cargo check 通过；仅暂存本卡 hunk，他人漂移保留",
     "executor": "trae-executor / inst-1793414579172-exec / sess-cg-g6a",
     "updated_at": "2026-12-05"
+  },
+  "T-1796440646162-ee9e3c44:s1": {
+    "task_id": "T-1796440646162-ee9e3c44",
+    "step_id": "S-1796440646179-efa1cb88",
+    "commit_id": "00d8100",
+    "status": "new_in_master",
+    "scope": "rust_ext/Cargo.toml、rust_ext/Cargo.lock、rust_ext/src/daemon/git_repo.rs、rust_ext/src/daemon/dispatch.rs、rust_ext/src/daemon/snapshot_state.rs、.design/architecture-adr-convergence/evidence/cg-g6b-diff-capability.md",
+    "note": "新增 git.numstat/git.changed_lines（gix-imara-diff 0.3.4，Myers，进程内）；daemon 2290 passed / 4 既有失败 / 1 ignored（G6A 基线 2287/4/1）；release 体积 54,225,408（+94,208 字节，含 G6A）；提交树独立 worktree cargo check 通过；snapshot_state 仅按 hunk 暂存 41 行",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-cg-g6b",
+    "updated_at": "2026-12-05"
   }
 }
