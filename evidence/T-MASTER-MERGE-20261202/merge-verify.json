@@ -1,0 +1,29 @@
+{
+  "task_id": "T-1796194726760-5bf6b8b4",
+  "step_id": "S-1796194726770-5c970c10",
+  "action": "verify_merge",
+  "checks": [
+    {
+      "check": "python scripts/ci/check_migration_freeze.py --mode no-new",
+      "result": "exit 0（master 工作树，PYTHONUTF8=1；F-2 交付的冻结门禁在合并后可运行）"
+    },
+    {
+      "check": "cw_task_commit_ledger.json JSON 解析",
+      "result": "OK，165 entries（master 原有条目 + 分支 163 条 + master_merge_s1_20261202）"
+    },
+    {
+      "check": "谱系核验 git merge-base --is-ancestor run/adr-s1-task1 master",
+      "result": "成立；8d8bdab(第一父 25bc377，第二父 bcb7b2b) 在 master 主线"
+    },
+    {
+      "check": "分支成果落库抽查",
+      "result": "rust_ext/src/daemon/migration/stage_prereq.rs 存在；ci.yml L553 含 migration-freeze-gate job"
+    },
+    {
+      "check": "脏文件集保护核验",
+      "result": "merge commit 8d8bdab 触碰面=分支 59 文件，不含任何未归属 M/untracked 文件；ci.yml 经 06e7b39 由归属任务 T-1796187953825-70595ac9 收走后 clean；当前工作树脏项 186（均为未归属存量）"
+    }
+  ],
+  "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+  "created_at": "2026-12-02"
+}

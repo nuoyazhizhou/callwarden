@@ -1,0 +1,53 @@
+{
+  "task_id": "T-1795744094756-6b7ea004",
+  "review_loop": "F3 整改复评（第 1 轮复评，结论 PASS）",
+  "reviewer": {
+    "agent_id": "reviewer-roofix-alm01",
+    "agent_instance_id": "reviewer-roofix-alm01",
+    "session_id": "sess-reviewer-roofix-alm01-20261125",
+    "model_id": "hunyuan-hy",
+    "role": "reviewer"
+  },
+  "reviewed_commits": ["5097239", "aacc4e6"],
+  "scope_files": [
+    "server/web_gateway.py",
+    "tests/test_host_process_registry.py"
+  ],
+  "scope_check": "两文件均在合同 r2 allowed_edit_scope 白名单内（web_gateway.py +41/-6，测试新增集成用例），无越界",
+  "verification": [
+    {
+      "check": "webui 生产注册端到端（真实子进程）",
+      "result": "PASS：真实 subprocess 拉起 web-gateway main()，注册 role=webui 落盘 host-process-registry.json，运行期条目可见"
+    },
+    {
+      "check": "优雅退出注销",
+      "result": "PASS：SIGINT/优雅退出路径执行 unregister_process，registry 条目清除"
+    },
+    {
+      "check": "daemon 重启不杀 webui 条目",
+      "result": "PASS：daemon 重启后 webui 注册条目仍保留（生命周期独立于 daemon）"
+    },
+    {
+      "check": "test_webui_registration_integration",
+      "result": "PASS：真实 main()，仅 mock uvicorn.run/create_app，tmp_path registry 隔离"
+    }
+  ],
+  "clause_results": [
+    {"clause": "RC-1 webui role=webui 生产注册", "result": "pass", "evidence": "真实子进程端到端 + registry 落盘验证"},
+    {"clause": "RC-2 退出注销", "result": "pass", "evidence": "try/finally unregister 路径实测"},
+    {"clause": "RC-3 无 scope creep", "result": "pass", "evidence": "diff 限于 main() 启动钩子与测试"},
+    {"clause": "RC-4 注册失败不阻断观测面", "result": "pass", "evidence": "except 分支降级打印告警，uvicorn 照常启动"}
+  ],
+  "findings": [
+    {
+      "id": "F7",
+      "severity": "suggestion",
+      "file": "server/host_process_registry.py:reconcile_stale",
+      "issue": "reconcile_stale 无生产调用方：Rust daemon 从不触碰 registry 文件，异常退出残留条目永为 active（F3 端到端测试 CTRL_BREAK 硬杀残留 pid 22260 即为例证，已按正规 unregister_process 清理并披露）",
+      "why": "合同 r2『权威 daemon 标 stale』语义未落地",
+      "suggestion": "后续接入 spawn 启动清理或 daemon 周期扫描"
+    }
+  ],
+  "verdict": "PASS",
+  "notes": "F7 为 🟡 suggestion 级，不阻断本卡；executor 已后续立单整改（commit f12c95e）。"
+}

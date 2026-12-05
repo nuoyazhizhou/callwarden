@@ -1,0 +1,173 @@
+commit e5ae0b984c7a18914457eb9fd71c4956d653a694
+Author: nuoyazhizhou <nuoyazhizhou@hotmail.com>
+Date:   Wed Nov 25 14:25:50 2026 +0800
+
+    fix(daemon): Step1 将 build_graph 15s 等待移出全局状态锁
+    
+    Task T-1795507699058-41d9fcbc Step 1 (S-1795507699842-709cb0bc)。
+    
+    - fs_handlers.rs: handle_build_graph_async 的 rx.recv_timeout 由
+      build_wait_bound()(默认15s) 改为 Duration::ZERO；spawn 后立即以零超时
+      非阻塞探测，未就绪即返回 accepted=true 由工具层 dry_run 轮询收敛。
+      dispatch 持 app.state.lock() 的时长从 15s 降到 ms 级(<2s 验收线)。
+      三处 badpath 出口(db_path=None/spawn 失败/recv Err)保持原样,
+      留给在途卡 T-1795513761767 修复。
+    - 随提交纳入已 closed 卡 T-1795492758530 的自洽前置改造(未回退):
+      build_flight.rs(单飞/预算/进度原语)、snapshot_state.rs(路由到异步入口)、
+      dispatch.rs(build_flights 字段装配)、http_server.rs(测试构造补字段)。
+    
+    验证: cargo check 通过; build_flight 单测 5/5 passed。
+    未纳入: Python 侧收敛逻辑与其 46 个无关工作树文件(未 add)。
+
+diff --git a/rust_ext/src/daemon/dispatch.rs b/rust_ext/src/daemon/dispatch.rs
+index bd445b8..804581f 100644
+--- a/rust_ext/src/daemon/dispatch.rs
++++ b/rust_ext/src/daemon/dispatch.rs
+@@ -201,6 +201,9 @@ pub struct DaemonState {
+     /// `None` = 能力未组装，`task_loop.public_promote` 与公共路由一律 fail-closed。
+     pub task_loop_control:
+         Option<std::sync::Arc<crate::daemon::task_loop::promotion::TaskLoopControlPlane>>,
++    /// build_graph 单飞/进度/预算协调（GitNexus refresh_index 设计映射）。
++    /// daemon 级共享实例：per-repo 同时只允许一个在跑的构建。
++    pub build_flights: std::sync::Arc<crate::daemon::fs_handlers::build_flight::BuildFlights>,
+ }
+ 
+ impl Default for DaemonState {
+@@ -214,6 +217,7 @@ impl Default for DaemonState {
+             transport: transport_from_env(),
+             task_db_fingerprint: task_db_fingerprint_from_env(),
+             task_loop_control: None,
++            build_flights: std::sync::Arc::default(),
+         }
+     }
+ }
+@@ -335,11 +339,15 @@ pub trait DaemonStateExt {
+ 
+     /// 安全取证 #5（T-1795254396917-c1bf49c0）：把客户端自述的
+     /// `workspace_instance_id` 解析为 registry workspace_id，供 principal
+-    /// grant 强校验。解析顺序对齐
+-    /// `task_loop::next_action::resolve_workspace_id_by_instance`：
+-    /// 先 capture 精确匹配，再回退 `ws-{id}` 约定；root-hash 推导不在安全
+-    /// 路径复刻——未注册实例一律 Ok(None)（调用方 fail-closed）。
++    /// grant 强校验。默认实现按
++    /// `task_loop::next_action::resolve_workspace_id_by_instance` 的 capture /
++    /// `ws-{id}` 约定解析；root-hash 推导不在安全路径复刻——未注册实例一律
++    /// Ok(None)（调用方 fail-closed）。
+     /// store 未装配（精简 state/部分测试）时仅支持 `ws-{id}` 约定。
++    /// 真实 daemon（`SnapshotDaemonState`）覆写本方法，优先用 registry
++    /// `daemon_workspaces` 这一权威 instance→workspace_id 映射解析，
++    /// 否则「已 register、尚无 authority capture」的 workspace 首轮调用
++    /// （workspace.status/activate）会被误判为伪造实例而 E_PRINCIPAL_WORKSPACE_REQUIRED。
+     fn resolve_instance_workspace_id(
+         &self,
+         instance: &str,
+@@ -3988,6 +3996,7 @@ mod tests {
+             transport: "named-pipe".to_string(),
+             task_db_fingerprint: String::new(),
+             task_loop_control: None,
++            build_flights: std::sync::Arc::default(),
+         }
+     }
+ 
+diff --git a/rust_ext/src/daemon/http_server.rs b/rust_ext/src/daemon/http_server.rs
+index f28c68d..36d24c5 100644
+--- a/rust_ext/src/daemon/http_server.rs
++++ b/rust_ext/src/daemon/http_server.rs
+@@ -6150,6 +6150,7 @@ mod tests {
+             transport: "https-mtls".to_string(),
+             task_db_fingerprint: String::new(),
+             task_loop_control: None,
++            build_flights: std::sync::Arc::default(),
+         };
+         let dedup = Arc::new(DedupStore::open(&cfg.dedup_db_path).unwrap());
+         // 测试中构造 adapter 但不 start（不依赖 Python 解释器；compat 路由测试
+@@ -6864,6 +6865,7 @@ mod tests {
+             transport: "https-mtls".to_string(),
+             task_db_fingerprint: String::new(),
+             task_loop_control: None,
++            build_flights: std::sync::Arc::default(),
+         };
+         let dedup = Arc::new(DedupStore::open(&cfg.dedup_db_path).unwrap());
+         let compat = Arc::new(CompatAdapter::new(
+diff --git a/rust_ext/src/daemon/snapshot_state.rs b/rust_ext/src/daemon/snapshot_state.rs
+index 2cdc852..c7fc6b5 100644
+--- a/rust_ext/src/daemon/snapshot_state.rs
++++ b/rust_ext/src/daemon/snapshot_state.rs
+@@ -797,6 +797,62 @@ impl DaemonStateExt for SnapshotDaemonState {
+         self.bind_scope = scope.to_string();
+     }
+ 
++    /// 安全取证 #5（T-1795254396917-c1bf49c0）：instance→workspace_id 解析。
++    ///
++    /// 真实 daemon 覆写默认实现，**优先查 registry `daemon_workspaces`**——
++    /// 这一张表就是 `workspace.register` 写入 instance id 的权威映射。
++    /// 默认实现只查 task-DB `workspace_authority_captures`（由 task.create 等
++    /// 追加）与 `ws-{id}` 约定，对「刚注册、尚无任何 capture」的 workspace
++    /// 一律解析失败，导致首轮 `workspace.status`/`workspace.activate` 被
++    /// 误判为伪造实例并返回 `E_PRINCIPAL_WORKSPACE_REQUIRED`。
++    /// registry 命中后仍要过 principal grant（dispatch 层 `workspace_allowed`），
++    /// 不放大授权面；registry 未命中时回落到默认解析（capture / ws- 约定）。
++    fn resolve_instance_workspace_id(
++        &self,
++        instance: &str,
++    ) -> Result<Option<i64>, DaemonRpcError> {
++        let instance = instance.trim();
++        if instance.is_empty() {
++            return Ok(None);
++        }
++        match self
++            .base
++            .registry
++            .get_workspace_status(instance)
++            .map_err(|e| DaemonRpcError::internal_error(format!(
++                "workspace_instance_id 解析失败（registry）: {e}"
++            )))? {
++            Some(row) => Ok(row
++                .get("workspace_id")
++                .and_then(|v| v.as_i64())),
++            None => {
++                // 回落默认实现（task-DB capture 精确匹配 / ws-{id} 约定）
++                let store = self.daemon_state().task_collab_store.clone();
++                let Some(store) = store else {
++                    return Ok(instance
++                        .strip_prefix("ws-")
++                        .and_then(|rest| rest.parse::<i64>().ok()));
++                };
++                store.with_conn(|conn| {
++                    match conn.query_row(
++                        "SELECT workspace_id FROM workspace_authority_captures \
++                         WHERE workspace_instance_id = ?1 LIMIT 1",
++                        [instance],
++                        |row| row.get::<_, i64>(0),
++                    ) {
++                        Ok(ws_id) => Ok(Some(ws_id)),
++                        Err(rusqlite::Error::QueryReturnedNoRows) => Ok(instance
++                            .strip_prefix("ws-")
++                            .and_then(|rest| rest.parse::<i64>().ok())),
++                        Err(e) => Err(DaemonRpcError::internal_error(format!(
++                            "workspace_instance_id 解析失败: {e}"
++                        ))),
++                    }
++                })
++            }
++        }
++    }
++
+     // ---- 基础方法（重写 health 附加 snapshot 统计）----
+ 
+     fn handle_health(&mut self, _peer: PeerCredential) -> Result<Value, DaemonRpcError> {
+@@ -3484,7 +3540,13 @@ impl DaemonStateExt for SnapshotDaemonState {
+             "workspace.build_graph" => {
+                 let ws = require_str_param(params, "workspace_instance_id")?;
+                 let db = codegraph_db(self, ws)?;
+-                fs::handle_build_graph(&self.base.registry, &peer, params, db.as_deref())
++                fs::handle_build_graph_async(
++                    &self.base.registry,
++                    &peer,
++                    params,
++                    db.as_deref(),
++                    &self.base.base.build_flights,
++                )
+             }
+             "workspace.build_directory" => {
+                 let ws = require_str_param(params, "workspace_instance_id")?;

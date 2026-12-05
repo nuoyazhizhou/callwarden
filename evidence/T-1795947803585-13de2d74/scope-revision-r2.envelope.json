@@ -1,0 +1,43 @@
+{
+  "contract_id": "TC-T-1795947803585-13de2d74",
+  "revision": 2,
+  "supersedes_revision": 1,
+  "supersedes_contract_hash": "sha256:a6683f4abdd71cf15b8957e1a1f32b32df527f646aebceae7151e3f29a3aba82",
+  "profile": "code_change",
+  "objective": "REQ：在 Task Contract r1 基础上仅追加 scope 修订，形成 append-only 的 r2。任务本体（_WIN32_BREAKAWAY_FALLBACK_ERRORS 收窄为 frozenset({801}) + 回归锁）代码与测试已完成：commit 4889d8c（集合收窄+回归锁）、5e68c11（同步 tests/test_host_process_registry.py:710 旧断言 {5,801}->{801}），冻结范围 pytest 47 passed rc=0。本次修订只把 tests/test_host_process_registry.py 纳入 allowed_edit_scope，以关闭 reviewer verdict V-613470bb03c74dc39f44227d 的 finding 1（scope 记录缺陷）。不新增需求、不改验收目标、不改 lineage。",
+  "source_provenance": "planner scope revision r2 (pre-cutover 内部治理桥接)；依据 reviewer verdict V-613470bb03c74dc39f44227d finding 1 owner_route=planner；用户 chat 已批准把 tests/test_host_process_registry.py 纳入范围；daemon allowed_edit_scope r1 实测仅含 server/daemon_autostart.py 与 tests/test_daemon_autostart_windows.py。evidence: evidence/T-1795947803585-13de2d74/scope-revision-evidence.json。",
+  "interfaces": [
+    "cw task contract-revise (adjudicator, reviewer lease)",
+    "cw task step-resolve (implementer lease)",
+    "task.contract_revise",
+    "task.step.resolve"
+  ],
+  "allowed_edit_scope": [
+    "server/daemon_autostart.py",
+    "tests/test_daemon_autostart_windows.py",
+    "tests/test_host_process_registry.py"
+  ],
+  "acceptance_clauses": [
+    "A1 scope 记录闭合：r2 allowed_edit_scope 含 tests/test_host_process_registry.py，且 revision=2 / supersedes_revision=1 / supersedes_contract_hash 锚定 r1 hash",
+    "A2 contract lineage 连续：append-only 追加 r2，r1 hash 不变，expected_previous_hash=r1 hash",
+    "A3 文件所有权未变：提交 5e68c11 对 tests/test_host_process_registry.py:710 仅改一行断言 {5,801}->{801}，现由 r2 scope 追认",
+    "A4 冻结范围全绿：pytest tests/test_daemon_autostart_windows.py tests/test_host_process_registry.py = 47 passed rc=0",
+    "关单门禁：finding 2 另由 step-resolve 清除 S-1795947803597-148b3528 的 failed 标记，本 envelope 不覆盖该动作"
+  ],
+  "risks": [
+    "partial projection is forbidden：r2 只补 scope 记录，不得借机扩大到其它文件",
+    "scope 追认不得被解读为授权新增实现改动；5e68c11 为既有提交，r2 只追认不重做",
+    "lease/identity 前置：contract-revise 需 reviewer lease + adjudicator 五字段身份；step-resolve 需 implementer-scope lease（daemon 硬编码）"
+  ],
+  "rollback": [
+    "append-only：r1 及更早 revision 不修改、不删除；失败事务整体回滚",
+    "若 r2 校验失败，按 daemon 返回的 E_TASK_CONTRACT_REVISE_* 補齐前置后用同一 request_id 重放（幂等）"
+  ],
+  "dependencies": [
+    "supersedes: Task Contract r1 hash=sha256:a6683f4abdd71cf15b8957e1a1f32b32df527f646aebceae7151e3f29a3aba82",
+    "verdict: V-613470bb03c74dc39f44227d finding 1 (owner_route=planner)",
+    "authority: workspace_id=1 / workspace_instance_id=4baea3ff12c2ea5c",
+    "evidence: evidence/T-1795947803585-13de2d74/scope-revision-evidence.json"
+  ],
+  "identity_policy": "legacy_identity_v1"
+}

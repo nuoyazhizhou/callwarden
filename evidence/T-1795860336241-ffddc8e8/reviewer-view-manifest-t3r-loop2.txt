@@ -1,0 +1,9 @@
+# Reviewer view manifest — T-1795860336241-ffddc8e8 (T3 整改 loop=2 复评输入视图)
+reviewed_head: 37d00c73d94fbb7800fe423caf4565c5a0bb86e2
+note: 整改链 8590c73/68aeb3e/1daa338/64dc1f2 逐 commit diff 核对 + 终态工作树实读（与 HEAD 一致）；8590c73 混入的 4 个 web-observer 并行会话文件已由 37d00c7 归属说明闭环，不计入本单评审面
+
+100644 blob 0493ebe69dd37634aac424dc4fab4bb19754615b	.design/daemon-resource-governance/ac-map.md
+100644 blob b94d2bfba5edcbf931de4a43aec6186e0ccc7e92	.design/daemon-resource-governance/contracts.md
+100644 blob 1c6b78a1d8b8d481e077db054d4cecabc18b2e15	.design/daemon-resource-governance/symbol-anchor.md
+100644 blob e63e2056a1713bd5a948fd216780bbd781f3ff5e	evidence/T-1795832915536-9e838eec/t3-evidence.md
+100644 blob c47a2224cf5eca1abcd6e7089619da93cce85960	rust_ext/src/snapshot.rs

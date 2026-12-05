@@ -1,0 +1,49 @@
+{
+  "task_id": "T-1795744094146-4722555c",
+  "review_loop": "F2 整改复评（第 1 轮复评，结论 PASS）",
+  "reviewer": {
+    "agent_id": "reviewer-roofix-alm01",
+    "agent_instance_id": "reviewer-roofix-alm01",
+    "session_id": "sess-reviewer-roofix-alm01-20261125",
+    "model_id": "hunyuan-hy",
+    "role": "reviewer"
+  },
+  "reviewed_commits": ["12315a2", "4fed720", "0a693d5"],
+  "scope_files": [
+    "server/daemon_autostart.py",
+    "server/daemon_client.py",
+    "tests/test_host_process_registry.py"
+  ],
+  "scope_check": "三文件均在合同 r2 allowed_edit_scope 白名单内；daemon_autostart.py 与 daemon_client.py 仅注释增改（+7 / +19-1），无行为变更",
+  "verification": [
+    {
+      "check": "host 锁唯一权威守卫注释锚定（daemon_autostart.py spawn_http_daemon :555）",
+      "result": "PASS：+7 行注释明确 host 锁为唯一权威守卫，endpoint 锁为请求级去重"
+    },
+    {
+      "check": "endpoint 锁标注非权威（daemon_client.py :511/:1942）",
+      "result": "PASS：两处 DaemonMutex(endpoint) 均标注 non-authoritative request-time dedup lock，docstring 记录双锁职责"
+    },
+    {
+      "check": "并发负向测试甄别力（test_concurrent_spawn_two_endpoints_only_one_daemon）",
+      "result": "PASS：barrier 同步 + 禁用冷却 + 真实 host 锁，断言 Popen==1；对照实验：mock 锁时 Popen=2，证明测试有真实甄别力"
+    },
+    {
+      "check": "死代码路径生产不可达独立验证",
+      "result": "PASS：_start_daemon_platform→ensure_daemon→ensure_daemon_for_startup 全链无生产调用方；活跃 spawn 路径全部收敛到 spawn_http_daemon；其余 Popen 站点为 semgrep/powershell 非守护进程"
+    },
+    {
+      "check": "5 线程争用实测",
+      "result": "PASS：5 线程并发 spawn，赢家恒为 1/5，其余拿到既有 daemon 句柄"
+    }
+  ],
+  "clause_results": [
+    {"clause": "RC-1 host 锁唯一权威守卫", "result": "pass", "evidence": "spawn_http_daemon 注释锚定 + 全活跃路径收敛验证"},
+    {"clause": "RC-2 endpoint 锁非权威标注", "result": "pass", "evidence": "daemon_client.py 两处调用点注释 + docstring"},
+    {"clause": "RC-3 并发负向测试真实甄别力", "result": "pass", "evidence": "Popen==1 断言 + mock 对照 Popen=2 + 5 线程争用"},
+    {"clause": "RC-4 无 scope creep", "result": "pass", "evidence": "行为零变更，仅注释与测试"}
+  ],
+  "findings": [],
+  "verdict": "PASS",
+  "notes": "Windows spawn CREATE_BREAKAWAY_FROM_JOB 缺失（F6）为相邻观察，已单独立单。"
+}

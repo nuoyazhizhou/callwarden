@@ -1,0 +1,42 @@
+# 独立重跑测试输出摘要（reviewer r1，2026-12-01）
+# 环境：canonical 工作区 C:/git_work/callwarden，HEAD=84fc7a1（master）
+# 命令：cargo test --manifest-path rust_ext/Cargo.toml --lib <filter>
+# 注：评审固定版本为 f595dac；HEAD 上修复语义经核读完整存活（见 head-drift-log.txt
+#     与报告 §7），测试在 HEAD 执行作为回归证据。首跑含全量冷编译 14m57s。
+
+== run 1: cargo test --lib build_flight ==
+running 7 tests
+test daemon::fs_handlers::build_flight::tests::env_bounds_default ... ok
+test daemon::fs_handlers::build_flight::tests::parse_env_helpers_missing_means_none ... ok
+test daemon::fs_handlers::build_flight::tests::progress_and_last_absent_for_unknown_workspace ... ok
+test daemon::fs_handlers::build_flight::tests::finish_without_begin_is_noop_and_no_receipt ... ok
+test daemon::fs_handlers::build_flight::tests::finish_propagates_audit_error ... ok
+test daemon::fs_handlers::build_flight::tests::finish_idempotent_no_second_receipt ... ok
+test daemon::fs_handlers::build_flight::tests::begin_single_flight_and_finish_records_last ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 2275 filtered out; finished in 0.00s
+
+== run 2: cargo test --lib test_async ==
+running 3 tests
+[workspace] warn: 无 git remote 且无主仓 root，身份回退到自身路径（fail-open, root=c:/users/wanpi/appdata/local/temp/cw_async_fixture_32544_1796108645_0）
+test daemon::fs_handlers::tests::test_async_gate_closed_rejects_build_with_memory_pressure_code ... ok
+[workspace] warn: ... cw_async_fixture_32544_1796108645_1
+test daemon::fs_handlers::tests::test_async_db_unconfigured_no_flight_leak ... ok
+[workspace] warn: ... cw_async_fixture_32544_1796108645_2
+test daemon::fs_handlers::tests::test_async_open_failure_no_flight_leak ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 2279 filtered out; finished in 0.28s
+
+== run 3: cargo test --lib build_receipt ==
+running 4 tests
+test daemon::fs_handlers::tests::test_build_receipt_failure_error_and_deny ... ok
+test daemon::fs_handlers::tests::test_build_receipt_success_fields_and_chain ... ok
+test daemon::fs_handlers::tests::test_build_receipt_audit_failure_no_partial ... ok
+test daemon::fs_handlers::tests::test_build_receipt_query_idempotent ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 2278 filtered out; finished in 0.68s
+
+# 合计：14/14 passed，0 failed。编译告警 169 条（既有存量，与本卡 diff 面无关）。
+# 首次尝试 filter "handle_build_graph"（0 命中）与 "build_graph"（1 命中，
+# test_classify_build_graph_file_matches_contract ok）——测试名不含 handle_ 前缀，已改用
+# test_async / build_receipt / build_flight 精确过滤。

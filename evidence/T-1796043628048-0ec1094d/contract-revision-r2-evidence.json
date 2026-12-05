@@ -1,0 +1,64 @@
+{
+  "evidence_type": "task_contract_revision_r2_material",
+  "task_id": "T-1796043628048-0ec1094d",
+  "contract_id": "TC-T-1796043628048-0ec1094d",
+  "generated_at": "2026-11-30",
+  "generated_by": "planner（蓝图远）——只备材料，不执行 contract-revise（--role 仅允许 adjudicator）",
+  "baseline_head": "1b8bc0e25a7429fb41290a8787332933be5a7f58",
+  "r1_anchor": {
+    "revision": 1,
+    "contract_hash": "sha256:7317a4e543232d2d4b3c6b293a9db942beb3011470a3e17f292d2d93ed5c2954",
+    "verified_via": "cw task contract-show T-1796043628048-0ec1094d（2026-11-30 复读一致）"
+  },
+  "revision_rationale": {
+    "summary": "r1 验收条款 A3 后半句「step-resolve 在 planner scope 下正常工作、implementer scope 被拒」在 daemon C-24 角色归一模型下行为层面不可实现；主理人已源码核实并派工 planner 备 r2 修订材料（只改 A3 表述口径，验收实质不变）。",
+    "c24_evidence": [
+      {
+        "file": "rust_ext/src/daemon/task_loop/lifecycle_lease.rs",
+        "lines": "340-352",
+        "fact": "validate_lease_for_mutation 在查找侧调用 canonical_claim_role(role)（:352，注释明示「查找侧归一（C-24）：历史行可能以 runtime role（如 implementer）落库，治理角色查询须匹配其变体集，否则会误报 E_LEASE_NOT_FOUND」），随后以 role_in_match(role) 的变体集匹配 task_leases。",
+        "quote": "let role = canonical_claim_role(role);"
+      },
+      {
+        "file": "rust_ext/src/daemon/task_collab_shared.rs",
+        "lines": "328-335",
+        "fact": "canonical_claim_role 将 \"executor\"|\"planner\"|\"implementer\"|\"tester\"|\"evidence\" 全部归一为 \"executor\"（同一执行角色的工作模式；claim 接管只允许同一治理角色之间发生）。",
+        "quote": "\"executor\" | \"planner\" | \"implementer\" | \"tester\" | \"evidence\" => \"executor\","
+      },
+      {
+        "conclusion": "「implementer」与「planner」传入 validate_lease_for_mutation 后归一为同一治理角色、匹配同一 role 变体集——不存在「planner 通过而 implementer 被拒」的可观察行为；字面改 planner 行为零差异。语义归属只能以代码注释与静态/域级断言表达。"
+      }
+    ]
+  },
+  "impact": {
+    "scope": "仅验收条款 A3 表述口径；A1/A2/A4/A5+关单门禁、allowed_edit_scope（5 文件）、interfaces、risks、rollback、dependencies、handoff、identity_policy 全部逐字保留 r1，本修订不改 scope、不改验收实质。",
+    "implementation_impact": "无。step#1 已按字面语义化实现（commit 908f473），r2 仅使验收条款与 C-24 归一模型下的可实现行为对齐；planner 语义归属断言由 step#2 测试阶段覆盖。"
+  },
+  "a3_diff": {
+    "r1_original": "A3 step-resolve lease scope 语义化：handle_task_step_resolve 的 validate_lease_for_mutation 作用域由 implementer 改为 planner；step-resolve 在 planner scope 下正常工作、implementer scope 被拒；既有工作流测试同步不回归（§7-2 同批实施）",
+    "r2_revised": "A3 step-resolve lease scope 语义化：handle_task_step_resolve 的 validate_lease_for_mutation 作用域字面由 implementer 改为 planner（canonical_claim_role 归一同为 executor 类，行为兼容既有工作流；planner 语义归属以代码注释与静态/域级断言表达）；既有 step-resolve 工作流测试不回归（§7-2 同批实施）",
+    "change_summary": "删除行为层面不可实现的「implementer scope 被拒」断言，改为「字面语义化 + C-24 归一说明 + 语义归属以代码注释与静态/域级断言表达」；保留字面改 planner 与既有工作流不回归要求。"
+  },
+  "executor_commits": [
+    "3f223ce step#0: 跨角色独立性门禁——判定函数 + acquire/verdict/adjudication 三入口接入",
+    "1b8bc0e step#0 补漏: Role Worker 路径 validate_reviewer_lease_proof_server_side 追加 holder 历史独立性检查",
+    "908f473 step#1: step-resolve lease 作用域语义化——implementer 硬编码改 planner"
+  ],
+  "projection_status_at_generation": {
+    "lifecycle_status": "in_progress",
+    "workflow_status": "execution_in_progress",
+    "steps": "step#0 [done] implement；step#1 [done] implement；step#2 [in_progress] test（active tester lease，wait_for_current_lease）",
+    "review": "not_in_review（verdict 尚未提交）"
+  },
+  "referenced_artifacts": [
+    {
+      "path": "evidence/T-1796043628048-0ec1094d/contract-r2.envelope.json",
+      "role": "r2 修订 envelope（adjudicator 经 --envelope-path 传入）"
+    },
+    {
+      "path": "evidence/T-1796043628048-0ec1094d/contract-revision-r2-handoff.md",
+      "role": "adjudicator 执行交接说明与命令模板"
+    }
+  ],
+  "sha256_manifest": "本文件自身的 SHA-256 由 planner 在落盘后计算，写入 contract-revision-r2-handoff.md 的哈希清单；envelope 的 SHA-256 同样记录于该清单。--evidence-hash 须传本文件落盘后的实际 SHA-256。"
+}

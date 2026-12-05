@@ -1,0 +1,10 @@
+# Reviewer view manifest — T-1795832914331-56a90368 (T2/REQ-RG-01 启动接线评审输入视图)
+reviewed_head: 0b7061b293ef661abd456c2b8a716b3a7125aa0c
+note: 评审对象为 T2 提交链 f820a9e/afdb38e/0b7061b（逐 commit diff 核对 + 终态工作树实读，resources.rs/cw_daemon.rs 工作树与 0b7061b 一致）；manifest 制作时 HEAD 已被并行会话推进至 70bff09（T4 snapshot_state.rs）与 f676f0f（T10 docs），均不触及本单评审面，不计入；工作树 snapshot_state.rs 在途改动为 T4 会话所有，未评审未触碰
+100644 0493ebe69dd37634aac424dc4fab4bb19754615b 0	.design/daemon-resource-governance/ac-map.md
+100644 b94d2bfba5edcbf931de4a43aec6186e0ccc7e92 0	.design/daemon-resource-governance/contracts.md
+100644 1c6b78a1d8b8d481e077db054d4cecabc18b2e15 0	.design/daemon-resource-governance/symbol-anchor.md
+100644 45952fc2f1a06222ebe4ecc1e7c252c4a8070023 0	.design/daemon-resource-governance/task-map.md
+100644 8ec9e3185417f9478d87bcd66c785892085ba029 0	rust_ext/src/bin/cw_daemon.rs
+100644 14760460d3f8d089fc21032988871060c125fc45 0	rust_ext/src/daemon/resources.rs
+100644 97c8d7a32adecaffcf299660ee449fa377b1ebb3 0	evidence/T-1795832914331-56a90368/t2-evidence.md (untracked, content-hash)

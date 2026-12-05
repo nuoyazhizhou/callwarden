@@ -1,0 +1,104 @@
+{
+  "reviewer": {
+    "agent_id": "reviewer-roofix-alm01",
+    "agent_instance_id": "reviewer-roofix-alm01",
+    "session_id": "sess-reviewer-roofix-alm01-20261125",
+    "model_id": "hunyuan-hy",
+    "role": "reviewer",
+    "note": "独立评审官柯明察，与 executor-roofix-alm01 严格隔离"
+  },
+  "review_type": "root_fix_total_review_loop1_closeout",
+  "reviewed_task": "T-1795507699058-41d9fcbc",
+  "reviewed_step": "S-1795507699843-70a17d40 (step#4 test)",
+  "reviewed_commit": "fea93397202ff4b46c940a180bc07b95bc5ae306",
+  "original_blocked": {
+    "commit": "0d6fa32",
+    "findings": "F1-F5 五 finding（loop-1，消息态 verdict，库中零行）",
+    "remediation_chain": "七张整改单 F1-F7 全部 closed（各 1 条 pass verdict；F1-F4 于 20261128 apply+close，F5-F7 于 reviewer 落账后 apply+close）"
+  },
+  "scope_check": {
+    "in_scope": [
+      "step#4 D1 行为级验收证据核验（evidence/T-1795507699058-41d9fcbc/step4-evidence.md）",
+      "commit fea9339 测试改动审查（tests/test_refresh_build_availability.py +47/-19）",
+      "被测二进制字节级核验（rust_ext/target/debug/cw-daemon.exe）",
+      "executor 自报风险①裁决（debug 二进制 11-26 构建 vs HEAD fs_handlers.rs 11-27/11-28 更新）",
+      "原 BLOCKED 补正落账（lease → verdict → handoff）"
+    ],
+    "out_of_scope": ["T-1795682155369 两阶段流水线（已 closed，独立任务线）", "T-1795773359203 REQ-07 性能三步（已 closed，独立任务线）", "R4 resource-governance 建单（62cff9b，规划线）"]
+  },
+  "verification": [
+    {
+      "item": "step4-evidence.md 哈希",
+      "method": "sha256 本地实测 vs report 事件绑定值",
+      "result": "PASS — 实测 05d3a186fcaaf9d319ce01e43e06312430854f27839d1e5b836ff50d20b40c50，与 task_events event 18355 evidence_hash 及 team-lead 所给一致"
+    },
+    {
+      "item": "commit fea9339 范围",
+      "method": "git show --stat + 全文 diff 审查",
+      "result": "PASS — 仅 tests/test_refresh_build_availability.py +47/-19，无夹带"
+    },
+    {
+      "item": "测试断言质量",
+      "method": "diff 逐行审查",
+      "result": "PASS — _AVAILABILITY_BOUND_SECS=2.0 硬线；_assert_availability 三重断言（零失败 + 探测次数 >=4 防假绿 + 最大延迟 <2s）；5s 客户端超时仅兜底不作为 <2s 替身证据；两处测试均打印实测数据"
+    },
+    {
+      "item": "被测二进制",
+      "method": "sha256 实测 + mtime + read_conn 字节标记",
+      "result": "PASS — rust_ext/target/debug/cw-daemon.exe sha256=90b0e78b85158db8fa8807f18e1d1bab8dbaac5958ce4d02b1b03ecb860e075c 与 executor 报告一致；mtime 2026-11-26 17:35:38；read_conn 标记=1（Step2 修复在位）"
+    },
+    {
+      "item": "D1 行为级验收独立复跑",
+      "method": "评审官独立执行 py -3.14 -m pytest -s tests/test_refresh_build_availability.py（w3_live 隔离 daemon，动态端口 + tmp data_root，未碰共享 daemon）",
+      "result": "PASS — 2 passed in 84.03s；选中二进制同为 debug 90b0e78b…；refresh /health max=0.454s /v1/rpc max=0.293s（12 次探测）；build /health max=0.096s /v1/rpc max=0.155s（202 次探测）；最坏 0.454s << 2s 硬线，余量 ~4.4x，与 executor 实测（0.387/0.333/0.113/0.119s）同量级"
+    },
+    {
+      "item": "7 文件基线回归",
+      "method": "评审官独立复跑基线组（host_process_registry/daemon_mutex/mcp_daemon_startup/http_autostart_selfheal/http_daemon_default_transport/daemon_autostart/daemon_autostart_windows）",
+      "result": "PASS — 89 passed / 10 skipped / 0 failed，与 executor 报告及 F7 基线一致，零破坏"
+    },
+    {
+      "item": "整改闭环链",
+      "method": "DB 查询 tasks/task_verdict_events",
+      "result": "PASS — F1-F7 七卡 status=closed 且各 1 条 pass verdict；闭环：原 BLOCKED（0d6fa32，F1-F5）→ 七卡整改 → step#4 D1 验收"
+    },
+    {
+      "item": "风险①：11-27/11-28 fs_handlers.rs 更新归属与影响",
+      "method": "git log/show + 任务状态 DB 查询 + HEAD 源码机制存续核查",
+      "result": "PASS（接受当前验收）— 详见 findings[0]"
+    }
+  ],
+  "clause_results": [
+    {"clause": "D1 验收：全仓构建期间 /api/health 与只读 RPC <2s", "status": "pass", "evidence": "评审官独立复跑最坏 0.454s（executor 0.387s），余量 ~4.4x"},
+    {"clause": "隔离合规：不碰共享 daemon", "status": "pass", "evidence": "w3_live fixture 隔离 daemon（动态端口 + USERPROFILE 重定向 + 独立 task.db/registry.db + 独立 mTLS），评审官复跑同样走该 fixture"},
+    {"clause": "commit 卫生：仅申报文件", "status": "pass", "evidence": "fea9339 仅 tests/test_refresh_build_availability.py"},
+    {"clause": "原 BLOCKED 五 finding 全部关闭", "status": "pass", "evidence": "F1-F7 七卡全部 closed（DB 核实）"},
+    {"clause": "风险①裁决", "status": "pass_with_condition", "evidence": "接受当前验收 + 残留已知限制记 R4 验收建议"}
+  ],
+  "findings": [
+    {
+      "level": "🟡 suggestion（风险①裁决结论，非 blocker）",
+      "location": "step#4 验收对象 vs HEAD 源码",
+      "finding": "隔离验收用 debug 二进制构建于 11-26 17:35（含 Step1/Step2 修复标记，字节级核实），但 HEAD fs_handlers.rs 其后经 4e3f09e（11-27 09:49，T-1795682155369 两阶段 jsonl 流水线，+1294 行）与 a7c95da/ef5fc00/19ffc11（11-27 19:45~11-28 00:40，T-1795773359203 REQ-07 性能三步）更新——本验收实证对象是 D1/D2 修复版二进制，非 HEAD 全量源码构建。",
+      "adjudication": "接受当前验收，不要求重编。理由：①验收目标与卡片 scope 精确对齐——step#4 验证的是「D1/D2 修复后行为」，被测二进制字节含两修复；②两条后续任务线均已 closed（DB 核实），各有独立测试与闭环，不在本卡 scope；③两任务线变更方向与 D1 同向（并行解析零 DB 写 + 单写者批合并 = 降锁持有），且 Step1（accepted=true 转后台，fs_handlers.rs 注释锚点「Step 1」在位）与 Step2（read_conn 读池，workspace.rs 完整实现）机制在 HEAD 明确保留，D2 读池 + WAL 语义上覆盖长写事务期间读不阻塞；④重编需向主理人申请授权并重跑全量验收，阻塞本卡收口的收益不成比例。",
+      "residual": "残留已知限制：<2s 保证的实证对象是修复版二进制而非 HEAD 构建。建议将「HEAD 重编 + 可用性重跑」并入 R4 resource-governance 验收项（该线本就要动构建/资源路径，62cff9b 已建 8 单 23 steps），不另立单。"
+    },
+    {
+      "level": "💭 nit",
+      "location": "tests/test_refresh_build_availability.py: _assert_availability",
+      "finding": "max() 在延迟列表为空时抛 ValueError 而非断言失败；但 health_ok/rpc_ok >= 4 断言先行拦截了探测线程未运行的假绿场景，空列表实际不可达。",
+      "suggestion": "无需改动；如顺手可把 max() 换成 max(..., default=0.0) 增强防御性。"
+    }
+  ],
+  "uncovered_paths": [
+    "D2（读写分离）长写事务期间并发读不阻塞的行为级验收不在本 step#4 证据内（本卡 D2 由 Step2 修复标记 + 现有单测覆盖，未做 D1 同规格的独立行为级实测）——本评审未验证，不默认其成立",
+    "D3（自愈守卫）验收不在本次总复评证据包内（属 step#1-3 范畴，此前轮次已核）",
+    "HEAD 全量源码重编后的可用性未实测（见 risk① residual）"
+  ],
+  "verdict": {
+    "overall": "pass",
+    "phase": "blind_first_pass",
+    "attestation": "reviewed independently; 独立评审官柯明察 loop-1 收口总复评（原 BLOCKED 补正），与 executor 身份隔离",
+    "conclusion": "原 loop-1 BLOCKED（commit 0d6fa32，F1-F5 五 finding）经七张整改单全部关闭 + step#4 D1 行为级验收通过，根修卡达到关闭条件。风险①接受当前验收（D1/D2 修复版二进制行为级通过 + 后续变更属已 closed 独立任务线且机制在 HEAD 保留），残留已知限制转 R4 验收建议。"
+  }
+}

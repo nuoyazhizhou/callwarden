@@ -1,0 +1,504 @@
+Workspaces (251 total):
+[1193] callwarden [active]
+Path: c:/git_work/callwarden
+[908] .
+Path: .
+[917] callwarden
+Path: C:\git_work\callwarden
+[930] callwarden
+Path: C:\git_work\callwarden
+[982] callwarden
+Path: C:\git_work\callwarden
+[986] callwarden
+Path: C:\git_work\callwarden
+[990] callwarden
+Path: C:\git_work\callwarden
+[1017] callwarden
+Path: C:\git_work\callwarden
+[1064] callwarden
+Path: C:\git_work\callwarden
+[1194] callwarden
+Path: c:/git_work/callwarden
+[1827] cw_t3_ws_wixphjwo [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_wixphjwo
+[1826] cw_t3_ws_ds4bg251 [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_ds4bg251
+[1825] master-8ff34791 [active]
+Path: C:\Users\wanpi\WorkBuddy\Worktrees\callwarden\master-8ff34791
+[72] Qoder [active]
+Path: C:\Users\wanpi\AppData\Local\Programs\Qoder
+[175] TokenSlim [active]
+Path: C:\git_work\TokenSlim
+[178] callwarden [active]
+Path: C:\Users\wanpi\.codex\worktrees\bcf8\callwarden
+[257] custom-mcp_callwarden-69dae844 [active]
+Path: C:\Users\wanpi\.workbuddy\logs\mcp-runtime\custom-mcp_callwarden-69dae844
+[1677] master-37b0baf7 [active]
+Path: c:/Users/wanpi/WorkBuddy/Worktrees/callwarden/master-37b0baf7
+[1705] git_work [active]
+Path: C:\git_work
+[1710] daemon [active]
+Path: C:\git_work\callwarden\rust_ext\src\daemon
+[1714] code-review-graph [active]
+Path: c:/git_work/callwarden/testcode/code-review-graph
+[1723] graphify [active]
+Path: c:/git_work/callwarden/testcode/graphify
+[1746] Temp [active]
+Path: C:\Users\wanpi\AppData\Local\Temp
+[1747] rust_ext [active]
+Path: c:/git_work/callwarden/rust_ext
+[1748] p33_iso_ws [active]
+Path: C:\git_work\callwarden\.workbuddy\scripts\outputs\p33_iso_ws
+[1749] p31_iso_ws [active]
+Path: C:\git_work\callwarden\.workbuddy\scripts\outputs\p31_iso_ws
+[1751] p31_bench_ws2 [active]
+Path: C:\git_work\callwarden\.workbuddy\scripts\outputs\p31_bench_ws2
+[1752] cw_t3_ws_7oqdiobp [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_7oqdiobp
+[1753] cw_t3_ws_729hsjwk [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_729hsjwk
+[1754] cw_t3_ws_ldte_bks [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_ldte_bks
+[1755] 大纲 [active]
+Path: c:\git_work\大纲
+[1756] cw_t3_ws_sp4pt_m4 [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_sp4pt_m4
+[1757] cw_t3_ws_r6ux4u1g [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_r6ux4u1g
+[1758] cw_t3_ws_w60v4ohy [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_w60v4ohy
+[1759] cw_t3_ws_kbursngr [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_kbursngr
+[1760] cw_t3_ws_b26v6pe0 [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_b26v6pe0
+[1761] DeepProbe [active]
+Path: c:/git_work/DeepProbe
+[1762] cw-design-repair-1786984798905 [active]
+Path: c:/Users/wanpi/.codex/worktrees/cw-design-repair-1786984798905
+[1763] code-review-cw [active]
+Path: C:\git_work\code-review-cw
+[1764] cw-task-ws-d0fntow0 [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw-task-ws-d0fntow0
+[1765] cw-recon-ws-y4tlork8 [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw-recon-ws-y4tlork8
+[1766] cw-task-ws-0lmb3_p6 [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw-task-ws-0lmb3_p6
+[1767] cw-recon-ws-2g512csi [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw-recon-ws-2g512csi
+[1768] cw-probe-ws-5n5vm1gy [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw-probe-ws-5n5vm1gy
+[1769] cw-task-ws-bfjtoptl [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw-task-ws-bfjtoptl
+[1770] cw-recon-ws-9ehk0hhj [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw-recon-ws-9ehk0hhj
+[1771] cw-940-task-_170iss8 [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw-940-task-_170iss8
+[1772] cw-v940a-reb53tgh [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw-v940a-reb53tgh
+[1773] cw-v940b-f2_oig4p [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw-v940b-f2_oig4p
+[1774] cw_t3_ws_2g2kuxj2 [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_2g2kuxj2
+[1775] cw-task-ws-hb9it8gf [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw-task-ws-hb9it8gf
+[1776] cw-recon-ws-3xixpyu4 [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw-recon-ws-3xixpyu4
+[1777] cw-task-ws-vjwi3fxl [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw-task-ws-vjwi3fxl
+[1778] cw-recon-ws-553jmrgt [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw-recon-ws-553jmrgt
+[1779] callwarden-worker [active]
+Path: c:\git_work\callwarden-worker
+[1780] cw_t3_ws_azxcs1zo [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_azxcs1zo
+[1781] cw_t3_ws_ly0rwy4c [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_ly0rwy4c
+[1782] cw_t3_ws_w5zu8crt [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_w5zu8crt
+[1783] cw-recon-ws-6nd6j296 [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw-recon-ws-6nd6j296
+[1784] codebase-memory-mcp [active]
+Path: C:\git_work\callwarden\testcode\codebase-memory-mcp
+[1785] CodeGraph [active]
+Path: C:\git_work\callwarden\testcode\CodeGraph
+[1786] deepseek-harness [active]
+Path: c:/git_work/callwarden/testcode/deepseek-harness
+[1787] GitNexus [active]
+Path: C:\git_work\callwarden\testcode\GitNexus
+[1788] goodbuddy [active]
+Path: C:\git_work\callwarden\testcode\goodbuddy
+[1789] hermes-agent [active]
+Path: c:/git_work/callwarden/testcode/hermes-agent
+[1790] orca [active]
+Path: c:/git_work/callwarden/testcode/orca
+[1791] Understand-Anything [active]
+Path: C:\git_work\callwarden\testcode\Understand-Anything
+[1792] LoopForge [active]
+Path: c:\git_work\callwarden\testcode\LoopForge
+[1793] run_20261124_053127_b540 [active]
+Path: c:\git_work\callwarden-worker\runs\run_20261124_053127_b540
+[1794] cw-task-ws-ocprui6_ [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw-task-ws-ocprui6_
+[1795] run-20261124-044524-3c18 [active]
+Path: C:\git_work\callwarden-worker\runs\run-20261124-044524-3c18
+[1796] cw-task-ws-si7laihm [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw-task-ws-si7laihm
+[1797] cw_t3_ws_7s5yevbv [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_7s5yevbv
+[1798] cw-task-ws-kiq0tcvx [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw-task-ws-kiq0tcvx
+[1799] cw-recon-ws-fsodqmjz [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw-recon-ws-fsodqmjz
+[1800] 2026-11-24-10-17-59 [active]
+Path: c:\Users\wanpi\WorkBuddy\2026-11-24-10-17-59
+[1801] cw_t3_ws_iqghpxty [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_iqghpxty
+[1802] cw_t3_ws_49sz_5a9 [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_49sz_5a9
+[1803] cw-task-ws-t46cy0dx [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw-task-ws-t46cy0dx
+[1804] cw-recon-ws-p_uksoqy [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw-recon-ws-p_uksoqy
+[1805] cw_t3_ws_9ze5cgr0 [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_9ze5cgr0
+[1806] cw-task-ws-e1_i7xfk [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw-task-ws-e1_i7xfk
+[1807] cw-recon-ws-itn9cfua [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw-recon-ws-itn9cfua
+[1808] cw_t3_ws_ett2b2zn [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_ett2b2zn
+[1809] cw-task-ws-nti0yp6t [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw-task-ws-nti0yp6t
+[1810] cw_t3_ws_d5dm1y98 [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_d5dm1y98
+[1811] cw-task-ws-q261nv9d [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw-task-ws-q261nv9d
+[1812] cw-task-ws-l3p14fmx [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw-task-ws-l3p14fmx
+[1813] cw-recon-ws-yo4w4o05 [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw-recon-ws-yo4w4o05
+[1814] run-20261126-164401-a75be4a [active]
+Path: c:/git_work/callwarden-worker/runs/run-20261126-164401-a75be4a
+[1815] 2026-11-26-20-43-22 [active]
+Path: c:\Users\wanpi\WorkBuddy\2026-11-26-20-43-22
+[1816] cw_t3_ws_5wng01iw [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_5wng01iw
+[1817] cw_t3_ws_qfx1grx_ [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_qfx1grx_
+[1818] preq-t6-integration [active]
+Path: C:/git_work/callwarden-worker/runs/preq-t6-integration
+[1819] t10fix-s1-48202e98 [active]
+Path: c:/git_work/callwarden-worker/runs/t10fix-s1-48202e98
+[1820] cw_t3_ws_e3x4dj6e [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_e3x4dj6e
+[1821] cw_t3_ws_8lym66d2 [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_8lym66d2
+[1822] cw-alm [active]
+Path: c:\git_work\cw-alm
+[1823] master-d9898cb0 [active]
+Path: c:\Users\wanpi\WorkBuddy\Worktrees\callwarden\master-d9898cb0
+[1824] cw_t3_ws_gb3dr5ec [active]
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_gb3dr5ec
+[1288] TokenSlim
+Path: c:/git_work/TokenSlim
+[1750] p31_bench_ws
+Path: C:\git_work\callwarden\.workbuddy\scripts\outputs\p31_bench_ws
+[1711] wt_iso_ws
+Path: C:\git_work\callwarden\.workbuddy\scripts\outputs\wt_iso_ws
+[1745] cw_t3_ws_ntwila56
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_ntwila56
+[1744] cw_t3_ws_gu5i02ho
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_gu5i02ho
+[1743] cw_t3_ws__w37vxj8
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws__w37vxj8
+[1742] cw_t3_ws_kmi36ppm
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_kmi36ppm
+[1741] cw_t3_ws_086aenoy
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_086aenoy
+[1740] cw_t3_ws_kpq6umq5
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_kpq6umq5
+[1739] cw_t3_ws_isj852je
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_isj852je
+[1738] cw_t3_ws_hi86cugv
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_hi86cugv
+[1737] cw_t3_ws_unmxfudq
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_unmxfudq
+[1736] cw_t3_ws_2oe02n_w
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_2oe02n_w
+[1735] cw_t3_ws_z2d865d3
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_z2d865d3
+[1734] cw_t3_ws_yplzne0u
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_yplzne0u
+[1733] seed
+Path: C:\Users\wanpi\AppData\Local\Temp\cw-acceptance\TP-10M\ws\seed
+[1732] cw_t3_ws_uwsxz73f
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_uwsxz73f
+[1731] cw_t3_ws_y8jt949c
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_y8jt949c
+[1730] cw_t3_ws_ulvwywst
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_ulvwywst
+[1729] cw_t3_ws_2lu2q2rh
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_2lu2q2rh
+[1728] cw_t3_ws_208vlljl
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_208vlljl
+[1727] cw_t3_ws_74_7wx9k
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_74_7wx9k
+[1726] cw_t3_ws_vy4r5eip
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_vy4r5eip
+[1725] cw_t3_ws_d1z6zu5_
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_d1z6zu5_
+[1724] cw_t3_ws_zb9mmdor
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_ws_zb9mmdor
+[1722] cw_deep_cy9tdin4
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_deep_cy9tdin4
+[1721] cw_bc_xq_6s38v
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_bc_xq_6s38v
+[1720] cw_ctb_dsz7mj4g
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_ctb_dsz7mj4g
+[1719] cw_t3_lffk11u4
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t3_lffk11u4
+[1718] cw_tisverify_8ip739x7
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_tisverify_8ip739x7
+[1717] cw_t2_w7scwlf8
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t2_w7scwlf8
+[1716] cw_t2probe_77zlupg8
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_t2probe_77zlupg8
+[1715] cw_seed_live_bmdfvv0a
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_seed_live_bmdfvv0a
+[1713] cw_cli_wt
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_cli_wt
+[1712] cw_f013_cli
+Path: C:/Users/wanpi/AppData/Local/Temp/cw_f013_cli
+[1709] cw_e2e_tokenslim_probe
+Path: C:/Users/wanpi/AppData/Local/Temp/cw_e2e_tokenslim_probe
+[1708] cw_e2e_orphan_probe
+Path: C:/Users/wanpi/AppData/Local/Temp/cw_e2e_orphan_probe
+[1707] cw-live-e2e-njlsx6r3
+Path: C:\Users\wanpi\AppData\Local\Temp\cw-live-e2e-njlsx6r3
+[1706] cw-live-e2e-fxdws8jq
+Path: C:\Users\wanpi\AppData\Local\Temp\cw-live-e2e-fxdws8jq
+[1704] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-425\test_http_rpc_search_authority0\ws1
+[1703] ws
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-255\popen-gw4\test_concurrent_cli_reads_no_c0\ws
+[1702] ws
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-255\popen-gw4\test_mcp_and_cli_concurrent_re0\ws
+[1701] new_ws
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-255\popen-gw4\test_register_and_list_workspa0\new_ws
+[1700] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-255\popen-gw3\test_http_rpc_search_authority0\ws1
+[1699] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-255\popen-gw3\test_http_rpc_search_success0\ws1
+[1698] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-255\popen-gw3\test_http_rpc_snapshot_evict_s0\ws1
+[1697] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-255\popen-gw3\test_http_rpc_snapshot_stats_s0\ws1
+[1696] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-255\popen-gw3\test_http_rpc_query_stats_succ0\ws1
+[1695] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-255\popen-gw3\test_http_rpc_publish_query_su0\ws1
+[1694] ws_register
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-255\popen-gw3\test_http_rpc_workspace_regist0\ws_register
+[1693] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-255\popen-gw3\test_search_republish_after_re0\ws1
+[1692] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-255\popen-gw3\test_search_empty_result_stabl0\ws1
+[1691] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-255\popen-gw3\test_search_no_has_comment_sym0\ws1
+[1690] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-255\popen-gw3\test_search_success_roundtrip0\ws1
+[1689] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-254\popen-gw3\test_http_rpc_search_authority0\ws1
+[1688] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-254\popen-gw3\test_http_rpc_search_success0\ws1
+[1687] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-236\popen-gw4\test_http_rpc_snapshot_evict_s0\ws1
+[1686] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-236\popen-gw4\test_http_rpc_snapshot_stats_s0\ws1
+[1685] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-236\popen-gw4\test_http_rpc_query_stats_succ0\ws1
+[1684] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-236\popen-gw4\test_http_rpc_publish_query_su0\ws1
+[1683] ws_register
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-236\popen-gw4\test_http_rpc_workspace_regist0\ws_register
+[1682] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-236\popen-gw4\test_search_republish_after_re0\ws1
+[1681] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-236\popen-gw4\test_search_empty_result_stabl0\ws1
+[1680] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-236\popen-gw4\test_search_no_has_comment_sym0\ws1
+[1679] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-236\popen-gw4\test_search_success_roundtrip0\ws1
+[1678] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-231\popen-gw17\test_search_success_roundtrip0\ws1
+[1653] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-64\test_http_rpc_search_authority0\ws1
+[1652] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-64\test_http_rpc_search_success0\ws1
+[1651] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-64\test_http_rpc_snapshot_evict_s0\ws1
+[1650] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-64\test_http_rpc_snapshot_stats_s0\ws1
+[1649] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-64\test_http_rpc_query_stats_succ0\ws1
+[1648] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-64\test_http_rpc_publish_query_su0\ws1
+[1647] ws_register
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-64\test_http_rpc_workspace_regist0\ws_register
+[1646] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-64\test_search_republish_after_re0\ws1
+[1645] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-64\test_search_empty_result_stabl0\ws1
+[1644] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-64\test_search_no_has_comment_sym0\ws1
+[1643] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-64\test_search_success_roundtrip0\ws1
+[1619] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-1\popen-gw13\test_http_rpc_snapshot_evict_s0\ws1
+[1618] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-1\popen-gw13\test_http_rpc_snapshot_stats_s0\ws1
+[1617] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-1\popen-gw13\test_http_rpc_query_stats_succ0\ws1
+[1615] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-1\popen-gw13\test_http_rpc_publish_query_su0\ws1
+[1614] ws_register
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-1\popen-gw13\test_http_rpc_workspace_regist0\ws_register
+[1603] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-0\test_http_rpc_search_authority0\ws1
+[1602] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-0\test_http_rpc_search_success0\ws1
+[1601] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-0\test_http_rpc_snapshot_evict_s0\ws1
+[1600] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-0\test_http_rpc_snapshot_stats_s0\ws1
+[1599] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-0\test_http_rpc_query_stats_succ0\ws1
+[1598] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-0\test_http_rpc_publish_query_su0\ws1
+[1597] ws_register
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-0\test_http_rpc_workspace_regist0\ws_register
+[1596] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-0\test_search_republish_after_re0\ws1
+[1595] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-0\test_search_empty_result_stabl0\ws1
+[1594] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-0\test_search_no_has_comment_sym0\ws1
+[1593] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-0\test_search_success_roundtrip0\ws1
+[1317] _tmp_filter_test
+Path: C:/git_work/callwarden/_tmp_filter_test
+[1016] callwarden-verdict-manifest-b521a7a
+Path: c:/git_work/callwarden-verdict-manifest-b521a7a
+[746] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-96\test_http_rpc_search_authority0\ws1
+[745] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-96\test_http_rpc_search_success0\ws1
+[744] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-95\test_search_republish_after_re0\ws1
+[743] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-95\test_search_empty_result_stabl0\ws1
+[742] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-95\test_search_no_has_comment_sym0\ws1
+[741] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-95\test_search_success_roundtrip0\ws1
+[343] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-25\test_http_rpc_snapshot_evict_s0\ws1
+[342] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-25\test_http_rpc_snapshot_stats_s0\ws1
+[341] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-25\test_http_rpc_query_stats_succ0\ws1
+[340] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-25\test_http_rpc_publish_query_su0\ws1
+[339] ws_register
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-25\test_http_rpc_workspace_regist0\ws_register
+[311] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-41\test_http_rpc_search_authority0\ws1
+[310] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-41\test_http_rpc_search_success0\ws1
+[309] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-15\test_http_rpc_snapshot_evict_s0\ws1
+[308] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-15\test_http_rpc_snapshot_stats_s0\ws1
+[307] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-15\test_http_rpc_query_stats_succ0\ws1
+[306] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-15\test_http_rpc_publish_query_su0\ws1
+[305] ws_register
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-15\test_http_rpc_workspace_regist0\ws_register
+[251] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-14\test_http_rpc_snapshot_evict_s0\ws1
+[250] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-14\test_http_rpc_query_stats_succ0\ws1
+[249] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-14\test_http_rpc_publish_query_su0\ws1
+[248] ws_register
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-14\test_http_rpc_workspace_regist0\ws_register
+[242] ws
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-1\test_concurrent_cli_reads_no_c0\ws
+[240] ws
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-1\test_mcp_and_cli_concurrent_re0\ws
+[239] new_ws
+Path: C:\Users\wanpi\AppData\Local\Temp\pytest-of-wanpi\pytest-1\test_register_and_list_workspa0\new_ws
+[128] cw_w13_ey6s61b4
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_w13_ey6s61b4
+[124] cw_w13_rot_1tsu1w2m
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_w13_rot_1tsu1w2m
+[121] cw_w13_bqecfwuw
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_w13_bqecfwuw
+[119] cw_w13_2h6s1wdz
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_w13_2h6s1wdz
+[116] cw_w13_ussbyqbl
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_w13_ussbyqbl
+[114] cw_w13_yp8t9i_k
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_w13_yp8t9i_k
+[112] cw_w13_rx70emy8
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_w13_rx70emy8
+[111] cw_w12_ii24bp10
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_w12_ii24bp10
+[110] cw_w12_qz693d0w
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_w12_qz693d0w
+[109] cw_w12_8xu3q9o4
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_w12_8xu3q9o4
+[108] cw_w12_cjhesiiv
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_w12_cjhesiiv
+[107] cw_w12__89sqdto
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_w12__89sqdto
+[101] ws_nosnap
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_http_m25_fix_z06db0iu\ws_nosnap
+[100] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_http_m25_fix_z06db0iu\ws1
+[99] ws_nosnap
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_http_m25_fix_0dpms8pm\ws_nosnap
+[98] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_http_m25_fix_0dpms8pm\ws1
+[97] ws_nosnap
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_http_m24_fix_loyuxglg\ws_nosnap
+[96] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_http_m24_fix_loyuxglg\ws1
+[95] ws_nosnap
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_http_m24_fix_mhlr1bj0\ws_nosnap
+[94] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_http_m24_fix_mhlr1bj0\ws1
+[93] ws_nosnap
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_http_m23_fix_s0nybny7\ws_nosnap
+[92] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_http_m23_fix_s0nybny7\ws1
+[91] ws_nosnap
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_http_m23_fix_bkx6u2z2\ws_nosnap
+[90] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_http_m23_fix_bkx6u2z2\ws1
+[89] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_http_m22_fix_95pzsan9\ws1
+[88] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_http_m22_fix_536oaxte\ws1
+[87] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_http_m21_fix_je_6bqj5\ws1
+[86] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_http_m21_fix_t3mqvk7_\ws1
+[85] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_http_m21_fix_shuh6h4h\ws1
+[81] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_http_m21_l_i3h0wc\ws1
+[80] ws1
+Path: C:\Users\wanpi\AppData\Local\Temp\cw_http_m21_u6wd5lc5\ws1
+RC=0

@@ -1,0 +1,43 @@
+# nodeid 完成表（junit-f4.xml，脚本生成）
+
+| nodeid | outcome |
+|---|---|
+| `tests.test_daemon_autostart_windows::test_f4_ps_single_quoted_boundary_matrix[plain]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_ps_single_quoted_boundary_matrix[space]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_ps_single_quoted_boundary_matrix[amp]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_ps_single_quoted_boundary_matrix[caret]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_ps_single_quoted_boundary_matrix[percent]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_ps_single_quoted_boundary_matrix[cjk]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_ps_single_quoted_boundary_matrix[trailing_slash_1]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_ps_single_quoted_boundary_matrix[trailing_slash_2]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_ps_single_quoted_boundary_matrix[embedded_quote]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_ps_single_quoted_boundary_matrix[empty]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_quote_win32_arg_boundary_matrix[plain]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_quote_win32_arg_boundary_matrix[space]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_quote_win32_arg_boundary_matrix[amp]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_quote_win32_arg_boundary_matrix[caret]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_quote_win32_arg_boundary_matrix[percent]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_quote_win32_arg_boundary_matrix[cjk]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_quote_win32_arg_boundary_matrix[trailing_slash_1]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_quote_win32_arg_boundary_matrix[trailing_slash_2]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_quote_win32_arg_boundary_matrix[embedded_quote]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_quote_win32_arg_boundary_matrix[empty]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_broker_cmdline_boundary_matrix[plain]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_broker_cmdline_boundary_matrix[space]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_broker_cmdline_boundary_matrix[amp]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_broker_cmdline_boundary_matrix[caret]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_broker_cmdline_boundary_matrix[percent]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_broker_cmdline_boundary_matrix[cjk]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_broker_cmdline_boundary_matrix[trailing_slash_1]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_broker_cmdline_boundary_matrix[trailing_slash_2]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_broker_cmdline_boundary_matrix[embedded_quote]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_broker_cmdline_boundary_matrix[empty]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_broker_schtasks_tr_log_path_boundary_matrix[plain]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_broker_schtasks_tr_log_path_boundary_matrix[space]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_broker_schtasks_tr_log_path_boundary_matrix[amp]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_broker_schtasks_tr_log_path_boundary_matrix[caret]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_broker_schtasks_tr_log_path_boundary_matrix[percent]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_broker_schtasks_tr_log_path_boundary_matrix[cjk]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_broker_schtasks_tr_log_path_boundary_matrix[trailing_slash_1]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_broker_schtasks_tr_log_path_boundary_matrix[trailing_slash_2]` | passed |
+| `tests.test_daemon_autostart_windows::test_f4_broker_schtasks_tr_log_path_boundary_matrix[embedded_quote]` | passed |

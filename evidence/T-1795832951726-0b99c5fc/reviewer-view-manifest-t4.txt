@@ -1,0 +1,14 @@
+reviewed_head: 26da8ebf296428b1e38a4e0d2a48804794d118d1
+note: 冷加载自愈 T4 三提交链 70bff09/10aae41/26da8eb 逐 commit diff；调用图 cw callers；三具名测试独立复跑；严格匹配口径实读 publish/sync 路径
+100644 blob 0493ebe69dd37634aac424dc4fab4bb19754615b	.design/daemon-resource-governance/ac-map.md
+100644 blob b94d2bfba5edcbf931de4a43aec6186e0ccc7e92	.design/daemon-resource-governance/contracts.md
+100644 blob 1c6b78a1d8b8d481e077db054d4cecabc18b2e15	.design/daemon-resource-governance/symbol-anchor.md
+100644 blob b4b9beaefd2911e7f6ea5c64f9c32e106edd3406	cli/daemon_commands.py
+100644 blob c13014be56202c5d358296246fb31e19f3a0899b	cli/main.py
+100644 blob 0ff03f700a59b216b55023202eaeb56542f08633	rust_ext/src/daemon/config.rs
+100644 blob fcee4fc806f19a5450caea632279155c7a072b85	rust_ext/src/daemon/fs_handlers.rs
+100644 blob e7886b4b5a89e2e15fdbf4c6bcc89bdfd8a8c27d	rust_ext/src/daemon/snapshot_state.rs
+100644 blob c7fbbe70352d5bc1686929c0d0990bb608b1305d	rust_ext/src/daemon/workspace.rs
+100644 blob c47a2224cf5eca1abcd6e7089619da93cce85960	rust_ext/src/snapshot.rs
+t4-evidence.md sha256(git-blob): 363bd285e5687163ad6ddf7701e235a10ce83d75
+t4-evidence.md sha256(raw): b274026c216bb297be04aaae6a0af936ad41c1586fd63a21509301a8beb7b2bb

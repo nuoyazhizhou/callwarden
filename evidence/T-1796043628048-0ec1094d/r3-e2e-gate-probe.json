@@ -1,0 +1,26 @@
+{
+  "probe": "E2E negative: cross-role gate on production RPC lease.acquire (contract r3 A6)",
+  "task_id": "T-1796043628048-0ec1094d",
+  "daemon_pid": 676,
+  "daemon_binary_sha256": "7c920dacace5063662d175e8686637f7785d8daac5ce3ce4423603b12965db9f",
+  "deploy_evidence": "runtime/evidence/20261201-020909-6cdff4b33eb5-f73f3359.json",
+  "probe_1_initial_run_before_redeploy": {
+    "note": "daemon was running a build from deploy-6a1d58c-hotfix branch (b7c8769, built from c037495<-6a1d58c, WITHOUT the three wiring commits c1a676b/55cb617/ffcb7cf); probe PASSED to acquire (gate absent in that binary) -> lease L-e5201525d2eac7d0 acquired then immediately released (released_at 1796061908.0). This incident is registered as a concurrent-deploy override, not an implementation defect.",
+    "lease_id": "L-e5201525d2eac7d0",
+    "disposition": "released immediately; no governance state left behind"
+  },
+  "probe_2_after_redeploy": {
+    "command": "py -3 cw.py lease acquire T-1796043628048-0ec1094d --role reviewer --agent-id callwarden-alm-executor --session-id sess_e2e-gate-probe-t1796-r3b --model-id callwarden-alm-executor --json",
+    "identity_note": "agent_id=callwarden-alm-executor carries REAL executor lease history on this task (rows 4719/4722/4724 released); fresh session_id proves agent_id matching defeats session-swap evasion (A1 clause 4)",
+    "result": {
+      "ok": false,
+      "code": "E_GOVERNANCE_CROSS_ROLE_INDEPENDENCE",
+      "message": "task=T-1796043628048-0ec1094d agent_id=callwarden-alm-executor 目标角色 reviewer 与本 task 的 implementer 类 历史 lease 冲突；同一 agent 不得先实现后评审/裁决"
+    },
+    "verdict": "A6 wiring point 1 (lease.acquire) CONFIRMED live on production RPC, fail-closed, session-swap does not evade"
+  },
+  "verdict_submit_and_apply_close_e2e": {
+    "status": "RESTRICTED-NOT-ATTEMPTED",
+    "reason": "triggering those gates end-to-end requires first creating real cross-role lease history in the production DB (acquire reviewer clean -> acquire executor -> resubmit), which is forbidden by acceptance hazard boundary (no verification-purpose pollution of governance data). Same-type logic is covered by store-level negative tests (cargo test lifecycle_lease: store_lease_acquire_rejects_agent_with_executor_history_for_reviewer / store_verdict_submit_rejects_agent_with_executor_history / store_task_apply_rejects_reviewer_holder_with_executor_history, all green)."
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "type": "independent_review_evidence",
+  "review_round": "r2",
+  "dispatch_id": "T-1795665512729-1da61188-reviewer-r2",
+  "task_id": "T-1795665512729-1da61188",
+  "reviewer_identity": {
+    "agent_id": "clireg-reviewer-r1",
+    "agent_instance_id": "clireg-reviewer-r1-i1",
+    "model_id": "workbuddy-independent-reviewer-r1",
+    "role": "reviewer"
+  },
+  "code_revision": {
+    "review_target_commit": "b663011460ea0833beeb42b1de27af26e082013a",
+    "head_at_review": "beef3558cdf7833573055c7cc12db82ac28fdc63",
+    "cli_main_py_unchanged_since_fix": "git diff b663011 HEAD -- cli/main.py 仅 4494 行区(_handle_task)一处 hunk，启动注册块(1260-1287)零漂移"
+  },
+  "contracts": {
+    "task_contract": "TC-T-1795665512729-1da61188 rev=1 sha256:4e39640f9c9745fb077a01d4b9be129019f9d60e934d74362f48977687d4ed44",
+    "role_contract": "rcl-T-1795665512729-1da61188-reviewer rev=1 sha256:3e8debc9adca99d95e5e7cb25b53ff50e41fdf18a89a3f943dd353bcfef34f0b",
+    "view_manifest_hash": "bec7db95733effb8348d4e26851382a7ca89490756ca9812157c2097c0fb97a3",
+    "snapshot_id": "74f35d24ac8b8efb"
+  },
+  "checks": [
+    {"item": "客户端字符串精确匹配已删除", "result": "pass", "evidence": "git show b663011 -- cli/main.py：旧 1264-1267 的 list_workspaces+root_path== 循环匹配整段删除；grep cli/main.py 无 root_path== 残留"},
+    {"item": "直调 workspace.register（daemon 权威解析）", "result": "pass", "evidence": "cli/main.py:1141-1150 register_workspace -> route_rpc('workspace.register', {name, client_view_root, description}, PROTECTED_MUTATION)；启动块 1260-1287 直接 db.register_workspace + set_active_workspace"},
+    {"item": "客户端只传 root", "result": "pass", "evidence": "register_workspace 仅传 name/client_view_root/description；无本地派生 workspace id"},
+    {"item": "新增 ws_id 空值守卫", "result": "pass", "evidence": "if not ws_id: raise RuntimeError(...) -> except 分支友好输出 + sys.exit(2)，无静默失败"},
+    {"item": "daemon 侧 CR7 归一化 + find_adoptable_instance 收编（含 archived）", "result": "pass", "evidence": "rust_ext/src/daemon/workspace.rs:745-800 register_workspace_preferred 先 normalize_identity_root 再 find_adoptable_instance(:922)；候选 SELECT 无 status 过滤（archived 行参与，仅 active 优先排序）；收编行 UPDATE status='active' + archive_alias_rows(C10) 保持单一 active"},
+    {"item": "CR7 单元测试在树", "result": "pass", "evidence": "workspace.rs:5136-5228 test_normalize_identity_root_* / test_register_same_root_different_spelling_converges / test_register_self_heals_legacy_raw_root_row"},
+    {"item": "验收：cw workspace list 1193 活动 / 1194 archived", "result": "pass", "evidence": "canonical 根与干净 worktree(C:/git_work/callwarden-worker/runs/clireg-r1-rev, HEAD=beef355) 各实跑一次：[1193] callwarden [active] c:/git_work/callwarden；[1194] 无 active 标记"},
+    {"item": "b663011 vs 747ab9a 关系", "result": "pass", "evidence": "两提交各自 diff 均仅 cli/main.py +11/-10；git diff b663011 747ab9a -- cli/main.py 为空（逐字节一致，孪生）。b663011 在 master 血统（merge-base --is-ancestor=是）；747ab9a 在侧分支 preq/t7-orphan-archive，台账(2628ab1/b463184)误登记 747ab9a 为 new_in_master（R1-F1 仍未修正）"},
+    {"item": "scope 无夹带", "result": "pass", "evidence": "git show b663011 --stat：仅 cli/main.py 1 file +11/-10，全部围绕启动注册块"},
+    {"item": "py_compile cli/main.py", "result": "pass", "evidence": "PY_COMPILE_OK"},
+    {"item": "R1 复评逐条核对", "result": "F1 未解决; F2 未解决; F3 仍准确; F4 待本轮 verdict 实测", "evidence": "台账无 erratum 条目；evidence/ 目录现有文件为 R1 评审自产证据，executor 证据未补"}
+  ],
+  "conclusion": "PASS（代码本体无 blocker；治理持久化路径见 findings F4 复验）",
+  "generated_at": "2026-12-02"
+}

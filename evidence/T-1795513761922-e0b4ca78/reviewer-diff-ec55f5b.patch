@@ -1,0 +1,124 @@
+commit ec55f5bef0b227c8cc1d45efc44ac70affefa38e
+Author: nuoyazhizhou <nuoyazhizhou@hotmail.com>
+Date:   Tue Nov 24 21:35:07 2026 +0800
+
+    chore(evidence): 补 fix1 Python 审计回归证据链（CARD-R2）
+    
+    Phase 3 复审 🟡4 整改（CARD-R2 / T-1795513761922-e0b4ca78）：
+    
+    - evidence/AC-06-python-regression.log：主仓 7 文件 Python 审计回归
+      完整日志（237 passed, 2 skipped, EXIT=0，含文件清单头与统计行；
+      *.log 全局 ignore，经 git add -f 纳入使证据链自包含）。
+    - evidence/AC-06.md：回归命令原文/结果/sha256 对账 + Phase 2
+      AC-evidence.md 失效引用（_phase2_py_audit.log）更正说明。
+    - evidence/manifest.json：fix1 全部证据文件 sha256 登记
+      （另含 CARD-R1 两份测试日志于 run 目录）。
+    
+    任务: T-1795513761922-e0b4ca78
+
+diff --git a/evidence/AC-06-python-regression.log b/evidence/AC-06-python-regression.log
+new file mode 100644
+index 0000000..8395fc7
+--- /dev/null
++++ b/evidence/AC-06-python-regression.log
+@@ -0,0 +1,11 @@
++== AC-06 Python audit regression (CARD-R2 step0) ==
++date: 2026-11-24T18:35:23+08:00
++repo: c:/git_work/callwarden (main repo, Python sources untouched by fix1)
++files: tests/test_audit_chain.py tests/test_audit_chain_mixin.py tests/test_audit_chain_full_flow.py tests/test_audit_key_rotation.py tests/test_mcp_audit_verify_chain_http_rpc.py tests/test_phase8_audit_log.py tests/test_remote_write_governance.py
++==
++........................................................................ [ 30%]
++........................................................................ [ 60%]
++........................................................................ [ 90%]
++.....................ss                                                  [100%]
++237 passed, 2 skipped in 132.74s (0:02:12)
++EXIT=0
+diff --git a/evidence/AC-06.md b/evidence/AC-06.md
+new file mode 100644
+index 0000000..916cdfa
+--- /dev/null
++++ b/evidence/AC-06.md
+@@ -0,0 +1,43 @@
++# AC-06 证据（CARD-R2 step0，口径 a：主仓重跑 Python 审计回归）
++
++- 任务：T-1795513761922-e0b4ca78（整改卡 R2，父任务 T-1795466935294-3433ca6c，fix1）
++- 执行者：executor-alm-3433ca6c-inst / sess-executor-alm-3433ca6c-fix1
++- 日期：2026-11-24
++
++## 命令原文（主仓 c:/git_work/callwarden，fix1 零 Python 审计代码改动）
++
++```
++PYTHONPATH=C:/git_work CW_TEST_MODE=1 C:/Python314/python.exe -m pytest \
++  tests/test_audit_chain.py tests/test_audit_chain_mixin.py \
++  tests/test_audit_chain_full_flow.py tests/test_audit_key_rotation.py \
++  tests/test_mcp_audit_verify_chain_http_rpc.py tests/test_phase8_audit_log.py \
++  tests/test_remote_write_governance.py \
++  -p no:cacheprovider --tb=short
++```
++
++## 结果
++
++- **237 passed, 2 skipped in 132.74s，EXIT=0**
++- 完整日志：`evidence/AC-06-python-regression.log`（含文件清单头、进度、统计行、EXIT=0）
++- sha256：`f0b526a25818649d5f9e5f50ebf860a3505d1f6f6b38249a4fa718edc0c2bf55`
++- sha256 已登记 `evidence/manifest.json`。
++
++说明：日志为重跑产物（首跑 2026-11-24T18:07 版日志缺 pytest 收集头部，已整文件重跑替换，
++以本文件引用的 sha256 为准）。日志文件受仓库全局 `*.log` ignore 约束，本卡经
++`git add -f` 强制纳入 chore(evidence) 提交，使证据链在 git 内自包含
++（`AC-06.md` 与 `manifest.json` 同 commit 入库）。
++
++## 对 Phase 2 AC-evidence.md 失效引用的更正（CARD-R2 step1）
++
++Phase 2 `run-20261124-3433ca6c/evidence/AC-evidence.md` 引用的 `_phase2_py_audit.log`
++（122 passed）当时未落 evidence 目录、未入 manifest（reviewer finding 🟡4）。本卡以
++`run-20261124-fix1-ca6c/evidence/AC-06-python-regression.log`（237 passed / 2 skipped /
++EXIT=0，7 文件全集）取代该失效引用，Phase 2 的 AC-evidence.md 已同步更正指向本路径。
++
++## 与 AC-06 的关系
++
++AC-06「既有测试不回归」：fix1 diff 仅动 `rust_ext/src/daemon/fs_handlers.rs`（Rust 侧），
++Python 审计面零改动；本回归集 7 文件覆盖 audit_chain / mixin / full_flow / key_rotation /
++MCP 验链与签名钥 / phase8 审计日志 / remote_write_governance，全绿即 Python 侧不回归。
++Rust 侧回归证据见 `_fix1_test_focused2.log`（新增 2 单测 + build_flight + receipts）与
++`_fix1_test_daemon_full.log`（全量 `cargo test daemon:: --lib`），sha256 见 manifest。
+diff --git a/evidence/manifest.json b/evidence/manifest.json
+new file mode 100644
+index 0000000..b8e2a61
+--- /dev/null
++++ b/evidence/manifest.json
+@@ -0,0 +1,33 @@
++{
++  "task_id": "T-1795513761767-d77a6c10 / T-1795513761922-e0b4ca78",
++  "parent_task_id": "T-1795466935294-3433ca6c",
++  "phase": "fix1 (Phase 3 复审 BLOCKED 整改)",
++  "executor": "executor-alm-3433ca6c-inst",
++  "session": "sess-executor-alm-3433ca6c-fix1",
++  "evidence": [
++    {
++      "path": "AC-06.md",
++      "desc": "CARD-R2 证据汇总：Python 7 文件审计回归命令/结果/sha256 + Phase 2 失效引用更正说明",
++      "sha256": "ddcdf76c7041418f885db82517f33864bac8179596a09fddedbb7562e0ddbc99",
++      "bytes": 2401
++    },
++    {
++      "path": "AC-06-python-regression.log",
++      "desc": "CARD-R2 step0：主仓 7 文件 Python 审计回归完整日志（237 passed, 2 skipped, EXIT=0，含统计行）",
++      "sha256": "f0b526a25818649d5f9e5f50ebf860a3505d1f6f6b38249a4fa718edc0c2bf55",
++      "bytes": 786
++    },
++    {
++      "path": "../_fix1_test_focused2.log",
++      "desc": "CARD-R1 step3：新增 2 单测（open-failure / db-unconfigured）各 1 passed（blocker 夹具版）",
++      "sha256": "ccf54e280ce46ae72098186a8b911502040c383a904d33dda67be52abab14560",
++      "bytes": 86070
++    },
++    {
++      "path": "../_fix1_test_daemon_full.log",
++      "desc": "CARD-R1 step3：全量 cargo test daemon:: --lib（1639 passed; 0 failed; 0 ignored, EXIT=0）",
++      "sha256": "b8c122dc6c49cec57aed81136d8d55c8d51753397a07e917d12402d8e07b2cd8",
++      "bytes": 205413
++    }
++  ]
++}
+\ No newline at end of file

@@ -1,0 +1,40 @@
+fix(remediation): T-1795466678317-5f23dbcc V-b86fd196 F1/F2 整改——i18n migration_v62 双 catalog 补 key + evidence 补披露 task_collab_lifecycle.rs 触碰
+
+F1（i18n 引用完整性门禁）：8878bec 在 db/db_base.py:5013 新增
+t("cli.messages.migration_v62") 引用但双 catalog 缺 key，在
+i18n/zh_CN.json 与 en_US.json 的 cli.messages 下按 v61 先例各补一条
+（en 与 db_base.py:5013 default 原文一致，zh 按先例意译）；
+tests/test_i18n_key_existence.py 13 项全绿。
+
+F2（禁触清单触碰未披露）：docs/evidence/T-1795466678317-5f23dbcc-step2-evidence.json
+disclosed_deviations 补充披露 104fc14（S-d）触碰
+rust_ext/src/daemon/task_collab_lifecycle.rs（+106/-11=117 行、8 hunk、
+新文件行 262–578），纯 attempt/重试作用域（该文件 diff 中 0 处
+handoff/E_HANDOFF_STEP_REQUIRED/stepless 改动），为 v62 设计
+§2.2/§4.2/§5 直接要求且为 S-d 唯一合理落点；原第三方残留已被
+3ca07c9（早于本卡 16h20m）吸收进基线。
+
+【全披露·超出 F1/F2 字面范围】整改期间发现的行为修正，交复评裁定：
+db/db_tasks.py task_gate_reject 打回限流计数对象从 row["rework_count"]
+（关口步骤）改为 target_row["rework_count"]（打回目标步骤，递增的也是
+它），与 8878bec ledger 声称、Rust 权威路径 task_collab_gate.rs（已在
+基线提交）及递增对象三方对齐；target 即关口自身时两者同值。验证：
+tests/test_db_task_gate_model.py 13 passed（含 E_REWORK_LIMIT 负测试）；
+task 回归抽跑 103 passed（test_task_thread_lifecycle /
+test_cli_task_next_remediation / test_db_task_contracts /
+test_db_task_dependencies / test_task_create_subtask_steps /
+test_db_task_gate_model），4 errors 均为既有 E_TEST_CLIENT_ON_PRODUCTION
+欠账（w3_harness spawn 缺 guard，T-1796201799946 只收口 conftest 版），
+不在本次改动路径；v62 gate roundtrip 2 skipped 为无 v62 daemon 候选
+（runtime/current 构建早于 v62 提交，注入即版本不匹配），按设计仅在
+注入候选时真跑。
+
+行数门禁：db/db_tasks.py 4352 行（>3000 灾难线，既有超线文件），本次
+仅 6 行对齐修正；未拆分理由：拆分属独立技术债应另立任务，不随本整改
+扩大范围。i18n/*.json（2353 行）为纯数据文件按规则豁免。
+
+台账：整改条目补录 cw_task_commit_ledger.json 工作树（M 态，不随本
+commit），随本卡关单 chore 一笔入库。
+
+Task: T-1795466678317-5f23dbcc
+Remediation: V-b86fd196b276e15a3d84e775 F1/F2 (fix_defect step S-0d21409aa12e0c6e6323e474)

@@ -1,0 +1,7 @@
+# Command: py -3 -m pytest tests/test_daemon_autostart_windows.py tests/test_host_process_registry.py
+# Generated: 2026-11-30T10:27:55Z
+# HEAD: a3e15a40fbcf9dd05e74c3aa0d600d8d5d929f4a
+# --- stdout ---
+...............................................                          [100%]
+47 passed in 3.42s
+# PYTEST_EXIT=0

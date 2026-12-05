@@ -1,0 +1,12 @@
+=== Claim Next Step ===
+  Task ID: T-1796187953825-70595ac9
+  Step ID: S-1796188175186-f3c404e0
+  Step index: 0
+  Action: fix
+  Target file: cli/journal.py
+  Target symbol: cli/journal.py sqlite3 持久层（import sqlite3 / _SCHEMA / 连接与追加实现）
+  Status: in_progress
+
+  [Check Items]:
+    REQ-PYTEST-BASELINE GAP#1：先实跑 py -3 scripts/check_client_purity.py 落 .design/legacy-drift-production-fix/evidence/gates-open.txt（open-01）；按方案 b' 把 sqlite3 持久层搬出 cli/（新模块位置以实跑门禁结果定），cli/journal.py 改薄壳转发，行为与并发语义（tests/test_cli_journal.py）零回归；不得改 check_client_purity.py 与门禁测试断言本体；完成判据 check_client_purity rc=0 + test_check_client_purity_script_exit_zero 转绿
+

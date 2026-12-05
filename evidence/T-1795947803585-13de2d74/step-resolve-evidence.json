@@ -1,0 +1,48 @@
+{
+  "feature": "daemon-autostart-followups / _WIN32_BREAKAWAY_FALLBACK_ERRORS 收窄 {801}",
+  "artifact_role": "task step-resolve evidence manifest",
+  "phase": "R3/R4 整改计划修订（pre-cutover 内部治理桥接）",
+  "generated_at": "2026-11-30T10:28:00Z",
+  "task_id": "T-1795947803585-13de2d74",
+  "verdict_id": "V-613470bb03c74dc39f44227d",
+  "head_at_investigation": "a3e15a40fbcf9dd05e74c3aa0d600d8d5d929f4a",
+  "cw_version": "0.3.23",
+  "workspace_id": 1,
+  "workspace_instance_id": "4baea3ff12c2ea5c",
+  "finding_2": {
+    "severity": "blocker",
+    "subject": "step S-1795947803597-148b3528 (test) status",
+    "owner_route": "planner",
+    "fact": "daemon still shows this step as failed (rc=1 on test_spawn_breakaway_job_flags_and_fallback before 5e68c11). Code and tests now pass (11 + 29 passed, rc=0).",
+    "acceptance": "step-resolve (or a re-run recorded by daemon) clears the failed record."
+  },
+  "step_ids": {
+    "failed_step_id": "S-1795947803597-148b3528",
+    "failed_step_index": 1,
+    "failed_step_action": "test",
+    "failed_step_status_observed": "failed",
+    "remediation_step_id": "T-1796029917412-b15c60b8",
+    "remediation_step_index": 2,
+    "remediation_step_action": "fix_defect",
+    "remediation_step_status_observed": "done",
+    "remediation_provenance_verified": "remediation_of_step_id=S-1795947803597-148b3528 (matches failed_step_id, daemon E_REMEDIATION_STEP_MISMATCH gate satisfied)"
+  },
+  "verification": {
+    "command": "py -3 -m pytest tests/test_daemon_autostart_windows.py tests/test_host_process_registry.py",
+    "result": "47 passed in 3.42s",
+    "pytest_exit": 0,
+    "raw_output_path": "evidence/T-1795947803585-13de2d74/planner-step-resolve-pytest.txt",
+    "fix_commit": "5e68c1169be07878ea325cceb8665cae666279d1",
+    "reason": "finding 2 is a stale step-record defect, NOT an implementation defect: the failed row records a pre-5e68c11 rc=1; the code/tests now pass 47/47 rc=0 and the provenance-bound fix_defect step is done. Only the append-only step_resolved event is missing."
+  },
+  "daemon_gates_checked": {
+    "evidence_path_nonempty": true,
+    "evidence_hash_nonempty": true,
+    "failed_step_exists_and_status_failed": true,
+    "remediation_step_action_fix_defect_and_status_done": true,
+    "remediation_result_links_failed_step": true,
+    "lease_role_required_by_daemon": "implementer (hardcoded in task_collab_lifecycle.rs handle_task_step_resolve)",
+    "identity_required": "agent_id + session_id + model_id + role all non-empty (parse_action_identity)"
+  },
+  "governance_note": "Planner 本轮只产出证据与命令，不执行 step-resolve。执行由持 lease 的角色用其注册五字段身份完成。此 manifest 的 SHA-256 作为 step-resolve 的 --evidence-hash 传入。"
+}

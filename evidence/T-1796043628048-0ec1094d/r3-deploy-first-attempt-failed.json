@@ -1,0 +1,77 @@
+﻿{
+    "schema":  "cw.runtime_refresh.v1",
+    "task_id":  "T-1796043628048-0ec1094d",
+    "status":  "failed",
+    "started_at":  "2026-11-30T17:46:20.7857847Z",
+    "finished_at":  "2026-11-30T18:03:11.9164369Z",
+    "git_head":  "94e1f9c54c16737b0349b7434e0d083f51e31ab0",
+    "configuration":  "release",
+    "target_dir":  "C:\\git_work\\callwarden\\rust_ext\\target\\stage-refresh",
+    "runtime_version":  "20261201-014620-94e1f9c54c16-b79f4169",
+    "repository":  "C:\\git_work\\callwarden",
+    "endpoint":  "https://127.0.0.1:6374",
+    "binaries":  [
+
+                 ],
+    "processes_before":  null,
+    "processes_after":  [
+
+                        ],
+    "python":  {
+                   "executable":  "C:\\Python314\\python.exe",
+                   "version":  "3.14"
+               },
+    "pyo3_python":  "C:\\Python314\\python.exe",
+    "daemon_runtime":  null,
+    "core_runtime":  [
+                         {
+                             "kind":  "repository_source",
+                             "path":  "C:\\git_work\\callwarden\\callwarden_core.pyd",
+                             "backup":  "C:\\Users\\wanpi\\.callwarden\\runtime\\versions\\20261201-014620-94e1f9c54c16-b79f4169.core-backup\\repository_source-callwarden_core.pyd",
+                             "sha256":  "7f80767b31ab9edefa5f868eedd6c96f458fce909179afa0bcdce3dbf5009ac7",
+                             "python_dependency_mode":  "python314_direct",
+                             "python_dependencies":  [
+                                                         "python314.dll"
+                                                     ]
+                         },
+                         {
+                             "kind":  "python314_site_package",
+                             "path":  "C:\\Users\\wanpi\\AppData\\Roaming\\Python\\Python314\\site-packages\\callwarden_core\\callwarden_core.cp314-win_amd64.pyd",
+                             "backup":  "C:\\Users\\wanpi\\.callwarden\\runtime\\versions\\20261201-014620-94e1f9c54c16-b79f4169.core-backup\\python314_site_package-callwarden_core.cp314-win_amd64.pyd",
+                             "sha256":  "7f80767b31ab9edefa5f868eedd6c96f458fce909179afa0bcdce3dbf5009ac7",
+                             "python_dependency_mode":  "python314_direct",
+                             "python_dependencies":  [
+                                                         "python314.dll"
+                                                     ]
+                         }
+                     ],
+    "authority_cli":  {
+                          "executable":  "C:\\Users\\wanpi\\AppData\\Roaming\\Python\\Python314\\Scripts\\cw.exe",
+                          "exit_code":  0,
+                          "output":  "Lease Status\n  status: expired\n  lease_id: L-ee2095393e920e15\n  task_id: T-1796043628048-0ec1094d\n  role: executor\n  agent_id: callwarden-alm-executor\n  session_id: sess_3417aa15-520f-4825-8c36-f42d51f033b3\n  model_id: callwarden-alm-executor\n  token_hash: fa36a42cee479c33b4a52aabd0d599452bc29b8e88023ccbd378fc7c2f35c4fa\n  fencing_counter: 4\n  acquired_at: 1796052145.0\n  expires_at: 1796055745.0"
+                      },
+    "smoke":  [
+
+              ],
+    "rollback":  true,
+    "error":  "daemon 未通过 ping：鉁?daemon 鍛戒护澶辫触: E_HTTP_MANIFEST_STALE: manifest PID 19632 宸蹭笉瀛樻椿锛坰tale manifest锛?",
+    "daemon_stops":  [
+                         {
+                             "pid":  19632,
+                             "name":  "cw-daemon.exe",
+                             "kind":  "daemon",
+                             "mechanism":  "stop_process",
+                             "detail":  "shutdown_rejected: {\"ok\": true}\n{\"ok\": false, \"error\": \"SystemExit\", \"detail\": \"0\"}"
+                         }
+                     ],
+    "maintenance":  {
+                        "authorized":  true,
+                        "reason":  "contract r3 关单门禁：A6 生产接线验收步骤——Rust 重建 + daemon 重启（设计 §7-4 主理人已批准，r3 handoff §五.4），tester 纪有据执行",
+                        "task_id":  "T-1796043628048-0ec1094d",
+                        "started_at":  "2026-11-30T17:46:20.5590276Z",
+                        "ended_at":  "2026-11-30T18:03:11.9214998Z"
+                    },
+    "daemon_start_action":  "start",
+    "daemon_start_pid":  6928,
+    "core_runtime_rollback":  true
+}

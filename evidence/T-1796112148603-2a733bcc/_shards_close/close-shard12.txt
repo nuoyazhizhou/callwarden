@@ -1,0 +1,30 @@
+........................................................................ [ 10%]
+........................................................................ [ 20%]
+........................................................................ [ 31%]
+........................................................................ [ 41%]
+........................................................................ [ 52%]
+.......................................s................................ [ 62%]
+........................................................................ [ 72%]
+........................................................................ [ 83%]
+........................................................................ [ 93%]
+.........................ss................                              [100%]
+[safe-delete][SAFE_DELETE_BULK_CONFIRM_REQUIRED] {"count":320,"threshold":50,"scope":"turn","targets":["\\\\?\\C:\\Users\\wanpi\\AppData\\Local\\Temp\\pytest-of-wanpi\\garbage-3407b889-03a3-45a6-8f56-2ff5ef73f562"],"targetCount":1}
+Exception ignored in atexit callback <function cleanup_numbered_dir at 0x000001347456F530>:
+Traceback (most recent call last):
+  File "C:\Python314\Lib\site-packages\_pytest\pathlib.py", line 370, in cleanup_numbered_dir
+    try_cleanup(path, consider_lock_dead_if_created_before)
+  File "C:\Python314\Lib\site-packages\_pytest\pathlib.py", line 341, in try_cleanup
+    maybe_delete_a_numbered_dir(path)
+  File "C:\Python314\Lib\site-packages\_pytest\pathlib.py", line 293, in maybe_delete_a_numbered_dir
+    rm_rf(garbage)
+  File "C:\Python314\Lib\site-packages\_pytest\pathlib.py", line 168, in rm_rf
+    shutil.rmtree(str(path), onexc=onerror)
+  File "C:\Users\wanpi\AppData\Local\Programs\WorkBuddy\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1362, in _safe_shutil_rmtree
+    _try_trash(abs_path, recursive=True)
+  File "C:\Users\wanpi\AppData\Local\Programs\WorkBuddy\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1129, in _try_trash
+    _check_bulk_delete_guard(abs_path)
+  File "C:\Users\wanpi\AppData\Local\Programs\WorkBuddy\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1005, in _check_bulk_delete_guard
+    _exit_bulk_guard_control(
+  File "C:\Users\wanpi\AppData\Local\Programs\WorkBuddy\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 978, in _exit_bulk_guard_control
+    raise SystemExit(1)
+SystemExit: 1

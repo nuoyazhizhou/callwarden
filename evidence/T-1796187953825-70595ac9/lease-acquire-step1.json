@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "lease_id": "L-efc041804610adb3",
+  "task_id": "T-1796187953825-70595ac9",
+  "role": "executor",
+  "token": "1a0d243fe95e492fd36235c02f63919f9b339d35f2c0b895aced2d0937cd0493",
+  "fencing_counter": 2,
+  "acquired_at": 1796189893.0,
+  "expires_at": 1796193493.0,
+  "lease_token": "1a0d243fe95e492fd36235c02f63919f9b339d35f2c0b895aced2d0937cd0493"
+}

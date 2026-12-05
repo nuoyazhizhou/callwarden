@@ -1,0 +1,47 @@
+{
+  "type": "independent_review_evidence",
+  "review_round": "r3",
+  "dispatch_id": "T-1795665512729-1da61188-reviewer-r3",
+  "task_id": "T-1795665512729-1da61188",
+  "reviewer_identity": {
+    "agent_id": "clireg-reviewer-r3",
+    "agent_instance_id": "clireg-reviewer-r3-i1",
+    "session_id": "sess-clireg-r3-b7e4d2a91c5f4806",
+    "model_id": "workbuddy-independent-reviewer-r3",
+    "role": "reviewer"
+  },
+  "code_revision": {
+    "review_target_commit": "b663011460ea0833beeb42b1de27af26e082013a",
+    "head_at_review": "f17c6286ed5138a21d47cc5689376d5e044a40b2",
+    "ancestry_check": "git merge-base --is-ancestor b663011 HEAD => 是（master 血统保持）",
+    "cli_main_py_drift_since_b663011": "hunks 仅位于 3607/3632(normalize_structured_handoff)/4494(contract-show)/6343-6605(contract-revise 预检)/8860-8972(migrate help)/15230-15349(collab)/15988-16134(governance gate)；启动注册块(1255-1300)零 hunk，语义零漂移"
+  },
+  "contracts": {
+    "task_contract": "TC-T-1795665512729-1da61188 rev=1 sha256:4e39640f9c9745fb077a01d4b9be129019f9d60e934d74362f48977687d4ed44",
+    "role_contract": "rcl-T-1795665512729-1da61188-reviewer rev=1 sha256:3e8debc9adca99d95e5e7cb25b53ff50e41fdf18a89a3f943dd353bcfef34f0b",
+    "view_manifest_hash": "bec7db95733effb8348d4e26851382a7ca89490756ca9812157c2097c0fb97a3",
+    "snapshot_id": "b1e76e02e88d97c9",
+    "lease": "L-488909ae67c7de62 fencing=3"
+  },
+  "daemon": {
+    "pid": 4528,
+    "daemon_binary_sha256": "4cebfa78a1d5ed6715e90f0c4f953521ebd1d68c5b29ac2af1c840a173247d7f",
+    "manifest_id": "manifest-1796188945146090900",
+    "security_profile": "https_mtls_v1"
+  },
+  "checks": [
+    {"item": "R1/R2-F1 台账 commit 指针失真（2628ab1/b463184 登记 747ab9a 为 new_in_master）", "result": "仍未解决", "evidence": "cw_task_commit_ledger.json 实读：T-1795665512729-1da61188 条目 commit_id 仍为 747ab9a70c24…、status=new_in_master、recorded_at=2026-11-26；全文无 b663011、无 erratum。孪生事实本轮重证：git diff b663011 747ab9a -- cli/main.py 为空(0 字节)，747ab9a 仅在 preq/t7-orphan-archive 分支；b663011 在 master 血统。owner_route: planner（台账纪律归属），不阻塞代码结论，但追溯链缺口如实保留"},
+    {"item": "R1-F2 executor 证据缺失", "result": "仍未解决", "evidence": "evidence/T-1795665512729-1da61188/ 目录现有 8 个文件均为 R1/R2 评审自产证据（acceptance-*-r1.txt、cli_main_py_at_b663011-r1.txt、diff-b663011-r1.patch、reviewer-verdict-r1/r2*、reviewer-view-manifest-r1.txt）；executor 侧 commit/验收 manifest 未补。owner_route: executor/planner，不阻塞代码结论"},
+    {"item": "R1-F3 时序说明（ddd5c3e 晚于 b663011 不构成缺口）", "result": "仍准确，无需动作", "evidence": "b663011 血统核验通过，无新增反证"},
+    {"item": "R1-F4 / R2-F4 stepless verdict+handoff 路径缺失", "result": "已由治理修复核销（本轮实测待 verdict.submit/task.handoff 真实回执确认）", "evidence": "daemon 已重部署：ping pid=4528，daemon_binary_sha256=4cebfa78a1d5ed67…（与派工给定一致）；master 提交链实读：b59cac6(verdict.submit stepless 双臂)+3863334(task.handoff reviewer_pass stepless)+3ca07c9(adjudicator outcome stepless)+00a0bc1(F1 文案/测试)；cli/main.py normalize_structured_handoff null-step 放行集合已含 reviewer_pass/adjudicator_accepted/adjudicator_returned（HEAD 3640-3660 实读）"},
+    {"item": "R2-N1 CLI 启动注册块无自动化回归测试", "result": "仍未解决（💭 不阻塞）", "evidence": "cli/main.py 启动注册块仍无对应 CLI 侧回归测试锚定'不得字符串匹配 archived 行'；现靠 daemon CR7 单测 + 手工验收复现（本轮第三次独立实跑通过）"},
+    {"item": "代码结论抽查1：启动注册块直调 daemon 权威解析", "result": "pass", "evidence": "HEAD cli/main.py:1255-1300 实读——注释(2026-11-26 根治)完整；ws_id = db.register_workspace(ws_name, workspace_root)；if not ws_id: raise RuntimeError('workspace.register 未返回 workspace_id')；db.set_active_workspace(ws_id)；异常链含 locked/友好输出/sys.exit(2)，无静默失败"},
+    {"item": "代码结论抽查2：无字符串匹配残留", "result": "pass", "evidence": "grep -c 'root_path==' cli/main.py = 0"},
+    {"item": "b663011 vs 747ab9a 孪生关系复核", "result": "pass", "evidence": "git diff b663011 747ab9a -- cli/main.py 输出 0 字节；git branch --contains 747ab9a => 仅 preq/t7-orphan-archive"},
+    {"item": "scope 无夹带复核（R2 结论继承）", "result": "pass", "evidence": "git diff b663011 HEAD hunks 全部在 normalize_structured_handoff/contract-show/contract-revise/migrate-help/collab/governance-gate 区，无本卡启动注册块相关夹带"},
+    {"item": "验收复现：cw workspace list（干净 worktree clireg-r3-rev @ f17c628）", "result": "pass", "evidence": "[1193] callwarden [active] Path: c:/git_work/callwarden；[1194] callwarden（无 active 标记，archived）Path: c:/git_work/callwarden；worktree 根未新增注册行（clireg-r3-rev 计数=0，skip_workspace_write 生效）；worktree 用后已清理"},
+    {"item": "canonical 根同口径复核", "result": "pass", "evidence": "canonical 根实跑同输出：1193 [active] / 1194 无 active 标记"}
+  ],
+  "conclusion": "PASS（代码本体 b663011 五要素复核保持成立，无 blocker；F1/F2/N1 为未阻塞交付的遗留缺陷，如实保留于 findings 交主理人归口；F4 治理修复以 verdict/handoff 实测回执为终局证据）",
+  "generated_at": "2026-12-02"
+}

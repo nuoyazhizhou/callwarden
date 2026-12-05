@@ -1,0 +1,5 @@
+[
+  {"id": "F-S2-1", "severity": "🟡", "title": "test_admission_limit_from_default_env_var 直改进程级环境变量未持 DAEMON_ENV_LOCK", "evidence": "session_store.rs:819-839 直接 std::env::set_var/remove_var(CALLWARDEN_SESSION_MAX_ACTIVE_SESSIONS)；config.rs:535 存在 config::test_env_lock::DAEMON_ENV_LOCK，workspace.rs:4798/4883/4890、dispatch.rs:5575 同类 env 测试均持锁；当前无并行用例触碰该键、cargo test 实测通过", "conclusion": "非阻塞；修好条件：测试持 DAEMON_ENV_LOCK 或改走 from_env_key 唯一键 seam（同文件 test_admission_limit_from_env_key 即此写法）"},
+  {"id": "F-S2-2", "severity": "💭", "title": "覆盖缺口：HTTP e2e / append 失败分支 / 轮转并发交错 / 多 workspace 隔离 / 非法值断言", "evidence": "实测 cargo test session=58 passed + workspace::tests::test_connect=11 passed 全绿，但均为 in-process dispatch；真实 daemon 进程+HTTP 传输面端到端未测；append 写失败（磁盘满/fsync 失败）fail-closed 分支无模拟用例；CALLWARDEN_SESSION_MAX_ACTIVE_SESSIONS 非法值回退默认在默认键路径无显式断言（from_env_key 路径有）", "conclusion": "AC③ 要求的准入拒绝/向后兼容/重启恢复三类测试均已实测通过；缺口列未覆盖路径，交后续整改"},
+  {"id": "F-S2-3", "severity": "💭", "title": "governance 台账缺登记（同 step#0）", "evidence": "cw_task_commit_ledger.json 本任务 grep=0", "conclusion": "不阻塞；补登记即可"}
+]

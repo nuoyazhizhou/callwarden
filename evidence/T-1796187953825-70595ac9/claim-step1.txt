@@ -1,0 +1,12 @@
+=== Claim Next Step ===
+  Task ID: T-1796187953825-70595ac9
+  Step ID: S-1796188175187-f3ca172c
+  Step index: 1
+  Action: fix
+  Target file: server/tools/tools_task.py
+  Target symbol: query_write_audit_events（新增 @mcp.tool + _route，模板 audit_verify_chain）
+  Status: in_progress
+
+  [Check Items]:
+    REQ-PYTEST-BASELINE GAP#2：server/tools/tools_task.py 沿 audit_verify_chain(:486) 模板补 query_write_audit_events @mcp.tool+_route(READ_ONLY) facade，语义对齐 rust_ext/src/daemon/query_compat_handlers.rs::handle_query_write_audit_events；scripts/gen_route_matrix.py TOOL_MODULES/ROUTE_OVERRIDES 登记；py -3 scripts/gen_route_matrix.py --emit-json 重生成 deliverables/software-company/tool_migration_matrix.json；判据 verify_route_matrix rc=0、tests/test_route_matrix_generation.py 3 测与 tests/convergence/test_m1_route_matrix.py 1 测转绿、--emit-json 二次运行 diff 为空；rust_ext 零改动
+

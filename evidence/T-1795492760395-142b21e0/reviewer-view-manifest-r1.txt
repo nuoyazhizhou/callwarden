@@ -1,0 +1,8 @@
+ee55519ceaf31dfcf88c3247268efe015f92c762059e7105665e5fe9187c7925  diff-58b75cb.patch
+b706d30ec81f743855fabd7073f77b81db99db556f4b7cfb9d08cff4c2c5804e  diff-db6ec28.patch
+6fa1cb17085575bac66f26a12f8faef13e60d8b7f88d673f5eca299d8168288a  docs/design/hermes-signals-usage-integration-notes.md@db6ec28
+b9537e0267c9359e5b5fb1bbda9caa6a6fcf5f7efc1ad707f25096f90a663f60  docs/evidence/T-1795466681089-0462193c-hermes-deepread-borrowings.md@db6ec28
+83bd1ea1877a7523d37714b9ebaf742970ad1b0d94df98214ea483266cd60eb8  docs/evidence/T-1795466681089-0462193c-hermes-located-files.md@db6ec28
+c5f956d07aeac64de64b9f28337be437cc9636186efacb7c9925d365d29c5eda  docs/reports/testcode-11-repo-analysis-2026-11-23.md@db6ec28
+a14b05055a8d9adabbaf4d65c3c80fd68ba4f4b3b46dfa74029a6b0b14c9bcd5  evidence/T-1795492760395-142b21e0/hermes-source-verification-r1.md
+53ebe15b5ff47ca5304f24544f63d784f85a2da8d83835d7a239a80027718bdd  evidence/T-1795492760395-142b21e0/reviewer-verdict-r1.md

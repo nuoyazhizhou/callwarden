@@ -1,0 +1,11 @@
+# Reviewer view manifest — T-1795832915536-9e838eec (T3 原单 loop=2 补入 verdict 输入视图)
+reviewed_head: 37d00c73d94fbb7800fe423caf4565c5a0bb86e2
+note: loop=1 评审原链 d898bcc/0a0f1c4c/032f131/3010185 + loop=2 复评整改链 8590c73/68aeb3e/1daa338/64dc1f2，均逐 commit diff 核对；本 manifest 为终态（HEAD 37d00c7）视图，含原单全部评审面（graph.rs approximate_bytes + snapshot.rs SnapshotCache + O3 校准文档 + 证据文档）
+
+100644 blob 0493ebe69dd37634aac424dc4fab4bb19754615b	.design/daemon-resource-governance/ac-map.md
+100644 blob b94d2bfba5edcbf931de4a43aec6186e0ccc7e92	.design/daemon-resource-governance/contracts.md
+100644 blob a9e863139a7f43142f4c967c6ef47f1d11ebac58	.design/daemon-resource-governance/evidence/o3-approximate-bytes-calibration.md
+100644 blob 1c6b78a1d8b8d481e077db054d4cecabc18b2e15	.design/daemon-resource-governance/symbol-anchor.md
+100644 blob e63e2056a1713bd5a948fd216780bbd781f3ff5e	evidence/T-1795832915536-9e838eec/t3-evidence.md
+100644 blob 990afb7006a2e776716c7b27cfde7ce37a2c2a9b	rust_ext/src/graph.rs
+100644 blob c47a2224cf5eca1abcd6e7089619da93cce85960	rust_ext/src/snapshot.rs

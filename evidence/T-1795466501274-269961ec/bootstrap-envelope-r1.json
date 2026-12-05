@@ -1,0 +1,44 @@
+{
+  "contract_id": "TC-T-1795466501274-269961ec",
+  "revision": 1,
+  "profile": "review",
+  "objective": {
+    "description": "role-contracts 探测卡治理补全。该卡 2026-11-24 建卡（早于 Task Contract 强制流程落地），0 steps、0 commits、无 inbound handoff、无 evidence，经主理人核验与 2026-12-01 对账文件（evidence/supersede-reconciliation/reconciliation-20261201.json）确认无任何交付物。本合同仅用于治理闭环收口：评审官核验无评审对象后提交 verdict，裁决官 apply/close 完成关闭。不涉及任何代码或文档改动，allowed_edit_scope 为空。",
+    "source": "contract-bootstrap",
+    "statement": "probe-role-contracts 探测卡治理收口（无交付物确认闭环）"
+  },
+  "source": {
+    "kind": "contract-bootstrap",
+    "task_id": "T-1795466501274-269961ec"
+  },
+  "interfaces": {
+    "rpc": "task.contract-bootstrap",
+    "task_id": "T-1795466501274-269961ec"
+  },
+  "allowed_edit_scope": {
+    "files": [],
+    "generated_from": "task steps",
+    "symbols": []
+  },
+  "acceptance_clauses": [
+    "0 steps / 0 commits / 无 handoff / 无 evidence 四项核验通过",
+    "评审官确认无评审对象并如实记录",
+    "append-only 合同补全，原任务行不改动"
+  ],
+  "risks": [
+    {
+      "id": "governance",
+      "statement": "无交付物卡不得伪造评审对象或评审结论"
+    }
+  ],
+  "rollback": {
+    "strategy": "append-only historical records; failed transaction rolls back"
+  },
+  "dependencies": [],
+  "handoff": {
+    "from": "executor",
+    "independence_requirement": "required",
+    "to": "reviewer"
+  },
+  "identity_policy": "legacy_identity_v1"
+}

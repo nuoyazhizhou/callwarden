@@ -1,0 +1,59 @@
+{
+  "task_id": "T-1796177372737-cf978330",
+  "reviewer": {
+    "agent_id": "wb-reviewer-stepless-cf97-r1",
+    "session_id": "sess-rv-stepless-cf97-r1-1202",
+    "model_id": "workbuddy-agent-reviewer-r1",
+    "role": "reviewer"
+  },
+  "review_scope": {
+    "baseline": "beef355",
+    "head": "3863334",
+    "step1_commit": "b59cac65863443ba573e6dbe90c13d9e1890406f",
+    "step2_commit": "3863334e66416d0a575020316bb1afe8703bd842",
+    "real_changed_files": [
+      "cli/main.py",
+      "rust_ext/src/daemon/task_collab_lifecycle.rs",
+      "rust_ext/src/daemon/task_collab_tests_governance.rs",
+      "rust_ext/src/daemon/task_collab_verdict.rs",
+      "tests/test_task_handoff_structured.py"
+    ],
+    "executor_reported_file_count": 4,
+    "actual_file_count": 5,
+    "kiro_specs_changes": 0,
+    "unrelated_dirty_absorbed": false
+  },
+  "test_rerun": [
+    {"command": "cargo test task_collab --lib (rust_ext)", "result": "227 passed; 0 failed"},
+    {"command": "cargo test task_loop --lib (rust_ext)", "result": "277 passed; 0 failed"},
+    {"command": "cargo test --lib -- daemon::task_collab::tests verdict (rust_ext)", "result": "241 passed; 0 failed（executor 报 240，复跑 241，全绿，计数差异 ±1 已登记）"},
+    {"command": "pytest tests/test_task_handoff_structured.py -v", "result": "9 passed"}
+  ],
+  "coverage_matrix": [
+    {"case": "stepless verdict PASS 臂（step_id=null）", "coverage": "handler 级测试覆盖", "test": "test_verdict_submit_stepless_task_level_arms_and_step_guard"},
+    {"case": "stepless verdict BLOCKED 臂（step_id=null）", "coverage": "handler 级测试覆盖", "test": "同上"},
+    {"case": "stepless verdict 带非空 step_id → E_VERDICT_STEP_MISMATCH", "coverage": "handler 级负例覆盖", "test": "同上"},
+    {"case": "task_steps 非空：step 命中校验不变，null/错误 step_id 仍拒", "coverage": "handler 级负例覆盖", "test": "同上（stepful 回归段）"},
+    {"case": "stepless reviewer_pass task-level handoff 放行", "coverage": "handler 级测试覆盖", "test": "test_task_handoff_stepless_task_level_pass_and_blocked_arms"},
+    {"case": "stepless reviewer_blocked task-level handoff 放行（产出唯一 fix_defect）", "coverage": "handler 级测试覆盖", "test": "同上"},
+    {"case": "stepless handoff 带非空 step_id → E_HANDOFF_STEP_REQUIRED", "coverage": "handler 级负例覆盖", "test": "同上"},
+    {"case": "task_steps 非空 reviewer_pass step_id=null 仍拒", "coverage": "handler 级负例覆盖", "test": "同上（stepful 回归段）"},
+    {"case": "reviewer_blocked 既有 null 放行路径未破坏", "coverage": "既有测试 + 新增 stepless 臂", "test": "同上 + 既有 remediation 测试"},
+    {"case": "Python normalize_structured_handoff 放行 reviewer_pass null step；adjudicator null step 仍拒", "coverage": "pytest 覆盖", "test": "test_cli_normalize_accepts_reviewer_pass_null_step_for_stepless_task / test_cli_normalize_rejects_null_step_for_adjudicator_handoff"},
+    {"case": "verdict stepless 作用域限于 reviewer/independent_reviewer", "coverage": "handler 代码审查（E_VERDICT_REVIEWER_ROLE_REQUIRED 前置于 step 校验）+ route/identity 双重门禁", "test": "代码路径复核"},
+    {"case": "task.handoff stepless 作用域限于 reviewer（route 表 + E_HANDOFF_ROLE_IDENTITY_MISMATCH）", "coverage": "handler 代码审查", "test": "代码路径复核"},
+    {"case": "live daemon RPC 端到端（stepless verdict/handoff 经真实 HTTP 传输）", "coverage": "未覆盖——共享 daemon 为旧构建（binary sha 4a568c9e，不含 stepless 字符串），不可重启", "test": "缺口登记"}
+  ],
+  "dispatch_wiring_verification": "dispatch.rs:2253 verdict.submit => store.handle_verdict_submit；dispatch.rs:3741 task.handoff => state.handle_task_handoff；RPC 事务与 dispatch 共用同一 TaskCollabStore，无旁路",
+  "live_daemon_note": "运行中 daemon（pid 56712, endpoint https://127.0.0.1:6374, binary sha256 4a568c9e949eb6a008c82ab642f195c6c8eaf9938853935d953e16048162a642）为修复前构建，经验证二进制不含 stepless 分支字符串；评审员不得重启共享 daemon，live 验证缺口如实登记",
+  "findings": [
+    {"severity": "suggestion", "id": "F1", "file": "rust_ext/src/daemon/task_collab_lifecycle.rs", "line": 1307, "symbol": "handle_task_handoff", "category": "error-message-accuracy", "problem": "stepless 放行扩展到 reviewer_pass 后，E_HANDOFF_STEP_REQUIRED 错误文案仍写'只有 reviewer_blocked 的 task-level handoff 可以使用 step_id=null'，与实际语义不一致", "suggestion": "更新文案为 reviewer_blocked 与（stepless 任务上的）reviewer_pass 均可 task-level"},
+    {"severity": "suggestion", "id": "F2", "file": "rust_ext/src/daemon/task_collab_lifecycle.rs", "line": 1302, "symbol": "handle_task_handoff / adjudicator 分支", "category": "adjacent-defect", "problem": "stepless 任务经 reviewer_pass 进入 adjudicator 后，adjudicator_accepted/adjudicator_returned 在 envelope 层仍要求非空 step_id（remediation 分支 (None,_) → E_REMEDIATION_VERDICT_STEP_MISMATCH），stepless 任务无法合法完成裁决收口——与 REQ-GOV-STEPLESS-VERDICT 同根因的相邻缺口，不在本卡冻结 scope 内，不阻塞本交付", "suggestion": "建议主理人立项后续任务：adjudicator outcome 的 stepless task-level 放行（事务内 task_steps 判定）"},
+    {"severity": "nit", "id": "F3", "file": "cli/main.py", "line": 3610, "symbol": "normalize_structured_handoff", "category": "docstring-drift", "problem": "docstring 声称'与 db/db_tasks.normalize_structured_handoff 语义一致（纯函数内联副本）'，本次改动后两者已分叉（db_tasks 副本无 null-step 规则且 CLI 未引用它）", "suggestion": "更新 docstring 或同步 db_tasks 副本"},
+    {"severity": "nit", "id": "F4", "file": "rust_ext/src/daemon/task_collab_verdict.rs", "line": 25, "symbol": "handle_verdict_submit", "category": "input-typing", "problem": "step_id 解析对非字符串 JSON 值（数字等）静默按 null 处理（as_str→None→\"\"），stepless 任务上畸形类型会被当作合法 task-level verdict 接受", "suggestion": "step_id 仅接受 Value::Null 或 String，其他类型返回 invalid_params"},
+    {"severity": "nit", "id": "F5", "file": "evidence/T-1796177372737-cf978330/step3-regression-manifest.json", "category": "evidence-count", "problem": "executor 报告 verdict 域 240 passed，评审复跑同口径命令得 241 passed（全绿），计数偏差 ±1", "suggestion": "后续证据登记以复跑口径为准"}
+  ],
+  "verdict": "PASS",
+  "view_manifest_hash": "277c98a56365cbe9f1c7c187ea538c746fd7b3bb64541a3365f63ad88649f17d",
+  "snapshot_id": "3092d2b92c571f1a"
+}

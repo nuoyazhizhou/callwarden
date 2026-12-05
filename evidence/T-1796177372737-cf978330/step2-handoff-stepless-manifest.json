@@ -1,0 +1,53 @@
+{
+  "task_id": "T-1796177372737-cf978330",
+  "step_id": "S-1796177372743-cffd6664",
+  "step_index": 1,
+  "action": "implement",
+  "commit": "3863334e66416d0a575020316bb1afe8703bd842",
+  "commit_subject": "[T-1796177372737-cf978330 step#2] fix(daemon): task.handoff stepless 分支",
+  "implementation_location_note": "task card 步骤 target_file 预填 rust_ext/src/daemon/task_collab.rs；实际 handoff 校验位于 rust_ext/src/daemon/task_collab_lifecycle.rs handle_task_handoff，以真实代码为准修改，task_collab.rs 本身零改动（其为模块接线文件）",
+  "changed_files": [
+    "rust_ext/src/daemon/task_collab_lifecycle.rs",
+    "rust_ext/src/daemon/task_collab_tests_governance.rs",
+    "cli/main.py",
+    "tests/test_task_handoff_structured.py"
+  ],
+  "implementation": {
+    "locus_envelope_gate": "rust_ext/src/daemon/task_collab_lifecycle.rs handle_task_handoff（原 step_id.is_none() && outcome != \"reviewer_blocked\" 处）",
+    "locus_reviewer_pass_provenance": "rust_ext/src/daemon/task_collab_lifecycle.rs reviewer_pass provenance 分支（原 source_step_id ok_or_else 处）",
+    "locus_python_handoff": "cli/main.py normalize_structured_handoff（原 E_HANDOFF_STEP_REQUIRED 纯函数校验）",
+    "locus_python_verdict": "cli/main.py collab verdict --step-id 解析（字面量 null → JSON null，与 task.handoff 同约定）",
+    "semantics": [
+      "envelope 层：step_id=null 放行 outcome ∈ {reviewer_blocked（既有）, reviewer_pass（stepless 条件后置到事务内）}；其余 outcome 仍拒 E_HANDOFF_STEP_REQUIRED",
+      "事务内 reviewer_pass：task_steps 为空（stepless）且 step_id=null → 放行，source_step_id 以空串与 verdict 空 step_id 对齐；stepless 任务携带非空 step_id → E_HANDOFF_STEP_REQUIRED；task_steps 非空且 step_id=null → E_HANDOFF_STEP_REQUIRED（fail-closed 不回退）",
+      "reviewer_blocked 既有 null step_id 放行路径零改动",
+      "Python cli/main.py normalize_structured_handoff：reviewer_pass null step 不再在发送前拦截；stepless 条件由 daemon 事务内权威判定",
+      "Python cli/main.py verdict --step-id：接受字面量 null（修复复现卡中『省略 --step-id 被 CLI 必填拒绝、传字面量 null 被 daemon 拒』的入口死锁）"
+    ],
+    "error_code_sources_triage": [
+      {"code": "E_VERDICT_STEP_MISMATCH", "sources": ["rust_ext/src/daemon/task_collab_verdict.rs（唯一生产来源，已改）"], "note": "Python/CLI 无此错误码"},
+      {"code": "E_HANDOFF_STEP_REQUIRED", "sources": ["rust_ext/src/daemon/task_collab_lifecycle.rs ×2（envelope 门禁 + reviewer_pass source step 绑定，均已在事务内对齐）", "cli/main.py normalize_structured_handoff（发送前纯校验，已对齐）", "db/db_tasks.py normalize_structured_handoff（无 null-step 拒绝分支，仅 E_HANDOFF_ROUTE_INVALID/IDENTITY 校验，无需改动）"]}
+    ]
+  },
+  "tests": [
+    {
+      "command": "cargo test --no-default-features --features sqlite-bundled --lib test_task_handoff_stepless_task_level_pass_and_blocked_arms",
+      "result": "ok. 1 passed; 0 failed",
+      "covers": "stepless reviewer_pass task-level 放行（含 verdict provenance 对齐）、stepless 非空 step_id 拒绝、stepless reviewer_blocked task-level 放行（产出唯一 fix_defect、状态 in_progress）、存量 step 任务 reviewer_pass step_id=null 仍拒"
+    },
+    {
+      "command": "pytest tests/test_task_handoff_structured.py -v",
+      "result": "9 passed（含新增 reviewer_pass null step 放行 + adjudicator_returned null step 仍拒 2 条）"
+    }
+  ],
+  "negative_test": "stepless reviewer_pass 携带 S-FAKE-STEP → E_HANDOFF_STEP_REQUIRED；stepful 任务 reviewer_pass step_id=null → E_HANDOFF_STEP_REQUIRED；adjudicator_returned step_id=null → E_HANDOFF_STEP_REQUIRED",
+  "daemon_round_trip": "pending（step#3 全量回归后随报告一并复验）",
+  "identity": {
+    "agent_id": "agent-steplessfix-exec-r1-1796177500",
+    "agent_instance_id": "agent-steplessfix-exec-r1-1796177500-i1",
+    "session_id": "sess-steplessfix-exec-r1-1796177500",
+    "model_id": "glm-5.3-flash-steplessfix-exec-r1",
+    "lease_id": "L-85158f18b328a46e",
+    "lease_role": "implementer"
+  }
+}

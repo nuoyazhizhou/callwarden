@@ -1,0 +1,3 @@
+usage: cw task [-h]
+               {create,next,next-action,prompt,assignment-status,assignment-heartbeat,report,handoff,step-resolve,rollback,apply,close,cascade-close,reopen,claim-recover,capture-diff,findings,resolve-finding,list,show,completion-review,split,status-tree,supersede,attest-legacy-workspace-binding,contract-bootstrap,contract-revise,bootstrap-executor-evidence,bootstrap-reviewer-pass,governance-projection,superseded} ...
+cw task: error: unrecognized arguments: --json

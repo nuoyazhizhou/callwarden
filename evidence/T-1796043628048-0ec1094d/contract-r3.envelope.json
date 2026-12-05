@@ -1,0 +1,55 @@
+{
+  "contract_id": "TC-T-1796043628048-0ec1094d",
+  "revision": 3,
+  "supersedes_revision": 2,
+  "supersedes_contract_hash": "sha256:81f42275d8ef7d4081dc5863e90c726ef14e7d9eaf5afd944ed2dad832ffd722",
+  "profile": "code_change",
+  "objective": "REQ-GAP | governance gap T-1796038874622-34ae9ae4（同一 agent 跨角色持有 lease 破坏独立性）| 🔴 blocker。Task Contract r3：BLOCKED verdict V-69e1a709e952eab563f8c5e8（contract r2，event 973，3 条 blocker 全部 owner_route=planner，主理人已独立核验属实）触发生产接线修订——r1/r2 批次把三入口门禁落在 task_loop 域层（lifecycle_lease.rs write_acquire / verdict_evidence_gate.rs write_domain），其唯一上游引用均为测试文件，生产 RPC 实际路由到 TaskCollabStore 层（handle_lease_acquire / handle_verdict_submit / handle_task_apply+close），三入口在生产面实质未生效。r3 修订：①allowed_edit_scope 增补 rust_ext/src/daemon/task_collab_lease.rs、rust_ext/src/daemon/task_collab_verdict.rs、rust_ext/src/daemon/task_collab_lifecycle_apply.rs（r2 五文件逐字保留）；②增补验收条款 A6（三生产入口接入跨角色独立性判定 + store/RPC 级负向用例要求）；③risks 增补生产接线回归风险。A1-A5 与关单门禁、interfaces、dependencies、handoff、identity_policy 逐字保留 r2，A3 保持 r2 口径（字面语义化，C-24 归一行为兼容）。方案与真实接入点表见设计 docs/design/adjudicator-independence-gap.md §9（commit e82e9b8454103afd29532afabf564255b7aeaf3a）。",
+  "source_provenance": "planner（蓝图远）contract r3 备料（2026-11-30，只备材料不执行 contract-revise——该命令 --role 仅允许 adjudicator）：修订动因为 BLOCKED verdict V-69e1a709e952eab563f8c5e8 三条 blocker（lease.acquire/verdict.submit/apply-close 生产入口无门禁），主理人已独立核验（三生产 store 文件 cross_role_independence 引用数为 0）；r2 锚定 hash=sha256:81f42275d8ef7d4081dc5863e90c726ef14e7d9eaf5afd944ed2dad832ffd722（contract-show 复读一致）；备料基线 HEAD=e82e9b8454103afd29532afabf564255b7aeaf3a（含设计 §9 增补提交）。执行方：adjudicator 持五字段身份（role=adjudicator，agent_instance_id 非空）+ 本任务 active reviewer lease（由独立 reviewer 注册身份持有，实时值以注册表与 lease.acquire 回执为准）执行 cw task contract-revise；evidence: evidence/T-1796043628048-0ec1094d/contract-revision-r3-evidence.json。",
+  "interfaces": [
+    "E_GOVERNANCE_CROSS_ROLE_INDEPENDENCE（新错误码）",
+    "handle_task_step_resolve / validate_lease_for_mutation（scope 语义化）",
+    "lease.acquire / verdict.submit / contract-revise+apply+close reviewer holder 检查（三入口接入）",
+    "validate_cross_role_independence（新增判定函数，lifecycle_lease.rs）"
+  ],
+  "allowed_edit_scope": [
+    "rust_ext/src/daemon/task_collab_lifecycle.rs",
+    "rust_ext/src/daemon/task_collab_lifecycle_apply.rs",
+    "rust_ext/src/daemon/task_collab_lifecycle_ops.rs",
+    "rust_ext/src/daemon/task_collab_lease.rs",
+    "rust_ext/src/daemon/task_collab_verdict.rs",
+    "rust_ext/src/daemon/task_loop/lifecycle_lease.rs",
+    "rust_ext/src/daemon/task_loop/lifecycle_lease_test.rs",
+    "rust_ext/src/daemon/task_loop/verdict_evidence_gate.rs"
+  ],
+  "acceptance_clauses": [
+    "A1 三入口门禁：lease acquire（双活检查之后）、verdict submit（author=reviewer 检查之后）、contract-revise/apply/close 的 validate_reviewer_lease_for_adjudication 三处均接入历史角色独立性检查：target_role∈{reviewer,adjudicator} 且同 workspace_id+task_id+agent_id 历史存在 role∈{executor,implementer}（任意 status，含 released）→ 拒绝并返回 E_GOVERNANCE_CROSS_ROLE_INDEPENDENCE，fail-closed；按 agent_id 匹配，换 session_id 不构成规避",
+    "A2 方向性：governance→implementer 类方向 v1 不拦截（step-resolve 工作流依赖，设计 §4.1/§6）；并发双 acquire 竞态沿用现有事务+fencing counter，不新增窗口",
+    "A3 step-resolve lease scope 语义化：handle_task_step_resolve 的 validate_lease_for_mutation 作用域字面由 implementer 改为 planner（canonical_claim_role 归一同为 executor 类，行为兼容既有工作流；planner 语义归属以代码注释与静态/域级断言表达）；既有 step-resolve 工作流测试不回归（§7-2 同批实施）",
+    "A4 测试全绿：设计 §4.5 负向 4 组（①released executor→reviewer acquire 拒 ②executor→adjudicator verdict 拒 ③implementer→apply reviewer holder 拒 ④换 session 同 agent_id 仍拒）+ 正向 3 组（⑤不同 agent 全链通过 ⑥无 implementer 历史的 reviewer 正常 verdict ⑦既有 lease/verdict 回归）全绿；cargo test lifecycle_lease 与 cargo test verdict 过滤集不回归",
+    "A5 投影回归：py -3 cw.py task list / cw task governance-projection 无回归；legacy 脏数据场景按 agent_id+task_id 匹配加回归测试（设计 §6）",
+    "A6 生产接线（BLOCKED verdict V-69e1a709e952eab563f8c5e8 三条 blocker 修复，设计 §9.2）：三生产入口接入跨角色独立性判定——①task_collab_lease.rs::handle_lease_acquire 在双活/回收检查之后、INSERT 之前接入（workspace_id 经 task_bound_workspace_id 解析，None 时按 task_id+agent_id 匹配，设计 §6）；②task_collab_verdict.rs::handle_verdict_submit 在 reviewer-role 检查之后、validate_lease_for_mutation 之前接入；③task_collab_lifecycle_apply.rs::handle_task_apply/handle_task_close 改走 validate_reviewer_lease_for_adjudication 或同事务追加 holder agent_id 历史判定。验收：有 executor released 历史的 agent_id 经生产 RPC cw lease acquire 取 reviewer lease 返回 E_GOVERNANCE_CROSS_ROLE_INDEPENDENCE；verdict.submit 同型拒绝；apply/close 拒绝有 implementer 历史的 reviewer lease holder。并补 store/RPC 级负向用例（handle_lease_acquire/handle_verdict_submit 同型：released executor→reviewer acquire 拒、executor 历史→verdict 拒），cargo test lifecycle_lease / cargo test verdict 过滤集不回归",
+    "关单门禁：验收命令输出 + sha256 落 evidence 目录；§7-4 已批准的 Rust 重建 + daemon 重启随实现任务的验收步骤执行"
+  ],
+  "risks": [
+    "governance_exception 留痕事件（F-3 追认，设计 §5/§7-1）如 daemon 无该事件类型，作为验收外 follow-up 在任务描述登记，不阻塞实现",
+    "partial projection is forbidden：实现不得越 allowed_edit_scope；排除项：contract hash 计算、governance projection 展示字段、identity_policy、MCP schema、legacy 模板（设计 §8）",
+    "task_leases 历史含 legacy 脏数据时判定按 agent_id+task_id 匹配，与 workspace 脏数据无交集；实现时加回归测试",
+    "生产接线回归风险（r3 增补）：三 store 入口为全部生产 RPC 的必经路径，接线必须保证双活/回收检查、fencing counter、既有 lease/verdict 工作流零回归（cargo test 全过滤集 + §4.5 全组）；task_loop 域层门禁保留为域级断言不在本修订拆除；相邻 🟡（bootstrap_review_bridge.rs:384 直插 reviewer lease、identity_policy_repair 凭证面）为 follow-up 不在本批处理（设计 §9.3）"
+  ],
+  "rollback": [
+    "revert 单提交；新错误码 E_GOVERNANCE_CROSS_ROLE_INDEPENDENCE 为增量，旧客户端不受影响（设计 §8）"
+  ],
+  "dependencies": [
+    "authority: workspace_id=1 / workspace_instance_id=4baea3ff12c2ea5c（canonical：c:/git_work/callwarden）",
+    "baseline: HEAD=2e5242d2bc105ad0eed6f68ba70cf0837f4c21c7",
+    "design: docs/design/adjudicator-independence-gap.md（T-1796038874622-34ae9ae4 step#0，主理人已批准 §7 四项裁决与 §8 实现草案）",
+    "follow-up: 身份复用缺口另立任务（§7-3），F-4 的 19132/19133 事件在该任务处置；governance_exception 留痕随本批次实现落地或登记 follow-up"
+  ],
+  "handoff": {
+    "from": "executor",
+    "independence_requirement": "required",
+    "to": "reviewer"
+  },
+  "identity_policy": "legacy_identity_v1"
+}

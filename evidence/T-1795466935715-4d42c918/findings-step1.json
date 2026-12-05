@@ -1,0 +1,6 @@
+[
+  {"id": "F-S1-1", "severity": "🟡", "title": "语义观察：单 active 会话模型下准入阈值 limit>=2 无约束力", "evidence": "daemon_handle_connect 每次撤销该 workspace 全部旧 active session（replicator.rs:146-152）、workspace_active_session 单行，日志完整时每 workspace 未结束会话数恒为 1；SessionAdmissionLimiter::check 统计未结束记录数（session_store.rs:296-301），故 limit=1 时第二次 connect 全拒（含同 session 重连）、limit>=2 恒见 1<limit 永不拒绝——阈值 env 可调实际只有 0（不限）/1（排他）两档有效", "conclusion": "AC② 字面满足（超阈值拒绝在 limit=1 有测试证明），默认 8 与旧行为完全一致（AC③ 兼容成立），非阻塞；建议 env 文档/注释明确该语义，或改按时间窗口 connect 频次等真实并发指标计数"},
+  {"id": "F-S1-2", "severity": "🟡", "title": "E_SESSION_ADMISSION_LIMIT 结构化上下文折叠进 error.message", "evidence": "workspace.rs connect 准入拒绝：DaemonRpcError::new(err.code, err.to_json().to_string())；SessionAdmissionError::to_json 的 workspace_id/active_sessions/limit 三字段进 message 字符串，客户端需二次解析；测试断言 code+内嵌字段", "conclusion": "error.code 稳定可机读，非阻塞；建议改用 envelope 原生结构化 data 字段"},
+  {"id": "F-S1-3", "severity": "💭", "title": "Python 客户端面无 E_SESSION_ADMISSION_LIMIT 显式处理与 workspace.session.end 入口", "evidence": "server/agent_protocol.py 握手走通用错误路径，无 CLI/RPC 辅助命令结束会话；合同 AC 未要求 CLI 命令", "conclusion": "不阻塞；交主理人核对后续范围"},
+  {"id": "F-S1-4", "severity": "💭", "title": "governance 台账缺登记（同 step#0）", "evidence": "cw_task_commit_ledger.json 本任务 grep=0", "conclusion": "不阻塞；补登记即可"}
+]

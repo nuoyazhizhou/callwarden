@@ -1,0 +1,17 @@
+✓ 治理投影：T-1796043628048-0ec1094d
+  lifecycle_status: review
+  workflow_status: adjudication_pending
+  current_role: adjudicator
+  next_role: adjudicator
+  next_action: adjudicate_current_verdict
+  review: passed verdict=V-123487792487cf8e89eea457 findings=3
+  Task Contract: TC-T-1796043628048-0ec1094d r3 hash=sha256:509d4d5f4...
+    created_by: callwarden-alm-adjudicator  created_at: 1796051992.4236128
+  Current step: - (-)
+  Reviewer Role Contract: RC-T-1796043628048-0ec1094d-reviewer-1 r1
+  Normalization: verdict-normalization/v1 hash=sha256:b41cbdb3f... revoked=False
+  Verdicts: 2
+    - V-123487792487cf8e89eea457 overall=pass state=verdict-normalization/v1
+    - V-69e1a709e952eab563f8c5e8 overall=block state=verdict-normalization/v1
+  lease_raw_token_omitted: True
+

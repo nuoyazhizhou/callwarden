@@ -1,0 +1,58 @@
+# junit=junit-batch1.xml
+# testsuite attrs: tests=47 failures=0 errors=0 skipped=0 time=2.503s
+# outcome counts: {'passed': 47}
+
+| nodeid | outcome | required |
+|---|---|---|
+| tests/test_daemon_autostart_windows.py::test_start_daemon_windows_injects_authority_task_db | passed |  |
+| tests/test_daemon_autostart_windows.py::test_winerror_5_goes_to_broker_never_degrade | passed | Y |
+| tests/test_daemon_autostart_windows.py::test_winerror_5_broker_unavailable_fails_closed | passed |  |
+| tests/test_daemon_autostart_windows.py::test_winerror_801_degrade_compat_with_event | passed | Y |
+| tests/test_daemon_autostart_windows.py::test_breakaway_fallback_errors_narrowed_to_801 | passed |  |
+| tests/test_daemon_autostart_windows.py::test_broker_wmi_success_returns_popen_like | passed |  |
+| tests/test_daemon_autostart_windows.py::test_broker_falls_back_to_schtasks_when_wmi_fails | passed |  |
+| tests/test_daemon_autostart_windows.py::test_broker_both_unavailable_raises_structured | passed |  |
+| tests/test_daemon_autostart_windows.py::test_broker_ps_scripts_are_ascii_with_placeholders | passed |  |
+| tests/test_daemon_autostart_windows.py::test_broker_spec_quotes_cmdline_and_filters_env | passed |  |
+| tests/test_daemon_autostart_windows.py::test_refresh_script_broker_and_logpath_wiring | passed |  |
+| tests/test_daemon_autostart_windows.py::test_breakaway_fallback_set_only_801_regression_lock | passed | Y |
+| tests/test_daemon_autostart_windows.py::test_quote_win32_arg_escapes_embedded_quote | passed |  |
+| tests/test_daemon_autostart_windows.py::test_quote_win32_arg_matches_crt_reference_matrix | passed |  |
+| tests/test_daemon_autostart_windows.py::test_quote_win32_arg_leaves_cmd_metachars_unquoted | passed |  |
+| tests/test_daemon_autostart_windows.py::test_broker_spec_wrapper_quotes_special_log_paths | passed |  |
+| tests/test_daemon_autostart_windows.py::test_broker_env_pairs_reject_multiline_values | passed |  |
+| tests/test_daemon_autostart_windows.py::test_ps_single_quoted_roundtrip | passed |  |
+| tests/test_host_process_registry.py::test_schema_and_atomic_publish | passed |  |
+| tests/test_host_process_registry.py::test_pid_reuse_negative_is_not_alive | passed |  |
+| tests/test_host_process_registry.py::test_pid_reuse_stale_entry_is_reconciled_and_not_counted | passed |  |
+| tests/test_host_process_registry.py::test_missing_start_time_fails_closed | passed |  |
+| tests/test_host_process_registry.py::test_webui_registration_does_not_trigger_daemon_guard | passed |  |
+| tests/test_host_process_registry.py::test_daemon_restart_does_not_kill_webui_entry | passed |  |
+| tests/test_host_process_registry.py::test_authority_partition_isolation | passed |  |
+| tests/test_host_process_registry.py::test_manifest_authority_wins_when_registry_points_elsewhere | passed |  |
+| tests/test_host_process_registry.py::test_manifest_dead_registry_alive_is_conflict_authority_manifest | passed |  |
+| tests/test_host_process_registry.py::test_no_conflict_when_manifest_alone_is_authority | passed |  |
+| tests/test_host_process_registry.py::test_authority_diagnostic_reuses_manifest_comparison | passed |  |
+| tests/test_host_process_registry.py::test_spawn_refuses_second_daemon_when_authority_alive | passed |  |
+| tests/test_host_process_registry.py::test_spawn_fail_closed_without_authoritative_bind | passed |  |
+| tests/test_host_process_registry.py::test_spawn_uses_explicit_http_bind | passed |  |
+| tests/test_host_process_registry.py::test_mcp_startup_reports_already_running_diagnostic | passed |  |
+| tests/test_host_process_registry.py::test_acquire_host_daemon_mutex_real_no_unbound_error | passed |  |
+| tests/test_host_process_registry.py::test_acquire_host_daemon_mutex_host_level_shared_lock | passed |  |
+| tests/test_host_process_registry.py::test_spawn_alive_false_full_path_with_real_mutex | passed |  |
+| tests/test_host_process_registry.py::test_concurrent_spawn_two_endpoints_only_one_daemon | passed |  |
+| tests/test_host_process_registry.py::test_webui_registration_integration | passed |  |
+| tests/test_host_process_registry.py::test_spawn_breakaway_job_flags_and_fallback | passed | Y |
+| tests/test_host_process_registry.py::test_spawn_http_daemon_uses_breakaway_helper | passed |  |
+| tests/test_host_process_registry.py::test_degrade_event_jsonl_persisted_on_fallback | passed |  |
+| tests/test_host_process_registry.py::test_degrade_event_write_failure_does_not_block_spawn | passed |  |
+| tests/test_host_process_registry.py::test_spawn_stderr_redirected_to_persistent_log | passed |  |
+| tests/test_host_process_registry.py::test_reconcile_stale_records_death_metrics | passed |  |
+| tests/test_host_process_registry.py::test_reconcile_stale_lifetime_null_when_start_time_missing | passed |  |
+| tests/test_host_process_registry.py::test_reconcile_stale_startup_via_spawn | passed |  |
+| tests/test_host_process_registry.py::test_reconcile_stale_helper_static_wiring | passed |  |
+
+# REQUIRED OK: tests/test_daemon_autostart_windows.py::test_breakaway_fallback_set_only_801_regression_lock -> passed
+# REQUIRED OK: tests/test_daemon_autostart_windows.py::test_winerror_5_goes_to_broker_never_degrade -> passed
+# REQUIRED OK: tests/test_daemon_autostart_windows.py::test_winerror_801_degrade_compat_with_event -> passed
+# REQUIRED OK: tests/test_host_process_registry.py::test_spawn_breakaway_job_flags_and_fallback -> passed

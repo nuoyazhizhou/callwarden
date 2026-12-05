@@ -1,0 +1,38 @@
+{
+  "task_id": "T-1796194726760-5bf6b8b4",
+  "step_id": "S-1796194726770-5c944584",
+  "action": "capture_precheck",
+  "master_head": "25bc377",
+  "dirty_inventory": {
+    "tracked_modified": 30,
+    "untracked": 174,
+    "tracked_modified_list_ref": "git status M 集：ci.yml、AGENTS.md、README.md、TOOLS.md、deliverables/*、docs/*、pyproject.toml、rust_ext route_matrix.rs、task_collab_lifecycle.rs、scripts/gen_*、server/tools/*、tests/*"
+  },
+  "merge_touch_surface": {
+    "branch": "run/adr-s1-task1 (bcb7b2b)",
+    "files_vs_master": 59,
+    "added": "rust_ext migration/diagnostics/identity/benches 新模块、tests、scripts/ci/baselines/*、.design/architecture-adr-convergence/evidence/stage0-checkpoint-task2.md 等",
+    "modified": "ci.yml、cli/main.py、cw_task_commit_ledger.json、dispatch.rs、conftest.py 等"
+  },
+  "overlap_analysis": {
+    "branch_added_vs_master_untracked": "零重叠",
+    "branch_modified_vs_master_untracked": "零重叠",
+    "branch_modified_vs_master_tracked_modified": {
+      "count": 1,
+      "file": ".github/workflows/ci.yml",
+      "master_local_change": "2 处注释 244→245 MCP 工具数口径（+2/-2，仅注释行，归属未确认的未提交工作流）",
+      "branch_change": "新增 migration-freeze-gate job（F-2 已关任务 T-1796184256035-7423bebc 交付）",
+      "blocker": "同文件 tracked-modified 会使 git merge 拒绝"
+    }
+  },
+  "plan": {
+    "step_merge": "git diff 备份 ci.yml → git checkout -- .github/workflows/ci.yml → git merge run/adr-s1-task1（解决 cw_task_commit_ledger.json 冲突，保留双方条目）→ git apply ci-local-245-comments.patch 重放（预期仅注释 hunk 适用）→ ci.yml 保持未提交 M 状态，未被 merge 吸入",
+    "fallback": "patch apply 失败时手工重放 2 行注释修改并核实语义",
+    "forbidden": "其余 29 个 M 文件与全部 untracked 不 add/commit/stash；不使用 git stash"
+  },
+  "evidence_files": [
+    "evidence/T-MASTER-MERGE-20261202/ci-local-245-comments.patch"
+  ],
+  "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+  "created_at": "2026-12-02"
+}

@@ -1,0 +1,53 @@
+commit b663011460ea0833beeb42b1de27af26e082013a
+Author: nuoyazhizhou <nuoyazhizhou@hotmail.com>
+Date:   Thu Nov 26 12:01:03 2026 +0800
+
+    fix(cli): 启动注册改为 daemon 权威解析，修复 workspace 分裂行命中
+    
+    根因：cli/main.py 启动注册块用客户端字符串精确匹配 root_path（形态敏感），
+    命中 archived 历史行 1194（c:/git_work/callwarden 形态恰好等于
+    detect_project_root 输出），set_active(1194) 被 principal 门禁拦截
+    sys.exit(2)，CR7 收编逻辑未执行。
+    
+    修复：删除客户端字符串匹配，直接调 workspace.register——daemon 侧
+    CR7 归一化 + find_adoptable_instance 收编同 root 历史分裂行（含
+    archived）返回权威 workspace_id。客户端只传 root，解析权威归 daemon
+    （AGENTS.md：禁止客户端 derive workspace）。
+    
+    验收：cw refresh config.py 成功（此前 E_PRINCIPAL_WORKSPACE_FORBIDDEN）；
+    cw workspace list 确认 1193 [活动]、1194 保持 archived。
+    
+    Task: T-1795665512729-1da61188
+
+diff --git a/cli/main.py b/cli/main.py
+index 1be3b82..c13014b 100644
+--- a/cli/main.py
++++ b/cli/main.py
+@@ -1260,16 +1260,17 @@ def _run_subcommand_mode():
+         if workspace_root and not skip_workspace_write:
+             try:
+                 ws_name = get_default_workspace_name(workspace_root)
+-                existing = None
+-                for ws in db.list_workspaces():
+-                    if ws["root_path"] == workspace_root:
+-                        existing = ws
+-                        break
+-                if not existing:
+-                    ws_id = db.register_workspace(ws_name, workspace_root)
+-                    db.set_active_workspace(ws_id)
+-                elif not existing.get("is_active"):
+-                    db.set_active_workspace(existing["id"])
++                # 根治（2026-11-26）：客户端不再字符串匹配 registry 行——
++                # 形态敏感匹配曾命中 archived 历史行（1194，root_path 形态
++                # 恰好等于 detect_project_root 输出），set_active 被 principal
++                # 门禁拦截。改为直接 workspace.register：daemon 侧 CR7 归一化
++                # + find_adoptable_instance 收编同 root 历史分裂行（含
++                # archived），返回权威 workspace_id。客户端只传 root，解析
++                # 权威归 daemon（AGENTS.md：禁止客户端 derive workspace）。
++                ws_id = db.register_workspace(ws_name, workspace_root)
++                if not ws_id:
++                    raise RuntimeError("workspace.register 未返回 workspace_id")
++                db.set_active_workspace(ws_id)
+             except Exception as e:
+                 if "locked" in str(e).lower():
+                     cprint(get_error("db_locked"), "red")

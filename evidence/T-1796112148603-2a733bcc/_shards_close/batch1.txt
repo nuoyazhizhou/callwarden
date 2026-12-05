@@ -1,0 +1,13 @@
+tests/acceptance/cli/test_cli_c1_semantics.py
+tests/acceptance/cli/test_cli_c2_params.py
+tests/acceptance/cli/test_cli_c3_negatives.py
+tests/acceptance/cli/test_cli_lifecycle.py
+tests/acceptance/domains/editing/test_editing_revert.py
+tests/acceptance/domains/external/test_external_deps.py
+tests/acceptance/domains/governance/test_g1_aprime_ring.py
+tests/acceptance/domains/governance/test_g2_lease_lifecycle.py
+tests/acceptance/domains/governance/test_g3_negative_governance.py
+tests/acceptance/domains/incremental/test_incremental_dirty.py
+tests/acceptance/domains/isolation/test_isolation_owner_acl.py
+tests/acceptance/domains/jobs/test_jobs_async.py
+tests/acceptance/domains/languages/test_languages_golden.py

@@ -1,0 +1,53 @@
+{
+  "task_id": "T-1796190905326-9cc4683c",
+  "step_id": "S-1796190905339-9d91a284",
+  "step_index": 0,
+  "action": "implement",
+  "commit": "5ddde92",
+  "commit_subject": "[T-1796190905326-9cc4683c step#1] fix(daemon): close 两处 S2 门禁 stepless 放行",
+  "changed_files": [
+    "rust_ext/src/daemon/task_loop/lifecycle_lease.rs",
+    "rust_ext/src/daemon/task_collab_lifecycle_apply.rs",
+    "rust_ext/src/daemon/task_loop/lifecycle_lease_test.rs",
+    "rust_ext/src/daemon/task_collab_tests_lease.rs",
+    "tests/test_task_close_gate.py"
+  ],
+  "implementation": {
+    "locus_write_close_s2": "rust_ext/src/daemon/task_loop/lifecycle_lease.rs write_close（S2 叶子任务步骤门禁，原 step_count==0 → E_NO_STEPS 确定性拒绝处）",
+    "locus_handle_task_close_s2": "rust_ext/src/daemon/task_collab_lifecycle_apply.rs handle_task_close（S2 第二处门禁，同样原 step_count==0 → E_NO_STEPS 处）",
+    "semantics": [
+      "事务内 COUNT(task_steps)==0（stepless）时放行 task-level close，两处门禁一致",
+      "close 为 task-level 操作（CloseInput 无 step_id 入参），不存在伪造 step 引用面，防伪造语义在 close 层不适用；stepless 携带非空 step_id 的拒绝语义由评估器臂（step#2）与 verdict/adjudicator 入口（上游卡）覆盖",
+      "task_steps 非空任务维持现门禁零变化：pending/failed/blocked 与 unresolved failed（step_resolved 覆盖除外）仍拒 E_STEPS_NOT_DONE",
+      "completion-review 零步骤 blocked 门禁（task_collab_planning.rs，vacuous pass 禁止）与本卡无关，保持不变"
+    ]
+  },
+  "tests": [
+    {
+      "command": "cargo test --no-default-features --features sqlite-bundled --lib -- close_ stepless_ verdict_ adjudicator",
+      "log": "evidence/T-1796190905326-9cc4683c/step1-cargo-test.log",
+      "result": "ok. 70 passed; 0 failed; 0 ignored; 2269 filtered out",
+      "covers": "close 门禁域 + stepless 家族 + verdict/adjudicator 既有测试零破坏"
+    },
+    {
+      "command": "cargo test --no-default-features --features sqlite-bundled --lib",
+      "log": "evidence/T-1796190905326-9cc4683c/full-lib-cargo-test.log",
+      "result": "ok. 2338 passed; 0 failed; 1 ignored",
+      "covers": "daemon 域全量回归"
+    }
+  ],
+  "test_adaptations": [
+    "lifecycle_lease_test.rs：close_rejects_leaf_task_without_steps（旧 E_NO_STEPS 断言）改写为 close_allows_stepless_leaf_task（放行 + closed_at 写入），并新增 close_rejects_stepful_task_with_pending_step 负例（E_STEPS_NOT_DONE + 状态不变）",
+    "task_collab_tests_lease.rs：test_task_close_rejects_zero_steps 改写为 test_task_close_allows_stepless_task（含夹具 stepless COUNT 断言 + DB status=closed 断言）",
+    "tests/test_task_close_gate.py：CLI E2E test_cli_close_zero_step_task_rejected 改写为 test_cli_close_zero_step_task_allowed（E_NO_STEPS 不再出现 + DB status=closed）；源码静态断言 test_close_has_zero_steps_and_not_done_gate 无需改动（E_NO_STEPS 字面量由 ERR_NO_STEPS 常量与 completion-review 门禁维持）"
+  ],
+  "negative_test": "stepful 任务含 pending step 时 close 仍拒（E_STEPS_NOT_DONE，close_rejects_stepful_task_with_pending_step）；task_steps 非空任务门禁零变化（test_task_close_rejects_pending_steps 既有通过）",
+  "daemon_round_trip": "pending（step#3 全量回归后随 handoff 域一并复验）",
+  "identity": {
+    "agent_id": "closefix-exec-r1",
+    "session_id": "closefix-exec-r1-s1796219837.77087",
+    "model_id": "glm-5.3-flash",
+    "lease_id": "L-f6339105d5b5141b",
+    "lease_role": "implementer"
+  }
+}

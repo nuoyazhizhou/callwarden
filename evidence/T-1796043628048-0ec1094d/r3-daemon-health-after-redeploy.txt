@@ -1,0 +1,21 @@
+{
+  "security_profile": "https_mtls_v1",
+  "endpoint": "https://127.0.0.1:6374",
+  "pid": 676,
+  "git_commit": "unknown",
+  "schema_version": 61,
+  "worker_status": "disabled_no_compat_routes",
+  "capability_registry_revision": "http-mvp-cap-registry-v1",
+  "cert_expires_in_days": 353
+}
+{
+  "status": "ok",
+  "peer_uid": 4294967295,
+  "principal_id": "pr_3a44c53b7e68ebee1e2cd1fe41829604",
+  "pid": 676,
+  "authority_id": "LINKPLAY-SCM/windows/S-1-5-21-1583625257-826939952-3615027596-1001/98d0fcb331d9eb4d8a6e6d037422fede2356301ebfaff7ed4560d56c0c528fdf",
+  "transport": "https",
+  "task_db_fingerprint": "98d0fcb331d9eb4d8a6e6d037422fede2356301ebfaff7ed4560d56c0c528fdf",
+  "protocol_version": 1,
+  "timestamp": 1796062268.5607042
+}

@@ -1,0 +1,207 @@
+=== Task List ===
+  Workspace: callwarden (#1)  c:/git_work/callwarden
+  Project description: Call Warden：代码调用图 + 任务协作 MCP 服务（本仓库自身）
+  (tree mode: use --flat for flat list)
+  Total tasks: 200
+
+  [ ] T-1796049599272-3ba58568 [closed / completed] [HOTFIX] 部署脚本停 daemon 止血：daemon.shutdown 优雅排空优先 + -MaintenanceWindow 显式授权 fail-closed + maintenance.json 维护通告（scripts/refresh_shared_runtime.ps1）
+  [ ] T-1796047147842-77046404 [review / remediation_pending] 补 created_by/created_at Rust 断言测试，并从干净提交重建 daemon
+  [ ] T-1796043628048-0ec1094d [review / adjudication_pending] rust_ext/src/daemon/task_loop/lifecycle_lease.rs:validate_cross_role_independence 三入口历史角色拦截 + task_collab_lifecycle.rs:handle_task_step_resolve lease scope 语义化（T-1796038874622-34ae9ae4 step#0 设计落地）
+  [ ] T-1796038874622-34ae9ae4 [closed / completed] 治理缺口：同一 agent 跨角色持有 lease 破坏独立性（executor→adjudicator/reviewer）
+  [ ] T-1796038862042-46d87d8c [review / adjudication_pending] 合同修订作者可见：contract-show 与治理投影展示 created_by/created_at（S1+S2）
+  [ ] T-1796033483311-f180e2cc [review / review_pending] daemon+CLI: 只读 Task Contract 正文读取路径（task.contract_body.get / task contract-show）
+  [ ] T-1795994945584-2df14b8c [closed / completed] [DEBT] O-06 验证期技术债收口：handle_task_report target_file 分隔符 / evaluate_next_action_inner applied_pending_close 豁免 / DaemonState::default 指纹 2 次哈希去重与注释订正 / wshang_probe 移除 / DAEMON_ENV_LOCK 跨模块共享 / ac-map 冻结名勘误（上游 T-1795956932379-8a5cda68 closed @0594d07）
+  [ ] T-1795956932379-8a5cda68 [closed / completed] [ROOT FIX] daemon::workspace 并行测试 hang：WorkspaceRegistry::read_conn conn Mutex / validate_owned_path 属主 SID 探测 / 临时 DB 文件 IO 三候选插桩定因后最小修复（T8-R-01 定位卡 T-1795895017560-df957d88 的『修复单另立』，解锁 T6-02 泄漏复验）
+  [ ] T-1795947804163-364dfa60 [closed / completed] server/daemon_autostart.py WMI 中介 cmd 包装多层引号边界测试加固（daemon-liveness 终审 F-4，低，备查项转执行）
+  [ ] T-1795947803585-13de2d74 [closed / completed] server/daemon_autostart.py:_WIN32_BREAKAWAY_FALLBACK_ERRORS fix 收窄为 {801} 并补回归锁（daemon-liveness 终审 F-3，低，备查项转执行）
+  [ ] T-1795947698505-ed0f98c7 [closed / completed] G-3-FIX：handle_lease_status 惰性过期投影——过期 lease 不再显示 active
+  [ ] T-1795947698420-bedcbfb3 [closed / completed] G-2-FIX：http_dedup 失败响应不缓存——mutation 失败后同 request_id 重试须真实执行
+  [ ] T-1795945067436-04adf1c4 [closed / completed] rust_ext/src/daemon/last_gasp new daemon panic hook与优雅退出埋点写runtime last-gasp.jsonl结构化记录（承接daemon-liveness终审F-1，AC-01-2 last-gasp半边，续卡非supersede）
+  [ ] T-1795933493343-36f731cc [closed / completed] rust_ext/src/daemon/fs_handlers.rs:handle_build_graph_async fix build_memory_pressure gate 断言缺失与 T8 验收证据面（health RPC/降档/evictions_total 全量口径）
+  [ ] T-1795922837228-250a8a00 [closed / completed] server/tools/tools_collab.py submit_verdict legacy→v1 枚举映射未实现（docstring 承诺映射但代码原样透传，legacy 枚举被 E_VERDICT_*_INVALID 拒绝）
+  [ ] T-1795922748200-6a86a970 [closed / completed] daemon 基础设施:WAL 陈旧读 + 过期 lease 未清理两病灶定位（G-2 写事务读主文件旧状态 vs autocommit 读路径相悖；G-3 lease 过期但 lease.status 仍 active）
+  [ ] T-1795922510703-1e95366c [open / governance_blocked] probe
+  [ ] T-1795912295988-d2241a30 [closed / completed] [ROOT FIX 2] daemon_autostart.py:_popen_detached_win32 fix job 拒绝 breakaway 时静默降级改为中介启动并补 daemon 死亡可观测（续 F6，根修卡 T-1795507699058-41d9fcbc 残留 O-R6）
+  [ ] T-1795911337314-9cb49918 [closed / completed] rust_ext/src/daemon/task_collab_tests_prerequisites.rs test T6 泄漏定位重锚定与安全实测（修正模块名误锚定）
+  [ ] T-1795908800942-1130452c [closed / completed] tests/test_http_unsupported_error_cutover.py:LEASE_ROUTE_CASES fix 断言改嵌套 identity 形状（T1 连带失效）
+  [ ] T-1795907562857-cd8df6dc [closed / completed] server/tools/tools_collab.py:append_evidence fix 组装 identity 嵌套对象并移除 identity_* 扁平键（消除 E_IDENTITY_REQUIRED 并恢复 holder 校验）
+  [ ] T-1795907559955-209aa40c [closed / completed] server/tools/tools_lease.py:lease_acquire fix 组装 identity 嵌套对象并补 agent_instance_id 参数（消除 E_IDENTITY_INCOMPLETE）
+  [ ] T-1795895017560-df957d88 [closed / completed] rust_ext 测试基础设施:workspace 模块并行测试 hang 后崩溃病灶定位（仅并行复现）
+  [ ] T-1795894872707-25b337dc [closed / completed] rust_ext 测试基础设施:T6 测试集独立内存泄漏病灶定位（--skip snapshot_state 仍泄漏至 15.88GB）
+  [ ] T-1795872106380-72d3c4ec [closed / completed] webobs F-3 后续：server/web_static 加入 pyproject package-data 并更正 read-model §7
+  [ ] T-1795860336241-ffddc8e8 [closed / completed] rust_ext/src/snapshot.rs:SnapshotCache.evict_idle fix 锁序 AB-BA 死锁与候选驱逐 TOCTOU 重验
+  [ ] T-1795847624350-48202e98 [closed / completed] rust_ext/src/daemon/snapshot_state.rs:register_workspace_for_test fix 注册路径内存爆炸/栈溢出（tempdir+validate_owned_path_any 生命周期竞态）
+  [ ] T-1795837042787-91db8edc [closed / completed] docs/evidence:prerequisite_rerun_manifest test T5/T3/T6 tester 独立复跑取证
+  [ ] T-1795837037942-710955b4 [closed / completed] rust_ext/src/daemon/task_collab_lease.rs:handle_task_work_next implement work_next 派工过滤 hard_unmet 非空卡
+  [ ] T-1795837031464-eef45a20 [closed / completed] rust_ext/src/daemon/task_loop/next_action_test.rs:prerequisite_projection_edges implement 投影测试补强（closed 终态/多依赖/无 binding）
+  [ ] T-1795835014164-3e755900 [closed / completed] task_collab_evidence.rs:handle_evidence_append fix 按证据类型区分 lease 角色放行 reviewer_pass 证据入账
+  [ ] T-1795833067655-097fc648 [closed / completed] rust_ext/src/daemon/resources.rs:MemoryGovernor implement 内存软限状态机与 build gate 联动
+  [ ] T-1795832993019-a8df41f8 [closed / completed] rust_ext/src/daemon/fs_handlers.rs:run_build_graph implement build 线程低优先级注入
+  [ ] T-1795832992065-7000fb9c [closed / completed] rust_ext/src/bin/cw_daemon.rs:main implement resource tick 空闲驱逐与字节预算驱逐
+  [ ] T-1795832952572-3e03e5f4 [closed / completed] rust_ext/src/bin/cw_daemon.rs:recover_all_workspaces_with_snapshot audit 启动加载路径盘点证据与回归锁
+  [ ] T-1795832951726-0b99c5fc [closed / completed] rust_ext/src/daemon/snapshot_state.rs:get_store_or_load implement 查询路径冷加载自愈
+  [ ] T-1795832915536-9e838eec [closed / completed] rust_ext/src/snapshot.rs:SnapshotCache implement 真实 LRU 空闲驱逐与字节预算
+  [ ] T-1795832914331-56a90368 [closed / completed] rust_ext/src/bin/cw_daemon.rs:main implement 启动接线资源侦测写回 [resources] 与恢复日志
+  [ ] T-1795832874419-0bc0dac8 [closed / completed] rust_ext/src/daemon/resources.rs:ResourceConfig implement 环境侦测与 daemon.toml [resources] 配置解析模块
+  [ ] T-1795773359203-146ba600 [closed / completed] fs_handlers.rs::apply_file_events DB 写路径性能优化（预编译复用+批量写入）
+  [ ] T-1795750251733-f3e6e278 [closed / completed] fs_handlers.rs 阶段0注释与交接文档对齐实际实现（F8/F9）
+  [ ] T-1795750251586-eb2810f8 [closed / completed] fs_handlers.rs::commit_batch 补批回滚与幂等重放直接单测
+  [ ] T-1795750243362-00f0ad70 [closed / completed] fs_handlers.rs::import_shards 补 file 事件组数对账
+  [ ] T-1795750243195-f6f69ba4 [closed / completed] run_build_graph 真实仓库等价对账与全量 build 性能内存kill恢复实测（V1/V3/V4/V5）
+  [ ] T-1795750226259-057fdb08 [closed / completed] fs_handlers.rs::apply_file_events 空符号组跳过符号重建与版本镜像
+  [ ] T-1795750084691-0f62fd38 [closed / completed] fs_handlers.rs 阶段0注释与交接文档对齐实际实现（F8/F9）
+  [ ] T-1795750084655-0d3e55c0 [closed / completed] fs_handlers.rs::commit_batch 补批回滚与幂等重放直接单测
+  [ ] T-1795750084620-0b2c4738 [closed / completed] fs_handlers.rs::import_shards 补 file 事件组数对账
+  [ ] T-1795750084580-08d1e128 [closed / completed] run_build_graph 真实仓库等价对账与全量 build 性能内存kill恢复实测（V1/V3/V4/V5）
+  [ ] T-1795750084538-064ff4bc [closed / completed] fs_handlers.rs::apply_file_events 空符号组跳过符号重建与版本镜像
+  [ ] T-1795682155369-08477048 [closed / completed] fs_handlers.rs: run_build_graph 流水线化 jsonl 中间产物 + 批量导入
+  [ ] T-1795665512729-1da61188 [review / review_pending] CLI 启动注册改为 daemon 权威解析（workspace 1193/1194 分裂根治）
+  [ ] T-1795661715269-f3611f48 [open / governance_blocked] 前置条件告知设计：依赖投影/claim 门禁/派工过滤
+      [ ] T-1795663574847-eaea3d24 [closed / completed] docs/design/cw-role-handoff-task-loop-v2-amendment.md:prerequisite-gate implement 追加 prerequisite gate 设计章节
+      [ ] T-1795663571791-34b69f20 [closed / completed] rust_ext/src/daemon/task_collab_tests_prerequisites.rs:test_prerequisite_gate test 前置条件告知端到端集成测试
+      [ ] T-1795663552556-ba42830c [closed / completed] rust_ext/src/daemon/dispatch.rs:capability_projection implement prerequisite_gate_v1 capability 聚合接线
+      [ ] T-1795663549865-19deda64 [closed / completed] rust_ext/src/daemon/task_loop/claim.rs:write_domain implement claim 硬依赖门禁 E_PREREQUISITE_NOT_MET
+      [ ] T-1795663535104-aa05bd64 [closed / completed] rust_ext/src/daemon/task_collab_query.rs:tree_governance_projection implement task.status 治理投影增加 prerequisites 字段
+      [ ] T-1795663530764-a75be4a4 [closed / completed] rust_ext/src/daemon/task_loop/next_action.rs:render implement next_action 投影增加 prerequisites 字段
+      [ ] T-1795663519023-eb82b9a8 [closed / completed] rust_ext/src/daemon/task_loop/prerequisites.rs:evaluate_task_prerequisites implement 前置满足分层判定引擎与 capability 声明
+  [ ] T-1795584884984-81944550 [closed / completed] 部署新二进制后补验构建回执 daemon round-trip 三点
+  [ ] T-1795584884815-7777ebbc [in_progress / execution_in_progress] 新增 MCP 读面按 workspace_id+时间范围查询 write_audit_events 构建回执
+  [ ] T-1795513761922-e0b4ca78 [review / review_pending] evidence/manifest:新增 fix 补交Python审计回归日志入manifest或书面声明口径
+  [ ] T-1795513761767-d77a6c10 [review / review_pending] rust_ext/src/daemon/fs_handlers.rs:handle_build_graph_async fix 后台闭包open失败出口单飞泄漏与失败回执缺失
+  [ ] T-1795513688143-b324cb64 [closed / completed] evidence/manifest:新增 fix 补交Python审计回归日志入manifest或书面声明口径
+  [ ] T-1795513688065-ae849a44 [closed / completed] rust_ext/src/daemon/fs_handlers.rs:handle_build_graph_async fix 后台闭包open失败出口单飞泄漏与失败回执缺失
+  [ ] T-1795509949652-43b41898 [closed / completed] [WORKSPACE IDENTITY] registry 同根多注册解析层消歧（无 capture 陈旧 active 行排除）
+  [ ] T-1795507699058-41d9fcbc [closed / completed] [ROOT FIX] daemon 单写者读写并发 + 构建隔离 + 自愈单实例守卫（supersede T-1795491554078-3616ae10）
+      [ ] T-1795831521518-0c880ea4 [closed / completed] host_process_registry.py:reconcile_stale fix 接入生产周期/启动清理消除崩溃残留永活
+      [ ] T-1795829524399-0ef7f8ac [closed / completed] daemon_autostart.py:spawn_http_daemon fix 追加 CREATE_BREAKAWAY_FROM_JOB 带降级 fallback 使自愈 spawn 脱离 job object
+      [ ] T-1795744096454-d0aa2a70 [closed / completed] host_process_registry.py:compare_with_manifest fix 删除死代码或在 authority_daemon_diagnostic 复用
+      [ ] T-1795744095778-a85ae668 [closed / completed] T-1795507699058-41d9fcbc.Step3 fix 回填 commit 0d6fa32 其余 4 文件 changes 记录
+      [ ] T-1795744094756-6b7ea004 [closed / completed] web_gateway.py:main fix 启动钩子注册 role=webui 条目并补集成测试
+      [ ] T-1795744094146-4722555c [closed / completed] daemon_autostart.py:spawn_http_daemon fix host 锁设为唯一权威守卫并补双会话并发负向测试
+      [ ] T-1795744093604-26d3cb28 [closed / completed] daemon_mutex.py:acquire_host_daemon_mutex fix 定义 authority_id 消除 UnboundLocalError 并补真实测试
+  [ ] T-1795504185310-2623eb98 [in_progress / execution_in_progress] MCP 网关序列化总量硬上限：按 token 累计的 fail-closed 预算（8f3d7b2 现有实现改造）
+  [ ] T-1795492760395-142b21e0 [review / review_pending] 补齐 hermes-agent 情报：定位 suggestions 的 usage/integration 信号生产端
+  [ ] T-1795492758530-a50649c0 [closed / completed] refresh 大仓压满共享 daemon：重构建期间保活 /health 与 RPC
+  [ ] T-1795492756996-4996aaf8 [review / review_pending] 修复 report/handoff 证据契约死锁（缺证据提前拒绝 + 恢复指引）
+  [ ] T-1795491554078-3616ae10 [review / review_pending] [BACKLOG] rust_ext/src/daemon/fs_handlers.rs:handle_build_graph_async 修复 cw refresh 全仓构建同步阻塞致 daemon 拥塞超时
+  [ ] T-1795476364196-8a8c5b18 [review / review_pending] pytest 基线修复（第二轮）：当前 HEAD 69 失败 8 族逐族收敛
+  [ ] T-1795469778065-1686c8a0 [closed / completed] Web 观测面 MVP：本机只读项目进展看板
+  [ ] T-1795466936132-6626d8c0 [review / review_pending] FTS5 session 搜索：会话/消息全文检索（中英文 + 高亮片段）
+  [ ] T-1795466935715-4d42c918 [review / review_pending] durable session log + admission barrier：会话事件持久可回放与并发准入控制
+  [ ] T-1795466935294-3433ca6c [review / review_pending] receipts 审计：build_graph 成功/失败/转后台均落可验证审计回执
+      [ ] T-1795513182883-0f484fcc [closed / completed] evidence/manifest:新增 fix 补交Python审计回归日志入manifest或书面声明口径
+      [ ] T-1795513182788-09a23f38 [in_progress / governance_blocked] rust_ext/src/daemon/fs_handlers.rs:handle_build_graph_async fix 后台闭包open失败出口单飞泄漏与失败回执缺失
+  [ ] T-1795466682197-466d7dd0 [review / review_pending] 深读 orca：worktree 并行编排实现
+  [ ] T-1795466681663-26a126dc [review / review_pending] 深读 goodbuddy：Electron 桌面 agent 实现
+  [ ] T-1795466681089-0462193c [review / review_pending] 深读 hermes-agent：自我改进闭环实现
+  [ ] T-1795466680543-e3d7b7e4 [in_progress / execution_in_progress] 深读 deepseek-harness：everything-is-a-plugin 插件治理实现
+  [ ] T-1795466680015-c461ec68 [review / review_pending] 深读 Understand-Anything：多 agent 代码理解插件实现
+  [ ] T-1795466679497-a57b2760 [closed / completed] 深读 graphify：agent loop 与 callwarden 集成产物（真实用户信号）
+  [ ] T-1795466678924-83539f3c [closed / completed] 深读 codebase-memory-mcp：LSP 164 语言接入与记忆存储实现
+  [ ] T-1795466678317-5f23dbcc [in_progress / execution_in_progress] SOP-as-code 集成：LoopForge 节点模型（人工关口/打回/从任意节点重跑）引入 callwarden 任务调度
+  [ ] T-1795466600945-5b72252c [closed / completed] MCP HTTP 网关原型：把 callwarden 工具面暴露为 streamable HTTP MCP（对接 LoopForge 模式 A）
+  [ ] T-1795466501274-269961ec [review / governance_blocked] probe-role-contracts
+  [ ] T-1795466083667-eb40402c [closed / completed] MCP HTTP 网关原型：把 callwarden 工具面暴露为 streamable HTTP MCP（对接 LoopForge 模式 A）
+  [ ] T-1795451999578-b6220b18 [closed / completed] Smart CI + verify_design：变更驱动的最小检查集与设计约束比对
+  [ ] T-1795451994831-9b38450c [closed / completed] FTS5 session 搜索：会话/消息全文检索（中英文 + 高亮片段）
+  [ ] T-1795451990362-90d9154c [closed / completed] durable session log + admission barrier：会话事件持久可回放与并发准入控制
+  [ ] T-1795451985855-842b3b64 [in_progress / governance_blocked] receipts 审计：build_graph 成功/失败/转后台均落可验证审计回执
+  [ ] T-1795451980839-5932a434 [closed / completed] rationale 入图：语义注释（NOTE/WHY/HACK/RATIONALE/TODO/FIXME）随符号入库可查
+  [ ] T-1795451975701-26f2f830 [closed / completed] 影响消歧：review_readiness 输出 ranked ambiguous candidates 与 minConfidence 分档
+  [ ] T-1795407710987-f861ea40 [closed / completed] 新增 cw journal 子命令：SQLite 可查询运行日志（替代 journal.jsonl 文本追加）
+  [ ] T-1795400631648-aef0ca64 [closed / completed] 修复 daemon 未运行时 CLI/MCP 不自动拉起（stale manifest fail-closed 阻断自愈）
+  [ ] T-1795400569807-48f02bb4 [closed / completed] AGENTS.md 瘦身：§6 经验教训外置到 docs/agent-lessons.md
+  [ ] T-1795400569444-334926d0 [closed / completed] 归档过时模板 docs/role-loop-templates/角色提示词模版.md
+  [ ] T-1795400569093-1e54eb10 [closed / completed] 清理 scripts/ 一次性脚本与历史状态文档
+  [ ] T-1795399993551-1d62e580 [closed / completed] AGENTS.md 瘦身：§6 经验教训外置到 docs/agent-lessons.md
+  [ ] T-1795399983093-ae0a295c [closed / completed] 归档过时模板 docs/role-loop-templates/角色提示词模版.md
+  [ ] T-1795399977575-651e7fdc [closed / completed] 清理 scripts/ 一次性脚本与历史状态文档
+  [ ] T-1795352439011-f5e8a8ac [closed / completed] scratch 验证 report snapshot 链路（验证后立即关闭）
+  [ ] T-1795349801610-e48b9438 [closed / completed] 三 worktree 仓库级身份与跨 worktree 协同端到端验收（C-09）
+  [ ] T-1795339801423-8af32c40 [closed / completed] workspace.rs:handle_workspace_migrate test 权限矩阵补 human/service 用例
+  [ ] T-1795339801279-82672b58 [closed / completed] workspace_migration.rs:MigrationReport fix groups/scanned 语义与文档不符
+  [ ] T-1795339793247-a3a5a7b0 [closed / completed] workspace_migration.rs:模块文档 fix registry 合并描述与实现不符
+  [ ] T-1795339793129-9c9d0788 [closed / completed] workspace_migration.rs:migrate_repo_identity fix 存量任务 binding 未迁移导致合并后不可见
+  [ ] T-1795331166364-09564dc0 [review / governance_blocked] server/cli/main.py:cmd_workspace_migrate 新建 cw workspace migrate 子命令
+  [ ] T-1795331159944-8aade1c8 [closed / completed] rust_ext/src/daemon/dispatch.rs:dispatch 扩展 workspace.migrate 路由接线
+  [ ] T-1795331153822-1dc403f4 [closed / completed] tests/test_workspace_identity.py:test_workspace_identity 新建 Python 身份矩阵单测
+  [ ] T-1795331153724-17ec0f80 [closed / completed] rust_ext/src/daemon/workspace.rs:handle_workspace_migrate 扩展 workspace.migrate RPC 薄壳
+  [ ] T-1795331141527-40ed26ec [closed / completed] rust_ext/src/daemon/workspace_migration.rs:migrate_repo_identity 新建 存量 workspace 一次性迁移
+  [ ] T-1795331141445-3c0ce7c0 [closed / completed] server/daemon_client.py:derive_workspace_instance_id 扩展 Python 同语义三级派生+metadata 增 main_root
+  [ ] T-1795331141372-37b25098 [closed / completed] rust_ext/src/daemon/workspace.rs:register_workspace_preferred 扩展 register 链消费 remote/main_root 入参
+  [ ] T-1795331116899-84fdc1a8 [closed / completed] rust_ext/src/daemon/workspace.rs:compute_workspace_instance_id 扩展 仓库级三级身份派生+remote归一
+  [ ] T-1795321666805-3f7d3fa0 [closed / completed] skills/_shared/check_skill_packages.py:audit 活体验证 A3 门禁空 instance 修复（临时探针）
+  [ ] T-1795316205145-9b31ab58 [closed / completed] rust_ext/src/daemon/task_collab.rs:check_role_independence fix 空 instance_id 致跨 agent 假阳性
+  [ ] T-1795313464539-82567a30 [closed / completed] skills/_shared/check_skill_packages.py:_read_text fix 非 UTF-8 编码致 traceback（CL-02）
+  [ ] T-1795312729595-643ffdec [closed / completed] tests/test_skill_packages_guard.py:新增 test 结构自检器单测（AC-01…07 全覆盖）
+  [ ] T-1795312692647-c9ff8c00 [closed / completed] skills/_shared/check_skill_packages.py:新增 implement 技能包结构自检器（五类检查 + 三态退出码）
+  [ ] T-1795267488972-fd05ee50 [closed / completed] renew 换发后自动吊销旧证书 serial（HTTPS 取证 F3）
+  [ ] T-1795267482171-67a43a84 [closed / completed] PKI 私钥与台账 Windows DACL 收紧（HTTPS 取证 F2+F4）
+  [ ] T-1795267475886-f1004568 [closed / completed] gz 解压上限服务端 clamp：不信任 client 自报 canonical_len（HTTPS 取证 F1）
+  [ ] T-1795261516234-5a0e9170 [closed / completed] 双轨身份模型语义固化：任务面 OS-owner 协作语义 + principal 授权面隔离（安全取证 #2）
+  [ ] T-1795254412890-79d0f18c [closed / completed] grants/revoked 读取语义明确化：缓存 TTL 或逐请求读盘落档（安全取证 #4）
+  [ ] T-1795254405051-a68b54bc [closed / completed] root-path 形态 grant 路径归一化匹配规则固化 + 负向测试（安全取证 #3）
+  [ ] T-1795254396917-c1bf49c0 [closed / completed] dispatch principal grant 门禁 param-present 旁路收口 + workspace 三元绑定复核（安全取证 #1+#5）
+  [ ] T-1795251669229-aadedc48 [closed / completed] rust_ext http_server.rs capabilities 每请求重建 + 枚举无白名单校验（2 nit 合并）
+  [ ] T-1795251660607-a8f698f0 [closed / completed] rust_ext capability registry 缺 task.* 管理面行 /capabilities 低报方法面
+  [ ] T-1795251651321-7f78a7b8 [closed / completed] rust_ext/src/daemon/http_server.rs:5769 capability registry 重复 method 无检测静默覆盖
+  [ ] T-1795246313495-b0383060 [closed / completed] cli/main.py:1452,1647 _dispatch_subcommand 契约文档与静默 rc=1 防御补齐
+  [ ] T-1794523701342-6f876f50 [closed / completed] R-C 修复：task.status/status_tree/governance_projection 按 binding 反查 workspace 并强制 owner ACL
+  [ ] T-1794501446111-bc6421f8 [closed / completed] BOOTSTRAP_ROLE_ALLOWLIST 收编 3 张 TokenSlim 误投历史卡（contract-bootstrap 用途一）
+  [ ] T-1794478868969-15dc69f4 [closed / completed] [DEFECT-READ-1] 任务台账读面穿透：固定路径全局 SQLite 零鉴权直读，跨 workspace 治理元数据泄漏无审计
+  [ ] T-1794454711064-62856418 [closed / completed] [REMOTE-S4-06-D4-FIX] 修复 remote 写基线与 snapshot.upload 不同源
+  [ ] T-1794452006394-a7a161a0 [closed / completed] [REMOTE-S4-06-D4] 写治理链路跨 OS 实机取证
+  [ ] T-1794441441949-eda545e0 [closed / completed] [REMOTE-LEGACY] 重写文档容器 client 示例为 HTTPS+mTLS
+  [ ] T-1794440752338-5d97f8a8 [closed / completed] [REMOTE-LEGACY] 收口 Debian 包描述与 enterprise 提示的 UDS/socket 文案
+  [ ] T-1794440363268-c739d728 [closed / completed] [REMOTE-LEGACY] 收口 systemd 打包资产 UDS 残留注释
+  [ ] T-1794440035255-681da7fc [closed / completed] [REMOTE-LEGACY] 清理打包 SOCKET 变量并标注 daemon_socket parity 键
+  [ ] T-1794429656781-fadf491c [closed / completed] [REMOTE-LEGACY] 打包 systemd unit 去 v1 socket 残留
+  [ ] T-1794414587897-7b694118 [closed / completed] [REMOTE-LEGACY] config.py 去 v1 socket/pipe 默认与 bridge 解析残留
+  [ ] T-1794413849157-7b176de0 [closed / completed] [REMOTE-S4-07] cw-agent 部署口径去 pipe/UDS 残留并复核文档一致
+  [ ] T-1794410782335-6e36db64 [closed / completed] [REMOTE-S4-06] 跨 OS 实机回归取证与收口（双向只读 PASS / 写面缺口 D4）
+  [ ] T-1794365283059-ce0670d0 [closed / completed] [integration-test] code-review-expert → callwarden 建单链路冒烟
+  [ ] T-1794297791083-9ac6e5dc [closed / completed] [FIX-C] daemon server.crt SAN 缺 IP:0.0.0.0 致 HTTPS pre-bind E_TLS_SAN_MISMATCH 级联 (~28 ERROR)
+  [ ] T-1794297747224-6497d8a4 [closed / completed] [FIX-B] dispatch.rs 两个 next_action 投影测试补 role_contracts (6f32e5b O1 门禁扩展误杀)
+  [ ] T-1794297662189-982211d0 [closed / completed] [FIX-A] role_worker.rs 测试夹具 schema 期望 60->61 (7a873eb 遗漏)
+  [ ] T-SPLIT-62423f0023 [closed / completed] split 父任务
+      [ ] T-1794293685777-c37bd3f8 [closed / completed] 无描述子任务
+  [ ] T-SPLIT-eeface7bd3 [closed / completed] split 父任务
+  [ ] T-SPLIT-b51fc54264 [closed / completed] split 父任务
+  [ ] T-SPLIT-d12db8d593 [closed / completed] split 父任务
+  [ ] T-SPLIT-e378c545d9 [closed / completed] split 父任务
+  [ ] T-SPLIT-7120b1a08e [closed / completed] split 父任务
+  [ ] T-SPLIT-b144a6969c [closed / completed] split 父任务
+  [ ] T-SPLIT-2e0cd0d8b8 [closed / completed] split 父任务
+      [ ] T-SPLIT-2e0cd0d8b8-sub-1 [closed / completed] 子任务 A
+      [ ] T-SPLIT-2e0cd0d8b8-sub-2 [closed / completed] 子任务 B
+  [ ] T-SPLIT-35755489b3 [closed / completed] split 父任务
+      [ ] T-SPLIT-35755489b3-sub-1 [closed / completed] 子任务 A
+      [ ] T-SPLIT-35755489b3-sub-2 [closed / completed] 子任务 B
+  [ ] T-SPLIT-f835875181 [closed / completed] split 父任务
+      [ ] T-1794283641885-3ce40124 [closed / completed] 无描述子任务
+  [ ] T-SPLIT-ffc9f73793 [closed / completed] split 父任务
+  [ ] T-SPLIT-5936fdb9d9 [closed / completed] split 父任务
+  [ ] T-SPLIT-35b730e531 [closed / completed] split 父任务
+  [ ] T-SPLIT-6c63d73499 [closed / completed] split 父任务
+  [ ] T-SPLIT-5cf190fd9a [closed / completed] split 父任务
+  [ ] T-SPLIT-885f31fc16 [closed / completed] split 父任务
+  [ ] T-SPLIT-8f047ca4c5 [closed / completed] split 父任务
+      [ ] T-SPLIT-8f047ca4c5-sub-1 [closed / completed] 子任务 A
+      [ ] T-SPLIT-8f047ca4c5-sub-2 [closed / completed] 子任务 B
+  [ ] T-SPLIT-43e66141d7 [closed / completed] split 父任务
+      [ ] T-SPLIT-43e66141d7-sub-1 [closed / completed] 子任务 A
+      [ ] T-SPLIT-43e66141d7-sub-2 [closed / completed] 子任务 B
+  [ ] T-SPLIT-25f80afe56 [closed / completed] split 父任务
+      [ ] T-1794028238674-8b3ad0ec [closed / completed] 无描述子任务
+  [ ] T-SPLIT-3b1d32bcd5 [closed / completed] split 父任务
+  [ ] T-SPLIT-09a73e7c72 [closed / completed] split 父任务
+  [ ] T-SPLIT-5a041c36b3 [closed / completed] split 父任务
+  [ ] T-SPLIT-7f1a9199c1 [closed / completed] split 父任务
+  [ ] T-SPLIT-b33ab29a7e [closed / completed] split 父任务
+  [ ] T-SPLIT-02bae7a44a [closed / completed] split 父任务
+  [ ] T-SPLIT-5028356989 [closed / completed] split 父任务
+      [ ] T-SPLIT-5028356989-sub-1 [closed / completed] 子任务 A
+      [ ] T-SPLIT-5028356989-sub-2 [closed / completed] 子任务 B
+  [ ] T-SPLIT-079d5eed6c-sub-1 [closed / completed] 子任务 A
+  [ ] T-SPLIT-079d5eed6c-sub-2 [closed / completed] 子任务 B
+

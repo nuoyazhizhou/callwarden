@@ -1,0 +1,54 @@
+{
+  "task_id": "T-1796033483311-f180e2cc",
+  "contract_id": "TC-T-1796033483311-f180e2cc",
+  "revision": 1,
+  "contract_hash": "sha256:1aa0165f620e3976bc538ec6e82213548baa7f3c6ae79f4a8f2370af608a01aa",
+  "created_by": "S-1-5-21-1583625257-826939952-3615027596-1001",
+  "created_at": 1796033483.3282218,
+  "envelope": {
+    "acceptance_clauses": [],
+    "allowed_edit_scope": {
+      "files": [
+        "cli/main.py",
+        "rust_ext/src/daemon/dispatch.rs",
+        "rust_ext/src/daemon/task_collab_contract.rs",
+        "rust_ext/src/daemon/task_collab_tests_governance.rs",
+        "tests/test_cli_task_contract_show.py"
+      ],
+      "generated_from": "task steps",
+      "symbols": []
+    },
+    "contract_id": "TC-T-1796033483311-f180e2cc",
+    "dependencies": [],
+    "handoff": {
+      "from": "executor",
+      "independence_requirement": "required",
+      "to": "reviewer"
+    },
+    "identity_policy": "legacy_identity_v1",
+    "interfaces": {
+      "rpc": "task.create",
+      "task_id": "T-1796033483311-f180e2cc"
+    },
+    "objective": {
+      "description": "新增只读 daemon RPC task.contract_body.get 与 CLI cw task contract-show，用于读取 Task Contract 正文（envelope_payload）。不改 schema，不改 governance projection，不读 SQLite。",
+      "source": "task.create",
+      "statement": "daemon+CLI: 只读 Task Contract 正文读取路径（task.contract_body.get / task contract-show）"
+    },
+    "profile": "code_change",
+    "revision": 1,
+    "risks": [
+      {
+        "id": "governance",
+        "statement": "partial projection is forbidden"
+      }
+    ],
+    "rollback": {
+      "strategy": "append-only historical records; failed transaction rolls back"
+    },
+    "source": {
+      "kind": "task.create",
+      "task_id": "T-1796033483311-f180e2cc"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+.................xxxxxx.x...........x...x..xx..xx....................... [ 25%]
+........................................................................ [ 50%]
+........................................................................ [ 76%]
+.......F...........................................................      [100%]
+================================== FAILURES ===================================
+__________ TestHardPurity.test_check_client_purity_script_exit_zero ___________
+tests\convergence\test_m2_client_purity.py:112: in test_check_client_purity_script_exit_zero
+    assert r.returncode == 0, f"check_client_purity 退出码 {r.returncode}\n{r.stdout}\n{r.stderr}"
+E   AssertionError: check_client_purity 退出码 1
+E     硬门禁: 扫描 15 个文件（server/tools + cw.py）
+E     软门禁: 扫描 12 个文件（cli/，含白名单存量）
+E     
+E     软门禁失败（1 个新违例，白名单外）:
+E       - cli/journal.py:18: 禁止 import sqlite3
+E     
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['C:\\Python314\\python.exe', 'C:\\git_work\\callwarden\\scripts\\check_client_purity.py'], retu...s + cw.py）\n软门禁: 扫描 12 个文件（cli/，含白名单存量）\n\n软门禁失败（1 个新违例，白名单外）:\n  - cli/journal.py:18: 禁止 import sqlite3\n', stderr='').returncode
+=========================== short test summary info ===========================
+FAILED tests/convergence/test_m2_client_purity.py::TestHardPurity::test_check_client_purity_script_exit_zero

@@ -1,0 +1,8 @@
+328f52e02e6b70f2bd098b4b9b2e68149e32e8ef11b22a3f44f934931edeec7e  .design/lease-role-canonical/end-to-end-evidence.md
+ba5ec4eb6035582713b1afe84d456cda63284ac588926fe99513ffe844085e23  evidence/T-1796091515334-939d4a7c/reviewer-diff-r2.patch
+88ca65248a8eeb1e61a584dc1984be05865558f68068b4100d9bd1ddc230e0a3  rust_ext/src/daemon/task_collab_tests_lease.rs
+adf607ee066d95766c506e3961d3639f26bf3ca8e41b05e41ba4e8d2a271dd98  rust_ext/src/daemon/task_loop/lifecycle_lease_test.rs
+d8ee8dc23e9acd6ca4851fd108dd222acf6becfe23044a5f2dd0ef78cc8b13b9  evidence/T-1796091515334-939d4a7c/cargo-test-lease-module-r2.log
+9ad14d78230f8880e302702d6815d069267b53d8d4ed26b7892b3942ed5aaa36  evidence/T-1796091515334-939d4a7c/cargo-test-task-loop-module-r2.log
+328f52e02e6b70f2bd098b4b9b2e68149e32e8ef11b22a3f44f934931edeec7e  evidence/T-1796091515334-939d4a7c/reviewer-verdict-r1.md
+a3a33530f2dd3960faee0ab2a4ed1b962be0aed35cbd29392a46360b8e7bd011  evidence/T-1796091515334-939d4a7c/reviewer-verdict-r2.md

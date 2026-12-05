@@ -1,0 +1,13 @@
+fcde79b T-1796342273492-c2868f48: ADR-S3 阶段 3 执行入口（graph_model.migration.* RPC + CLI + docs + 收敛测试）
+ cli/graph_model_commands.py                        |  87 +++
+ docs/architecture.md                               |  37 +-
+ docs/cli_reference.md                              |  66 ++
+ .../step0-implement-evidence.md                    |  70 ++
+ .../T-1796342273492-c2868f48/step1-cli-evidence.md |  43 ++
+ .../step2-docs-evidence.md                         |  29 +
+ .../step3-test-evidence.md                         |  47 ++
+ rust_ext/src/daemon/dispatch.rs                    |  25 +
+ .../src/daemon/handlers/graph_model_migration.rs   | 720 +++++++++++++++++++++
+ rust_ext/src/daemon/handlers/mod.rs                |   2 +
+ .../test_graph_model_migration_adapters.py         | 235 +++++++
+ 11 files changed, 1358 insertions(+), 3 deletions(-)

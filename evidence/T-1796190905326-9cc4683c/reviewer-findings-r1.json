@@ -1,0 +1,6 @@
+[
+ {"id":"F1","severity":"suggestion","file":"tests/test_task_close_gate.py:test_close_has_zero_steps_and_not_done_gate","issue":"静态断言 E_NO_STEPS-in-src 现仅因 task_collab_planning.rs:542 completion-review 门禁含该字符串而偶然通过；close S2 门禁已不再产生 E_NO_STEPS，该断言与 docstring（叶子任务必须至少一个步骤且全部 done/skipped 才能关闭）已不反映 stepless 放行新语义","suggestion":"仿 test_completion_review_zero_steps_blocked 的切片风格把断言限定到 handle_task_close 作用域并更新 docstring；留待测试债卡，不阻断本卡"},
+ {"id":"F2","severity":"nit","file":"rust_ext/src/daemon/task_loop/lifecycle_lease.rs:74","issue":"ERR_NO_STEPS（E_NO_STEPS）pub 常量在生产 close 路径已无引用（completion-review 使用字面量字符串），成为死常量","suggestion":"后续清理或注明保留原因"},
+ {"id":"F3","severity":"nit","file":"环境/live-daemon","issue":"共享 daemon 为旧构建不含本卡修复，live RPC 端到端与 clireg 卡 T-1795665512729-1da61188 部署后续跑 close 的合同实测目标本轮无法验证；以 handler 级 + CLI E2E 覆盖为准","suggestion":"新构建部署后由主理人安排 clireg 卡 close 收口实测"},
+ {"id":"F4","severity":"nit","file":"rust_ext/src/daemon/task_loop/lifecycle_lease.rs:906 与 task_collab_lifecycle_apply.rs:359","issue":"相邻观察（预存、非本卡引入）：write_close 未完成判定集合为 pending/failed/blocked，handle_task_close 为 pending/blocked+unresolved_failed；failed 步骤经 step_resolved 解决后两门禁判定可能分叉；本卡各自零变化未统一","suggestion":"后续卡对齐两处 close 门禁的未完成步骤判定语义"}
+]

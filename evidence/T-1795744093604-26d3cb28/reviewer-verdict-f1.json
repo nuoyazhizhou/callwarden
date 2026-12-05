@@ -1,0 +1,49 @@
+{
+  "task_id": "T-1795744093604-26d3cb28",
+  "review_loop": "F1 整改复评（第 1 轮复评，结论 PASS）",
+  "reviewer": {
+    "agent_id": "reviewer-roofix-alm01",
+    "agent_instance_id": "reviewer-roofix-alm01",
+    "session_id": "sess-reviewer-roofix-alm01-20261125",
+    "model_id": "hunyuan-hy",
+    "role": "reviewer"
+  },
+  "reviewed_commit": "f0d9c73",
+  "scope_files": [
+    "server/daemon_mutex.py",
+    "tests/test_host_process_registry.py"
+  ],
+  "scope_check": "两文件均在合同 r2 allowed_edit_scope 白名单内，无越界改动",
+  "blocker_fixed": {
+    "blocker": "F1: acquire_host_daemon_mutex() 读未绑定局部变量 authority_id → UnboundLocalError（原 commit 0d6fa32 :312）",
+    "fix": "函数入口 authority_id = \"\" 后按需从 get_http_authority_id() 取值",
+    "verification": "真实（非 mock）锁获取路径实测：test_acquire_host_daemon_mutex_real_no_unbound_error 直接调用真函数不再抛 UnboundLocalError；test_spawn_alive_false_full_path_with_real_mutex 走全真 spawn 路径（alive=False 分支）经真实 host 锁到达 Popen 前检查点"
+  },
+  "verification": [
+    {
+      "check": "test_acquire_host_daemon_mutex_real_no_unbound_error",
+      "result": "PASS（真实锁，非 _FakeMutex）"
+    },
+    {
+      "check": "test_acquire_host_daemon_mutex_host_level_shared_lock",
+      "result": "PASS（lock_id 派生为 authority|task_db 主机级，非 endpoint 级）"
+    },
+    {
+      "check": "test_spawn_alive_false_full_path_with_real_mutex",
+      "result": "PASS（alive=False 全路径经真实 mutex）"
+    },
+    {
+      "check": "changes-json 覆盖缺口",
+      "result": "已补：daemon_mutex.py 与测试文件均出现在 changes 记录"
+    }
+  ],
+  "clause_results": [
+    {"clause": "RC-1 UnboundLocalError 真实修复", "result": "pass", "evidence": "真函数直接调用 + 全真 spawn 路径实测"},
+    {"clause": "RC-2 测试去 mock 化", "result": "pass", "evidence": "3 个新测试走真实 DaemonMutex，_FakeMutex 不再遮蔽缺陷"},
+    {"clause": "RC-3 无 scope creep", "result": "pass", "evidence": "diff 仅 2 文件且均在白名单"},
+    {"clause": "RC-4 changes-json 缺口补齐", "result": "pass", "evidence": "changes 记录覆盖全部改动文件"}
+  ],
+  "findings": [],
+  "verdict": "PASS",
+  "notes": "Windows spawn 缺 CREATE_BREAKAWAY_FROM_JOB 属相邻观察（F6），不在本卡 blocker 范围，已单独立单跟踪。"
+}

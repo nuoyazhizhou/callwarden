@@ -1,0 +1,84 @@
+{
+  "reviewer": {
+    "agent_id": "reviewer-roofix-alm01",
+    "agent_instance_id": "reviewer-roofix-alm01",
+    "session_id": "sess-reviewer-roofix-alm01-20261125",
+    "model_id": "hunyuan-hy",
+    "role": "reviewer",
+    "note": "独立评审官柯明察，与 executor-roofix-alm01 严格隔离"
+  },
+  "review_type": "adjacent_card_review",
+  "reviewed_task": "T-1795835014164-3e755900",
+  "reviewed_step": "S-1795835014419-4db1c084 (step#2)",
+  "reviewed_commit": "22d7ff6826fc09759a4e04afc5a8cd17e34a1fbb",
+  "finding_origin": "ADJ-EVIDAPP：reviewer 柯明察在 F1-F7 复评轮发现 handle_evidence_append 硬编码 role=\"implementer\"（经 canonical_claim_role 归一为 executor），reviewer 角色结构性无法写 reviewer_pass 证据；adjudicator 裁定 adjacent 独立单不阻塞主线",
+  "scope_check": {
+    "in_scope": [
+      "helper evidence_append_lease_role 源码审查（task_collab_shared.rs +25）",
+      "handle_evidence_append 接入审查（task_collab_evidence.rs +5/-1）",
+      "带头测试 test_evidence_append_role_matches_evidence_type 审查（+186）",
+      "task-map §28 append-only 登记与同型清单核验",
+      "executor 自报三风险逐项裁决",
+      "governance 模块测试独立复跑"
+    ],
+    "out_of_scope": ["adjudicator 域证据直写（本单范围外，经 handoff 绑定落账）", "task_loop 侧对齐副本（无同型，未改）", "R4 在途 resources.rs（保持 modified 未触碰）"]
+  },
+  "verification": [
+    {
+      "item": "证据文件哈希",
+      "method": "sha256 本地实测 vs report 事件绑定值",
+      "result": "PASS — 实测 b4fb84ebf671d8208b4df9f612e19282c95025bcc9d31837a1369099092fb45d，与 task_events event 18400 及 team-lead 所给一致"
+    },
+    {
+      "item": "commit 范围",
+      "method": "git show --name-only + git status",
+      "result": "PASS — 恰为申报 4 文件（task_collab_shared.rs / task_collab_evidence.rs / task_collab_tests_governance.rs / .design/preq/task-map.md），+226/-1；R4 在途 resources.rs commit 后仍 modified 未 add，零夹带"
+    },
+    {
+      "item": "helper 源码审查",
+      "method": "diff 逐行审查 + 调用链追踪",
+      "result": "PASS — evidence_append_lease_role：trim 后 reviewer_ 前缀 → \"reviewer\"，其余 → \"implementer\"；返回 runtime 角色名以兼容历史 lease 行（C-24 归一在 validate_lease_for_mutation 内做变体集匹配，task_collab_lifecycle_ops.rs role_in_match 证实）；handle_evidence_append 以 helper 结果替换硬编码字面量，其余校验链（时钟 fail-closed/token/fencing/holder）原样保留"
+    },
+    {
+      "item": "带头测试审查",
+      "method": "diff 逐行审查 + 错误码语义源码核对",
+      "result": "PASS — 4 类断言设计有判别力：①reviewer 写 reviewer_pass 成功（同 task 双 role lease 共存）；②executor 写 test_run 成功（回归零破坏）；③executor-only task 写 reviewer_pass → E_LEASE_NOT_FOUND（此为判别性测试：旧硬代码下 executor lease 经 implementer 变体集可查到、写入会成功、测试即失败）；④reviewer-only task 写 test_run → E_LEASE_NOT_FOUND（防放宽守卫）；落账断言合法 2 条/负向 0 条"
+    },
+    {
+      "item": "governance 模块独立复跑",
+      "method": "cargo test -p callwarden-core --lib task_collab::tests::governance",
+      "result": "PASS — 20 passed / 0 failed（4.20s），含新增 test_evidence_append_role_matches_evidence_type ... ok；与 executor 报告一致"
+    },
+    {
+      "item": "task-map §28 登记",
+      "method": "diff 审查",
+      "result": "PASS — append-only 追加不改写历史行；谱系定位（adjacent 无 parent）、finding 要点、修复落地、同型清单、F4 防复发（target_file 逗号分隔申报 4 文件）全记录"
+    }
+  ],
+  "clause_results": [
+    {"clause": "修复落地：按证据类型区分 lease 角色", "status": "pass", "evidence": "helper + 接入 + 带头测试三点一线；判别性测试③证明旧代码行为会被拦截"},
+    {"clause": "不放宽既有 executor 约束", "status": "pass", "evidence": "非 reviewer_ 前缀仍走 implementer（executor）校验，测试②④双向锁定"},
+    {"clause": "同型清单核查", "status": "pass", "evidence": "gate_decision 不另立单（与 reviewer 前轮结论一致）；task_loop 侧无同型；lifecycle implementer 为合法 executor-only 语义"},
+    {"clause": "风险①裁决", "status": "pass", "evidence": "adjudicator 域证据经 handoff 绑定落账为既定口径（T2/T5 先例 + reviewer_pass handoff 实践），doc 注释显式 scope-out，无需另立单"},
+    {"clause": "风险②覆盖充分性", "status": "pass", "evidence": "改动面仅 governance 模块内（helper pub(crate) 仅 handle_evidence_append 调用），20 passed 直接覆盖；全量 2162 跑卡在无关慢测试不构成本单覆盖缺口"},
+    {"clause": "风险③测试口径", "status": "pass", "evidence": "E_LEASE_NOT_FOUND（无 active lease）与 E_LEASE_TOKEN_MISMATCH（token 不匹配）均为 fail-closed 拒绝；独立单-role task 使错误码断言精确，口径成立"}
+  ],
+  "findings": [
+    {
+      "level": "💭 nit",
+      "location": "task_collab_shared.rs: evidence_append_lease_role",
+      "finding": "前缀匹配规则对未来新增证据类型是开放枚举——若出现 reviewer 域但非 reviewer_ 前缀的类型名（如 reviewerblocked 无下划线）会被归入 executor 侧。",
+      "suggestion": "当前 reviewer_pass/reviewer_blocked 均带前缀，无实际问题；建议后续新增类型时保持 reviewer_ 命名约定即可（task-map §28 已留痕规则口径），无需改动。"
+    }
+  ],
+  "uncovered_paths": [
+    "adjudicator 域证据若未来需经 evidence.append 直写的场景未验证（当前无此 RPC 场景，doc 注释已 scope-out）",
+    "全量 lib 2162 测试未跑完（executor 18min 卡无关慢测试停止；本单改动面已由 governance 模块 20 passed 全覆盖，评审官独立复跑证实）"
+  ],
+  "verdict": {
+    "overall": "pass",
+    "phase": "blind_first_pass",
+    "attestation": "reviewed independently; 独立评审官柯明察复评，与 executor 身份隔离",
+    "conclusion": "ADJ-EVIDAPP 修复落地：evidence_append_lease_role 按证据类型区分 lease 角色，reviewer 域证据（reviewer_ 前缀）走 reviewer lease，其余保留 executor 约束；判别性带头测试 + governance 模块 20 passed 独立复跑证实；三风险全部裁定可接受，无未关闭 blocker findings。"
+  }
+}

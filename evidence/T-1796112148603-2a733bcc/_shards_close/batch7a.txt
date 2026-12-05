@@ -1,0 +1,9 @@
+tests/test_http_daemon_client.py
+tests/test_http_daemon_default_transport.py
+tests/test_http_daemon_integration.py
+tests/test_http_daemon_release_acceptance.py
+tests/test_http_daemon_transport.py
+tests/test_http_governance_error_cutover.py
+tests/test_http_index_job_cutover.py
+tests/test_http_manifest_discovery.py
+tests/test_http_native_read_cutover.py

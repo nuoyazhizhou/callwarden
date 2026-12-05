@@ -1,0 +1,28 @@
+f809e43 feat(daemon): 注册 task.contract_body.get 只读分发 [T-1796033483311-f180e2cc]
+ddd5c3e fix(workspace): 同根多注册解析层消歧与 workspace.status 权威观测位（T-1795509949652-43b41898）
+145d0a9 fix(daemon): DaemonState::default() 指纹 2→1 去重 + :198 注释订正（O-06 step#3 / C-O6-4）
+fb212dc test(fs_handlers): pressure 降档纯函数直接数值断言 (T8 整改 🟡3 前半 step#2)
+a4f4576 test(snapshot_state): health RPC dispatch 层 resources 段四字段断言 (T8 整改 🟡2 step#1)
+53ad47c test(fs_handlers): build_memory_pressure gate 拒新 build 回归锁 (T8 整改 🔴1 step#0)
+c33be11 feat(daemon): resource tick Pressure 路径 + health resources 段 (T8/REQ-RG-05 C6 step#3)
+10aa74d feat(fs_handlers): build memory gate + 跨段 worker 数优先级裁决 (T8/REQ-RG-05 C5 step#2)
+3766ca7 feat(fs_handlers): build 线程低优先级注入两处入口 (T7/REQ-RG-04 C1.7 step#1)
+26da8eb test(snapshot_state): 冷加载自愈集成测试 AC-RG-02-2/02-6 + query.symbol/impact 驱逐自愈 (T4/REQ-RG-02 step#2)
+dbc9994 merge: preq 交付线 run/preq-t6-integration 并入 master（批次 2 代码交付）
+272d37c merge: T10-01 稳定性缺陷修复线 run/t10fix-s1-48202e98 并入 master
+a592e29 fix(dispatch): task_db_fingerprint_from_env 改流式哈希消除 1.6GB 整体读入 (T-1795847624350-48202e98 step#1)
+10aae41 feat(snapshot_state): 查询 handler 调用点切换冷加载自愈 (T4/REQ-RG-02 step#1)
+70bff09 feat(snapshot_state): get_store_or_load 查询路径冷加载自愈——单飞重建 (T4/REQ-RG-02 C4)
+af8a0f2 perf(daemon): REQ-07 step③ calls/file_symbol_versions 批量写入 (T-1795773359203-146ba600)
+c89b28e perf(daemon): REQ-07 step② apply_file_events 热路径固定 SQL prepare_cached (T-1795773359203-146ba600)
+33ba0cd test(daemon): REQ-07 step① 基线固定——probe 扩展 phase-2 专项计时 (T-1795773359203-146ba600)
+a1decc0 test(daemon): R2 取证——真实仓库等价对账 + 全量 build 性能/内存/kill 恢复 probe (T-1795750243195-f6f69ba4, V1/V3/V4/V5)
+5aa80b8 test(daemon): F4 整改——commit_batch 批回滚与幂等重放直接单测 (整改单 T-1795750251586-eb2810f8)
+d4dc096 docs(daemon): F8 整改——run_build_graph 阶段0注释对齐实际实现 (整改单 T-1795750251733-f3e6e278)
+67aa90b fix(daemon): F3 整改——import_shards file 组数对账拒绝静默丢文件 (整改单 T-1795750243362-00f0ad70)
+24c3fca fix(daemon): F1 整改——apply_file_events 空符号组跳过符号重建与版本镜像 (整改单 T-1795750226259-057fdb08)
+7d6c004 feat(daemon): build_graph 两阶段 jsonl 流水线 + 配置面 (T-1795682155369-08477048 REQ-01~06)
+e7164da feat(daemon): health 聚合投影接线 prerequisite_gate_v1 capability
+21a8e10 fix(daemon): 重放 Step1——build_graph 等待移出全局状态锁（merge 后重应用）
+e4c834f fix(daemon): refresh 单文件刷新改为增量边重算消除全仓扫描拥塞
+70cd3d956795b239d5641fc7987a206993085e60

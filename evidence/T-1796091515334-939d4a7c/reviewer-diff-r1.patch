@@ -1,0 +1,521 @@
+diff --git a/.design/lease-role-canonical/end-to-end-evidence.md b/.design/lease-role-canonical/end-to-end-evidence.md
+new file mode 100644
+index 0000000..a77c7f7
+--- /dev/null
++++ b/.design/lease-role-canonical/end-to-end-evidence.md
+@@ -0,0 +1,78 @@
++# REQ-LEASE-AMBIGUOUS-ACTIVE 执行证据
++
++**任务**：`T-1796091515334-939d4a7c`
++**方案**：A / fail-closed（用户 2026-12-01 拍板）
++**性质**：代码 + 单测级取证；本卡不重建 daemon、不清理历史数据（brief §6 已冻结）
++
++---
++
++## 1. 改动范围
++
++| 文件 | 改动 | 对应 step |
++| --- | --- | --- |
++| `rust_ext/src/daemon/task_collab_shared.rs` | +59：新增 `ERR_LEASE_AMBIGUOUS_ACTIVE` 常量、`active_lease_is_ambiguous()`、`ambiguous_lease_message()` | step#0 |
++| `rust_ext/src/daemon/task_collab_lifecycle_ops.rs` | +15/-1：`validate_lease_for_mutation` 取行前 fail-closed | step#1 |
++| `rust_ext/src/daemon/task_collab_lease.rs` | +23/-3：acquire 双活检查 / release / extend 三处取行点 | step#1 |
++| `rust_ext/src/daemon/task_loop/lifecycle_lease.rs` | +43：recover / release / write_acquire / extend 四处 | step#2 |
++| `rust_ext/src/daemon/task_loop/report_handoff.rs` | +11/-2：report 写入校验 | step#2 |
++| `rust_ext/src/daemon/task_collab_lifecycle_apply.rs` | +16：apply/close 的 reviewer holder 查询两处 | step#2 |
++| `rust_ext/src/daemon/task_collab_tests_lease.rs` | +124：4 条测试（AC-1..AC-4 + 反向） | step#3 |
++
++合计 **292 insertions / 5 deletions**。未触碰 scope 外文件；另一会话未提交的
++`task_collab_contract.rs` / `server_authority_residue_audit.json` 保持原样。
++
++---
++
++## 2. 实现要点
++
++- 共享检测函数 `active_lease_is_ambiguous(conn, task_id, workspace_id, canonical_role)`：
++  用 `role IN (变体集) AND status='active'` 查询，取 `LIMIT 2` 计数，**>1 即返回 true**。
++- 所有取行点在 `query_row(... ORDER BY id ASC LIMIT 1)` 之前调用该检测；
++  命中歧义则返回稳定错误码 `E_LEASE_AMBIGUOUS_ACTIVE`，**不静默选行、不写入**。
++- 错误码按既有"其他 lease 错误原样传播"路径处理，`E_LEASE_FENCING_STALE` 的业务码
++  映射（`E_TASK_CONTRACT_BOOTSTRAP_FENCED` / `E_TASK_CONTRACT_REVISE_FENCED` /
++  `E_SUPERSEDE_FENCED`）未改动。
++- 唯一索引、schema、写入侧归一化、跨角色独立性门禁均未改动。
++
++---
++
++## 3. 测试与结果
++
++### 3.1 新增测试（`task_collab_tests_lease.rs`，4 条）
++
++| 测试 | 覆盖 |
++| --- | --- |
++| `ambiguous_active_lease_rejected_by_validate_for_mutation` | **AC-1**：executor(fencing=3) + implementer(fencing=5) 双活 → 旧 token+旧 counter 与新 token+新 counter 均返回 `E_LEASE_AMBIGUOUS_ACTIVE`；两行 token_hash/counter/status 无变化（无写入） |
++| `ambiguous_active_lease_rejected_by_helper_directly` | **AC-4**：单条历史 `implementer` active 行以 executor 角色访问仍通过（C-14 语义不回退）；补第二条后转歧义 |
++| `cross_role_active_leases_are_not_ambiguous` | **AC-3**：executor + reviewer 各一条 active 属正常，不误拒 |
++| `no_active_lease_still_reports_not_found` | **AC-2 反向**：无租约仍 `E_LEASE_NOT_FOUND` |
++
++### 3.2 回归
++
++| 范围 | 命令 | 结果 | 日志 |
++| --- | --- | --- | --- |
++| lease 模块 | `cargo test --lib daemon::task_collab::tests::lease` | **52 passed / 0 failed** | `evidence/T-1796091515334-939d4a7c/cargo-test-lease-module.log`，sha256 `a11c1d1c4f376268f953b31cebc9fbe2068df9975f9ad7a3baaab5638e165846` |
++| task_loop 模块 | `cargo test --lib daemon::task_loop` | **262 passed / 0 failed** | `evidence/T-1796091515334-939d4a7c/cargo-test-task-loop-module.log`，sha256 `5597f64cace79a53df1fc42a64c1c13fed0efbe297d3facc670aeb205e9db2c8` |
++| 编译 | `cargo check --lib` | RC=0（仅既有 warning） | — |
++
++---
++
++## 4. 实现过程中的一次自纠
++
++首轮测试 `ambiguous_active_lease_rejected_by_validate_for_mutation` **失败**（`unwrap_err()` 拿到 `Ok`）。
++根因是我在 `active_lease_is_ambiguous()` 初版把变体集写成
++`role = ?2 AND role = ?3 ...`（恒假），应为 `role IN (?2, ?3, ...)`。
++已修正并重跑全绿。这处自纠说明测试确实能锁住"检测是否真的生效"，不是恒真断言。
++
++---
++
++## 5. 取证边界与未覆盖项（诚实声明）
++
++1. **未做真实 daemon 端到端复现**：本卡 scope 冻结为代码 + 单测级（brief §6）。
++   当前 daemon 仍运行上一卡构建的二进制（`275d2574`），**不包含本次 fail-closed 改动**。
++   若要端到端验证新错误码，需另立部署窗口。
++2. **未清理历史数据**：workspace #1 库内 10 组多角色 active（其中 3 组 executor+implementer）
++   全部属于 closed 任务，本卡按 brief 不动它们。清理需单独授权。
++3. **`lifecycle_apply.rs` 两处 reviewer holder 查询**：已加检测并有编译/回归覆盖，
++   但未做行为级端到端取证（历史 `independent_reviewer` active 1 条，是否曾触发旧缺陷未验证）。
++4. **AC-5 明确**：不污染 workspace #1 生产库来构造双行场景；所有双行场景在 `temp_db()` 隔离库中构造。
+diff --git a/rust_ext/src/daemon/task_collab_lease.rs b/rust_ext/src/daemon/task_collab_lease.rs
+index cf31e37..0f731e3 100644
+--- a/rust_ext/src/daemon/task_collab_lease.rs
++++ b/rust_ext/src/daemon/task_collab_lease.rs
+@@ -1322,6 +1322,14 @@ impl TaskCollabStore {
+         // 1. 原子比较当前 active lease（Req 11.2）
+         // 查找侧变体集（C-24）：历史行可能以 runtime role（如 implementer）落库，
+         // 治理角色查询须命中其变体集，否则 acquire 会误判无持有者。
++        if active_lease_is_ambiguous(&tx, task_id, Some(workspace_id), role).map_err(|e| {
++            DaemonRpcError::internal_error(format!("歧义租约检测失败: {e}"))
++        })? {
++            return Err(DaemonRpcError::new(
++                ERR_LEASE_AMBIGUOUS_ACTIVE,
++                ambiguous_lease_message(task_id, role),
++            ));
++        }
+         let (role_sql, role_params) = role_in_match(role);
+         let mut lookup_params: Vec<&dyn rusqlite::ToSql> = vec![&workspace_id, &task_id];
+         for v in &role_params {
+@@ -1588,6 +1596,14 @@ impl TaskCollabStore {
+             task_bound_workspace_id(&tx, task_id, optional_workspace_id_param(params))?;
+ 
+         // 查找侧变体集（C-24）：命中以 runtime role 落库的历史 active 行。
++        if active_lease_is_ambiguous(&tx, task_id, Some(workspace_id), role).map_err(|e| {
++            DaemonRpcError::internal_error(format!("歧义租约检测失败: {e}"))
++        })? {
++            return Err(DaemonRpcError::new(
++                ERR_LEASE_AMBIGUOUS_ACTIVE,
++                ambiguous_lease_message(task_id, role),
++            ));
++        }
+         let (role_sql, role_params) = role_in_match(role);
+         let mut lookup_params: Vec<&dyn rusqlite::ToSql> = vec![&workspace_id, &task_id];
+         for v in &role_params {
+@@ -1779,7 +1795,15 @@ impl TaskCollabStore {
+         let workspace_id =
+             task_bound_workspace_id(&tx, task_id, optional_workspace_id_param(params))?;
+ 
+-        // 1. 查 active lease（变体集，C-24）
++        // 1. 查 active lease（变体集，C-24）；先做歧义检测再取行。
++        if active_lease_is_ambiguous(&tx, task_id, Some(workspace_id), role).map_err(|e| {
++            DaemonRpcError::internal_error(format!("歧义租约检测失败: {e}"))
++        })? {
++            return Err(DaemonRpcError::new(
++                ERR_LEASE_AMBIGUOUS_ACTIVE,
++                ambiguous_lease_message(task_id, role),
++            ));
++        }
+         let (role_sql, role_params) = role_in_match(role);
+         let mut lookup_params: Vec<&dyn rusqlite::ToSql> = vec![&workspace_id, &task_id];
+         for v in &role_params {
+diff --git a/rust_ext/src/daemon/task_collab_lifecycle_apply.rs b/rust_ext/src/daemon/task_collab_lifecycle_apply.rs
+index c800b08..2ca3d9f 100644
+--- a/rust_ext/src/daemon/task_collab_lifecycle_apply.rs
++++ b/rust_ext/src/daemon/task_collab_lifecycle_apply.rs
+@@ -133,6 +133,14 @@ impl TaskCollabStore {
+         // A1 第三入口生产接线（adjudicator-independence-gap 设计 §4.2-3/§9.2）：
+         // reviewer lease holder agent_id 不得有本 task 的 implementer 类历史 lease
+         // （任意 status，含 released），与 contract-revise 路径同款门禁。
++        if active_lease_is_ambiguous(&tx, task_id, None, "reviewer").map_err(|e| {
++            DaemonRpcError::internal_error(format!("歧义租约检测失败: {e}"))
++        })? {
++            return Err(DaemonRpcError::new(
++                ERR_LEASE_AMBIGUOUS_ACTIVE,
++                ambiguous_lease_message(task_id, "reviewer"),
++            ));
++        }
+         let (holder_sql, holder_params) = role_in_match("reviewer");
+         let mut holder_args: Vec<&dyn rusqlite::ToSql> = vec![&task_id];
+         for v in &holder_params {
+@@ -266,6 +274,14 @@ impl TaskCollabStore {
+         // A1 第三入口生产接线（adjudicator-independence-gap 设计 §4.2-3/§9.2）：
+         // reviewer lease holder agent_id 不得有本 task 的 implementer 类历史 lease
+         // （任意 status，含 released），与 contract-revise 路径同款门禁。
++        if active_lease_is_ambiguous(&tx, task_id, None, "reviewer").map_err(|e| {
++            DaemonRpcError::internal_error(format!("歧义租约检测失败: {e}"))
++        })? {
++            return Err(DaemonRpcError::new(
++                ERR_LEASE_AMBIGUOUS_ACTIVE,
++                ambiguous_lease_message(task_id, "reviewer"),
++            ));
++        }
+         let (close_holder_sql, close_holder_params) = role_in_match("reviewer");
+         let mut close_holder_args: Vec<&dyn rusqlite::ToSql> = vec![&task_id];
+         for v in &close_holder_params {
+diff --git a/rust_ext/src/daemon/task_collab_lifecycle_ops.rs b/rust_ext/src/daemon/task_collab_lifecycle_ops.rs
+index c7f5b2a..f74d7a0 100644
+--- a/rust_ext/src/daemon/task_collab_lifecycle_ops.rs
++++ b/rust_ext/src/daemon/task_collab_lifecycle_ops.rs
+@@ -192,11 +192,21 @@ impl TaskCollabStore {
+         })?;
+         let now = clock.now_secs() as f64;
+ 
+-        // 2. 查找 active lease（同一 task+role 只允许一个 active lease，按获取先后取最早）
++        // 2. 查找 active lease（同一 task+role 只允许一个 active lease）
+         // C-14：role 按治理角色变体集匹配（canonical_claim_role 归一化后新 lease 恒以
+         // 治理角色落库——如 implementer→executor；历史行可能仍是 runtime 名称）。
+-        // 精确字符串匹配会让 implementer 调用方永远查不到 C-24 归一化后的 executor 行。
+-        let (role_sql, role_params) = role_in_match(&canonical_claim_role(role));
++        // REQ-LEASE-AMBIGUOUS-ACTIVE：历史行与归一化行可各留一条 active，变体集会同时
++        // 命中两条；取 id 最早那条会遮蔽高 fencing 新行，故先 fail-closed 检测歧义。
++        let canonical_role = canonical_claim_role(role);
++        if active_lease_is_ambiguous(conn, task_id, None, canonical_role).map_err(|e| {
++            DaemonRpcError::internal_error(format!("歧义租约检测失败: {e}"))
++        })? {
++            return Err(DaemonRpcError::new(
++                ERR_LEASE_AMBIGUOUS_ACTIVE,
++                ambiguous_lease_message(task_id, role),
++            ));
++        }
++        let (role_sql, role_params) = role_in_match(canonical_role);
+         let mut lookup_params: Vec<&dyn rusqlite::ToSql> = vec![&task_id];
+         for v in &role_params {
+             lookup_params.push(v);
+diff --git a/rust_ext/src/daemon/task_collab_shared.rs b/rust_ext/src/daemon/task_collab_shared.rs
+index e9b4f19..d8ef878 100644
+--- a/rust_ext/src/daemon/task_collab_shared.rs
++++ b/rust_ext/src/daemon/task_collab_shared.rs
+@@ -384,6 +384,65 @@ pub(crate) fn role_in_match(canonical: &str) -> (String, Vec<String>) {
+     (format!("role IN ({placeholders})"), variants)
+ }
+ 
++/// 歧义租约错误码（REQ-LEASE-AMBIGUOUS-ACTIVE）。
++///
++/// 同一 task + 同一治理角色的变体集内出现 >1 条 active 行时，读取侧不再静默取
++/// `ORDER BY id ASC LIMIT 1` 的最早行（那会遮蔽后签发的高 fencing 租约），而是
++/// fail-closed 返回本码，要求先清理历史双行。
++pub(crate) const ERR_LEASE_AMBIGUOUS_ACTIVE: &str = "E_LEASE_AMBIGUOUS_ACTIVE";
++
++/// 检测变体集内是否存在歧义 active 租约（>1 行）。
++///
++/// 背景：C-24 后新行以治理角色落库，但历史行仍可能是 `implementer` /
++/// `independent_reviewer` 等 runtime 名称；唯一索引 `idx_task_leases_active_unique`
++/// 的键是 raw role 字符串，因此 `executor` 与 `implementer` 可各留一条 active 行。
++/// C-14 把读取改成变体集匹配后，`ORDER BY id ASC LIMIT 1` 会永远取最早那条，
++/// 使新 token 被拒、旧 token 反而通过。本函数在所有此类取行点之前做 fail-closed 检测。
++///
++/// `workspace_id` 为 `None` 时不按 workspace 过滤（兼容 `validate_lease_for_mutation`
++/// 等只按 task_id 定位的历史查询路径）。
++pub(crate) fn active_lease_is_ambiguous(
++    conn: &rusqlite::Connection,
++    task_id: &str,
++    workspace_id: Option<i64>,
++    canonical_role: &str,
++) -> rusqlite::Result<bool> {
++    let role_params = runtime_role_variants(canonical_role);
++    let mut clauses: Vec<String> = Vec::new();
++    let mut args: Vec<&dyn rusqlite::ToSql> = Vec::new();
++
++    if let Some(ws) = workspace_id.as_ref() {
++        args.push(ws);
++        clauses.push(format!("workspace_id = ?{}", args.len()));
++    }
++    args.push(&task_id);
++    clauses.push(format!("task_id = ?{}", args.len()));
++    let mut role_placeholders = Vec::new();
++    for v in &role_params {
++        args.push(v);
++        role_placeholders.push(format!("?{}", args.len()));
++    }
++    clauses.push(format!("role IN ({})", role_placeholders.join(", ")));
++    clauses.push("status = 'active'".to_string());
++
++    let sql = format!(
++        "SELECT COUNT(*) FROM (SELECT 1 FROM task_leases WHERE {} LIMIT 2)",
++        clauses.join(" AND ")
++    );
++    conn.query_row(&sql, rusqlite::params_from_iter(args), |r| {
++        r.get::<_, i64>(0)
++    })
++    .map(|n| n > 1)
++}
++
++/// 把歧义检测结果转成带诊断信息的错误描述（调用方按自身错误类型包装）。
++pub(crate) fn ambiguous_lease_message(task_id: &str, role: &str) -> String {
++    format!(
++        "task={task_id} role={role} 的变体集存在多条 active lease，拒绝静默选行；\
++         请先清理历史歧义租约行（REQ-LEASE-AMBIGUOUS-ACTIVE）"
++    )
++}
++
+ pub(crate) fn rand_val() -> u32 {
+     let ts = SystemTime::now()
+         .duration_since(UNIX_EPOCH)
+diff --git a/rust_ext/src/daemon/task_collab_tests_lease.rs b/rust_ext/src/daemon/task_collab_tests_lease.rs
+index ada163e..bc2b954 100644
+--- a/rust_ext/src/daemon/task_collab_tests_lease.rs
++++ b/rust_ext/src/daemon/task_collab_tests_lease.rs
+@@ -2614,3 +2614,127 @@ fn claim_identity(
+         );
+         assert_eq!(resp["next_action"], serde_json::json!("work"));
+     }
++
++// ===== REQ-LEASE-AMBIGUOUS-ACTIVE：变体集歧义 active 租约 fail-closed =====
++
++fn seed_lease_row_for_ambiguity(
++    store: &TaskCollabStore,
++    task_id: &str,
++    lease_id: &str,
++    role: &str,
++    token: &str,
++    fencing: i64,
++) {
++    let conn = store.conn.lock().unwrap();
++    conn.execute(
++        "INSERT INTO task_leases
++         (workspace_id, lease_id, task_id, role, agent_id, session_id, model_id,
++          token_hash, fencing_counter, acquired_at, expires_at, status)
++         VALUES (1, ?1, ?2, ?3, 'amb-agent', 'amb-session', 'amb-model', ?4, ?5, 1700000000.0, 1893456000.0, 'active')",
++        rusqlite::params![
++            lease_id,
++            task_id,
++            role,
++            sha256_hex(token.as_bytes()),
++            fencing
++        ],
++    )
++    .unwrap();
++}
++
++#[test]
++fn ambiguous_active_lease_rejected_by_validate_for_mutation() {
++    let (_dir, db_path) = temp_db();
++    let store = TaskCollabStore::new(&db_path)
++        .unwrap()
++        .with_clock(Arc::new(AuthoritativeClock::new()));
++    seed_workspace(&store);
++    seed_task_binding(&store, "T-AMB-validate");
++
++    // 归一化行（executor, fencing=3）与历史变体行（implementer, fencing=5）双活
++    seed_lease_row_for_ambiguity(&store, "T-AMB-validate", "L-amb-1", "executor", "tok-old", 3);
++    seed_lease_row_for_ambiguity(&store, "T-AMB-validate", "L-amb-2", "implementer", "tok-new", 5);
++
++    let conn = store.conn.lock().unwrap();
++    // 旧 token + 旧 counter：修复前会通过，修复后必须歧义拒绝
++    let old = store.validate_lease_for_mutation(
++        &conn, "T-AMB-validate", "implementer", "tok-old", 3, None,
++    ).unwrap_err();
++    assert_eq!(old.code, ERR_LEASE_AMBIGUOUS_ACTIVE);
++    // 新 token + 新 counter：同样拒绝，不静默选新行
++    let new = store.validate_lease_for_mutation(
++        &conn, "T-AMB-validate", "executor", "tok-new", 5, None,
++    ).unwrap_err();
++    assert_eq!(new.code, ERR_LEASE_AMBIGUOUS_ACTIVE);
++
++    // 无写入发生：两行 token_hash / counter / status 不变
++    let rows: Vec<(String, i64, String)> = conn.prepare(
++        "SELECT token_hash, fencing_counter, status FROM task_leases WHERE task_id='T-AMB-validate' ORDER BY id",
++    ).unwrap().query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).unwrap()
++        .collect::<Result<Vec<_>, _>>().unwrap();
++    assert_eq!(rows.len(), 2);
++    assert!(rows.iter().all(|(_, _, s)| s == "active"));
++    assert_eq!(rows[0].1, 3);
++    assert_eq!(rows[1].1, 5);
++}
++
++#[test]
++fn ambiguous_active_lease_rejected_by_helper_directly() {
++    let (_dir, db_path) = temp_db();
++    let store = TaskCollabStore::new(&db_path)
++        .unwrap()
++        .with_clock(Arc::new(AuthoritativeClock::new()));
++    seed_workspace(&store);
++    seed_task_binding(&store, "T-AMB-helper");
++
++    let conn = store.conn.lock().unwrap();
++    assert!(!active_lease_is_ambiguous(&conn, "T-AMB-helper", Some(1), "executor").unwrap());
++
++    // 单行历史 runtime role：不算歧义（AC-4 兼容历史）
++    conn.execute(
++        "INSERT INTO task_leases (workspace_id, lease_id, task_id, role, agent_id, session_id, model_id, token_hash, fencing_counter, acquired_at, expires_at, status)
++         VALUES (1, 'L-amb-3', 'T-AMB-helper', 'implementer', 'a', 's', 'm', ?1, 1, 1700000000.0, 1893456000.0, 'active')",
++        rusqlite::params![sha256_hex("tok-1".as_bytes())],
++    ).unwrap();
++    assert!(!active_lease_is_ambiguous(&conn, "T-AMB-helper", Some(1), "executor").unwrap());
++    assert!(store.validate_lease_for_mutation(&conn, "T-AMB-helper", "implementer", "tok-1", 1, None).is_ok());
++
++    // 补第二条 active（executor）：变体集双行 → 歧义
++    conn.execute(
++        "INSERT INTO task_leases (workspace_id, lease_id, task_id, role, agent_id, session_id, model_id, token_hash, fencing_counter, acquired_at, expires_at, status)
++         VALUES (1, 'L-amb-4', 'T-AMB-helper', 'executor', 'a', 's', 'm', ?1, 2, 1700000001.0, 1893456000.0, 'active')",
++        rusqlite::params![sha256_hex("tok-2".as_bytes())],
++    ).unwrap();
++    assert!(active_lease_is_ambiguous(&conn, "T-AMB-helper", Some(1), "executor").unwrap());
++}
++
++#[test]
++fn cross_role_active_leases_are_not_ambiguous() {
++    let (_dir, db_path) = temp_db();
++    let store = TaskCollabStore::new(&db_path)
++        .unwrap()
++        .with_clock(Arc::new(AuthoritativeClock::new()));
++    seed_workspace(&store);
++    seed_task_binding(&store, "T-AMB-cross");
++    seed_lease_row_for_ambiguity(&store, "T-AMB-cross", "L-cross-1", "executor", "tok-x", 1);
++    seed_lease_row_for_ambiguity(&store, "T-AMB-cross", "L-cross-2", "reviewer", "tok-y", 1);
++
++    let conn = store.conn.lock().unwrap();
++    assert!(!active_lease_is_ambiguous(&conn, "T-AMB-cross", Some(1), "executor").unwrap());
++    assert!(!active_lease_is_ambiguous(&conn, "T-AMB-cross", Some(1), "reviewer").unwrap());
++}
++
++#[test]
++fn no_active_lease_still_reports_not_found() {
++    let (_dir, db_path) = temp_db();
++    let store = TaskCollabStore::new(&db_path)
++        .unwrap()
++        .with_clock(Arc::new(AuthoritativeClock::new()));
++    seed_workspace(&store);
++    seed_task_binding(&store, "T-AMB-none");
++    let conn = store.conn.lock().unwrap();
++    let err = store.validate_lease_for_mutation(
++        &conn, "T-AMB-none", "executor", "tok-any", 1, None,
++    ).unwrap_err();
++    assert_eq!(err.code, "E_LEASE_NOT_FOUND");
++}
+diff --git a/rust_ext/src/daemon/task_loop/lifecycle_lease.rs b/rust_ext/src/daemon/task_loop/lifecycle_lease.rs
+index 00648da..d537a53 100644
+--- a/rust_ext/src/daemon/task_loop/lifecycle_lease.rs
++++ b/rust_ext/src/daemon/task_loop/lifecycle_lease.rs
+@@ -29,7 +29,10 @@ use rusqlite::{Connection, OptionalExtension};
+ use sha2::{Digest, Sha256};
+ 
+ use crate::daemon::dispatch::DaemonRpcError;
++use crate::daemon::task_collab::active_lease_is_ambiguous;
++use crate::daemon::task_collab::ambiguous_lease_message;
+ use crate::daemon::task_collab::canonical_claim_role;
++use crate::daemon::task_collab::ERR_LEASE_AMBIGUOUS_ACTIVE;
+ use crate::daemon::task_collab::role_in_match;
+ use super::executor::TaskMutationExecutor;
+ use super::types::{
+@@ -350,6 +353,14 @@ fn validate_lease_for_mutation(
+     // 查找侧归一（C-24）：历史行可能以 runtime role（如 implementer）落库，
+     // 治理角色查询须匹配其变体集，否则会误报 E_LEASE_NOT_FOUND。
+     let role = canonical_claim_role(role);
++    if active_lease_is_ambiguous(tx, task_id, Some(workspace_id), role).map_err(|e| {
++        LifecycleDomainError::infra_msg(e, "歧义租约检测失败")
++    })? {
++        return Err(LifecycleDomainError::det(
++            ERR_LEASE_AMBIGUOUS_ACTIVE,
++            ambiguous_lease_message(task_id, role),
++        ));
++    }
+     let (role_sql, role_params) = role_in_match(role);
+     let mut lookup_params: Vec<&dyn rusqlite::ToSql> = vec![&workspace_id, &task_id];
+     for v in &role_params {
+@@ -522,6 +533,14 @@ pub(crate) fn recover_orphaned_lease_for_task(
+     // 查找侧归一（C-24）：历史 lease 可能以 runtime role（implementer 等）落库，
+     // 归一到治理角色后按全部 runtime 变体集匹配，使旧行亦可被定位与恢复。
+     let role = canonical_claim_role(role);
++    if active_lease_is_ambiguous(tx, task_id, Some(workspace_id), role).map_err(|e| {
++        DaemonRpcError::internal_error(format!("歧义租约检测失败: {e}"))
++    })? {
++        return Err(DaemonRpcError::new(
++            ERR_LEASE_AMBIGUOUS_ACTIVE,
++            ambiguous_lease_message(task_id, role),
++        ));
++    }
+     let (role_sql, role_params) = role_in_match(role);
+     let mut params: Vec<&dyn rusqlite::ToSql> = vec![&workspace_id, &task_id];
+     for v in &role_params {
+@@ -1079,6 +1098,14 @@ fn write_acquire(
+     let expires_at = now + ttl;
+ 
+     // 1. 原子比较当前 active lease（Req 11.2）。
++    if active_lease_is_ambiguous(tx, &input.task_id, Some(workspace_id), &role).map_err(|e| {
++        LifecycleDomainError::infra_msg(e, "歧义租约检测失败")
++    })? {
++        return Err(LifecycleDomainError::det(
++            ERR_LEASE_AMBIGUOUS_ACTIVE,
++            ambiguous_lease_message(&input.task_id, &role),
++        ));
++    }
+     let (role_sql, role_params) = role_in_match(&role);
+     let mut lookup_params: Vec<&dyn rusqlite::ToSql> = vec![&workspace_id, &input.task_id];
+     for v in &role_params {
+@@ -1302,6 +1329,14 @@ fn write_renew(tx: &Connection, input: &RenewInput) -> Result<DomainWriteOk, Lif
+     let ttl = if input.ttl_seconds > 0.0 { input.ttl_seconds } else { DEFAULT_LEASE_TTL };
+ 
+     // 查找侧变体集（C-24）：命中以 runtime role 落库的历史 active 行。
++    if active_lease_is_ambiguous(tx, &input.task_id, Some(workspace_id), &role).map_err(|e| {
++        LifecycleDomainError::infra_msg(e, "歧义租约检测失败")
++    })? {
++        return Err(LifecycleDomainError::det(
++            ERR_LEASE_AMBIGUOUS_ACTIVE,
++            ambiguous_lease_message(&input.task_id, &role),
++        ));
++    }
+     let (role_sql, role_params) = role_in_match(&role);
+     let mut lookup_params: Vec<&dyn rusqlite::ToSql> = vec![&workspace_id, &input.task_id];
+     for v in &role_params {
+@@ -1470,6 +1505,14 @@ fn write_release(tx: &Connection, input: &ReleaseInput) -> Result<DomainWriteOk,
+     let workspace_id = workspace_id_of(tx, &input.task_id)?;
+     let now = now_unix();
+ 
++    if active_lease_is_ambiguous(tx, &input.task_id, Some(workspace_id), &role).map_err(|e| {
++        LifecycleDomainError::infra_msg(e, "歧义租约检测失败")
++    })? {
++        return Err(LifecycleDomainError::det(
++            ERR_LEASE_AMBIGUOUS_ACTIVE,
++            ambiguous_lease_message(&input.task_id, &role),
++        ));
++    }
+     let (role_sql, role_params) = role_in_match(&role);
+     let mut lookup_params: Vec<&dyn rusqlite::ToSql> = vec![&workspace_id, &input.task_id];
+     for v in &role_params {
+diff --git a/rust_ext/src/daemon/task_loop/report_handoff.rs b/rust_ext/src/daemon/task_loop/report_handoff.rs
+index 3b41d0f..d4c7d32 100644
+--- a/rust_ext/src/daemon/task_loop/report_handoff.rs
++++ b/rust_ext/src/daemon/task_loop/report_handoff.rs
+@@ -33,7 +33,10 @@ use rusqlite::{Connection, OptionalExtension};
+ use sha2::{Digest, Sha256};
+ 
+ use crate::daemon::dispatch::DaemonRpcError;
+-use crate::daemon::task_collab::{canonical_claim_role, role_in_match};
++use crate::daemon::task_collab::{
++    active_lease_is_ambiguous, ambiguous_lease_message, canonical_claim_role, role_in_match,
++    ERR_LEASE_AMBIGUOUS_ACTIVE,
++};
+ use super::claim::read_current_binding;
+ use super::executor::TaskMutationExecutor;
+ use super::types::{
+@@ -690,6 +693,14 @@ fn check_lease(
+     // （implementer 等），归一到治理角色后再查 task_leases，兼容历史落库行。
+     let role = canonical_claim_role(role);
+     // 查找侧变体集（C-24）：历史行可能以 runtime role（如 independent_reviewer）落库。
++    if active_lease_is_ambiguous(tx, task_id, None, role).map_err(|e| {
++        HandoffDomainError::infra_msg(e, "歧义租约检测失败")
++    })? {
++        return Err(HandoffDomainError::lease(
++            ERR_LEASE_AMBIGUOUS_ACTIVE,
++            ambiguous_lease_message(task_id, role),
++        ));
++    }
+     let (role_sql, role_params) = role_in_match(role);
+     let mut lookup_params: Vec<&dyn rusqlite::ToSql> = vec![&task_id];
+     for v in &role_params {

@@ -1,0 +1,49 @@
+sssssssssssssssssssssssssssssssssss........................sssssssssssss [  8%]
+sssssss................F.............F.................................. [ 16%]
+.........s.............................................................. [ 25%]
+........................................................................ [ 33%]
+........................................................................ [ 42%]
+........................................................................ [ 50%]
+........................................................................ [ 59%]
+........................................................................ [ 67%]
+........................................................................ [ 76%]
+........................................................................ [ 84%]
+........................................................................ [ 93%]
+........................................................                 [100%]
+================================== FAILURES ===================================
+________ TestMatrixCoverage.test_verify_route_matrix_script_exit_zero _________
+tests\convergence\test_m1_route_matrix.py:159: in test_verify_route_matrix_script_exit_zero
+    assert r.returncode == 0, f"verify_route_matrix 退出码 {r.returncode}\n{r.stdout}\n{r.stderr}"
+E   AssertionError: verify_route_matrix 退出码 1
+E     N (names(T)==names(M), 源计算) = 244
+E     矩阵工具总数 (M) = 244
+E     Rust mirror 条目 = 245
+E     dispatch.rs match 分支 (D) = 391
+E     D - rpc_method(M[rust_native|task_rpc]) 超集计数 = 166（门禁 6 允许非空）
+E     http_server.rs 白名单 = 0
+E     compat_registry.py RUST_COMPAT_ROUTE = 0
+E     
+E     compat 域核对: python_compat 工具 = 0，KNOWN_DRIFT = 0
+E     失败（门禁错误）:
+E       - mirror 名集合 != M: 仅M=[] 仅mirror=['query_write_audit_events']
+E     共 1 个错误
+E     
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['C:\\Python314\\python.exe', 'C:\\git_work\\callwarden\\scripts\\verify_route_matrix.py'], retu...= 0，KNOWN_DRIFT = 0\n失败（门禁错误）:\n  - mirror 名集合 != M: 仅M=[] 仅mirror=['query_write_audit_events']\n共 1 个错误\n", stderr='').returncode
+__________ TestHardPurity.test_check_client_purity_script_exit_zero ___________
+tests\convergence\test_m2_client_purity.py:112: in test_check_client_purity_script_exit_zero
+    assert r.returncode == 0, f"check_client_purity 退出码 {r.returncode}\n{r.stdout}\n{r.stderr}"
+E   AssertionError: check_client_purity 退出码 1
+E     硬门禁: 扫描 15 个文件（server/tools + cw.py）
+E     软门禁: 扫描 12 个文件（cli/，含白名单存量）
+E     
+E     软门禁失败（1 个新违例，白名单外）:
+E       - cli/journal.py:18: 禁止 import sqlite3
+E     
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['C:\\Python314\\python.exe', 'C:\\git_work\\callwarden\\scripts\\check_client_purity.py'], retu...s + cw.py）\n软门禁: 扫描 12 个文件（cli/，含白名单存量）\n\n软门禁失败（1 个新违例，白名单外）:\n  - cli/journal.py:18: 禁止 import sqlite3\n', stderr='').returncode
+=========================== short test summary info ===========================
+FAILED tests/convergence/test_m1_route_matrix.py::TestMatrixCoverage::test_verify_route_matrix_script_exit_zero
+FAILED tests/convergence/test_m2_client_purity.py::TestHardPurity::test_check_client_purity_script_exit_zero

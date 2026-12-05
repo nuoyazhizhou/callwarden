@@ -1,0 +1,48 @@
+........................................................................ [ 10%]
+...............................................s........................ [ 21%]
+........................................................................ [ 32%]
+.....................................ssssssssssssss..................... [ 43%]
+........................................................................ [ 54%]
+...........................sss.......................................... [ 65%]
+.................................................................F...... [ 76%]
+......................................................................x. [ 87%]
+........................................................................ [ 98%]
+.............                                                            [100%]
+================================== FAILURES ===================================
+___________ TestReplicatorQueryPerformance.test_rust_p95_under_10ms ___________
+tests\test_phase1_replicator_snapshot_verify.py:73: in test_rust_p95_under_10ms
+    assert p95 < 10.0, f"Rust P95={p95:.3f}ms 超过 10ms 阈值"
+E   AssertionError: Rust P95=14.443ms 超过 10ms 阈值
+E   assert 14.44270001957193 < 10.0
+============================== warnings summary ===============================
+tests\test_perf_10m_symbols.py:218
+  C:\git_work\callwarden\tests\test_perf_10m_symbols.py:218: PytestUnknownMarkWarning: Unknown pytest.mark.slow - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.slow
+
+tests\test_perf_10m_symbols.py:567
+  C:\git_work\callwarden\tests\test_perf_10m_symbols.py:567: PytestUnknownMarkWarning: Unknown pytest.mark.slow - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.slow
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_phase1_replicator_snapshot_verify.py::TestReplicatorQueryPerformance::test_rust_p95_under_10ms
+[safe-delete][SAFE_DELETE_BULK_CONFIRM_REQUIRED] {"count":723,"threshold":50,"scope":"turn","targets":["\\\\?\\C:\\Users\\wanpi\\AppData\\Local\\Temp\\pytest-of-wanpi\\garbage-1c8a756e-00e9-4c98-a786-7108f13907b1"],"targetCount":1}
+Exception ignored in atexit callback <function cleanup_numbered_dir at 0x000002A487993530>:
+Traceback (most recent call last):
+  File "C:\Python314\Lib\site-packages\_pytest\pathlib.py", line 370, in cleanup_numbered_dir
+    try_cleanup(path, consider_lock_dead_if_created_before)
+  File "C:\Python314\Lib\site-packages\_pytest\pathlib.py", line 341, in try_cleanup
+    maybe_delete_a_numbered_dir(path)
+  File "C:\Python314\Lib\site-packages\_pytest\pathlib.py", line 293, in maybe_delete_a_numbered_dir
+    rm_rf(garbage)
+  File "C:\Python314\Lib\site-packages\_pytest\pathlib.py", line 168, in rm_rf
+    shutil.rmtree(str(path), onexc=onerror)
+  File "C:\Users\wanpi\AppData\Local\Programs\WorkBuddy\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1362, in _safe_shutil_rmtree
+    _try_trash(abs_path, recursive=True)
+  File "C:\Users\wanpi\AppData\Local\Programs\WorkBuddy\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1129, in _try_trash
+    _check_bulk_delete_guard(abs_path)
+  File "C:\Users\wanpi\AppData\Local\Programs\WorkBuddy\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1005, in _check_bulk_delete_guard
+    _exit_bulk_guard_control(
+  File "C:\Users\wanpi\AppData\Local\Programs\WorkBuddy\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 978, in _exit_bulk_guard_control
+    raise SystemExit(1)
+SystemExit: 1

@@ -1,0 +1,17 @@
+feat(daemon-liveness): step#2 fix——C2 WMI/schtasks 中介启动 + C3 winerror=5 改走中介 fail-closed + C5 refresh 脚本同款修复 (T-1795912295988-d2241a30 卡#4-#6)
+
+- C2 server/daemon_autostart.py: _spawn_via_broker_win32（WMI Win32_Process.Create
+  首选，schtasks 备选，双失败结构化 OSError fail-closed）；PS 模板纯 ASCII +
+  base64(JSON) 占位符注入；临时 .ps1 -File 执行；CRT 引用与 env 过滤；
+  cmd.exe /c 包装持久日志重定向；Get-CimInstance 子进程 pid 轮询定位
+- C3 同文件: winerror=5（job 拒绝 breakaway，H1 连坐根因）改走中介不再静默
+  降级；801 保留降级 + C1 事件落盘；中介失败 fail-closed 不连坐
+- C5 scripts/refresh_shared_runtime.ps1: Start-DaemonDetached $LogPath 接线
+  （可继承句柄 + STARTF_USESTDHANDLES），$err -eq 5 改走 Start-DaemonViaWmiBroker
+- tests/test_daemon_autostart_windows.py: 新增 9 用例（broker 语义/回退/
+  fail-closed/ASCII 模板/引用与 env 过滤/C5 静态接线断言）
+- tests/test_host_process_registry.py: F6 用例 winerror=5 断言更新为走 broker
+  （与 C3 新语义对齐，保持套件绿色）
+
+测试: 52 passed, 1 skipped (autostart_windows + host_process_registry + daemon_mutex)
+探针: WMI Create ReturnValue=0 活体验证通过（evidence/_probe_wmi_broker.py）

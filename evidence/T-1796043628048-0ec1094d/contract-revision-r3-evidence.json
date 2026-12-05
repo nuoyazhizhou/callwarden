@@ -1,0 +1,83 @@
+{
+  "evidence_type": "task_contract_revision_r3_material",
+  "task_id": "T-1796043628048-0ec1094d",
+  "contract_id": "TC-T-1796043628048-0ec1094d",
+  "generated_at": "2026-11-30",
+  "generated_by": "planner（蓝图远）——只备材料，不执行 contract-revise（--role 仅允许 adjudicator）",
+  "baseline_head": "e82e9b8454103afd29532afabf564255b7aeaf3a（含设计 §9 增补提交）",
+  "r2_anchor": {
+    "revision": 2,
+    "contract_hash": "sha256:81f42275d8ef7d4081dc5863e90c726ef14e7d9eaf5afd944ed2dad832ffd722",
+    "verified_via": "cw task contract-show T-1796043628048-0ec1094d（2026-11-30 复读一致）"
+  },
+  "blocked_verdict": {
+    "verdict_id": "V-69e1a709e952eab563f8c5e8",
+    "overall": "block",
+    "contract_revision": 2,
+    "event": 973,
+    "findings_count": 7,
+    "projection": "lifecycle_status=review / workflow_status=remediation_pending / next_action=revise_current_step（daemon evaluator，required_role=executor）",
+    "blockers_owner_route": "3 条 blocker 全部 [owner_route:planner][scope:in_scope]",
+    "fact_check": "主理人已独立核验：task_collab_lease.rs / task_collab_verdict.rs / task_collab_lifecycle_apply.rs 对 cross_role_independence 的引用数为 0（planner 2026-11-30 grep 复测一致：3 文件均 0 命中）"
+  },
+  "three_blockers": [
+    {
+      "id": "B1",
+      "summary": "🔴 lease.acquire 生产入口无门禁",
+      "anchor": "dispatch.rs:3789 → TaskCollabStore::handle_lease_acquire（task_collab_lease.rs:1268，INSERT :1440）全文无判定；门禁在 task_loop/lifecycle_lease.rs:1068 write_acquire，唯一上游 lease_acquire(:946) 仅测试引用；task_loop 公共路由只开放 task.create/public_promote（route.rs:52-55），dispatch.rs:4065 注明 shim 已于 1D3B 移除"
+    },
+    {
+      "id": "B2",
+      "summary": "🔴 verdict.submit 同构缺口",
+      "anchor": "dispatch.rs:2253/:3798 → TaskCollabStore::handle_verdict_submit（task_collab_verdict.rs:7）全文无判定；门禁在 task_loop/verdict_evidence_gate.rs write_domain(:413 起，判定 :461)，submit_verdict(:351) 仅测试引用（lifecycle_lease_test.rs:1025/:1132、next_action_test.rs:582、verdict_evidence_gate_test.rs:288/:322）"
+    },
+    {
+      "id": "B3",
+      "summary": "🔴 task.apply/task.close 无 holder 历史检查（A1 明文含 apply/close）",
+      "anchor": "dispatch.rs:3752/:3753 → handle_task_apply(:125)/handle_task_close(:233)（task_collab_lifecycle_apply.rs）仅走 validate_lease_for_mutation(\"reviewer\")，从不调 validate_reviewer_lease_for_adjudication；后者生产调用方（task_collab_contract.rs:941/:1292/:1943、task_collab_lease.rs:765、task_collab_query.rs:276、task_supersede.rs:454/:804）不含 apply/close"
+    }
+  ],
+  "adjacent_non_blocking": [
+    "🟡 task_loop/bootstrap_review_bridge.rs:384 直插 active reviewer lease，仅比 reviewer 与 executor 的 agent_instance_id/session（:340-350），不比 agent_id 历史；introduced_by_change=no，登记 follow-up",
+    "🟡 identity_policy_repair 通道（task_collab_contract.rs:81）有 lease 校验无跨角色历史检查；登记 follow-up",
+    "ℹ️ 事实修正：contract-bootstrap 双路径（legacy 与 role_worker_v1）均无条件经 task_collab_contract.rs:941 validate_reviewer_lease_for_adjudication（在 policy 路由 :950 之前）——r1 排除项第 4 条 bootstrap(:958) 描述与代码不符，已在评审留痕修正"
+  ],
+  "r3_scope_diff": {
+    "added_files": [
+      "rust_ext/src/daemon/task_collab_lease.rs",
+      "rust_ext/src/daemon/task_collab_verdict.rs",
+      "rust_ext/src/daemon/task_collab_lifecycle_apply.rs"
+    ],
+    "retained_files_r2_verbatim": [
+      "rust_ext/src/daemon/task_collab_lifecycle.rs",
+      "rust_ext/src/daemon/task_collab_lifecycle_ops.rs",
+      "rust_ext/src/daemon/task_loop/lifecycle_lease.rs",
+      "rust_ext/src/daemon/task_loop/lifecycle_lease_test.rs",
+      "rust_ext/src/daemon/task_loop/verdict_evidence_gate.rs"
+    ],
+    "clause_changes": "仅增补 A6（生产接线 + store/RPC 级负向用例）；A1-A5 与关单门禁逐字保留 r2，A3 保持 r2 口径",
+    "risk_changes": "仅增补 1 条生产接线回归风险；r2 3 条 risks 逐字保留",
+    "unchanged": "interfaces / dependencies / handoff / identity_policy / profile / rollback 逐字保留 r2"
+  },
+  "execution_routing": {
+    "conclusion": "不新建任务、不建 child task：普通整改沿原任务 fix_defect 流转（task_collab_lifecycle.rs:1546-1550）。CLI 支持的主路由：reviewer 持 reviewer lease 发 cw task handoff --outcome reviewer_blocked --step-id null，daemon 原子绑定权威 block verdict 并创建 provenance-bound fix_defect，task review→in_progress（task_collab_lifecycle.rs:1551-1662）；executor 认领 fix_defect（task_collab_lease.rs:313/:356 允许 task-level remediation）。",
+    "alternatives": "task.remediation.create 为 RPC-only（无 CLI 子命令）且要求非空 source_step_id，本场景为 task-level findings 不首选；task report --fail 的自动 fix_defect 仅执行期适用，当前 3/3 done 不适用；task.reopen 仅改状态不建 step。",
+    "sequence": "adjudicator 执行 contract-revise r3（scope 先行）→ reviewer 发 reviewer_blocked handoff（物化 fix_defect）→ executor 认领实现 + store 级负向测试 → report 回审。",
+    "pre_cutover_note": "全部走 daemon 既有受支持路径，不依赖 executor_replan_requested 持久化能力，无治理缺口登记需求"
+  },
+  "referenced_artifacts": [
+    {
+      "path": "evidence/T-1796043628048-0ec1094d/contract-r3.envelope.json",
+      "role": "r3 修订 envelope（adjudicator 经 --envelope-path 传入）"
+    },
+    {
+      "path": "evidence/T-1796043628048-0ec1094d/contract-revision-r3-handoff.md",
+      "role": "adjudicator 命令模板 + executor 派工包要点"
+    },
+    {
+      "path": "evidence/T-1796043628048-0ec1094d/contract-r2.envelope.json",
+      "role": "r2 备料原件（本 r3 的逐字保留基线）"
+    }
+  ],
+  "sha256_manifest": "envelope 与 evidence 的 SHA-256 由 planner 落盘后计算，写入 contract-revision-r3-handoff.md 哈希清单；--evidence-hash 须传本文件落盘后的实际 SHA-256。"
+}

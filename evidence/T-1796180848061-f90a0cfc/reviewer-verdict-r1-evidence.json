@@ -1,0 +1,61 @@
+{
+  "task_id": "T-1796180848061-f90a0cfc",
+  "reviewer": {
+    "agent_id": "wb-reviewer-stepless-adj-f90a-r1",
+    "session_id": "sess-rv-stepless-adj-f90a-r1-0829",
+    "model_id": "workbuddy-agent-reviewer-f90a-r1",
+    "role": "reviewer"
+  },
+  "review_scope": {
+    "baseline": "3863334",
+    "head": "af30621",
+    "step1_commit": "3ca07c9",
+    "step2_commit": "00a0bc1",
+    "step3_commit": "af30621",
+    "actual_changed_files": [
+      "cli/main.py",
+      "rust_ext/src/daemon/task_collab_lifecycle.rs",
+      "rust_ext/src/daemon/task_collab_tests_governance.rs",
+      "tests/test_task_handoff_structured.py"
+    ],
+    "actual_file_count": 4,
+    "kiro_specs_changes": 0,
+    "whitelist_deviation": "tests/test_task_handoff_structured.py 不在 step#3 target_file 白名单（cli/main.py）内；executor 已在 report req-ee0e233d655f 完整披露；主理人已裁决不因白名单偏差 BLOCKED；评审 diff 实查该文件内容正确（断言真实对齐新语义、无夹带改动），机制欠账登记为 F1"
+  },
+  "item_conclusions": {
+    "fail_closed_no_regression": "task_collab_lifecycle.rs:1591-1618：adjudicator_accepted 事务内 COUNT(*) 权威判定——stepless(count=0)+非空 step_id 拒（E_HANDOFF_STEP_REQUIRED）、stepful(count>0)+null 拒（E_HANDOFF_STEP_REQUIRED，文案 fail-closed）；task_steps 非空其余校验零追加、零变化。envelope 层放行清单（1311 行）与事务内判定互补，无旁路。",
+    "none_false_arm": "task_collab_lifecycle.rs:1764-1775：(None,false) 臂仍仅限 reviewer_blocked；adjudicator_returned 在 stepless BLOCKED verdict 上 fail-closed——source_overall='pass' 查询无 pass verdict 时 E_REMEDIATION_VERDICT_REQUIRED；stepful pass verdict + task-level returned 走 (None,_) → E_REMEDIATION_VERDICT_STEP_MISMATCH（负例测试覆盖）。未被意外放行。",
+    "provenance": "returned 臂 fix_defect metadata（2078-2086 行）：source_outcome=adjudicator_returned、source_verdict_id 绑定 pass verdict、remediation_of_step_id=null 按既有 task-level 空引约定；stepless reviewer_pass verdict step_id 存库空串与 (None,true) 放行臂精确匹配；E_REMEDIATION_SOURCE_STEP_INVALID 拒伪造 step 引用。与既有 reviewer_blocked stepful/stepless 语义一致。",
+    "cli_alignment": "cli/main.py:3648-3659 null-step 放行清单 = reviewer_blocked/reviewer_pass/adjudicator_accepted/adjudicator_returned，与 daemon envelope 层清单（1311-1318 行）严格一致，无多放 outcome；F3 docstring 如实描述与 db/db_tasks 副本分叉（实查 db_tasks 副本无 null-step 规则且 CLI 无 import，声明属实）。更新后测试 test_cli_normalize_accepts_adjudicator_null_step_for_stepless_task 真实覆盖双 outcome（accepted not_applicable / returned not_required 路由均断言）。",
+    "whitelist_deviation_file_content": "tests/test_task_handoff_structured.py 改动仅一处：存量拒绝测试改为双 outcome 放行断言（原断言与新语义直接冲突，必须同步），无夹带其他改动；route/independence 参数与 daemon 路由表一致。",
+    "impact_radius": "handle_task_handoff 调用方仅 dispatch.rs:1546/1552（MCP 路由）与 dispatch.rs:3741（RPC 路由），共用同一 TaskCollabStore 实现，无旁路；normalize_structured_handoff 调用方仅 cli/main.py:5151（发送前校验）。本轮未改 dispatch.rs，wiring 沿用上游卡已验证拓扑。"
+  },
+  "test_rerun": [
+    {"command": "cargo test task_collab --lib (rust_ext)", "result": "228 passed; 0 failed（与 executor step#2 报告一致；首次因 LNK1104 文件锁失败，排除环境因素后复跑通过）"},
+    {"command": "cargo test test_task_handoff_stepless_adjudicator_arms_and_step_guard --lib", "result": "1 passed（新增测试定点确认）"},
+    {"command": "python -m pytest tests/test_task_handoff_structured.py -v (Python 3.14.3)", "result": "9 passed（与 executor step#3 报告一致）"},
+    {"command": "sha256(evidence/T-1796180848061-f90a0cfc/step3-pytest.log)", "result": "55cf85556f9212aec3cf3688ddb048b901ad2536966113215358784c657a7532（与派工单一致）；step1 log 227 passed、step2 log 228 passed 与报告一致"}
+  ],
+  "coverage_matrix": [
+    {"case": "stepless adjudicator_accepted task-level 收口（step_id=null）", "coverage": "handler 级测试覆盖", "test": "test_task_handoff_stepless_adjudicator_arms_and_step_guard（accepted 臂）"},
+    {"case": "stepless 任务 accepted/returned 携带非空 step_id → 拒（禁伪造）", "coverage": "handler 级负例覆盖", "test": "同上（accepted→E_HANDOFF_STEP_REQUIRED；returned→E_REMEDIATION_SOURCE_STEP_INVALID）"},
+    {"case": "task_steps 非空 accepted step_id=null → E_HANDOFF_STEP_REQUIRED", "coverage": "handler 级负例覆盖", "test": "同上（stepful 回归段）"},
+    {"case": "task_steps 非空 returned step_id=null 引用带 step verdict → E_REMEDIATION_VERDICT_STEP_MISMATCH", "coverage": "handler 级负例覆盖", "test": "同上"},
+    {"case": "stepful accepted 绑定真实 step 收口语义零变化", "coverage": "handler 级测试覆盖", "test": "同上（stepful accepted 臂）"},
+    {"case": "returned 臂 provenance（source_outcome/source_verdict_id/remediation_of_step_id 空引）", "coverage": "handler 级测试覆盖（DB 实查断言）", "test": "同上（returned 臂 metadata 断言）"},
+    {"case": "(None,false) 臂 reviewer_blocked 专属（stepless BLOCKED verdict 上 returned 不放行）", "coverage": "代码路径复核 + 结构性 fail-closed（source_overall='pass' 查询）", "test": "代码复核；专项负例缺（见 F4）"},
+    {"case": "CLI adjudicator 双 outcome null step 放行", "coverage": "pytest 覆盖", "test": "test_cli_normalize_accepts_adjudicator_null_step_for_stepless_task"},
+    {"case": "CLI 其他 outcome null step 仍拒 / 路由与 identity 校验", "coverage": "存量 pytest 覆盖", "test": "test_normalize_structured_handoff_rejects_invalid_or_legacy_payload 等"},
+    {"case": "stepful null step 经 CLI 归一化拒绝", "coverage": "存量 pytest 覆盖", "test": "test_cli_normalize_rejects_null_step（首例）"},
+    {"case": "live daemon RPC 端到端（stepless adjudicator handoff 经真实 HTTP）", "coverage": "未覆盖——共享 daemon 为旧构建，不含本修复", "test": "缺口登记（F3）"}
+  ],
+  "findings": [
+    {"severity": "suggestion", "id": "F1", "file": "治理流程（step 白名单机制）", "category": "governance-process", "problem": "commit af30621 的第二文件 tests/test_task_handoff_structured.py 不在 step#3 target_file 白名单（cli/main.py）内。diff 实查内容正确且无夹带（原拒绝断言与新放行语义直接冲突，属必然伴随更新，上游卡 3863334 有同款先例），executor 已如实披露，不阻塞本交付", "suggestion": "step 白名单应允许 test 伴随文件（如 tests/test_*.py 自动随生产文件放行）或提供合法的合同增补路径，避免每次依赖主理人事后裁决"},
+    {"severity": "nit", "id": "F2", "file": "rust_ext/src/daemon/task_collab_lifecycle.rs", "line": 1268, "symbol": "handle_task_handoff", "category": "error-message-accuracy", "problem": "step_id 缺失/类型错误的 E_HANDOFF_STRUCTURED_REQUIRED 提示仍写'（task-level reviewer_blocked 可为 null）'，未随本轮放行语义更新（commit 声称 envelope 缺字段提示已更新，实际仅 E_HANDOFF_STEP_REQUIRED 一处更新）。信息不完整但不误导（reviewer_blocked 可为 null 属实）", "suggestion": "文案补齐：stepless 任务上 reviewer_pass/adjudicator_accepted/adjudicator_returned 亦可 null"},
+    {"severity": "nit", "id": "F3", "file": "live 验证环境", "category": "verification-gap", "problem": "共享 daemon 为旧构建（不含本修复），stepless adjudicator handoff 的 live RPC 端到端不可行；以 handler 级测试覆盖为准（dispatch.rs 两路由共用同一 handler，无旁路，缺口与上游卡同源）", "suggestion": "daemon 重启窗口后补一次 live 端到端冒烟"},
+    {"severity": "nit", "id": "F4", "file": "rust_ext/src/daemon/task_collab_tests_governance.rs", "category": "test-coverage-gap", "problem": "stepless 任务仅有 BLOCK verdict（无 pass verdict）时 adjudicator_returned 的 E_REMEDIATION_VERDICT_REQUIRED 臂无专项 handler 负例；fail-closed 由 source_overall='pass' 查询结构性保证，风险低", "suggestion": "后续如触碰 remediation 分支可补该负例"}
+  ],
+  "verdict": "PASS",
+  "view_manifest_hash": "5f7d48e9f9126300ee3d90c8b1937dffd81ebdeabd9d04eb40b7a3d5a5a60d61",
+  "snapshot_id": "e1d66792b08f1317"
+}

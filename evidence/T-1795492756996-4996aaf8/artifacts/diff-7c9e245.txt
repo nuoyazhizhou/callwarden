@@ -1,0 +1,401 @@
+commit 7c9e2454c789651b2e421a4147fb571868202427
+Author: nuoyazhizhou <nuoyazhizhou@hotmail.com>
+Date:   Thu Nov 26 02:56:05 2026 +0800
+
+    fix(daemon): report 阶段提前校验 evidence 消除 handoff 死锁
+    
+    handle_task_report：任务进入 review（next_status=review）但
+    evidence_path/evidence_hash 为空时提前拒绝（新错误码
+    E_REPORT_EVIDENCE_REQUIRED），错误信息给出补带证据重报的恢复指引，
+    拒绝发生在任何状态写入之前，状态不推进、不落 reported event。
+    
+    handle_task_handoff：executor_ready_for_review 的 provenance 校验细分
+    「原 report 未携带证据」为新错误码 E_HANDOFF_REPORT_EVIDENCE_MISSING，
+    message 指明根因与恢复路径；E_HANDOFF_REPORT_PROVENANCE_MISMATCH 保留
+    给真正的三元组不一致。
+    
+    测试：新增 2 个负面测试（缺 evidence 终态 report 被拒且含恢复指引、
+    历史空证据 report 的 handoff 细分错误码与恢复路径），既有 4 处进
+    review 的 report 调用补齐 evidence。task_collab 单测 187 通过 0 失败。
+    
+    任务: T-1795492756996-4996aaf8
+
+diff --git a/rust_ext/src/daemon/task_collab_lifecycle.rs b/rust_ext/src/daemon/task_collab_lifecycle.rs
+index 40a0c15..d257a4a 100644
+--- a/rust_ext/src/daemon/task_collab_lifecycle.rs
++++ b/rust_ext/src/daemon/task_collab_lifecycle.rs
+@@ -486,6 +486,18 @@ impl TaskCollabStore {
+             next_status = "in_progress".to_string();
+         }
+ 
++        // 证据契约对齐：任务进入 review 后，executor 的唯一出口是
++        // task.handoff(executor_ready_for_review)，其 evidence 三元组必须与
++        // 最近一条 'reported' event 完全一致。空证据的终态 report 会在 handoff
++        // 处形成死锁（非空 evidence 撞 provenance mismatch，空 evidence 撞
++        // STRUCTURED_REQUIRED），因此在此提前拒绝并给出恢复指引，不改变成功路径。
++        if next_status == "review" && (evidence_path.is_empty() || evidence_hash.is_empty()) {
++            return Err(DaemonRpcError::new(
++                "E_REPORT_EVIDENCE_REQUIRED",
++                "task.report 缺少后续 handoff 必需的 evidence_path/evidence_hash（任务将进入 review），已拒绝且未推进状态；请补带 evidence_path/evidence_hash 的 task.report（生成新 request_id）后重试",
++            ));
++        }
++
+         let updated = tx
+             .execute(
+                 "UPDATE tasks SET status = ?1, updated_at = ?2 WHERE id = ?3",
+@@ -1369,6 +1381,17 @@ impl TaskCollabStore {
+                 || reported_evidence_path != evidence_path
+                 || reported_evidence_hash != evidence_hash
+             {
++                // 细分「原 report 未携带证据」与真正的三元组不一致：前者只需补带
++                // 证据重报即可恢复，错误信息必须给出该恢复路径，避免 provenance 死锁。
++                if reported_evidence_path.is_empty() || reported_evidence_hash.is_empty() {
++                    return Err(DaemonRpcError::new(
++                        "E_HANDOFF_REPORT_EVIDENCE_MISSING",
++                        format!(
++                            "原 report（request_id={}）未携带 evidence_path/evidence_hash，无法与 handoff 证据三元组对齐；请补带证据的 task.report 生成新 request_id 后重试 handoff",
++                            report_request_id
++                        ),
++                    ));
++                }
+                 return Err(DaemonRpcError::new(
+                     "E_HANDOFF_REPORT_PROVENANCE_MISMATCH",
+                     "report_request_id 与 step_id/evidence_path/evidence_hash 不一致",
+diff --git a/rust_ext/src/daemon/task_collab_tests_core.rs b/rust_ext/src/daemon/task_collab_tests_core.rs
+index 551e1e3..3eda532 100644
+--- a/rust_ext/src/daemon/task_collab_tests_core.rs
++++ b/rust_ext/src/daemon/task_collab_tests_core.rs
+@@ -89,6 +89,8 @@ use super::support::*;
+             "task_id": "T-TEST-001",
+             "summary": "Fixed memory leak",
+             "snapshot_id": "snapshot-test-001",
++            "evidence_path": "deliverables/fix.md",
++            "evidence_hash": "sha256:fix-001",
+             "agent_session_id": "session-123"
+         });
+         let report_res = store
+@@ -1055,7 +1057,8 @@ use super::support::*;
+         let report = store.handle_task_report(peer.clone(), &serde_json::json!({
+             "task_id":"T-THREAD-REVISE", "step_id":remediation_one,
+             "agent_session_id":"executor-session", "identity":executor_identity,
+-            "summary":"first revision done", "success":true, "snapshot_id":"snapshot-thread-revise"
++            "summary":"first revision done", "success":true, "snapshot_id":"snapshot-thread-revise",
++            "evidence_path":"deliverables/thread-revise-1.md", "evidence_hash":"sha256:thread-revise-1"
+         })).unwrap();
+         assert_eq!(report["status"], "review");
+ 
+@@ -1943,6 +1946,8 @@ plan_file 路径步骤持久化用例乙。
+                     "summary": "done",
+                     "success": true,
+                     "snapshot_id": "snapshot-identity-001",
++                    "evidence_path": "deliverables/identity-001.md",
++                    "evidence_hash": "sha256:identity-001",
+                     "identity": {
+                         "agent_id": "agent-identity",
+                         "session_id": "session-identity",
+@@ -2059,6 +2064,7 @@ plan_file 路径步骤持久化用例乙。
+                     "summary": "reported with authoritative snapshot",
+                     "snapshot_id": snapshot_id,
+                     "evidence_path": "deliverables/report.md",
++                    "evidence_hash": "sha256:report-snapshot-001",
+                     "success": true
+                 }),
+             )
+@@ -2212,6 +2218,297 @@ plan_file 路径步骤持久化用例乙。
+         assert_eq!(status, "in_progress");
+     }
+ 
++    #[test]
++    fn test_report_requires_evidence_when_entering_review_and_recovers_via_rereport() {
++        let (_dir, db_path) = temp_db();
++        let store = TaskCollabStore::new(&db_path)
++            .unwrap()
++            .with_clock(Arc::new(AuthoritativeClock::new()));
++        let peer = PeerCredential::new_unix(1000, 1000, 1234);
++        let mut executor_identity = lease_identity(
++            "agent-evidence-guard",
++            "evidence-guard-session",
++            "model-test",
++            "executor",
++        );
++        executor_identity["agent_instance_id"] = Value::String("agent-evidence-guard-inst".into());
++        seed_workspace(&store);
++        register_agent_with_identity(
++            &store,
++            &peer,
++            "agent-evidence-guard",
++            "agent-evidence-guard-inst",
++            "evidence-guard-session",
++            "executor",
++        );
++        store
++            .handle_task_create(
++                peer.clone(),
++                &serde_json::json!({
++                    "workspace_id": 1, "workspace_instance_id": "ws-inst-test",
++                    "task_id": "T-EVIDENCE-GUARD", "title": "evidence guard",
++                    "steps": [{"action": "implement", "target_file": "src/lib.rs", "check_items": "focused"}],
++                    "identity_policy": "legacy_identity_v1",
++                    "role_contracts": p0l_governance_roles()
++                }),
++            )
++            .unwrap();
++        let step_id: String = {
++            let conn = store.conn.lock().unwrap();
++            conn.query_row(
++                "SELECT id FROM task_steps WHERE task_id='T-EVIDENCE-GUARD'",
++                [],
++                |r| r.get(0),
++            )
++            .unwrap()
++        };
++        store
++            .handle_task_claim(
++                peer.clone(),
++                &serde_json::json!({
++                    "task_id": "T-EVIDENCE-GUARD",
++                    "agent_session_id": "evidence-guard-session",
++                    "identity": executor_identity.clone()
++                }),
++            )
++            .unwrap();
++
++        // 负面：终态 report 不带 evidence → 提前拒绝；状态不推进、不落 reported event。
++        let err = store
++            .handle_task_report(
++                peer.clone(),
++                &serde_json::json!({
++                    "task_id": "T-EVIDENCE-GUARD", "step_id": step_id,
++                    "agent_session_id": "evidence-guard-session", "identity": executor_identity.clone(),
++                    "summary": "done without evidence", "success": true,
++                    "snapshot_id": "snapshot-evidence-guard"
++                }),
++            )
++            .unwrap_err();
++        assert_eq!(err.code, "E_REPORT_EVIDENCE_REQUIRED");
++        assert!(
++            err.message.contains("补带 evidence_path/evidence_hash 的 task.report"),
++            "错误信息必须给出恢复指引: {}",
++            err.message
++        );
++        {
++            let conn = store.conn.lock().unwrap();
++            let status: String = conn
++                .query_row(
++                    "SELECT status FROM tasks WHERE id='T-EVIDENCE-GUARD'",
++                    [],
++                    |r| r.get(0),
++                )
++                .unwrap();
++            assert_eq!(status, "in_progress");
++            let reported: i64 = conn
++                .query_row(
++                    "SELECT COUNT(*) FROM task_events
++                     WHERE task_id='T-EVIDENCE-GUARD' AND reason_code='reported'",
++                    [],
++                    |r| r.get(0),
++                )
++                .unwrap();
++            assert_eq!(reported, 0);
++        }
++
++        // 恢复路径：补带证据重报（新 request_id）→ 进 review →
++        // handoff 用新 request_id 与一致证据三元组成功。
++        let report = store
++            .handle_task_report(
++                peer.clone(),
++                &serde_json::json!({
++                    "task_id": "T-EVIDENCE-GUARD", "step_id": step_id,
++                    "agent_session_id": "evidence-guard-session", "identity": executor_identity.clone(),
++                    "summary": "done with evidence", "success": true,
++                    "snapshot_id": "snapshot-evidence-guard",
++                    "request_id": "report-evidence-guard-2",
++                    "evidence_path": "deliverables/evidence-guard.md",
++                    "evidence_hash": "sha256:evidence-guard-2"
++                }),
++            )
++            .unwrap();
++        assert_eq!(report["status"], "review");
++        let lease = store
++            .handle_lease_acquire(
++                peer.clone(),
++                &serde_json::json!({
++                    "task_id": "T-EVIDENCE-GUARD", "role": "executor",
++                    "ttl_seconds": 3600.0, "identity": executor_identity.clone()
++                }),
++            )
++            .unwrap();
++        let handoff = store
++            .handle_task_handoff(
++                peer.clone(),
++                &serde_json::json!({
++                    "task_id": "T-EVIDENCE-GUARD", "from_role": "executor",
++                    "outcome": "executor_ready_for_review", "next_role": "reviewer",
++                    "next_action": "review", "reason": "delivery complete",
++                    "independence_requirement": "required",
++                    "request_id": "handoff-evidence-guard-1",
++                    "step_id": step_id, "report_request_id": "report-evidence-guard-2",
++                    "evidence_path": "deliverables/evidence-guard.md",
++                    "evidence_hash": "sha256:evidence-guard-2",
++                    "identity": executor_identity.clone(),
++                    "lease_token": lease["token"], "fencing_counter": lease["fencing_counter"]
++                }),
++            )
++            .unwrap();
++        assert_eq!(handoff["status"], "review");
++    }
++
++    #[test]
++    fn test_handoff_missing_report_evidence_reports_recovery_path() {
++        let (_dir, db_path) = temp_db();
++        let store = TaskCollabStore::new(&db_path)
++            .unwrap()
++            .with_clock(Arc::new(AuthoritativeClock::new()));
++        let peer = PeerCredential::new_unix(1000, 1000, 1234);
++        let mut executor_identity = lease_identity(
++            "agent-legacy-evidence",
++            "legacy-evidence-session",
++            "model-test",
++            "executor",
++        );
++        executor_identity["agent_instance_id"] =
++            Value::String("agent-legacy-evidence-inst".into());
++        seed_workspace(&store);
++        register_agent_with_identity(
++            &store,
++            &peer,
++            "agent-legacy-evidence",
++            "agent-legacy-evidence-inst",
++            "legacy-evidence-session",
++            "executor",
++        );
++        store
++            .handle_task_create(
++                peer.clone(),
++                &serde_json::json!({
++                    "workspace_id": 1, "workspace_instance_id": "ws-inst-test",
++                    "task_id": "T-LEGACY-EVIDENCE", "title": "legacy evidence",
++                    "steps": [{"action": "implement", "target_file": "src/lib.rs", "check_items": "focused"}],
++                    "identity_policy": "legacy_identity_v1",
++                    "role_contracts": p0l_governance_roles()
++                }),
++            )
++            .unwrap();
++        let step_id: String = {
++            let conn = store.conn.lock().unwrap();
++            conn.query_row(
++                "SELECT id FROM task_steps WHERE task_id='T-LEGACY-EVIDENCE'",
++                [],
++                |r| r.get(0),
++            )
++            .unwrap()
++        };
++        store
++            .handle_task_claim(
++                peer.clone(),
++                &serde_json::json!({
++                    "task_id": "T-LEGACY-EVIDENCE",
++                    "agent_session_id": "legacy-evidence-session",
++                    "identity": executor_identity.clone()
++                }),
++            )
++            .unwrap();
++        store
++            .handle_task_report(
++                peer.clone(),
++                &serde_json::json!({
++                    "task_id": "T-LEGACY-EVIDENCE", "step_id": step_id,
++                    "agent_session_id": "legacy-evidence-session", "identity": executor_identity.clone(),
++                    "summary": "done", "success": true,
++                    "snapshot_id": "snapshot-legacy-evidence",
++                    "request_id": "report-legacy-1",
++                    "evidence_path": "deliverables/legacy-1.md",
++                    "evidence_hash": "sha256:legacy-1"
++                }),
++            )
++            .unwrap();
++
++        // 模拟历史遗留：report event 的 evidence 被置空（旧版本空证据落库）。
++        {
++            let conn = store.conn.lock().unwrap();
++            conn.execute(
++                "UPDATE task_events SET evidence_path='', evidence_hash=''
++                 WHERE task_id='T-LEGACY-EVIDENCE' AND request_id='report-legacy-1'",
++                [],
++            )
++            .unwrap();
++        }
++
++        let lease = store
++            .handle_lease_acquire(
++                peer.clone(),
++                &serde_json::json!({
++                    "task_id": "T-LEGACY-EVIDENCE", "role": "executor",
++                    "ttl_seconds": 3600.0, "identity": executor_identity.clone()
++                }),
++            )
++            .unwrap();
++        // 负面：handoff 撞上空证据 report → 细分错误码 + 恢复指引，
++        // 不再笼统报 provenance mismatch。
++        let err = store
++            .handle_task_handoff(
++                peer.clone(),
++                &serde_json::json!({
++                    "task_id": "T-LEGACY-EVIDENCE", "from_role": "executor",
++                    "outcome": "executor_ready_for_review", "next_role": "reviewer",
++                    "next_action": "review", "reason": "delivery complete",
++                    "independence_requirement": "required",
++                    "request_id": "handoff-legacy-1",
++                    "step_id": step_id, "report_request_id": "report-legacy-1",
++                    "evidence_path": "deliverables/legacy-1.md",
++                    "evidence_hash": "sha256:legacy-1",
++                    "identity": executor_identity.clone(),
++                    "lease_token": lease["token"], "fencing_counter": lease["fencing_counter"]
++                }),
++            )
++            .unwrap_err();
++        assert_eq!(err.code, "E_HANDOFF_REPORT_EVIDENCE_MISSING");
++        assert!(
++            err.message.contains("补带证据的 task.report"),
++            "错误信息必须给出恢复指引: {}",
++            err.message
++        );
++
++        // 恢复：补带证据重报（新 request_id）→ handoff 用新 request_id 成功。
++        store
++            .handle_task_report(
++                peer.clone(),
++                &serde_json::json!({
++                    "task_id": "T-LEGACY-EVIDENCE", "step_id": step_id,
++                    "agent_session_id": "legacy-evidence-session", "identity": executor_identity.clone(),
++                    "summary": "re-report with evidence", "success": true,
++                    "snapshot_id": "snapshot-legacy-evidence",
++                    "request_id": "report-legacy-2",
++                    "evidence_path": "deliverables/legacy-2.md",
++                    "evidence_hash": "sha256:legacy-2"
++                }),
++            )
++            .unwrap();
++        let handoff = store
++            .handle_task_handoff(
++                peer,
++                &serde_json::json!({
++                    "task_id": "T-LEGACY-EVIDENCE", "from_role": "executor",
++                    "outcome": "executor_ready_for_review", "next_role": "reviewer",
++                    "next_action": "review", "reason": "delivery complete",
++                    "independence_requirement": "required",
++                    "request_id": "handoff-legacy-2",
++                    "step_id": step_id, "report_request_id": "report-legacy-2",
++                    "evidence_path": "deliverables/legacy-2.md",
++                    "evidence_hash": "sha256:legacy-2",
++                    "identity": executor_identity.clone(),
++                    "lease_token": lease["token"], "fencing_counter": lease["fencing_counter"]
++                }),
++            )
++            .unwrap();
++        assert_eq!(handoff["status"], "review");
++    }
++
+     // ============================================================
+     // P0-L reviewer block repair（task.p0l_reviewer_block_repair）
+     // ============================================================

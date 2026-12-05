@@ -1,0 +1,40 @@
+{
+  "task_id": "T-1796177372737-cf978330",
+  "step_id": "S-1796177372743-cffd9d78",
+  "step_index": 2,
+  "action": "test",
+  "commits": {
+    "step1_verdict": "b59cac65863443ba573e6dbe90c13d9e1890406f",
+    "step2_handoff": "3863334e66416d0a575020316bb1afe8703bd842"
+  },
+  "test_commands": [
+    {"command": "cargo test --no-default-features --features sqlite-bundled --lib test_verdict_submit_stepless_task_level_arms_and_step_guard", "result": "ok. 1 passed; 0 failed"},
+    {"command": "cargo test --no-default-features --features sqlite-bundled --lib test_task_handoff_stepless_task_level_pass_and_blocked_arms", "result": "ok. 1 passed; 0 failed"},
+    {"command": "cargo test --no-default-features --features sqlite-bundled --lib -- daemon::task_collab", "result": "ok. 227 passed; 0 failed; 0 ignored（含两条新增 stepless 测试与全部既有 task_collab 测试，零破坏）"},
+    {"command": "cargo test --no-default-features --features sqlite-bundled --lib -- daemon::task_loop", "result": "ok. 277 passed; 0 failed; 0 ignored（含 verdict_evidence_gate / lifecycle_lease / task_contract_bootstrap 等关联域）"},
+    {"command": "cargo test --no-default-features --features sqlite-bundled --lib -- daemon::task_collab::tests verdict", "result": "ok. 240 passed; 0 failed（verdict 命名域全绿）"},
+    {"command": "pytest tests/test_task_handoff_structured.py -v", "result": "9 passed（含 2 条新增：reviewer_pass null step 放行 / adjudicator_returned null step 仍拒）"}
+  ],
+  "coverage_matrix": [
+    {"case": "stepless 任务 verdict PASS 臂（step_id=null）", "result": "pass", "test": "test_verdict_submit_stepless_task_level_arms_and_step_guard"},
+    {"case": "stepless 任务 verdict BLOCKED 臂（step_id=null）", "result": "pass", "test": "test_verdict_submit_stepless_task_level_arms_and_step_guard"},
+    {"case": "stepless 任务 verdict 携带非空 step_id → E_VERDICT_STEP_MISMATCH", "result": "pass（负例）", "test": "同上"},
+    {"case": "stepless verdict 以空 step_id 持久化（2 条）", "result": "pass", "test": "同上"},
+    {"case": "存量 step 任务 step_id 错误仍拒 E_VERDICT_STEP_MISMATCH", "result": "pass（负例回归）", "test": "同上"},
+    {"case": "存量 step 任务 step_id=null 仍拒 E_VERDICT_STEP_MISMATCH", "result": "pass（负例回归）", "test": "同上"},
+    {"case": "stepless reviewer_pass task-level handoff（step_id=null，verdict provenance 空 step 对齐）", "result": "pass", "test": "test_task_handoff_stepless_task_level_pass_and_blocked_arms"},
+    {"case": "stepless reviewer_pass 携带非空 step_id → E_HANDOFF_STEP_REQUIRED", "result": "pass（负例）", "test": "同上"},
+    {"case": "stepless reviewer_blocked task-level handoff（step_id=null）产出唯一 fix_defect、状态 in_progress", "result": "pass", "test": "同上"},
+    {"case": "存量 step 任务 reviewer_pass step_id=null 仍拒 E_HANDOFF_STEP_REQUIRED", "result": "pass（负例回归）", "test": "同上"},
+    {"case": "Python 侧 reviewer_pass null step 发送前放行 / adjudicator null step 仍拒", "result": "pass", "test": "tests/test_task_handoff_structured.py"}
+  ],
+  "daemon_round_trip_note": "当前运行时 daemon 为 b59f9615 构建（早于本修复）。两条 daemon RPC 路径（verdict.submit / task.handoff）的完整事务行为已由 handler 级测试覆盖（与 daemon dispatch 共用同一 TaskCollabStore 实现，零旁路）；运行时二进制需重建后方可在本任务评审环节做 live round-trip——该重建属 owner 侧运维动作，executor 未重启共享 daemon 以免影响在途会话。",
+  "identity": {
+    "agent_id": "agent-steplessfix-exec-r1-1796177500",
+    "agent_instance_id": "agent-steplessfix-exec-r1-1796177500-i1",
+    "session_id": "sess-steplessfix-exec-r1-1796177500",
+    "model_id": "glm-5.3-flash-steplessfix-exec-r1",
+    "lease_id": "L-85158f18b328a46e",
+    "lease_role": "implementer"
+  }
+}

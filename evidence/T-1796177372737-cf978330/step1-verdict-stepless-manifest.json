@@ -1,0 +1,45 @@
+{
+  "task_id": "T-1796177372737-cf978330",
+  "step_id": "S-1796177372743-cffc26dc",
+  "step_index": 0,
+  "action": "implement",
+  "commit": "b59cac65863443ba573e6dbe90c13d9e1890406f",
+  "commit_subject": "[T-1796177372737-cf978330 step#1] fix(daemon): verdict.submit stepless 分支",
+  "changed_files": [
+    "rust_ext/src/daemon/task_collab_verdict.rs",
+    "rust_ext/src/daemon/task_collab_tests_governance.rs"
+  ],
+  "implementation": {
+    "locus_verdict_step_guard": "rust_ext/src/daemon/task_collab_verdict.rs handle_verdict_submit（原 step_exists 命中校验处）",
+    "locus_step_id_parse": "rust_ext/src/daemon/task_collab_verdict.rs:21 起（step_id 由 required 改为可空解析）",
+    "semantics": [
+      "task_steps 为空（stepless）且 step_id 为 null/空：放行 task-level verdict，PASS 与 BLOCKED 双臂一致",
+      "stepless 任务携带非空 step_id：拒绝 E_VERDICT_STEP_MISMATCH（禁止伪造 step 引用）",
+      "task_steps 非空且 step_id 为 null/空：拒绝 E_VERDICT_STEP_MISMATCH（fail-closed 不回退）",
+      "task_steps 非空且 step_id 未命中：拒绝 E_VERDICT_STEP_MISMATCH（原语义不变）",
+      "stepless verdict 以空 step_id 持久化到 task_verdict_events.step_id（与 reviewer_pass task-level handoff 的空 source_step_id 对齐）"
+    ]
+  },
+  "tests": [
+    {
+      "command": "cargo test --no-default-features --features sqlite-bundled --lib test_verdict_submit_stepless_task_level_arms_and_step_guard",
+      "result": "ok. 1 passed; 0 failed",
+      "covers": "stepless PASS/BLOCKED 双臂放行、stepless 非空 step_id 拒绝、持久化空 step_id、存量 step 任务错误 step_id 拒绝、step_id=null 拒绝、命中真实 step 放行"
+    },
+    {
+      "command": "cargo test --no-default-features --features sqlite-bundled --lib -- daemon::task_collab::tests verdict",
+      "result": "ok. 240 passed; 0 failed",
+      "covers": "task_collab verdict 相关域既有测试零破坏（含 verdict_compat、lifecycle_lease、projection）"
+    }
+  ],
+  "negative_test": "stepless 任务提交非空 step_id（S-FAKE-STEP）→ E_VERDICT_STEP_MISMATCH；存量 step 任务 step_id=null → E_VERDICT_STEP_MISMATCH",
+  "daemon_round_trip": "pending（step#3 全量回归后随 handoff 域一并复验）",
+  "identity": {
+    "agent_id": "agent-steplessfix-exec-r1-1796177500",
+    "agent_instance_id": "agent-steplessfix-exec-r1-1796177500-i1",
+    "session_id": "sess-steplessfix-exec-r1-1796177500",
+    "model_id": "glm-5.3-flash-steplessfix-exec-r1",
+    "lease_id": "L-85158f18b328a46e",
+    "lease_role": "implementer"
+  }
+}

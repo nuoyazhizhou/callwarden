@@ -1,0 +1,23 @@
+{
+  "task_id": "T-1796194726760-5bf6b8b4",
+  "step_id": "S-1796194726770-5c968f10",
+  "action": "merge_branch",
+  "merge_commit": "8d8bdab (master 25bc377 ← run/adr-s1-task1 bcb7b2b，59 文件触碰面)",
+  "ledger_registration_commit": "754ae3d (master_merge_s1_20261202 登记 8d8bdab)",
+  "ledger_state": "三方自动合并 164 entries，无冲突，JSON 校验通过",
+  "ci_yml_handling": {
+    "backup": "evidence/T-MASTER-MERGE-20261202/ci-local-245-comments.patch",
+    "sequence": "checkout 恢复 → merge（merge commit 不含 245 注释）→ git apply 失败（行号偏移）→ 手工重放 2 行注释（L163/L618: mcp=244→245）",
+    "final_disposition": "归属确认+归属收走：并行会话在 754ae3d 之后提交 06e7b39（T-1796187953825-70595ac9 step#1 活文档计数补漏，diff 与手工重放逐字一致），ci.yml 现为 clean。245 注释归其所属任务收走，非 merge 吸入"
+  },
+  "parallel_session_events": [
+    "8e0b70a：T-1796187953825 step#1 query_write_audit_events facade + RP-08 收口（合并之后落库，父=8d8bdab；本任务 ledger 登记 754ae3d 基于其上，754ae3d 父=8e0b70a）",
+    "06e7b39：T-1796187953825 step#1 ci.yml 245 注释补漏（吸收了本任务手工重放的未提交修改，diff 逐字一致，归属任务自收，可接受；父=754ae3d）"
+  ],
+  "dirty_set": {
+    "before_merge": "204 项（30M + 174??）",
+    "after_merge_and_parallel": "ci.yml 已 clean（06e7b39）；其余 M 集与 untracked 未被 merge commit 吸入"
+  },
+  "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+  "created_at": "2026-12-02"
+}

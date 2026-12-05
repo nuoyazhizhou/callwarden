@@ -1,0 +1,67 @@
+{
+  "task_id": "T-1795831521518-0c880ea4",
+  "review_loop": "F7 整改复评（第 1 轮复评，结论 PASS）",
+  "reviewer": {
+    "agent_id": "reviewer-roofix-alm01",
+    "agent_instance_id": "reviewer-roofix-alm01",
+    "session_id": "sess-reviewer-roofix-alm01-20261125",
+    "model_id": "hunyuan-hy",
+    "role": "reviewer"
+  },
+  "reviewed_commit": "f12c95e",
+  "scope_files_actual": [
+    "server/daemon_autostart.py (+18)",
+    "server/web_gateway.py (+5/-2)",
+    "tests/test_host_process_registry.py (+104)",
+    "evidence/T-1795744094756-6b7ea004/f3-evidence.md (+44)"
+  ],
+  "scope_check": "四文件均经卡片 step 逗号分隔申报（step#0 daemon_autostart.py,host_process_registry.py；step#1 web_gateway.py,f3-evidence.md；step#2 tests）——F4 裁A 预防性流程修复已执行，申报纪律合格",
+  "finding_resolved": {
+    "finding": "F7 🟡 reconcile_stale 无生产调用方：崩溃残留 active 条目永不清（Rust daemon 从不触碰 registry 文件）",
+    "resolution": "选启动清理方案：spawn_http_daemon 在 host 锁临界区内、registry upsert 之前调 reconcile_stale(authority_id) 一次（Popen 后、register 前），失败 warning 不阻断启动。spawn 是本机自然重启清理点，一次调用既覆盖重启清理又消化长期积压。web_gateway.py :402-403 原不实注释（称权威 daemon 周期清理）同步更正。"
+  },
+  "executor_self_reported_risks": [
+    {
+      "risk": "O-R8：长效运行永不重启场景无周期清理（planner 登记交 reviewer 裁决）",
+      "verdict": "裁决：不阻断、不另立单，记已知限制。理由：注册表对守卫决策的唯一权威读者是 check_daemon_guard，位于 spawn 路径——现每次 spawn 在同一临界区内先 reconcile 后读写，注册表新鲜度在唯一需要它的决策点上已保证；「永不重启且永无 spawn」场景下无任何读者受残留影响（诊断面残留仅 cosmetic）。周期定时器会给客户端库引入线程/生命周期复杂度，无权威收益。"
+    },
+    {
+      "risk": "inspect 静态断言",
+      "verdict": "💭 接受：test_reconcile_static_wiring 为接线钉；reconcile 行为已有 test_reconcile_stale_startup_via_spawn 全真路径覆盖（真实生产 registry 模块 + tmp 隔离，仅 mock Popen/诊断/bind/health 外部副作用）"
+    },
+    {
+      "risk": "f3-evidence.md 首次落库含 F3 原始证据全文 + F7 更正",
+      "verdict": "💭 接受、证据链完好：实测该文件为纯追加——剥离「F7 更正说明」段后原始字节 sha256=510ac75c6401e6fe38480d7c55839c5e9acd9c3ba62bf48ff2d7bad7b9989898，与 F3 report 事件绑定值完全一致（字节级可复原）；更正内容（F3 commit message 与注释误称 reconcile_stale 周期清理）属实且披露充分。理想做法是更正只进本卡 f7-evidence.md，但就地追加未破坏可追溯性，不阻断"
+    }
+  ],
+  "verification": [
+    {
+      "check": "test_reconcile_stale_startup_via_spawn",
+      "result": "PASS：三个预置条目（死 daemon 1001 / 死 webui 1002 / 活 webui 9999）经真实 spawn 路径后，两条死条目标 stale、活条目不误伤；spawn 返回 endpoint 正常"
+    },
+    {
+      "check": "f3-evidence.md 字节级复原",
+      "result": "PASS：剥离 F7 更正段后 sha256=510ac75c… 与 F3 report 绑定一致"
+    },
+    {
+      "check": "web_gateway.py 注释更正",
+      "result": "PASS：不再声称周期清理，如实描述 spawn 启动清理唯一生产调用方"
+    },
+    {
+      "check": "回归（registry+mutex+autostart+gateway 六文件）",
+      "result": "124 passed, 1 skipped（环境性）"
+    },
+    {
+      "check": "evidence hash",
+      "result": "f7-evidence.md 实测 sha256=ddddb23aef4b9bfce66faf1f7a477d903ca4c24a8f4355308f3e05b594fd0dab，与 report 事件绑定值一致"
+    }
+  ],
+  "clause_results": [
+    {"clause": "RC-1 reconcile_stale 生产接入", "result": "pass", "evidence": "spawn 临界区内启动清理 + 全真路径测试"},
+    {"clause": "RC-2 O-R8 裁决", "result": "pass", "evidence": "唯一权威读者已在 spawn 路径覆盖，不另立单"},
+    {"clause": "RC-3 f3-evidence 更正不破坏证据链", "result": "pass", "evidence": "字节级复原原哈希一致"},
+    {"clause": "RC-4 申报纪律（逗号分隔全文件）", "result": "pass", "evidence": "4 文件全部经 step target_file 申报"}
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}

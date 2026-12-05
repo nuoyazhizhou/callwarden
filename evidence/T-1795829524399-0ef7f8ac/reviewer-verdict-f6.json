@@ -1,0 +1,64 @@
+{
+  "task_id": "T-1795829524399-0ef7f8ac",
+  "review_loop": "F6 整改复评（第 1 轮复评，结论 PASS）",
+  "reviewer": {
+    "agent_id": "reviewer-roofix-alm01",
+    "agent_instance_id": "reviewer-roofix-alm01",
+    "session_id": "sess-reviewer-roofix-alm01-20261125",
+    "model_id": "hunyuan-hy",
+    "role": "reviewer"
+  },
+  "reviewed_commit": "0d5f317",
+  "scope_files_actual": [
+    "server/daemon_autostart.py (+74/-27)",
+    "tests/test_host_process_registry.py (+86)"
+  ],
+  "scope_check": "两文件均在合同 r2 allowed_edit_scope 白名单内；卡片 step 已正确申报 daemon_autostart.py + tests（本次申报纪律合格）",
+  "finding_resolved": {
+    "finding": "F6 🟡 Windows spawn 缺 CREATE_BREAKAWAY_FROM_JOB（IDE job object kill-on-close 连坐风险）",
+    "resolution": "新增 _popen_detached_win32 helper：先以 DETACHED|NEW_PROCESS_GROUP|NO_WINDOW|BREAKAWAY_FROM_JOB 启动；winerror∈{5 ERROR_ACCESS_DENIED, 801 ERROR_NOT_IN_JOB} 时降级原三 flags 重试；其他 OSError 原样抛出。两处 spawn 点（_start_daemon_windows :349 / spawn_http_daemon :639）统一走 helper，局部重复 flag 定义清除。"
+  },
+  "executor_self_reported_risks": [
+    {
+      "risk": "O-R6：6520/46340 死因未实锤",
+      "verdict": "🟡 残留风险接受、不阻断：死因是否 job object 连坐未实证，但 CREATE_BREAKAWAY_FROM_JOB 是 Windows 文档化的唯一脱离机制，无论死因为何都是严格有益的防御性修复（加守卫不改变原成功路径，仅 job 拒绝时降级）。残留观察继续留痕。"
+    },
+    {
+      "risk": "inspect 静态断言",
+      "verdict": "💭 接受：test_spawn_http_daemon_uses_breakaway_helper 为接线钉（防 spawn_http_daemon 分支回退裸 Popen）；helper 本身已有行为测试覆盖（正常/降级/不可降级三场景经 _start_daemon_windows 真入口），静态钉只补 win32 分支接线，可接受"
+    },
+    {
+      "risk": "fallback 白名单仅 winerror 5/801",
+      "verdict": "正确取窄：5=job 无 BREAKAWAY_OK 权限、801=调用方不在 job 中，是仅有的两个「breakaway 不被允许」类错误；其余 OSError（如文件NotFound）原样抛出交调用方既有 except 处理，不掩盖真故障"
+    }
+  ],
+  "verification": [
+    {
+      "check": "test_spawn_breakaway_job_flags_and_fallback (a)(b)(c)",
+      "result": "PASS：正常路径 flags 含 breakaway 且 Popen 一次；winerror=5 降级重试去掉 breakaway 且 flags 等于原三 flags；winerror=2 原样抛出不重试"
+    },
+    {
+      "check": "test_spawn_http_daemon_uses_breakaway_helper",
+      "result": "PASS：spawn_http_daemon 源码含 _popen_detached_win32(cmd, child_env) 接线"
+    },
+    {
+      "check": "回归（registry+mutex+autostart+gateway 六文件）",
+      "result": "124 passed, 1 skipped（环境性）"
+    },
+    {
+      "check": "evidence hash",
+      "result": "f6-evidence.md 实测 sha256=28d6ae041d0026a1b07c6a7708d0dbefd6c71ebe8cb07874d599ace969594544，与 report 事件绑定值一致"
+    }
+  ],
+  "record_notes": [
+    "测试函数实为 2 个（test_spawn_breakaway_job_flags_and_fallback 含 3 场景 + test_spawn_http_daemon_uses_breakaway_helper），team-lead 转述「4 个测试函数」以账面为准（转述偏差，非 executor 责任）"
+  ],
+  "clause_results": [
+    {"clause": "RC-1 两处 spawn 点 breakaway", "result": "pass", "evidence": "helper 统一接线 + 行为测试经两入口"},
+    {"clause": "RC-2 降级 fallback 正确", "result": "pass", "evidence": "5/801 窄白名单 + 非名单错误原样抛出"},
+    {"clause": "RC-3 无 scope creep", "result": "pass", "evidence": "限于 spawn flags 与测试"},
+    {"clause": "RC-4 O-R6 残留定性", "result": "pass", "evidence": "防御性修复不依赖死因实证，残留留痕"}
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}

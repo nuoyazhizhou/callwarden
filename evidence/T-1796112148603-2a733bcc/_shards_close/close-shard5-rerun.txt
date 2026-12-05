@@ -1,0 +1,48 @@
+........................................................................ [ 10%]
+........................................................................ [ 21%]
+........................................................................ [ 32%]
+........................................................................ [ 43%]
+.......................sss.............................................. [ 54%]
+........................................................................ [ 65%]
+........................................................................ [ 75%]
+..................................F..................................... [ 86%]
+.........................................................sss......s..... [ 97%]
+................                                                         [100%]
+================================== FAILURES ===================================
+_______________ test_live_daemon_blocks_second_spawn_real_probe _______________
+tests\test_d3_real_process_spawn_guard.py:232: in test_live_daemon_blocks_second_spawn_real_probe
+    result = da.spawn_http_daemon(wait_window=0.3)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+server\daemon_autostart.py:1051: in spawn_http_daemon
+    proc = _popen_detached_win32(cmd, child_env)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+server\daemon_autostart.py:170: in _popen_detached_win32
+    return subprocess.Popen(cmd, creationflags=with_breakaway, **common)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_d3_real_process_spawn_guard.py:228: in _no_popen
+    raise AssertionError(f"daemon 存活时绝不应 Popen 第二实例: {cmd}")
+E   AssertionError: daemon 存活时绝不应 Popen 第二实例: ['C:\\git_work\\callwarden\\rust_ext\\target\\release\\cw-daemon.exe', '--http-bind', '127.0.0.1:8774']
+---------------------------- Captured stdout setup ----------------------------
+[w3_harness] find_daemon_binary -> C:\git_work\callwarden\rust_ext\target\debug\cw-daemon.exe sha256=DD01E1038A980E9948DB0E6B3BE933082B127E6472038D8EFC4253EDBB40D761
+=========================== short test summary info ===========================
+FAILED tests/test_d3_real_process_spawn_guard.py::test_live_daemon_blocks_second_spawn_real_probe
+[safe-delete][SAFE_DELETE_BULK_CONFIRM_REQUIRED] {"count":139,"threshold":50,"scope":"turn","targets":["\\\\?\\C:\\Users\\wanpi\\AppData\\Local\\Temp\\pytest-of-wanpi\\garbage-7d15307e-db63-47e7-92cf-5b7913618dd4"],"targetCount":1}
+Exception ignored in atexit callback <function cleanup_numbered_dir at 0x000002408606F530>:
+Traceback (most recent call last):
+  File "C:\Python314\Lib\site-packages\_pytest\pathlib.py", line 370, in cleanup_numbered_dir
+    try_cleanup(path, consider_lock_dead_if_created_before)
+  File "C:\Python314\Lib\site-packages\_pytest\pathlib.py", line 341, in try_cleanup
+    maybe_delete_a_numbered_dir(path)
+  File "C:\Python314\Lib\site-packages\_pytest\pathlib.py", line 293, in maybe_delete_a_numbered_dir
+    rm_rf(garbage)
+  File "C:\Python314\Lib\site-packages\_pytest\pathlib.py", line 168, in rm_rf
+    shutil.rmtree(str(path), onexc=onerror)
+  File "C:\Users\wanpi\AppData\Local\Programs\WorkBuddy\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1362, in _safe_shutil_rmtree
+    _try_trash(abs_path, recursive=True)
+  File "C:\Users\wanpi\AppData\Local\Programs\WorkBuddy\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1129, in _try_trash
+    _check_bulk_delete_guard(abs_path)
+  File "C:\Users\wanpi\AppData\Local\Programs\WorkBuddy\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1005, in _check_bulk_delete_guard
+    _exit_bulk_guard_control(
+  File "C:\Users\wanpi\AppData\Local\Programs\WorkBuddy\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 978, in _exit_bulk_guard_control
+    raise SystemExit(1)
+SystemExit: 1

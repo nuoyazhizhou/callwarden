@@ -1,0 +1,61 @@
+{
+  "task_id": "T-1795744096454-d0aa2a70",
+  "review_loop": "F5 整改复评（第 1 轮复评，结论 PASS）",
+  "reviewer": {
+    "agent_id": "reviewer-roofix-alm01",
+    "agent_instance_id": "reviewer-roofix-alm01",
+    "session_id": "sess-reviewer-roofix-alm01-20261125",
+    "model_id": "hunyuan-hy",
+    "role": "reviewer"
+  },
+  "reviewed_commit": "be4f2f5",
+  "scope_files_actual": [
+    "server/daemon_autostart.py (+13)",
+    "tests/test_host_process_registry.py (+52)"
+  ],
+  "scope_check": "两文件均在合同 r2 allowed_edit_scope 白名单内；但卡片 step 声明 target_file=server/host_process_registry.py（实际未改该文件）——同 F4 的建单申报纪律问题，按裁A 先例处理",
+  "finding_resolved": {
+    "finding": "F5 🟡 compare_with_manifest() 生产死代码（仅测试调用）",
+    "resolution": "选复用方案：authority_daemon_diagnostic 在 E_DAEMON_ALREADY_RUNNING 诊断中调用 compare_with_manifest，新增 manifest_comparison 字段（conflict/authority/manifest_alive/registry_active_daemons），旧字段全保留向后兼容。生产调用方落地，死代码消除。"
+  },
+  "executor_self_reported_risks": [
+    {
+      "risk": "① 诊断内重复读注册表+重复判活",
+      "verdict": "💭 nit 接受：诊断仅错误路径触发（E_DAEMON_ALREADY_RUNNING），注册表为小 JSON 文件，重复读开销可忽略；抽参重构 compare_with_manifest 签名的 churn 大于收益"
+    },
+    {
+      "risk": "② manifest pid/start_time 强转 int 掩盖异常",
+      "verdict": "不成立：daemon_autostart.py :478-489 已有 try/int/except(TypeError,ValueError)→None 安全网，非数字 pid 不会抛异常；且传入 compare_with_manifest 的是与外层 alive 判定同一份规范化值，双键口径一致（新测试 manifest_alive==alive 断言即锚定此点）"
+    },
+    {
+      "risk": "③ changes 白名单缺口",
+      "verdict": "同 F4 根因：建单申报纪律。声明文件（host_process_registry.py）实际未动，实际改动（daemon_autostart.py+tests）未申报。按裁A 先例接受 git commit+evidence+task-map 三重绑定；预防性过程修复=建单时逗号分隔申报全部涉及文件"
+    }
+  ],
+  "verification": [
+    {
+      "check": "test_authority_diagnostic_reuses_manifest_comparison",
+      "result": "PASS：真实调用 authority_daemon_diagnostic（仅 mock read_http_manifest），tmp_path 隔离注册表；断言 manifest_comparison 落地 + 原字段向后兼容 + 比对结论与外层 alive 同判"
+    },
+    {
+      "check": "回归：tests/test_host_process_registry.py + test_daemon_mutex.py",
+      "result": "36 passed, 1 skipped（1 skip 环境性）"
+    },
+    {
+      "check": "回归：tests/test_mcp_http_gateway.py",
+      "result": "47 passed"
+    },
+    {
+      "check": "evidence hash",
+      "result": "f5-evidence.md 实测 sha256=4fa6d9c9a5ebe210537164c80d8eb3e8bd1692f9f7874907f51bf8b29590dfc5，与 report 事件绑定值一致"
+    }
+  ],
+  "clause_results": [
+    {"clause": "RC-1 compare_with_manifest 生产复用", "result": "pass", "evidence": "authority_daemon_diagnostic 真实调用 + manifest_comparison 字段落地"},
+    {"clause": "RC-2 向后兼容", "result": "pass", "evidence": "旧字段全保留，测试断言原 key 齐全"},
+    {"clause": "RC-3 三项自报风险核清", "result": "pass", "evidence": "①💭 ②不成立 ③裁A"},
+    {"clause": "RC-4 无 scope creep", "result": "pass", "evidence": "+65 行限于诊断函数与测试"}
+  ],
+  "findings": [],
+  "verdict": "PASS"
+}

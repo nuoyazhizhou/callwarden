@@ -1,0 +1,44 @@
+{
+  "task_id": "T-1796190905326-9cc4683c",
+  "step_id": "S-1796190905339-9d92d460",
+  "step_index": 1,
+  "action": "implement",
+  "commit": "b82b24e",
+  "commit_subject": "[T-1796190905326-9cc4683c step#2] fix(daemon): next_action 评估器第四入口 stepless 臂（R3-N2）",
+  "changed_files": [
+    "rust_ext/src/daemon/task_loop/next_action.rs",
+    "rust_ext/src/daemon/task_loop/next_action_test.rs"
+  ],
+  "implementation": {
+    "locus_review_verdict_provenance_ok": "rust_ext/src/daemon/task_loop/next_action.rs review_verdict_provenance_ok 终判处（原 Ok(!step_id.trim().is_empty() && step_exists == 1)）",
+    "semantics": [
+      "事务内新增 COUNT(task_steps)==0（stepless）判定：放行 step_id 空串（与 collab verdict 侧 b59cac6 空串入账约定同风格）",
+      "stepless 任务 verdict 携带非空 step_id：拒绝（Ok(false) → 投影 governance_blocked，禁伪造 step 引用）",
+      "task_steps 非空任务维持 `非空 step_id + step_exists==1` 判定零变化",
+      "修复效果：stepless 任务 reviewer_pass verdict 在 reviewer lease 释放后投影为 READY/ADJUDICATE，不再落 governance_blocked 误导派工"
+    ]
+  },
+  "tests": [
+    {
+      "command": "cargo test --no-default-features --features sqlite-bundled --lib -- close_ stepless_ verdict_ adjudicator",
+      "log": "evidence/T-1796190905326-9cc4683c/step2-cargo-test.log",
+      "result": "ok. 70 passed; 0 failed; 0 ignored; 2269 filtered out",
+      "covers": "评估器投影双臂单测（stepless_pass_verdict_yields_adjudicate_not_governance_blocked / stepless_task_with_forged_step_id_verdict_stays_governance_blocked）+ 既有 verdict_evidence_gate/next_action 域零破坏"
+    },
+    {
+      "command": "cargo test --no-default-features --features sqlite-bundled --lib",
+      "log": "evidence/T-1796190905326-9cc4683c/full-lib-cargo-test.log",
+      "result": "ok. 2338 passed; 0 failed; 1 ignored",
+      "covers": "daemon 域全量回归"
+    }
+  ],
+  "negative_test": "stepless 任务 verdict 行携带伪造非空 step_id（S-FAKE-STEP）→ 评估器 provenance 拒绝 → BLOCKED/governance_blocked（fail-closed 不回退）",
+  "daemon_round_trip": "pending（step#3 全量回归后随 handoff 域一并复验）",
+  "identity": {
+    "agent_id": "closefix-exec-r1",
+    "session_id": "closefix-exec-r1-s1796219837.77087",
+    "model_id": "glm-5.3-flash",
+    "lease_id": "L-f6339105d5b5141b",
+    "lease_role": "implementer"
+  }
+}

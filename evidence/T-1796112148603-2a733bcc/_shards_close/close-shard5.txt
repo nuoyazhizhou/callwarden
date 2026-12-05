@@ -1,0 +1,184 @@
+........................................................................ [ 10%]
+..............F......................................................... [ 21%]
+........................................................................ [ 32%]
+........................................................................ [ 43%]
+.......................sss.............................................. [ 54%]
+........................................................................ [ 65%]
+........................................................................ [ 75%]
+........................................................................ [ 86%]
+.........................................................sss......s..... [ 97%]
+................                                                         [100%]
+================================== FAILURES ===================================
+________________ test_concurrent_append_no_loss_no_corruption _________________
+tests\test_cli_journal.py:63: in test_concurrent_append_no_loss_no_corruption
+    assert all(p.exitcode == 0 for p in procs), \
+E   AssertionError: [0, 0, 1, 1, 1, 1, ...]
+E   assert False
+E    +  where False = all(<generator object test_concurrent_append_no_loss_no_corruption.<locals>.<genexpr> at 0x000001FFD84C5BE0>)
+---------------------------- Captured stderr call -----------------------------
+Process Process-6:
+Process Process-5:
+Process Process-4:
+Process Process-3:
+Process Process-7:
+Process Process-8:
+Traceback (most recent call last):
+Traceback (most recent call last):
+Traceback (most recent call last):
+Traceback (most recent call last):
+Traceback (most recent call last):
+Traceback (most recent call last):
+  File "C:\Python314\Lib\multiprocessing\process.py", line 320, in _bootstrap
+    self.run()
+    ~~~~~~~~^^
+  File "C:\Python314\Lib\multiprocessing\process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\git_work\callwarden\tests\test_cli_journal.py", line 43, in _worker
+    append_event(
+    ~~~~~~~~~~~~^
+        event="claim_ok",
+        ^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+        db_path=db_path,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Python314\Lib\multiprocessing\process.py", line 320, in _bootstrap
+    self.run()
+    ~~~~~~~~^^
+  File "C:\Python314\Lib\multiprocessing\process.py", line 320, in _bootstrap
+    self.run()
+    ~~~~~~~~^^
+  File "C:\Python314\Lib\multiprocessing\process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\multiprocessing\process.py", line 320, in _bootstrap
+    self.run()
+    ~~~~~~~~^^
+  File "C:\Python314\Lib\multiprocessing\process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\multiprocessing\process.py", line 320, in _bootstrap
+    self.run()
+    ~~~~~~~~^^
+  File "C:\git_work\callwarden\tests\test_cli_journal.py", line 43, in _worker
+    append_event(
+    ~~~~~~~~~~~~^
+        event="claim_ok",
+        ^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+        db_path=db_path,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Python314\Lib\multiprocessing\process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\multiprocessing\process.py", line 320, in _bootstrap
+    self.run()
+    ~~~~~~~~^^
+  File "C:\git_work\callwarden\cli\journal.py", line 122, in append_event
+    conn = _connect_writable(path)
+  File "C:\git_work\callwarden\tests\test_cli_journal.py", line 43, in _worker
+    append_event(
+    ~~~~~~~~~~~~^
+        event="claim_ok",
+        ^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+        db_path=db_path,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Python314\Lib\multiprocessing\process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\git_work\callwarden\tests\test_cli_journal.py", line 43, in _worker
+    append_event(
+    ~~~~~~~~~~~~^
+        event="claim_ok",
+        ^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+        db_path=db_path,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\git_work\callwarden\cli\journal.py", line 122, in append_event
+    conn = _connect_writable(path)
+  File "C:\git_work\callwarden\cli\journal.py", line 73, in _connect_writable
+    conn.execute("PRAGMA synchronous=NORMAL")
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\multiprocessing\process.py", line 108, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\git_work\callwarden\cli\journal.py", line 122, in append_event
+    conn = _connect_writable(path)
+  File "C:\git_work\callwarden\tests\test_cli_journal.py", line 43, in _worker
+    append_event(
+    ~~~~~~~~~~~~^
+        event="claim_ok",
+        ^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+        db_path=db_path,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\git_work\callwarden\cli\journal.py", line 122, in append_event
+    conn = _connect_writable(path)
+  File "C:\git_work\callwarden\cli\journal.py", line 73, in _connect_writable
+    conn.execute("PRAGMA synchronous=NORMAL")
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\git_work\callwarden\cli\journal.py", line 79, in _connect_writable
+    conn.execute(_SCHEMA)
+    ~~~~~~~~~~~~^^^^^^^^^
+  File "C:\git_work\callwarden\cli\journal.py", line 122, in append_event
+    conn = _connect_writable(path)
+sqlite3.OperationalError: attempt to write a readonly database
+sqlite3.OperationalError: attempt to write a readonly database
+  File "C:\git_work\callwarden\cli\journal.py", line 73, in _connect_writable
+    conn.execute("PRAGMA synchronous=NORMAL")
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\git_work\callwarden\tests\test_cli_journal.py", line 43, in _worker
+    append_event(
+    ~~~~~~~~~~~~^
+        event="claim_ok",
+        ^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+        db_path=db_path,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+sqlite3.OperationalError: attempt to write a readonly database
+  File "C:\git_work\callwarden\cli\journal.py", line 79, in _connect_writable
+    conn.execute(_SCHEMA)
+    ~~~~~~~~~~~~^^^^^^^^^
+sqlite3.OperationalError: attempt to write a readonly database
+  File "C:\git_work\callwarden\cli\journal.py", line 122, in append_event
+    conn = _connect_writable(path)
+  File "C:\git_work\callwarden\cli\journal.py", line 73, in _connect_writable
+    conn.execute("PRAGMA synchronous=NORMAL")
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sqlite3.OperationalError: attempt to write a readonly database
+sqlite3.OperationalError: attempt to write a readonly database
+=========================== short test summary info ===========================
+FAILED tests/test_cli_journal.py::test_concurrent_append_no_loss_no_corruption
+[safe-delete][SAFE_DELETE_BULK_CONFIRM_REQUIRED] {"count":283,"threshold":50,"scope":"turn","targets":["\\\\?\\C:\\Users\\wanpi\\AppData\\Local\\Temp\\pytest-of-wanpi\\garbage-f23f47e4-fa45-4570-a26c-558e6749abb8"],"targetCount":1}
+Exception ignored in atexit callback <function cleanup_numbered_dir at 0x000001FFA5BFF530>:
+Traceback (most recent call last):
+  File "C:\Python314\Lib\site-packages\_pytest\pathlib.py", line 370, in cleanup_numbered_dir
+    try_cleanup(path, consider_lock_dead_if_created_before)
+  File "C:\Python314\Lib\site-packages\_pytest\pathlib.py", line 341, in try_cleanup
+    maybe_delete_a_numbered_dir(path)
+  File "C:\Python314\Lib\site-packages\_pytest\pathlib.py", line 293, in maybe_delete_a_numbered_dir
+    rm_rf(garbage)
+  File "C:\Python314\Lib\site-packages\_pytest\pathlib.py", line 168, in rm_rf
+    shutil.rmtree(str(path), onexc=onerror)
+  File "C:\Users\wanpi\AppData\Local\Programs\WorkBuddy\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1362, in _safe_shutil_rmtree
+    _try_trash(abs_path, recursive=True)
+  File "C:\Users\wanpi\AppData\Local\Programs\WorkBuddy\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1129, in _try_trash
+    _check_bulk_delete_guard(abs_path)
+  File "C:\Users\wanpi\AppData\Local\Programs\WorkBuddy\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 1005, in _check_bulk_delete_guard
+    _exit_bulk_guard_control(
+  File "C:\Users\wanpi\AppData\Local\Programs\WorkBuddy\resources\app.asar.unpacked\cli\vendor\sandbox-center-runtime-kit\shim\sitecustomize.py", line 978, in _exit_bulk_guard_control
+    raise SystemExit(1)
+SystemExit: 1

@@ -1,0 +1,38 @@
+{
+  "type": "governance_supersede_reconciliation",
+  "generated_at": "2026-12-01T07:52:00+08:00",
+  "generated_by": "callwarden-alm-team-lead (主理人对账核验，只读)",
+  "items": [
+    {
+      "old_task": "T-1795513182788-09a23f38",
+      "new_task": "T-1795513761767-d77a6c10",
+      "verdict": "duplicate_supersede",
+      "evidence": {
+        "step_mapping": "4 步一一对应：implement + fix×2 + test，同 scope rust_ext/src/daemon/fs_handlers.rs handle_build_graph_async",
+        "old_card_state": "0 提交，step#0 in_progress 其余 pending，contract 缺失（task_contract_revisions 无行）",
+        "new_card_state": "review / review_pending，4 步全 done",
+        "commits_on_new_card": ["e5ae0b9 fix(daemon): Step1 将 build_graph 15s 等待移出全局状态锁", "f595dac fix(daemon): handle_build_graph_async 方案② fail-fast 重建 open 失败出口，堵单飞泄漏"],
+        "commits_on_old_card": [],
+        "lease_history_on_old_card": []
+      }
+    },
+    {
+      "old_task": "T-1795451985855-842b3b64",
+      "new_task": "T-1795466935294-3433ca6c",
+      "verdict": "duplicate_supersede",
+      "evidence": {
+        "step_mapping": "3 步逐字相同：build_flight.rs BuildFlights::finish 审计回执 + fs_handlers.rs handle_build_graph_async 链完整性 + 补测试",
+        "old_card_state": "0 提交，step#0 in_progress 其余 pending，contract 缺失（task_contract_revisions 无行）",
+        "new_card_state": "review / review_pending，3 步全 done",
+        "commits_on_new_card": ["9496098 feat(daemon): build_graph 三出口落可验证审计回执", "1cca6aa refactor(daemon): 固化 build_flight 构建飞行状态前置"],
+        "commits_on_old_card": [],
+        "lease_history_on_old_card": []
+      }
+    }
+  ],
+  "root_cause_note": "两卡均为历史卡：建卡（2026-11-24）早于 Task Contract 强制流程，task_contract_revisions 无行，被 fail-closed evaluator 判 governance_blocked。工作已由同 scope 正常卡完成，非实现缺陷、非 daemon bug。",
+  "pending_similar_cards": {
+    "T-1795922510703-1e95366c": "probe 误建卡（533b84a 留档），无替代卡，本批不处置",
+    "T-1795466501274-269961ec": "role-contracts 探测卡（docs 两次确认 0/0 步），无替代卡，本批不处置"
+  }
+}

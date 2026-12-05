@@ -1,0 +1,18 @@
+{
+  "feature": "UA 深读报告整改（评审 UA-01-01/UA-01-02）",
+  "artifact_role": "task step-report evidence manifest",
+  "phase": "fix_defect step#3 S-f4129ac31b64646a85b15580",
+  "generated_at": "2026-12-01T11:15:00Z",
+  "task_id": "T-1795466680015-c461ec68",
+  "step_id": "S-f4129ac31b64646a85b15580",
+  "fix_commit": "a426efb3c794fce567faf27e5ceed8049dc6fa45",
+  "target_file": "docs/reports/testcode-11-repo-analysis-2026-11-23.md",
+  "result_summary": "27/28 条按源码订正：动作矩阵改为 change-classifier.ts 实际四档规则（无结构变更→SKIP、>30 文件或 >50%→FULL_UPDATE、目录变化或 >10 文件→ARCHITECTURE_UPDATE、其余→PARTIAL_UPDATE）；符号丢失门改为二元判定（validate-incremental-symbols.mjs:370-374 report.ok）并删除虚构 10% 阈值与失败升级 FULL_UPDATE 路径。6 条 🟡 顺带修正：26 条回退表述（file-analyzer.md:78/150）、30 条行号（SKILL.md:346,363,380）、32 条包名（graphology-communities-louvain）、不适用第4条归属（code-lesson-writer SKILL.md:678）、复核记录 agents 清单、第四节摘要行。锚点自查全部通过。",
+  "verification": {
+    "method": "逐条锚点核对源码文件与行号（change-classifier.ts、prepare-incremental.mjs、validate-incremental-symbols.mjs、prepare-symbol-retry.mjs、finalize-incremental.mjs、file-analyzer.md、SKILL.md、compute-batches.mjs、package.json），锚点自查全部通过",
+    "fix_commit": "a426efb3c794fce567faf27e5ceed8049dc6fa45",
+    "files_changed": ["docs/reports/testcode-11-repo-analysis-2026-11-23.md"],
+    "diff_stat": "1 file changed, 10 insertions(+), 10 deletions(-)"
+  },
+  "evidence_hash": "self"
+}

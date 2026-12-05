@@ -1,0 +1,50 @@
+{
+  "contract_id": "TC-T-1796043628048-0ec1094d",
+  "revision": 2,
+  "supersedes_revision": 1,
+  "supersedes_contract_hash": "sha256:7317a4e543232d2d4b3c6b293a9db942beb3011470a3e17f292d2d93ed5c2954",
+  "profile": "code_change",
+  "objective": "REQ-GAP | governance gap T-1796038874622-34ae9ae4（同一 agent 跨角色持有 lease 破坏独立性）| 🔴 blocker。Task Contract r2：仅在 r1 基础上修订验收条款 A3 的可实现口径——r1 A3 要求 step-resolve 的 lease 作用域由 implementer 改为 planner 后「implementer scope 被拒」；主理人已源码核实（2026-11-30）：validate_lease_for_mutation（rust_ext/src/daemon/task_loop/lifecycle_lease.rs:352）在查找侧经 canonical_claim_role（rust_ext/src/daemon/task_collab_shared.rs:328-335）归一，「implementer」与「planner」同归一为 executor 类、匹配同一 role 变体集，该后半句在 C-24 归一模型下行为层面不可实现（字面改 planner 行为零差异）。r2 将 A3 修订为「字面语义化 + 行为兼容既有工作流 + planner 语义归属以代码注释与静态/域级断言表达」。本修订不改验收实质、不改 allowed_edit_scope、不改任何其他条款：A1/A2/A4/A5 与关单门禁、interfaces、risks、rollback、dependencies、identity_policy 均逐字保留 r1。实现本体已完成：commit 3f223ce（step#0：判定函数 + acquire/verdict/adjudication 三入口接入）、1b8bc0e（step#0 补漏：Role Worker 路径 validate_reviewer_lease_proof_server_side 追加 holder 历史独立性检查）、908f473（step#1：step-resolve lease 作用域语义化 implementer 硬编码改 planner）；投影 2/3 done，step#2（test）in_progress。",
+  "source_provenance": "planner（蓝图远）contract r2 备料（2026-11-30，只备材料不执行 contract-revise——该命令 --role 仅允许 adjudicator）：修订动因与 C-24 归一证据经主理人源码核实并派工备料；r1 锚定 hash=sha256:7317a4e543232d2d4b3c6b293a9db942beb3011470a3e17f292d2d93ed5c2954（contract-show 复读一致）；备料基线 HEAD=1b8bc0e25a7429fb41290a8787332933be5a7f58。执行方：adjudicator 持五字段身份（role=adjudicator，agent_instance_id 非空）+ 本任务 active reviewer lease（由独立 reviewer 身份持有，如 callwarden-alm-reviewer）执行 cw task contract-revise；evidence: evidence/T-1796043628048-0ec1094d/contract-revision-r2-evidence.json。",
+  "interfaces": [
+    "E_GOVERNANCE_CROSS_ROLE_INDEPENDENCE（新错误码）",
+    "handle_task_step_resolve / validate_lease_for_mutation（scope 语义化）",
+    "lease.acquire / verdict.submit / contract-revise+apply+close reviewer holder 检查（三入口接入）",
+    "validate_cross_role_independence（新增判定函数，lifecycle_lease.rs）"
+  ],
+  "allowed_edit_scope": [
+    "rust_ext/src/daemon/task_collab_lifecycle.rs",
+    "rust_ext/src/daemon/task_collab_lifecycle_ops.rs",
+    "rust_ext/src/daemon/task_loop/lifecycle_lease.rs",
+    "rust_ext/src/daemon/task_loop/lifecycle_lease_test.rs",
+    "rust_ext/src/daemon/task_loop/verdict_evidence_gate.rs"
+  ],
+  "acceptance_clauses": [
+    "A1 三入口门禁：lease acquire（双活检查之后）、verdict submit（author=reviewer 检查之后）、contract-revise/apply/close 的 validate_reviewer_lease_for_adjudication 三处均接入历史角色独立性检查：target_role∈{reviewer,adjudicator} 且同 workspace_id+task_id+agent_id 历史存在 role∈{executor,implementer}（任意 status，含 released）→ 拒绝并返回 E_GOVERNANCE_CROSS_ROLE_INDEPENDENCE，fail-closed；按 agent_id 匹配，换 session_id 不构成规避",
+    "A2 方向性：governance→implementer 类方向 v1 不拦截（step-resolve 工作流依赖，设计 §4.1/§6）；并发双 acquire 竞态沿用现有事务+fencing counter，不新增窗口",
+    "A3 step-resolve lease scope 语义化：handle_task_step_resolve 的 validate_lease_for_mutation 作用域字面由 implementer 改为 planner（canonical_claim_role 归一同为 executor 类，行为兼容既有工作流；planner 语义归属以代码注释与静态/域级断言表达）；既有 step-resolve 工作流测试不回归（§7-2 同批实施）",
+    "A4 测试全绿：设计 §4.5 负向 4 组（①released executor→reviewer acquire 拒 ②executor→adjudicator verdict 拒 ③implementer→apply reviewer holder 拒 ④换 session 同 agent_id 仍拒）+ 正向 3 组（⑤不同 agent 全链通过 ⑥无 implementer 历史的 reviewer 正常 verdict ⑦既有 lease/verdict 回归）全绿；cargo test lifecycle_lease 与 cargo test verdict 过滤集不回归",
+    "A5 投影回归：py -3 cw.py task list / cw task governance-projection 无回归；legacy 脏数据场景按 agent_id+task_id 匹配加回归测试（设计 §6）",
+    "关单门禁：验收命令输出 + sha256 落 evidence 目录；§7-4 已批准的 Rust 重建 + daemon 重启随实现任务的验收步骤执行"
+  ],
+  "risks": [
+    "governance_exception 留痕事件（F-3 追认，设计 §5/§7-1）如 daemon 无该事件类型，作为验收外 follow-up 在任务描述登记，不阻塞实现",
+    "partial projection is forbidden：实现不得越 allowed_edit_scope；排除项：contract hash 计算、governance projection 展示字段、identity_policy、MCP schema、legacy 模板（设计 §8）",
+    "task_leases 历史含 legacy 脏数据时判定按 agent_id+task_id 匹配，与 workspace 脏数据无交集；实现时加回归测试"
+  ],
+  "rollback": [
+    "revert 单提交；新错误码 E_GOVERNANCE_CROSS_ROLE_INDEPENDENCE 为增量，旧客户端不受影响（设计 §8）"
+  ],
+  "dependencies": [
+    "authority: workspace_id=1 / workspace_instance_id=4baea3ff12c2ea5c（canonical：c:/git_work/callwarden）",
+    "baseline: HEAD=2e5242d2bc105ad0eed6f68ba70cf0837f4c21c7",
+    "design: docs/design/adjudicator-independence-gap.md（T-1796038874622-34ae9ae4 step#0，主理人已批准 §7 四项裁决与 §8 实现草案）",
+    "follow-up: 身份复用缺口另立任务（§7-3），F-4 的 19132/19133 事件在该任务处置；governance_exception 留痕随本批次实现落地或登记 follow-up"
+  ],
+  "handoff": {
+    "from": "executor",
+    "independence_requirement": "required",
+    "to": "reviewer"
+  },
+  "identity_policy": "legacy_identity_v1"
+}

@@ -1,0 +1,21 @@
+feat(daemon-liveness): step#3 test——E2 隔离 daemon 生命周期实验壳 + 全量结果 + 24h 观察 PARTIAL (T-1795912295988-d2241a30 卡#7-#8)
+
+- tests/test_daemon_liveness_experiment.py（新建）：三重隔离（临时 USERPROFILE +
+  临时 CW_DAEMON_TASK_DB + 127.0.0.1:6399，不碰 6374）的 E2 自动化壳；三场景
+  （legacy-degrade 降级复现 / broker WMI 中介 / breakaway-ok 对照）× 3 轮；
+  ctypes 完整签名；精确清理；pytest 门控默认 skip（CW_E2_EXPERIMENT=1 或直跑）
+- .design/daemon-liveness/experiment-results.md：追加 §8 E2 结果 + §9 24h 观察
+  （PARTIAL + 续观察约定）
+- .design/daemon-liveness/payloads/e2-results.json：全量结果
+  （schema cw.e2.daemon-lifecycle.v1）
+
+结果（3 组 × 3 轮，9/9 符合预测）：
+- legacy-degrade：died 3/3（winerror=5 → 降级 → 留 job → 4.1s 连坐）——H1 端到端
+  在真实 daemon 上闭合，可证伪预测未触发
+- broker：survived 3/3，daemon_in_host_job=0，300s 窗全程 /health 可用（ready
+  0.5-0.7s）——AC-02-2 / AC-03-2 PASS，WMI 中介活体全链验证通过
+- breakaway-ok：survived 3/3——F6 保留路径不回归（AC-02-4）
+- 共享 daemon pid 33172 前后留痕一致，未受扰
+
+回归：133 tests, 1 failed（test_daemon_autostart.py readiness probe 测试耦合
+旧降级路径速度假设，白名单外未改动，提请裁决）, 4 skipped（实验壳门控 3 + 既有 1）

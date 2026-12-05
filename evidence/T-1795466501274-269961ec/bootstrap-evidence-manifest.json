@@ -1,0 +1,23 @@
+{
+  "manifest_version": 1,
+  "task_id": "T-1795466501274-269961ec",
+  "title": "probe-role-contracts 探测卡治理收口（contract-bootstrap）",
+  "generated_at": "2026-12-02T18:15:00+08:00",
+  "generated_by": "callwarden-alm-team-lead (主理人治理材料准备)",
+  "steps": [
+    {
+      "step_id": "bootstrap",
+      "action": "governance-bootstrap",
+      "description": "为 0 steps/0 commits/无合同的历史探测卡补全 v1 治理合同，随后按无交付物路径完成评审与关闭",
+      "artifacts": [
+        "evidence/T-1795466501274-269961ec/bootstrap-envelope-r1.json"
+      ]
+    }
+  ],
+  "verification_basis": {
+    "task_show": "Steps (0); no inbound handoff; no evidence files prior to this bootstrap",
+    "git_log": "git log --all --grep 269961ec 无任何提交命中",
+    "reconciliation": "evidence/supersede-reconciliation/reconciliation-20261201.json 定性为 role-contracts 探测卡（docs 两次确认 0/0 步），无替代卡",
+    "note": "本卡无交付物，评审与裁决仅确认治理收口，不评估任何代码改动"
+  }
+}

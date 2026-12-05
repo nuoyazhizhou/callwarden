@@ -1,0 +1,46 @@
+{
+  "task_id": "T-1796190905326-9cc4683c",
+  "step_id": "S-1796190905339-9d933f04",
+  "step_index": 2,
+  "action": "test",
+  "commit": "25bc377",
+  "commit_subject": "[T-1796190905326-9cc4683c step#3] test(daemon): stepless 全链路收口回归",
+  "changed_files": [
+    "rust_ext/src/daemon/task_collab_tests_governance.rs",
+    "rust_ext/src/daemon/task_loop/next_action_test.rs"
+  ],
+  "implementation": {
+    "locus_full_chain": "rust_ext/src/daemon/task_collab_tests_governance.rs test_task_stepless_full_chain_apply_and_close（复用 seed_stepless_review_task 夹具）",
+    "locus_projection_tests": "rust_ext/src/daemon/task_loop/next_action_test.rs（评估器投影双臂，随 step#1 commit b82b24e 落地）",
+    "coverage": [
+      "stepless 全链路单测：reviewer_pass（task-level verdict step_id=null）→ adjudicator_accepted（task-level handoff）→ task.apply（pass verdict 过 S4 无需豁免）→ task.close 收口臂（stepless 放行 + closed_at 真实非零写入）",
+      "负例（close 收口臂）：stepful 任务含 pending step 仍拒 close（E_STEPS_NOT_DONE + 状态不变，lifecycle_lease_test.rs close_rejects_stepful_task_with_pending_step）；task_steps 非空任务门禁零变化（test_task_close_rejects_pending_steps 既有通过）",
+      "负例（评估器投影臂）：stepless 任务 verdict 携带伪造非空 step_id → governance_blocked fail-closed；stepful PASS verdict 投影语义零变化（reviewer_pass_yields_adjudicate_with_reviewer_lease_role 既有通过）",
+      "说明：close 为 task-level 操作（CloseInput 无 step_id 入参），『stepless 非空 step 拒 close』在 close 层无可表达的伪造面，该负例按代码实际归属落在评估器投影臂与 verdict/adjudicator 入口（上游卡 b59cac6/3ca07c9 已覆盖），如实披露"
+    ]
+  },
+  "tests": [
+    {
+      "command": "cargo test --no-default-features --features sqlite-bundled --lib -- close_ stepless_ verdict_ adjudicator",
+      "log": "evidence/T-1796190905326-9cc4683c/step3-cargo-test.log",
+      "result": "ok. 70 passed; 0 failed; 0 ignored; 2269 filtered out",
+      "covers": "close 收口臂/评估器投影臂/负例 + stepless 家族既有测试"
+    },
+    {
+      "command": "cargo test --no-default-features --features sqlite-bundled --lib",
+      "log": "evidence/T-1796190905326-9cc4683c/full-lib-cargo-test.log",
+      "result": "ok. 2338 passed; 0 failed; 1 ignored",
+      "covers": "cargo daemon 域全绿"
+    }
+  ],
+  "negative_test": "见 coverage 负例条目",
+  "daemon_round_trip": "本卡治理动作全程走 cw CLI→daemon RPC（lease acquire/status、task report x4、task handoff pending），daemon 真实返回值已在会话留痕",
+  "identity": {
+    "agent_id": "closefix-exec-r1",
+    "session_id": "closefix-exec-r1-s1796219837.77087",
+    "model_id": "glm-5.3-flash",
+    "lease_id": "L-f6339105d5b5141b",
+    "lease_role": "implementer"
+  },
+  "report_correction_note": "step#1（S-1796190905339-9d92d460）首条 report（req-9a35f5710c5f）evidence-hash 误带占位符（CLI --% 停止解析符阻断变量展开），已随即以 req-de224a4e864e 用真实 SHA-256 订正入账，manifest 实际 hash=153bd64189bf3df4c8e5c43e6c67965b0536dd98bf47d42b0ad20f0eb12cfee9"
+}
