@@ -99,16 +99,28 @@ impl PlatformPaths {
     }
 }
 
-/// 获取 home 目录（跨平台）。
+/// 用户 home 根（CLI 侧统一入口）。
+///
+/// CG-D1O：`CALLWARDEN_HOME`（trim 后非空）> `USERPROFILE` > `HOME`，与
+/// daemon/Python 同口径；此前 Windows 优先 `HOME`（反序）且忽略
+/// `CALLWARDEN_HOME`。三来源全缺失时返回 `None`，由调用方决定回退。
+pub fn user_home_dir() -> Option<PathBuf> {
+    if let Ok(raw) = std::env::var("CALLWARDEN_HOME") {
+        let trimmed = raw.trim();
+        if !trimmed.is_empty() {
+            return Some(PathBuf::from(trimmed));
+        }
+    }
+    let raw = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME"))?;
+    if raw.is_empty() {
+        return None;
+    }
+    Some(PathBuf::from(raw))
+}
+
+/// 获取 home 目录（跨平台；缺失时回退 `.`，保持既有 CLI 行为）。
 fn dirs_home() -> PathBuf {
-    std::env::var("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|_| {
-            // Windows: %USERPROFILE%
-            std::env::var("USERPROFILE")
-                .map(PathBuf::from)
-                .unwrap_or_else(|_| PathBuf::from("."))
-        })
+    user_home_dir().unwrap_or_else(|| PathBuf::from("."))
 }
 
 // ============================================================
@@ -468,6 +480,71 @@ pub fn check_role_supported_py(role: &str, platform: Option<&str>) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn with_home_env<F: FnOnce() -> Option<PathBuf>>(
+        callwarden_home: Option<&str>,
+        userprofile: Option<&str>,
+        home: Option<&str>,
+        probe: F,
+    ) -> Option<PathBuf> {
+        let _lock = crate::daemon::config::test_env_lock::DAEMON_ENV_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let keys = ["CALLWARDEN_HOME", "USERPROFILE", "HOME"];
+        let saved: Vec<(&str, Option<std::ffi::OsString>)> = keys
+            .iter()
+            .map(|key| (*key, std::env::var_os(key)))
+            .collect();
+        for (key, value) in [
+            ("CALLWARDEN_HOME", callwarden_home),
+            ("USERPROFILE", userprofile),
+            ("HOME", home),
+        ] {
+            match value {
+                Some(value) => std::env::set_var(key, value),
+                None => std::env::remove_var(key),
+            }
+        }
+        let actual = probe();
+        for (key, value) in saved {
+            match value {
+                Some(value) => std::env::set_var(key, value),
+                None => std::env::remove_var(key),
+            }
+        }
+        actual
+    }
+
+    /// CG-D1O：`CALLWARDEN_HOME`（trim 后非空）优先于平台变量。
+    #[test]
+    fn user_home_dir_prefers_callwarden_home() {
+        let actual = with_home_env(
+            Some("  /home/run-root  "),
+            Some("/home/profile"),
+            Some("/home/unix"),
+            || user_home_dir(),
+        );
+        assert_eq!(actual, Some(PathBuf::from("/home/run-root")));
+    }
+
+    /// CG-D1O：Windows 口径修正——`USERPROFILE` 必须优先于 `HOME`。
+    #[test]
+    fn user_home_dir_prefers_userprofile_over_home() {
+        let actual = with_home_env(
+            Some("   "),
+            Some("/home/profile"),
+            Some("/home/unix"),
+            || user_home_dir(),
+        );
+        assert_eq!(actual, Some(PathBuf::from("/home/profile")));
+    }
+
+    /// CG-D1O：三来源全缺失时返回 None（由调用方决定回退）。
+    #[test]
+    fn user_home_dir_none_when_all_missing() {
+        let actual = with_home_env(None, None, None, || user_home_dir());
+        assert_eq!(actual, None);
+    }
 
     #[test]
     fn defaults_always_include_daemon_socket() {

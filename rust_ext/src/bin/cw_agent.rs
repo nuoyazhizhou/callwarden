@@ -179,12 +179,12 @@ fn run_status() {
 
 /// 获取 agent PID 文件路径。
 ///
-/// 对齐 Python `~/.callwarden/agent.pid` (cli/main.py L12072)
+/// 对齐 Python `~/.callwarden/agent.pid`；CG-D1O 起 home 根复用
+/// `cli::config::user_home_dir()`（`CALLWARDEN_HOME` > `USERPROFILE` > `HOME`）。
 fn agent_pid_file() -> PathBuf {
-    let home = std::env::var("HOME")
-        .or_else(|_| std::env::var("USERPROFILE"))
-        .unwrap_or_else(|_| ".".to_string());
-    PathBuf::from(home).join(".callwarden").join("agent.pid")
+    let home = callwarden_core::cli::config::user_home_dir()
+        .unwrap_or_else(|| PathBuf::from("."));
+    home.join(".callwarden").join("agent.pid")
 }
 
 #[cfg(unix)]

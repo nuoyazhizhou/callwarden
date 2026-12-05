@@ -52,10 +52,24 @@ if ($AllowDirtyWorkTree -and [string]::IsNullOrWhiteSpace($DirtyWorkTreeReason))
 }
 $maintenanceStartedAt = [DateTime]::UtcNow.ToString("o")
 
+# home 根解析单一入口（CG-D1O）：CALLWARDEN_HOME（trim 后非空）> USERPROFILE > HOME。
+# 隔离 harness 只设 CALLWARDEN_HOME 时必须使用隔离根，禁止读写生产目录。
+function Get-CallwardenHomeRoot {
+    foreach ($name in @("CALLWARDEN_HOME", "USERPROFILE", "HOME")) {
+        $value = [Environment]::GetEnvironmentVariable($name)
+        if (-not [string]::IsNullOrWhiteSpace($value)) { return $value.Trim() }
+    }
+    return $null
+}
+
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $RustManifest = Join-Path $RepoRoot "rust_ext\Cargo.toml"
 $PythonExe = "C:\Python314\python.exe"
-$RuntimeRoot = Join-Path $env:USERPROFILE ".callwarden\runtime"
+$CallwardenHomeRoot = Get-CallwardenHomeRoot
+if ([string]::IsNullOrWhiteSpace($CallwardenHomeRoot)) {
+    throw "无法确定用户主目录：CALLWARDEN_HOME/USERPROFILE/HOME 均缺失，拒绝以相对路径推导 runtime 根"
+}
+$RuntimeRoot = Join-Path $CallwardenHomeRoot ".callwarden\runtime"
 $VersionRoot = Join-Path $RuntimeRoot "versions"
 $CurrentRoot = Join-Path $RuntimeRoot "current"
 $EvidenceRoot = Join-Path $RuntimeRoot "evidence"
@@ -64,7 +78,7 @@ $EvidenceRoot = Join-Path $RuntimeRoot "evidence"
 # 守护进程会持有该临时目录作为 cwd；目录一旦清理，daemon 就挂着一个已失效的
 # cwd（本次实证：worktree remove 时因 daemon 占用 cwd 而无法删除目录）。
 # 固定到 ~/.callwarden：不被部署替换、不被版本清理，长期稳定。
-$DaemonCwd = Join-Path $env:USERPROFILE ".callwarden"
+$DaemonCwd = Join-Path $CallwardenHomeRoot ".callwarden"
 if (-not (Test-Path -LiteralPath $DaemonCwd)) { $DaemonCwd = $RepoRoot }
 if ([string]::IsNullOrWhiteSpace($TargetDir)) {
     $TargetDir = Join-Path $RepoRoot "rust_ext\target\stage-refresh"
@@ -639,14 +653,7 @@ print(json.dumps(out))
 # daemon 首次启动若文件缺失会以默认配置自举（cw_daemon::load_or_init_daemon_config），
 # 脚本只负责传稳定路径，使 graph_model.migration.switch 的写入在重启后真正生效。
 # 主目录三变量全缺失时 fail-closed：拒绝以相对路径推导配置位置（否则会写到 CWD）。
-function Get-CallwardenHomeRoot {
-    foreach ($name in @("CALLWARDEN_HOME", "USERPROFILE", "HOME")) {
-        $value = [Environment]::GetEnvironmentVariable($name)
-        if (-not [string]::IsNullOrWhiteSpace($value)) { return $value.Trim() }
-    }
-    return $null
-}
-
+# CG-D1O：Get-CallwardenHomeRoot 已上移到脚本顶部（$RuntimeRoot 依赖它），此处不再重复定义。
 function Get-DaemonConfigPath {
     $override = [Environment]::GetEnvironmentVariable("CW_DAEMON_CONFIG")
     if (-not [string]::IsNullOrWhiteSpace($override)) { return $override.Trim() }
@@ -1052,7 +1059,7 @@ try {
             }
         }
         if ([string]::IsNullOrWhiteSpace($declaredTaskDb)) {
-            $declaredTaskDb = Join-Path $env:USERPROFILE ".callwarden\callwarden.db"
+            $declaredTaskDb = Join-Path $CallwardenHomeRoot ".callwarden\callwarden.db"
         }
         $env:CW_DAEMON_TASK_DB = $declaredTaskDb
     }

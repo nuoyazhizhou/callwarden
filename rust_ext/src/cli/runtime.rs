@@ -364,10 +364,7 @@ pub fn default_user_db_path() -> PathBuf {
 }
 
 fn home_dir() -> PathBuf {
-    std::env::var_os("HOME")
-        .or_else(|| std::env::var_os("USERPROFILE"))
-        .map(PathBuf::from)
-        .unwrap_or_else(|| Path::new(".").to_path_buf())
+    super::config::user_home_dir().unwrap_or_else(|| Path::new(".").to_path_buf())
 }
 
 #[cfg(test)]

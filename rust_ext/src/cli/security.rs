@@ -2526,10 +2526,7 @@ fn legacy_audit_key() -> Result<Option<Vec<u8>>, String> {
             return Ok(Some(value.into_bytes()));
         }
     }
-    let home = std::env::var_os("HOME")
-        .or_else(|| std::env::var_os("USERPROFILE"))
-        .map(PathBuf::from);
-    let Some(home) = home else {
+    let Some(home) = super::config::user_home_dir() else {
         return Ok(None);
     };
     let path = home.join(".callwarden").join("audit.key");

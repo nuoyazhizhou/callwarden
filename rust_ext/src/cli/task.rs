@@ -3752,7 +3752,7 @@ fn active_signing_key(conn: &Connection) -> (String, Option<Vec<u8>>) {
             return ("hmac".to_string(), Some(key.into_bytes()));
         }
     }
-    if let Some(home) = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")) {
+    if let Some(home) = super::config::user_home_dir() {
         let key_file = std::path::Path::new(&home).join(".callwarden").join("audit.key");
         if let Ok(contents) = std::fs::read_to_string(&key_file) {
             let key = contents.trim().to_string();
