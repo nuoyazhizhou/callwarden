@@ -5101,5 +5101,15 @@
     "note": "新增只读 RPC git.status（ACL 复用 git_workspace_root；open_repo 形态归类 + overlay::worktree_status 投影 entries/porcelain_lines/count；错误码 E_GIT_REPO_NOT_FOUND/E_GIT_REPO_CORRUPT/E_OVERLAY_FAILED，不降级）；trait 默认 method_not_found + 分发表注册；3 条新单测；daemon 2294 passed/4 既有失败/1 ignored；release 55,950,848（+11,776 字节）；snapshot_state.rs 仅按 hunk 暂存本卡 3 处改动，未吸入他人 34 处漂移",
     "executor": "trae-executor / inst-1793414579172-exec / sess-1796453071",
     "updated_at": "2026-12-05"
+  },
+  "T-1796455210432-f0bffe94:s1": {
+    "task_id": "T-1796455210432-f0bffe94",
+    "step_id": "S-1796455210440-f1300324",
+    "commit_id": "5473560",
+    "status": "new_in_master",
+    "scope": "db/db_bootstrap.py、tests/test_git_client_convergence.py、.design/architecture-adr-convergence/evidence/cg-g6f-bootstrap-git-convergence.md",
+    "note": "db_bootstrap 的 _get_git_head 改纯文件 read_git_head_sha（零子进程）、_get_git_status_porcelain 优先 daemon git.status RPC（porcelain_lines 还原，空列表=干净不回退，异常回退子进程）；7 条新 Python 用例（23/55/96 passed）；Rust git_status 3 passed + worktree_status 2 passed；生产 daemon 未含 git.status，现场实测回退分支 731 行与 git 完全一致、HEAD 一致（无回归）；refresh_shared_runtime 因共享工作树 146 项他人漂移被 DIRTY_WORKTREE 门禁阻断（未豁免，漂移忽略空白后仍 139 文件/9214 insertions，非纯格式）；git_status_hash 口径一次性变化已披露（该列只写不读）；task_snapshot/db_bootstrap 的 diff 子进程留 CG-G6G",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-20261205152015",
+    "updated_at": "2026-12-05"
   }
 }
