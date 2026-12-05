@@ -5185,5 +5185,17 @@
     "evidence_path": ".design/architecture-adr-convergence/evidence/untracked-evidence-triage-20261205.md",
     "evidence_hash": "sha256:055bcd102263fd41fd18bd88ace86289643142ee09bd4d72b9ac55a79f07c0b4",
     "updated_at": "2026-12-05"
+  },
+  "T-1796467582680-9425fcc8:s3": {
+    "task_id": "T-1796467582680-9425fcc8",
+    "step_id": "S-1796467582687-9489a1e4",
+    "commit_id": "28cee2f",
+    "status": "new_in_master",
+    "scope": ".design/architecture-adr-convergence/evidence/untracked-evidence-triage-20261205.md、cw_task_commit_ledger.json",
+    "note": "未跟踪证据整理收口证据：盘点 585 文件分类、75 个临时文件删除清单、批次 A/B 提交（19b80f4/670fe81）、artifact 15 不入库及后续建议",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-untracked-20261205",
+    "evidence_path": ".design/architecture-adr-convergence/evidence/untracked-evidence-triage-20261205.md",
+    "evidence_hash": "sha256:055bcd102263fd41fd18bd88ace86289643142ee09bd4d72b9ac55a79f07c0b4",
+    "updated_at": "2026-12-05"
   }
 }
