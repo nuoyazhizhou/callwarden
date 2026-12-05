@@ -749,6 +749,8 @@ fn exec_git_history(ctx: &JobContext) -> Result<Value, String> {
     ensure_git_repo(&root)?;
     let max_commits = get_int_param_or(&ctx.params, "max_commits", 100);
     // CG-G4：git log --name-status 子进程 → 进程内 gix 提交遍历 + tree diff
+    // CG-G6J：每提交启用 rename 检测（对齐 `git log --name-status -M`），重命名记单条
+    // `change_type = "R"` + 新路径（`git_file_changes` 无 old_path 列）。
     let records =
         crate::daemon::git_repo::log_with_changes(&root, "HEAD", max_commits.max(0) as usize)
             .map_err(|e| format!("git log 等价计算失败: {e}"))?;

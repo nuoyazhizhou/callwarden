@@ -731,6 +731,23 @@ def test_bootstrap_status_parses_daemon_lines(monkeypatch, git_repo):
     assert [p["status"] for p in parsed] == ["staged-M", "staged-R"]
 
 
+def test_bootstrap_status_parses_rename_old_path(tmp_path):
+    """`R  old -> new` 输出 status=R + old_path（CG-G6J）。
+
+    daemon `git.status`（--no-renames）只给新路径，保持 staged-R 旧口径；
+    子进程回退的 `old -> new` 形式才进入 R 分支，供 capture-diff 走 old→new diff。
+    """
+    stub = _BootstrapStub(tmp_path)
+    parsed = stub._parse_git_porcelain(
+        "R  old.py -> new.py\nRM old2.py -> new2.py\n"
+    )
+
+    assert [p["path"] for p in parsed] == ["new.py", "new2.py"]
+    assert [p["status"] for p in parsed] == ["R", "R"]
+    assert [p["old_path"] for p in parsed] == ["old.py", "old2.py"]
+    assert parsed[1]["worktree"] == "M"
+
+
 # ----------------------------------------------------------------------
 # 7. CG-G6G：dirty diff hash / name-status / 单文件 diff
 # ----------------------------------------------------------------------

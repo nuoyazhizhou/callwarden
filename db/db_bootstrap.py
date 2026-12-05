@@ -140,7 +140,10 @@ class BootstrapMixin:
         '??' 表示 untracked。
 
         Returns:
-            [{"path": ..., "status": ..., "staged": ..., "worktree": ...}, ...]
+            [{"path": ..., "status": ..., "staged": ..., "worktree": ...}, ...]；
+            重命名条目（含 `old -> new`）额外携带 "old_path"，且 status 统一为 "R"
+            （CG-G6J：让 capture-diff 走 old→new diff）；无源路径信息时保持
+            "staged-R"/"worktree-R" 旧口径。
         """
         results: List[Dict[str, str]] = []
         if not status:
@@ -152,14 +155,21 @@ class BootstrapMixin:
             path_part = line[3:].strip()
             if not path_part:
                 continue
-            # 处理重命名: old -> new
+            # 处理重命名: old -> new（CG-G6J：保留源路径供 capture-diff 走 old→new diff）
+            old_path = ""
             if " -> " in path_part:
-                path_part = path_part.split(" -> ")[-1]
+                old_path, path_part = path_part.split(" -> ", 1)
+                old_path = old_path.strip()
+                path_part = path_part.strip()
             x = xy[0] if xy[0] != " " else ""
             y = xy[1] if xy[1] != " " else ""
             # 合并状态用于展示
             if xy == "??":
                 combined = "untracked"
+            elif "R" in (x, y) and old_path:
+                # 源路径已知的暂存/工作树重命名统一输出 R（对齐 name_status 契约）。
+                # daemon `git.status`（--no-renames）只给新路径、无 `->`，仍走 staged-R 旧口径。
+                combined = "R"
             elif x and y:
                 combined = "staged+worktree"
             elif x:
@@ -168,12 +178,15 @@ class BootstrapMixin:
                 combined = f"worktree-{y}"
             else:
                 combined = "modified"
-            results.append({
-                "path": path_part.strip(),
+            entry = {
+                "path": path_part,
                 "status": combined,
                 "staged": x,
                 "worktree": y,
-            })
+            }
+            if old_path and old_path != path_part:
+                entry["old_path"] = old_path
+            results.append(entry)
         return results
 
     def _get_git_diff_files(self, base_commit: str) -> List[Dict[str, str]]:

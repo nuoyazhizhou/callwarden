@@ -344,13 +344,17 @@ pub fn read_blobs(path: &Path, oids: &[String]) -> Result<Vec<(String, Vec<u8>)>
 // CG-G4：提交遍历 / tree diff / 最后改动归属
 // ============================================
 
-/// 单文件变更状态（对齐 `git log --name-status` / `git diff --name-only` 的字母 + 路径）。
+/// 单文件变更状态（对齐 `git log --name-status -M` / `git diff --name-status -M`）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FileChange {
-    /// `A`（新增）/ `M`（修改）/ `D`（删除）
+    /// `A`（新增）/ `M`（修改）/ `D`（删除）/ `R`（重命名）
     pub status: String,
-    /// 相对仓库根路径（`/` 分隔）
+    /// 相对仓库根路径（`/` 分隔）；重命名时为**新**路径
     pub path: String,
+    /// 重命名 / 复制的源路径（仅 `R` / `C`）
+    pub old_path: Option<String>,
+    /// 相似度百分比（0-100，仅 `R` / `C`；精确重命名恒 100）
+    pub score: Option<u32>,
 }
 
 /// 一条提交记录（对齐 `git log --format=%H|%an|%ae|%at|%s --name-status`）。
@@ -431,8 +435,8 @@ pub fn log_with_changes(
                 Some(parent) => Some(commit_tree_id(&repo, path, *parent)?),
                 None => None,
             };
-            let mut changes = Vec::new();
-            diff_trees(&repo, path, old_tree, Some(tree), "", &mut changes)?;
+            // CG-G6J：对齐 `git log --name-status -M` 的默认 rename 检测。
+            let mut changes = tree_changes_with_rewrites(&repo, path, old_tree, tree)?;
             changes.sort_by(|a, b| a.path.cmp(&b.path));
             changes
         };
@@ -787,53 +791,38 @@ pub fn changed_line_ranges(
 
 /// `git.name_status` 的单文件条目（CG-G6I：rename 增强）。
 ///
-/// - `status`：`A`（新增）/ `M`（修改）/ `D`（删除）/ `R`（重命名）；
-///   `C`（复制）在默认配置（`copies = None`）下不会出现，保留映射以便后续启用；
-/// - `old_path` / `score` 仅在 `R`（或 `C`）时非空；精确重命名为 `score = 100`。
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct NameStatusEntry {
-    /// 状态字母
-    pub status: String,
-    /// 新侧路径（删除为被删路径）
-    pub path: String,
-    /// 重命名 / 复制的源路径
-    pub old_path: Option<String>,
-    /// 相似度百分比（0-100）
-    pub score: Option<u32>,
-}
+/// 与 [`FileChange`] 同构（`status` / `path` / `old_path` / `score`），
+/// 作为 RPC 契约的语义别名，避免两处映射重复实现。
+pub type NameStatusEntry = FileChange;
 
-/// `git.name_status` 语义：两棵提交树**直接** diff（非 merge-base），启用 rename 检测。
+/// 两棵 tree 的带 rewrite tracking diff（`None` 表示空树）。
 ///
-/// 对齐 `git diff --name-status` 的默认行为（`diff.renames = true`）：
+/// 与 [`name_status_between`] 共用同一套 `ChangeDetached` 映射：
 ///
-/// - 相似度阈值 50%（[`gix::diff::Rewrites`] 默认值，与 `git -M` 默认一致）；
-/// - rename limit 1000（git 默认 `diff.renameLimit`）；
-/// - 不检测 copy（git 默认不开启）；
-/// - 精确重命名（blob oid 相同）恒为 `R100`；
-/// - 目录重命名不单独成行（git 同样只列 blob 叶子），叶子逐条以 `R` 给出。
-///
-/// 相似度分值来自 gix 的 rewrite tracker（与 git 的分值算法不完全一致，仅保证
-/// 阈值语义与精确重命名一致），已在本卡证据中披露。
-/// 结果按新侧路径升序，保证同一输入多次调用字节稳定。
-pub fn name_status_between(
+/// - `R` / `C` 携带 `old_path` 与 `score`（精确重命名恒 100）；
+/// - 目录级 `Rewrite` 过滤，只保留 blob 叶子（git `--name-status` 同样只列文件）；
+/// - 结果未排序，由调用方按自身口径排序。
+fn tree_changes_with_rewrites(
+    repo: &gix::Repository,
     path: &Path,
-    base: &str,
-    head: &str,
-) -> Result<Vec<NameStatusEntry>, GitRepoError> {
-    let repo = open(path)?;
-    let base_tree_id = commit_tree_id(&repo, path, resolve_commit_id(&repo, path, base)?)?;
-    let head_tree_id = commit_tree_id(&repo, path, resolve_commit_id(&repo, path, head)?)?;
-    let old_tree = repo
-        .find_tree(base_tree_id)
-        .map_err(|err| corrupt(path, format!("tree {base_tree_id} 不可读取: {err}")))?;
+    old_tree_id: Option<gix::ObjectId>,
+    new_tree_id: gix::ObjectId,
+) -> Result<Vec<FileChange>, GitRepoError> {
+    let old_tree = match old_tree_id {
+        Some(id) => Some(
+            repo.find_tree(id)
+                .map_err(|err| corrupt(path, format!("tree {id} 不可读取: {err}")))?,
+        ),
+        None => None,
+    };
     let new_tree = repo
-        .find_tree(head_tree_id)
-        .map_err(|err| corrupt(path, format!("tree {head_tree_id} 不可读取: {err}")))?;
+        .find_tree(new_tree_id)
+        .map_err(|err| corrupt(path, format!("tree {new_tree_id} 不可读取: {err}")))?;
 
     // git 默认：similarity 50% / limit 1000 / 不检测 copy / 不跟踪空文件。
     let options = gix::diff::Options::default().with_rewrites(Some(gix::diff::Rewrites::default()));
     let changes = repo
-        .diff_tree_to_tree(Some(&old_tree), Some(&new_tree), Some(options))
+        .diff_tree_to_tree(old_tree.as_ref(), Some(&new_tree), Some(options))
         .map_err(|err| corrupt(path, format!("tree diff 失败: {err}")))?;
 
     let mut entries = Vec::with_capacity(changes.len());
@@ -849,7 +838,7 @@ pub fn name_status_between(
                 if entry_mode.is_tree() {
                     continue;
                 }
-                NameStatusEntry {
+                FileChange {
                     status: "A".to_string(),
                     path: location_to_string(&location),
                     old_path: None,
@@ -864,7 +853,7 @@ pub fn name_status_between(
                 if entry_mode.is_tree() {
                     continue;
                 }
-                NameStatusEntry {
+                FileChange {
                     status: "D".to_string(),
                     path: location_to_string(&location),
                     old_path: None,
@@ -879,7 +868,7 @@ pub fn name_status_between(
                 if entry_mode.is_tree() {
                     continue;
                 }
-                NameStatusEntry {
+                FileChange {
                     status: "M".to_string(),
                     path: location_to_string(&location),
                     old_path: None,
@@ -901,7 +890,7 @@ pub fn name_status_between(
                 let score = diff
                     .map(|stats| (stats.similarity * 100.0).round().clamp(0.0, 100.0) as u32)
                     .unwrap_or(100);
-                NameStatusEntry {
+                FileChange {
                     status: if copy { "C" } else { "R" }.to_string(),
                     path: location_to_string(&location),
                     old_path: Some(location_to_string(&source_location)),
@@ -914,6 +903,31 @@ pub fn name_status_between(
         }
         entries.push(entry);
     }
+    Ok(entries)
+}
+
+/// `git.name_status` 语义：两棵提交树**直接** diff（非 merge-base），启用 rename 检测。
+///
+/// 对齐 `git diff --name-status` 的默认行为（`diff.renames = true`）：
+///
+/// - 相似度阈值 50%（[`gix::diff::Rewrites`] 默认值，与 `git -M` 默认一致）；
+/// - rename limit 1000（git 默认 `diff.renameLimit`）；
+/// - 不检测 copy（git 默认不开启）；
+/// - 精确重命名（blob oid 相同）恒为 `R100`；
+/// - 目录重命名不单独成行（git 同样只列 blob 叶子），叶子逐条以 `R` 给出。
+///
+/// 相似度分值来自 gix 的 rewrite tracker（与 git 的分值算法不完全一致，仅保证
+/// 阈值语义与精确重命名一致），已在 CG-G6I / CG-G6J 证据中披露。
+/// 结果按新侧路径升序，保证同一输入多次调用字节稳定。
+pub fn name_status_between(
+    path: &Path,
+    base: &str,
+    head: &str,
+) -> Result<Vec<NameStatusEntry>, GitRepoError> {
+    let repo = open(path)?;
+    let base_tree_id = commit_tree_id(&repo, path, resolve_commit_id(&repo, path, base)?)?;
+    let head_tree_id = commit_tree_id(&repo, path, resolve_commit_id(&repo, path, head)?)?;
+    let mut entries = tree_changes_with_rewrites(&repo, path, Some(base_tree_id), head_tree_id)?;
     entries.sort_by(|a, b| a.path.cmp(&b.path));
     Ok(entries)
 }
@@ -1585,6 +1599,8 @@ fn diff_trees(
                     out.push(FileChange {
                         status: "M".to_string(),
                         path: rel,
+                        old_path: None,
+                        score: None,
                     });
                 }
             }
@@ -1595,6 +1611,8 @@ fn diff_trees(
                     out.push(FileChange {
                         status: "A".to_string(),
                         path: rel,
+                        old_path: None,
+                        score: None,
                     });
                 }
             }
@@ -1605,6 +1623,8 @@ fn diff_trees(
                     out.push(FileChange {
                         status: "D".to_string(),
                         path: rel,
+                        old_path: None,
+                        score: None,
                     });
                 }
             }
@@ -2431,6 +2451,73 @@ mod tests {
             git(&root, &["rev-parse", "HEAD"]),
             "按提交时间倒序"
         );
+    }
+
+    /// CG-G6J：`log_with_changes` 的 rename 检测与 `git log --name-status -M` 对拍。
+    #[test]
+    fn log_with_changes_detects_renames_like_git_log_name_status() {
+        let tmp = tempfile::tempdir().expect("临时目录");
+        let root = tmp.path().join("repo");
+        std::fs::create_dir_all(&root).expect("建仓库目录");
+        git(&root, &["init", "-q", "-b", "main"]);
+
+        let original: String = (1..=12).map(|i| format!("line {i}\n")).collect();
+        std::fs::write(root.join("old.rs"), &original).expect("写 old.rs");
+        git(&root, &["add", "-A"]);
+        git(&root, &["commit", "-q", "-m", "c1: add"]);
+
+        // 精确重命名：内容不变 → R100
+        git(&root, &["mv", "old.rs", "exact.rs"]);
+        git(&root, &["commit", "-q", "-m", "c2: exact rename"]);
+
+        // 相似重命名 + 内容改动：12 行里改 2 行 → 50-99
+        git(&root, &["mv", "exact.rs", "similar.rs"]);
+        let modified = original
+            .replace("line 1\n", "line one changed\n")
+            .replace("line 2\n", "line two changed\n");
+        std::fs::write(root.join("similar.rs"), &modified).expect("改 similar.rs");
+        git(&root, &["add", "-A"]);
+        git(&root, &["commit", "-q", "-m", "c3: similar rename"]);
+
+        let records = log_with_changes(&root, "HEAD", 10).expect("遍历提交");
+
+        let exact = records
+            .iter()
+            .find(|record| record.subject == "c2: exact rename")
+            .expect("c2");
+        assert_eq!(exact.changes.len(), 1, "精确重命名应合并为单条 R");
+        assert_eq!(exact.changes[0].status, "R");
+        assert_eq!(exact.changes[0].path, "exact.rs");
+        assert_eq!(exact.changes[0].old_path.as_deref(), Some("old.rs"));
+        assert_eq!(exact.changes[0].score, Some(100));
+
+        let similar = records
+            .iter()
+            .find(|record| record.subject == "c3: similar rename")
+            .expect("c3");
+        assert_eq!(similar.changes.len(), 1, "相似重命名应合并为单条 R");
+        let change = &similar.changes[0];
+        assert_eq!(change.status, "R");
+        assert_eq!(change.path, "similar.rs");
+        assert_eq!(change.old_path.as_deref(), Some("exact.rs"));
+        let score = change.score.expect("相似重命名应有分值");
+        assert!(
+            (50..=99).contains(&score),
+            "相似重命名分值应落在 50-99，实际 {score}"
+        );
+
+        // 与 git 的 name-status 配对逐条对拍（首列含分值，如 R100 / R083）。
+        let git_exact = git(&root, &["diff", "--name-status", "-M", "HEAD~2", "HEAD~1"]);
+        let mut exact_parts = git_exact.split('\t');
+        assert!(exact_parts.next().unwrap_or_default().starts_with('R'));
+        assert_eq!(exact_parts.next(), Some("old.rs"));
+        assert_eq!(exact_parts.next(), Some("exact.rs"));
+
+        let git_similar = git(&root, &["diff", "--name-status", "-M", "HEAD~1", "HEAD"]);
+        let mut similar_parts = git_similar.split('\t');
+        assert!(similar_parts.next().unwrap_or_default().starts_with('R'));
+        assert_eq!(similar_parts.next(), Some("exact.rs"));
+        assert_eq!(similar_parts.next(), Some("similar.rs"));
     }
 
     #[test]

@@ -444,8 +444,10 @@ def test_parse_git_porcelain_basic():
         assert result[3]["path"] == "deleted.py"
         assert result[3]["staged"] == "D"
 
-        # renamed: path 取新名
+        # renamed: path 取新名，源路径保留（CG-G6J：status=R + old_path）
         assert result[4]["path"] == "renamed_new.py"
+        assert result[4]["status"] == "R"
+        assert result[4]["old_path"] == "renamed_old.py"
     finally:
         db.close()
 

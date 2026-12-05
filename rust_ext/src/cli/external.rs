@@ -1079,7 +1079,9 @@ pub fn run_git_import(runtime: &RuntimeOptions, limit: usize) -> CommandResult {
         Err(error) => return CommandResult::failure(1, error, RouteUsed::Local),
     };
     // CG-G5：git log 子进程 + 逐提交 git diff-tree 子进程 → 一次进程内 gix 遍历
-    // （提交元数据与 A/M/D 名称状态同源；合并提交不展开变更，与旧 diff-tree 默认一致）。
+    // （提交元数据与 A/M/D/R 名称状态同源；合并提交不展开变更，与旧 diff-tree 默认一致）。
+    // CG-G6J：每提交启用 rename 检测（对齐 `git log --name-status -M`），重命名记单条
+    // `change_type = "R"` + 新路径；`git_file_changes` 无 old_path 列，源路径不入库。
     let records = match crate::daemon::git_repo::log_with_changes(&root, "HEAD", limit) {
         Ok(records) => records,
         Err(error) => {
