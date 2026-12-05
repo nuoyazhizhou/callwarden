@@ -5259,5 +5259,47 @@
     "updated_at": "2026-12-05",
     "evidence_path": ".design/architecture-adr-convergence/evidence/cg-g6j-log-porcelain.md",
     "evidence_hash": "sha256:3ab94d92c0081ac36e17d5fd0d6ea2b7e5328bada7f7bfa3a2d73e9f97273940"
+  },
+  "T-1796469580795-cd1c05cc:s0": {
+    "task_id": "T-1796469580795-cd1c05cc",
+    "step_id": "S-1796469580799-cd6090ac",
+    "commit_id": "27e4832",
+    "status": "new_in_master",
+    "scope": "rust_ext/src/daemon/git_repo.rs",
+    "note": "WorktreeDiffEntry 增 score；line_similarity（gix-diff 0.70 同族 Histogram，50%/limit1000/空文件跳过）+ 确定性全局贪心相似配对；hash payload 不变；新增 2 个真实 git 对拍单测（git_ 68 passed）",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-cg-g6j-20261205",
+    "updated_at": "2026-12-05"
+  },
+  "T-1796469580795-cd1c05cc:s1": {
+    "task_id": "T-1796469580795-cd1c05cc",
+    "step_id": "S-1796469580800-cd611450",
+    "commit_id": "27e4832",
+    "status": "new_in_master",
+    "scope": "rust_ext/src/daemon/snapshot_state.rs",
+    "note": "worktree_diff handler 对 R 条目输出可选 score（精确 100/相似 50-99），非 R 字节不变，score 不进指纹",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-cg-g6j-20261205",
+    "updated_at": "2026-12-05"
+  },
+  "T-1796469580795-cd1c05cc:s2": {
+    "task_id": "T-1796469580795-cd1c05cc",
+    "step_id": "S-1796469580800-cd6142cc",
+    "commit_id": "27e4832",
+    "status": "new_in_master",
+    "scope": "rust_ext/src/daemon/git_repo.rs",
+    "note": "验收：git_ 68 passed；全量 lib 2801 passed/4 failed，定点复跑确认 4 项为既有失败（0.76s）",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-cg-g6j-20261205",
+    "updated_at": "2026-12-05"
+  },
+  "T-1796469580795-cd1c05cc:s3": {
+    "task_id": "T-1796469580795-cd1c05cc",
+    "step_id": "S-1796469580800-cd61620c",
+    "commit_id": "b947c55",
+    "status": "new_in_master",
+    "scope": ".design/architecture-adr-convergence/evidence/cg-g6j-similarity-comparison.md、cw_task_commit_ledger.json",
+    "note": "证据：真实工作区探针 R score=91 vs git R090；干净工作区 count=0/hash 稳定；历史 51 对配对 100%/分值 98.04% 精确；多候选确定性；6 项偏差；git_repo.rs 3099 行立技术债 T-1796474504501-30dd8620",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-cg-g6j-20261205",
+    "updated_at": "2026-12-05",
+    "evidence_path": ".design/architecture-adr-convergence/evidence/cg-g6j-similarity-comparison.md",
+    "evidence_hash": "sha256:e868851b5e461e6af407eb791a1f77ea128be08358cf9653d5d63378d1c8a9a6"
   }
 }
