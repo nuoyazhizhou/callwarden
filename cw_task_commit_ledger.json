@@ -5081,5 +5081,15 @@
     "note": "Python git 子进程切换到 daemon RPC/纯文件：provenance 纯文件化 + call_git_rpc + impact/ownership/db_git 改 RPC（保留 local/test 回退），task_snapshot HEAD 纯文件；新测试 16 passed，相关既有套件全绿；dirty diff 保留为后续 gix status 卡",
     "executor": "trae-executor / inst-1793414579172-exec / sess-cg-g6c",
     "updated_at": "2026-12-05"
+  },
+  "T-1796449205970-eae4499c:s1": {
+    "task_id": "T-1796449205970-eae4499c",
+    "step_id": "S-1796449205990-ec1501d0",
+    "commit_id": "b9d93e2",
+    "status": "new_in_master",
+    "scope": "rust_ext/Cargo.toml、rust_ext/Cargo.lock、rust_ext/src/daemon/graph_store/overlay.rs、rust_ext/src/cli/task.rs、.design/architecture-adr-convergence/evidence/cg-g6d-gix-status.md",
+    "note": "gix status feature 启用；overlay 新增 worktree_status/StatusEntry（进程内 status，语义对齐 porcelain v1，MM/intent-to-add/忽略/空格路径逐行对拍一致）；refresh_overlay 与 cli capture-diff 状态收集去子进程；daemon 2291 passed/4 既有失败/1 ignored；release 体积 55,939,072（+1,713,664 字节 ≤ 3MB）；overlay.rs 仅按 hunk 暂存本卡改动，未吸入他人 rustfmt 漂移",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-1796449205",
+    "updated_at": "2026-12-05"
   }
 }
