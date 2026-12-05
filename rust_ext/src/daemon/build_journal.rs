@@ -318,13 +318,13 @@ impl Default for BuildPipelineConfig {
 
 impl BuildPipelineConfig {
     /// daemon.toml 相对主目录的路径（`~/.callwarden/daemon.toml`）。
+    ///
+    /// CG-D1N：home 根复用 `daemon::config::user_home_root()`
+    /// （`CALLWARDEN_HOME`（trim 后非空）> `USERPROFILE` > `HOME`），与
+    /// 任务库/配置根/manifest 同口径；主目录未知时返回 `None`（fail-soft）。
     pub fn config_path() -> Option<PathBuf> {
-        let home = std::env::var_os("USERPROFILE")
-            .or_else(|| std::env::var_os("HOME"))?;
-        if home.is_empty() {
-            return None;
-        }
-        Some(PathBuf::from(home).join(".callwarden").join("daemon.toml"))
+        let home = super::super::config::user_home_root()?;
+        Some(home.join(".callwarden").join("daemon.toml"))
     }
 
     /// 读取配置：缺文件/损坏/非法值一律回退默认，不报错。

@@ -262,16 +262,15 @@ pub fn resolve_authority_task_db_path() -> PathBuf {
 ///    codegraph 存储位置。
 ///
 /// 主目录未知时返回空 `PathBuf`，由调用方 fail-closed。
+///
+/// CG-D1N：home 根改走 [`user_home_root`]（`CALLWARDEN_HOME` 优先），
+/// 与任务库/manifest 同源；此前直读 `USERPROFILE/HOME`，隔离 harness
+/// 只设 `CALLWARDEN_HOME` 时会把 codegraph 库指到生产主目录。
 pub fn default_codegraph_db_path() -> PathBuf {
-    let home = std::env::var_os("USERPROFILE")
-        .or_else(|| std::env::var_os("HOME"))
-        .unwrap_or_default();
-    if home.is_empty() {
+    let Some(home) = user_home_root() else {
         return PathBuf::new();
-    }
-    PathBuf::from(home)
-        .join(".callwarden")
-        .join("callwarden.db")
+    };
+    home.join(".callwarden").join("callwarden.db")
 }
 
 /// 默认审计日志 DB 路径（对齐 Python `daemon_config.py:audit_log_path`）
@@ -1158,6 +1157,20 @@ mod tests {
         env.set("CALLWARDEN_HOME", "   ");
         let expected = super::super::data_root::default_data_root().join("daemon.json");
         assert_eq!(candidate_config_path(), Some(expected));
+    }
+
+    /// CG-D1N：codegraph 默认库路径必须与任务库同源（`CALLWARDEN_HOME` 优先）。
+    #[test]
+    fn test_default_codegraph_db_path_prefers_callwarden_home() {
+        let env = IsolatedDaemonEnv::new();
+        let tmp = tempfile::tempdir().unwrap();
+        env.set("CALLWARDEN_HOME", tmp.path().to_str().unwrap());
+        env.set_home("/home/platform");
+        assert_eq!(
+            default_codegraph_db_path(),
+            tmp.path().join(".callwarden").join("callwarden.db"),
+            "隔离 harness 只设 CALLWARDEN_HOME 时不得回落到生产主目录"
+        );
     }
 
     #[test]

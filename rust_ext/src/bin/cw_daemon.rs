@@ -226,7 +226,7 @@ fn assemble_resources_at(
         },
         None => {
             eprintln!(
-                "[cw_daemon] [WARN] resources 写回: HOME/USERPROFILE 未设置，无法定位 daemon.toml，跳过写回（不阻断启动）"
+                "[cw_daemon] [WARN] resources 写回: CALLWARDEN_HOME/USERPROFILE/HOME 均未设置，无法定位 daemon.toml，跳过写回（不阻断启动）"
             );
             WriteOutcome::Failed
         }
@@ -1690,10 +1690,10 @@ mod unix {
         // P0 修复：任务库路径解析（默认权威 ~/.callwarden/callwarden.db，可注入覆盖）
         let callwarden_db_path = config.resolve_task_db_path();
         if callwarden_db_path.as_os_str().is_empty() {
-            // fail-closed：未注入 CW_DAEMON_TASK_DB 且缺少 HOME/USERPROFILE 时明确报配置错误
+            // fail-closed：未注入 CW_DAEMON_TASK_DB 且缺少 CALLWARDEN_HOME/USERPROFILE/HOME 时明确报配置错误
             eprintln!(
                 "[cw_daemon] [ERROR] 配置错误：无法解析权威任务库路径 \
-                 （未注入 CW_DAEMON_TASK_DB 且缺少 HOME/USERPROFILE）。\
+                 （未注入 CW_DAEMON_TASK_DB 且缺少 CALLWARDEN_HOME/USERPROFILE/HOME）。\
                  请通过环境变量 CW_DAEMON_TASK_DB 显式指定任务库路径。"
             );
             return 1;
@@ -1756,7 +1756,7 @@ mod unix {
             }
         } else {
             eprintln!(
-                "[cw_daemon] [WARN] toolchain_db_path 未解析（HOME/USERPROFILE 缺失）；\
+                "[cw_daemon] [WARN] toolchain_db_path 未解析（CALLWARDEN_HOME/USERPROFILE/HOME 缺失）；\
                  toolchain.* RPC 将 fail-closed"
             );
             None
@@ -3924,10 +3924,10 @@ mod windows {
         // P0 修复：任务库路径解析（默认权威 ~/.callwarden/callwarden.db，可注入覆盖）
         let callwarden_db_path = config.resolve_task_db_path();
         if callwarden_db_path.as_os_str().is_empty() {
-            // fail-closed：未注入 CW_DAEMON_TASK_DB 且缺少 HOME/USERPROFILE 时明确报配置错误
+            // fail-closed：未注入 CW_DAEMON_TASK_DB 且缺少 CALLWARDEN_HOME/USERPROFILE/HOME 时明确报配置错误
             eprintln!(
                 "[cw_daemon] [ERROR] 配置错误：无法解析权威任务库路径 \
-                 （未注入 CW_DAEMON_TASK_DB 且缺少 HOME/USERPROFILE）。\
+                 （未注入 CW_DAEMON_TASK_DB 且缺少 CALLWARDEN_HOME/USERPROFILE/HOME）。\
                  请通过环境变量 CW_DAEMON_TASK_DB 显式指定任务库路径。"
             );
             return 1;
@@ -3988,7 +3988,7 @@ mod windows {
             }
         } else {
             eprintln!(
-                "[cw_daemon] [WARN] toolchain_db_path 未解析（HOME/USERPROFILE 缺失）；\
+                "[cw_daemon] [WARN] toolchain_db_path 未解析（CALLWARDEN_HOME/USERPROFILE/HOME 缺失）；\
                  toolchain.* RPC 将 fail-closed"
             );
             None

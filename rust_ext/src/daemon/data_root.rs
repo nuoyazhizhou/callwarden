@@ -143,8 +143,18 @@ pub enum DataRootError {
 // 平台默认路径
 // ============================================
 
-/// 用户主目录（Windows 优先 `USERPROFILE`，其余平台优先 `HOME`）。
+/// 用户主目录（`CALLWARDEN_HOME`（trim 后非空）优先，其余按平台默认）。
+///
+/// CG-D1N：与 `daemon::config::user_home_root()` 同口径——隔离 harness 只设
+/// `CALLWARDEN_HOME` 时，数据根/registry/stage_toggle 不再回落到生产主目录。
+/// 空白值视为未设置，继续按平台默认解析。
 pub fn user_home() -> Option<PathBuf> {
+    if let Ok(raw) = std::env::var("CALLWARDEN_HOME") {
+        let trimmed = raw.trim();
+        if !trimmed.is_empty() {
+            return Some(PathBuf::from(trimmed));
+        }
+    }
     let raw = if cfg!(windows) {
         std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME"))
     } else {
@@ -289,6 +299,58 @@ mod tests {
         assert!(raw.contains("\"data_class\": \"production\""));
         assert!(raw.contains("\"created_by\": \"ci\""));
         assert!(raw.contains("\"created_at\": 123"));
+    }
+
+    /// CG-D1N：`CALLWARDEN_HOME`（trim 后非空）优先于平台 `USERPROFILE/HOME`。
+    #[test]
+    fn user_home_prefers_callwarden_home() {
+        let _lock = super::super::config::test_env_lock::DAEMON_ENV_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let keys = ["CALLWARDEN_HOME", "USERPROFILE", "HOME"];
+        let saved: Vec<(&str, Option<std::ffi::OsString>)> = keys
+            .iter()
+            .map(|key| (*key, std::env::var_os(key)))
+            .collect();
+        std::env::set_var("CALLWARDEN_HOME", "  /home/run-root  ");
+        std::env::set_var("USERPROFILE", "/home/platform");
+        std::env::set_var("HOME", "/home/platform");
+        let actual = user_home();
+        for (key, value) in saved {
+            match value {
+                Some(value) => std::env::set_var(key, value),
+                None => std::env::remove_var(key),
+            }
+        }
+        assert_eq!(
+            actual,
+            Some(PathBuf::from("/home/run-root")),
+            "CALLWARDEN_HOME 必须优先并 trim 首尾空白"
+        );
+    }
+
+    /// CG-D1N：空白 `CALLWARDEN_HOME` 视为未设置，继续按平台主目录解析。
+    #[test]
+    fn user_home_ignores_blank_callwarden_home() {
+        let _lock = super::super::config::test_env_lock::DAEMON_ENV_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let keys = ["CALLWARDEN_HOME", "USERPROFILE", "HOME"];
+        let saved: Vec<(&str, Option<std::ffi::OsString>)> = keys
+            .iter()
+            .map(|key| (*key, std::env::var_os(key)))
+            .collect();
+        std::env::set_var("CALLWARDEN_HOME", "   ");
+        std::env::set_var("USERPROFILE", "/home/platform");
+        std::env::set_var("HOME", "/home/platform");
+        let actual = user_home();
+        for (key, value) in saved {
+            match value {
+                Some(value) => std::env::set_var(key, value),
+                None => std::env::remove_var(key),
+            }
+        }
+        assert_eq!(actual, Some(PathBuf::from("/home/platform")));
     }
 
     #[cfg(windows)]

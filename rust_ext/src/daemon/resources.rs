@@ -142,14 +142,12 @@ impl ResourceConfig {
     /// daemon.toml 绝对路径（`~/.callwarden/daemon.toml`）。
     ///
     /// 路径逻辑照 `BuildPipelineConfig::config_path`（build_journal.rs）：
-    /// Windows 用 `USERPROFILE`，其余用 `HOME`；都缺失时返回 None（调用方
-    /// 走内置默认，fail-soft）。
+    /// CG-D1N 起统一复用 `daemon::config::user_home_root()`
+    /// （`CALLWARDEN_HOME` > `USERPROFILE` > `HOME`）；都缺失时返回 None
+    /// （调用方走内置默认，fail-soft）。
     pub fn config_path() -> Option<PathBuf> {
-        let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME"))?;
-        if home.is_empty() {
-            return None;
-        }
-        Some(PathBuf::from(home).join(".callwarden").join("daemon.toml"))
+        let home = super::config::user_home_root()?;
+        Some(home.join(".callwarden").join("daemon.toml"))
     }
 
     /// 读取资源配置（C1.2）。
@@ -795,7 +793,7 @@ pub enum WriteOutcome {
 pub fn write_resources_section_once(cfg: &ResourceConfig) -> std::io::Result<WriteOutcome> {
     let Some(path) = ResourceConfig::config_path() else {
         eprintln!(
-            "[cw_daemon] [WARN] resources 写回: HOME/USERPROFILE 未设置，无法定位 daemon.toml，跳过写回（不阻断启动）"
+            "[cw_daemon] [WARN] resources 写回: CALLWARDEN_HOME/USERPROFILE/HOME 均未设置，无法定位 daemon.toml，跳过写回（不阻断启动）"
         );
         return Ok(WriteOutcome::Failed);
     };
@@ -1405,17 +1403,52 @@ build_parse_threads = 3
         assert_eq!(ours, precedent, "路径逻辑必须与 [build] 先例一致");
     }
 
+    /// CG-D1N：daemon.toml 探测优先 `CALLWARDEN_HOME`，隔离 harness 不碰生产配置。
+    #[test]
+    fn config_path_prefers_callwarden_home() {
+        let _lock = super::super::config::test_env_lock::DAEMON_ENV_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let keys = ["CALLWARDEN_HOME", "USERPROFILE", "HOME"];
+        let saved: Vec<(&str, Option<std::ffi::OsString>)> = keys
+            .iter()
+            .map(|key| (*key, std::env::var_os(key)))
+            .collect();
+        let tmp = tempfile::tempdir().expect("tempdir");
+        std::env::set_var("CALLWARDEN_HOME", tmp.path().to_str().unwrap());
+        std::env::set_var("USERPROFILE", "/home/platform");
+        std::env::set_var("HOME", "/home/platform");
+        let ours = ResourceConfig::config_path();
+        let precedent =
+            super::super::fs_handlers::build_journal::BuildPipelineConfig::config_path();
+        for (key, value) in saved {
+            match value {
+                Some(value) => std::env::set_var(key, value),
+                None => std::env::remove_var(key),
+            }
+        }
+        let expected = Some(tmp.path().join(".callwarden").join("daemon.toml"));
+        assert_eq!(ours, expected, "resources 探测必须优先 CALLWARDEN_HOME");
+        assert_eq!(precedent, expected, "build 先例探测必须优先 CALLWARDEN_HOME");
+    }
+
     /// parse_size_string 边界（单位大小写/空串/溢出）。
     #[test]
     fn parse_size_string_edges() {
         assert_eq!(parse_size_string("512m").ok(), Some(536_870_912));
         assert_eq!(parse_size_string(" 2G ").ok(), Some(2 * 1024 * 1024 * 1024));
-        assert_eq!(parse_size_string("1T").ok(), Some(1024u64 * 1024 * 1024 * 1024));
+        assert_eq!(
+            parse_size_string("1T").ok(),
+            Some(1024u64 * 1024 * 1024 * 1024)
+        );
         assert!(parse_size_string("").is_err());
         assert!(parse_size_string("K").is_err());
         assert!(parse_size_string("1.5G").is_err());
         assert!(parse_size_string("-1G").is_err());
-        assert!(parse_size_string("99999999999999999999T").is_err(), "溢出拒收");
+        assert!(
+            parse_size_string("99999999999999999999T").is_err(),
+            "溢出拒收"
+        );
     }
 
     // ============================== C1.3 detect_host_profile ==============================
