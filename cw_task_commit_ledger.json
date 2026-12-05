@@ -5163,5 +5163,15 @@
     "evidence_path": ".design/architecture-adr-convergence/evidence/cg-g6i-rename-detection.md",
     "evidence_hash": "sha256:f8551d8fcd34754db58b8ae2d088d63d11f4da79b7d14666a1c00086b4997b6e",
     "updated_at": "2026-12-05"
+  },
+  "T-1796467582680-9425fcc8:s1": {
+    "task_id": "T-1796467582680-9425fcc8",
+    "step_id": "S-1796467582686-94862918",
+    "commit_id": "19b80f4",
+    "status": "new_in_master",
+    "scope": "evidence/（291 个历史卡片证据，52 个任务目录）",
+    "note": "未跟踪证据整理批次A：evidence/ 291 个历史卡片验收/评审/测试证据入库（3.67MB，唯一 >500KB 为 T-1795665512729-1da61188/cli_main_py_at_b663011-r1.txt 790KB）；入库前已做 token/password/private key 扫描无命中",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-untracked-20261205",
+    "updated_at": "2026-12-05"
   }
 }
