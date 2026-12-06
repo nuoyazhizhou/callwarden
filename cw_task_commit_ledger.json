@@ -5805,5 +5805,19 @@
       "updated_at": "2026-12-07",
       "evidence_path": ".design/architecture-adr-convergence/evidence/t25-1-w9-workload.md",
       "evidence_hash": "sha256:ea6fc020e3bb0a64ff10aab4af2ba757dfe75b56af6662c94a80930de21d70b0"
+    },
+  "t1796595000591_step2_decision_w9_20261207":     {
+      "task_id": "T-1796595000591-5f7ed81c",
+      "step_id": "S-1796595000621-6142affc",
+      "commit_id": "8137e2774d1a8295e2d5edbbbd737793e7a02a1c",
+      "status": "new_in_master",
+      "scope": "rust_ext/benches/decision_gate.rs（读取实测 W9 + w9_tolerance + schema v2）；evidence t25-2 + stage5-w9-observation.json + stage5-decision-gate.json",
+      "evidence_sha256": "sha256:fc758384e8582235bd114825df2fc1cb894679350c9deeb41794ee27e604b9a0",
+      "verified_status": "decision_gate 11 passed/1 ignored；W9 实测 W1 1.00/1.00、W2 1.11/1.00、W3 1.63/1.24；条件3 由 fail-closed 转通过；决策仍 keep_sqlite（仅条件1失败）",
+      "note": "message includes task_id；4 files changed；10% 容差仅覆盖 20 样本 p95 噪声，超限仍失败",
+      "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+      "updated_at": "2026-12-07",
+      "evidence_path": ".design/architecture-adr-convergence/evidence/t25-2-decision-gate-w9.md",
+      "evidence_hash": "sha256:fc758384e8582235bd114825df2fc1cb894679350c9deeb41794ee27e604b9a0"
     }
 }
