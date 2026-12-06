@@ -5819,5 +5819,19 @@
       "updated_at": "2026-12-07",
       "evidence_path": ".design/architecture-adr-convergence/evidence/t25-2-decision-gate-w9.md",
       "evidence_hash": "sha256:fc758384e8582235bd114825df2fc1cb894679350c9deeb41794ee27e604b9a0"
+    },
+  "t1796595000591_step3_adr_appendix_b_20261207":     {
+      "task_id": "T-1796595000591-5f7ed81c",
+      "step_id": "S-1796595000621-61436f00",
+      "commit_id": "cbaa3cc71c3e9bebe1cfdc62f4368a680829e62f",
+      "status": "new_in_master",
+      "scope": "docs/design/adr-006-storage-engine-evaluation.md（附录 B + 状态行）；evidence t25-3",
+      "evidence_sha256": "sha256:692feb3045630fdc05c76f0902e347671ca3e2663ba48f7ed650053882885363",
+      "verified_status": "附录 B 数字逐项取自 stage5-w9-observation.json / stage5-decision-gate.json；条件3 由未测量改为实测通过；决策 keep_sqlite 不变；附录 A 历史快照未改写",
+      "note": "message includes task_id；2 files changed；cargo test --test adr_harness 61 passed / 4 ignored",
+      "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+      "updated_at": "2026-12-07",
+      "evidence_path": ".design/architecture-adr-convergence/evidence/t25-3-adr-appendix-b.md",
+      "evidence_hash": "sha256:692feb3045630fdc05c76f0902e347671ca3e2663ba48f7ed650053882885363"
     }
 }
