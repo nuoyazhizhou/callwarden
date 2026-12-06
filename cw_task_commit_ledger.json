@@ -5665,5 +5665,19 @@
       "updated_at": "2026-12-06",
       "evidence_path": ".design/architecture-adr-convergence/evidence/t21-3-migration-manifest.md",
       "evidence_hash": "sha256:43d0a2a5f09919e35e5f2542a7f347ddc28a555842542dc269e645f76fbd4244"
+  },
+  "t1796110856410_step214_daemon_unavailable_20261206": {
+      "task_id": "T-1796110856410-c592f59c",
+      "step_id": "S-1796110856428-c69f7fb4",
+      "commit_id": "0bfd8214753719f0c79a8423df5e0c461681c2c5",
+      "status": "new_in_master",
+      "scope": "任务 21.4：新增 tests/convergence/test_daemon_unavailable.py（RPC/CLI 真实子进程/命令三层：DaemonUnavailableError、非零退出、零 *.db、sqlite3.connect 不被调用）",
+      "evidence_sha256": "sha256:d7c41860a82b7819771b8347f41c6baea9902c1d8ed796745e457914eb826bfb",
+      "verified_status": "in_progress/21.4 reported（step S-1796110856428-c69f7fb4，assignment A-27525c5d6381636721fa549a）；task status 推进到 review；3 passed",
+      "note": "message includes task_id；2 files changed（test + evidence）；task 21 全 4 step done",
+      "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+      "updated_at": "2026-12-06",
+      "evidence_path": ".design/architecture-adr-convergence/evidence/t21-4-daemon-unavailable.md",
+      "evidence_hash": "sha256:d7c41860a82b7819771b8347f41c6baea9902c1d8ed796745e457914eb826bfb"
   }
 }
