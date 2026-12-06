@@ -5511,5 +5511,19 @@
     "updated_at": "2026-12-06",
     "evidence_path": ".design/architecture-adr-convergence/evidence/t20-6-c1-cli-daemon-failclosed.md",
     "evidence_hash": "sha256:dcd312c199565af3260073e1b43534acbcaa56204331f1a88b16f06c023c9ecf"
+  },
+  "t1796110768178_step206c2_server_residue_clear_20261206": {
+    "task_id": "T-1796110768178-3a8e23cc",
+    "step_id": "S-1796110768207-3c3e57f0",
+    "commit_id": "b6010df962ee9496df343523187b2e1c3f480e8a",
+    "status": "new_in_master",
+    "scope": "20.6-C2（2/5）：server/ 残余清零——daemon_client.py 删 7 个死 diff 方法（_cache 恒 None 致 rust_available 恒 False）；物理删除 job_executor.py/job_handlers.py/job_executor_singleton.py（进程内 JobExecutor 链，权威已在 Rust mcp.job_executor.start）；tools_{collab,semantic,security,summary,task,dependency_graph}.py 删 _bind_readonly_db + _h_* handler + 注册块 + compat_registry import（保留空常量）；tests 11 文件适配（4 个 phase7 测试文件删除、3 个 mcp_compat 反转断言、srv_019 retired 13→12 + 审计脚本按政策移除条目）",
+    "evidence_sha256": "3ecc1e526f3fc20cdd652319d7b01c81b18dc1bfccac2a3d9356dbeb7af0ba56",
+    "verified_status": "in_progress/20.6 C2 done; py_compile 全部 OK; 230+125 tests 0 failed; HEAD worktree 基线复现同名 13 failed（既有，与 C2 无关）",
+    "note": "message includes task_id；26 files +180/-4314 净删 4134 行；get_db 链留 C4；t20_*.py 证据脚本随闭环提交",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+    "updated_at": "2026-12-06",
+    "evidence_path": ".design/architecture-adr-convergence/evidence/t20-6-c2-server-residue-clear.md",
+    "evidence_hash": "sha256:3ecc1e526f3fc20cdd652319d7b01c81b18dc1bfccac2a3d9356dbeb7af0ba56"
   }
 }
