@@ -69,9 +69,20 @@
     "verified_status": "closed; 2/2 steps done; reviewer verdict V-46e4b8873e4ae9d0ba098312 (blind_first_pass, pass); adjudicator accepted → applied → closed; 规划偏差（RPC 不存在→补建分支）披露完整; cw status=ok",
     "note": "message includes task_id; 代码随 CG-A1 提交 40cae55 入库（同文件复用）; view_api 16/16 绿（含 5 个 raw_calls 测试）; 四角色闭环完成（executor 交付 → reviewer PASS → adjudicator apply/close）"
   },
+  "t1796110677931_task19_closed_20261206": {
+    "task_id": "T-1796110677931-37641a54",
+    "commit_id": "28536da1ed91564412a08bf46eacbab8e3a17ecf",
+    "status": "new_in_master",
+    "scope": "任务 19 Rust CLI 与半成品二进制下线：19.1 迁 10 模块入 daemon/services、19.2 删 cw-agent bin、19.3 删 cw-client bin、19.4 删 cw bin 与 7 仅服务模块、19.5 下线 cw graph 命令",
+    "evidence_commit_id": "ccac785",
+    "report_request_id": "req-report-442a005cc6b34dceb9be55a38291c7f1",
+    "evidence_sha256": "fad91b4bd5961ffe7fd66423bc2fd82e1a33a33aab7357e87606743896cde3c3",
+    "verified_status": "closed; 5/5 steps done; 5 reviewer verdicts (blind_first_pass, pass; event 1166-1170); adjudicator accepted (event 22617) → applied → closed; cli 层 callwarden_core 引用归零; bin/ 只剩 cw_daemon; cw stats 冒烟 exit 0",
+    "note": "message includes task_id; 交付提交链 19.1=b5385c9 / 19.2=ec67f74 / 19.3=3f6a36f / 19.4=7488823 / 19.5=3b7685c；台账 19.5=ccac785；executor 证据归档 54ff248；闭环证据 28536da；Reviewer 独立重跑 cargo test 2818 passed/4 failed（既有基线同名）；7 测试文件 156 passed；四角色闭环完成（executor 交付 → reviewer 全量 PASS → adjudicator apply/close/release）"
+  },
   "schema_version": 1,
   "description": "Call Warden task_id <-> commit_id 恢复台账（新纪律）。每次完成一个任务即追加/刷新 entry，损失隔离到单任务；不做整批 200+ 重做。",
-  "updated_at": "2026-12-06T05:30:00+08:00",
+  "updated_at": "2026-12-06T09:40:00+08:00",
   "discipline": {
     "rule": "完成一次刷新一次：git commit 后立即把 task_id 与 commit_id 关联写入本台账（并可选同步到 cw 库 task_evidence_events）",
     "loss_isolation": "即便后续 git prune/重建，也能按台账逐任务恢复或重做，而非全部重来"
