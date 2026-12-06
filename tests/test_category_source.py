@@ -52,8 +52,8 @@ def test_cli_categories_no_duplicate():
 
 
 def test_cli_categories_command_count():
-    """顶层命令总数为 88（数量变化时须同步更新本断言与文档）"""
-    assert len(all_command_names()) == 88
+    """顶层命令总数为 87（19.5 下线 cw graph 后更新；数量变化时须同步更新本断言与文档）"""
+    assert len(all_command_names()) == 87
 
 
 def test_cli_categories_desc_key_no_placeholder_risk():

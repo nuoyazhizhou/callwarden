@@ -76,7 +76,7 @@ COMMAND_CATEGORIES: List[CommandCategory] = [
         key="workspace_database",
         title="Workspace & Database",
         title_key="cli.messages.help_group_workspace",
-        scope="工作区管理、数据库刷新、状态概览、分支感知、分层配置、C 图构建、S3 治理写",
+        scope="工作区管理、数据库刷新、状态概览、分支感知、分层配置、S3 治理写",
         cli_only=False,
         commands=[
             _cmd("workspace",
@@ -84,7 +84,6 @@ COMMAND_CATEGORIES: List[CommandCategory] = [
             _cmd("refresh", desc_key="cli.messages.help_refresh"),
             _cmd("stats", desc_key="cli.messages.help_stats"),
             _cmd("status", desc_key="cli.messages.help_status"),
-            _cmd("graph", default_desc="构建 C 文件调用图（build-from-c）"),
             _cmd("config", default_desc="分层配置查看与解释（explain/paths）"),
             _cmd("write",
                  default_desc="治理写文件（write.grant → 本机原子替换 → write.commit）"),

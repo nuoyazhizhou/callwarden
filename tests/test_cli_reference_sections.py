@@ -218,7 +218,6 @@ EXPECTED_COMMANDS_THIRD = frozenset({
     "git log",
     "git show",
     "git stats",
-    "graph build-from-c",
     "grep",
     "health-report",
     "hotspot",

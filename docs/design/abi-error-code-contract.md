@@ -311,7 +311,6 @@ except sqlite3.OperationalError as e:
 | `cw semgrep list`/`stats` | 只读 |
 | `cw coverage fn`/`uncovered` | 只读 |
 | `cw fts status` | 只读 |
-| `cw graph build-from-c` | 只读（仅内存 CSR + 报告） |
 | `cw config explain`/`paths` | 只读 |
 
 ### 5.3 daemon ACL（Phase 4）

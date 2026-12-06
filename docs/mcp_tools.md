@@ -2486,7 +2486,6 @@ pip install tree-sitter tree-sitter-languages fastmcp
 
 | 分类 | 命令 | 说明 |
 | --- | --- | --- |
-| Workspace & Database | `cw graph` | 构建 C 文件调用图（build-from-c） |
 | Workspace & Database | `cw config` | 分层配置查看与解释（explain/paths） |
 | Query & Search | `cw fts` | FTS5 全文索引构建与状态（rebuild/status） |
 | Call Chain Analysis | `cw journal` | 运行日志 SQLite 查询（append/list） |

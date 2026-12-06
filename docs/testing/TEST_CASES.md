@@ -133,7 +133,6 @@ C1正常语义；C2逐参数等价类/默认/边界/互斥；C3精确负向及�
 | CLI:git log | `git log` | git | limit | -h | 待合同化 |
 | CLI:git show | `git show` | git | commit | -h | 待合同化 |
 | CLI:git stats | `git stats` | git |  | -h | 待合同化 |
-| CLI:graph build-from-c | `graph build-from-c` | workspace_database | directory | -h, --threads, --dump, --max-files, --query | 待合同化 |
 | CLI:grep | `grep` | query_search | patterns, same | -h, --fixed, --limit, --path, --include-all, --kind | 待合同化 |
 | CLI:guardrail rules | `guardrail rules` | audit_bootstrap |  | -h, --category | 待合同化 |
 | CLI:guardrail scan | `guardrail scan` | audit_bootstrap |  | -h, --file, --category | 待合同化 |

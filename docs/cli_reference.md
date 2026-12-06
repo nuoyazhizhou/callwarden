@@ -26,7 +26,7 @@ Call Warden 把 87 个顶层命令按功能聚合为 21 个主分类（[1]-[17] 
 
 | # | 主分类 | 命令数 | 涵盖范围 | 主要 subcommand |
 | --- | --- | --- | --- | --- |
-| 1 | **Workspace & Database** | 8 | 工作区管理、数据库刷新、状态概览、分支感知、分层配置、C 图构建、S3 治理写 | `workspace`、`refresh`、`stats`、`status`、`graph`、`config`、`write`、`graph-model` |
+| 1 | **Workspace & Database** | 7 | 工作区管理、数据库刷新、状态概览、分支感知、分层配置、S3 治理写 | `workspace`、`refresh`、`stats`、`status`、`config`、`write`、`graph-model` |
 | 2 | **Query & Search** | 13 | 符号/文件/语义搜索、摘要、RAG、版本对比、最近变更、FTS 全文索引 | `search`、`grep`、`symbol`、`file`、`query`、`brief`、`map`、`fts`、`semantic-search`、`similar`、`embed`、`diff`、`changes` |
 | 3 | **Call Chain Analysis** | 13 | 调用链、拓扑、循环、孤儿、模块图、热力图、变更影响半径 | `callers`、`callees`、`call-chain`、`topo`、`impact`、`deepest`、`module-calls`、`detect-cycles`、`export-module-graph`、`call-heatmap`、`top-callers`、`orphan-symbols`、`journal` |
 | 4 | **Code Health & Metrics** | 11 | 度量、复杂度、耦合、演化、热点、流失、健康报告、驾驶舱 | `metrics`、`complexity`、`coupling`、`largest-fns`、`coupled-fns`、`fn-metrics`、`evolution`、`hotspot`、`churn`、`health-report`、`dashboard` |
@@ -47,7 +47,7 @@ Call Warden 把 87 个顶层命令按功能聚合为 21 个主分类（[1]-[17] 
 | 19 | **Daemon 运维（CLI 独有）** | 1 | daemon 启动/状态/查询/快照/备份等运维操作（UDS/HTTP 客户端） | `daemon` |
 | 20 | **安装与初始化（CLI 独有）** | 6 | 安装部署、Agent 集成包、Git hook、MCP Server、测试运行器 | `install`、`install-agent`、`install-hook`、`setup`、`server`、`test` |
 | 21 | **盲评实验（CLI 独有）** | 1 | P0 盲评对照实验的批次/纳样/指标记录/揭示全生命周期 | `experiment` |
-| **合计** | | **88** | | |
+| **合计** | | **87** | | |
 
 <!-- END:generated-overview -->
 
@@ -1090,45 +1090,6 @@ cw stats
 cw stats
 ```
 
-
-### `graph build-from-c <DIRECTORY>`：Rust 并行构建 GraphStore（F11）
-
-从 C 文件列表用 rayon 并行构建内存 GraphStore（CSR），供后续调用链查询。
-只读实验命令（仅解析 + 内存构 CSR，不写数据库；可选 dump 到 `.cwsnap` 文件不算写 DB）。
-
-```bash
-cw graph build-from-c <DIRECTORY> [--threads <N>] [--dump <FILE>] [--max-files <N>] [--query <QN>]
-```
-
-**参数**
-
-| 参数 | 必填 | 说明 |
-| ---- | ---- | ---- |
-| `<DIRECTORY>` | 是 | 目标目录（递归扫描 .c 文件） |
-| `--threads <N>` | 否 | rayon 线程数（默认 None=自动） |
-| `--dump <FILE>` | 否 | 将 GraphStore dump 到 `.cwsnap` 文件（可选） |
-| `--max-files <N>` | 否 | 最大文件数（避免误扫描超大目录，默认 10000） |
-| `--query <QN>` | 否 | 构建后查询指定符号的 callers（可选，用于自检） |
-
-**退出码**
-
-| 退出码 | 含义 |
-| ------ | ---- |
-| 0 | 成功 |
-| 1 | daemon 业务拒绝 / 传输失败 / 运行时失败（见全局退出码契约） |
-| 2 | 输入/用法错误：argparse 用法错误，或本地输入校验失败 |
-
-**示例**
-
-```bash
-cw graph build-from-c examples/c_project                   # 递归扫描 .c 文件构建 CSR
-cw graph build-from-c examples/c_project --threads 8       # 指定 rayon 线程数（默认自动）
-cw graph build-from-c examples/c_project --dump out.cwsnap # 构建后 dump 到 .cwsnap 快照
-cw graph build-from-c examples/c_project --max-files 5000  # 限制最大文件数
-cw graph build-from-c examples/c_project --query <QN>      # 构建后查询指定符号 callers（自检）
-```
-
----
 
 ## 查询命令
 
