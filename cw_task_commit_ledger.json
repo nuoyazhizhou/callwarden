@@ -5721,5 +5721,19 @@
       "updated_at": "2026-12-06",
       "evidence_path": ".design/architecture-adr-convergence/evidence/t23-2-corpus.md",
       "evidence_hash": "sha256:8e2f68c71c8b1eb8f2deacc2d4094bf4dfc715f7cb78528b73182d9eff3d34ea"
+    },
+  "t1796111007683_step233_tuned_baseline_20261206":     {
+      "task_id": "T-1796111007683-fe225e48",
+      "step_id": "S-1796111007699-ff1ed0d8",
+      "commit_id": "4cd7b2f4039c70ef80ad18118cd6b2b056df7f6a",
+      "status": "new_in_master",
+      "scope": "rust_ext/benches/baseline_sqlite.rs（新增）；rust_ext/benches/harness/mod.rs（挂载）；rust_ext/Cargo.toml（autobenches=false + [[bench]] startup_bench）；evidence t23-3 + 3 份阶段5基准 JSON",
+      "evidence_sha256": "sha256:e6490cf3f3936580d929dbb3f8df53279109eeb4e4c3786c1a6f29bc6772e5ad",
+      "verified_status": "cargo test --test adr_harness → 41 passed / 2 ignored；cargo test --bench startup_bench --no-run 通过；4KB/16KB/CSR 三份报告已归档；CSR 与 SQL 递归 CTE 结果逐位相等；治理库不在评估集合",
+      "note": "message includes task_id；7 files changed；W6 调优后慢于阶段0（索引+VACUUM 代价）如实记录；CSR 为同布局自建（graph 模块私有）已披露",
+      "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+      "updated_at": "2026-12-06",
+      "evidence_path": ".design/architecture-adr-convergence/evidence/t23-3-baseline-sqlite.md",
+      "evidence_hash": "sha256:e6490cf3f3936580d929dbb3f8df53279109eeb4e4c3786c1a6f29bc6772e5ad"
     }
 }
