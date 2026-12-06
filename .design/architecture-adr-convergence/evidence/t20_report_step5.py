@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""任务 20.5 step report（T-1796110768178-3a8e23cc / S-1796110768207-3c3ed61c）。"""
+"""20.6（task 20 step 5）完成上报：C1-C5 全部提交 + 验证矩阵。"""
 import json
 import os
 import sys
@@ -11,9 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(
 from callwarden.server.daemon_client import get_daemon_client  # noqa: E402
 
 TASK_ID = "T-1796110768178-3a8e23cc"
-STEP_ID = "S-1796110768207-3c3ed61c"
-LEASE_TOKEN = "6ac8ab9c5076c4f1256bbd28f5380049b5f5d2376f1f5ab315128945fb6c1cca"
-FENCING = 1
+STEP_ID = "S-1796110768207-3c3e57f0"
 
 IDENTITY = {
     "agent_id": "trae-executor",
@@ -24,20 +22,30 @@ IDENTITY = {
 }
 
 SUMMARY = (
-    "20.5 完成：cli/ 与 cicd/ 调用点替换。"
-    "cli/main.py _handle_stats 删除 Rust 短路（from callwarden_core import stats_command_run_py "
-    "try/except 与 fail-soft 降级分支整体移除），直接 Python json.dumps(stats, indent=2) 输出；"
-    "docstring 更新为 20.5 语义。"
-    "cicd/artifact_e2e.py 新增 wheel_no_ext 门禁：wheel 构建后用 zipfile 扫描条目，"
-    "存在 callwarden_core*.pyd/.so 即 fail-closed 拒绝；模块 docstring 流程与 honesty 声明同步更新。"
-    "边界：cli/main.py L11280 cw graph（build_graph_from_c_files）属任务 19.5 范围（串行于 20.5），本步未触碰；"
-    "wheel_no_ext 门禁当前预期为红（工作树仍有 callwarden_core.pyd，20.7 移除扩展构建后转绿，fail-closed 语义）；"
-    "全量 artifact_e2e 未运行（发布门禁场景：wheel 构建+venv+隔离 daemon+MCP wire）。"
-    "验证：cli/main.py 与 cicd/artifact_e2e.py py_compile OK；cw stats 冒烟输出 JSON 正常 exit 0；"
-    "test_phase5_1c_stats_diff（5 例，测试文件内联 Rust-vs-Python 对拍，不引用 cli/main.py）与 "
-    "test_cli_062_http_rpc 全绿；test_phase5_1c_stats_diff 登记 20.8 迁移清单。"
-    "提交 2fe1110（含 task_id），台账已登记（75eb1f6）。"
+    "20.6 完成：删除 Python 本地直连模式与重复忽略规则（5 个实现提交）。"
+    "C1 5802192：cli/main.py 删 local/auto 分支 + daemon_client diff fail-closed；"
+    "C2 b6010df：server/ 残余清零（DaemonClient 7 死方法 + JobExecutor 链 3 文件删除 + "
+    "6 个 tools_* 死 compat handler，26 文件 +180/-4314）；"
+    "C3 4ec0d59：cicd/ daemon 薄客户端化（bootstrap_status RPC、PR 检查 findings RPC 聚合），"
+    "并修复 C2/20.4 遗留 ImportError 测试；"
+    "C4 5a48343+ef92162：get_db 链清零（_mcp_common + 8 处 re-export）、"
+    "_DEFAULT_IGNORE_PATTERNS 删除、analyzers/ignore_spec.py 迁入 db/ignore_spec.py、"
+    "TASK_WRITE_POLICY/get_task_write_policy 删除；"
+    "C5 a2e12ba：tests/ CW_TASK_WRITE_POLICY env 16 处清理 + local 模式文案断言退役。"
+    "口径：用户裁定维持路线 B（db/ 保留为仅测试支持层，不物理删除）。"
+    "验收：daemon 不可用只报 E_DAEMON_UNAVAILABLE 非零退出、不打开数据库文件；"
+    "test_db_retire_prod_purity 3 passed；C2 230+125、C3 102+6、C4 348+87+245、C5 102+2 全 0 failed。"
 )
+
+EVIDENCE_PATH = ".design/architecture-adr-convergence/evidence/t20-6-close.md"
+EVIDENCE_HASH = sys.argv[1] if len(sys.argv) > 1 else ""
+LEASE_TOKEN = sys.argv[2] if len(sys.argv) > 2 else ""
+FENCING = int(sys.argv[3]) if len(sys.argv) > 3 else 0
+SNAPSHOT_ID = sys.argv[4] if len(sys.argv) > 4 else ""
+
+assert EVIDENCE_HASH.startswith("sha256:"), "需要传入 evidence sha256"
+assert LEASE_TOKEN, "需要传入 lease token"
+assert SNAPSHOT_ID, "需要传入 snapshot_id"
 
 
 def call(client, method, params):
@@ -53,16 +61,16 @@ def main() -> int:
         "task_id": TASK_ID,
         "step_id": STEP_ID,
         "summary": SUMMARY,
-        "evidence_path": ".design/architecture-adr-convergence/evidence/t20-replace-cli-cicd.md",
-        "evidence_hash": "sha256:bd75d873159c35be2653ab100b74a473d33e157924578ceaddad61a5e0bd6451",
-        "snapshot_id": "c7bddea6692a90ca",
+        "evidence_path": EVIDENCE_PATH,
+        "evidence_hash": EVIDENCE_HASH,
+        "snapshot_id": SNAPSHOT_ID,
         "success": True,
         "request_id": f"req-report-{uuid.uuid4().hex}",
         "identity": IDENTITY,
         "lease_token": LEASE_TOKEN,
         "fencing_counter": FENCING,
     })
-    print(json.dumps(result, ensure_ascii=False, default=str)[:1200])
+    print(json.dumps(result, ensure_ascii=False, default=str)[:1500])
     return 0
 
 
