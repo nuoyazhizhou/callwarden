@@ -5595,5 +5595,19 @@
       "updated_at": "2026-12-06",
       "evidence_path": ".design/architecture-adr-convergence/evidence/t20-7-remove-pyo3-extension.md",
       "evidence_hash": "sha256:5cb81ed40ea3946415942e6312ea71691b8e7d60da67ea4f74a2b8ac01236e61"
+  },
+  "t1796110768178_step208_tests_migration_20261206": {
+      "task_id": "T-1796110768178-3a8e23cc",
+      "step_id": "S-1796110768207-3c427894",
+      "commit_id": "0ac80155090549f0fe77583da5469575d24dbf23",
+      "status": "new_in_master",
+      "scope": "20.8 迁移引用 callwarden_core 的测试：删除 93 个 PyO3/对照 Python 实现测试文件；改造 test_process_level_e2e_recovery(删 staging_log_* 用例)、test_mcp_server_full(移除 get_db/_db_instance 单例依赖)、test_migration_manifest、test_p1_f_frozen_strict_mode、cli_acceptance_harness；rust_ext/tests/test_external_cli.rs 改用 daemon::services::external",
+      "evidence_sha256": "094e8496eb13d6cd0eb981344f8e564a82aef63d62eefd7618647e4a4b765d92",
+      "verified_status": "in_progress/20.8 reported（step S-1796110768207-3c427894，snapshot cf53500805677b2f，assignment A-d182ea86fcea2f34e087e229）；tests 下 import/importorskip callwarden_core 命中 0；pytest --collect-only 8457 collected exit 0；受影响 7 文件 55 passed；cargo check --all-targets exit 0；cargo test --test test_external_cli 5 passed",
+      "note": "message includes task_id；99 files（93 D + 6 M）+ 2 证据文件；保留 5 个非 import 合法基线；db/rust_parser_facade 懒加载与 migration-manifest 条目分别留待 db 退休与 21.3",
+      "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+      "updated_at": "2026-12-06",
+      "evidence_path": ".design/architecture-adr-convergence/evidence/t20-8-tests-migration.md",
+      "evidence_hash": "sha256:094e8496eb13d6cd0eb981344f8e564a82aef63d62eefd7618647e4a4b765d92"
   }
 }
