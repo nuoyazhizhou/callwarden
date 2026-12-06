@@ -1,0 +1,196 @@
+{
+  "schema_version": 1,
+  "generated_at_unix": 1796573581,
+  "engine": "sqlite-tuned-p16384",
+  "corpus": {
+    "label": "synthetic-fixture",
+    "commit": "bench-synthetic-v1",
+    "repos": [
+      "repo0",
+      "repo1"
+    ]
+  },
+  "config": {
+    "warmup_iterations": 3,
+    "timed_iterations": 20,
+    "cold_iterations": 1
+  },
+  "workloads": [
+    {
+      "id": "w1",
+      "label": "符号点查（按名称 / 限定名）",
+      "cold": {
+        "iterations": 1,
+        "min_ns": 2061900,
+        "max_ns": 2061900,
+        "mean_ns": 2061900,
+        "p50_ns": 2061900,
+        "p95_ns": 2061900
+      },
+      "hot": {
+        "iterations": 20,
+        "min_ns": 16700,
+        "max_ns": 20000,
+        "mean_ns": 17980,
+        "p50_ns": 18500,
+        "p95_ns": 19200
+      },
+      "warmup_iterations": 3,
+      "work_units": 2
+    },
+    {
+      "id": "w2",
+      "label": "一跳调用者 / 被调者",
+      "cold": {
+        "iterations": 1,
+        "min_ns": 1762100,
+        "max_ns": 1762100,
+        "mean_ns": 1762100,
+        "p50_ns": 1762100,
+        "p95_ns": 1762100
+      },
+      "hot": {
+        "iterations": 20,
+        "min_ns": 587300,
+        "max_ns": 760600,
+        "mean_ns": 650560,
+        "p50_ns": 623400,
+        "p95_ns": 742300
+      },
+      "warmup_iterations": 3,
+      "work_units": 4
+    },
+    {
+      "id": "w3",
+      "label": "深度 k 调用链（k=8）",
+      "cold": {
+        "iterations": 1,
+        "min_ns": 1357500,
+        "max_ns": 1357500,
+        "mean_ns": 1357500,
+        "p50_ns": 1357500,
+        "p95_ns": 1357500
+      },
+      "hot": {
+        "iterations": 20,
+        "min_ns": 80700,
+        "max_ns": 101500,
+        "mean_ns": 87865,
+        "p50_ns": 86000,
+        "p95_ns": 101400
+      },
+      "warmup_iterations": 3,
+      "work_units": 45
+    },
+    {
+      "id": "w4",
+      "label": "影响半径（反向闭包）",
+      "cold": {
+        "iterations": 1,
+        "min_ns": 7458600,
+        "max_ns": 7458600,
+        "mean_ns": 7458600,
+        "p50_ns": 7458600,
+        "p95_ns": 7458600
+      },
+      "hot": {
+        "iterations": 20,
+        "min_ns": 5869300,
+        "max_ns": 7858500,
+        "mean_ns": 6419745,
+        "p50_ns": 6335500,
+        "p95_ns": 6944100
+      },
+      "warmup_iterations": 3,
+      "work_units": 2501
+    },
+    {
+      "id": "w5",
+      "label": "带符号上下文的文本搜索",
+      "cold": {
+        "iterations": 1,
+        "min_ns": 2699300,
+        "max_ns": 2699300,
+        "mean_ns": 2699300,
+        "p50_ns": 2699300,
+        "p95_ns": 2699300
+      },
+      "hot": {
+        "iterations": 20,
+        "min_ns": 1090800,
+        "max_ns": 1567600,
+        "mean_ns": 1295620,
+        "p50_ns": 1252600,
+        "p95_ns": 1509600
+      },
+      "warmup_iterations": 3,
+      "work_units": 339470
+    },
+    {
+      "id": "w6",
+      "label": "批量导入一个 repo（2500 符号，含索引）",
+      "cold": {
+        "iterations": 1,
+        "min_ns": 221412800,
+        "max_ns": 221412800,
+        "mean_ns": 221412800,
+        "p50_ns": 221412800,
+        "p95_ns": 221412800
+      },
+      "hot": {
+        "iterations": 20,
+        "min_ns": 196428300,
+        "max_ns": 1259704300,
+        "mean_ns": 272040235,
+        "p50_ns": 214381200,
+        "p95_ns": 257119000
+      },
+      "warmup_iterations": 3,
+      "work_units": 2949120
+    },
+    {
+      "id": "w7",
+      "label": "增量刷新（单文件修改）",
+      "cold": {
+        "iterations": 1,
+        "min_ns": 7132800,
+        "max_ns": 7132800,
+        "mean_ns": 7132800,
+        "p50_ns": 7132800,
+        "p95_ns": 7132800
+      },
+      "hot": {
+        "iterations": 20,
+        "min_ns": 387700,
+        "max_ns": 562000,
+        "mean_ns": 458920,
+        "p50_ns": 451900,
+        "p95_ns": 548500
+      },
+      "warmup_iterations": 3,
+      "work_units": 21
+    },
+    {
+      "id": "w8",
+      "label": "统计与聚合",
+      "cold": {
+        "iterations": 1,
+        "min_ns": 12869100,
+        "max_ns": 12869100,
+        "mean_ns": 12869100,
+        "p50_ns": 12869100,
+        "p95_ns": 12869100
+      },
+      "hot": {
+        "iterations": 20,
+        "min_ns": 3286300,
+        "max_ns": 4434700,
+        "mean_ns": 3651025,
+        "p50_ns": 3546200,
+        "p95_ns": 4026300
+      },
+      "warmup_iterations": 3,
+      "work_units": 15
+    }
+  ]
+}

@@ -11,6 +11,11 @@ description = "Call Warden 核心 Rust 库与 cw-daemon 守护进程（阶段 4 
 # ADR 收敛（任务 19.2）：禁止 src/bin/ 自动发现二进制，只编译下方显式声明的
 # cw-daemon；防止部署链意外拾取未声明产物。
 autobins = false
+# ADR 阶段 5（tasks.md 23.3）：`benches/` 下新增的 `baseline_sqlite.rs` /
+# `decision_gate.rs` 是 `adr_harness` 测试目标的子模块（用 `#[path]` 挂载），
+# 不是独立 bench 目标。关闭自动发现，只保留显式声明的 `startup_bench`，
+# 避免它们被当作独立 crate 根编译（那会因 `super::` 失效而报错）。
+autobenches = false
 
 [lib]
 name = "callwarden_core"
@@ -208,6 +213,12 @@ tempfile = "3"
 [[test]]
 name = "adr_harness"
 path = "benches/harness/mod.rs"
+
+# ADR 阶段 1（tasks.md 5.3）：启动基准仍是独立 bench 目标，供
+# `scripts/ci/check_startup_bench.py` 以 `cargo test --bench startup_bench` 运行。
+[[bench]]
+name = "startup_bench"
+path = "benches/startup_bench.rs"
 
 [profile.release]
 opt-level = 3

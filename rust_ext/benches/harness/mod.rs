@@ -18,6 +18,8 @@
 //! 报告是纯 JSON（[`BenchmarkReport::to_json_pretty`]），字段稳定，便于阶段 3 直接做
 //! 数值对比与归档。
 
+#[path = "../baseline_sqlite.rs"]
+pub mod baseline_sqlite;
 #[path = "../corpus/mod.rs"]
 pub mod corpus;
 mod preconditions;
