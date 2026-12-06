@@ -18,11 +18,16 @@
 //! 报告是纯 JSON（[`BenchmarkReport::to_json_pretty`]），字段稳定，便于阶段 3 直接做
 //! 数值对比与归档。
 
+mod preconditions;
 mod report;
 mod stats;
 mod workload;
 mod workloads;
 
+pub use preconditions::{
+    default_workspace_root, verify as verify_preconditions, PreconditionError, PreconditionReport,
+    STAGE5_PREREQ_ERROR,
+};
 pub use report::{BenchmarkReport, Corpus, REPORT_SCHEMA_VERSION};
 pub use stats::WorkloadStats;
 pub use workload::{
