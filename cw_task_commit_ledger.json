@@ -5763,5 +5763,19 @@
       "updated_at": "2026-12-06",
       "evidence_path": ".design/architecture-adr-convergence/evidence/t23-5-decision-gate.md",
       "evidence_hash": "sha256:0c5df241a116f7850bf4c905d466322ee0ceb729458aec05f8d227b92a1dd941"
+    },
+  "t1796111007683_step236_adr_appendix_20261206":     {
+      "task_id": "T-1796111007683-fe225e48",
+      "step_id": "S-1796111007699-ff1ffcd8",
+      "commit_id": "b1996fd6a31f2cc7d9ca54ad1a9dcbba145c609c",
+      "status": "new_in_master",
+      "scope": "docs/design/adr-006-storage-engine-evaluation.md（附录A + 状态行）；evidence t23-6-adr-appendix.md",
+      "evidence_sha256": "sha256:2faf4ee171fea1af73ab604551f2c35549ab6f81ca6f0bcb1fffe018e7e06e20",
+      "verified_status": "附录 A 数字逐项取自 stage5-*.json；决策 keep_sqlite 与 stage5-decision-gate.json 一致；未改 .kiro/specs、ADR-001/002",
+      "note": "message includes task_id；2 files changed；只更新 ADR-006 文档",
+      "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+      "updated_at": "2026-12-06",
+      "evidence_path": ".design/architecture-adr-convergence/evidence/t23-6-adr-appendix.md",
+      "evidence_hash": "sha256:2faf4ee171fea1af73ab604551f2c35549ab6f81ca6f0bcb1fffe018e7e06e20"
     }
 }
