@@ -5402,5 +5402,19 @@
     "updated_at": "2026-12-06",
     "evidence_path": ".design/architecture-adr-convergence/evidence/t19-move-modules.md",
     "evidence_hash": "sha256:0732cfdfe0e40e1ed35314a98a75d3fb27656cf78b3e15f07dc9b0cb7b959faa"
+  },
+  "t1796110768178_step1_register_20261206": {
+    "task_id": "T-1796110768178-3a8e23cc",
+    "step_id": "S-1796110768206-3c3982d4",
+    "commit_id": "feaab80b976c18aa9b33fc5a1a5023ba9da4a83a",
+    "status": "new_in_master",
+    "scope": "20.1 登记缺失 RPC 独立任务：pyo3-callsite-inventory.md 新增 §7（D-INV-01~05 任务卡：备份还原 11/staging log 9/CAS-replicator 9/查询预算 8/watcher 3；76 处归属对账 A11+B29+C28+D8=76；§7.3 20.2-20.5 执行边界；§5 结论映射 D-INV 编号，解析原语与审计签名按引用核实修订）",
+    "evidence_sha256": "d6d5f6367139b3efa760c2410a76935be6e5653c20bd3b28e4db2a4e637747f5",
+    "verified_status": "in_progress/20.1 done; 76 处对账与 §4.1 A 类总数一致; 引用核实（server 无 db 顶层 import、daemon_protocol 生产 0 引用、审计签名仅自身+tests）",
+    "note": "message includes task_id; snapshot_id=7a4d80c648cc3600；租约 L-0d6bed618864e473 fencing=1；登记≠派工，D-INV 后续由 Planner 正式拆分",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+    "updated_at": "2026-12-06",
+    "evidence_path": ".design/architecture-adr-convergence/evidence/t20-register-missing-rpc.md",
+    "evidence_hash": "sha256:d6d5f6367139b3efa760c2410a76935be6e5653c20bd3b28e4db2a4e637747f5"
   }
 }
