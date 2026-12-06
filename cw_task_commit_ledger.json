@@ -5777,5 +5777,19 @@
       "updated_at": "2026-12-06",
       "evidence_path": ".design/architecture-adr-convergence/evidence/t23-6-adr-appendix.md",
       "evidence_hash": "sha256:2faf4ee171fea1af73ab604551f2c35549ab6f81ca6f0bcb1fffe018e7e06e20"
+    },
+  "t1796111112868_stage5_checkpoint_task24_20261206":     {
+      "task_id": "T-1796111112868-7bae3a2c",
+      "step_id": "S-1796111112911-7e3e16f4",
+      "commit_id": "fdf411d0e704b60093021c81415fb97556c17b03",
+      "status": "new_in_master",
+      "scope": ".design/architecture-adr-convergence/evidence/stage5-checkpoint-task24.md（阶段5检查点证据）",
+      "evidence_sha256": "sha256:80a433531e7ba95f51bfce5d18a57b21baa48e062b095f7fda9488c44628257f",
+      "verified_status": "4 门禁全通过；cargo test --test adr_harness 56 passed/0 failed/3 ignored；cargo check --all-targets 通过；pytest 子集 26 passed；ADR-006 附录决策 keep_sqlite；阶段5 零生产数据写入无需回滚",
+      "note": "message includes task_id；1 file changed；遗留项：W9 并发负载、真实语料索引、TokenSlim 未克隆、DuckDB/Kùzu 未实测",
+      "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+      "updated_at": "2026-12-06",
+      "evidence_path": ".design/architecture-adr-convergence/evidence/stage5-checkpoint-task24.md",
+      "evidence_hash": "sha256:80a433531e7ba95f51bfce5d18a57b21baa48e062b095f7fda9488c44628257f"
     }
 }
