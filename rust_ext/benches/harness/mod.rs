@@ -24,6 +24,8 @@ pub mod baseline_sqlite;
 pub mod candidates;
 #[path = "../corpus/mod.rs"]
 pub mod corpus;
+#[path = "../decision_gate.rs"]
+pub mod decision_gate;
 mod preconditions;
 mod report;
 mod stats;

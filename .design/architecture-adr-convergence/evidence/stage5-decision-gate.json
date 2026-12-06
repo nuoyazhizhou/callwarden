@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "baseline_engine": "sqlite-tuned-p4096",
+  "candidate_engine": "sqlite-tuned-csr",
+  "config": {
+    "top_workloads": [
+      "w1",
+      "w2",
+      "w5"
+    ],
+    "speedup_threshold": 5.0,
+    "max_regression": 0.2,
+    "frequency_source": "无归档 daemon RPC 日志；保守默认 W1 点查 + W2 一跳 + W5 文本搜索（均为读路径）"
+  },
+  "workloads": [
+    {
+      "id": "w1",
+      "top_workload": true,
+      "baseline_p95_ns": 16000,
+      "candidate_p95_ns": 15700,
+      "speedup": 1.019108280254777,
+      "regression": null
+    },
+    {
+      "id": "w2",
+      "top_workload": true,
+      "baseline_p95_ns": 834300,
+      "candidate_p95_ns": 500,
+      "speedup": 1668.6,
+      "regression": null
+    },
+    {
+      "id": "w3",
+      "top_workload": false,
+      "baseline_p95_ns": 102000,
+      "candidate_p95_ns": 28100,
+      "speedup": 3.6298932384341636,
+      "regression": null
+    },
+    {
+      "id": "w4",
+      "top_workload": false,
+      "baseline_p95_ns": 6764400,
+      "candidate_p95_ns": 109100,
+      "speedup": 62.00183318056828,
+      "regression": null
+    },
+    {
+      "id": "w5",
+      "top_workload": true,
+      "baseline_p95_ns": 1374600,
+      "candidate_p95_ns": 1626700,
+      "speedup": 0.8450236675477961,
+      "regression": 0.1833988069256511
+    },
+    {
+      "id": "w6",
+      "top_workload": false,
+      "baseline_p95_ns": 549501700,
+      "candidate_p95_ns": 224988300,
+      "speedup": 2.4423567803303547,
+      "regression": null
+    },
+    {
+      "id": "w7",
+      "top_workload": false,
+      "baseline_p95_ns": 407300,
+      "candidate_p95_ns": 379300,
+      "speedup": 1.0738201950962298,
+      "regression": null
+    },
+    {
+      "id": "w8",
+      "top_workload": false,
+      "baseline_p95_ns": 3820600,
+      "candidate_p95_ns": 3810100,
+      "speedup": 1.0027558331802315,
+      "regression": null
+    }
+  ],
+  "top_speedup_hits": 1,
+  "w9": {
+    "degradations": [],
+    "note": "第 23 阶段未实现 W9 并发负载（tasks.md 18 #3 只要求 W1–W8）；按 fail-closed 视为未满足"
+  },
+  "conditions": [
+    {
+      "name": "0. 报告可比性",
+      "satisfied": true,
+      "detail": "schema 1 vs 1；语料 synthetic-fixture@bench-synthetic-v1 vs synthetic-fixture@bench-synthetic-v1；引擎 sqlite-tuned-p4096 vs sqlite-tuned-csr"
+    },
+    {
+      "name": "1. 前三频繁负载至少 2 项 p95 ≤ 基线 1/5",
+      "satisfied": false,
+      "detail": "命中 1 项：w1 1.02x < 5x；w2 1668.60x ✓；w5 0.85x < 5x"
+    },
+    {
+      "name": "2. 其余负载 p95 退化 ≤ 20%",
+      "satisfied": true,
+      "detail": "w3 无退化；w4 无退化；w6 无退化；w7 无退化；w8 无退化"
+    },
+    {
+      "name": "3. W9 读写并发下读负载退化不超过基线",
+      "satisfied": false,
+      "detail": "未测量：第 23 阶段未实现 W9 并发负载（tasks.md 18 #3 只要求 W1–W8）；按 fail-closed 视为未满足"
+    },
+    {
+      "name": "4. 运维条件（嵌入式/三平台/许可证/绑定/在线备份）",
+      "satisfied": true,
+      "detail": "全部满足；许可证：SQLite public domain + 本项目内置 CSR"
+    },
+    {
+      "name": "5. 导入路径 W6 可用",
+      "satisfied": true,
+      "detail": "W6 work_units=Some(2084864)（>0 表示导入路径可用）"
+    },
+    {
+      "name": "6. 治理库不参与评估",
+      "satisfied": true,
+      "detail": "基线 sqlite-tuned-p4096 / 候选 sqlite-tuned-csr（治理库固定 sqlite-governance-fixed）"
+    }
+  ],
+  "failed_conditions": [
+    "1. 前三频繁负载至少 2 项 p95 ≤ 基线 1/5：命中 1 项：w1 1.02x < 5x；w2 1668.60x ✓；w5 0.85x < 5x",
+    "3. W9 读写并发下读负载退化不超过基线：未测量：第 23 阶段未实现 W9 并发负载（tasks.md 18 #3 只要求 W1–W8）；按 fail-closed 视为未满足"
+  ],
+  "decision": "keep_sqlite"
+}
