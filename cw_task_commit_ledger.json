@@ -5444,5 +5444,19 @@
     "updated_at": "2026-12-06",
     "evidence_path": ".design/architecture-adr-convergence/evidence/t20-replace-vector-impact-evolution-clone.md",
     "evidence_hash": "sha256:8b3e40c8e7354fc9aa2abf0a236479c679587a44a174e34d7a6bf477faadb608"
+  },
+  "t1796110768178_step4_replace_20261206": {
+    "task_id": "T-1796110768178-3a8e23cc",
+    "step_id": "S-1796110768207-3c3e57f0",
+    "commit_id": "25f257550dbebfb3cadb229d0b255af388574371",
+    "status": "new_in_master",
+    "scope": "20.4 拆除 server 层 callwarden_core Rust 短路：daemon_protocol.py 删 import/rollback 缓存/_call_daemon_rpc/5 个 _rust_* 包装，帧函数纯 Python 化，保留 DaemonRemoteError（25+ 生产 importer，文件不删——清单 §7.2/§7.4 前提有误已登记偏差）；metrics.py 删 Rust 机器，_percentile/_format_labels 纯 Python 化；snapshot_manager.py 删 _try_import_rust_snapshot/_RUST_AVAILABLE 及 __init__ 死分支",
+    "evidence_sha256": "39b1797a815d0cffeec9b6a7a7b2ba20f3a61194c1547cc9705430d08900c376",
+    "verified_status": "in_progress/20.4 done; 三文件 py_compile+AST 残留检查 OK; metrics/契约/差分/transport 测试全绿; 预期失败 30 例登记 20.8（snapshot_service 14+multi_workspace 5+compare_snapshots 5+srv_012 6）; 基线失败 1 例（mcp_tool_count 244 vs 257，与本步无关）",
+    "note": "message includes task_id; snapshot_id=7a4d80c648cc3600；租约 L-0d6bed618864e473 fencing=1；server/ 残余 db/ 延迟 import 5 文件按 §7.3 留给 20.6",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+    "updated_at": "2026-12-06",
+    "evidence_path": ".design/architecture-adr-convergence/evidence/t20-replace-server-callsites.md",
+    "evidence_hash": "sha256:39b1797a815d0cffeec9b6a7a7b2ba20f3a61194c1547cc9705430d08900c376"
   }
 }
