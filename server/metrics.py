@@ -32,63 +32,12 @@ from typing import Any, Dict, Iterator, List, Optional
 
 
 # ============================================================
-# Phase 4-3 P1 wire-production: Rust 短路（metrics 纯计算）
+# 20.4: Rust 短路（metrics 纯计算）已移除
 # ============================================================
-# metrics.py 的 _percentile / _format_labels 默认走 Rust PyO3 API
-# （callwarden_core.metrics_percentile / metrics_format_labels），
-# rollback_config 中 feature=rust_daemon_metrics_compute 置为 1 时回退 Python。
-# Rust 失败时 fail-soft 降级到 Python 纯计算路径。
-#
+# 原 Phase 4-3 P1 的 callwarden_core.metrics_percentile /
+# metrics_format_labels 短路、rollback_config 分支与 daemon RPC
+# 探测已全部拆除（ADR-003：Python 只保留薄客户端纯计算路径）。
 # 契约：docs/design/phase4-3-metrics-health-audit-contract.md §3.2
-
-_RUST_METRICS_AVAILABLE = False
-_callwarden_core = None
-try:
-    import callwarden_core as _callwarden_core  # type: ignore
-    if (
-        hasattr(_callwarden_core, "metrics_percentile")
-        and hasattr(_callwarden_core, "metrics_format_labels")
-    ):
-        _RUST_METRICS_AVAILABLE = True
-except ImportError:
-    _callwarden_core = None
-
-_METRICS_ROLLBACK_CACHE: Dict[str, Any] = {"ts": 0.0, "value": False}
-_METRICS_ROLLBACK_CACHE_TTL = 60.0
-
-
-def _is_rust_metrics_rolled_back() -> bool:
-    """检查 metrics Rust feature 的回滚状态（60s daemon RPC 缓存）。
-
-    rollback_config 的数据库权威由 Rust daemon 持有；Python 只负责缓存
-    结果并在 daemon 不可用时按旧 fail-soft 语义视为未回滚。
-    """
-    now = time.time()
-    if now - _METRICS_ROLLBACK_CACHE["ts"] < _METRICS_ROLLBACK_CACHE_TTL:
-        return _METRICS_ROLLBACK_CACHE["value"]  # type: ignore[return-value]
-    try:
-        result = _call_daemon_rpc(
-            "mcp.metrics.is_rust_metrics_rolled_back", {})
-        value = bool(isinstance(result, dict) and result.get("rolled_back"))
-    except Exception:
-        # fail-soft：只读 authority 读，daemon 不可用时视为未回滚；
-        # 绝不回退到 Python SQLite。
-        value = False
-    _METRICS_ROLLBACK_CACHE["ts"] = now
-    _METRICS_ROLLBACK_CACHE["value"] = value
-    return value
-
-
-def _call_daemon_rpc(method: str, params: Dict[str, Any]) -> Any:
-    """经 daemon 统一客户端发起 RPC，避免 metrics ↔ daemon_client 循环依赖。"""
-    from ._mcp_common import _call_daemon_rpc as _rpc
-
-    return _rpc(method, params)
-
-
-def _rust_metrics_available() -> bool:
-    """Rust metrics 短路是否可用（模块加载 + 未回滚）。"""
-    return _RUST_METRICS_AVAILABLE and not _is_rust_metrics_rolled_back()
 
 
 # ============================================================
@@ -403,7 +352,7 @@ class Histogram:
 
 
 def _percentile(sorted_values: List[float], p: float) -> float:
-    """计算分位数。
+    """计算分位数（纯 Python 实现，20.4 起 Rust 短路已移除）。
 
     Args:
         sorted_values: 已排序的值列表
@@ -411,17 +360,7 @@ def _percentile(sorted_values: List[float], p: float) -> float:
 
     Returns:
         分位数值
-
-    Phase 4-3 P1 wire-production：
-        默认走 Rust `callwarden_core.metrics_percentile`，rollback_config 中
-        feature=rust_daemon_metrics_compute 置为 1 时回退 Python。
-        Rust 失败时 fail-soft 降级到 Python 纯计算路径。
     """
-    if _rust_metrics_available():
-        try:
-            return float(_callwarden_core.metrics_percentile(sorted_values, p))
-        except Exception:
-            pass  # fail-soft → 降级 Python 路径
     if not sorted_values:
         return 0.0
     n = len(sorted_values)
@@ -800,21 +739,11 @@ class MetricsCollector:
 
 
 def _format_labels(label_key: str) -> str:
-    """将 label_key 字符串格式化为 Prometheus 标签格式。
+    """将 label_key 字符串格式化为 Prometheus 标签格式（纯 Python 实现，20.4 起 Rust 短路已移除）。
 
     "status=ok,method=query" -> '{status="ok",method="query"}'
     "" -> ""
-
-    Phase 4-3 P1 wire-production：
-        默认走 Rust `callwarden_core.metrics_format_labels`，rollback_config 中
-        feature=rust_daemon_metrics_compute 置为 1 时回退 Python。
-        Rust 失败时 fail-soft 降级到 Python 纯计算路径。
     """
-    if _rust_metrics_available():
-        try:
-            return _callwarden_core.metrics_format_labels(label_key)
-        except Exception:
-            pass  # fail-soft → 降级 Python 路径
     if not label_key:
         return ""
     parts = label_key.split(",")

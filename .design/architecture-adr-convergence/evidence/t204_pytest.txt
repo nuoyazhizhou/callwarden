@@ -1,0 +1,322 @@
+........................................................................ [ 29%]
+............................F....FFF.F.F..FF.F.F.FFFFF.................. [ 59%]
+...................................................................F.FFF [ 89%]
+F............FFFFF.......                                                [100%]
+================================== FAILURES ===================================
+__________________ test_get_metrics_mcp_tool_count_increased __________________
+tests\test_phase8_metrics_endpoint.py:234: in test_get_metrics_mcp_tool_count_increased
+    assert len(matches) == 244, f"MCP 工具数应为 244，实际 {len(matches)}"
+E   AssertionError: MCP 工具数应为 244，实际 257
+E   assert 257 == 244
+E    +  where 257 = len(['    @mcp.tool()', '    @mcp.tool()', '    @mcp.tool()', '    @mcp.tool()', '    @mcp.tool()', '    @mcp.tool()', ...])
+_________ TestPublishSnapshot.test_publish_returns_dict_with_metadata _________
+tests\test_phase4_snapshot_service.py:92: in test_publish_returns_dict_with_metadata
+    assert result is not None
+E   assert None is not None
+----------------------------- Captured log setup ------------------------------
+WARNING  callwarden.server.snapshot_manager:snapshot_manager.py:67 SnapshotManagerService 初始化（Rust 后端不可用，仅 local 模式）
+___________ TestPublishSnapshot.test_publish_increments_generation ____________
+tests\test_phase4_snapshot_service.py:103: in test_publish_increments_generation
+    assert r1["generation"] == 1
+           ^^^^^^^^^^^^^^^^
+E   TypeError: 'NoneType' object is not subscriptable
+----------------------------- Captured log setup ------------------------------
+WARNING  callwarden.server.snapshot_manager:snapshot_manager.py:67 SnapshotManagerService 初始化（Rust 后端不可用，仅 local 模式）
+__________ TestPublishSnapshot.test_get_snapshot_stats_after_publish __________
+tests\test_phase4_snapshot_service.py:109: in test_get_snapshot_stats_after_publish
+    assert stats is not None
+E   assert None is not None
+----------------------------- Captured log setup ------------------------------
+WARNING  callwarden.server.snapshot_manager:snapshot_manager.py:67 SnapshotManagerService 初始化（Rust 后端不可用，仅 local 模式）
+_______________ TestPublishSnapshot.test_get_current_generation _______________
+tests\test_phase4_snapshot_service.py:119: in test_get_current_generation
+    assert service.get_current_generation("ws_gen") == 1
+E   AssertionError: assert 0 == 1
+E    +  where 0 = get_current_generation('ws_gen')
+E    +    where get_current_generation = <callwarden.server.snapshot_manager.SnapshotManagerService object at 0x000001B92A6A6E00>.get_current_generation
+----------------------------- Captured log setup ------------------------------
+WARNING  callwarden.server.snapshot_manager:snapshot_manager.py:67 SnapshotManagerService 初始化（Rust 后端不可用，仅 local 模式）
+______________ TestQueryProxy.test_query_callers_returns_results ______________
+tests\test_phase4_snapshot_service.py:137: in test_query_callers_returns_results
+    assert len(callers) >= 1
+E   assert 0 >= 1
+E    +  where 0 = len([])
+----------------------------- Captured log setup ------------------------------
+WARNING  callwarden.server.snapshot_manager:snapshot_manager.py:67 SnapshotManagerService 初始化（Rust 后端不可用，仅 local 模式）
+______________ TestQueryProxy.test_query_callees_returns_results ______________
+tests\test_phase4_snapshot_service.py:151: in test_query_callees_returns_results
+    assert len(callees) >= 1
+E   assert 0 >= 1
+E    +  where 0 = len([])
+----------------------------- Captured log setup ------------------------------
+WARNING  callwarden.server.snapshot_manager:snapshot_manager.py:67 SnapshotManagerService 初始化（Rust 后端不可用，仅 local 模式）
+_____________ TestQueryProxy.test_search_symbols_returns_results ______________
+tests\test_phase4_snapshot_service.py:157: in test_search_symbols_returns_results
+    assert len(results) >= 1
+E   assert 0 >= 1
+E    +  where 0 = len([])
+----------------------------- Captured log setup ------------------------------
+WARNING  callwarden.server.snapshot_manager:snapshot_manager.py:67 SnapshotManagerService 初始化（Rust 后端不可用，仅 local 模式）
+_______________ TestEvictWorkspace.test_evict_removes_workspace _______________
+tests\test_phase4_snapshot_service.py:170: in test_evict_removes_workspace
+    assert service.get_current_generation("ws_evict") == 1
+E   AssertionError: assert 0 == 1
+E    +  where 0 = get_current_generation('ws_evict')
+E    +    where get_current_generation = <callwarden.server.snapshot_manager.SnapshotManagerService object at 0x000001B92A04E2D0>.get_current_generation
+----------------------------- Captured log setup ------------------------------
+WARNING  callwarden.server.snapshot_manager:snapshot_manager.py:67 SnapshotManagerService 初始化（Rust 后端不可用，仅 local 模式）
+______________ TestEvictWorkspace.test_evict_clears_query_cache _______________
+tests\test_phase4_snapshot_service.py:182: in test_evict_clears_query_cache
+    assert service.query_callers("ws_evict_q", "init") != []
+E   AssertionError: assert [] != []
+E    +  where [] = query_callers('ws_evict_q', 'init')
+E    +    where query_callers = <callwarden.server.snapshot_manager.SnapshotManagerService object at 0x000001B92A748F70>.query_callers
+----------------------------- Captured log setup ------------------------------
+WARNING  callwarden.server.snapshot_manager:snapshot_manager.py:67 SnapshotManagerService 初始化（Rust 后端不可用，仅 local 模式）
+_________________ TestListWorkspaces.test_list_after_publish __________________
+tests\test_phase4_snapshot_service.py:199: in test_list_after_publish
+    assert set(ws_list) == {"ws_l1", "ws_l2"}
+E   AssertionError: assert set() == {'ws_l1', 'ws_l2'}
+E     
+E     Extra items in the right set:
+E     'ws_l2'
+E     'ws_l1'
+E     
+E     Full diff:
+E     + set()
+E     - {
+E     -     'ws_l1',
+E     -     'ws_l2',
+E     - }
+----------------------------- Captured log setup ------------------------------
+WARNING  callwarden.server.snapshot_manager:snapshot_manager.py:67 SnapshotManagerService 初始化（Rust 后端不可用，仅 local 模式）
+__________________ TestListWorkspaces.test_list_after_evict ___________________
+tests\test_phase4_snapshot_service.py:206: in test_list_after_evict
+    assert ws_list == ["ws_l4"]
+E   AssertionError: assert [] == ['ws_l4']
+E     
+E     Right contains one more item: 'ws_l4'
+E     
+E     Full diff:
+E     + []
+E     - [
+E     -     'ws_l4',
+E     - ]
+----------------------------- Captured log setup ------------------------------
+WARNING  callwarden.server.snapshot_manager:snapshot_manager.py:67 SnapshotManagerService 初始化（Rust 后端不可用，仅 local 模式）
+__________ TestConvenienceFunctions.test_publish_workspace_snapshot ___________
+tests\test_phase4_snapshot_service.py:217: in test_publish_workspace_snapshot
+    assert result is not None
+E   assert None is not None
+------------------------------ Captured log call ------------------------------
+WARNING  callwarden.server.snapshot_manager:snapshot_manager.py:67 SnapshotManagerService 初始化（Rust 后端不可用，仅 local 模式）
+_________ TestConvenienceFunctions.test_get_workspace_snapshot_stats __________
+tests\test_phase4_snapshot_service.py:225: in test_get_workspace_snapshot_stats
+    assert stats is not None
+E   assert None is not None
+------------------------------ Captured log call ------------------------------
+WARNING  callwarden.server.snapshot_manager:snapshot_manager.py:67 SnapshotManagerService 初始化（Rust 后端不可用，仅 local 模式）
+_________________ TestRustAvailable.test_rust_available_true __________________
+tests\test_phase4_snapshot_service.py:237: in test_rust_available_true
+    assert service.rust_available is True
+E   assert False is True
+E    +  where False = <callwarden.server.snapshot_manager.SnapshotManagerService object at 0x000001B92A7B9250>.rust_available
+----------------------------- Captured log setup ------------------------------
+WARNING  callwarden.server.snapshot_manager:snapshot_manager.py:67 SnapshotManagerService 初始化（Rust 后端不可用，仅 local 模式）
+_____ TestMultiWorkspaceIndependent.test_three_workspaces_simultaneously ______
+tests\test_phase4_multi_workspace.py:110: in test_three_workspaces_simultaneously
+    assert set(service.list_workspaces()) == {"ws_python", "ws_rust", "ws_c"}
+E   AssertionError: assert set() == {'ws_c', 'ws_...n', 'ws_rust'}
+E     
+E     Extra items in the right set:
+E     'ws_c'
+E     'ws_rust'
+E     'ws_python'
+E     
+E     Full diff:
+E     + set()
+E     - {
+E     -     'ws_c',
+E     -     'ws_python',
+E     -     'ws_rust',
+E     - }
+----------------------------- Captured log setup ------------------------------
+WARNING  callwarden.server.snapshot_manager:snapshot_manager.py:67 SnapshotManagerService 初始化（Rust 后端不可用，仅 local 模式）
+_ TestMultiWorkspaceIndependent.test_each_workspace_has_independent_generation _
+tests\test_phase4_multi_workspace.py:140: in test_each_workspace_has_independent_generation
+    assert service.get_current_generation("ws_python") == 2
+E   AssertionError: assert 0 == 2
+E    +  where 0 = get_current_generation('ws_python')
+E    +    where get_current_generation = <callwarden.server.snapshot_manager.SnapshotManagerService object at 0x000001B92A84E6D0>.get_current_generation
+----------------------------- Captured log setup ------------------------------
+WARNING  callwarden.server.snapshot_manager:snapshot_manager.py:67 SnapshotManagerService 初始化（Rust 后端不可用，仅 local 模式）
+__________ TestEvictIsolation.test_evict_one_does_not_affect_others ___________
+tests\test_phase4_multi_workspace.py:155: in test_evict_one_does_not_affect_others
+    assert service.evict_workspace("ws_python") is True
+E   AssertionError: assert False is True
+E    +  where False = evict_workspace('ws_python')
+E    +    where evict_workspace = <callwarden.server.snapshot_manager.SnapshotManagerService object at 0x000001B92A84E0B0>.evict_workspace
+----------------------------- Captured log setup ------------------------------
+WARNING  callwarden.server.snapshot_manager:snapshot_manager.py:67 SnapshotManagerService 初始化（Rust 后端不可用，仅 local 模式）
+___________________ TestLRUEviction.test_lru_evicts_oldest ____________________
+tests\test_phase4_multi_workspace.py:178: in test_lru_evicts_oldest
+    assert svc.list_workspaces() == ["ws_1", "ws_2"]
+E   AssertionError: assert [] == ['ws_1', 'ws_2']
+E     
+E     Right contains 2 more items, first extra item: 'ws_1'
+E     
+E     Full diff:
+E     + []
+E     - [
+E     -     'ws_1',
+E     -     'ws_2',
+E     - ]
+----------------------------- Captured log setup ------------------------------
+WARNING  callwarden.server.snapshot_manager:snapshot_manager.py:67 SnapshotManagerService 初始化（Rust 后端不可用，仅 local 模式）
+------------------------------ Captured log call ------------------------------
+WARNING  callwarden.server.snapshot_manager:snapshot_manager.py:67 SnapshotManagerService 初始化（Rust 后端不可用，仅 local 模式）
+__ TestConcurrentMultiWorkspace.test_concurrent_publish_different_workspaces __
+tests\test_phase4_multi_workspace.py:214: in test_concurrent_publish_different_workspaces
+    assert set(service.list_workspaces()) == {"ws_t_1", "ws_t_2", "ws_t_3"}
+E   AssertionError: assert set() == {'ws_t_1', 'ws_t_2', 'ws_t_3'}
+E     
+E     Extra items in the right set:
+E     'ws_t_1'
+E     'ws_t_2'
+E     'ws_t_3'
+E     
+E     Full diff:
+E     + set()
+E     - {
+E     -     'ws_t_1',
+E     -     'ws_t_2',
+E     -     'ws_t_3',
+E     - }
+----------------------------- Captured log setup ------------------------------
+WARNING  callwarden.server.snapshot_manager:snapshot_manager.py:67 SnapshotManagerService 初始化（Rust 后端不可用，仅 local 模式）
+____ TestDaemonClientCompareSnapshots.test_daemon_client_compare_snapshots ____
+tests\test_phase4_compare_snapshots.py:295: in test_daemon_client_compare_snapshots
+    assert result is not None
+E   assert None is not None
+------------------------------ Captured log call ------------------------------
+WARNING  callwarden.server.snapshot_manager:snapshot_manager.py:67 SnapshotManagerService 初始化（Rust 后端不可用，仅 local 模式）
+_ TestDaemonClientCompareSnapshots.test_daemon_client_count_symbols_in_scope __
+tests\test_phase4_compare_snapshots.py:317: in test_daemon_client_count_symbols_in_scope
+    assert count == 4
+E   assert 0 == 4
+------------------------------ Captured log call ------------------------------
+WARNING  callwarden.server.snapshot_manager:snapshot_manager.py:67 SnapshotManagerService 初始化（Rust 后端不可用，仅 local 模式）
+____ TestDaemonClientCompareSnapshots.test_daemon_client_count_file_scope _____
+tests\test_phase4_compare_snapshots.py:335: in test_daemon_client_count_file_scope
+    assert count == 2
+E   assert 0 == 2
+------------------------------ Captured log call ------------------------------
+WARNING  callwarden.server.snapshot_manager:snapshot_manager.py:67 SnapshotManagerService 初始化（Rust 后端不可用，仅 local 模式）
+_____________ TestSnapshotDiffHandler.test_handler_returns_stats ______________
+tests\test_phase4_compare_snapshots.py:368: in test_handler_returns_stats
+    assert result["total_changes"] > 0
+E   assert 0 > 0
+------------------------------ Captured log call ------------------------------
+WARNING  callwarden.server.snapshot_manager:snapshot_manager.py:67 SnapshotManagerService 初始化（Rust 后端不可用，仅 local 模式）
+_______________ TestSnapshotDiffHandler.test_handler_file_scope _______________
+tests\test_phase4_compare_snapshots.py:404: in test_handler_file_scope
+    assert result["total_changes"] > 0
+E   assert 0 > 0
+------------------------------ Captured log call ------------------------------
+WARNING  callwarden.server.snapshot_manager:snapshot_manager.py:67 SnapshotManagerService 初始化（Rust 后端不可用，仅 local 模式）
+=========================== short test summary info ===========================
+FAILED tests/test_phase8_metrics_endpoint.py::test_get_metrics_mcp_tool_count_increased - AssertionError: MCP 工具数应为 244，实际 257
+assert 257 == 244
+ +  where 257 = len(['    @mcp.tool()', '    @mcp.tool()', '    @mcp.tool()', '    @mcp.tool()', '    @mcp.tool()', '    @mcp.tool()', ...])
+FAILED tests/test_phase4_snapshot_service.py::TestPublishSnapshot::test_publish_returns_dict_with_metadata - assert None is not None
+FAILED tests/test_phase4_snapshot_service.py::TestPublishSnapshot::test_publish_increments_generation - TypeError: 'NoneType' object is not subscriptable
+FAILED tests/test_phase4_snapshot_service.py::TestPublishSnapshot::test_get_snapshot_stats_after_publish - assert None is not None
+FAILED tests/test_phase4_snapshot_service.py::TestPublishSnapshot::test_get_current_generation - AssertionError: assert 0 == 1
+ +  where 0 = get_current_generation('ws_gen')
+ +    where get_current_generation = <callwarden.server.snapshot_manager.SnapshotManagerService object at 0x000001B92A6A6E00>.get_current_generation
+FAILED tests/test_phase4_snapshot_service.py::TestQueryProxy::test_query_callers_returns_results - assert 0 >= 1
+ +  where 0 = len([])
+FAILED tests/test_phase4_snapshot_service.py::TestQueryProxy::test_query_callees_returns_results - assert 0 >= 1
+ +  where 0 = len([])
+FAILED tests/test_phase4_snapshot_service.py::TestQueryProxy::test_search_symbols_returns_results - assert 0 >= 1
+ +  where 0 = len([])
+FAILED tests/test_phase4_snapshot_service.py::TestEvictWorkspace::test_evict_removes_workspace - AssertionError: assert 0 == 1
+ +  where 0 = get_current_generation('ws_evict')
+ +    where get_current_generation = <callwarden.server.snapshot_manager.SnapshotManagerService object at 0x000001B92A04E2D0>.get_current_generation
+FAILED tests/test_phase4_snapshot_service.py::TestEvictWorkspace::test_evict_clears_query_cache - AssertionError: assert [] != []
+ +  where [] = query_callers('ws_evict_q', 'init')
+ +    where query_callers = <callwarden.server.snapshot_manager.SnapshotManagerService object at 0x000001B92A748F70>.query_callers
+FAILED tests/test_phase4_snapshot_service.py::TestListWorkspaces::test_list_after_publish - AssertionError: assert set() == {'ws_l1', 'ws_l2'}
+  
+  Extra items in the right set:
+  'ws_l2'
+  'ws_l1'
+  
+  Full diff:
+  + set()
+  - {
+  -     'ws_l1',
+  -     'ws_l2',
+  - }
+FAILED tests/test_phase4_snapshot_service.py::TestListWorkspaces::test_list_after_evict - AssertionError: assert [] == ['ws_l4']
+  
+  Right contains one more item: 'ws_l4'
+  
+  Full diff:
+  + []
+  - [
+  -     'ws_l4',
+  - ]
+FAILED tests/test_phase4_snapshot_service.py::TestConvenienceFunctions::test_publish_workspace_snapshot - assert None is not None
+FAILED tests/test_phase4_snapshot_service.py::TestConvenienceFunctions::test_get_workspace_snapshot_stats - assert None is not None
+FAILED tests/test_phase4_snapshot_service.py::TestRustAvailable::test_rust_available_true - assert False is True
+ +  where False = <callwarden.server.snapshot_manager.SnapshotManagerService object at 0x000001B92A7B9250>.rust_available
+FAILED tests/test_phase4_multi_workspace.py::TestMultiWorkspaceIndependent::test_three_workspaces_simultaneously - AssertionError: assert set() == {'ws_c', 'ws_...n', 'ws_rust'}
+  
+  Extra items in the right set:
+  'ws_c'
+  'ws_rust'
+  'ws_python'
+  
+  Full diff:
+  + set()
+  - {
+  -     'ws_c',
+  -     'ws_python',
+  -     'ws_rust',
+  - }
+FAILED tests/test_phase4_multi_workspace.py::TestMultiWorkspaceIndependent::test_each_workspace_has_independent_generation - AssertionError: assert 0 == 2
+ +  where 0 = get_current_generation('ws_python')
+ +    where get_current_generation = <callwarden.server.snapshot_manager.SnapshotManagerService object at 0x000001B92A84E6D0>.get_current_generation
+FAILED tests/test_phase4_multi_workspace.py::TestEvictIsolation::test_evict_one_does_not_affect_others - AssertionError: assert False is True
+ +  where False = evict_workspace('ws_python')
+ +    where evict_workspace = <callwarden.server.snapshot_manager.SnapshotManagerService object at 0x000001B92A84E0B0>.evict_workspace
+FAILED tests/test_phase4_multi_workspace.py::TestLRUEviction::test_lru_evicts_oldest - AssertionError: assert [] == ['ws_1', 'ws_2']
+  
+  Right contains 2 more items, first extra item: 'ws_1'
+  
+  Full diff:
+  + []
+  - [
+  -     'ws_1',
+  -     'ws_2',
+  - ]
+FAILED tests/test_phase4_multi_workspace.py::TestConcurrentMultiWorkspace::test_concurrent_publish_different_workspaces - AssertionError: assert set() == {'ws_t_1', 'ws_t_2', 'ws_t_3'}
+  
+  Extra items in the right set:
+  'ws_t_1'
+  'ws_t_2'
+  'ws_t_3'
+  
+  Full diff:
+  + set()
+  - {
+  -     'ws_t_1',
+  -     'ws_t_2',
+  -     'ws_t_3',
+  - }
+FAILED tests/test_phase4_compare_snapshots.py::TestDaemonClientCompareSnapshots::test_daemon_client_compare_snapshots - assert None is not None
+FAILED tests/test_phase4_compare_snapshots.py::TestDaemonClientCompareSnapshots::test_daemon_client_count_symbols_in_scope - assert 0 == 4
+FAILED tests/test_phase4_compare_snapshots.py::TestDaemonClientCompareSnapshots::test_daemon_client_count_file_scope - assert 0 == 2
+FAILED tests/test_phase4_compare_snapshots.py::TestSnapshotDiffHandler::test_handler_returns_stats - assert 0 > 0
+FAILED tests/test_phase4_compare_snapshots.py::TestSnapshotDiffHandler::test_handler_file_scope - assert 0 > 0

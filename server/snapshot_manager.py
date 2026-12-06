@@ -1,22 +1,18 @@
-"""Phase 4.3: Python 侧 Snapshot Manager —— 协调 Rust PySnapshotCache 与 workspace registry。
+"""Phase 4.3: Python 侧 Snapshot Manager —— 协调 snapshot 注册与查询。
+
+20.4 起 callwarden_core 导入（PySnapshotCache/PySnapshotManager/GraphStore）
+与 _RUST_AVAILABLE 标记已全部移除：本地 Rust 快照快速路径与快照级差分
+任务不再可用，查询由 daemon HTTP RPC（snapshot.publish / query.callers 等）
+或调用方既有 SQL 降级路径承接。
 
 职责：
-- 管理 workspace_instance_id → PySnapshotManager 的映射
-- build_and_publish：调用 Rust 侧构建 GraphSnapshot 并原子发布
-- query：通过 GraphStore 的 get_callers/get_callees/search_symbols 查询当前 snapshot
-- 兼容 local 模式：daemon 不可用时回退到 Python SQL 查询
+- 管理 workspace_instance_id → snapshot 注册映射
+- build_and_publish：优先经 daemon RPC 发布，本地构建已移除
+- query：daemon RPC 承接；本地 GraphStore 查询已随 20.2/20.4 移除
+- 兼容 local 模式：daemon 不可用时回退到 Python SQL 查询（20.6 删除）
 
-设计要点：
-- Python 侧不直接操作 SQLite 共享库（避免与 daemon 写入撞锁）
-- 通过 Rust PySnapshotManager 持有 Arc<GraphSnapshot>，发布时原子替换
-- 多 workspace 通过 PySnapshotCache 统一管理
-- 兼容层：local 模式仍用 CodeGraphDB._get_graph_store() 查询本地 DB
-
-演进路径（GraphStore → SnapshotManager）：
-- 旧路径：CodeGraphDB._get_graph_store() → GraphStore.load_from_sqlite() → get_callers
-- 新路径：SnapshotManagerService.publish_snapshot() → PySnapshotManager.build_and_publish()
-         → SnapshotManagerService.query_callers()（通过 cached GraphStore）
-- 查询时 GraphStore 从 ArcSwap 保护的 snapshot 读取，发布时不阻塞
+ADR-003：Python 侧为薄客户端，daemon 侧 Rust GraphStore 提供服务；
+本文件后续改为纯 RPC 客户端（见 20.1 清单 §2.7 注）。
 
 Phase 4.6: 加入 QueryBudget 控制 depth/limit/timeout/frontier
 """
@@ -31,19 +27,12 @@ logger = logging.getLogger(__name__)
 
 
 # ----------------------------------------------------------------------
-# Rust 扩展可用性检测
+# Rust 扩展可用性检测（20.4 起移除 callwarden_core 导入）
 # ----------------------------------------------------------------------
-
-def _try_import_rust_snapshot() -> Optional[Any]:
-    """尝试导入 Rust 侧 PySnapshotCache/PySnapshotManager/GraphStore，不可用时返回 None。"""
-    try:
-        from callwarden_core import PySnapshotCache, PySnapshotManager, GraphStore
-        return PySnapshotCache, PySnapshotManager, GraphStore
-    except ImportError:
-        return None
-
-
-_RUST_AVAILABLE = _try_import_rust_snapshot()
+# 20.4：原 ``_try_import_rust_snapshot``（PySnapshotCache/PySnapshotManager/
+# GraphStore 导入）调用点与 _RUST_AVAILABLE 标记已按 ADR-003 移除；
+# 进程内缓存语义没有 RPC 等价物（见 20.1 清单 §2.7 注），本文件后续改为
+# 纯 RPC 客户端，本地缓存路径随 20.6 一并收敛。
 
 
 # ----------------------------------------------------------------------
@@ -54,7 +43,6 @@ class SnapshotManagerService:
     """Python 侧 Snapshot Manager 服务。
 
     线程安全：通过 threading.Lock 保护 _cache 字段。
-    Rust 侧 PySnapshotCache 内部通过 parking_lot::RwLock 保护。
 
     用法：
         svc = SnapshotManagerService.get_instance()
@@ -74,14 +62,9 @@ class SnapshotManagerService:
         self._max_workspaces = max_workspaces
         self._cache = None
         self._lock = threading.Lock()
-        # workspace_id → 当前 ArcSwap snapshot 的共享 GraphStore 查询视图
+        # workspace_id → 查询视图（20.4 起 Rust 后端已移除，恒为空）
         self._rust_stores: Dict[str, Any] = {}
-        if _RUST_AVAILABLE is not None:
-            PySnapshotCache, _, _ = _RUST_AVAILABLE
-            self._cache = PySnapshotCache(max_workspaces)
-            logger.info("SnapshotManagerService 初始化（Rust 后端可用，max=%d）", max_workspaces)
-        else:
-            logger.warning("SnapshotManagerService 初始化（Rust 后端不可用，仅 local 模式）")
+        logger.warning("SnapshotManagerService 初始化（Rust 后端不可用，仅 local 模式）")
 
     @classmethod
     def get_instance(cls) -> "SnapshotManagerService":

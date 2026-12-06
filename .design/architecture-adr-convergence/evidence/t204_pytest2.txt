@@ -1,0 +1,28 @@
+...........................................EEFEEEE...F.                  [100%]
+=================================== ERRORS ====================================
+______________ ERROR at setup of test_success_unset_reads_daemon ______________
+E   AttributeError: <module 'callwarden.server.metrics' from 'C:\\git_work\\callwarden\\server\\metrics.py'> has no attribute '_call_daemon_rpc'
+_______________ ERROR at setup of test_success_set_reads_daemon _______________
+E   AttributeError: <module 'callwarden.server.metrics' from 'C:\\git_work\\callwarden\\server\\metrics.py'> has no attribute '_call_daemon_rpc'
+_____ ERROR at setup of test_authority_uses_exact_rpc_and_no_local_params _____
+E   AttributeError: <module 'callwarden.server.metrics' from 'C:\\git_work\\callwarden\\server\\metrics.py'> has no attribute '_call_daemon_rpc'
+____________ ERROR at setup of test_unavailable_is_fail_soft_false ____________
+E   AttributeError: <module 'callwarden.server.metrics' from 'C:\\git_work\\callwarden\\server\\metrics.py'> has no attribute '_call_daemon_rpc'
+_________ ERROR at setup of test_restart_rechecks_after_cache_expiry __________
+E   AttributeError: <module 'callwarden.server.metrics' from 'C:\\git_work\\callwarden\\server\\metrics.py'> has no attribute '_call_daemon_rpc'
+______________ ERROR at setup of test_cache_avoids_hot_path_rpc _______________
+E   AttributeError: <module 'callwarden.server.metrics' from 'C:\\git_work\\callwarden\\server\\metrics.py'> has no attribute '_call_daemon_rpc'
+================================== FAILURES ===================================
+E   AttributeError: <module 'callwarden.server.metrics' from 'C:\\git_work\\callwarden\\server\\metrics.py'> has no attribute '_call_daemon_rpc'
+C:\git_work\callwarden\tests\test_srv_012.py:54: AttributeError: <module 'callwarden.server.metrics' from 'C:\\git_work\\callwarden\\server\\metrics.py'> has no attribute '_call_daemon_rpc'
+E   StopIteration
+C:\git_work\callwarden\tests\test_srv_012.py:114: StopIteration
+=========================== short test summary info ===========================
+FAILED tests/test_srv_012.py::test_invalid_malformed_result_is_fail_soft - AttributeError: <module 'callwarden.server.metrics' from 'C:\\git_work\\callwarden\\server\\metrics.py'> has no attribute '_call_daemon_rpc'
+FAILED tests/test_srv_012.py::test_no_sqlite_authority_in_python_helper - StopIteration
+ERROR tests/test_srv_012.py::test_success_unset_reads_daemon - AttributeError: <module 'callwarden.server.metrics' from 'C:\\git_work\\callwarden\\server\\metrics.py'> has no attribute '_call_daemon_rpc'
+ERROR tests/test_srv_012.py::test_success_set_reads_daemon - AttributeError: <module 'callwarden.server.metrics' from 'C:\\git_work\\callwarden\\server\\metrics.py'> has no attribute '_call_daemon_rpc'
+ERROR tests/test_srv_012.py::test_authority_uses_exact_rpc_and_no_local_params - AttributeError: <module 'callwarden.server.metrics' from 'C:\\git_work\\callwarden\\server\\metrics.py'> has no attribute '_call_daemon_rpc'
+ERROR tests/test_srv_012.py::test_unavailable_is_fail_soft_false - AttributeError: <module 'callwarden.server.metrics' from 'C:\\git_work\\callwarden\\server\\metrics.py'> has no attribute '_call_daemon_rpc'
+ERROR tests/test_srv_012.py::test_restart_rechecks_after_cache_expiry - AttributeError: <module 'callwarden.server.metrics' from 'C:\\git_work\\callwarden\\server\\metrics.py'> has no attribute '_call_daemon_rpc'
+ERROR tests/test_srv_012.py::test_cache_avoids_hot_path_rpc - AttributeError: <module 'callwarden.server.metrics' from 'C:\\git_work\\callwarden\\server\\metrics.py'> has no attribute '_call_daemon_rpc'
