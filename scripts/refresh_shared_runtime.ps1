@@ -242,8 +242,9 @@ function Inspect-PythonRuntimeDependency([string]$BinaryPath, [string]$Label) {
 }
 
 function Resolve-CoreRuntimeTargets {
-    # `cw.py` 在仓库根运行时可加载顶层 Pyd；已安装的 `cw.exe` 则从同一
-    # Python 3.14 user site-packages 导入 package extension。两者都必须验证。
+    # `cw.py` 在仓库根运行时可加载顶层 Pyd；pip 安装的 Python `cw` entry point
+    # （Scripts/cw.exe）则从同一 Python 3.14 user site-packages 导入 package
+    # extension。两者都必须验证。
     $targets = @()
     $repoPyd = Join-Path $RepoRoot "callwarden_core.pyd"
     if (Test-Path -LiteralPath $repoPyd -PathType Leaf) {
@@ -259,7 +260,7 @@ function Resolve-CoreRuntimeTargets {
         Pop-Location
     }
     if ($probeCode -ne 0 -or $probe.Count -ne 1 -or [string]::IsNullOrWhiteSpace($probe[0])) {
-        throw "无法解析已安装 cw.exe 的 callwarden_core extension 路径：$($probe -join '; ')"
+        throw "无法解析已安装 Python `cw` 的 callwarden_core extension 路径：$($probe -join '; ')"
     }
     $installedPyd = [IO.Path]::GetFullPath($probe[0].Trim())
     if (-not (Test-Path -LiteralPath $installedPyd -PathType Leaf)) {
@@ -267,18 +268,8 @@ function Resolve-CoreRuntimeTargets {
     }
     $targets += [pscustomobject]@{ kind = "python314_site_package"; path = $installedPyd }
 
-    $scriptsProbe = @(& $PythonExe -c "import sysconfig; print(sysconfig.get_path('scripts', scheme=sysconfig.get_preferred_scheme('user')))" 2>&1)
-    $scriptsCode = $LASTEXITCODE
-    if ($scriptsCode -ne 0 -or $scriptsProbe.Count -ne 1) {
-        throw "无法解析 Python 3.14 user scripts 路径：$($scriptsProbe -join '; ')"
-    }
-    $cwExe = Join-Path $scriptsProbe[0].Trim() "cw.exe"
-    if (-not (Test-Path -LiteralPath $cwExe -PathType Leaf)) {
-        throw "找不到与 Python 3.14 对应的权威 cw.exe: $cwExe"
-    }
-
     $deduped = @($targets | Group-Object { $_.path.ToLowerInvariant() } | ForEach-Object { $_.Group[0] })
-    return [pscustomobject]@{ targets = $deduped; cw_exe = $cwExe }
+    return [pscustomobject]@{ targets = $deduped }
 }
 
 function Deploy-CoreExtensions([string]$SourcePath, [object[]]$Targets, [string]$BackupRoot) {
@@ -334,15 +325,18 @@ function Restore-CoreExtensions([object[]]$Deployed) {
     }
 }
 
-function Verify-AuthorityCli([string]$CwExePath, [string]$VerificationTaskId) {
-    # cw.exe（Rust 二进制）按 UTF-8 输出 stdout/stderr；PowerShell 5.1 默认用
-    # OEM 代码页（中文系统为 GBK/CP936）解码原生命令输出 → 中文与 ✓ 等字符乱码
-    # （历史证据 20260924-101625 的 authority_cli.output 出现 "鉁?"/"宸蹭笉瀛樻椿"）。
-    # 捕获期间临时切换 OutputEncoding 为 UTF-8，事后恢复。
+function Verify-AuthorityCli([string]$PythonExe, [string]$CwPyPath, [string]$VerificationTaskId) {
+    # 任务 19.4（T-1796110677931-37641a54）：Rust `cw` bin 已按 ADR 收敛下线，
+    # 权威 CLI 验证改用 Python 入口 `python cw.py`（加载同一 callwarden_core.pyd、
+    # 打开同一权威库；daemon 可达时走 RPC，不可达时回退本地只读打开——两条路径
+    # 都能探测 schema 迁移错误）。
+    # Python 子进程按 UTF-8 输出；PowerShell 5.1 默认用 OEM 代码页（中文系统为
+    # GBK/CP936）解码 → 中文与 ✓ 等字符乱码。捕获期间临时切换 OutputEncoding
+    # 为 UTF-8，事后恢复。
     $prevEncoding = [Console]::OutputEncoding
     try {
         [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
-        $output = @(& $CwExePath lease status $VerificationTaskId --role implementer 2>&1)
+        $output = @(& $PythonExe $CwPyPath lease status $VerificationTaskId --role implementer 2>&1)
         $code = $LASTEXITCODE
     } finally {
         [Console]::OutputEncoding = $prevEncoding
@@ -353,12 +347,12 @@ function Verify-AuthorityCli([string]$CwExePath, [string]$VerificationTaskId) {
     # 任务未绑定 workspace）与部署无关，仅记录不阻断——v58 迁移后新建的
     # task_workspace_bindings 表对历史任务可能为空（T-1787203926824-9f873bfc）。
     if ($text -match 'MIGRATION_FAILED|SCHEMA_TOO_NEW|INTEGRITY_FAILED|DB_OPEN_FAILED|ImportError|SCHEMA_CREATE_FAILED') {
-        throw "权威 cw.exe lease status 未通过 migration authority 验证：$text"
+        throw "权威 cw.py lease status 未通过 migration authority 验证：$text"
     }
     if ($code -ne 0) {
-        Info "权威 cw.exe lease status 返回业务错误（exit=$code），migration authority 通过：$($text -replace '\s+', ' ')"
+        Info "权威 cw.py lease status 返回业务错误（exit=$code），migration authority 通过：$($text -replace '\s+', ' ')"
     }
-    return [pscustomobject]@{ executable = $CwExePath; exit_code = $code; output = $text }
+    return [pscustomobject]@{ executable = "python `"$CwPyPath`""; exit_code = $code; output = $text }
 }
 
 function Owned-Processes {
@@ -976,7 +970,7 @@ try {
     Info "先构建新 runtime，不停止现有 MCP/daemon"
     Set-MsvcBuildEnv
     $cargoArgs = @("build", "--manifest-path", $RustManifest, "--target-dir", $TargetDir,
-        "--lib", "--bin", "cw-daemon", "--bin", "cw")
+        "--lib", "--bin", "cw-daemon")
     if ($Configuration -eq "release") { $cargoArgs += "--release" }
     elseif ($Configuration -ne "debug") { $cargoArgs += @("--profile", $Configuration) }
     $buildOutput = @(& cargo @cargoArgs 2>&1); $buildCode = $LASTEXITCODE
@@ -988,7 +982,9 @@ try {
     # 那套直连 UDS/Named Pipe 的并行实现从未被任何部署链引用。
     # 任务 19.3（2026-12-06）：Rust cw-client（src/bin/cw_client.rs）已按 ADR-002
     # 退役删除；生产 cw-client 是 Python PyInstaller 产物，Rust 版从未进入部署产物。
-    $names = @("cw-daemon.exe", "cw.exe")
+    # 任务 19.4（2026-12-06）：Rust cw bin（src/bin/cw_cli.rs）已下线（生产 cw 是
+    # Python entry point），消除 PATH 上旧 cw.exe 遮蔽 Python `cw` 的风险。
+    $names = @("cw-daemon.exe")
     $built = @()
     foreach ($name in $names) {
         $source = Join-Path $buildDir $name
@@ -1010,7 +1006,7 @@ try {
     if ($RestartMcp) { $before | Where-Object kind -eq "mcp" | ForEach-Object { Stop-Owned $_ } }
     $coreDeployed = Deploy-CoreExtensions $coreSource $coreRuntime.targets $coreBackupRoot
     $result.core_runtime = $coreDeployed
-    $result.authority_cli = Verify-AuthorityCli $coreRuntime.cw_exe $TaskId
+    $result.authority_cli = Verify-AuthorityCli $PythonExe (Join-Path $RepoRoot "cw.py") $TaskId
 
     $endpointValue = Endpoint; $result.endpoint = $endpointValue
     # P2：daemon 停止不再在此处无条件执行；统一在 runtime/current 替换后

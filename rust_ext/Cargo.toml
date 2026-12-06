@@ -9,7 +9,7 @@ edition = "2021"
 rust-version = "1.96"
 description = "Call Warden 高性能 PyO3 扩展：parse 热路径 + 批量余弦相似度"
 # ADR 收敛（任务 19.2）：禁止 src/bin/ 自动发现二进制，只编译下方显式声明的
-# cw-daemon / cw / cw-client；防止部署链意外拾取未声明产物。
+# cw-daemon；防止部署链意外拾取未声明产物。
 autobins = false
 
 [lib]
@@ -26,12 +26,6 @@ crate-type = ["cdylib", "rlib"]
 # Linux 文件系统习惯用连字符（如 systemd-analyze、network-manager）。
 name = "cw-daemon"
 path = "src/bin/cw_daemon.rs"
-
-[[bin]]
-# Phase 5-1 A.2: cw CLI binary（clap 命令树骨架，59 子命令对齐 Python cli/main.py）
-# 独立 binary，仅依赖 clap，不依赖 PyO3/callwarden_core lib
-name = "cw"
-path = "src/bin/cw_cli.rs"
 
 [features]
 # 默认开启 extension-module：cdylib 构建时不链接 libpython（由 Python host 提供）
