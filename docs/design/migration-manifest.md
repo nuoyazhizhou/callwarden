@@ -6,6 +6,16 @@
 >
 > 维护规则：每次完成一个功能子任务的 contract 步骤后，更新对应行的"迁移状态"。
 > 禁止在 Phase 0 未完成时删除任何 Python 入口。
+>
+> **阶段 4 收敛状态（任务 21.1–21.3，2026-12-06）：** Rust 侧只保留唯一二进制
+> `cw-daemon`（`autobins=false`、`[[bin]]=cw-daemon`、`crate-type=["rlib"]`）；
+> `cw` / `cw-client` / `cw_agent` 三个 Rust bin、PyO3 扩展 `callwarden_core`
+> （含 cdylib 与全部 `#[pyfunction]`/`#[pyclass]`）均已删除，不得回流
+> （门禁：`scripts/ci/check_cargo_bins.py`、`scripts/ci/check_migration_freeze.py --mode zero`、
+> `scripts/ci/check_release_artifacts.py`）。`db/` 包降级为**仅测试支持层**，不进生产
+> wheel、生产代码零导入；Python 侧只保留 `cw` 薄客户端（MCP/CLI adapter → HTTP → daemon）。
+> 下文 §1 / §2.1 / §3 中标注"迁移中/待迁移/PyO3 暴露"的行均为历史盘点记录，
+> 现行状态以本段与各节"阶段 4 更新"注记为准。
 
 ## 1. Python 生产入口盘点
 
@@ -15,16 +25,23 @@
 
 | 模块 | 入口 | 说明 | Rust 对应 |
 |---|---|---|---|
-| `cli/main.py` | `main()` | argparse 子命令分发，所有 `cw` 命令入口 | 迁移中：Rust 已接入基础查询、图查询、workspace/refresh/toolchain/build-context、task E1-E3，以及 E4 rule/guardrail/check-gate/audit/bootstrap；其余命令继续逐切片迁移 |
-| `cli/console.py` | `cprint()` | 彩色输出 | 待迁移 |
-| `cli/agent.py` | Agent 命令 | `cw agent` 子命令 | 待迁移（Phase 5） |
-| `cli/client.py` | Client 命令 | `cw client` RPC 客户端 | 待迁移（Phase 5） |
-| `cli/daemon.py` / `cli/daemon_commands.py` | daemon 控制命令 | `cw daemon` 启停 | 待迁移（Phase 4/5） |
-| `cli/agent_registry.py` | `get_merged_specs()` | Agent 规格合并 | 待迁移 |
+| `cli/main.py` | `main()` | argparse 子命令分发，`cw` 命令入口；**阶段 4 起为薄客户端**：只做参数解析与 daemon RPC 调用，无本地 DB 权威 | Rust `cw-daemon`（CLI 命令树已删除，19.4） |
+| `cli/console.py` | `cprint()` | 彩色输出 | 保留 Python |
+| `cli/agent.py` | Agent 命令 | `cw agent` 子命令（daemon RPC） | Rust `cw_agent` 已删除（19.2）；daemon RPC 承接 |
+| `cli/client.py` | Client 命令 | `cw client` RPC 客户端 | Rust `cw-client` 已删除（19.3）；daemon RPC 承接 |
+| `cli/daemon.py` / `cli/daemon_commands.py` | daemon 控制命令 | `cw daemon` 启停 | `cw-daemon`（唯一 Rust 二进制） |
+| `cli/agent_registry.py` | `get_merged_specs()` | Agent 规格合并 | 保留 Python |
 
 ### 1.2 数据库层（`db/`）
 
-`db/db.py` 的 `CodeGraphDB` 主类组合 43 个 Mixin。生产入口按 Mixin 分组：
+`db/db.py` 的 `CodeGraphDB` 主类组合 43 个 Mixin。
+
+> **阶段 4 更新（任务 20.6 / 21.1）：** `db/` 已降级为**仅测试支持层**——不进入生产
+> wheel（`pyproject.toml [tool.setuptools] packages` 不含 `callwarden.db`），生产代码
+> （`cli/`、`server/`、`cicd/`）零导入，由 `tests/convergence/test_db_retire_prod_purity.py`
+> 锁定。下表为历史 Mixin 盘点，不再代表生产路径。
+
+生产入口按 Mixin 分组：
 
 | Mixin | 主要入口 | Rust 对应 | 迁移阶段 |
 |---|---|---|---|
@@ -47,14 +64,14 @@
 | `db_audit_chain.py` | 审计链、签名轮换 | Rust `cli/security.rs` 已完成 E4 CLI verify/rotate/keys；Python MCP adapter 保留 | Phase 4 |
 | `db_lsp.py` | LSP hover/definition/references | 待迁移 | Phase 6 |
 | 其他 Mixin | 见 `db/db_*.py` | 分批迁移 | Phase 1-6 |
-| `db/rust_parser_facade.py` | **生产解析统一入口**（已切 Rust-only） | `callwarden_core.parse_file_lang` 等 | ✅ 已完成 |
+| `db/rust_parser_facade.py` | **历史入口（已退役）**：Rust-only 解析由 daemon 承接，`callwarden_core` 已删除 | Rust daemon `parse` 服务 | ✅ 已退役（20.7） |
 | `db/schema.py` | `SCHEMA_VERSION`、表定义 | 待迁移 | Phase 1 |
 
 ### 1.3 Server 层（`server/`）
 
 | 模块 | 入口 | Rust 对应 | 迁移阶段 |
 |---|---|---|---|
-| `server/mcp_server.py` + `server/tools/*.py` | 237 `@mcp.tool()`（注册收敛到 server/tools 功能域模块） | Python adapter 保留 | Phase 6（adapter） |
+| `server/mcp_server.py` + `server/tools/*.py` | 257 `@mcp.tool()`（口径见 `docs/mcp_tools.md`） | Python adapter 保留 | Phase 6（adapter） |
 | `server/daemon_server.py` | Python 侧 daemon（legacy，**已删除**：Rust daemon 全量迁移后移除） | `rust_ext/src/bin/cw_daemon.rs` 已实现 | Phase 4 |
 | `server/daemon_client.py` | UDS RPC 客户端 | 待迁移 | Phase 4/5 |
 | `server/snapshot_manager.py` | snapshot 发布、GC | `snapshot.rs` + `daemon/snapshot_state.rs` 已实现 | Phase 1 |
@@ -81,30 +98,22 @@
 
 ## 2. Rust 已有能力盘点（`rust_ext/src/`）
 
-### 2.1 已通过 PyO3 暴露的 API（`lib.rs` 注册）
+### 2.1 PyO3 暴露的 API（阶段 4 已全部删除）
 
-| API | 类型 | 说明 |
+**现行状态：`rust_ext/src/lib.rs` 无 `#[pymodule]` / `#[pyfunction]` / `#[pyclass]`，
+`callwarden_core` 扩展与 `crate-type=cdylib` 已删除（任务 20.7），`Cargo.toml`
+`crate-type=["rlib"]`、`autobins=false`、唯一 `[[bin]]` 为 `cw-daemon`。**
+
+下表为历史 PyO3 暴露清单（已全部移除，不得回流）：
+
+| API | 历史类型 | 现状 |
 |---|---|---|
-| `batch_parse_c_files` | pyfunction | C 批量解析 |
-| `parse_c_file` | pyfunction | C 单文件解析 |
-| `batch_parse_c_files_pool` | pyfunction + `ParseResultPool` 类 | 流式 pool |
-| `batch_parse_c_files_stream` | pyfunction + `ParseResultStream` 类 | 真·流式 |
-| `build_graph_from_c_files` | pyfunction | C 专用 CSR 构建 |
-| `multi_lang::parse_file_lang` | pyfunction | 15 语言通用解析（主路径） |
-| `multi_lang::parse_canonical_bytes_py` | pyfunction | 规范化字节解析 |
-| `multi_lang::batch_parse_files_lang` | pyfunction | 批量 |
-| `multi_lang::batch_parse_files_lang_pool` | pyfunction | 批量 pool |
-| `multi_lang::supported_languages` | pyfunction | 语言清单 |
-| `multi_lang::parse_status_from_fields` | pyfunction | 状态推导 |
-| `multi_lang::parse_diagnostics_from_fields` | pyfunction | 诊断字段 |
-| `batch_cosine_similarity` | pyfunction | 向量余弦 |
-| `canonicalize_source_py` | pyfunction | 输入规范化 |
-| `core_version` | pyfunction | ABI 版本 |
-| `graph::GraphStore` | pyclass | CSR 图存储 + 查询 |
-| `graph::CallersBatch` | pyclass | 懒批量 |
-| `graph::SymbolSearchBatch` | pyclass | 懒批量 |
-| `snapshot::PySnapshotManager` | pyclass | snapshot 管理 |
-| `snapshot::PySnapshotCache` | pyclass | snapshot 缓存 |
+| `batch_parse_c_files` / `parse_c_file` / `batch_parse_c_files_pool` / `batch_parse_c_files_stream` / `build_graph_from_c_files` | pyfunction | 删除；C 解析入口保留纯 Rust `CParser::parse_file` |
+| `multi_lang::parse_file_lang` / `parse_canonical_bytes_py` / `batch_parse_files_lang` / `batch_parse_files_lang_pool` / `supported_languages` / `parse_status_from_fields` / `parse_diagnostics_from_fields` | pyfunction | 删除；解析由 daemon 承接（`multi_lang::supported_languages` 保留纯 Rust） |
+| `batch_cosine_similarity` / `canonicalize_source_py` / `core_version` | pyfunction | 删除 |
+| `graph::GraphStore` / `CallersBatch` / `SymbolSearchBatch` | pyclass | PyO3 类删除；`GraphStore` 纯 Rust impl 保留供 daemon/tests 使用 |
+| `snapshot::PySnapshotManager` / `PySnapshotCache` | pyclass | 删除；snapshot 能力在 daemon |
+| `ParseResultPool` / `ParseResultStream` 等流式类 | pyclass | 删除 |
 
 ### 2.2 已实现但未通过 PyO3 暴露的内部模块
 
@@ -155,8 +164,8 @@
 | `DaemonService` | UDS framing、RPC dispatch | 🟡 Rust 有 `daemon/server.rs` | Phase 4 |
 | `AclService` | UID/workspace ACL、路径安全 | 🟡 Rust 有 `peercred` + `budget` | Phase 4 |
 | `MetricsService` | metrics、health、audit | 🟡 Rust 有 `health` + `parser_metrics` | Phase 4 |
-| `CliService` | Rust CLI 命令树 | 🟡 已进入逐切片生产迁移，E1-E4 已完成并待独立 review | Phase 5 |
-| `ClientService` | client/agent RPC | 🔴 未开始 | Phase 5 |
+| `CliService` | Rust CLI 命令树 | ⛔ 已删除（19.4：Rust `cw` bin 与 `cli/` 命令树移除，仅 `cw-daemon` 保留） | 已完成（退役） |
+| `ClientService` | client/agent RPC | ⛔ 已删除（19.2/19.3：`cw_agent`、`cw-client` bin 移除） | 已完成（退役） |
 | `AnalysisService` | blast radius、演化、clone、向量 | 🟡 部分已实现（cosine） | Phase 6 |
 | `AdapterService` | MCP facade、Semgrep/RAG 边界 | 🔴 Python adapter 保留 | Phase 6 |
 
@@ -322,8 +331,8 @@ Phase 0 的第 1、2、4 个子任务都是契约/基础设施类，没有 Rust 
 | 4 | UID/workspace ACL、路径安全与资源预算 | ✅ | ✅ | ✅(behavioral) | ✅ | ✅ | ✅ | ⏸️ |
 | 4 | metrics、health、audit 与 admin operations | ✅ | ✅ | ✅(behavioral) | ✅ | ✅ | ✅ | ⏸️ |
 | 4 | systemd、双 UID、容器挂载与真实 Linux E2E | ✅ | ✅ | ✅(behavioral) | ✅(validation-only) | ✅ | ✅ | ⏸️ |
-| 5 | Rust CLI 命令树与配置加载 | ✅ | ✅ | ✅(behavioral) | 🟡(骨架+wired) | ✅ | ✅ | ⏸️ 执行内核与 stats/status/config 已 wired，其他 56 子命令待迁移 |
-| 5 | Rust client/agent 与 daemon RPC | ✅ | 🟡(Slice1-5) | ✅(D1,D3,D5,D7,D9) | 🔴 | ✅ | ✅ | 🟡 Slice 1-5 完成（UDS Client + ping + query + 核心子命令 + 11 RPC 命令 + publish SCM_RIGHTS），Slice 6/7 待续 |
+| 5 | Rust CLI 命令树与配置加载 | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ 已退役（19.4：Rust CLI 命令树删除，`cw` 为 Python 薄客户端） |
+| 5 | Rust client/agent 与 daemon RPC | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ | ⛔ 已退役（19.2/19.3：`cw_agent`/`cw-client` 删除，RPC 由 daemon + Python 薄客户端承接） |
 | 5 | local/enterprise/auto 路由与兼容输出 | ✅ | ✅ | ✅(behavioral) | ✅ | ✅ | ✅ | ✅ Phase 5-3 完成（output.rs 38 单元测试 + 6 差分测试），2026-07-30 数据库任务补建 closed |
 | 5 | 安装器、升级、回滚和六平台 smoke | ✅ | ✅ | ✅(D1-D4) | ✅ | ✅ | ✅ | ✅ Phase 5-4 完成（22 rollback features + schema v42 + 六平台 CI smoke + 本地 smoke 全通过），Phase 5 全部收尾 |
 | 6 | blast radius、impact 与演化热点 | ✅ | ✅ | ✅(D1-D4) | ✅ | ✅ | ✅ | ✅ Phase 6-1 完成（27 差分测试 + 144 回归测试全通过），2026-07-30 closed |
