@@ -5707,5 +5707,19 @@
       "updated_at": "2026-12-06",
       "evidence_path": ".design/architecture-adr-convergence/evidence/t23-1-preconditions.md",
       "evidence_hash": "sha256:c62440f2e505a260be450226ae6dd7b3d5c026ec0cc2c0753239ae32cab794b3"
+    },
+  "t1796111007683_step232_corpus_20261206":     {
+      "task_id": "T-1796111007683-fe225e48",
+      "step_id": "S-1796111007699-ff1e449c",
+      "commit_id": "91aefb4f161c3d0bae66dbbb7292a60bc8343e01",
+      "status": "new_in_master",
+      "scope": "rust_ext/benches/corpus/manifest.json（新增）；rust_ext/benches/corpus/mod.rs（新增）；rust_ext/benches/harness/mod.rs（挂载）；evidence t23-2-corpus.md",
+      "evidence_sha256": "sha256:8e2f68c71c8b1eb8f2deacc2d4094bf4dfc715f7cb78528b73182d9eff3d34ea",
+      "verified_status": "cargo test --test adr_harness corpus → 8 tests ok；4 个 pinned commit 为实测 40 位 hash；TokenSlim 显式 not_cloned；生产根/生产标记 fail-closed 且无副作用；合成固件含跨仓库头文件引用",
+      "note": "message includes task_id；4 files changed；测试只用 tempfile，不写生产数据根",
+      "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+      "updated_at": "2026-12-06",
+      "evidence_path": ".design/architecture-adr-convergence/evidence/t23-2-corpus.md",
+      "evidence_hash": "sha256:8e2f68c71c8b1eb8f2deacc2d4094bf4dfc715f7cb78528b73182d9eff3d34ea"
     }
 }
