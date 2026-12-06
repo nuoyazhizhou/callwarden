@@ -5539,5 +5539,19 @@
     "updated_at": "2026-12-06",
     "evidence_path": ".design/architecture-adr-convergence/evidence/t20-6-c3-cicd-daemon-thin.md",
     "evidence_hash": "sha256:fbf7bd486b1403bdaca508d3e0df9539ce9cb9caf1fe868c5cadb1542e518031"
+  },
+  "t1796110768178_step206c4_prod_db_authority_clear_20261206": {
+    "task_id": "T-1796110768178-3a8e23cc",
+    "step_id": "S-1796110768207-3c3e57f0",
+    "commit_id": "ef92162891f6bb61a5068c13f62cf745067b61da",
+    "status": "new_in_master",
+    "scope": "20.6-C4（4/5）：生产侧 DB/忽略规则权威清零（路线 B：db/ 保留为仅测试支持层）——server/_mcp_common 删 get_db + _db_instance，8 处 tools_*/mcp_server re-export 删除；config.py 删 _DEFAULT_IGNORE_PATTERNS（默认基线副本）与 TASK_WRITE_POLICY/get_task_write_policy；analyzers/ignore_spec.py 迁入 db/ignore_spec.py（analyzers/__init__ 去导出、db_gc 改导入）；tests 11 文件适配（8 个 patch(get_db) 断言改 not hasattr；ignore_spec 导入路径 23 处迁移）",
+    "evidence_sha256": "7df0c1622c8e7375cd3634aeb568fbc5a2a6832b53652fa4518d0498362d7393",
+    "verified_status": "in_progress/20.6 C4 done; py_compile OK; 348+87+245 tests 0 failed; test_db_retire_prod_purity 路线 B 不变量全绿",
+    "note": "message includes task_id；含 rename commit 5a48343（git mv analyzers/ignore_spec.py -> db/ignore_spec.py）；db/ 按用户裁定维持路线 B 不物理删除（227 测试文件依赖）；CW_TASK_WRITE_POLICY env 残留留 C5；t20_*.py 证据脚本随闭环提交",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+    "updated_at": "2026-12-06",
+    "evidence_path": ".design/architecture-adr-convergence/evidence/t20-6-c4-prod-db-authority-clear.md",
+    "evidence_hash": "sha256:7df0c1622c8e7375cd3634aeb568fbc5a2a6832b53652fa4518d0498362d7393"
   }
 }
