@@ -637,14 +637,9 @@ class ImpactMixin:
                 "file_path": r["rel_path"],
             })
 
-        # Phase 6-1 P2 wire-production: Rust 短路（feature=rust_cross_layer_impact）
-        # Rust 负责 db/api/config 三层正则匹配（regex crate），code 层已由 Python 查出
-        if not self.is_feature_rolled_back("rust_cross_layer_impact"):
-            rust_result = self._cross_layer_impact_via_rust(
-                source_qn, source_name, content, code_layer
-            )
-            if rust_result is not None:
-                return rust_result
+        # 20.3：本地 callwarden_core cross_layer_impact 调用已移除，
+        # db/api/config 三层正则提取统一走 Python 路径；生产路径走 daemon
+        # cross_layer_impact RPC。
 
         # ---- Python 全路径 fallback ----
 
@@ -722,59 +717,6 @@ class ImpactMixin:
             "api": api_layer,
             "config": config_layer,
         }
-
-    def _cross_layer_impact_via_rust(
-        self,
-        source_qn: str,
-        source_name: str,
-        content: str,
-        code_layer: List[Dict[str, Any]],
-    ) -> Optional[Dict[str, Any]]:
-        """Rust 短路：调用 callwarden_core.py_cross_layer_impact
-
-        Python 负责 code 层 SQL 查询，Rust 负责 db/api/config 三层正则匹配。
-
-        Args:
-            source_qn: 源符号限定名
-            source_name: 源符号名称
-            content: 符号源代码内容
-            code_layer: Python 已查到的 code 层调用方列表
-
-        Returns:
-            {"code": [...], "db": [...], "api": [...], "config": [...]} 或 None
-        """
-        try:
-            import callwarden_core  # type: ignore
-        except ImportError:
-            return None
-
-        # 构造 Rust 输入：List[Tuple[str, str, str, str, str, str]]
-        rust_code_layer = [
-            (
-                e.get("qualified_name", ""),
-                e.get("name", ""),
-                e.get("module_path", ""),
-                e.get("visibility", ""),
-                e.get("kind", ""),
-                e.get("file_path", ""),
-            )
-            for e in code_layer
-        ]
-
-        try:
-            result = callwarden_core.py_cross_layer_impact(
-                source_qn, source_name, content, rust_code_layer
-            )
-            # 物化懒批对象为 list（AGENTS.md 规则 17）
-            return {
-                "code": list(result.get("code", [])),
-                "db": list(result.get("db", [])),
-                "api": list(result.get("api", [])),
-                "config": list(result.get("config", [])),
-            }
-        except Exception:
-            # Rust 异常 → fail-soft 降级到 Python
-            return None
 
     def review_readiness_report(
         self, symbol_hash: str, min_confidence: Optional[float] = None

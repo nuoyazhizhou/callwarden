@@ -1,0 +1,9 @@
+.....F.................................................................. [ 57%]
+......................................................                   [100%]
+================================== FAILURES ===================================
+____________ test_detect_clones_uses_rust_groups_for_pair_contract ____________
+tests\test_clone_detection.py:200: in test_detect_clones_uses_rust_groups_for_pair_contract
+    monkeypatch.setattr(db, "_detect_clone_groups_via_rust", fake_rust)
+E   AttributeError: <callwarden.db.db.CodeGraphDB object at 0x000001CA620A3820> has no attribute '_detect_clone_groups_via_rust'
+=========================== short test summary info ===========================
+FAILED tests/test_clone_detection.py::test_detect_clones_uses_rust_groups_for_pair_contract - AttributeError: <callwarden.db.db.CodeGraphDB object at 0x000001CA620A3820> has no attribute '_detect_clone_groups_via_rust'

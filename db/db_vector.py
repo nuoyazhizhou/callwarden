@@ -13,9 +13,10 @@ db_vector.py
 向量以 BLOB 形式存储（numpy.float32 + tobytes），读取时用 numpy.frombuffer 还原。
 numpy / sentence_transformers / requests 均采用延迟导入，避免在模块级别引入重依赖。
 
-D1 文档声明修正（评审报告 2026-07-20）：
-- 实际实现是 BLOB 存储 + Rust 批量余弦相似度（callwarden_core.batch_cosine_similarity），
-  回退到 numpy 矩阵运算（10-100x 加速于逐向量 Python 循环）。
+D1 文档声明修正（评审报告 2026-07-20；20.3 更新）：
+- 实际实现是 BLOB 存储 + numpy 矩阵运算（10-100x 加速于逐向量 Python 循环）；
+  本地 callwarden_core.batch_cosine_similarity 调用点已随 20.3 移除，
+  生产语义检索走 daemon semantic_search / find_similar_functions RPC。
 - 不是 sqlite-vec 扩展（虽然 pyproject.toml 声明 sqlite-vec>=0.1 依赖，
   但 vec0 虚拟表尚未在 schema 中落地）。
 - 全量扫描：_load_all_embeddings() 读取所有 embedding 到内存，
@@ -31,13 +32,9 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from ..i18n import t
 
-# Rust/PyO3 扩展加载（可选，失败时回退到 numpy 向量化）
-# 优先级: callwarden_core.batch_cosine_similarity > numpy 批量运算 > 纯 Python 循环
-_rust_core = None
-try:
-    import callwarden_core as _rust_core  # type: ignore
-except ImportError:
-    _rust_core = None  # Rust 扩展未编译，使用 numpy 回退
+# 20.3：本地 callwarden_core 向量调用点已移除（ADR-003）。向量相似度计算
+# 走 Python/numpy 路径；生产语义检索走 daemon semantic_search / find_similar_functions
+# RPC，本地 db/ 路径仅为测试保留。
 
 # 进程级嵌入模型缓存。_EMBEDDER_CACHE 缓存初始化结果（含 None=确认不可用），
 # _EMBEDDER_CACHE_TRIED 标记是否已尝试过，区分"未初始化"与"确认不可用"。
@@ -56,8 +53,8 @@ def _batch_cosine(
 ) -> List[Tuple[str, float]]:
     """批量计算余弦相似度（F8 向量化优化）
 
-    优先使用 Rust/PyO3 扩展（callwarden_core.batch_cosine_similarity），
-    回退到 numpy 矩阵运算（10-100x 加速于逐向量 Python 循环）。
+    numpy 矩阵运算（10-100x 加速于逐向量 Python 循环）。
+    20.3 起不再走 callwarden_core.batch_cosine_similarity 本地调用。
 
     Args:
         all_vecs: [(symbol_hash, vec), ...] 候选向量列表
@@ -74,24 +71,6 @@ def _batch_cosine(
     import numpy
 
     hashes = [h for h, _ in all_vecs]
-
-    # Rust 加速路径
-    if _rust_core is not None:
-        try:
-            matrix = numpy.stack([v for _, v in all_vecs]).astype(numpy.float32)
-            sims = _rust_core.batch_cosine_similarity(
-                numpy.array(query_vec, dtype=numpy.float32),
-                matrix,
-            )
-            norms = numpy.linalg.norm(matrix, axis=1)
-            valid = norms > 0
-            return [
-                (hashes[i], float(sims[i]))
-                for i in range(len(hashes))
-                if valid[i] and float(sims[i]) >= threshold
-            ]
-        except Exception:
-            pass  # Rust 路径异常，降级到 numpy
 
     # numpy 向量化路径（批量矩阵运算）
     matrix = numpy.stack([v for _, v in all_vecs])  # shape: (N, dim)
@@ -427,66 +406,6 @@ class VectorMixin:
                 continue
         return results
 
-    # ------------------------------------------------------------------
-    # Phase 6-3 P2: Rust 短路 — TopK 排序 + 阈值过滤
-    # ------------------------------------------------------------------
-
-    def _vector_topk_via_rust(
-        self,
-        all_vecs: List[Tuple[str, Any]],
-        query_vec: Any,
-        query_norm: float,
-        threshold: float,
-        top_n: int,
-    ) -> Optional[List[Tuple[str, float]]]:
-        """Rust 短路：调用 callwarden_core.py_vector_topk 完成 TopK 排序
-
-        替代 Python 路径：
-            scored = _batch_cosine(all_vecs, q, q_norm, threshold=threshold)
-            scored.sort(key=lambda x: x[1], reverse=True)
-            top = scored[:top_k]
-
-        Python 负责 embedder 加载、向量加载；Rust 负责相似度计算 + 排序 + 截断。
-
-        Args:
-            all_vecs: [(symbol_hash, numpy_vector), ...] 候选向量列表
-            query_vec: 查询向量（numpy array）
-            query_norm: 查询向量范数（保留参数以兼容 Python 接口，Rust 侧内部重算）
-            threshold: 相似度下限过滤
-            top_n: 返回结果数量上限
-
-        Returns:
-            [(symbol_hash, similarity), ...] 长度 ≤ top_n 或 None（fail-soft 降级）
-        """
-        if not all_vecs:
-            return []
-
-        try:
-            import callwarden_core  # type: ignore
-        except ImportError:
-            return None
-
-        import numpy
-
-        # 构造 Rust 输入：hashes 列表 + matrix (N, dim)
-        hashes = [h for h, _ in all_vecs]
-        try:
-            matrix = numpy.stack([v for _, v in all_vecs]).astype(numpy.float32)
-        except Exception:
-            # 向量维度不一致或其他构造错误 → fail-soft
-            return None
-
-        try:
-            query_arr = numpy.array(query_vec, dtype=numpy.float32)
-            result = callwarden_core.py_vector_topk(
-                query_arr, matrix, hashes, threshold, top_n
-            )
-            # Rust 返回 List[Tuple[str, float]]，物化懒批对象（AGENTS.md 规则 17）
-            return [(h, float(s)) for h, s in result]
-        except Exception:
-            # Rust 异常 → fail-soft 降级到 Python
-            return None
-
     def semantic_search(
         self, query: str, top_k: int = 5
     ) -> List[Dict[str, Any]]:
@@ -520,22 +439,11 @@ class VectorMixin:
         if not all_vecs:
             return []
 
-        # Phase 6-3 P2 wire-production: Rust 短路（feature=rust_vector_topk）
-        # 替代 Python 路径：scored = _batch_cosine(...); scored.sort(); top = scored[:top_k]
-        if not self.is_feature_rolled_back("rust_vector_topk"):
-            rust_top = self._vector_topk_via_rust(all_vecs, q, q_norm, 0.0, top_k)
-            if rust_top is not None:
-                top = rust_top
-            else:
-                # fail-soft 降级到 Python
-                scored = _batch_cosine(all_vecs, q, q_norm)
-                scored.sort(key=lambda x: x[1], reverse=True)
-                top = scored[:top_k]
-        else:
-            # Python 全路径 fallback
-            scored = _batch_cosine(all_vecs, q, q_norm)
-            scored.sort(key=lambda x: x[1], reverse=True)
-            top = scored[:top_k]
+        # 20.3：本地 callwarden_core 向量 TopK 调用已移除，走 numpy 路径；
+        # 生产语义检索走 daemon semantic_search RPC。
+        scored = _batch_cosine(all_vecs, q, q_norm)
+        scored.sort(key=lambda x: x[1], reverse=True)
+        top = scored[:top_k]
 
         if not top:
             return []
@@ -637,24 +545,11 @@ class VectorMixin:
         all_vecs = self._load_all_embeddings()
         filtered = [(h, v) for h, v in all_vecs if h != target_hash]
 
-        # Phase 6-3 P2 wire-production: Rust 短路（feature=rust_vector_topk）
-        # 替代 Python 路径：scored = _batch_cosine(..., threshold); scored.sort(); top = scored[:top_k]
-        if not self.is_feature_rolled_back("rust_vector_topk"):
-            rust_top = self._vector_topk_via_rust(
-                filtered, target_vec, t_norm, threshold, top_k
-            )
-            if rust_top is not None:
-                top = rust_top
-            else:
-                # fail-soft 降级到 Python
-                scored = _batch_cosine(filtered, target_vec, t_norm, threshold=threshold)
-                scored.sort(key=lambda x: x[1], reverse=True)
-                top = scored[:top_k]
-        else:
-            # Python 全路径 fallback
-            scored = _batch_cosine(filtered, target_vec, t_norm, threshold=threshold)
-            scored.sort(key=lambda x: x[1], reverse=True)
-            top = scored[:top_k]
+        # 20.3：本地 callwarden_core 向量 TopK 调用已移除，走 numpy 路径；
+        # 生产相似函数检索走 daemon find_similar_functions RPC。
+        scored = _batch_cosine(filtered, target_vec, t_norm, threshold=threshold)
+        scored.sort(key=lambda x: x[1], reverse=True)
+        top = scored[:top_k]
 
         if not top:
             return []
