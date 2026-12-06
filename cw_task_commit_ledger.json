@@ -5693,5 +5693,19 @@
       "updated_at": "2026-12-06",
       "evidence_path": ".design/architecture-adr-convergence/evidence/stage4-checkpoint-task22.md",
       "evidence_hash": "sha256:843bb706c068ee87f184a338f7bec55f6662eb8d02632eb98f26b4c751eaf6b7"
-  }
+  },
+  "t1796111007683_step231_preconditions_20261206":     {
+      "task_id": "T-1796111007683-fe225e48",
+      "step_id": "S-1796111007699-ff1bcbcc",
+      "commit_id": "506a0b0141d47da392bc0d4f5e043c71bdc59163",
+      "status": "new_in_master",
+      "scope": "rust_ext/benches/harness/preconditions.rs（新增）；rust_ext/benches/harness/mod.rs（导出）；evidence t23-1-preconditions.md",
+      "evidence_sha256": "sha256:c62440f2e505a260be450226ae6dd7b3d5c026ec0cc2c0753239ae32cab794b3",
+      "verified_status": "cargo test --test adr_harness preconditions → 4 passed / 0 failed；真实仓库通过，空工作区/未关闭阶段3/空壳诊断文档均 fail-closed 返回 E_STAGE5_PREREQ_MISSING",
+      "note": "message includes task_id；3 files changed；只读文件检查，零数据库访问",
+      "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+      "updated_at": "2026-12-06",
+      "evidence_path": ".design/architecture-adr-convergence/evidence/t23-1-preconditions.md",
+      "evidence_hash": "sha256:c62440f2e505a260be450226ae6dd7b3d5c026ec0cc2c0753239ae32cab794b3"
+    }
 }
