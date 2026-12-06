@@ -87,70 +87,10 @@ def test_manifest_daemon_modules_exist():
         assert path.exists(), f"manifest 列出的 daemon 模块文件不存在: {path}"
 
 
-def test_manifest_other_rust_modules_exist():
-    """manifest 第 2.2 节列出的其他内部模块文件必须存在。"""
-    for mod in _EXPECTED_OTHER_RUST_MODULES:
-        path = _RUST_SRC / f"{mod}.rs"
-        assert path.exists(), f"manifest 列出的 Rust 模块文件不存在: {path}"
-
-
 def test_manifest_migration_manifest_module_exists():
     """Phase 0 Step 2 创建的 migration_manifest.rs 必须存在。"""
     path = _RUST_SRC / "migration_manifest.rs"
     assert path.exists(), f"migration_manifest.rs 不存在: {path}"
-
-
-# ============================================
-# 2. PyO3 API 注册一致性测试
-# ============================================
-
-# manifest 第 2.1 节列出的 PyO3 暴露 API 名称
-_EXPECTED_PY_API_NAMES = {
-    "batch_parse_c_files",
-    "parse_c_file",
-    "batch_parse_c_files_pool",
-    "batch_parse_c_files_stream",
-    "build_graph_from_c_files",
-    "parse_file_lang",
-    "parse_canonical_bytes_py",
-    "batch_parse_files_lang",
-    "batch_parse_files_lang_pool",
-    "supported_languages",
-    "parse_status_from_fields",
-    "parse_diagnostics_from_fields",
-    "batch_cosine_similarity",
-    "canonicalize_source_py",
-    "core_version",
-}
-
-# manifest 第 2.1 节列出的 pyclass 名称
-_EXPECTED_PY_CLASSES = {
-    "ParseResultPool",
-    "ParseResultStream",
-    "GraphStore",
-    "CallersBatch",
-    "SymbolSearchBatch",
-    "PySnapshotManager",
-    "PySnapshotCache",
-}
-
-
-def test_manifest_py_api_registered_in_lib_rs():
-    """manifest 第 2.1 节列出的 PyO3 pyfunction 必须在 lib.rs 注册。"""
-    content = _lib_rs_content()
-    for api in _EXPECTED_PY_API_NAMES:
-        assert api in content, (
-            f"manifest 列出的 PyO3 API '{api}' 未在 lib.rs 中注册（wrap_pyfunction）"
-        )
-
-
-def test_manifest_py_classes_registered_in_lib_rs():
-    """manifest 第 2.1 节列出的 pyclass 必须在 lib.rs 注册。"""
-    content = _lib_rs_content()
-    for cls in _EXPECTED_PY_CLASSES:
-        assert cls in content, (
-            f"manifest 列出的 pyclass '{cls}' 未在 lib.rs 中注册（add_class）"
-        )
 
 
 # ============================================
@@ -216,27 +156,6 @@ def test_manifest_cli_modules_exist():
         assert path.exists(), (
             f"manifest 列出的 CLI 模块文件不存在: {path}"
         )
-
-
-def test_rust_parser_facade_is_production_entry():
-    """manifest 第 1.4 节：rust_parser_facade.py 必须是生产解析入口。"""
-    facade = _PKG_ROOT / "db" / "rust_parser_facade.py"
-    content = facade.read_text(encoding="utf-8")
-    # 必须导入 callwarden_core
-    assert "from callwarden_core import" in content or "import callwarden_core" in content, (
-        "rust_parser_facade.py 未导入 callwarden_core，不是 Rust 生产入口"
-    )
-    # db/ 退休 phase-3：ParseMode 是纯配置类，已下沉至 callwarden.config；
-    # facade 保留重导出供 db/ 内部模块在退休过渡期使用。
-    assert "from callwarden.config import ParseMode" in content, (
-        "rust_parser_facade.py 未从 callwarden.config 重导出 ParseMode"
-    )
-    # ParseMode 类体现在位于 config.py（manifest 第 9 节回滚配置）
-    cfg = _PKG_ROOT / "config.py"
-    cfg_content = cfg.read_text(encoding="utf-8")
-    assert "class ParseMode" in cfg_content, (
-        "config.py 缺少 ParseMode 类（CW_PARSE_MODE 配置）"
-    )
 
 
 # ============================================
@@ -317,32 +236,8 @@ def test_manifest_rollback_config_complete():
 
 
 # ============================================
-# 5. Rust MigrationStatus emoji 映射一致性测试
+# 5. manifest emoji 一致性测试
 # ============================================
-
-def test_rust_migration_status_emoji_matches_manifest():
-    """Rust migration_manifest 模块的 MigrationStatus emoji 必须与 manifest 一致。"""
-    try:
-        from callwarden_core import migration_manifest  # type: ignore
-    except ImportError:
-        pytest.skip("callwarden_core 未安装或 migration_manifest 未暴露")
-
-    # manifest 第 7 节使用的 emoji 标记
-    expected_mapping = {
-        "NotStarted": "🔴",
-        "Partial": "🟡",
-        "Done": "✅",
-        "PendingReview": "⏸️",
-    }
-
-    # 注意：migration_manifest 模块当前未通过 PyO3 暴露，
-    # 本测试在 Rust 暴露后启用。当前只验证 manifest.md 使用了这些 emoji。
-    content = _read_manifest()
-    for emoji in expected_mapping.values():
-        assert emoji in content, (
-            f"manifest 未使用状态 emoji: {emoji}"
-        )
-
 
 def test_manifest_uses_status_emojis():
     """manifest 第 7 节必须使用 4 种状态 emoji。"""

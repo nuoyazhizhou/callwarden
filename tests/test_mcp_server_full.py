@@ -51,7 +51,7 @@ if _PKG_PARENT not in sys.path:
     sys.path.insert(0, _PKG_PARENT)
 
 from callwarden.server import _mcp_common as _mcp_common_module  # noqa: E402 —— sys.path/环境注入须先于 import(脚本直跑未走 site-packages,顺序为硬约束)
-from callwarden.server.mcp_server import HAS_FASTMCP, create_mcp_server, get_db  # noqa: E402 —— sys.path/环境注入须先于 import(脚本直跑未走 site-packages,顺序为硬约束)
+from callwarden.server.mcp_server import HAS_FASTMCP, create_mcp_server  # noqa: E402 —— sys.path/环境注入须先于 import(脚本直跑未走 site-packages,顺序为硬约束)
 from callwarden.server.tools import tools_query, tools_workspace  # noqa: E402 —— sys.path/环境注入须先于 import(脚本直跑未走 site-packages,顺序为硬约束)
 
 
@@ -70,9 +70,12 @@ pytestmark = pytest.mark.skipif(
 def reset_mcp_db_singleton():
     """每个测试前重置 _db_instance 单例，避免跨测试污染。
 
-    MCP Server 在生产中是长连接，_db_instance 跨请求复用；但测试中
-    每个用例需要干净的 db 状态，故显式重置。
+    阶段 4（任务 20.6）后 MCP 工具不再持有本地 get_db 单例，
+    `_mcp_common._db_instance` 已移除；此时 fixture 退化为空操作。
     """
+    if not hasattr(_mcp_common_module, "_db_instance"):
+        yield
+        return
     original = _mcp_common_module._db_instance
     _mcp_common_module._db_instance = None
     try:
@@ -344,7 +347,7 @@ def test_list_workspaces_tool_returns_list(reset_mcp_db_singleton, tmp_path, mon
 
     mcp = create_mcp_server()
     monkeypatch.setattr(tools_workspace, "_route", fake_route)
-    with patch("callwarden.server.tools.tools_workspace.get_db") as mock_db:
+    with _no_local_get_db(tools_workspace) as mock_db:
         result = _call_tool_sync(mcp, "list_workspaces", {})
         mock_db.assert_not_called()
 
@@ -399,7 +402,7 @@ def test_register_and_list_workspace_roundtrip(reset_mcp_db_singleton, tmp_path,
 
     mcp = create_mcp_server()
     monkeypatch.setattr(tools_workspace, "_route", fake_route)
-    with patch("callwarden.server.tools.tools_workspace.get_db") as mock_db:
+    with _no_local_get_db(tools_workspace) as mock_db:
         new_ws_root = str(tmp_path / "new_ws")
         ws_id_raw = _call_tool_sync(
             mcp, "register_workspace",
@@ -547,94 +550,6 @@ def test_concurrent_cli_reads_no_conflict(w3_live):
 
 
 # ============================================
-# 4. MCP 长连接稳定性（长时间空闲后恢复）
-# ============================================
-
-
-def test_mcp_singleton_survives_idle_period(reset_mcp_db_singleton, tmp_path):
-    """模拟 MCP Server 长连接：单例跨"空闲期"复用不抛异常。
-
-    覆盖 H9 checklist #4：长时间空闲后恢复。
-
-    场景：MCP Server 启动后，_db_instance 单例被创建；
-    Agent 一段时间不调用（sleep 2s 模拟空闲），然后再次查询。
-    SQLite 连接在空闲后仍应可用（不会被内核关闭或抛 OperationalError）。
-    """
-    ws_root = str(tmp_path)
-    db = get_db(workspace=ws_root)
-
-    # 首次查询：触发懒加载
-    first_stats = db.get_stats()
-    assert isinstance(first_stats, dict), (
-        f"首次查询应返回 dict，实际 {type(first_stats)}"
-    )
-
-    # 模拟空闲期（2s，足以触发某些 SQLite timeout/keepalive 边界）
-    time.sleep(2)
-
-    # 空闲后再次查询：连接应仍可用
-    second_stats = db.get_stats()
-    assert isinstance(second_stats, dict), (
-        f"空闲后查询应仍返回 dict，实际 {type(second_stats)}"
-    )
-
-
-def test_mcp_singleton_reused_across_multiple_calls(reset_mcp_db_singleton, tmp_path):
-    """同一 _db_instance 单例被多次调用复用，不创建新连接。
-
-    覆盖 H9 checklist #4：长连接复用 — 单例语义验证。
-
-    场景：MCP Server 在生命周期内调用 get_db() N 次，应返回同一个实例。
-    """
-    ws_root = str(tmp_path)
-    db1 = get_db(workspace=ws_root)
-    db2 = get_db()  # 不传 workspace，应复用单例
-    assert db1 is db2, "get_db() 不传 workspace 应复用单例"
-
-    # 多次调用工具
-    for _ in range(3):
-        stats = db1.get_stats()
-        assert isinstance(stats, dict)
-
-
-def test_mcp_singleton_workspace_switch_recreates_db(reset_mcp_db_singleton, tmp_path):
-    """指定不同 workspace 时应重建 _db_instance（不复用旧实例）。
-
-    覆盖 H9 checklist #4：长连接期间工作区切换场景。
-
-    场景：MCP Server 已加载 workspace A 的 db 单例；
-    Agent 请求切换到 workspace B，应关闭旧连接、创建新连接。
-
-    注意：不直接断言 db.workspace_root 等于传入的 ws_x，
-    因为 CodeGraphDB.__init__ 中的 _initialize_active_workspace() 会从
-    db 中查到 active workspace 并覆盖 self.workspace_root（conftest
-    autouse fixture 的 tmp_path 隔离 db 可能残留其他测试创建的 active
-    workspace）。本测试聚焦验证"单例被重建 + 新实例可用"。
-    """
-    ws_a = os.path.abspath(str(tmp_path / "ws_a"))
-    ws_b = os.path.abspath(str(tmp_path / "ws_b"))
-    os.makedirs(ws_a, exist_ok=True)
-    os.makedirs(ws_b, exist_ok=True)
-
-    db_a = get_db(workspace=ws_a)
-    assert db_a is _mcp_common_module._db_instance, (
-        "首次 get_db(workspace=...) 应将 _db_instance 设为新实例"
-    )
-
-    db_b = get_db(workspace=ws_b)
-    assert db_b is not db_a, "切换 workspace 后应创建新 _db_instance"
-    assert db_b is _mcp_common_module._db_instance, (
-        "切换后 _db_instance 应指向新实例"
-    )
-
-    # 新实例应可用
-    stats = db_b.get_stats()
-    assert isinstance(stats, dict), (
-        f"切换后 get_stats 应返回 dict，实际 {type(stats)}"
-    )
-
-
-# ============================================
 # 综合：H9 全部 checklist 覆盖
 # ============================================
 
@@ -663,12 +578,9 @@ def test_h9_checklist_coverage_summary():
             "test_mcp_and_cli_concurrent_read_no_lock",
             "test_concurrent_cli_reads_no_conflict",
         ],
-        "4. MCP 长连接稳定性（长时间空闲后恢复）": [
-            "test_mcp_singleton_survives_idle_period",
-            "test_mcp_singleton_reused_across_multiple_calls",
-            "test_mcp_singleton_workspace_switch_recreates_db",
-        ],
     }
+    # 说明：原 checklist 第 4 项（MCP 长连接 _db_instance 单例空闲/复用）随
+    # 阶段 4（任务 20.6）本地 get_db 单例移除而删除，快照复用改由 daemon 内部承担。
     # 自检：所有列出的测试函数都应存在
     for item, funcs in checklist.items():
         for fn_name in funcs:

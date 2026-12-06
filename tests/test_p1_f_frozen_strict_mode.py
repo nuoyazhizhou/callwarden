@@ -350,9 +350,9 @@ class TestPyInstallerSpecConfig:
     """验证 PyInstaller spec 文件配置正确
 
     检查 spec 文件中：
-    - local bundle 收集了 callwarden_core（Rust 扩展）
     - local bundle 收集了 callwarden.cw（_enforce_frozen_parse_mode 所在模块）
     - client/agent bundle exclude 了 callwarden.cw（不需 frozen strict mode）
+    - 阶段 4（任务 20.7）后不再收集 callwarden_core PyO3 扩展
     """
 
     SPEC_PATH = Path(__file__).parent.parent / "release" / "pyinstaller" / "callwarden.spec"
@@ -360,13 +360,6 @@ class TestPyInstallerSpecConfig:
     def test_spec_file_exists(self):
         """spec 文件存在"""
         assert self.SPEC_PATH.exists(), f"spec 文件应在 {self.SPEC_PATH}"
-
-    @pytest.mark.skipif(not SPEC_PATH.exists(), reason="spec 文件不存在")
-    def test_spec_collects_callwarden_core(self):
-        """spec 收集了 callwarden_core（Rust 扩展）"""
-        content = self.SPEC_PATH.read_text(encoding="utf-8")
-        assert "callwarden_core" in content, \
-            "spec 应收集 callwarden_core 模块（Rust 扩展）"
 
     @pytest.mark.skipif(not SPEC_PATH.exists(), reason="spec 文件不存在")
     def test_spec_collects_callwarden_cw(self):

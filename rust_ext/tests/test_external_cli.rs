@@ -2,7 +2,7 @@ use std::fs;
 use std::time::Duration;
 use tempfile::tempdir;
 
-use callwarden_core::cli::external::{
+use callwarden_core::daemon::services::external::{
     run_coverage_fn, run_coverage_import, run_doctor, run_gc_archive, run_gc_db_cleanup,
     run_gc_purge, run_gc_status, run_install_agent, run_install_hook, run_semgrep_list,
     run_semgrep_stats,

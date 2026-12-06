@@ -29,16 +29,6 @@ from callwarden.server.daemon_client import HttpDaemonRpcClient
 
 from _w3_harness import find_daemon_binary, spawn_isolated_daemon, wait_manifest
 
-try:
-    from callwarden_core import (
-        staging_log_append,
-        staging_log_read_pending,
-        staging_log_mark_applied_batch,
-    )
-    HAS_RUST_CORE = True
-except ImportError:
-    HAS_RUST_CORE = False
-
 
 class TestProcessLevelE2ERecovery:
 
@@ -154,49 +144,6 @@ class TestProcessLevelE2ERecovery:
             )
         finally:
             self._kill(proc2)
-
-    @pytest.mark.skipif(not HAS_RUST_CORE, reason="callwarden-core 未编译安装")
-    def test_durable_log_crash_recovery_flow(self):
-        """测试 Staging Log 写入未 commit，在 crash 恢复后能够重新拉取 pending 条目。"""
-        with tempfile.TemporaryDirectory() as tmpdir:
-            db_path = os.path.join(tmpdir, "staging.db")
-            # 建立基准表结构
-            db = CodeGraphDB(db_path=db_path)
-            db.close()
-
-            # 模拟崩溃前的事件日志追加
-            log_path = os.path.join(tmpdir, "staging.log")
-            def entry(rel_path, cas_key):
-                return json.dumps({
-                    "lsn": 0,
-                    "timestamp": time.time(),
-                    "workspace_id": "1",
-                    "file_path": rel_path,
-                    "content_hash": cas_key,
-                    "language": "rust",
-                    "operation": "refresh",
-                    "parse_delta": {},
-                    "resolve_delta": {},
-                    "frontier": {},
-                    "metrics_update": {},
-                    "status": "pending",
-                    "error": None,
-                })
-            assert staging_log_append(log_path, entry("src/main.rs", "cas_key_001")) == 1
-            assert staging_log_append(log_path, entry("src/utils.rs", "cas_key_002")) == 2
-
-            # 标记条目 1 为已应用，条目 2 保留未应用
-            assert staging_log_mark_applied_batch(log_path, [1]) is True
-
-            # 模拟进程崩溃 (Kill -9) 并启动崩溃恢复机制
-            # 新进程重新打开同一 durable log 即执行恢复扫描；API 本身不在
-            # 进程内保存状态，因此无需额外的 Python recovery shim。
-            pending = json.loads(staging_log_read_pending(log_path))
-
-            # 读取 pending 恢复条目，应精准包含未应用的条目 2
-            assert len(pending) == 1
-            assert pending[0]["file_path"] == "src/utils.rs"
-            assert pending[0]["content_hash"] == "cas_key_002"
 
     def test_save_to_query_latency_performance_metric(self):
         """测试从保存更新到生成图谱查询的端到端 P95 响应时延（< 3000ms）。"""
