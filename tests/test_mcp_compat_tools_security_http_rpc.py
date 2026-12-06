@@ -202,7 +202,8 @@ def test_python_side_retired():
                 "_h_lsp_hover", "_h_lsp_definition", "_h_lsp_references",
                 "_h_lsp_diagnostics", "_h_lsp_completion", "_h_lsp_check_available",
                 "_h_rule_candidate_list", "_h_rule_list", "_h_get_applicable_rules"]
-    assert all(hasattr(ts, h) for h in handlers)
+    # 20.6-C2（T-1796110768178-3a8e23cc）：本地模式退役，handler 不再保留供追溯
+    assert all(not hasattr(ts, h) for h in handlers)
     gone = ["list_branches", "merge_preview", "get_edit_history", "find_shared_symbols",
             "cross_repo_impact", "cross_repo_summary", "lsp_hover", "lsp_definition",
             "lsp_references", "lsp_diagnostics", "lsp_completion", "lsp_check_available",

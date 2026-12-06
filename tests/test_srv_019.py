@@ -95,17 +95,16 @@ def test_success_final_gate_passed():
     assert actual_py >= 53  # 下界回归保护：server 模块只增不减
 
 
-def test_success_retired_files_13():
-    """13 个 legacy 文件全部声明性退休（daemon_server.py 已物理删除）。"""
+def test_success_retired_files_12():
+    """12 个 legacy 文件全部声明性退休（daemon_server.py、job_executor.py 已物理删除）。"""
     report = run_audit()
-    assert report["retired_files_count"] == 13
+    assert report["retired_files_count"] == 12
     expected = {
         "server/compat_registry.py",
         "server/compat_worker.py",
         "server/daemon_config.py",
         "server/durable_staging.py",
         "server/health_check.py",
-        "server/job_executor.py",
         "server/replicator.py",
         "server/tools/tools_collab.py",
         "server/tools/tools_dependency_graph.py",
@@ -307,7 +306,7 @@ def test_restart_audit_idempotent():
     r1 = run_audit()
     r2 = run_audit()
     assert r1["finding_count"] == r2["finding_count"] == 0
-    assert r1["retired_files_count"] == r2["retired_files_count"] == 13
+    assert r1["retired_files_count"] == r2["retired_files_count"] == 12
 
 
 def test_restart_final_gate_replay_idempotent(rpc):

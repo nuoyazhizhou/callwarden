@@ -5,14 +5,11 @@
 H4B-E（T-1786590214634-9e740cdc-h4b-unsupported-error）：governance/unsupported/error cutover
 - dispatch.rs 无 collab RPC 分支（handle_collab_rpc 兜底一律 method_not_found），
   HttpDaemonRpcClient 也无 call_with_autostart。本模块 4 个只读工具
-  （get_role_view/find_evidence/get_freshness_status/get_gate_decision）曾经
-  `_collab_rpc_call` 在 HTTP 模式下触发 AttributeError 后意外掉入
-  `_collab_direct_read(get_db())` 构造 CodeGraphDB——违反 fail-closed 契约，
-  已改为 HTTP 模式直接 _http_unsupported() 结构化 unsupported
-  （不构造 CodeGraphDB，无 SQLite fallback）。
-- 非 HTTP（legacy）模式保持既有行为：4 只读工具经 _collab_rpc_call 尝试 daemon
-  （method_not_found）后走 _collab_direct_read 直查 SQLite 真实表（S5 显式降级，
-  工具 docstring 已注明 P1 计划）。
+  （get_role_view/find_evidence/get_freshness_status/get_gate_decision）曾因
+  HTTP 模式 AttributeError 掉入 `_collab_direct_read(get_db())` 本地直查
+  SQLite（违反 fail-closed 契约）；该直查路径与 legacy 模式已随本地模式
+  退役（20.6-C2）整体删除，现 4 只读工具统一经 `_route` 走 daemon，
+  daemon 不可用即结构化报错，不构造 CodeGraphDB、无 SQLite fallback。
 
 任务 4（MCP/CLI 路由转发与旧路径拒绝）：submit_verdict/append_evidence 写路径
 薄壳化——Python 端只做 cw 客户端薄壳，把 legacy MCP 参数适配为 daemon native v1
@@ -27,21 +24,13 @@ wire 后经 `verdict.submit` / `evidence.append` RPC 透传（_collab_write_rpc�
 # [L13] 多 LLM 契约协同——只读 MCP 查询工具面（Req 14.17, D0 任务 3.15）
 
 import json
-from typing import Any, Dict, List
+from typing import Dict
 
 from .._mcp_common import _get_daemon_client, get_db  # noqa: F401 —— re-export facade：测试与 legacy HTTP 路径经本模块访问（lint 第三批曾误删）
 
 from mcp.server.fastmcp import FastMCP
 
 from ...i18n import t
-
-# H4C-2 第三批（T-1786747295227-b876fddf）：collab 组只读工具接入 compat worker。
-# 注意：必须用顶层 `server.compat_registry` 导入，与 compat_worker.py 保持同一
-# 模块单例（模块单例风险，见 tools_query.py L41-49 注释）。
-from server.compat_registry import (  # noqa: E402
-    SCOPE_WORKSPACE,
-    CompatCallContext,
-)
 
 from ..daemon_client import route_rpc as _route
 from ..daemon_protocol import DaemonRemoteError
@@ -476,183 +465,4 @@ def register(mcp: FastMCP) -> None:
         return _route('task.step.resolve', {"task_id": task_id, "failed_step_id": failed_step_id, "remediation_step_id": remediation_step_id, "request_id": request_id, "evidence_path": evidence_path, "evidence_hash": evidence_hash, "lease_token": lease_token, "fencing_counter": fencing_counter, "identity": identity}, 'PROTECTED_MUTATION')
 
 
-# ============================================================
-# H4C-2 第三批（T-1786747295227-b876fddf）：collab 组只读工具 worker handler
-# ============================================================
-# 接入说明（与 tools_summary/tools_security 同款模式）：
-# - handler 直接复用模块级 `_collab_direct_read`（L53-176 纯只读：SQL SELECT +
-#   db 只读方法调用，已核验 derive_freshness / list_evidence_for_task /
-#   list_evidence_for_contract / get_evidence / get_role_view 均为纯查询，
-#   worker 只读连接可承载），仅需注入 _bind_readonly_db 绑定的只读 db 实例；
-# - 写语义工具（submit_verdict / append_evidence，governance_write）不接入
-#   worker（任务 4 起改经 daemon RPC 薄壳转发，见上方 _collab_write_rpc）。
-_COLLAB_COMPAT_SCOPE = SCOPE_WORKSPACE  # 矩阵 workspace_scoped
 
-
-def _bind_readonly_db(ctx: CompatCallContext) -> "CodeGraphDB":  # noqa: F821 -- P1-1 惰性引用
-    """轻量只读绑定：绕过 CodeGraphDB.__init__，注入 worker 只读连接与显式 workspace。
-
-    与 tools_query.py / tools_summary.py / tools_security.py 同款：ctx.conn 由
-    compat_worker 用 `file:{db_path}?mode=ro` 打开（read_only 契约）；
-    active_workspace 注入 ctx.workspace_id，db 层查询基于
-    `_get_active_workspace_id()` 过滤。
-    """
-    from ...db import CodeGraphDB  # db/ 退休验收③ P1-2：懒加载，避免模块级耦合
-    db = object.__new__(CodeGraphDB)
-    db.conn = ctx.conn
-    db.active_workspace = {"id": ctx.workspace_id} if ctx.workspace_id else None
-    db.workspace_root = None
-    if ctx.workspace_id is not None:
-        try:
-            row = ctx.conn.execute(
-                "SELECT root_path FROM workspaces WHERE id = ?",
-                (ctx.workspace_id,),
-            ).fetchone()
-            if row is not None:
-                db.workspace_root = row["root_path"]
-        except Exception:
-            db.workspace_root = None
-    return db
-
-
-# MCP-004：get_gate_decision 已迁移 rust_native（task_collab.rs::handle_get_gate_decision），
-# 此 compat handler 退役不再注册（见上方 _COLLAB_READ_ONLY_METHODS 空表）。
-def _h_gate_decision(ctx: CompatCallContext) -> Any:
-    """退役：get_gate_decision 已由 Rust daemon 原生处理，combat 注册已移除。"""
-    return _collab_direct_read(_bind_readonly_db(ctx), "gate.decision.query", ctx.params)
-
-
-# collab 组只读白名单：get_role_view 已 MCP-001、find_evidence 已 MCP-002、
-# get_freshness_status 已 MCP-003、get_gate_decision 已 MCP-004 迁移 rust_native，
-# 均移除 compat 注册。写语义工具（submit_verdict / append_evidence，governance_write）
-# 不接入，fail-closed。本组 compat 注册清空。
-# 注：本组只读方法（get_role_view/find_evidence/get_freshness_status/get_gate_decision）
-# 已全部迁移 rust_native（MCP-001~004），compat 注册已清空，故不再调用 register_compat_routes，
-# 避免对空表调用触发 register_read_only_batch 的 "methods 不能为空" 模块级崩溃
-# （H4C-2 第三批清理残留，2026-08-26 修复）。
-
-
-def _collab_direct_read(db: Any, method: str, params: Dict[str, Any]) -> dict:
-    """当 Daemon 未匹配或降级时，直接查询 CodeGraphDB 真实表数据。
-
-    S5 接线：P1 证据/verdict/gate 真相源在 SQLite（task_contract_revisions /
-    task_verdict_events / task_evidence_events / task_gate_decisions），
-    库层函数已就绪（39+ 测试），此处把 MCP 只读工具接上真实数据。
-
-    Args:
-        db: CodeGraphDB 实例
-        method: RPC 方法名（role_view.get / evidence.query / freshness.status / gate.decision.query）
-        params: RPC 参数
-    """
-    if method == "role_view.get":
-        task_id = params.get("task_id", "")
-        role = params.get("role", "") or "implementer"
-        # 从最新契约 Envelope 生成 Role_View（view_type=role, stage=blind）
-        envelope_data: Dict[str, Any] = {}
-        try:
-            cur = db.conn.execute(
-                "SELECT envelope_payload FROM task_contract_revisions "
-                "WHERE task_id = ? ORDER BY revision DESC LIMIT 1",
-                (task_id,),
-            )
-            row = cur.fetchone()
-            if row and row["envelope_payload"]:
-                envelope_data = json.loads(row["envelope_payload"])
-        except Exception:
-            pass
-        if hasattr(db, "get_role_view"):
-            try:
-                return db.get_role_view(
-                    task_id, role, view_version="1.0", stage="blind",
-                    envelope_data=envelope_data,
-                )
-            except Exception:
-                pass
-        return {"task_id": task_id, "role": role, "view": None}
-
-    if method == "evidence.query":
-        task_id = params.get("task_id", "")
-        contract_id = params.get("contract_id", "")
-        verifier = params.get("verifier", "")
-        limit = params.get("limit", 50)
-        items: List[Dict[str, Any]] = []
-        try:
-            if task_id and hasattr(db, "list_evidence_for_task"):
-                items = db.list_evidence_for_task(task_id, contract_id)
-            elif contract_id and hasattr(db, "list_evidence_for_contract"):
-                items = db.list_evidence_for_contract(contract_id)
-        except Exception:
-            items = []
-        if verifier:
-            items = [i for i in items if i.get("verifier_name") == verifier]
-        return {"items": items[: int(limit)], "count": len(items)}
-
-    if method == "freshness.status":
-        evidence_id = params.get("evidence_id", "")
-        task_id = params.get("task_id", "")
-        items: List[Dict[str, str]] = []
-        try:
-            # derive_freshness 需要当前契约 revision（无契约时取 0）
-            rev = 0
-            try:
-                cur = db.conn.execute(
-                    "SELECT MAX(revision) as m FROM task_contract_revisions "
-                    "WHERE task_id = ?",
-                    (task_id,),
-                )
-                row = cur.fetchone()
-                rev = row["m"] or 0
-            except Exception:
-                pass
-            ids: List[str] = []
-            if evidence_id:
-                ids = [evidence_id]
-            elif task_id and hasattr(db, "list_evidence_for_task"):
-                ids = [
-                    e.get("evidence_id", "")
-                    for e in db.list_evidence_for_task(task_id)
-                ]
-            for eid in ids:
-                if not eid:
-                    continue
-                status = "unknown"
-                try:
-                    if hasattr(db, "derive_freshness"):
-                        status, _reason = db.derive_freshness(
-                            eid, current_contract_revision=rev
-                        )
-                    else:
-                        ev = db.get_evidence(eid)
-                        status = (ev or {}).get("freshness_status", "unknown")
-                except Exception:
-                    status = "unknown"
-                items.append({"evidence_id": eid, "status": status})
-        except Exception:
-            pass
-        return {"items": items}
-
-    if method == "gate.decision.query":
-        task_id = params.get("task_id", "")
-        gate_id = params.get("gate_id", "")
-        limit = params.get("limit", 20)
-        sql = "SELECT * FROM task_gate_decisions WHERE 1=1"
-        conds: List[str] = []
-        vals: List[Any] = []
-        if task_id:
-            conds.append("task_id = ?")
-            vals.append(task_id)
-        if gate_id:
-            conds.append("decision_id = ?")
-            vals.append(gate_id)
-        if conds:
-            sql += " AND " + " AND ".join(conds)
-        sql += " ORDER BY decision_time DESC LIMIT ?"
-        vals.append(int(limit))
-        try:
-            cur = db.conn.execute(sql, vals)
-            items = [dict(r) for r in cur.fetchall()]
-            return {"items": items, "count": len(items)}
-        except Exception:
-            return {"items": [], "count": 0}
-
-    return {"status": "ok", "method": method, "params": params}

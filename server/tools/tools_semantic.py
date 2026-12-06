@@ -25,15 +25,6 @@ from .._mcp_common import get_db  # noqa: F401 —— re-export facade：测试�
 from mcp.server.fastmcp import FastMCP
 
 
-# H4C-2 第二批（T-1786747295213-64204cce）：语义/外部符号组只读工具接入 compat
-# worker。注意：必须用顶层 `server.compat_registry` 导入，与 compat_worker.py
-# 保持同一模块单例（模块单例风险，见 tools_query.py L41-49 注释）。
-from server.compat_registry import (  # noqa: E402
-    SCOPE_WORKSPACE,
-    CompatCallContext,
-    register_compat_routes,
-)
-
 from ..daemon_client import route_rpc as _route
 
 
@@ -269,99 +260,9 @@ def register(mcp: FastMCP) -> None:
         return _route('admin.gc_archive_import', {"path": path, "file_path": file_path, "package_name": package_name, "dry_run": dry_run}, 'PROTECTED_MUTATION')
 
 
-# ============================================================
-# H4C-2 第二批（T-1786747295213-64204cce）：语义/外部符号组只读工具 worker handler
-# ============================================================
-# 接入说明（用户三项决策，见任务描述）：
-# - handler 定义在工具模块内，由 compat_worker.handle_frame 通用派发按 registry
-#   分发；本模块被 worker 装配 import 后模块级注册随之执行；
-# - 轻量只读绑定：object.__new__(CodeGraphDB) 绕过 __init__，注入 ctx.conn（worker
-#   mode=ro 只读连接）+ ctx.workspace_id 后复用 db 层查询方法（与 tools_query.py 同款）；
-# - 写/index_write 工具不接入（fail-closed）：embed_symbols / embed_single_symbol
-#   （index_write）、import_codeowners / import_git_blame / import_project_dependencies /
-#   prune_external_symbols / gc_*（governance_write，矩阵已标，不接入 worker）。
-_SEMANTIC_COMPAT_SCOPE = SCOPE_WORKSPACE  # 矩阵 workspace_scoped
-
-
-def _bind_readonly_db(ctx: CompatCallContext) -> "CodeGraphDB":  # noqa: F821 -- P1-1 惰性引用
-    """轻量只读绑定：绕过 CodeGraphDB.__init__，注入 worker 只读连接与显式 workspace。
-
-    与 tools_query.py 同款：ctx.conn 由 compat_worker 用 `file:{db_path}?mode=ro`
-    打开（read_only 契约）；active_workspace 注入 ctx.workspace_id，db 层查询基于
-    `_get_active_workspace_id()` 过滤；workspace_root 从 workspaces 表解析
-    （parse_codeowners / get_project_dependencies 等文件路径依赖）。
-    """
-    from ...db import CodeGraphDB  # db/ 退休验收③ P1-2：懒加载，避免模块级耦合
-    db = object.__new__(CodeGraphDB)
-    db.conn = ctx.conn
-    db.active_workspace = {"id": ctx.workspace_id} if ctx.workspace_id else None
-    db.workspace_root = None
-    if ctx.workspace_id is not None:
-        try:
-            row = ctx.conn.execute(
-                "SELECT root_path FROM workspaces WHERE id = ?",
-                (ctx.workspace_id,),
-            ).fetchone()
-            if row is not None:
-                db.workspace_root = row["root_path"]
-        except Exception:
-            db.workspace_root = None
-    return db
-
-
-def _h_semantic_search(ctx: CompatCallContext) -> Any:
-    """worker handler：语义搜索（只读）"""
-    return _bind_readonly_db(ctx).semantic_search(
-        query=ctx.params.get("query", ""),
-        top_k=ctx.params.get("top_k", 5),
-    )
-
-
-def _h_find_similar_functions(ctx: CompatCallContext) -> Any:
-    """worker handler：查找语义相似函数（只读）"""
-    return _bind_readonly_db(ctx).find_similar_functions(
-        qualified_name=ctx.params.get("qualified_name", ""),
-        threshold=ctx.params.get("threshold", 0.8),
-        top_k=ctx.params.get("top_k", 20),
-    )
-
-
-def _h_get_symbol_commit_history(ctx: CompatCallContext) -> Any:
-    """worker handler：符号 Git 变更历史（只读）"""
-    return _bind_readonly_db(ctx).get_symbol_commit_history(
-        ctx.params.get("symbol_hash", ""),
-        ctx.params.get("limit", 20),
-    )
-
-
-def _h_parse_codeowners(ctx: CompatCallContext) -> Any:
-    """worker handler：解析 CODEOWNERS（只读，不写入数据库）"""
-    return _bind_readonly_db(ctx).parse_codeowners(
-        ctx.params.get("file_path") or None
-    )
-
-
-def _h_get_project_dependencies(ctx: CompatCallContext) -> Any:
-    """worker handler：项目直接依赖清单（只读）"""
-    return _bind_readonly_db(ctx).get_project_dependencies(
-        languages=ctx.params.get("languages")
-    )
-
-
-# 语义/外部符号组只读白名单（原 5 个）：跳过 embed_symbols / embed_single_symbol
-# （index_write）与 import_codeowners / import_git_blame / import_project_dependencies /
-# prune_external_symbols / gc_*（governance_write，不接入 worker）。
-# P0-COMPAT-v3（T-1788963104879-2e9e6270）：剩余 5 个只读方法
-# （semantic_search / find_similar_functions / get_symbol_commit_history /
-# parse_codeowners / get_project_dependencies）全部迁移 rust_native，
-# compat worker 白名单清空（空 dict 条件注册，退役后 handler 函数保留供追溯）。
+# 语义组只读白名单：P0-COMPAT-v3 起清空，空常量保留供退役断言
+# 引用（tests/test_mcp_compat_tools_*_http_rpc.py 断言 == {}）。
+# 退役 handler、_bind_readonly_db、_SEMANTIC_COMPAT_SCOPE 与 compat_registry
+# 旧 import 已于 T-1796110768178-3a8e23cc（20.6-C2 本地模式退役）删除。
 _SEMANTIC_READ_ONLY_METHODS: Dict[str, Any] = {}
 
-# 模块级注册：worker 装配 import 本模块时执行。P0-COMPAT-v3 起白名单为空，
-# 仅在仍有残留条目时注册（空 dict 直接跳过，避免注册空集合）。
-if _SEMANTIC_READ_ONLY_METHODS:
-    register_compat_routes(
-        _SEMANTIC_READ_ONLY_METHODS,
-        workspace_scope=_SEMANTIC_COMPAT_SCOPE,
-        description="H4C-2 第二批语义/外部符号组只读工具（P0-COMPAT-v3 后全部 rust_native）",
-    )

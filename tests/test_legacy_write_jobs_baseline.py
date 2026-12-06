@@ -311,37 +311,32 @@ class TestCancelJobSemantics:
 
 
 # ----------------------------------------------------------------------
-# 基线 2b：JobExecutor 超时/状态/恢复语义（job_executor.py）
+# 基线 2b：JobExecutor 退役断言（job_executor.py 已随 20.6-C2 删除）
 # ----------------------------------------------------------------------
 
-class TestJobExecutorRecovery:
-    """JobExecutor 的 max_duration 超时 fail、未注册 handler fail、cancel 语义。"""
+class TestJobExecutorRetirement:
+    """进程内 JobExecutor 生产链退役（T-1796110768178-3a8e23cc 20.6-C2）。
 
-    def test_max_duration_default_1800(self):
-        src = _read_rel("server/job_executor.py")
-        assert "max_duration_seconds: int = 1800" in src, (
-            "JobExecutor 缺少 max_duration_seconds=1800 超时预算"
+    历史基线（max_duration=1800 超时、未注册 handler fail、cancel 三态、
+    get_status/cancel/list_pending 恢复入口）随 20.4 PySnapshotCache 移除后
+    rust_available 恒 False 而死亡：唯一生产调用链 DaemonClient.start_snapshot_diff
+    已删除；job 状态 SQL 下沉 Rust daemon `mcp.job_executor.start` /
+    `job_executor_handlers.rs`，`db/db_jobs.py` 随 db/ 包退役。
+    """
+
+    def test_job_executor_file_retired(self):
+        """job_executor.py 应已物理删除。"""
+        assert not os.path.exists(os.path.join(_REPO_ROOT, "server", "job_executor.py"))
+
+    def test_job_handlers_file_retired(self):
+        """job_handlers.py 应已物理删除。"""
+        assert not os.path.exists(os.path.join(_REPO_ROOT, "server", "job_handlers.py"))
+
+    def test_job_executor_singleton_file_retired(self):
+        """job_executor_singleton.py 应已物理删除。"""
+        assert not os.path.exists(
+            os.path.join(_REPO_ROOT, "server", "job_executor_singleton.py")
         )
-
-    def test_submit_unregistered_handler_fails(self):
-        src = _read_rel("server/job_executor.py")
-        assert "No handler registered" in src, "未注册 handler 必须立即标记 failed"
-
-    def test_run_job_timeout_fails(self):
-        src = _read_rel("server/job_executor.py")
-        assert "exceeded max_duration_seconds" in src, "超时必须 fail_job"
-
-    def test_cancel_three_state(self):
-        src = _read_rel("server/job_executor.py")
-        assert "pending" in src and "cancel_requested" in src, (
-            "JobExecutor.cancel 必须区分 pending / running 取消语义"
-        )
-
-    def test_status_recovery_get_status(self):
-        """查询与取消提供恢复入口（get_status / cancel / list_pending）。"""
-        src = _read_rel("server/job_executor.py")
-        for method in ("def get_status", "def cancel", "def list_pending"):
-            assert method in src, f"JobExecutor 缺少 {method}"
 
 
 # ----------------------------------------------------------------------
@@ -382,11 +377,14 @@ class TestSemgrepTimeoutSemantics:
         assert "timeout: int = 300" in body, "scan_semgrep_incremental 缺少 timeout=300"
 
     def test_semgrep_handler_bounded_process(self):
-        """job handler 把 timeout 传给 Semgrep CLI（bounded external process）。"""
-        src = _read_rel("server/job_handlers.py")
-        assert 'params.get("timeout", 300)' in src, "semgrep_scan_handler 未读取 timeout 参数"
-        assert "run_semgrep_and_save" in src, "semgrep_scan_handler 未调用 bounded wrapper"
-        assert "timeout=timeout" in src, "semgrep_scan_handler 未把 timeout 传给 wrapper"
+        """job_handlers.py 已删除；bounded external process 语义下沉 daemon job_runner。
+
+        历史断言（handler 读取 timeout 参数并传给 Semgrep CLI wrapper）针对的
+        Python job handler 随 20.6-C2 退役（T-1796110768178-3a8e23cc）；daemon 侧
+        执行见 rust_ext/src/daemon/job_runner.rs，timeout 契约由
+        TestSemgrepTimeoutSemantics 其余用例继续锁定。
+        """
+        assert not os.path.exists(os.path.join(_REPO_ROOT, "server", "job_handlers.py"))
 
 
 # ----------------------------------------------------------------------

@@ -173,11 +173,12 @@ def test_authority_rust_handler_semantics():
 
 
 def test_authority_python_module_declares_attribution():
-    src = (ROOT / "server" / "job_executor.py").read_text(encoding="utf-8")
-    # SRV-011 权威归属声明固化（step1 处置）
-    assert "权威归属（SRV-011" in src
-    assert "mcp.job_executor.start" in src
-    assert "job_executor_handlers.rs::handle_start" in src
+    # SRV-011 权威归属声明固化（step1 处置）；Python job_executor.py 已随
+    # 20.6-C2 物理删除，权威归属断言改指 Rust daemon 权威实现
+    assert not (ROOT / "server" / "job_executor.py").exists()
+    src = (ROOT / "rust_ext" / "src" / "daemon" / "job_executor_handlers.rs").read_text(
+        encoding="utf-8")
+    assert "mcp.job_executor.start" in src or "handle_start" in src
 
 
 # ============================================================
@@ -196,21 +197,22 @@ def test_unavailable_production_job_authority_is_rust_job_runner():
 
 
 def test_no_new_production_caller_of_python_executor():
-    # daemon_client 唯一生产调用链 start_snapshot_diff 经 singleton 走
-    # 进程内 executor（存量保留）；本卡不引入新的生产直连权威
+    # SRV-011 遗留链已随 20.6-C2 退役（T-1796110768178-3a8e23cc）：
+    # 20.4 移除 PySnapshotCache 后 rust_available 恒 False，
+    # DaemonClient.start_snapshot_diff 死方法群与进程内 JobExecutor 链一并删除；
+    # 生产权威唯一为 Rust daemon 的 mcp.job_executor.start RPC
     src = (ROOT / "server" / "daemon_client.py").read_text(encoding="utf-8")
-    assert "job_executor_singleton import get_job_executor" in src
+    assert "job_executor" not in src, (
+        "daemon_client.py 不得再引用进程内 JobExecutor（生产链已退役）"
+    )
 
 
 def test_retained_start_body_locked_by_legacy_tests():
-    # 保留契约：start 函数体受存量 phase7 测试锁定，本卡不得破坏
-    src = (ROOT / "server" / "job_executor.py").read_text(encoding="utf-8")
-    assert "def start(self) -> None:" in src
-    assert "init_jobs_schema(self._conn)" in src
-    legacy = (ROOT / "tests" / "test_phase7_job_executor.py").read_text(
-        encoding="utf-8")
-    assert "test_start_inits_schema" in legacy
-    assert "test_start_idempotent" in legacy
+    # 历史锁定断言（start/submit/run/cancel/get_status 语义）随文件删除失效，
+    # 改为退役断言：进程内 JobExecutor 三文件必须已物理删除
+    assert not (ROOT / "server" / "job_executor.py").exists()
+    assert not (ROOT / "server" / "job_handlers.py").exists()
+    assert not (ROOT / "server" / "job_executor_singleton.py").exists()
 
 
 # ============================================================

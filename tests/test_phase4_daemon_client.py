@@ -5,7 +5,6 @@
 - workspace_instance_id 推导
 - 查询路由：daemon 优先 + SQL 回退
 - 路由统计（daemon_hits / sql_fallbacks）
-- diff_symbol / diff_signature 通过 daemon client
 """
 
 import os

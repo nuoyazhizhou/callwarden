@@ -337,7 +337,7 @@ def test_methods_daemon_unavailable_fail_closed(method):
 def test_python_compat_entries_retired():
     from callwarden.server.tools import tools_semantic
     assert tools_semantic._SEMANTIC_READ_ONLY_METHODS == {}
-    # handler 函数保留供追溯（退役不等于删除实现）
+    # 20.6-C2（T-1796110768178-3a8e23cc）：本地模式退役，handler 不再保留供追溯
     for name in (
         "_h_semantic_search",
         "_h_find_similar_functions",
@@ -345,7 +345,7 @@ def test_python_compat_entries_retired():
         "_h_parse_codeowners",
         "_h_get_project_dependencies",
     ):
-        assert callable(getattr(tools_semantic, name))
+        assert not hasattr(tools_semantic, name)
     from callwarden.server.compat_registry import RUST_COMPAT_ROUTE
     for m in ALL_METHODS:
         assert m not in RUST_COMPAT_ROUTE

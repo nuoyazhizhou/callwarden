@@ -1,7 +1,8 @@
 """Phase 4 Minor: MCP 工具暴露 diff/compare 方法测试
 
-修复 T-1783751538837-33e1: DaemonClient 已有 diff_callers/diff_callees/compare_snapshots 方法，
-但 MCP 层未暴露。本测试验证 3 个 MCP 工具已注册。
+修复 T-1783751538837-33e1: MCP 层暴露 diff_callers/diff_callees/compare_snapshots。
+本测试验证 3 个 MCP 工具已注册；DaemonClient 便捷方法群已于 20.6-C2 退役
+（工具层收敛为 `_route` RPC 直达）。
 """
 import ast
 import os
@@ -93,16 +94,20 @@ class TestMcpDiffExpose(unittest.TestCase):
                             f"{name} 应有 @mcp.tool() 装饰器")
 
     def test_daemon_client_has_methods(self):
-        """DaemonClient 类应有 diff_callers/diff_callees/compare_snapshots 方法"""
+        """DaemonClient diff_* 便捷方法已随 20.6-C2 退役（T-1796110768178-3a8e23cc）。
+
+        20.4 移除 PySnapshotCache 后 rust_available 恒 False，便捷方法群为死代码；
+        MCP 工具层已收敛为 `_route` RPC 直达（见上方 routes_read_only_rpc 用例）。
+        """
         client_path = os.path.join(
             os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
             "server", "daemon_client.py"
         )
         with open(client_path, "r", encoding="utf-8") as f:
             client_content = f.read()
-        self.assertIn("def diff_callers(", client_content)
-        self.assertIn("def diff_callees(", client_content)
-        self.assertIn("def compare_snapshots(", client_content)
+        self.assertNotIn("def diff_callers(", client_content)
+        self.assertNotIn("def diff_callees(", client_content)
+        self.assertNotIn("def compare_snapshots(", client_content)
 
 
 if __name__ == "__main__":

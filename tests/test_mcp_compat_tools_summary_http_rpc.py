@@ -217,7 +217,8 @@ def test_python_side_retired():
                 "_h_get_vulnerability_blast_radius", "_h_get_clone_aware_impact",
                 "_h_review_readiness", "_h_cross_layer_impact", "_h_evolution_frequency",
                 "_h_hotspot_evolution", "_h_defect_learn"]
-    assert all(hasattr(ts, h) for h in handlers)
+    # 20.6-C2（T-1796110768178-3a8e23cc）：本地模式退役，handler 不再保留供追溯
+    assert all(not hasattr(ts, h) for h in handlers)
     gone = ["get_summary", "project_brief", "repo_map", "test_impact_selection",
             "who_to_ask", "get_ownership_map", "guardrail_scan", "guardrail_check_edit",
             "guardrail_list_rules", "blast_radius", "ask_codebase",

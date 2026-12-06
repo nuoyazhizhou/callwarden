@@ -48,9 +48,6 @@ RETIRED_LEGACY_FILES: dict[str, str] = {
     "server/health_check.py":
         "health.rs（G14）已接管 4 个 direct authority 函数（health_check_handlers.rs）；"
         "文件头声明 compat/test-only 形态",
-    "server/job_executor.py":
-        "文件头声明：sqlite3.connect 仅供存量 phase7 测试与进程内 executor；"
-        "Rust task.job_status/list_jobs/job_stats 已由 SnapshotDaemonState 实现",
     "server/replicator.py":
         "Rust mcp.replicator.* 路由已接管（dispatch.rs:2960-2966）；"
         "本文件 sqlite3 实现仅 legacy 复制器使用",
