@@ -11,9 +11,9 @@
 //! QueryBudget（limit 上限）约束；本模块不接收客户端 SQL 片段（Q4 否决通用
 //! SQL RPC 的工程落地）。
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-use rusqlite::Connection;
+use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use serde_json::{json, Map, Value};
 
 use super::dispatch::{get_int_param_or, get_str_param, get_str_param_or, DaemonRpcError};
@@ -65,6 +65,11 @@ pub fn handle_is_rust_metrics_rolled_back(params: &Value) -> Result<Value, Daemo
 const MAX_RESULT_ROWS: i64 = 500;
 
 /// `query.status` —— 工作区状态（含基本计数）。
+///
+/// CG-A3 切面：`file_count` 优先走 K 层 `view_files` 当前视图计数（最新
+/// snapshot + overlay），K 层不可用（registry/治理库/graph 任一环节失败）
+/// 回落旧表 `file_instances` 计数；`symbol_count`/`call_count` 暂无 K 层
+/// 等价口径，维持旧表。
 pub fn handle_status(
     conn: &Connection,
     workspace_id: i64,
@@ -81,12 +86,17 @@ pub fn handle_status(
         "SELECT COUNT(*) FROM calls c JOIN symbols s ON s.id = c.caller_id JOIN file_instances fi ON fi.id = s.file_instance_id WHERE fi.workspace_id = ?1",
         workspace_id,
     )?;
-    let file_count = scalar_i64(
+    let mut file_count = scalar_i64(
         conn,
         "SELECT COUNT(*) FROM file_instances WHERE workspace_id = ?1 AND status != 'archived'",
         workspace_id,
     )?;
-    let _ = params;
+    // CG-A3 切面：K 层可用走 view_files 计数，否则保留旧表值（fail-soft）
+    if !workspace_instance_id.is_empty() {
+        if let Some(k_count) = k_layer_file_count(workspace_instance_id) {
+            file_count = k_count as i64;
+        }
+    }
     let mut m = Map::new();
     m.insert("workspace_instance_id".into(), Value::String(workspace_instance_id.to_string()));
     m.insert("status".into(), Value::String("ok".to_string()));
@@ -104,13 +114,180 @@ pub fn handle_status(
 /// 及 Python 客户端 `_handle_metrics` 的渲染契约保持一致。此前本函数返回
 /// symbols/calls/files/commented_symbols/functions/avg_depth 的 7 字段私有结构，
 /// 导致 `cw metrics`（RpcDBProxy → query.metrics_summary）渲染时 KeyError。
+///
+/// CG-A3 切面：`file_count` 优先用 K 层 `view_files` 当前视图计数覆盖
+///（最新 snapshot + overlay），K 层不可用（registry/治理库/graph 任一环节
+/// 失败或无 snapshot）保留旧表口径；其余 7 字段暂无 K 层等价口径，维持旧表。
+/// ACL 已由 dispatch 的 `open_query_connection` 完成，此处不重复校验。
 pub fn handle_metrics_summary(
     conn: &Connection,
     workspace_id: i64,
     params: &Value,
 ) -> Result<Value, DaemonRpcError> {
-    let _ = params;
-    super::query_compat_handlers::summary_metrics_summary(conn, workspace_id)
+    let mut summary = super::query_compat_handlers::summary_metrics_summary(conn, workspace_id)?;
+    if let Some(ws) = params.get("workspace_instance_id").and_then(Value::as_str) {
+        if !ws.is_empty() {
+            if let Some(k_count) = k_layer_file_count(ws) {
+                if let Some(obj) = summary.as_object_mut() {
+                    obj.insert("file_count".to_string(), Value::Number(k_count.into()));
+                }
+            }
+        }
+    }
+    Ok(summary)
+}
+
+// ============================================
+// CG-A3：metrics file_count K 层切面 helper
+// ============================================
+
+/// CG-A3 切面：metrics 的 `file_count` 优先走 K 层 `graph.db`。
+///
+/// 链路与 `snapshot_state.rs::query_file_symbols_via_graph`（CG-A1）同构：
+/// registry.db `daemon_workspaces.client_view_root`（active）→ 治理库
+/// `workspaces.root_path` 规范化匹配取 `(ws_id, repo_id, scope_prefix)` →
+/// graph.db 该 `repo_id` 最新 snapshot 作 base → `view_api::view_files` 计数。
+///
+/// 与 CG-A1 的差异（已在任务卡披露）：本模块只有 `(conn, workspace_id,
+/// params)`，拿不到 `registry`/`peer`，ACL 已由 dispatch 的
+/// `open_query_connection` 完成，故直接读 registry.db 行、不重复 ACL；
+/// `graph_store_db_path_for_query` 是 snapshot_state.rs 私有函数，路径解析
+/// 在此复刻。待后续规划任务提取共享 helper（登记为重构缺口，不在本卡 scope）。
+///
+/// 无 snapshot 时返回 `None`（K 层无可用视图，回落旧表计数，避免用 0
+/// 覆盖真实计数）；任一环节失败同样返回 `None`（fail-soft）。
+fn k_layer_file_count_from_paths(
+    registry_path: &Path,
+    gov_path: &Path,
+    graph_path: &Path,
+    workspace_instance_id: &str,
+) -> Option<usize> {
+    // 1. registry.db：workspace_instance_id → client_view_root（active）
+    let registry = Connection::open_with_flags(
+        registry_path,
+        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+    )
+    .ok()?;
+    let client_view_root: Option<String> = registry
+        .query_row(
+            "SELECT client_view_root FROM daemon_workspaces
+             WHERE workspace_instance_id = ?1 AND status = 'active'",
+            rusqlite::params![workspace_instance_id],
+            |r| r.get(0),
+        )
+        .optional()
+        .unwrap_or(None);
+    let client_view_root = client_view_root?;
+    if client_view_root.is_empty() {
+        return None;
+    }
+    drop(registry);
+
+    // 2. 治理库：root_path 规范化匹配 → (ws_id, repo_id, scope_prefix)
+    let gov = Connection::open_with_flags(
+        gov_path,
+        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+    )
+    .ok()?;
+    // client_view_root 与 workspaces.root_path 的写法（盘符大小写、`\\?\` 前缀、
+    // 斜杠方向）不统一，规范化后在 Rust 侧匹配；行数少（几十），全量拉取可接受。
+    let want_root = normalize_windows_path_key(&client_view_root);
+    // 候选元组：(ws_id, repo_id, scope_prefix, root_path, status)
+    let mut candidates: Vec<(i64, i64, String, String, String)> = Vec::new();
+    let prepare_result = gov
+        .prepare(
+            "SELECT id, repo_id, scope_prefix, root_path, status FROM workspaces
+             WHERE repo_id IS NOT NULL",
+        )
+        .and_then(|mut stmt| {
+            let mapped = stmt.query_map([], |r| {
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, i64>(1)?,
+                    r.get::<_, String>(2)?,
+                    r.get::<_, String>(3)?,
+                    r.get::<_, String>(4)?,
+                ))
+            })?;
+            for row in mapped {
+                candidates.push(row?);
+            }
+            Ok(())
+        });
+    prepare_result.ok()?;
+    // 匹配规则：root_path 规范化相等；active 优先，其次 id 最小（确定性）
+    let matched = candidates
+        .into_iter()
+        .filter(|(_, _, _, root_path, _)| normalize_windows_path_key(root_path) == want_root)
+        .min_by_key(|(id, _, _, _, status)| (!(*status == "active"), *id));
+    let (ws_id, repo_id, scope_prefix) = match matched {
+        Some((id, repo_id, scope_prefix, _, _)) => (id, repo_id, scope_prefix),
+        None => return None,
+    };
+    drop(gov);
+
+    // 3. graph.db：repo 最新 snapshot → view_files 计数
+    if !graph_path.exists() {
+        return None;
+    }
+    let conn = Connection::open_with_flags(
+        graph_path,
+        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+    )
+    .ok()?;
+    let base_snapshot: Option<i64> = conn
+        .query_row(
+            "SELECT snapshot_id FROM snapshots WHERE repo_id = ?1
+             ORDER BY snapshot_id DESC LIMIT 1",
+            rusqlite::params![repo_id],
+            |r| r.get(0),
+        )
+        .optional()
+        .unwrap_or(None);
+    // 无 snapshot：K 层无可用视图，回落旧表（不用 0 覆盖真实计数）
+    let base_snapshot = match base_snapshot {
+        Some(s) => s,
+        None => return None,
+    };
+    let store = crate::daemon::graph_store::BlobStore::open_with_schema(conn).ok()?;
+    let entries = crate::daemon::graph_store::view_api::view_files(
+        &store,
+        ws_id,
+        Some(base_snapshot),
+        &scope_prefix,
+    )
+    .ok()?;
+    Some(entries.len())
+}
+
+/// 解析三个库路径后调用 [`k_layer_file_count_from_paths`]（生产入口）。
+fn k_layer_file_count(workspace_instance_id: &str) -> Option<usize> {
+    let registry_path = crate::daemon::config::default_registry_db_path();
+    let gov_path = crate::daemon::config::resolve_authority_task_db_path();
+    let graph_path = graph_db_path_for_metrics();
+    k_layer_file_count_from_paths(&registry_path, &gov_path, &graph_path, workspace_instance_id)
+}
+
+/// Windows 路径规范化（与 `snapshot_state::normalize_windows_path` 同口径）：
+/// 去 `\\?\` 前缀、统一反斜杠、小写（盘符/路径大小写不敏感）。
+fn normalize_windows_path_key(path: &str) -> String {
+    let stripped = path.strip_prefix(r"\\?\").unwrap_or(path);
+    stripped.replace('/', "\\").to_lowercase()
+}
+
+/// graph.db 路径解析（与 `snapshot_state::graph_store_db_path_for_query` 同口径）：
+/// `CW_DAEMON_GRAPH_DB` 优先，否则治理权威库同目录下的 `graph.db`。
+fn graph_db_path_for_metrics() -> PathBuf {
+    if let Ok(path) = std::env::var("CW_DAEMON_GRAPH_DB") {
+        let path = PathBuf::from(path);
+        if !path.as_os_str().is_empty() {
+            return path;
+        }
+    }
+    crate::daemon::config::default_authority_task_db_path()
+        .parent()
+        .map(|dir| dir.join("graph.db"))
+        .unwrap_or_else(|| PathBuf::from("graph.db"))
 }
 
 /// `query.complexity_hotspots` —— 复杂度热点（行跨度 Top N）。
@@ -634,5 +811,238 @@ mod tests {
 
         // 8 字段 legacy 契约：缺失或改名即契约破坏（单一真相源 = summary_metrics_summary）。
         assert_eq!(result.as_object().unwrap().len(), 8);
+    }
+
+    // ============================================
+    // CG-A3：file_count K 层切面（路径参数化，避免环境变量操作）
+    // ============================================
+
+    use crate::daemon::graph_store::snapshot_git::build_snapshot;
+    use crate::daemon::graph_store::BlobStore;
+
+    /// K 层三库夹具：registry.db / 治理库 / graph.db + git 工作区（不建 snapshot）。
+    struct KLayerFixture {
+        _dir: tempfile::TempDir,
+        registry_path: PathBuf,
+        gov_path: PathBuf,
+        graph_path: PathBuf,
+        ws_root: PathBuf,
+    }
+
+    fn k_layer_fixture() -> KLayerFixture {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let registry_path = dir.path().join("registry.db");
+        let gov_path = dir.path().join("callwarden.db");
+        let graph_path = dir.path().join("graph.db");
+
+        // registry.db：daemon_workspaces 最小列集（对齐生产 schema 的查询列）
+        let registry = Connection::open(&registry_path).expect("registry open");
+        registry
+            .execute_batch(
+                "CREATE TABLE daemon_workspaces (
+                    workspace_instance_id TEXT PRIMARY KEY,
+                    client_view_root TEXT NOT NULL DEFAULT '',
+                    status TEXT NOT NULL DEFAULT 'active'
+                );",
+            )
+            .unwrap();
+        drop(registry);
+
+        // 治理库：workspaces 最小列集（对齐生产 schema 的查询列）
+        let gov = Connection::open(&gov_path).expect("gov open");
+        gov.execute_batch(
+            "CREATE TABLE workspaces (
+                id INTEGER PRIMARY KEY,
+                repo_id INTEGER,
+                scope_prefix TEXT NOT NULL DEFAULT '',
+                root_path TEXT NOT NULL DEFAULT '',
+                status TEXT NOT NULL DEFAULT 'active'
+            );",
+        )
+        .unwrap();
+        drop(gov);
+
+        // git 工作区：2 个 .rs 文件 + 1 个被 ignore 规则排除的 .log
+        let ws_root = dir.path().join("ws");
+        init_ws_repo(&ws_root);
+        write_ws_file(&ws_root, "main.rs", "fn main() {}\n");
+        write_ws_file(&ws_root, "sub/lib.rs", "fn lib() {}\n");
+        write_ws_file(&ws_root, "noise.log", "noise\n");
+        git_commit_all(&ws_root, "init");
+
+        KLayerFixture {
+            _dir: dir,
+            registry_path,
+            gov_path,
+            graph_path,
+            ws_root,
+        }
+    }
+
+    /// 在 graph.db 为 repo_id 构建一份 snapshot（2 个 .rs 文件）。
+    fn seed_graph_snapshot(fx: &KLayerFixture, repo_id: i64) {
+        let conn = Connection::open(&fx.graph_path).expect("graph open");
+        let store = BlobStore::open_with_schema(conn).expect("store");
+        let rules = crate::daemon::ignore_rules::IgnoreRules::from_patterns(vec![
+            "*.log".to_string(),
+        ]);
+        let snap = build_snapshot(&store, &fx.ws_root, repo_id, "HEAD", &rules).expect("snapshot");
+        assert!(snap.snapshot_id > 0);
+    }
+
+    /// 预置 registry 行 + 治理行（client_view_root 故意用正斜杠写法，验证规范化匹配）。
+    fn seed_registry_and_governance(fx: &KLayerFixture, ws_id: i64, repo_id: i64) {
+        let registry = Connection::open(&fx.registry_path).unwrap();
+        let view_root = fx.ws_root.to_string_lossy().replace('\\', "/");
+        registry
+            .execute(
+                "INSERT INTO daemon_workspaces (workspace_instance_id, client_view_root, status)
+                 VALUES ('ws-a', ?1, 'active')",
+                rusqlite::params![view_root],
+            )
+            .unwrap();
+        drop(registry);
+        let gov = Connection::open(&fx.gov_path).unwrap();
+        gov.execute(
+            "INSERT INTO workspaces (id, repo_id, scope_prefix, root_path, status)
+             VALUES (?1, ?2, '', ?3, 'active')",
+            rusqlite::params![ws_id, repo_id, fx.ws_root.to_string_lossy()],
+        )
+        .unwrap();
+        drop(gov);
+    }
+
+    fn git(root: &Path, args: &[&str]) {
+        let out = std::process::Command::new("git")
+            .arg("-C")
+            .arg(root)
+            .args(args)
+            .output()
+            .expect("git");
+        assert!(
+            out.status.success(),
+            "git {:?} 失败: {}",
+            args,
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+
+    fn init_ws_repo(root: &Path) {
+        std::fs::create_dir_all(root).expect("mkdir");
+        git(root, &["init", "-q"]);
+        git(root, &["config", "user.email", "t@example.com"]);
+        git(root, &["config", "user.name", "t"]);
+    }
+
+    fn write_ws_file(root: &Path, rel: &str, content: &str) {
+        let p = root.join(rel);
+        if let Some(parent) = p.parent() {
+            std::fs::create_dir_all(parent).expect("mkdir");
+        }
+        std::fs::write(p, content).expect("write");
+    }
+
+    fn git_commit_all(root: &Path, msg: &str) {
+        git(root, &["add", "-A"]);
+        git(root, &["commit", "-q", "-m", msg]);
+    }
+
+    #[test]
+    fn test_normalize_windows_path_key() {
+        assert_eq!(
+            normalize_windows_path_key(r"\\?\C:\Git\Callwarden"),
+            r"c:\git\callwarden"
+        );
+        assert_eq!(
+            normalize_windows_path_key("C:/Git/Callwarden"),
+            r"c:\git\callwarden"
+        );
+        assert_eq!(
+            normalize_windows_path_key(r"C:\Git\Callwarden"),
+            r"c:\git\callwarden"
+        );
+    }
+
+    #[test]
+    fn test_k_layer_file_count_full_chain() {
+        let fx = k_layer_fixture();
+        seed_graph_snapshot(&fx, 42);
+        seed_registry_and_governance(&fx, 7, 42);
+        let count = k_layer_file_count_from_paths(
+            &fx.registry_path,
+            &fx.gov_path,
+            &fx.graph_path,
+            "ws-a",
+        );
+        // main.rs + sub/lib.rs；noise.log 被 ignore 规则排除
+        assert_eq!(count, Some(2));
+    }
+
+    #[test]
+    fn test_k_layer_file_count_registry_miss_is_none() {
+        let fx = k_layer_fixture();
+        seed_graph_snapshot(&fx, 42);
+        let count = k_layer_file_count_from_paths(
+            &fx.registry_path,
+            &fx.gov_path,
+            &fx.graph_path,
+            "no-such-ws",
+        );
+        assert_eq!(count, None);
+    }
+
+    #[test]
+    fn test_k_layer_file_count_governance_mismatch_is_none() {
+        let fx = k_layer_fixture();
+        seed_graph_snapshot(&fx, 42);
+        let registry = Connection::open(&fx.registry_path).unwrap();
+        registry
+            .execute(
+                "INSERT INTO daemon_workspaces (workspace_instance_id, client_view_root, status)
+                 VALUES ('ws-a', ?1, 'active')",
+                rusqlite::params![fx.ws_root.to_string_lossy()],
+            )
+            .unwrap();
+        drop(registry);
+        // 治理库 root_path 与 registry client_view_root 规范化后不相等
+        let gov = Connection::open(&fx.gov_path).unwrap();
+        gov.execute(
+            "INSERT INTO workspaces (id, repo_id, scope_prefix, root_path, status)
+             VALUES (7, 42, '', ?1, 'active')",
+            rusqlite::params!["C:\\somewhere\\else"],
+        )
+        .unwrap();
+        drop(gov);
+        let count = k_layer_file_count_from_paths(
+            &fx.registry_path,
+            &fx.gov_path,
+            &fx.graph_path,
+            "ws-a",
+        );
+        assert_eq!(count, None);
+    }
+
+    #[test]
+    fn test_k_layer_file_count_no_snapshot_is_none() {
+        // 无 snapshot：K 层无可用视图，必须回落旧表计数（None），不得用 0 覆盖真实计数
+        let fx = k_layer_fixture();
+        seed_registry_and_governance(&fx, 7, 42);
+        let count = k_layer_file_count_from_paths(
+            &fx.registry_path,
+            &fx.gov_path,
+            &fx.graph_path,
+            "ws-a",
+        );
+        assert_eq!(count, None);
+    }
+
+    #[test]
+    fn test_k_layer_file_count_missing_graph_db_is_none() {
+        let fx = k_layer_fixture();
+        seed_registry_and_governance(&fx, 7, 42);
+        let missing = fx.graph_path.with_extension("absent.db");
+        let count =
+            k_layer_file_count_from_paths(&fx.registry_path, &fx.gov_path, &missing, "ws-a");
+        assert_eq!(count, None);
     }
 }
