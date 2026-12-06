@@ -26,6 +26,8 @@ pub mod candidates;
 pub mod corpus;
 #[path = "../decision_gate.rs"]
 pub mod decision_gate;
+#[path = "../w9_concurrency.rs"]
+pub mod w9_concurrency;
 mod preconditions;
 mod report;
 mod stats;

@@ -559,6 +559,55 @@ impl Workload for TunedWorkload {
     }
 }
 
+/// 单个只读负载的 p95（W9 并发测量复用；连接带全部调优 pragma）。
+///
+/// 只支持只读负载（W1–W5、W8）；写负载没有「并发读退化」语义，返回错误。
+pub fn measure_read_p95(
+    db_path: &Path,
+    seed: &BenchSeed,
+    id: WorkloadId,
+    timed_iterations: u32,
+) -> Result<u64, String> {
+    let query = read_query_for(id)?;
+    let anchor = anchor_of(seed);
+    let mut workload = TunedReadWorkload {
+        id,
+        label: format!("W9 读负载 {}", id.as_str()),
+        db_path: db_path.to_path_buf(),
+        query,
+        anchor_hash: anchor.hash,
+        anchor_name: anchor.name,
+        anchor_qualified: anchor.qualified,
+        anchor_parse_id: anchor.parse_id,
+        anchor_local_id: anchor.local_id,
+        scanned_bytes: 0,
+        conn: None,
+    };
+    let config = HarnessConfig {
+        warmup_iterations: 1,
+        timed_iterations: timed_iterations.max(2),
+        cold_iterations: 1,
+    };
+    let result = run_workload(&mut workload, &config).map_err(|err| err.to_string())?;
+    Ok(result.hot.p95_ns)
+}
+
+/// 只读负载编号 → 调优查询
+fn read_query_for(id: WorkloadId) -> Result<TunedQuery, String> {
+    match id {
+        WorkloadId::W1 => Ok(TunedQuery::SymbolPoint),
+        WorkloadId::W2 => Ok(TunedQuery::OneHop),
+        WorkloadId::W3 => Ok(TunedQuery::Chain(CHAIN_DEPTHS[2])),
+        WorkloadId::W4 => Ok(TunedQuery::Impact),
+        WorkloadId::W5 => Ok(TunedQuery::TextSearch),
+        WorkloadId::W8 => Ok(TunedQuery::Stats),
+        other => Err(format!(
+            "{} 不是只读负载，不能用于 W9 并发读测量",
+            other.as_str()
+        )),
+    }
+}
+
 /// 语料锚点（与阶段 0 `workloads.rs` 相同取法：总符号数中段）
 pub struct Anchor {
     /// 锚点符号 hash
