@@ -5567,5 +5567,19 @@
     "updated_at": "2026-12-06",
     "evidence_path": ".design/architecture-adr-convergence/evidence/t20-6-c5-tests-env-residue.md",
     "evidence_hash": "sha256:90f398554000f288fc5ef46cd1e0a76bef483f73278f17ceb83f7ab86cdfed80"
+  },
+  "t1796110768178_step206_close_evidence_20261206": {
+    "task_id": "T-1796110768178-3a8e23cc",
+    "step_id": "S-1796110768207-3c3e57f0",
+    "commit_id": "ec23f81aae809b1ed33c95971dc641c707c979c3",
+    "status": "new_in_master",
+    "scope": "20.6 闭环证据：t20-6-close.md（C1-C5 提交序列 + 验收矩阵 + 既有失败基线 + 回滚路径）、t20-register-missing-rpc.md、复现脚本 t20_lease_acquire/t20_publish_snapshot/t20_query_task20_state/t20_report_step1/2/5 + scripts/t206c2_cleanup_tools.py",
+    "evidence_sha256": "d9bd67b1b56f9acf4f034dc0b5e1b0ca74036185974c96e0b9764ee37d2d05a7",
+    "verified_status": "in_progress/20.6 reported（step S-1796110768207-3c3e57f0 done，snapshot cf53500805677b2f，assignment A-d4f4d310e55df6cfe519aa60）；待 reviewer verdict",
+    "note": "message includes task_id；9 files；20.6 实现提交见 C1-C5 台账条目；闭环 commit 仅含证据与复现脚本，无生产代码改动",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+    "updated_at": "2026-12-06",
+    "evidence_path": ".design/architecture-adr-convergence/evidence/t20-6-close.md",
+    "evidence_hash": "sha256:d9bd67b1b56f9acf4f034dc0b5e1b0ca74036185974c96e0b9764ee37d2d05a7"
   }
 }
