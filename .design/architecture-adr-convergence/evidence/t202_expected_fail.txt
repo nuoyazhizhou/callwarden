@@ -1,0 +1,40 @@
+FFF...FF.                                                                [100%]
+================================== FAILURES ===================================
+______________ test_symbols_publish_before_background_full_graph ______________
+tests\test_graphstore_staged_loading.py:99: in test_symbols_publish_before_background_full_graph
+    assert ControlledGraphStore.full_started.wait(timeout=2)
+E   assert False
+E    +  where False = wait(timeout=2)
+E    +    where wait = <threading.Event at 0x2db2720c7d0: unset>.wait
+E    +      where <threading.Event at 0x2db2720c7d0: unset> = ControlledGraphStore.full_started
+_____________ test_invalidation_rejects_stale_background_publish ______________
+tests\test_graphstore_staged_loading.py:122: in test_invalidation_rejects_stale_background_publish
+    assert ControlledGraphStore.full_started.wait(timeout=2)
+E   assert False
+E    +  where False = wait(timeout=2)
+E    +    where wait = <threading.Event at 0x2db2720c7d0: unset>.wait
+E    +      where <threading.Event at 0x2db2720c7d0: unset> = ControlledGraphStore.full_started
+______________ TestGraphStoreIntegration.test_cache_invalidation ______________
+tests\test_b_p7b_integration.py:203: in test_cache_invalidation
+    self.assertIsNotNone(store1)
+E   AssertionError: unexpectedly None
+____________ TestGraphStoreIntegration.test_graph_store_lazy_init _____________
+tests\test_b_p7b_integration.py:142: in test_graph_store_lazy_init
+    self.assertIsNotNone(store, "GraphStore 应在首次访问时加载")
+E   AssertionError: unexpectedly None : GraphStore 应在首次访问时加载
+___________ TestGraphStoreIntegration.test_performance_rust_vs_sql ____________
+tests\test_b_p7b_integration.py:254: in test_performance_rust_vs_sql
+    self.assertIsNotNone(store)
+E   AssertionError: unexpectedly None
+=========================== short test summary info ===========================
+FAILED tests/test_graphstore_staged_loading.py::test_symbols_publish_before_background_full_graph - assert False
+ +  where False = wait(timeout=2)
+ +    where wait = <threading.Event at 0x2db2720c7d0: unset>.wait
+ +      where <threading.Event at 0x2db2720c7d0: unset> = ControlledGraphStore.full_started
+FAILED tests/test_graphstore_staged_loading.py::test_invalidation_rejects_stale_background_publish - assert False
+ +  where False = wait(timeout=2)
+ +    where wait = <threading.Event at 0x2db2720c7d0: unset>.wait
+ +      where <threading.Event at 0x2db2720c7d0: unset> = ControlledGraphStore.full_started
+FAILED tests/test_b_p7b_integration.py::TestGraphStoreIntegration::test_cache_invalidation - AssertionError: unexpectedly None
+FAILED tests/test_b_p7b_integration.py::TestGraphStoreIntegration::test_graph_store_lazy_init - AssertionError: unexpectedly None : GraphStore 应在首次访问时加载
+FAILED tests/test_b_p7b_integration.py::TestGraphStoreIntegration::test_performance_rust_vs_sql - AssertionError: unexpectedly None

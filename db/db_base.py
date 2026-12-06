@@ -4313,79 +4313,18 @@ class CodeGraphBase:
                     pass
 
     def _get_graph_store(self):
-        """B-P7b: 分级懒加载 GraphStore（Rust CSR 内存索引）
+        """B-P7b: GraphStore 懒加载（20.2 已替换为恒定降级）
 
-        有效 snapshot 仍直接加载完整图。snapshot 缺失或过期时，
-        先同步加载 symbols-only store 供符号查询，再在后台构建完整图。
-        calls 未就绪时 Rust 查询明确报错，上层降级到 SQL。
-        写操作后 _invalidate_graph_store() 标记 dirty，下次查询时重新加载。
-
-        P5 优化：优先从快照文件加载（mmap 零拷贝，2.91x 加速），
-        快照不存在或过期时回退到 load_from_sqlite 并自动 dump 新快照。
-
-        Phase 2-5 wire-production：rollback_config 控制 Rust 图查询短路。
-        feature=rust_graph_query 置为 1 时返回 None，所有图查询降级到 SQL。
+        ADR-003 收敛后生产查询走 daemon query.* RPC；Python 本地路径不再
+        加载 Rust GraphStore（callwarden_core），恒定返回 None。所有调用方
+        （analyzers/call_chain.py、db_query.py、db_impact.py）按既有的
+        None 语义降级到 SQL 查询路径。本地 GraphStore 加载、快照发布与
+        后台构建线程均已停用（辅助方法保留待 20.6 随 db/ 一并删除）。
 
         Returns:
-            GraphStore 实例，或 None（callwarden_core 未安装 / rollback 时降级到 SQL）
+            None（调用方按 callwarden_core 未安装的既有语义降级到 SQL）
         """
-        # Phase 2-5 wire-production: rollback 控制
-        if self.is_feature_rolled_back("rust_graph_query"):
-            return None
-        with self._graph_store_lock:
-            if self._graph_store_dirty:
-                self._graph_store = None
-                self._graph_store_dirty = False
-            if self._graph_store is not None:
-                return self._graph_store
-
-            try:
-                from callwarden_core import GraphStore
-            except ImportError:
-                return None
-
-            try:
-                # 仍先 checkpoint：它会把 WAL 内容并回主库并更新 DB mtime，
-                # 让跨进程写入也能被 _snapshot_is_fresh 的 mtime 项识别。
-                # 干净读由 wal_aware 连接保证，不依赖 checkpoint 成功。
-                self.conn.execute("PRAGMA wal_checkpoint(PASSIVE)")
-                token = self._graph_store_generation
-                db_mtime_ns = os.stat(self.db_path).st_mtime_ns
-                snap_path = self.db_path + ".cwsnap"
-                # 清理被中断/被杀进程遗留的陈旧 .cwsnap.*.tmp（T-1785824926483）
-                self._sweep_stale_snapshot_tmp(snap_path)
-                store = GraphStore()
-
-                if self._snapshot_is_fresh():
-                    try:
-                        store.load_from_file(snap_path)
-                        self._graph_store = store
-                        self._graph_store_loading = False
-                        self._graph_store_load_error = None
-                        return store
-                    except Exception:
-                        pass
-
-                # wal_aware=True：普通只读连接，能看到 PASSIVE checkpoint 被
-                # 读者挡住时仍留在 WAL 里的新行（immutable=1 看不到）。
-                store.load_symbols_from_sqlite(
-                    self.db_path, self._get_workspace_id(), wal_aware=True)
-                full_store = store.fork_symbols()
-                self._graph_store = store
-                self._graph_store_loading = True
-                self._graph_store_load_error = None
-                threading.Thread(
-                    target=self._load_full_graph_store,
-                    args=(full_store, token, db_mtime_ns, snap_path),
-                    daemon=True,
-                    name=f"cw-graph-load-{token}",
-                ).start()
-                return store
-            except Exception as exc:
-                self._graph_store = None
-                self._graph_store_loading = False
-                self._graph_store_load_error = str(exc)
-                return None
+        return None
 
     def _load_full_graph_store(self, full_store, token: int,
                                db_mtime_ns: int, snap_path: str) -> None:
@@ -4540,76 +4479,12 @@ class CodeGraphBase:
         self._qname_cache = None
 
     def _init_schema(self):
-        """初始化数据库 Schema，支持版本化自动迁移（保留数据）"""
-        # Rust StorageService 是 schema/migration 的生产入口。只有扩展未安装
-        # 或显式 rollback 时才允许继续使用旧 Python 路径；Rust 运行时错误
-        # 必须向上抛出，不能把半初始化数据库伪装成可用状态。
-        rust_storage_requested = os.environ.get("CW_USE_RUST_STORAGE", "1").lower() not in {
-            "0", "false", "no", "off"
-        }
-        rust_storage_rolled_back = self.is_feature_rolled_back("rust_storage_service")
-        rust_storage_imported = False
-        if self.db_path and rust_storage_requested and not rust_storage_rolled_back:
-            # legacy 升级前置迁移（D2）：Rust storage_initialize_or_migrate 执行的是
-            # 全量 SCHEMA_SQL，其中索引依赖各版本新增列（如 v30 的
-            # workspaces.active_task_id）；旧库尚未补列时直接建索引会
-            # `no such column` 失败，导致升级整体 fail-closed。先按版本链补齐列，
-            # 再交给 Rust 收尾（迁移幂等，Rust 侧会再校验一次版本）。
-            try:
-                legacy_version = self._get_current_version()
-            except Exception:  # noqa: BLE001 - 读版本失败按“非旧库”处理
-                legacy_version = 0
-            if 0 < legacy_version < SCHEMA_VERSION:
-                self._migrate_schema(legacy_version, SCHEMA_VERSION)
-            try:
-                from callwarden_core import storage_initialize_or_migrate
-                rust_storage_imported = True
-                res = storage_initialize_or_migrate(self.db_path, SCHEMA_VERSION)
-                if not res or not res.get("success") or res.get("version") != SCHEMA_VERSION:
-                    raise RuntimeError(
-                        f"Rust StorageService returned invalid migration report: {res!r}"
-                    )
-            except ImportError:
-                # 开发环境/旧 wheel 没有 Rust 扩展时保留 Python 兼容路径。
-                rust_storage_imported = False
-            except Exception:
-                raise
+        """初始化数据库 Schema，支持版本化自动迁移（保留数据）
 
-            if rust_storage_imported:
-                # 复审 P0-2/P0-3 兜底：陈旧 .pyd（不含 missing_compat_columns）可能把
-                # 缺列库打标为当前版本号。无论 Rust 返回报告如何，Python 侧都做一次
-                # 列级 compat 校验+修复，确保 guardrail_findings.workspace_id 列存在，
-                # 否则读路径 workspace_id 过滤会直接 no such column。
-                self._ensure_compat_columns()
-                # 确保辅助扩展 schema（CREATE IF NOT EXISTS）幂等执行；这些
-                # 模块不属于核心 schema 版本表，但失败不能静默吞掉。
-                from .db_toolchain import init_toolchain_schema
-                from .db_jobs import init_jobs_schema
-                from .db_clone_groups import init_clone_groups_schema
-                init_toolchain_schema(self.conn)
-                init_jobs_schema(self.conn)
-                init_clone_groups_schema(self.conn)
-                # P0-L：Role Worker 三表幂等补齐（与 Rust ensure 同形，只补 schema）。
-                ensure_role_worker_schema(self.conn)
-                # S1：PKI / principal 授权表幂等补齐（辅助 schema，不 bump 版本）。
-                ensure_pki_schema(self.conn)
-                # S3：远端写治理表幂等补齐（辅助 schema，不 bump 版本）。
-                ensure_write_governance_schema(self.conn)
-                # rationale 语义注释表幂等补齐（辅助 schema，不 bump 版本）。
-                ensure_symbol_rationale_schema(self.conn)
-                # 会话/消息 FTS5 全文索引幂等补齐（辅助 schema，不 bump 版本）。
-                ensure_session_fts_schema(self.conn)
-                return
-
-        # 显式 rollback 或 Rust 扩展不存在时才进入兼容迁移路径。
-        if self.db_path and not rust_storage_requested and not self.is_feature_rolled_back("sqlite_schema_migration"):
-            try:
-                from callwarden_core import sqlite_migrate_schema
-                sqlite_migrate_schema(self.db_path)
-            except ImportError:
-                pass
-            except Exception:
-                pass
+        20.2 已移除本地 Rust StorageService（callwarden_core）短路：
+        schema 初始化与迁移统一走 Python 路径。daemon 生产路径的 schema
+        权威在 Rust daemon 侧，与本地的 CodeGraphDB 测试路径互不影响。
+        """
         # 确保 schema_version 表存在
         self.conn.execute("""
             CREATE TABLE IF NOT EXISTS schema_version (
@@ -4640,8 +4515,8 @@ class CodeGraphBase:
             # 需要迁移：按版本顺序执行增量迁移
             self._migrate_schema(current_version, SCHEMA_VERSION)
         # current_version == SCHEMA_VERSION: 无需操作
-        # 无论走哪条路径（Rust 或 Python 迁移），都做一次列级 compat 兜底修复，
-        # 防止陈旧二进制把缺列库打标为当前版本号后静默放行（复审 P0-1/P0-2）。
+        # 迁移完成后做一次列级 compat 兜底修复，防止陈旧二进制把缺列库
+        # 打标为当前版本号后静默放行（复审 P0-1/P0-2）。
         self._ensure_compat_columns()
         # P0-L：Python 兼容路径同样幂等补齐 Role Worker 三表（只补 schema，
         # 授权判定不在 Python 侧）。
@@ -4809,20 +4684,7 @@ class CodeGraphBase:
             print(f"[WARN] _drop_indexes_for_build 失败: {e}，入库可能有写放大")
 
     def _get_current_version(self) -> int:
-        """获取当前数据库 schema 版本
-
-        Phase 1-1 wire-production: 优先走 Rust 短路(callwarden_core.sqlite_query_schema_version),
-        rollback_config 控制(feature=sqlite_query_schema_version);未安装或 rolled back 时降级到 Python。
-        """
-        # Phase 1-1 wire-production: Rust 短路 + rollback 控制
-        if self.db_path and not self.is_feature_rolled_back("sqlite_query_schema_version"):
-            try:
-                from callwarden_core import sqlite_query_schema_version
-                return sqlite_query_schema_version(self.db_path)
-            except ImportError:
-                pass  # callwarden_core 未安装,降级到 Python
-            except Exception:
-                pass  # Rust 路径异常(锁冲突 / db_path 无效等),降级到 Python
+        """获取当前数据库 schema 版本（20.2 起 Python SQL 路径为唯一路径）"""
         try:
             cur = self.conn.execute(
                 "SELECT MAX(version) as v FROM schema_version")
