@@ -5359,5 +5359,20 @@
     "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
     "updated_at": "2026-12-06",
     "adjudicator": "trae-adjudicator / inst-1793414579172-adj / sess-1793414579172-adj"
+  },
+  "t1796110611001_step2_acceptance6_20261206": {
+    "task_id": "T-1796110611001-a2144a64",
+    "step_id": "S-f3457bde1e4b51eeaf140e98",
+    "commit_id": "cb79073694fb1a6c789efd62cdaa2e639d448a31",
+    "status": "new_in_master",
+    "scope": "阶段 3 检查点验收 #6 执行与回滚证据：stage3-checkpoint-task18.md §19（复评 G：A 组闭环后的 #6 移库实测与回滚）+ t18_pre_rollback_baseline/t18_rollback_drill/t18_graph_rebuild/t18_move_legacy_db/t18_move_legacy_verify/t18_move_legacy_recover/t18_move_rollback/t18_query_*/t18_report_step2 脚本与输出（cga3_query_children.py 为 CG-A3 证据补录）",
+    "report_request_id": "req-report-94aa3e59b6cd4c3588dd0f9730b4ee1d",
+    "evidence_sha256": "abc1b56904975a35e625154921580b04e680f5f2f64c536a7fcbaad03e5595ca",
+    "verified_status": "review/review_pending; step 2 fix_defect (F-cp-6) completed; 验收 #6 三项：回滚演练 PASS、删除重建 PASS、移库执行后服务不可用已回滚（rollback_ok=true）",
+    "note": "message includes task_id; 移库后服务不可用根因=daemon 冷加载与任务路径仍依赖旧库（snapshot_state.rs L268-404，cw search 报 no such table: file_instances、cw task show 报 no such table: workspaces，SQLite 自动创建空库 77KB）；snapshot.publish 临时副本仅恢复 query.status；回滚后 daemon pid 32196 服务全恢复（query.status=ok file_count=1479）；移库前置=C 组（CG-C1/CG-C2）+ CG-D3 观察期（≥7 天零回退）未开始，gap 登记 owner_route=planner；snapshot_id=7a4d80c648cc3600（daemon/registry.db 当前值）；cg3_query_children.py 与 t18_query_registry_snapshot.py 曾查错 registry 文件（~/.callwarden/registry.db 为 11/25 旧文件，daemon 实际用 ~/.callwarden/daemon/registry.db）",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+    "updated_at": "2026-12-06",
+    "evidence_path": ".design/architecture-adr-convergence/evidence/stage3-checkpoint-task18.md",
+    "evidence_hash": "sha256:abc1b56904975a35e625154921580b04e680f5f2f64c536a7fcbaad03e5595ca"
   }
 }
