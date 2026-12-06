@@ -5354,9 +5354,10 @@
     "evidence_commit_id": "d35fd673d0cc51b2c762c733867c17a86e698b54",
     "report_request_id": "req-3aa33ed28850",
     "evidence_sha256": "74c8044d9016c4d5c0009fc6e10be1d6f53d4a47c0d5f14f51a99c96793b8afc",
-    "verified_status": "in_progress; 2/2 steps reported; 四角色闭环待执行",
+    "verified_status": "closed; 2/2 steps done; reviewer verdict V-a30f111f0e14b1325a6a43c5 (blind_first_pass/pass, snapshot 30d2f6e660a70026, 5 clause pass + 2 finding); handoff 链 event 22566/22567/22570; adjudicator accepted; apply/close 以 reviewer-role lease fencing=2 完成",
     "note": "message includes task_id; 模块 13/13 绿; 全量 2818 passed/4 failed（4 失败均为既有基线）; daemon 新二进制 PID 9664（备份 previous-20261206_080930）; 双读对拍 K 层双 RPC 一致（1381=1381, status=ok）; legacy 旧表 2563 为历史累积口径差异（已披露）",
     "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
-    "updated_at": "2026-12-06"
+    "updated_at": "2026-12-06",
+    "adjudicator": "trae-adjudicator / inst-1793414579172-adj / sess-1793414579172-adj"
   }
 }
