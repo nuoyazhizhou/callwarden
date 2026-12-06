@@ -198,7 +198,7 @@ impl TaskCollabStore {
                 })?;
 
             // 审计链签名（失败不吞错）
-            crate::cli::task::sign_audit_chain(
+            crate::daemon::services::task::sign_audit_chain(
                 &conn,
                 "task_symbol_changes",
                 &row_id.to_string(),

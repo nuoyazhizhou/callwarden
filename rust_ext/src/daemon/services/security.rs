@@ -1922,8 +1922,8 @@ fn active_workspace(conn: &Connection) -> Result<(i64, PathBuf), String> {
     // root_path 精确匹配即采用，不依赖全局 is_active 标记，避免其他项目
     // 残留的 active 行造成“multiple active workspaces”误阻断。
     if let Ok(cwd) = std::env::current_dir() {
-        if let Some(workspace_id) = super::runtime::resolve_workspace_by_path(conn, &cwd)? {
-            let root_path = super::runtime::workspace_root_path(conn, workspace_id)?;
+        if let Some(workspace_id) = crate::cli::runtime::resolve_workspace_by_path(conn, &cwd)? {
+            let root_path = crate::cli::runtime::workspace_root_path(conn, workspace_id)?;
             return Ok((workspace_id, PathBuf::from(root_path)));
         }
     }
@@ -2526,7 +2526,7 @@ fn legacy_audit_key() -> Result<Option<Vec<u8>>, String> {
             return Ok(Some(value.into_bytes()));
         }
     }
-    let Some(home) = super::config::user_home_dir() else {
+    let Some(home) = crate::cli::config::user_home_dir() else {
         return Ok(None);
     };
     let path = home.join(".callwarden").join("audit.key");

@@ -26,10 +26,10 @@ use std::time::{Duration, Instant};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::impact::query_local_impact;
-use super::router::DaemonMode;
-use super::runtime::{workspace_root_path, CommandResult, RouteUsed, RuntimeOptions};
+use crate::cli::router::DaemonMode;
+use crate::cli::runtime::{workspace_root_path, CommandResult, RouteUsed, RuntimeOptions};
 use super::security::bootstrap_status;
-use super::stats::query_local_stats;
+use crate::cli::stats::query_local_stats;
 use super::status::{load_ignore_patterns, should_ignore};
 use crate::clone_detection::detect_clones_core;
 use crate::daemon::workspace::normalize_path_key;
@@ -4711,7 +4711,7 @@ mod tests {
 
     fn test_runtime(db_path: PathBuf) -> RuntimeOptions {
         RuntimeOptions {
-            mode: super::super::router::DaemonMode::Local,
+            mode: crate::cli::router::DaemonMode::Local,
             socket_path: PathBuf::from("unused.sock"),
             db_path,
             workspace_id: None,
@@ -5249,7 +5249,7 @@ mod tests {
         // 显式 --workspace-id 必须原样透传，不得触发任何 daemon 解析
         let dir = tempdir().unwrap();
         let runtime = RuntimeOptions {
-            mode: super::super::router::DaemonMode::Auto,
+            mode: crate::cli::router::DaemonMode::Auto,
             socket_path: PathBuf::from("definitely-not-a-real-socket"),
             db_path: dir.path().join("absent.db"),
             workspace_id: Some("my-explicit-instance".to_string()),
@@ -5266,7 +5266,7 @@ mod tests {
         // enterprise 模式缺省必须 fail-closed（纯 client 无本地库可推导）
         let dir = tempdir().unwrap();
         let runtime = RuntimeOptions {
-            mode: super::super::router::DaemonMode::Enterprise,
+            mode: crate::cli::router::DaemonMode::Enterprise,
             socket_path: PathBuf::from("definitely-not-a-real-socket"),
             db_path: dir.path().join("absent.db"),
             workspace_id: None,

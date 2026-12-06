@@ -143,7 +143,7 @@ pub fn token_issue(
             ],
         );
         // S1-19：引导 token 签发进入 audit_chain（best-effort，不阻断引导）。
-        let _ = crate::cli::task::sign_audit_chain(
+        let _ = crate::daemon::services::task::sign_audit_chain(
             &conn,
             "pki_enrollment_tokens",
             &token_id,
@@ -606,7 +606,7 @@ pub fn revoke(
     // S1-19：首次吊销进入 audit_chain（幂等重复调用不重复记链），
     // 并把 audit 行号回填 `pki_revocations.audit_record_id` 方便校验。
     if inserted > 0 {
-        let audit = crate::cli::task::sign_audit_chain(
+        let audit = crate::daemon::services::task::sign_audit_chain(
             &conn,
             "pki_revocations",
             &serial,
@@ -687,7 +687,7 @@ pub fn rotate_server(root: &Path, bind: SocketAddr) -> Result<Value, PkiError> {
     // S1-19：服务端证书轮换进入 audit_chain（best-effort）。
     if let Ok(conn) = rusqlite::Connection::open(resolve_db_path()) {
         let _ = ensure_pki_tables(&conn);
-        let _ = crate::cli::task::sign_audit_chain(
+        let _ = crate::daemon::services::task::sign_audit_chain(
             &conn,
             "pki_server_certs",
             &server.sha256,

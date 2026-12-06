@@ -15,24 +15,30 @@
 
 pub mod build_context;
 pub mod config;
-pub mod external;
-pub mod file_query;
 pub mod graph_query;
 pub mod graph_traversal;
-pub mod grep;
-pub mod impact;
-pub mod issues_tests;
 pub mod output;
-pub mod pki;
 pub mod readonly;
 pub mod refresh;
 pub mod router;
 pub mod runtime;
-pub mod search;
-pub mod security;
 pub mod stats;
-pub mod status;
 pub mod symbol;
-pub mod task;
 pub mod task_enterprise;
 pub mod workspace;
+
+// —— 过渡 re-export（tasks.md 19.1）——
+// 以下 10 个库模块已迁入 `daemon::services`（daemon 复用的查询/签名/PKI 能力下沉，
+// daemon 侧引用已改为 `crate::daemon::services::*`）。`cw` bin（src/bin/cw_cli.rs）
+// 仍经 `cli::` 路径引用，故此处保留 re-export 作为过渡；tasks.md 19.4 删除 `cw`
+// bin 后一并移除。
+pub use crate::daemon::services::external;
+pub use crate::daemon::services::file_query;
+pub use crate::daemon::services::grep;
+pub use crate::daemon::services::impact;
+pub use crate::daemon::services::issues_tests;
+pub use crate::daemon::services::pki;
+pub use crate::daemon::services::search;
+pub use crate::daemon::services::security;
+pub use crate::daemon::services::status;
+pub use crate::daemon::services::task;

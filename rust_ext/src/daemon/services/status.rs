@@ -12,7 +12,7 @@ use std::time::UNIX_EPOCH;
 use rusqlite::{params, Connection};
 use serde_json::{json, Map, Value};
 
-use super::stats::query_local_stats;
+use crate::cli::stats::query_local_stats;
 use crate::daemon::replicator::detect_language_from_path;
 
 const DEFAULT_IGNORE_PATTERNS: &[&str] = &[

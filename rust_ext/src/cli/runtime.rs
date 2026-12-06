@@ -297,7 +297,7 @@ impl RuntimeOptions {
 ///
 /// 无任何匹配返回 `Ok(None)`，由调用方回退到全局 active 判定。全程只读，
 /// 不会像 Python 那样 find-or-create（CLI 只读命令不应有写副作用）。
-pub(super) fn resolve_workspace_by_path(conn: &Connection, start_path: &Path) -> Result<Option<i64>, String> {
+pub(crate) fn resolve_workspace_by_path(conn: &Connection, start_path: &Path) -> Result<Option<i64>, String> {
     let mut stmt = conn
         .prepare("SELECT id, root_path FROM workspaces ORDER BY id")
         .map_err(|error| format!("cannot query workspaces: {error}"))?;
@@ -333,7 +333,7 @@ pub(super) fn resolve_workspace_by_path(conn: &Connection, start_path: &Path) ->
 /// 按 workspace id 取注册表中的权威 `root_path`。供 security/task 等命令的
 /// `active_workspace` 在 cwd 命中后回填根路径，与 `resolve_workspace_by_path`
 /// 配对使用。全程只读。
-pub(super) fn workspace_root_path(
+pub(crate) fn workspace_root_path(
     conn: &Connection,
     workspace_id: i64,
 ) -> Result<String, String> {

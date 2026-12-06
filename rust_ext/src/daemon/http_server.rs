@@ -7300,7 +7300,7 @@ mod tests {
             pki_api::issue_local_client_identity(&ca1, "pr_rotate_old").expect("旧客户端证书签发失败");
 
         // prepare：真实 CLI 流程（ca/ → ca-previous/、删 server/、生成新 CA、写 window.json）。
-        crate::cli::pki::rotate_ca_prepare(&root).expect("rotate-ca prepare 失败");
+        crate::daemon::services::pki::rotate_ca_prepare(&root).expect("rotate-ca prepare 失败");
 
         // 窗口期 server：bind_http 应加载 ca-previous 为第二信任根。
         let (addr, _hot, _cfg) = spawn_server_with_pki(&root).await;
@@ -7322,7 +7322,7 @@ mod tests {
         );
 
         // commit：移除 ca-previous/ → 信任根只剩新 CA。
-        crate::cli::pki::rotate_ca_commit(&root, false).expect("rotate-ca commit 失败");
+        crate::daemon::services::pki::rotate_ca_commit(&root, false).expect("rotate-ca commit 失败");
         let (addr2, _hot2, _cfg2) = spawn_server_with_pki(&root).await;
         let old_cfg2 = pki_api::client_tls_config(&bundle, &old_cert, &old_key)
             .expect("旧客户端 TLS config 构建失败");

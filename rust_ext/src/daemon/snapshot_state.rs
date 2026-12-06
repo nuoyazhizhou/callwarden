@@ -42,14 +42,14 @@ use super::workspace::{
     normalize_path_key, owned_workspace, owned_workspace_by_id, validate_owned_path,
     WorkspaceDaemonState, WorkspaceRegistry,
 };
-use crate::cli::file_query::{query_local_file_symbols, query_local_symbol_location};
-use crate::cli::grep::{query_local_grep, GrepOptions};
-use crate::cli::impact::query_impact_with_store;
-use crate::cli::issues_tests::{
+use crate::daemon::services::file_query::{query_local_file_symbols, query_local_symbol_location};
+use crate::daemon::services::grep::{query_local_grep, GrepOptions};
+use crate::daemon::services::impact::query_impact_with_store;
+use crate::daemon::services::issues_tests::{
     query_local_issues, query_local_test_cases, query_local_test_stability,
     query_local_tested_functions,
 };
-use crate::cli::search::normalize_search_results;
+use crate::daemon::services::search::normalize_search_results;
 use crate::graph::GraphStore;
 use crate::snapshot::SnapshotCache;
 use crate::symbol_query::query_symbol_detail;

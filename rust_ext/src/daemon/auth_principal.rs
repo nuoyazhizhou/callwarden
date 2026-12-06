@@ -482,7 +482,7 @@ fn record_revoked_serial_db(
         rusqlite::params![cert_serial, now],
     )
     .map_err(|e| format!("pki_issued_certs revoke: {}", e))?;
-    crate::cli::task::sign_audit_chain(
+    crate::daemon::services::task::sign_audit_chain(
         &conn,
         "pki_revocations",
         cert_serial,
@@ -643,7 +643,7 @@ fn record_db_ledger(
         .map_err(|e| format!("workspace_principal_grants: {}", e))?;
     }
     // S1-19：签发证书写入 audit_chain（与 Python db_audit_chain 同一哈希链格式）。
-    crate::cli::task::sign_audit_chain(
+    crate::daemon::services::task::sign_audit_chain(
         &conn,
         "pki_issued_certs",
         cert_serial,

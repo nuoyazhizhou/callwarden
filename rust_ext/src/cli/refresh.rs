@@ -8,7 +8,7 @@ use rusqlite::{params, Connection};
 use serde_json::{json, Map, Value};
 
 use crate::canonicalize::{canonicalize_source, sha256_hex};
-use crate::cli::status::scan_supported_files;
+use crate::daemon::services::status::scan_supported_files;
 use crate::daemon::cas::CasStore;
 use crate::daemon::cas_merge::{
     delete_workspace_file_from_codegraph, merge_cas_to_codegraph_with_history, MergeHistoryMetadata,

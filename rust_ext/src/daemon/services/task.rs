@@ -775,7 +775,7 @@ pub fn capture_task_diff(
         // cwd 不在任何注册工作区内，active_workspace 会因多 active workspace
         // 歧义 fail-closed。显式传入 root 时以 root 为权威身份源解析
         // workspace_id，不再走 active_workspace。
-        let wid = super::runtime::resolve_workspace_by_path(conn, workspace_root)?
+        let wid = crate::cli::runtime::resolve_workspace_by_path(conn, workspace_root)?
             .ok_or_else(|| {
                 format!(
                     "workspace root {} 未注册到任何工作区",
@@ -3418,8 +3418,8 @@ fn active_workspace(conn: &Connection) -> Result<(i64, String), String> {
     // 优先按当前工作目录解析到已注册的工作区（对齐 runtime.rs 的
     // resolve_local_workspace_id / Python _init_workspace 语义）。
     if let Ok(cwd) = std::env::current_dir() {
-        if let Some(workspace_id) = super::runtime::resolve_workspace_by_path(conn, &cwd)? {
-            let root_path = super::runtime::workspace_root_path(conn, workspace_id)?;
+        if let Some(workspace_id) = crate::cli::runtime::resolve_workspace_by_path(conn, &cwd)? {
+            let root_path = crate::cli::runtime::workspace_root_path(conn, workspace_id)?;
             return Ok((workspace_id, root_path));
         }
     }
@@ -3751,7 +3751,7 @@ fn active_signing_key(conn: &Connection) -> (String, Option<Vec<u8>>) {
             return ("hmac".to_string(), Some(key.into_bytes()));
         }
     }
-    if let Some(home) = super::config::user_home_dir() {
+    if let Some(home) = crate::cli::config::user_home_dir() {
         let key_file = std::path::Path::new(&home).join(".callwarden").join("audit.key");
         if let Ok(contents) = std::fs::read_to_string(&key_file) {
             let key = contents.trim().to_string();

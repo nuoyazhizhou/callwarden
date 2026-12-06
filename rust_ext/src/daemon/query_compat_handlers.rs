@@ -2114,7 +2114,7 @@ pub fn handle_audit_verify_chain(
         )));
     }
     if limit == 0 {
-        let security_level = crate::cli::security::active_audit_key(conn)
+        let security_level = crate::daemon::services::security::active_audit_key(conn)
             .map(|(_, _, level)| level)
             .unwrap_or_default();
         return Ok(json!({
@@ -2126,7 +2126,7 @@ pub fn handle_audit_verify_chain(
             "security_level": security_level,
         }));
     }
-    let result = crate::cli::security::verify_audit_chain(conn, &table_name, limit)
+    let result = crate::daemon::services::security::verify_audit_chain(conn, &table_name, limit)
         .map_err(DaemonRpcError::internal_error)?;
     serde_json::to_value(result)
         .map_err(|e| DaemonRpcError::internal_error(format!("audit_verify_chain serialize: {e}")))
@@ -2402,7 +2402,7 @@ pub fn handle_bootstrap_status(
         .unwrap_or(0);
 
     // 6. audit_chain 验证（limit=500；Python 失败 → {"error": ...}，字段取 0 值）
-    let audit_verify = match crate::cli::security::verify_audit_chain(conn, "", 500) {
+    let audit_verify = match crate::daemon::services::security::verify_audit_chain(conn, "", 500) {
         Ok(v) => json!({
             "total_count": v.total_count,
             "verified_count": v.verified_count,
@@ -7345,7 +7345,7 @@ fn dash_audit(conn: &Connection) -> Result<Value, DaemonRpcError> {
         )
         .unwrap_or(0);
     let (broken_count, verified_count) =
-        match crate::cli::security::verify_audit_chain(conn, "", 500) {
+        match crate::daemon::services::security::verify_audit_chain(conn, "", 500) {
             Ok(r) => (r.broken_count, r.verified_count),
             Err(_) => (0, 0),
         };

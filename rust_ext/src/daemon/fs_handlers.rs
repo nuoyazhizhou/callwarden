@@ -3945,7 +3945,7 @@ fn append_write_audit_inner(
     .map_err(|e| DaemonRpcError::internal_error(format!("write_audit_events 写入失败: {e}")))?;
     let event_id = conn.last_insert_rowid();
     // 同步哈希链（S3-09）：payload 与事件行一一对应，可用 audit_verify_chain 回放。
-    crate::cli::task::sign_audit_chain(
+    crate::daemon::services::task::sign_audit_chain(
         conn,
         WRITE_AUDIT_CHAIN_TABLE,
         &event_id.to_string(),
@@ -5684,7 +5684,7 @@ mod tests {
             )
             .unwrap();
         assert!(!record_id.is_empty());
-        let verify = crate::cli::security::verify_audit_chain(
+        let verify = crate::daemon::services::security::verify_audit_chain(
             &conn, WRITE_AUDIT_CHAIN_TABLE, 100,
         )
         .unwrap();
@@ -5721,7 +5721,7 @@ mod tests {
             )
             .unwrap();
         assert_eq!(outcome, "deny");
-        let verify = crate::cli::security::verify_audit_chain(
+        let verify = crate::daemon::services::security::verify_audit_chain(
             &conn, WRITE_AUDIT_CHAIN_TABLE, 100,
         )
         .unwrap();
@@ -6351,7 +6351,7 @@ mod tests {
         assert_eq!(task_forbidden.code, "E_WRITE_TASK_FORBIDDEN");
 
         // S3-09 审计回放：grant/commit/拒绝全部入链且无缺口
-        let verify = crate::cli::security::verify_audit_chain(
+        let verify = crate::daemon::services::security::verify_audit_chain(
             &conn,
             "remote_write_events",
             500,

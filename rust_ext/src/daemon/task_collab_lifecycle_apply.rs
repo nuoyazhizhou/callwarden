@@ -901,7 +901,7 @@ impl TaskCollabStore {
         }
 
         // 完整 capture-diff：change_audit（真实 schema）+ task_symbol_changes + audit_chain 签名
-        let result = crate::cli::task::capture_task_diff(
+        let result = crate::daemon::services::task::capture_task_diff(
             &mut conn,
             task_id,
             step_id,

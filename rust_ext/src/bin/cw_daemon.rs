@@ -1379,7 +1379,7 @@ mod unix {
         /// PKI 生命周期管理（init / token issue / enroll / renew / revoke / rotate-server）
         Pki {
             #[command(subcommand)]
-            action: callwarden_core::cli::pki::PkiCommand,
+            action: callwarden_core::daemon::services::pki::PkiCommand,
         },
         /// last-gasp 注入 panic 自检（C3，E2(b) 实验专用；hidden 不进 serve 生产路径）
         #[command(hide = true)]
@@ -1400,7 +1400,7 @@ mod unix {
         match &cli.command {
             Some(Command::SchemaCheck { strict }) => schema_check(*strict, &cli),
             Some(Command::HealthCheck { timeout }) => health_check(*timeout, &cli),
-            Some(Command::Pki { action }) => callwarden_core::cli::pki::run(action.clone()),
+            Some(Command::Pki { action }) => callwarden_core::daemon::services::pki::run(action.clone()),
             Some(Command::LastgaspPanicSelftest) => {
                 // hook 已在 fn main 首行安装；注入固定标记 panic 后按 panic 语义退出（101）
                 panic!("lastgasp selftest: intentional panic");
@@ -3630,7 +3630,7 @@ mod windows {
         /// PKI 生命周期管理（init / token issue / enroll / renew / revoke / rotate-server）
         Pki {
             #[command(subcommand)]
-            action: callwarden_core::cli::pki::PkiCommand,
+            action: callwarden_core::daemon::services::pki::PkiCommand,
         },
         /// last-gasp 注入 panic 自检（C3，E2(b) 实验专用；hidden 不进 serve 生产路径）
         #[command(hide = true)]
@@ -3651,7 +3651,7 @@ mod windows {
         match &cli.command {
             Some(Command::SchemaCheck { strict }) => schema_check(*strict, &cli),
             Some(Command::HealthCheck { timeout }) => health_check(*timeout, &cli),
-            Some(Command::Pki { action }) => callwarden_core::cli::pki::run(action.clone()),
+            Some(Command::Pki { action }) => callwarden_core::daemon::services::pki::run(action.clone()),
             Some(Command::LastgaspPanicSelftest) => {
                 // hook 已在 fn main 首行安装；注入固定标记 panic 后按 panic 语义退出（101）
                 panic!("lastgasp selftest: intentional panic");

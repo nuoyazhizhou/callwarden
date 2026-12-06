@@ -24,7 +24,7 @@ use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 
 use super::dispatch::{get_int_param_or, get_str_param_or, require_str_param, DaemonRpcError};
-use crate::cli::status::{load_ignore_patterns, should_ignore};
+use crate::daemon::services::status::{load_ignore_patterns, should_ignore};
 
 fn now_ts() -> f64 {
     std::time::SystemTime::now()
@@ -881,7 +881,7 @@ pub fn handle_gc_archive(
 ) -> Result<Value, DaemonRpcError> {
     let force = params.get("force").and_then(Value::as_bool).unwrap_or(false);
     let dry_run = params.get("dry_run").and_then(Value::as_bool).unwrap_or(false);
-    crate::cli::external::gc_archive_core(conn, workspace_id, force, dry_run)
+    crate::daemon::services::external::gc_archive_core(conn, workspace_id, force, dry_run)
         .map_err(DaemonRpcError::internal_error)
 }
 

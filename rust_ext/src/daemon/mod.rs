@@ -325,3 +325,8 @@ pub mod semgrep_handlers;
 /// 用于 schema.version RPC 方法返回，以及 daemon 启动时 schema 兼容性检查。
 /// 更新 schema 时记得同步修改。
 pub const SCHEMA_VERSION: u32 = 62;
+
+/// daemon 复用的查询/签名/PKI 库能力（tasks.md 19.1：自 `cli/` 迁入，行为不变）。
+/// 原路径 `cli::{external,file_query,grep,impact,issues_tests,pki,search,security,status,task}`
+/// 由 cli/mod.rs 保留过渡 re-export（19.4 删除 `cw` bin 后移除）。
+pub mod services;
