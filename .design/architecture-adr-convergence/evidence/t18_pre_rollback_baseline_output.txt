@@ -1,0 +1,40 @@
+{
+ "workspace_instance_id": "4baea3ff12c2ea5c",
+ "governance_workspace_id": 1,
+ "repo_id": 1,
+ "governance_status": "active",
+ "graph_snapshots_top3": [
+  [
+   1,
+   1
+  ]
+ ],
+ "graph_tables": [
+  "archived_files",
+  "blob_imports",
+  "blob_parses",
+  "blob_raw_calls",
+  "blob_symbols",
+  "blobs",
+  "call_versions",
+  "comments",
+  "defect_fixes",
+  "defect_patterns",
+  "file_symbol_versions",
+  "file_versions",
+  "git_oid_cache",
+  "overlay_entries",
+  "paths",
+  "resolution_scopes",
+  "resolved_edges",
+  "snapshot_entries",
+  "snapshots",
+  "sqlite_sequence",
+  "symbol_embeddings",
+  "symbol_rationale",
+  "symbol_summaries",
+  "test_runs"
+ ],
+ "k_file_count": 1381,
+ "rpc_status": "ok"
+}

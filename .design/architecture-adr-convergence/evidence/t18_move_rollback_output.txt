@@ -1,0 +1,22 @@
+daemon pid: 47904
+removed auto-created: callwarden.db (77824 bytes)
+removed auto-created: callwarden.db-wal (123632 bytes)
+removed auto-created: callwarden.db-shm (32768 bytes)
+restored: callwarden.db
+autostart: True
+daemon pid after restart: 32196
+query.status: rpc_status=ok file_count=1479
+cw search rc=0 lines=5
+cw task show rc=0
+{
+ "rollback": "callwarden.db 从 backups/ 移回原位（移库前置不满足：CG-D3 观察期未开始）",
+ "restored": [
+  "callwarden.db"
+ ],
+ "k_file_count": 1479,
+ "rpc_status": "ok",
+ "search_rc": 0,
+ "search_lines": 5,
+ "task_show_rc": 0,
+ "rollback_ok": true
+}

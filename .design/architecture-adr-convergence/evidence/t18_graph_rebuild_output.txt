@@ -1,0 +1,19 @@
+{
+ "snapshot_id": 1,
+ "tree_sha": "139c7cec490471e24e6b664e3d99e6aa4f420bb2",
+ "manifest_hash": "4b0fe1828eb77800af6f968e4320edfe3294ac0d9f9d2381962e71b8d838ade1",
+ "entry_count": 1473,
+ "blobs_ingested": 0,
+ "git_oid_cache_hits": 0,
+ "parses_new": 0,
+ "reused": true
+}
+query.status: rpc_status=ok file_count=1479
+{
+ "rebuild": "graph.db 删除重建",
+ "snapshot_id": 1,
+ "entry_count": 1473,
+ "k_file_count": 1479,
+ "rpc_status": "ok",
+ "rebuild_ok": true
+}

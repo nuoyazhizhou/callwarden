@@ -1,0 +1,19 @@
+daemon pid: 9664
+graph.db moved to drill-bak: True
+autostart: True
+daemon pid after restart: 13236
+query.status: rpc_status=ok file_count=2563
+cw search rc=0 lines=5
+  搜索结果: 'handle_metrics_summary' （共 2 个，显示前 2 个）:
+    [  1] depth=  2 [ ] fn       c:/git_work/callwarden/rust_ext/src/daemon/metrics_handlers.handle_metrics_summary
+           c:/git_work/callwarden/rust_ext/src/daemon/metrics_handlers.rs:111
+    [  2] depth=  ? [ ] fn       rust_ext/src/daemon/metrics_handlers.handle_metrics_summary
+           :122
+{
+ "drill": "graph.db 丢失模拟",
+ "rpc_status": "ok",
+ "file_count_fallback": 2563,
+ "search_rc": 0,
+ "search_lines": 5,
+ "drill_ok": true
+}

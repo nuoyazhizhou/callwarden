@@ -1,0 +1,27 @@
+copied: callwarden.pre-cutover-20261206_085954
+{
+ "generation": 1,
+ "symbol_count": 939087,
+ "call_count": 335538,
+ "workspace_instance_id": "4baea3ff12c2ea5c",
+ "snapshot_id": "7a4d80c648cc3600"
+}
+query.status: rpc_status=ok file_count=1479
+cw search rc=1 lines=1
+cw task show rc=1
+{
+ "verify": "移库后服务恢复（snapshot.publish db_path=旧库副本）",
+ "publish": {
+  "generation": 1,
+  "symbol_count": 939087,
+  "call_count": 335538,
+  "workspace_instance_id": "4baea3ff12c2ea5c",
+  "snapshot_id": "7a4d80c648cc3600"
+ },
+ "k_file_count": 1479,
+ "rpc_status": "ok",
+ "search_rc": 1,
+ "search_lines": 1,
+ "task_show_rc": 1,
+ "verify_ok": false
+}

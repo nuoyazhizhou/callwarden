@@ -1,0 +1,24 @@
+daemon pid: 35160
+moved: callwarden.db -> callwarden.pre-cutover-20261206_085954
+moved: callwarden.db-wal -> callwarden-wal.pre-cutover-20261206_085954
+moved: callwarden.db-shm -> callwarden-shm.pre-cutover-20261206_085954
+autostart: True
+daemon pid after restart: 47904
+Traceback (most recent call last):
+  File "c:\git_work\callwarden\.design\architecture-adr-convergence\evidence\t18_move_legacy_db.py", line 112, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "c:\git_work\callwarden\.design\architecture-adr-convergence\evidence\t18_move_legacy_db.py", line 74, in main
+    status = call_rpc("query.status", {"workspace_instance_id": "4baea3ff12c2ea5c"})
+  File "c:\git_work\callwarden\.design\architecture-adr-convergence\evidence\t18_move_legacy_db.py", line 36, in call_rpc
+    return client.call_with_autostart(method, params)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "c:\git_work\callwarden\server\daemon_client.py", line 2168, in call_with_autostart
+    return self.call(method, params)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "c:\git_work\callwarden\server\daemon_client.py", line 2123, in call
+    return self._handle_response(status, raw, rid, url)
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "c:\git_work\callwarden\server\daemon_client.py", line 2455, in _handle_response
+    raise DaemonRemoteError(str(code), str(message))
+callwarden.server.daemon_protocol.DaemonRemoteError: snapshot_not_ready: workspace 4baea3ff12c2ea5c 未发布 snapshot

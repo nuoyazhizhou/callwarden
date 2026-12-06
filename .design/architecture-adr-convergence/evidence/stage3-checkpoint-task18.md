@@ -667,4 +667,70 @@ autostart 拉起，env 就会把它改回旧库。这与 G-6 修的「配置无�
 - 验收 #6「移动旧库且旧库不得再被打开」**仍被代码图谱 cutover 阻塞**（§16.2），维持未执行；
 - 因此检查点维持 **5/6 NOT PASSED**，缺口仅剩 #6，需先完成「代码图谱读路径切到 graph.db」的独立任务。
 
+## 19. 复评 G：A 组闭环后的 #6 移库实测与回滚（2026-12-06，用户已授权移库）
+
+### 19.1 A 组前置闭环（全部 closed）
+
+| 卡 | 交付 | 关键提交 |
+| --- | --- | --- |
+| CG-A1（`T-1796108999469-6b442af4-sub-1`） | `view_api.rs file_symbols` 视图 + `snapshot_state.rs handle_query_file` 切面（失败回落旧路径） | `40cae55` |
+| CG-A2（`…-sub-2`） | `ViewRawCall/raw_calls` 读路径补建（规划偏差已披露） | `40cae55`（同文件复用） |
+| CG-A3（`…-sub-3`） | `handle_status`/`handle_metrics_summary` file_count K 层切面 + 4 helper + 6 单测 | `fd1c626` |
+
+A 组验收记录见 `cga1/cga2/cga3` 闭环证据（verdict V-a36c26…/V-46e4b88…/V-a30f111f…）。
+
+### 19.2 #6 执行记录（四阶段）
+
+| 阶段 | 动作 | 结果 |
+| --- | --- | --- |
+| 基线 | `t18_pre_rollback_baseline.py` | ws=`4baea3ff12c2ea5c`、repo_id=1、snapshot_id=1、K file_count=1381、graph 24 表 |
+| 回滚演练 | `t18_rollback_drill.py`：杀 daemon → `graph.db` 改名 → 重启 | **PASS**：query.status=ok、file_count=**2563**（K 层丢失 fail-soft 回落旧表）、cw search 2 结果（`drill_ok=true`） |
+| 重建 | `t18_graph_rebuild*.py`：`snapshot.build`（幂等 reused=true，entry_count=1473）+ overlay refresh（reread=6） | **PASS**：snapshot_id=1、file_count=**1479**（=1473+6，判据 `file_count >= entry_count`）、cw search/file 正常 |
+| 移库 | `t18_move_legacy_db.py`：旧库 3 文件移入 `backups/callwarden.pre-cutover-20261206_085954{,-wal,-shm}`，daemon 重启 pid 47904 | **服务不可用**：query.status 报 `snapshot_not_ready`（等待 15s 无效） |
+
+### 19.3 移库后恢复尝试与最终回滚
+
+- 恢复尝试：`snapshot.publish`（SnapshotDaemonState 重写版，`db_path`=backups 旧库的**临时副本**，
+  避免 checkpoint 改动存档字节）→ 发布成功（`snapshot_id=7a4d80c648cc3600`、symbol_count=939087），
+  `query.status` 恢复 `ok` / file_count=1479；但 **`cw search` 仍失败**
+  （`build_and_publish 失败: no such table: file_instances`）、**`cw task show` 失败**
+  （`no such table: workspaces`）——`t18_move_legacy_recover_output.txt`。
+- 根因（`snapshot_state.rs` L268-404 `get_store_or_load` 冷加载链）：daemon 重启后 snapshot_cache
+  为空，冷加载前置判据要求 `resolve_codegraph_db_path`（旧库路径）打开成功且有 `file_instances`
+  数据——旧库移走后该链必失败；且冷加载打开不存在的路径会由 SQLite 自动创建空库（实测生成
+  77KB 空 `callwarden.db`+wal+shm，已删除）。
+- **回滚**（`t18_move_rollback.py`）：停 daemon → 删自动创建空库（<1MB 守卫）→ 旧库 3 文件
+  **移回原位**（不删除任何数据）→ 重启（pid 32196）→ **服务完全恢复**：
+  `query.status=ok` / file_count=1479、`cw search` rc=0（5 结果）、`cw task show` rc=0。
+
+### 19.4 结论与矩阵更新
+
+| # | 条件 | 状态 |
+| --- | --- | --- |
+| 1 | 每生产 repo 符号偏差 ≤1% | PASS（§14.3，0.29%） |
+| 2 | Layer_H 迁移计数一致 | PASS（§11.1/§11.2） |
+| 3 | W1–W8 不慢于阶段 0 基线 | PASS（§15.3，8/8 中位数） |
+| 4 | 回滚：配置指回旧库、服务可用 | **PASS**（§19.2 回滚演练：K 层丢失 fail-soft 回落旧表 2563，服务可用） |
+| 5 | 删除并重建 `graph.db` | **PASS**（§19.2 重建：1473+6=1479，服务正常） |
+| 6 | 移动 `callwarden.db` 到 `backups/`（不删除） | **演练已执行、回滚 PASS、移库待 CG-D3**（§19.3） |
+
+- **#6 实测结论**：A 组闭环 ≠ 可移库。A 组完成的是「K 层可用时的读路径优先」，daemon 快照生命周期
+  （冷加载）仍以旧库为权威源；移库后 `cw search`/`cw task show` 不可用，仅 `query.status` 可经手动
+  `snapshot.publish` 恢复。回滚路径已实测 PASS（旧库移回原位即恢复）。
+- **#6 正式前置**（cutover-plan L177-191）：C 组能力补全（CG-C1 正文三级回源、CG-C2 FTS5 检索——
+  「完全停止打开旧库」）+ CG-D3（停写旧库 → 观察期 ≥7 天零回退 → 移库）。**观察期尚未开始**。
+- 检查点整体：**5/6 PASS + #6 已实测并回滚（移交 CG-D3）**。#6 的最终关闭依赖 CG-D3 验收
+  「移库后 cw 全命令可用」。
+- **gap 登记（owner_route=planner）**：#6 排期归属 CG-D3（观察期前置），建议 Planner 复核任务树时
+  把「C 组完成 → 观察期 → CG-D3 移库」纳入阶段 4/5 任务链，检查点 #6 以 CG-D3 闭环为关闭条件。
+
+### 19.5 证据文件清单（本节）
+
+`t18_pre_rollback_baseline_{,output}.txt`、`t18_rollback_drill_{,.py,output}.txt`、
+`t18_graph_rebuild{,_step2}.py` + `t18_graph_rebuild_output.txt`、
+`t18_move_legacy_db.py` + `t18_move_legacy_db_output.txt`、
+`t18_move_legacy_recover.py` + `t18_move_legacy_recover_output.txt`、
+`t18_move_legacy_verify.py` + `t18_move_legacy_verify_output.txt`、
+`t18_move_rollback.py` + `t18_move_rollback_output.txt`。
+
 
