@@ -5416,5 +5416,19 @@
     "updated_at": "2026-12-06",
     "evidence_path": ".design/architecture-adr-convergence/evidence/t20-register-missing-rpc.md",
     "evidence_hash": "sha256:d6d5f6367139b3efa760c2410a76935be6e5653c20bd3b28e4db2a4e637747f5"
+  },
+  "t1796110768178_step2_replace_20261206": {
+    "task_id": "T-1796110768178-3a8e23cc",
+    "step_id": "S-1796110768207-3c3cff68",
+    "commit_id": "3b7bf4cec4247ead63e7a8e58d72b4b8d9e57cbd",
+    "status": "new_in_master",
+    "scope": "20.2 替换 db/db_base.py 调用点：_get_graph_store 恒定 return None；_init_schema 删除 storage_initialize_or_migrate/sqlite_migrate_schema 两个 Rust 调用块（compat 校验 + 9 项辅助 schema 补齐保留为无条件 Python 路径）；_get_current_version 删除 Rust 短路；_connect 的 foreign_keys 环境开关行为保留未动",
+    "evidence_sha256": "35632f6702a197678519dd8c817619e676c6e51a844d0142045c07ae7446f880",
+    "verified_status": "in_progress/20.2 done; py_compile+import OK; 冒烟 4 断言 PASS; 测试子集 109 passed; GraphStore 断言类 5 项预期失败归 20.8; db_build/rust_parser_facade 按 20.1 登记保留",
+    "note": "message includes task_id; snapshot_id=7a4d80c648cc3600；租约 L-0d6bed618864e473 fencing=1；db_base.py callwarden_core 实际导入/调用归零（残余仅注释）",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+    "updated_at": "2026-12-06",
+    "evidence_path": ".design/architecture-adr-convergence/evidence/t20-replace-build-base-callsites.md",
+    "evidence_hash": "sha256:35632f6702a197678519dd8c817619e676c6e51a844d0142045c07ae7446f880"
   }
 }
