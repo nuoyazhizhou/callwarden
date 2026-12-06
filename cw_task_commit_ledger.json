@@ -5497,5 +5497,19 @@
     "updated_at": "2026-12-06",
     "evidence_path": ".design/architecture-adr-convergence/evidence/t19-deprecate-graph.md",
     "evidence_hash": "sha256:6b813a42a26d09de4a7fbe7244f234f8167f9ba3dc2bdc5dd8f4ee02f75070d1"
+  },
+  "t1796110768178_step206c1_cli_daemon_failclosed_20261206": {
+    "task_id": "T-1796110768178-3a8e23cc",
+    "step_id": "S-1796110768207-3c3e57f0",
+    "commit_id": "58021927998c95d01314cd20722539cbdd4bcc37",
+    "status": "new_in_master",
+    "scope": "20.6-C1（1/5）：server/daemon_client.py route_task_write/read 重写 2 参 daemon 单轨（route_worker_call/_is_task_write 整删、assert_supersede_no_local_fallback 仅对 supersede 策略方法生效）；cli/main.py 删 37 个 _local* 函数与 41 处 3 参调用；server/web_gateway.py 删 _no_local_fallback；rust_ext task_collab_shared.rs TASK_CREATE_FROZEN_FIELDS 加 client_class（既有回归修复）；tests 19 文件适配",
+    "evidence_sha256": "dcd312c199565af3260073e1b43534acbcaa56204331f1a88b16f06c023c9ecf",
+    "verified_status": "in_progress/20.6 C1 done; py_compile 20 文件 OK; 单测 133 passed; e2e 22 passed（cargo release 11m53s 重编译后）; cw stats/--help 冒烟 exit 0",
+    "note": "message includes task_id；+388/-1059 净删 671 行；e2e 原 1 failed（test_close_keeps_child_gate 的 client_class 被 frozen contract 拒绝）修复后转绿；C2-C5 待续（server/ 残余、cicd/、db/ 物理删除、tests/ 清理）",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+    "updated_at": "2026-12-06",
+    "evidence_path": ".design/architecture-adr-convergence/evidence/t20-6-c1-cli-daemon-failclosed.md",
+    "evidence_hash": "sha256:dcd312c199565af3260073e1b43534acbcaa56204331f1a88b16f06c023c9ecf"
   }
 }
