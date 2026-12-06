@@ -278,9 +278,9 @@ class TestToolRouteContract:
 
         monkeypatch.setattr(module, "_route", fake_route)
         q = _register_tools(module)
-        with patch(f"{module.__name__}.get_db") as mock_db:
-            out = q[tool_name](**call_kwargs)
-            mock_db.assert_not_called()
+        # 20.6-C4：get_db 本地门面已物理删除 —— 结构上不存在 SQLite fallback 出口
+        assert not hasattr(module, "get_db")
+        out = q[tool_name](**call_kwargs)
         assert out == {"ok": True}
         assert seen["method"] == rpc_method
         assert seen["op"] == "READ_ONLY"
@@ -300,7 +300,7 @@ class TestToolRouteContract:
 
         monkeypatch.setattr(module, "_route", fake_route)
         q = _register_tools(module)
-        with patch(f"{module.__name__}.get_db") as mock_db:
-            with pytest.raises(DaemonRemoteError):
-                q[tool_name](**call_kwargs)
-            mock_db.assert_not_called()
+        # 20.6-C4：get_db 本地门面已物理删除 —— 结构上不存在 SQLite fallback 出口
+        assert not hasattr(module, "get_db")
+        with pytest.raises(DaemonRemoteError):
+            q[tool_name](**call_kwargs)

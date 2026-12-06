@@ -33,7 +33,7 @@ get_metrics 不依赖 db.conn（走 HttpDaemonRpcClient / 本地 MetricsCollecto
 
 from typing import Optional
 
-from .._mcp_common import _get_daemon_client, _get_db_path_for_daemon, get_db  # noqa: F401 —— re-export facade：测试与 legacy HTTP 路径经本模块访问（lint 第三批曾误删）
+from .._mcp_common import _get_daemon_client, _get_db_path_for_daemon  # noqa: F401 —— re-export facade：测试与 legacy HTTP 路径经本模块访问（lint 第三批曾误删）
 
 from mcp.server.fastmcp import FastMCP
 

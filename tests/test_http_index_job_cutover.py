@@ -131,13 +131,12 @@ class TestToolsRouteViaThinShell:
 
         # patch 模块内 `_route`（工具体唯一调用点）
         monkeypatch.setattr(module, "_route", fake_route)
-        with patch(f"{module.__name__}.get_db") as mock_get_db:
-            for name, fn in tools.items():
-                args, kwargs = _make_call_args(fn)
-                # 回包透传：工具体原样返回 `_route` 结果
-                assert fn(*args, **kwargs) == {"routed": calls[-1][0]}, name
-            # 无 SQLite fallback 证明：路由范式下 get_db 从未被调用
-            mock_get_db.assert_not_called()
+        # 20.6-C4：get_db 本地门面已物理删除 —— 结构上不存在 SQLite fallback 出口
+        assert not hasattr(module, "get_db"), "生产侧不得再暴露本地 DB 门面"
+        for name, fn in tools.items():
+            args, kwargs = _make_call_args(fn)
+            # 回包透传：工具体原样返回 `_route` 结果
+            assert fn(*args, **kwargs) == {"routed": calls[-1][0]}, name
         # 每个工具恰好一次 `_route`，三元组形状合法
         assert len(calls) == len(tools)
         for method, params, op_class in calls:
@@ -223,11 +222,10 @@ class TestFailClosedWithoutDaemon:
         tools = _register_tools(module)
         name, fn = next(iter(tools.items()))
         args, kwargs = _make_call_args(fn)
-        with patch(f"{module.__name__}.get_db") as mock_get_db:
-            with pytest.raises((DaemonRemoteError, DaemonUnavailableError)) as ei:
-                fn(*args, **kwargs)
-            # 无 SQLite fallback 证明：fail-closed 时本地 DB 从未被触达
-            mock_get_db.assert_not_called()
+        # 20.6-C4：get_db 本地门面已物理删除 —— 结构上不存在 SQLite fallback 出口
+        assert not hasattr(module, "get_db"), "生产侧不得再暴露本地 DB 门面"
+        with pytest.raises((DaemonRemoteError, DaemonUnavailableError)) as ei:
+            fn(*args, **kwargs)
         assert "E_HTTP_" in str(ei.value), (
             f"{name} 应以 HTTP fail-closed 错误码终止，实际: {ei.value}"
         )

@@ -74,7 +74,7 @@ class TestA15IgnoreSpecPathspecIntegration:
 
     @pytest.fixture(scope="class")
     def source(self) -> str:
-        return (ROOT / "analyzers" / "ignore_spec.py").read_text(encoding="utf-8")
+        return (ROOT / "db" / "ignore_spec.py").read_text(encoding="utf-8")
 
     def test_pathspec_import_with_fallback(self, source: str):
         """pathspec 导入必须用 try/except，缺失时降级。"""
@@ -133,7 +133,7 @@ class TestA15CharacterClassSupport:
 
     def test_character_class_positive_match(self):
         """[abc].py 应匹配 a.py / b.py / c.py。"""
-        from callwarden.analyzers.ignore_spec import IgnoreMatcher
+        from callwarden.db.ignore_spec import IgnoreMatcher
         m = IgnoreMatcher("/fake/root")
         m.add_default_rules(["[abc].py"])
         assert m.is_ignored("a.py")
@@ -144,7 +144,7 @@ class TestA15CharacterClassSupport:
 
     def test_character_class_range_match(self):
         """[a-c].py 应匹配 a.py / b.py / c.py。"""
-        from callwarden.analyzers.ignore_spec import IgnoreMatcher
+        from callwarden.db.ignore_spec import IgnoreMatcher
         m = IgnoreMatcher("/fake/root")
         m.add_default_rules(["[a-c].py"])
         assert m.is_ignored("a.py")
@@ -154,7 +154,7 @@ class TestA15CharacterClassSupport:
 
     def test_character_class_negated_match(self):
         """[!abc].py 应匹配 d.py 但不匹配 a.py。"""
-        from callwarden.analyzers.ignore_spec import IgnoreMatcher
+        from callwarden.db.ignore_spec import IgnoreMatcher
         m = IgnoreMatcher("/fake/root")
         m.add_default_rules(["[!abc].py"])
         assert m.is_ignored("d.py")
@@ -183,7 +183,7 @@ class TestA15TrailingSpaceSemantics:
         gitignore = tmp_path / ".gitignore"
         # "foo.txt   " 行末有 3 个空格，应等价于 "foo.txt"
         gitignore.write_text("foo.txt   \n", encoding="utf-8")
-        from callwarden.analyzers.ignore_spec import IgnoreMatcher
+        from callwarden.db.ignore_spec import IgnoreMatcher
         m = IgnoreMatcher(str(tmp_path))
         m.load_workspace_ignores()
         # "foo.txt" 应被忽略（尾随空格被去除后等价于 "foo.txt"）
@@ -195,7 +195,7 @@ class TestA15TrailingSpaceSemantics:
         # "foo.txt\\ \\ \\ " 表示 "foo.txt   "（带 3 个空格的文件名）
         # pathspec 支持 \\ 转义尾随空格
         gitignore.write_text("foo.txt\\ \\ \\ \n", encoding="utf-8")
-        from callwarden.analyzers.ignore_spec import IgnoreMatcher
+        from callwarden.db.ignore_spec import IgnoreMatcher
         m = IgnoreMatcher(str(tmp_path))
         m.load_workspace_ignores()
         # 带空格的文件名应被忽略
@@ -234,7 +234,7 @@ class TestA15NegationAfterPrune:
         src_dir.mkdir()
         (src_dir / ".gitignore").write_text("!keep.log\n", encoding="utf-8")
 
-        from callwarden.analyzers.ignore_spec import IgnoreMatcher
+        from callwarden.db.ignore_spec import IgnoreMatcher
         m = IgnoreMatcher(str(tmp_path))
         m.load_workspace_ignores()
         # 根目录 *.log 被忽略
@@ -260,7 +260,7 @@ class TestA15NegationAfterPrune:
         build_dir.mkdir()
         (build_dir / ".gitignore").write_text("!keep.txt\n", encoding="utf-8")
 
-        from callwarden.analyzers.ignore_spec import IgnoreMatcher
+        from callwarden.db.ignore_spec import IgnoreMatcher
         m = IgnoreMatcher(str(tmp_path))
         m.load_workspace_ignores()
         # build/ 整体被忽略
@@ -328,28 +328,28 @@ class TestA15IgnoreMatcherBackwardCompat:
 
     def test_global_rules_attribute_exists(self):
         """global_rules 属性必须存在（用于 source 追溯）。"""
-        from callwarden.analyzers.ignore_spec import IgnoreMatcher
+        from callwarden.db.ignore_spec import IgnoreMatcher
         m = IgnoreMatcher("/fake/root")
         assert hasattr(m, "global_rules")
         assert m.global_rules == []
 
     def test_dir_rules_attribute_exists(self):
         """dir_rules 属性必须存在。"""
-        from callwarden.analyzers.ignore_spec import IgnoreMatcher
+        from callwarden.db.ignore_spec import IgnoreMatcher
         m = IgnoreMatcher("/fake/root")
         assert hasattr(m, "dir_rules")
         assert m.dir_rules == {}
 
     def test_add_default_rules_populates_global_rules(self):
         """add_default_rules 应当填充 global_rules 元数据列表。"""
-        from callwarden.analyzers.ignore_spec import IgnoreMatcher
+        from callwarden.db.ignore_spec import IgnoreMatcher
         m = IgnoreMatcher("/fake/root")
         m.add_default_rules(["*.pyc", "build/"])
         assert len(m.global_rules) == 2
 
     def test_is_ignored_basic_glob(self):
         """is_ignored 基础 *.pyc 匹配应正常工作。"""
-        from callwarden.analyzers.ignore_spec import IgnoreMatcher
+        from callwarden.db.ignore_spec import IgnoreMatcher
         m = IgnoreMatcher("/fake/root")
         m.add_default_rules(["*.pyc"])
         assert m.is_ignored("foo.pyc")
@@ -358,7 +358,7 @@ class TestA15IgnoreMatcherBackwardCompat:
 
     def test_filter_files_returns_unignored(self):
         """filter_files 应返回未忽略的文件列表。"""
-        from callwarden.analyzers.ignore_spec import IgnoreMatcher
+        from callwarden.db.ignore_spec import IgnoreMatcher
         m = IgnoreMatcher("/fake/root")
         m.add_default_rules(["*.pyc"])
         result = m.filter_files(["a.py", "b.pyc", "c.py", "d.pyc"])
@@ -369,7 +369,7 @@ class TestA15IgnoreMatcherBackwardCompat:
 
     def test_ignore_rule_class_still_exists(self):
         """IgnoreRule 类必须保留（元数据载体）。"""
-        from callwarden.analyzers.ignore_spec import IgnoreRule
+        from callwarden.db.ignore_spec import IgnoreRule
         # 必须能构造
         r = IgnoreRule(
             pattern="*.pyc",
@@ -384,14 +384,14 @@ class TestA15IgnoreMatcherBackwardCompat:
 
     def test_parse_ignore_line_still_exists(self):
         """parse_ignore_line 函数必须保留。"""
-        from callwarden.analyzers.ignore_spec import parse_ignore_line
+        from callwarden.db.ignore_spec import parse_ignore_line
         r = parse_ignore_line("*.pyc", source="default")
         assert r is not None
         assert r.pattern == "*.pyc"
 
     def test_load_ignore_file_still_exists(self):
         """load_ignore_file 函数必须保留。"""
-        from callwarden.analyzers.ignore_spec import load_ignore_file
+        from callwarden.db.ignore_spec import load_ignore_file
         # 对不存在文件返回空列表
         result = load_ignore_file("/nonexistent/.gitignore")
         assert result == []
@@ -410,7 +410,7 @@ class TestA15IntegrationScenarios:
 
     def test_complex_glob_patterns(self):
         """复杂 ** 与 / 组合场景。"""
-        from callwarden.analyzers.ignore_spec import IgnoreMatcher
+        from callwarden.db.ignore_spec import IgnoreMatcher
         m = IgnoreMatcher("/fake/root")
         m.add_default_rules([
             "docs/**/*.md",      # docs 下任意深度 .md
@@ -430,7 +430,7 @@ class TestA15IntegrationScenarios:
 
     def test_directory_only_pattern(self):
         """dir_only 模式（/ 后缀）只匹配目录。"""
-        from callwarden.analyzers.ignore_spec import IgnoreMatcher
+        from callwarden.db.ignore_spec import IgnoreMatcher
         m = IgnoreMatcher("/fake/root")
         m.add_default_rules(["build/"])
         # 目录
@@ -441,7 +441,7 @@ class TestA15IntegrationScenarios:
 
     def test_anchored_root_pattern(self):
         """锚定根目录模式（/ 前缀）只匹配根目录。"""
-        from callwarden.analyzers.ignore_spec import IgnoreMatcher
+        from callwarden.db.ignore_spec import IgnoreMatcher
         m = IgnoreMatcher("/fake/root")
         m.add_default_rules(["/out"])
         assert m.is_ignored("out")
@@ -451,7 +451,7 @@ class TestA15IntegrationScenarios:
 
     def test_negation_in_same_file(self):
         """同一文件中的 negation（last-match-wins）。"""
-        from callwarden.analyzers.ignore_spec import IgnoreMatcher
+        from callwarden.db.ignore_spec import IgnoreMatcher
         m = IgnoreMatcher("/fake/root")
         m.add_default_rules([
             "*.log",
@@ -469,7 +469,7 @@ class TestA15IntegrationScenarios:
         src_dir.mkdir()
         (src_dir / ".gitignore").write_text("!*.tmp\n", encoding="utf-8")
 
-        from callwarden.analyzers.ignore_spec import IgnoreMatcher
+        from callwarden.db.ignore_spec import IgnoreMatcher
         m = IgnoreMatcher(str(tmp_path))
         m.load_workspace_ignores()
         # 根目录 *.tmp 被忽略

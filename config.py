@@ -759,27 +759,11 @@ def scan_subprojects(root_dir: str, max_depth: int = 5,
 # 自动 .callwardenignore 生成（基于 749 仓库基准测试总结）
 # ============================================
 
-# 默认基线规则（与 db_build.py _load_ignore_patterns 的 default_ignores 保持一致）
-# 这些规则已硬编码内置，auto_generate_ignore 不会重复生成
-_DEFAULT_IGNORE_PATTERNS = frozenset({
-    ".git/", "node_modules/", ".next/",
-    "__pycache__/", ".venv/", "venv/", "env/", ".tox/", "*.egg-info/",
-    "target/", "dist/", "build/", "out/", "output/", "outputs/",
-    "obj/", "bin/", "rootfs/", "staging/", "sysroot/", "ccache/",
-    "prebuilt/", "prebuilts/", "blob/", "toolchain/", "toolchains/",
-    "ndk/", "jdk/",
-    "thirdParty/", "third_party/", "vendor/",
-    "autogen/", "auto_gen/", "generated/", "gen/", "generated_src/",
-    "proto_gen/", "protobuf_gen/", "grpc_gen/", "moc/",
-    "*.pb.cc", "*.pb.h", "*.pb.go",
-    "*_pb2.py", "*_pb2.pyi", "*_pb2_grpc.py",
-    "*.grpc.cc", "*.grpc.h",
-    "moc_*.cpp", "ui_*.h", "qrc_*.cpp",
-    "*.pyc", "*.pyo",
-    ".repo/",
-})
+# 默认基线规则不再在 Python 侧维护副本（20.6-C4，T-1796110768178-3a8e23cc）：
+# 内置忽略（.git / node_modules / build / __pycache__ 等）由 daemon/Rust 忽略层
+# 统一兜底；本模块只依据"第三方目录特征"避免生成已知第三方目录的重复建议。
 
-# 已知第三方库目录名（与 db_build.py _THIRD_PARTY_DIR_NAMES 保持一致）
+# 已知第三方库目录名（识别特征，非忽略规则副本）
 _KNOWN_THIRD_PARTY_DIRS = frozenset({
     "node_modules", "vendor", "third_party", "thirdparty", "3rdparty",
     "bower_components", "jspm_packages", "web_modules",
@@ -806,8 +790,8 @@ def auto_generate_ignore(project_root: str, dry_run: bool = True) -> Dict:
     5. 资源文件目录（hex_array/lvgl_resource）
     6. 大文件（> 500KB 的单个源码文件）
 
-    生成的规则只包含项目特有的，不重复默认基线（.git/ node_modules/ build/ 等）。
-    合并到现有 .callwardenignore 时保留用户手写规则。
+    生成的规则只包含项目特有的，不重复已知第三方目录（node_modules / vendor 等，
+    由 daemon/Rust 内置忽略层兜底）。合并到现有 .callwardenignore 时保留用户手写规则。
 
     Args:
         project_root: 项目根目录
@@ -853,8 +837,8 @@ def auto_generate_ignore(project_root: str, dry_run: bool = True) -> Dict:
             return  # 用户已手写
         if pattern in new_set or bare in new_set:
             return  # 已添加
-        # 检查是否被默认基线覆盖
-        if pattern in _DEFAULT_IGNORE_PATTERNS or bare in _DEFAULT_IGNORE_PATTERNS:
+        # 已知第三方目录由 daemon/Rust 内置忽略层覆盖，不再生成重复建议
+        if bare in _KNOWN_THIRD_PARTY_DIRS:
             default_covered.add(pattern)
             return
         new_patterns.append(pattern)
@@ -1476,10 +1460,6 @@ CONTAINER_MOUNT_MAPPINGS = {}
 # daemon 运行模式
 DAEMON_MODE = os.environ.get("CW_DAEMON_MODE", "auto")
 
-# 任务写入策略：共享用户库默认必须经过 daemon 单写点。
-# isolated 仅用于单进程测试、离线迁移或明确维护窗口。
-TASK_WRITE_POLICY = os.environ.get("CW_TASK_WRITE_POLICY", "shared")
-
 
 def resolve_container_path(path: str, container_mappings: dict = None) -> str:
     """将容器内路径解析为宿主机路径。"""
@@ -1620,19 +1600,6 @@ def is_daemon_required() -> bool:
     if mode in ("local", "legacy"):
         return not _is_test_mode()
     return True
-
-
-def get_task_write_policy() -> str:
-    """获取任务写入策略。
-
-    shared 是安全默认值：local 模式也不能绕过 daemon 写任务库。
-    isolated 是显式 opt-in，仅允许单进程维护或测试使用。
-    """
-    policy = os.environ.get("CW_TASK_WRITE_POLICY", "").lower()
-    if policy in ("shared", "isolated"):
-        return policy
-    policy = str(TASK_WRITE_POLICY).lower()
-    return policy if policy in ("shared", "isolated") else "shared"
 
 
 def is_daemon_available(endpoint: Optional[str] = None) -> bool:

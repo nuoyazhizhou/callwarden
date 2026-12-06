@@ -27,7 +27,6 @@ from ..i18n import t
 
 
 
-from ._mcp_common import get_db  # noqa: F401 (供外部模块复用)
 
 
 

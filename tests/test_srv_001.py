@@ -7,7 +7,8 @@ fixture 矩阵（task SRV-001 step[2] check_items）：
 - unavailable：daemon 不可用（DaemonUnavailableError，fail-closed）；
 - restart：首次不可用后恢复。
 
-不变量断言：迁移后 `_get_db_path_for_daemon` 不再调用 `get_db`（无本地 SQLite authority）。
+不变量断言：`_get_db_path_for_daemon` 只经 daemon RPC 取路径；`get_db` 本地
+单例门面已随 20.6-C4 物理删除（模块内无任何本地 SQLite authority 出口）。
 """
 
 import pytest
@@ -81,17 +82,12 @@ def test_restart_recovers(monkeypatch):
 
 
 def test_no_get_db_called_after_migration(monkeypatch):
-    # 迁移后 _get_db_path_for_daemon 不得再调用 get_db（无本地 SQLite authority）。
-    calls = []
-
-    def fake_get_db(*a, **k):
-        calls.append(1)
-        raise AssertionError("_get_db_path_for_daemon 不应再调用 get_db")
-
-    monkeypatch.setattr(_mcp_common, "get_db", fake_get_db)
+    # 20.6-C4（T-1796110768178-3a8e23cc）：`get_db` 本地单例门面已物理删除，
+    # 模块层不存在任何本地 SQLite authority 出口（比"不被调用"更强的结构保证）。
+    assert not hasattr(_mcp_common, "get_db")
+    assert not hasattr(_mcp_common, "_db_instance")
     _patch_rpc(
         monkeypatch,
         lambda method, params=None: {"db_path": "/x/callwarden.db"},
     )
     assert _mcp_common._get_db_path_for_daemon() == "/x/callwarden.db"
-    assert calls == []

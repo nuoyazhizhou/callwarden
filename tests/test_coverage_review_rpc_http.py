@@ -280,9 +280,9 @@ class TestToolRouteContract:
 
         monkeypatch.setattr(tools_summary, "_route", fake_route)
         q = _register_tools(tools_summary)
-        with patch("callwarden.server.tools.tools_summary.get_db") as mock_db:
-            out = q[tool_name](**call_kwargs)
-            mock_db.assert_not_called()
+        # 20.6-C4：get_db 本地门面已物理删除 —— 结构上不存在 SQLite fallback 出口
+        assert not hasattr(tools_summary, "get_db")
+        out = q[tool_name](**call_kwargs)
         assert out == {"ok": True}
         assert seen["method"] == rpc_method
         assert seen["op"] == "READ_ONLY"
@@ -302,10 +302,10 @@ class TestToolRouteContract:
 
         monkeypatch.setattr(tools_summary, "_route", fake_route)
         q = _register_tools(tools_summary)
-        with patch("callwarden.server.tools.tools_summary.get_db") as mock_db:
-            with pytest.raises(DaemonRemoteError):
-                q[tool_name](**call_kwargs)
-            mock_db.assert_not_called()
+        # 20.6-C4：get_db 本地门面已物理删除 —— 结构上不存在 SQLite fallback 出口
+        assert not hasattr(tools_summary, "get_db")
+        with pytest.raises(DaemonRemoteError):
+            q[tool_name](**call_kwargs)
 
     def test_runtime_role_is_never_client_side_branched(self, monkeypatch):
         """工具层不做 HTTP/local 分支：无论 transport 如何都走同一 `_route` 契约。

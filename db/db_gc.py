@@ -20,7 +20,7 @@ db_gc.py
 依赖：
 - file_instances 表（status 字段）
 - archived_files 表（v14 新增）
-- IgnoreMatcher（analyzers/ignore_spec.py）
+- IgnoreMatcher（db/ignore_spec.py，20.6-C4 由 analyzers/ 迁入测试支持层）
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ import time
 import traceback
 from typing import Any, Dict, List, Optional
 
-from ..analyzers.ignore_spec import IgnoreMatcher
+from .ignore_spec import IgnoreMatcher
 from ..i18n import t
 
 

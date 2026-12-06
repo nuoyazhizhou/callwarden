@@ -301,9 +301,9 @@ class TestToolRouteContract:
 
         monkeypatch.setattr(tools_summary, "_route", fake_route)
         q = _register_tools(tools_summary)
-        with patch("callwarden.server.tools.tools_summary.get_db") as mock_db:
-            out = q[tool_name](**call_kwargs)
-            mock_db.assert_not_called()
+        # 20.6-C4：get_db 本地门面已物理删除 —— 结构上不存在 SQLite fallback 出口
+        assert not hasattr(tools_summary, "get_db")
+        out = q[tool_name](**call_kwargs)
         assert out == {"ok": True}
         assert seen["method"] == rpc_method
         assert seen["op"] == "READ_ONLY"
@@ -323,10 +323,10 @@ class TestToolRouteContract:
 
         monkeypatch.setattr(tools_summary, "_route", fake_route)
         q = _register_tools(tools_summary)
-        with patch("callwarden.server.tools.tools_summary.get_db") as mock_db:
-            with pytest.raises(DaemonRemoteError):
-                q[tool_name](**call_kwargs)
-            mock_db.assert_not_called()
+        # 20.6-C4：get_db 本地门面已物理删除 —— 结构上不存在 SQLite fallback 出口
+        assert not hasattr(tools_summary, "get_db")
+        with pytest.raises(DaemonRemoteError):
+            q[tool_name](**call_kwargs)
 
     def test_task_get_defect_correlation_route_read_only_rpc(self, monkeypatch):
         """tools_task.get_defect_correlation 同样经 `_route` 下发（Rust native 同名 RPC）。"""
@@ -414,9 +414,9 @@ class TestToolRouteContract:
 
         monkeypatch.setattr(tools_summary, "_route", fake_route)
         q = _register_tools(tools_summary)
-        with patch("callwarden.server.tools.tools_summary.get_db") as mock_db:
-            result = q["defect_learn"]("deadbeef")
-            mock_db.assert_not_called()
+        # 20.6-C4：get_db 本地门面已物理删除 —— 结构上不存在 SQLite fallback 出口
+        assert not hasattr(tools_summary, "get_db")
+        result = q["defect_learn"]("deadbeef")
         assert result == {"learned": True, "pattern_id": "DP-1"}
         assert seen["method"] == "defect_learn"
         assert seen["params"] == {"fix_commit_hash": "deadbeef"}

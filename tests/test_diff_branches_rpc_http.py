@@ -281,9 +281,9 @@ class TestToolRouteContract:
 
         monkeypatch.setattr(tools_security, "_route", fake_route)
         q = _register_tools(tools_security)
-        with patch("callwarden.server.tools.tools_security.get_db") as mock_db:
-            out = q["diff_branches"]("main", "feature-x")
-            mock_db.assert_not_called()
+        # 20.6-C4：get_db 本地门面已物理删除 —— 结构上不存在 SQLite fallback 出口
+        assert not hasattr(tools_security, "get_db")
+        out = q["diff_branches"]("main", "feature-x")
         assert out["unchanged_count"] == 0
         assert seen["method"] == "query.diff_branches"
         assert seen["op"] == "READ_ONLY"
@@ -311,10 +311,10 @@ class TestToolRouteContract:
 
         monkeypatch.setattr(tools_security, "_route", fake_route)
         q = _register_tools(tools_security)
-        with patch("callwarden.server.tools.tools_security.get_db") as mock_db:
-            with pytest.raises(DaemonRemoteError):
-                q["diff_branches"]("main", "feature-x")
-            mock_db.assert_not_called()
+        # 20.6-C4：get_db 本地门面已物理删除 —— 结构上不存在 SQLite fallback 出口
+        assert not hasattr(tools_security, "get_db")
+        with pytest.raises(DaemonRemoteError):
+            q["diff_branches"]("main", "feature-x")
 
 
 # ============================================================
@@ -344,9 +344,9 @@ class TestImportGitHistoryRoute:
 
         monkeypatch.setattr(tools_workspace, "_route", fake_route)
         q = _register_tools(tools_workspace)
-        with patch("callwarden.server.tools.tools_workspace.get_db") as mock_db:
-            out = q["import_git_history"](max_commits=50)
-            mock_db.assert_not_called()
+        # 20.6-C4：get_db 本地门面已物理删除 —— 结构上不存在 SQLite fallback 出口
+        assert not hasattr(tools_workspace, "get_db")
+        out = q["import_git_history"](max_commits=50)
         assert out == {"ok": True, "imported": 10}
         assert seen["method"] == "task.job_submit"
         assert seen["op"] == "PROTECTED_MUTATION"
@@ -372,7 +372,7 @@ class TestImportGitHistoryRoute:
 
         monkeypatch.setattr(tools_workspace, "_route", fake_route)
         q = _register_tools(tools_workspace)
-        with patch("callwarden.server.tools.tools_workspace.get_db") as mock_db:
-            with pytest.raises(DaemonRemoteError):
-                q["import_git_history"](max_commits=5)
-            mock_db.assert_not_called()
+        # 20.6-C4：get_db 本地门面已物理删除 —— 结构上不存在 SQLite fallback 出口
+        assert not hasattr(tools_workspace, "get_db")
+        with pytest.raises(DaemonRemoteError):
+            q["import_git_history"](max_commits=5)

@@ -8,14 +8,9 @@ analyzers/__init__.py
 from .call_chain import CallChainMixin
 from .issues import IssueAnalyzerMixin
 from .coverage import CoverageMixin
-from .ignore_spec import IgnoreMatcher, IgnoreRule, parse_ignore_line, load_ignore_file
 
 __all__ = [
     "CallChainMixin",
     "IssueAnalyzerMixin",
     "CoverageMixin",
-    "IgnoreMatcher",
-    "IgnoreRule",
-    "parse_ignore_line",
-    "load_ignore_file",
 ]

@@ -1,14 +1,13 @@
 """MCP 服务器公共依赖（daemon client 与受限配置读取），供 mcp_server.py 与 server/tools/* 复用
 
 T03（cw-rust-client-convergence）：Python 层收敛为纯 client 薄壳。
-- `get_db()` 仅保留**配置读取**能力（workspace root 解析），不再承载业务 SQL；
-  业务查询/写入全部经 daemon RPC（route_rpc）。
+- 业务查询/写入全部经 daemon RPC（route_rpc），无本地 CodeGraphDB 门面。
 - `_call_daemon_rpc` 增强 fail-closed：daemon 不可用抛 DaemonUnavailableError，
   绝不回退本地 SQLite/CodeGraphDB。
 
-db/ 退休验收③（P1-1）：本模块不再在**模块级**导入 ``CodeGraphDB``，
-``CodeGraphDB`` 仅在 ``get_db()`` 函数体内懒加载（该函数全仓零调用，
-保留仅为兼容既有 ``patch("...get_db")`` 回退契约断言与外部 API）。
+20.6-C4（T-1796110768178-3a8e23cc）：`get_db()` 本地 DB 单例门面已删除
+（全仓零调用，仅测试 patch 断言使用）；db/ 按路线 B 保留为仅测试支持层，
+生产侧零 db 导入由 `tests/convergence/test_db_retire_prod_purity.py` 锁定。
 """
 from __future__ import annotations
 
@@ -16,9 +15,6 @@ import os
 from typing import Any, Dict, Optional
 
 from ..i18n import t
-
-
-_db_instance: Optional[CodeGraphDB] = None  # noqa: F821 -- P1-1 惰性引用
 
 
 def _get_daemon_client():
@@ -98,54 +94,3 @@ def _get_db_path_for_daemon() -> str:
     if isinstance(result, dict):
         return result.get("db_path", "")
     return result or ""
-
-
-def get_db(workspace: Optional[str] = None) -> CodeGraphDB:  # noqa: F821 -- P1-1 惰性引用
-    """获取数据库单例（T03：仅保留配置读取能力，不执行业务 SQL）。
-
-    .. deprecated:: db/ 退休验收③
-        本函数**全仓零调用**（AST 核验），保留仅为兼容既有
-        ``patch("...tools_xxx.get_db")`` 的「绝不回落本地」契约断言与外部 API。
-        ``CodeGraphDB`` 在此懒加载，确保 ``import callwarden.server.*`` 不触发
-        db/ 包加载；物理删除 db/（P4）时本函数一并移除。
-
-    收敛架构下 Python 是纯 client，业务查询/写入一律经 daemon RPC。
-    本函数仅用于：
-    - workspace root / db_path 解析（供 daemon snapshot.publish 定位源库）；
-    - daemon 未启动时的 fail-closed 诊断（不执行查询）。
-
-    Args:
-        workspace: 工作区路径或名称，为空则使用默认/活动工作区
-
-    Raises:
-        RuntimeError: 未显式指定 workspace 且当前单例没有 active workspace 时
-            fail-closed。旧实现会静默复用进程级 `_db_instance`（可能是上一个项目的
-            workspace 上下文），正是“工作区身份混串”的根因之一；现在禁止无身份复用。
-    """
-    global _db_instance
-    # db/ 退休验收③（P1-1）：懒加载，避免模块级耦合 db/
-    from ..db import CodeGraphDB
-
-    if _db_instance is None:
-        if workspace and os.path.isdir(workspace):
-            _db_instance = CodeGraphDB(workspace_root=workspace)
-        else:
-            _db_instance = CodeGraphDB()
-    elif workspace:
-        # 如果指定了工作区且与当前不同，切换工作区
-        current_root = _db_instance.workspace_root
-        if os.path.isdir(workspace):
-            ws_path = os.path.abspath(workspace)
-            if os.path.abspath(current_root) != ws_path:
-                _db_instance.close()
-                _db_instance = CodeGraphDB(workspace_root=workspace)
-        else:
-            # 按名称切换
-            active = _db_instance.get_active_workspace()
-            if not active or active.get("name") != workspace:
-                _db_instance.set_active_workspace(workspace)
-    # fail-closed：未显式指定 workspace 时，单例必须已绑定 active workspace，
-    # 否则拒绝复用（绝不静默沿用上一个项目的 workspace 上下文）。
-    if not _db_instance.active_workspace:
-        raise RuntimeError(t("mcp.messages.active_workspace_required"))
-    return _db_instance
