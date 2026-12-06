@@ -5553,5 +5553,19 @@
     "updated_at": "2026-12-06",
     "evidence_path": ".design/architecture-adr-convergence/evidence/t20-6-c4-prod-db-authority-clear.md",
     "evidence_hash": "sha256:7df0c1622c8e7375cd3634aeb568fbc5a2a6832b53652fa4518d0498362d7393"
+  },
+  "t1796110768178_step206c5_tests_env_residue_20261206": {
+    "task_id": "T-1796110768178-3a8e23cc",
+    "step_id": "S-1796110768207-3c3e57f0",
+    "commit_id": "a2e12ba437752bbf46d7dc6f85d5d38ecde81576",
+    "status": "new_in_master",
+    "scope": "20.6-C5（5/5）：tests/ 收尾——10 文件 16 处 CW_TASK_WRITE_POLICY env 残留清理（TASK_WRITE_POLICY/get_task_write_policy 已在 C4 删除）；next_action/step_resolve 的 local 模式专属文案断言退役（C1 已删除 local/auto 分支，改为统一 E_DAEMON_UNAVAILABLE + message 含 daemon）",
+    "evidence_sha256": "90f398554000f288fc5ef46cd1e0a76bef483f73278f17ceb83f7ab86cdfed80",
+    "verified_status": "in_progress/20.6 C5 done; py_compile OK; local_mode 2 passed; 其余 10 文件 102 passed/4 skipped/0 failed; claim_recover daemon_unavailable 同文件超时为既有 flaky（ef92162 worktree 复现）",
+    "note": "message includes task_id；11 files +65/-20；本 commit 为 20.6 最后一个实现提交，随后进入 step report 与闭环；t20_*.py 证据脚本随闭环提交",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+    "updated_at": "2026-12-06",
+    "evidence_path": ".design/architecture-adr-convergence/evidence/t20-6-c5-tests-env-residue.md",
+    "evidence_hash": "sha256:90f398554000f288fc5ef46cd1e0a76bef483f73278f17ceb83f7ab86cdfed80"
   }
 }
