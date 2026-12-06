@@ -20,6 +20,8 @@
 
 #[path = "../baseline_sqlite.rs"]
 pub mod baseline_sqlite;
+#[path = "../candidates/mod.rs"]
+pub mod candidates;
 #[path = "../corpus/mod.rs"]
 pub mod corpus;
 mod preconditions;

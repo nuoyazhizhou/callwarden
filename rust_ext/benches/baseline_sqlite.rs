@@ -560,15 +560,21 @@ impl Workload for TunedWorkload {
 }
 
 /// 语料锚点（与阶段 0 `workloads.rs` 相同取法：总符号数中段）
-struct Anchor {
-    hash: String,
-    name: String,
-    qualified: String,
-    parse_id: i64,
-    local_id: i64,
+pub struct Anchor {
+    /// 锚点符号 hash
+    pub hash: String,
+    /// 锚点符号名
+    pub name: String,
+    /// 锚点限定名
+    pub qualified: String,
+    /// 锚点所在解析 id
+    pub parse_id: i64,
+    /// 锚点局部序号
+    pub local_id: i64,
 }
 
-fn anchor_of(seed: &BenchSeed) -> Anchor {
+/// 计算语料锚点
+pub fn anchor_of(seed: &BenchSeed) -> Anchor {
     let total = seed.total_symbols();
     let anchor = total / 2;
     let path_idx = anchor / seed.symbols_per_path;

@@ -205,6 +205,10 @@ windows-sys = { version = "0.59", features = [
 
 [dev-dependencies]
 tempfile = "3"
+# ADR 阶段 5（tasks.md 23.4 / Req 14.5）：候选引擎适配器（`benches/candidates/`）
+# 刻意**不新增**外部引擎依赖。DuckDB / Kùzu 的 Rust crate 需要下载/编译原生库、
+# 引入三平台二进制分发与许可证复核，属于必须单独评审的依赖变更；本轮把它们登记为
+# `Unavailable` + 运维事实 `Unverified`，决策门槛按 fail-closed 保留 SQLite（§7.4）。
 
 # ADR 阶段 0（tasks.md 1.8）：Benchmark_Harness 只在测试构建中编译。
 # 源码位于 `benches/harness/`（step 冻结白名单就是该目录），Cargo 的 benches 自动发现
