@@ -35,14 +35,14 @@ class IncrementalAnalyzer:
     """增量分析器：基于 git diff 限定分析范围
 
     Args:
-        db: CodeGraphDB 实例，用于刷新文件图谱
+        db: 提供 refresh_file 能力的对象（daemon 薄客户端或兼容 db）
     """
 
     def __init__(self, db):
         """初始化增量分析器
 
         Args:
-            db: CodeGraphDB 实例，用于刷新文件图谱
+            db: 提供 refresh_file 能力的对象（daemon 薄客户端或兼容 db）
         """
         self.db = db
 

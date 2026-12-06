@@ -1138,7 +1138,6 @@
             "watcher_delete_item": "  [删除] {path}",
             "watcher_delete_fail": "  [错误] 删除 {path} 失败: {error}",
             "watcher_delete_done": "[监控] 清理完成\n",
-            "github_action_init_db_failed": "[FATAL] 初始化 CodeGraphDB 失败: {error}",
             "github_action_pr_check_failed": "[FATAL] PR 检查异常: {error}",
             "github_action_sarif_written": "[SARIF] 报告已写入: {path}",
             "github_action_sarif_write_failed": "[WARN] 写入 SARIF 报告失败: {error}",

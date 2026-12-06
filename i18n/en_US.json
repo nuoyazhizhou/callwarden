@@ -1138,7 +1138,6 @@
             "watcher_delete_item": "  [Delete] {path}",
             "watcher_delete_fail": "  [Error] Delete {path} failed: {error}",
             "watcher_delete_done": "[Watch] Cleanup complete\n",
-            "github_action_init_db_failed": "[FATAL] Failed to initialize CodeGraphDB: {error}",
             "github_action_pr_check_failed": "[FATAL] PR check exception: {error}",
             "github_action_sarif_written": "[SARIF] Report written to: {path}",
             "github_action_sarif_write_failed": "[WARN] Failed to write SARIF report: {error}",

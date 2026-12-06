@@ -213,42 +213,28 @@ def test_print_gate_result_fail():
 
 def test_main_returns_0_on_healthy_db():
     """main() 在健康数据库上返回 0"""
-    # 使用 mock 避免真实 db 初始化
-    with tempfile.TemporaryDirectory() as tmp:
-        db = CodeGraphDB(os.path.join(tmp, "callwarden.db"), workspace_root=tmp)
-        db.close()
-
-        # Mock CodeGraphDB 返回健康 db
-        mock_db = MagicMock()
-        mock_db.bootstrap_status.return_value = {
-            "db_stale": False,
-            "blocking_findings_count": 0,
-            "audit_verify": {"broken_count": 0},
-        }
-        mock_db.close = MagicMock()
-
-        # db/ 退休验收③ P1-4：bootstrap_check 的 CodeGraphDB 改为 main() 内懒加载，
-        # 模块级不再有该属性，patch 目标改为源模块 callwarden.db.CodeGraphDB。
-        with patch(
-            "callwarden.db.CodeGraphDB", return_value=mock_db
-        ):
-            exit_code = main()
-        assert exit_code == 0
+    # 20.6-C3：main() 改走 daemon 只读 RPC bootstrap_status（不再构造 CodeGraphDB）
+    status = {
+        "db_stale": False,
+        "blocking_findings_count": 0,
+        "audit_verify": {"broken_count": 0},
+    }
+    with patch(
+        "callwarden.server.daemon_client.route_rpc", return_value=status
+    ):
+        exit_code = main()
+    assert exit_code == 0
 
 
 def test_main_returns_1_on_failed_gate():
     """main() 在门禁失败时返回 1"""
-    mock_db = MagicMock()
-    mock_db.bootstrap_status.return_value = {
+    status = {
         "db_stale": True,
         "blocking_findings_count": 0,
         "audit_verify": {"broken_count": 0},
     }
-    mock_db.close = MagicMock()
-
-    # db/ 退休验收③ P1-4：懒加载后 patch 源模块 callwarden.db.CodeGraphDB
     with patch(
-        "callwarden.db.CodeGraphDB", return_value=mock_db
+        "callwarden.server.daemon_client.route_rpc", return_value=status
     ):
         exit_code = main()
     assert exit_code == 1

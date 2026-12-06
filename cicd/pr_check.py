@@ -30,14 +30,15 @@ class PRChecker:
     """PR 检查器：聚合增量分析 + guardrail + Semgrep
 
     Args:
-        db: CodeGraphDB 实例
+        db: 提供图谱查询与 guardrail 检查能力的对象（daemon 薄客户端或兼容 db）
     """
 
     def __init__(self, db):
         """初始化 PR 检查器，复用增量分析器与 SARIF 导出器
 
         Args:
-            db: CodeGraphDB 实例，提供图谱查询与 guardrail 检查能力
+            db: 提供图谱查询与 guardrail 检查能力的对象（20.6-C3：生产入口传
+                daemon 薄客户端；本地 SQLite 权威已退役）
         """
         self.db = db
         # 复用同一个 IncrementalAnalyzer 实例
