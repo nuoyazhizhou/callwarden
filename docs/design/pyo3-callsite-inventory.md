@@ -1,8 +1,8 @@
 # PyO3（`callwarden_core`）生产调用点清单
 
-> 任务：T-1796109168740-d49b904c Step #9（tasks.md 1.10）
-> 状态：现状清单（迁移排期基线）
-> 日期：2026-12-01
+> 任务：T-1796109168740-d49b904c Step #9（tasks.md 1.10）；任务 20.1（T-1796110768178-3a8e23cc）登记缺失 RPC 独立任务
+> 状态：现状清单（迁移排期基线）+ 缺失 RPC 独立任务登记（§7，2026-12-06）
+> 日期：2026-12-01（基线）/ 2026-12-06（任务 20.1 登记）
 > 依据：`.kiro/specs/architecture-adr-convergence/design.md` §2 ADR-003、§12 F-11；[adr-003-daemon-authority.md](adr-003-daemon-authority.md)
 > 扫描基线：主仓 `c:\git_work\callwarden`，HEAD `3788febbd2beed5055847ef7e98066527ea8d880` + 阶段 0 分支
 
@@ -279,16 +279,17 @@ Rust 解析能力的**唯一 Python 门面**，本地 build / refresh 路径的�
 **P0（不解决就无法删除 PyO3）**
 
 1. **解析原语无 RPC（13 + 12 = 25 处）**：`parse_file_lang` / `canonicalize_source_py` / `batch_parse_*` / `load_file_result_from_db` 被本地 build、replicator 回放、agent watcher 三条链路直接调用。daemon 的解析发生在 handler 内部且不返回 ParseResult，**必须先设计 `parse.*`（或 `workspace.parse`）只读 RPC 契约**，否则 local 模式直接断链。
-2. **备份/还原族（11 处）**：`backup`/`restore` RPC 语义仅覆盖 registry DB，`backup_full`（DB+CAS+snapshots）、`list/delete/cleanup/verify_backup` 完全缺失。灾难恢复是治理级能力，不能降级。
-3. **staging log（9 处）+ CAS/replicator（9 处）**：复制/回放链路是 daemon 权威面，但 Python 侧仍持有 append/read/mark/truncate 与 CAS lookup/pin/publish。这两族缺失会让「Python 只做薄客户端」不成立。
-4. **打包/CI ABI 面（§4.3）**：`setup.py`、`release/build.py`、bundle inspector、E2E workflow 都以「扩展必须存在」为门禁；删除扩展前必须先改这些门禁，否则 CI 与发布直接红。这是发布流程变更，需要 ADR 明确批准。
+   → **20.1 修订**：本地 build 链路随 20.6 `db/` 生产路径删除，无需 `parse.*` RPC；replicator 回放解析 2 处归 D-INV-03（回放下沉 daemon）；agent_watcher 1 处归 D-INV-05（随推送模型删除）。见 §7.2 C 组。
+2. **备份/还原族（11 处）**：`backup`/`restore` RPC 语义仅覆盖 registry DB，`backup_full`（DB+CAS+snapshots）、`list/delete/cleanup/verify_backup` 完全缺失。灾难恢复是治理级能力，不能降级。→ **D-INV-01**。
+3. **staging log（9 处）+ CAS/replicator（9 处）**：复制/回放链路是 daemon 权威面，但 Python 侧仍持有 append/read/mark/truncate 与 CAS lookup/pin/publish。这两族缺失会让「Python 只做薄客户端」不成立。→ **D-INV-02 / D-INV-03**。
+4. **打包/CI ABI 面（§4.3）**：`setup.py`、`release/build.py`、bundle inspector、E2E workflow 都以「扩展必须存在」为门禁；删除扩展前必须先改这些门禁，否则 CI 与发布直接红。这是发布流程变更，需要 ADR 明确批准。→ 任务 21（发布物检查）承接。
 
 **P1（需新增 RPC 或改造，影响面可控）**
 
-5. `query_budget`（8 处）：若预算控制改为 daemon 内部执行，Python 侧 `QueryBudget` 改为参数透传即可，**无需 RPC**；若保留 Python 侧预算，则需新增 `budget.*` RPC。ADR 必须二选一并写明。
-6. `audit_compute_signature` / `audit_canonical_json`（2 处）：签名密钥留在 Python 侧是安全反模式，建议下沉 daemon。
-7. `metrics_percentile` / `metrics_format_labels`（2 处）：纯计算，可直接用 Python 实现替代（不必新增 RPC），但需接受性能差。
-8. `daemon_protocol.py`（5 处）：**应删除该文件**，不是补 RPC。
+5. `query_budget`（8 处）：若预算控制改为 daemon 内部执行，Python 侧 `QueryBudget` 改为参数透传即可，**无需 RPC**；若保留 Python 侧预算，则需新增 `budget.*` RPC。ADR 必须二选一并写明。→ **D-INV-04**。
+6. `audit_compute_signature` / `audit_canonical_json`（2 处）：签名密钥留在 Python 侧是安全反模式，建议下沉 daemon。→ **20.1 修订**：原语仅 `db/db_audit_chain.py` 自身使用，随 20.6 `db/` 删除；签名下沉 daemon 在 20.6 验收确认（§7.2 C 组）。
+7. `metrics_percentile` / `metrics_format_labels`（2 处）：纯计算，可直接用 Python 实现替代（不必新增 RPC），但需接受性能差。→ 20.4 就地替换（§7.2 D 组）。
+8. `daemon_protocol.py`（5 处）：**应删除该文件**，不是补 RPC。→ 20.4 就地删除 + 20.8 迁移测试（§7.2 D 组）。
 
 **已具备 RPC、可直接替换（11 处，低风险）**
 
@@ -312,3 +313,81 @@ Rust 解析能力的**唯一 Python 门面**，本地 build / refresh 路径的�
   `Select-String -Path server\*.py,db\*.py,cli\*.py,cicd\*.py -Pattern 'callwarden_core'` → server 99/10、db 76/11、cli 4/1、cicd 2/1，合计 181 行 / 23 文件。
 - 调用点逐个核对方式：读取每个命中文件的上下文，区分 import、`hasattr`/`getattr` 探测、真实调用与注释；import 与其后同一能力的调用合并为一条，计数结果 db 37 + server 48 + cli 2 = 87。
 - 替代 RPC 判定依据：`rust_ext/src/daemon/dispatch.rs` 的路由表、`server/tools/` 的 MCP 工具注册、`server/daemon_client.py` 的客户端方法。
+
+---
+
+## 7. 缺失 RPC 独立任务登记（任务 20.1，2026-12-06）
+
+> tasks.md 20.1：「无替代 RPC 的调用点各登记为独立 daemon 任务，实现并验证之后才允许移除对应调用点」；
+> tasks.md §依赖关系：「任务 20.2 至 20.5 在执行前需确认各自的替代 RPC 已存在；缺失的 RPC 作为独立 daemon
+> 任务另行规划，完成并验证后才能移除调用点」。
+> 本节按领域把 76 个 A 类（missing）调用点登记为独立任务（编号 `D-INV-*`）或明确归属。**登记 ≠ 派工**：
+> 各 `D-INV-*` 任务后续由 Planner 按 ownership 正式拆分、绑定 Contract 后才可执行。
+
+### 7.0 登记原则
+
+1. **先有 RPC（或明确删除路径），后移调用点**：`D-INV-*` 任务完成并验证前，对应调用点保留，不得先删。
+2. **随宿主路径删除的调用点不新增 RPC**：`db/` 生产路径在任务 20.6 删除（含 cli local/auto 模式分支），
+   `db/` 内 28 处 missing 调用点随宿主文件消失，无需补 RPC；归属见 §7.2 C 组。
+3. **纯计算原语不新增 RPC**：sha256/分位数/label 格式化等纯计算直接用 Python（hashlib/sorted）重实现，
+   归入 20.4/20.5 就地替换。
+4. **删除文件优先于补 RPC**：`server/daemon_protocol.py` 生产无引用，直接删除 + 迁移测试。
+
+### 7.1 独立任务卡（D-INV-01 ~ D-INV-05）
+
+| 编号 | 优先级 | 领域 | 覆盖调用点 | 实现路径 | 验收门禁 | 依赖 |
+| --- | --- | --- | --- | --- | --- | --- |
+| D-INV-01 | P0 | 备份还原 RPC 族 | server/backup_restore.py 7 处（backup_full:203、backup_db_only:296、list_backups:345、delete_backup:404、cleanup_backups:423、restore_backup:569、verify_backup:701） | daemon 新增 `backup.full/list/delete/cleanup/verify` + `restore.full` RPC（daemon 持有 DB/CAS/snapshots 路径权威）；Python 侧改薄客户端；4 处 sha256/校验和纯计算改 Python hashlib | 全量备份 → 删除主库/CAS → 还原 → verify_backup 通过；list/delete/cleanup 各自 E2E；Python 侧无 callwarden_core 引用 | 无 |
+| D-INV-02 | P0 | staging log RPC 族 | server/staging_log.py 9 处（append:210、read:245、read_pending:279、mark_applied:295/314、mark_failed:345、truncate:387、compact_applied:424、stats:470） | daemon 新增 `staging.append/read/read_pending/mark_applied/mark_failed/truncate/compact/stats`；Python StagingLog 改薄客户端；引用方 replicator.py:23、watcher.py:394/568 一并改造 | 复制回放链路 E2E（append → read_pending → mark_applied → compact）+ 崩溃恢复场景；Python 侧无 callwarden_core 引用 | 与 D-INV-03 串行（staging 是回放的持久化层） |
+| D-INV-03 | P0 | CAS/replicator RPC 族 | server/replicator.py 9 处（compute_cas_key_v1:144、cas_file_generation_reset:426、canonicalize_source_py:657、cas_global_lookup:690、cas_pin:691、cas_publish_with_retry:692、parse_canonical_bytes_py:731、parse_file_lang:740、replicator_get_pending_count:991） | daemon 新增 `cas.key/lookup/pin/publish`、`replicator.pending_count`、`replicator.generation_reset`；回放链路（canonicalize + parse）下沉 daemon 内部，Python 侧不再解析；cas_schema.py 一并改造 | 回放 E2E（生成 → 发布 → lookup 命中 → pin 防回收 → gc 后不误删）；Python 侧无 callwarden_core 引用 | D-INV-02 |
+| D-INV-04 | P1 | 查询预算（ADR 二选一） | server/query_budget.py 8 处（budget_create:140、tracker_new:147、visit_node:160、truncate_results:216、preset 4 处:234/251/268/285） | 方案 a（推荐）：预算控制在 daemon 查询执行路径内实施，Python QueryBudget 改参数透传（无 RPC）；方案 b：新增 `budget.*` RPC。ADR 必须记录决策与理由 | ADR 决策记录 + 对应改造 + 预算超限行为测试（deep/shallow 预设生效）；引用方 daemon_client.py:71、snapshot_manager.py:28 改造完成 | 无 |
+| D-INV-05 | P1 | watcher 原生替代 | server/agent_watcher.py 2 处（PyDebouncedFileWatcher:50、canonicalize_source_py:60）+ server/watcher.py 1 处（PyDebouncedFileWatcher:38） | agent_watcher.py：agent_protocol 推送模型已覆盖其场景，确认无引用后删除；watcher.py（`cw --watch` 本地开发）：防抖逻辑用 Python watchdog 重写（性能可接受） | watcher 文件变更 → 刷新触发回归；agent_watcher 删除后 E2E 不回归；Python 侧无 callwarden_core 引用 | 无 |
+
+### 7.2 76 处 missing 调用点归属对账
+
+| 组 | 归属 | 处理方式 | 处数 |
+| --- | --- | --- | --- |
+| A | D-INV-01 备份还原 RPC 族 | 新增 RPC 后替换 | 11（其中 7 处 RPC + 4 处纯计算改 Python） |
+| B | D-INV-02 staging log RPC 族 | 新增 RPC 后替换 | 9 |
+| B | D-INV-03 CAS/replicator RPC 族 | 新增 RPC / 回放下沉后替换 | 9 |
+| B | D-INV-04 查询预算 | ADR 二选一后改造 | 8 |
+| B | D-INV-05 watcher 原生替代 | 删除或 Python watchdog 重写 | 3 |
+| C | 随 20.6 `db/` 生产路径删除 | 不新增 RPC，随宿主文件消失 | 28（解析原语 25 + manifest 1 + 审计签名 2） |
+| D | 非 RPC 处理（20.4/20.5 就地） | 删除文件 / Python 重实现 | 8（daemon_protocol 5 + metrics 2 + cli stats 1） |
+| **合计** | | | **76** |
+
+C 组明细（随 20.6 删除，无需 RPC）：
+
+- `db/rust_parser_facade.py` 13 + `db/db_build.py` 12（解析原语）：本地 build 链路随 cli local/auto 模式与
+  `db/` 生产路径删除；daemon 建图走 `workspace.build_*` 内部解析。
+- `db/db_workspace_manifest.py` 1（manifest facade）：随 `db/` 删除；manifest 能力由 daemon 权威面承接。
+- `db/db_audit_chain.py` 2（审计签名原语）：随 `db/` 删除；审计链签名/校验由 daemon 侧承接，
+  20.6 验收必须确认 `audit_log.append` / `audit_verify_chain` 链路在无扩展下完整。
+
+D 组明细（非 RPC，20.4/20.5 就地处理）：
+
+- `server/daemon_protocol.py` 5 处：生产代码无引用（仅 `tests/test_build_graph_async_client.py`、
+  `tests/test_phase4_1_daemon_protocol_diff.py`），20.4 删除文件 + 按任务 20.8 迁移测试。
+- `server/metrics.py` 2 处（metrics_percentile:422、metrics_format_labels:815）：纯计算，20.4 用 Python
+  重实现（sorted + 线性插值；字符串格式化），不新增 RPC。
+- `cli/main.py:9304`（stats_command_run_py）1 处：20.5 改 Python 格式化（数据面 `query.stats` RPC 已有）。
+
+### 7.3 与任务 20.2-20.5 的执行边界
+
+- 20.2-20.5 只替换 **替代 RPC 已存在** 的调用点（清单 11 处 exists 类）与 D 组非 RPC 处理项；
+  A/B 组（D-INV-01 ~ 05）调用点在 RPC 就绪前保留，不得以「先删后补」方式推进。
+- `db/` 内 exists 类调用点（db_base 4、db_vector 2、db_impact 1、db_evolution 1、db_clone_detection 1）
+  按 20.2/20.3 替换为 RPC；若其宿主文件随后在 20.6 删除，替换以「生产引用先断开」为准。
+- `server/` 残余 `db/` 直连引用（`job_handlers.py` 6 处延迟 import、`job_executor.py:63`、
+  `_mcp_common.py:127`、`tools/tools_workspace.py:253`）不在 87 调用点清单内，但属于 20.6
+  「不打开任何数据库文件」门禁的阻塞项，由 20.4/20.6 一并清零。
+- 20.5 的 `cli/main.py` 串行次序：20.5 → 19.5（`cw graph` 处置）→ 20.6（local/auto 分支删除）。
+
+### 7.4 复核记录（2026-12-06）
+
+- 引用关系核实：`server/` 无 `from callwarden.db import` 顶层引用；残余 5 文件 10 处延迟 import
+  （job_handlers 6、job_executor 1、_mcp_common 1、tools_workspace 1、+ cas_schema 对 replicator 的
+  server 内引用）；`cli/` 无 db 引用。
+- `server/daemon_protocol.py` 生产引用核实：仅 2 个测试文件引用，生产 0 引用 → 删除方向确认。
+- `db/db_audit_chain.py` 审计签名原语引用核实：仅自身 + tests → 随 `db/` 删除方向确认。
+- 76 处归属对账：A 组 11 + B 组 29 + C 组 28 + D 组 8 = 76，与 §4.1 A 类总数一致。
