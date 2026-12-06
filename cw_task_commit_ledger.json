@@ -5472,5 +5472,19 @@
     "updated_at": "2026-12-06",
     "evidence_path": ".design/architecture-adr-convergence/evidence/t20-replace-cli-cicd.md",
     "evidence_hash": "sha256:bd75d873159c35be2653ab100b74a473d33e157924578ceaddad61a5e0bd6451"
+  },
+  "t1796110677931_step5_deprecate_20261206": {
+    "task_id": "T-1796110677931-37641a54",
+    "step_id": "S-1796110677972-39d7a06c",
+    "commit_id": "3b7685c97d205645a961e98c409519988c0bfb9d",
+    "status": "new_in_master",
+    "scope": "19.5 下线 cw graph build-from-c（判定：无使用记录）：cli/main.py 删 _handle_graph/_READONLY_GRAPH_ACTIONS/子命令注册/argparse+dispatch 两分支（133 行）；cli/categories.py 删条目与 scope 同步；docs 4 处（cli_reference 删章节+概览表再生成/mcp_tools/TEST_CASES/abi-error-code-contract）；tests 2 处（命令总数 88->87、收口清单移除 graph）",
+    "evidence_sha256": "6b813a42a26d09de4a7fbe7244f234f8167f9ba3dc2bdc5dd8f4ee02f75070d1",
+    "verified_status": "in_progress/19.5 done; py_compile OK; cw stats 冒烟 exit 0; _SUBCOMMANDS 解析 82 无 graph; 7 测试文件 156 passed 全绿",
+    "note": "message includes task_id；租约 L-68cce50ce6fbe1c0 fencing=2（原租约 L-1e076a5bb0e4afe2 过期后重领）；判定依据：无生产调用/无测试覆盖/examples 不存在/20.7 后 ImportError；cli 层 callwarden_core 引用归零",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+    "updated_at": "2026-12-06",
+    "evidence_path": ".design/architecture-adr-convergence/evidence/t19-deprecate-graph.md",
+    "evidence_hash": "sha256:6b813a42a26d09de4a7fbe7244f234f8167f9ba3dc2bdc5dd8f4ee02f75070d1"
   }
 }
