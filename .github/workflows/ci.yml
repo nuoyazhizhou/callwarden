@@ -545,13 +545,13 @@ jobs:
   # 设计：脚本自包含（stdlib 扫描 cli/server/cicd 四类双实现信号 +
   # rust_ext/Cargo.toml bin/autobins，对照随评审提交的基线清单
   # scripts/ci/baselines/），无需装依赖、无需生产库，秒级完成。
-  # no-new 模式 = 基线之外新增即失败（阶段 0 起默认）；阶段 4 后切
-  # zero 模式只改本 job 的 --mode 参数。
+  # zero 模式 = 任何命中即失败（阶段 4 起默认，Req 19.2）；check_cargo_bins.py
+  # 独立校验 autobins=false / 唯一 [[bin]]=cw-daemon / crate-type 无 cdylib。
   # PYTHONUTF8=1：脚本输出中文诊断、读 utf-8 基线清单，Windows/本地
   # 与 Linux runner 编码行为一致（防 GBK 默认编码误伤）。
   # ============================================================
   migration-freeze-gate:
-    name: Migration freeze gate (no-new dual-implementation)
+    name: Migration freeze gate (zero dual-implementation)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -562,10 +562,15 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Run migration freeze gate (no-new)
+      - name: Run migration freeze gate (zero)
         env:
           PYTHONUTF8: '1'
-        run: python scripts/ci/check_migration_freeze.py --mode no-new
+        run: python scripts/ci/check_migration_freeze.py --mode zero
+
+      - name: Run cargo artifact gate
+        env:
+          PYTHONUTF8: '1'
+        run: python scripts/ci/check_cargo_bins.py
 
   lint:
     name: Lint check

@@ -123,7 +123,7 @@ def test_authority_rust_handler_owns_schema_and_pragma():
 
 
 def test_authority_python_module_declares_attribution():
-    src = (ROOT / "server" / "durable_staging.py").read_text(encoding="utf-8")
+    src = (ROOT / "db" / "durable_staging.py").read_text(encoding="utf-8")
     # SRV-009 权威归属声明固化（step1 处置）
     assert "SRV-009 权威归属声明" in src
     assert "mcp.durable_staging.init" in src
@@ -152,22 +152,22 @@ def test_unavailable_zero_production_callers():
                     continue
                 if ("import durable_staging" in s
                         or "from .durable_staging" in s
-                        or "from server.durable_staging" in s
-                        or "from callwarden.server.durable_staging" in s):
+                        or "from db.durable_staging" in s
+                        or "from callwarden.db.durable_staging" in s):
                     offenders.append(f"{f}: {s}")
     assert not offenders, f"生产链存在 durable_staging 调用方: {offenders}"
 
 
 def test_no_business_fallback_in_module_doc():
     # 模块声明显式禁止生产路径直连 SQLite（no local fallback 契约固化）
-    src = (ROOT / "server" / "durable_staging.py").read_text(encoding="utf-8")
+    src = (ROOT / "db" / "durable_staging.py").read_text(encoding="utf-8")
     assert "生产路径不得使用本模块直连 SQLite" in src
 
 
 def test_retained_compat_body_locked_by_legacy_assertions():
     # 保留契约：__init__ 签名与 PRAGMA 块形态受存量测试源码级断言锁定，
     # 本卡不得破坏（同步 test_phase5_cas_replicator_wiring 断言语义）
-    src = (ROOT / "server" / "durable_staging.py").read_text(encoding="utf-8")
+    src = (ROOT / "db" / "durable_staging.py").read_text(encoding="utf-8")
     idx = src.find("def __init__(self, db_path: str):")
     assert idx >= 0, "DurableStagingLog.__init__ 必须存在"
     block = src[idx:idx + 1000]

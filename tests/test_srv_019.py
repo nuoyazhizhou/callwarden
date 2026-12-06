@@ -92,20 +92,16 @@ def test_success_final_gate_passed():
     # 审计脚本实扫口径自洽：scanned_files 应等于 server/ 下实际 .py 数（排除 __pycache__）
     actual_py = server_py_count()
     assert report["scanned_files"] == actual_py
-    assert actual_py >= 53  # 下界回归保护：server 模块只增不减
+    assert actual_py >= 49  # 下界回归保护（阶段 4 迁移后：8 个 legacy 模块移入 db/）
 
 
-def test_success_retired_files_12():
-    """12 个 legacy 文件全部声明性退休（daemon_server.py、job_executor.py 已物理删除）。"""
+def test_success_retired_files_8():
+    """8 个 legacy 文件声明性退休（其余 4 个已迁入 db/ 测试支持层，或已物理删除）。"""
     report = run_audit()
-    assert report["retired_files_count"] == 12
+    assert report["retired_files_count"] == 8
     expected = {
         "server/compat_registry.py",
-        "server/compat_worker.py",
         "server/daemon_config.py",
-        "server/durable_staging.py",
-        "server/health_check.py",
-        "server/replicator.py",
         "server/tools/tools_collab.py",
         "server/tools/tools_dependency_graph.py",
         "server/tools/tools_identity.py",
@@ -148,14 +144,16 @@ def test_authority_masking_guard():
     import shutil
     import tempfile
 
-    target = ROOT / "server" / "cas_schema.py"
+    # cas_schema/toolchain_store 已迁入 db/（阶段 4），沙箱改用仍在 server/
+    # 且保留过渡声明的 daemon_registry.py，确保只暴露注入的 2 条残留。
+    target = ROOT / "server" / "daemon_registry.py"
     with tempfile.TemporaryDirectory() as td:
         sandbox = Path(td)
         (sandbox / "server").mkdir()
         audit_dir = sandbox / "deliverables" / "software-company"
         audit_dir.mkdir(parents=True)
         src = target.read_text(encoding="utf-8")
-        (sandbox / "server" / "cas_schema.py").write_text(
+        (sandbox / "server" / "daemon_registry.py").write_text(
             src + "\n\ndef _masking_probe():\n    import sqlite3\n"
             "    return sqlite3.connect(':memory:')\n",
             encoding="utf-8",
@@ -306,7 +304,7 @@ def test_restart_audit_idempotent():
     r1 = run_audit()
     r2 = run_audit()
     assert r1["finding_count"] == r2["finding_count"] == 0
-    assert r1["retired_files_count"] == r2["retired_files_count"] == 12
+    assert r1["retired_files_count"] == r2["retired_files_count"] == 8
 
 
 def test_restart_final_gate_replay_idempotent(rpc):

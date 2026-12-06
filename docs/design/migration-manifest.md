@@ -55,19 +55,21 @@
 | 模块 | 入口 | Rust 对应 | 迁移阶段 |
 |---|---|---|---|
 | `server/mcp_server.py` + `server/tools/*.py` | 237 `@mcp.tool()`（注册收敛到 server/tools 功能域模块） | Python adapter 保留 | Phase 6（adapter） |
-| `server/watcher.py` | `FileWatcher` 类、事件合并 | `rust_ext/src/watcher.rs` 已实现 | Phase 3 |
 | `server/daemon_server.py` | Python 侧 daemon（legacy，**已删除**：Rust daemon 全量迁移后移除） | `rust_ext/src/bin/cw_daemon.rs` 已实现 | Phase 4 |
 | `server/daemon_client.py` | UDS RPC 客户端 | 待迁移 | Phase 4/5 |
-| `server/replicator.py` | CAS→DB 复制 | `daemon/replicator.rs` 已实现 | Phase 1 |
 | `server/snapshot_manager.py` | snapshot 发布、GC | `snapshot.rs` + `daemon/snapshot_state.rs` 已实现 | Phase 1 |
-| `server/staging_log.py` | durable staging log | `daemon/staging_log.rs` 已实现 | Phase 3 |
 | `server/schema_migrator.py` | 启动时 schema migration | 待迁移 | Phase 1 |
-| `server/backup_restore.py` | 备份/恢复 | 待迁移 | Phase 4 |
 | `server/agent_watcher.py` / `agent_session.py` | Agent 协议 | 待迁移 | Phase 5 |
-| `server/health_check.py` / `metrics.py` | 健康检查、metrics | `daemon/health.rs` + `daemon/parser_metrics.rs` 已实现 | Phase 4 |
+| `server/metrics.py` | metrics | `daemon/parser_metrics.rs` 已实现 | Phase 4 |
 | `server/query_budget.py` | 资源预算 | `daemon/budget.rs` 已实现 | Phase 4 |
 | `server/audit_log.py` | 审计日志 | 待迁移 | Phase 4 |
 | `server/ipc_transport.py` | IPC 传输 | `daemon/protocol.rs` + `daemon/peercred.rs` 已实现 | Phase 4 |
+
+> **阶段 4 更新（任务 21.1，2026-12-06）：** `server/watcher.py` 已删除（Rust
+> watcher 与 server 侧 Python watcher 双实现移除）；`replicator.py`、`cas_schema.py`、
+> `compat_worker.py`、`staging_log.py`、`durable_staging.py`、`health_check.py`、
+> `toolchain_store.py`、`backup_restore.py` 已迁入 `db/`（仅测试支持层，生产侧零导入，
+> 由 `tests/convergence/test_db_retire_prod_purity.py` 锁定）。
 
 ### 1.4 解析器层（`parsers/`）
 

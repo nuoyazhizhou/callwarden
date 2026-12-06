@@ -55,9 +55,9 @@ class _RpcRecorder:
 
 @pytest.fixture
 def refresh_daemon(monkeypatch):
-    """把 `server.replicator._call_daemon_rpc` 替换为记录型替身。"""
+    """把 `db.replicator._call_daemon_rpc` 替换为记录型替身。"""
     rec = _RpcRecorder()
-    monkeypatch.setattr("callwarden.server.replicator._call_daemon_rpc", rec)
+    monkeypatch.setattr("callwarden.db.replicator._call_daemon_rpc", rec)
     return rec
 
 
@@ -241,7 +241,7 @@ class TestCleanProofAndCASReuse:
 
     def test_same_blob_same_cas_key(self, git_fixture, tmp_path):
         """同一 blob + language + ABI 必须得到同一 CAS key，与路径/UID/branch 无关。"""
-        from callwarden.server.cas_schema import compute_cas_key_v1
+        from callwarden.db.cas_schema import compute_cas_key_v1
 
         # 两个不同分支 clone 同一 origin
         ws_a = git_fixture.clone_workspace("ws_a", "product-a")
@@ -443,7 +443,7 @@ class TestMultiBranchSessionManagement:
 
     def test_different_branches_different_sessions(self, git_fixture, tmp_path, refresh_daemon):
         """不同分支使用不同 session，互不干扰（A 类：refresh 走 RPC）。"""
-        from callwarden.server.replicator import daemon_handle_connect, daemon_handle_refresh, init_session_schema
+        from callwarden.db.replicator import daemon_handle_connect, daemon_handle_refresh, init_session_schema
 
         default = git_fixture._default_branch
         ws_stable = git_fixture.clone_workspace("ws_s", default)

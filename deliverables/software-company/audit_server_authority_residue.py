@@ -42,21 +42,9 @@ RETIRED_LEGACY_FILES: dict[str, str] = {
     "server/daemon_config.py":
         "Rust daemon（cw-daemon.exe）配置加载在 Rust 侧（daemon_config.rs 语义）；"
         "本文件 PRAGMA 辅助仅 legacy Python daemon 使用",
-    "server/durable_staging.py":
-        "SRV-009 权威归属声明（文件头）；Rust durable_staging_handlers.rs 已实现"
-        "mcp.durable_staging.init/stats",
-    "server/health_check.py":
-        "health.rs（G14）已接管 4 个 direct authority 函数（health_check_handlers.rs）；"
-        "文件头声明 compat/test-only 形态",
-    "server/replicator.py":
-        "Rust mcp.replicator.* 路由已接管（dispatch.rs:2960-2966）；"
-        "本文件 sqlite3 实现仅 legacy 复制器使用",
     "server/compat_registry.py":
         "compat 过渡期声明文件（http-daemon-mvp-compatibility-contract §3.3）；"
         "生产主链 = Rust dispatch_rpc，registry 仅 _h_* worker 用",
-    "server/compat_worker.py":
-        "compat 过渡期 worker（Rust compat_adapter 管理）；check_client_purity 对"
-        "_h_* 区间豁免（设计 Q5，白名单只减不加）",
     "server/tools/tools_collab.py":
         "残留全在 compat _h_* 处理器区间（check_client_purity 实测 0 违例）；"
         "HTTP 模式走 Rust dispatch.handle_collab_rpc",
@@ -174,8 +162,12 @@ def prune_transition_baseline(
     actual = {_transition_key(f) for f in report["transition_findings"]}
     kept = [e for e in data["entries"] if _transition_key(e) in actual]
     removed = len(data["entries"]) - len(kept)
-    if removed:
+    kept_files = {e["file"] for e in kept}
+    stale_files = [k for k in data["files"] if k not in kept_files]
+    if removed or stale_files:
         data["entries"] = kept
+        # files 只保留仍有条目的文件证据（文件迁出/删除后随之收缩）
+        data["files"] = {k: v for k, v in data["files"].items() if k in kept_files}
         path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return removed
 

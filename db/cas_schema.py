@@ -15,7 +15,7 @@ import sqlite3
 import time
 import os
 
-from callwarden.server.replicator import (
+from callwarden.db.replicator import (
     FILE_GENERATIONS_DDL,
     _compute_cas_key_v1 as compute_cas_key_v1,  # noqa: F401 —— re-export(db_cas/tests 经本模块引用)
     _python_cas_lookup as cas_lookup,  # noqa: F401 —— re-export(db_cas/tests 经本模块引用)

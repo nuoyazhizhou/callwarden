@@ -19,10 +19,8 @@ H4B-N（T-1786590214634-9e740cdc-h4b-native-read）：HTTP daemon 原生读/查�
 # [L4] 代码度量与健康检查工具（get_code_metrics_summary / get_code_health_check 等）
 # [L8] Git 集成工具（import_git_history / get_git_commits / get_commit_changes 等）
 
-import contextlib
 import os
 import re
-import tempfile
 from typing import Any, Dict, List, Optional, TypedDict
 
 from .._mcp_common import _call_daemon_rpc  # noqa: F401 —— re-export facade：测试与 legacy HTTP 路径经本模块访问（lint 第三批曾误删）
@@ -241,82 +239,6 @@ def _remote_validate(root: str, rel: str, require_file: bool) -> str:
     return real
 
 
-@contextlib.contextmanager
-def _remote_codegraph(root: str):
-    """S2 §16.3 客户端临时工作库（db/ 纯度守卫：函数内延迟导入）。
-
-    每次远端构建新建临时库（全量扫描语义、无跨调用状态），构建完成后
-    调 `cg.checkpoint_and_close()`（WAL checkpoint(TRUNCATE) + 关连接），
-    保证读到的 db 字节是完整的（CodeGraphDB 默认 WAL 模式，直接拷主文件
-    会丢 -wal 数据），随后删除 db/-wal/-shm。
-    """
-    from callwarden.db import CodeGraphDB
-
-    fd, db_path = tempfile.mkstemp(suffix=".db", prefix="cw_remote_build_")
-    os.close(fd)
-    cg = None
-    try:
-        cg = CodeGraphDB(db_path=db_path, workspace_root=root)
-        yield cg
-    finally:
-        try:
-            if cg is not None:
-                cg.checkpoint_and_close()
-        finally:
-            for suffix in ("", "-wal", "-shm"):
-                try:
-                    os.unlink(db_path + suffix)
-                except OSError:
-                    pass
-
-
-def _remote_build_stats(cg: Any) -> Dict[str, int]:
-    """§16.4 build_graph 返回字段：daemon handler 统计口径的客户端映射。
-
-    临时工作库为全新库，`_stage_timings` 即本轮扫描统计，`get_stats()`
-    总量即本轮解析总量；Python 年轻代 GC 不外暴露删除/归档计数，对应
-    字段以 0 占位保持形态同构。
-    """
-    timings = getattr(cg, "_stage_timings", {}) or {}
-    stats = cg.get_stats() or {}
-    files_total = int(timings.get("files_total", 0) or 0)
-    files_parsed = int(timings.get("files_parsed", 0) or 0)
-    files_unchanged = int(timings.get("files_unchanged", 0) or 0)
-    files_skipped = int(timings.get("files_skipped", 0) or 0)
-    symbols = int(stats.get("total_symbols", 0) or 0)
-    calls = int(stats.get("total_calls", 0) or 0)
-    resolved = int(stats.get("resolved_calls", 0) or 0)
-    return {
-        "scanned": files_total,
-        "inserted": files_parsed,
-        "unchanged": files_unchanged,
-        "skipped_cached": files_unchanged,
-        "deleted": 0,
-        "archived": 0,
-        "skipped_unparsed": files_skipped,
-        "symbols": symbols,
-        "calls": calls,
-        "calls_resolved": resolved,
-        "calls_ambiguous": max(0, calls - resolved),
-    }
-
-
-def _remote_upload_built_db(cg: Any) -> Dict[str, Any]:
-    """读取临时工作库字节并 snapshot.upload 发布回 daemon（S2-03 链路）。"""
-    db_path = getattr(cg, "db_path", "")
-    if not db_path or not os.path.isfile(db_path):
-        raise DaemonRemoteError("file_read_failed", f"客户端工作库不可读：{db_path}")
-    with open(db_path, "rb") as fh:
-        raw = fh.read()
-    client = _remote_client()
-    ws_id = client.ensure_remote_workspace()
-    result = client.upload_snapshot(ws_id, raw)
-    if not isinstance(result, dict):
-        result = {"ok": True}
-    result.setdefault("ok", True)
-    return result
-
-
 # ----------------------------------------------------------------------
 # build_graph 后台收敛（GitNexus refresh_index 语义的客户端一半）
 #
@@ -448,12 +370,11 @@ def register(mcp: FastMCP) -> None:
                     "inProgress": False,
                     "wouldRun": True,
                 }
-            with _remote_codegraph(root) as cg:
-                cg.build_full_graph(force=True)
-                result = _remote_build_stats(cg)
-                result.update(_remote_upload_built_db(cg))
-            result["exec_origin"] = _EXEC_ORIGIN_CLIENT
-            return result
+            raise DaemonRemoteError(
+                "remote_build_retired",
+                "remote profile 下 build_graph 已退役（阶段 4：Python 客户端不再本地建图/写库），"
+                "请在 daemon 侧对同源工作区执行 workspace.build_graph",
+            )
         if dry_run:
             params["dry_run"] = True
             return _route('workspace.build_graph', params, 'READ_ONLY')
@@ -897,30 +818,11 @@ def register(mcp: FastMCP) -> None:
             _reject_remote_params({"dir_path": dir_path}, "build_directory")
             if not dir_path:
                 raise DaemonRemoteError("invalid_params", "dir_path 不能为空")
-            root = _remote_workspace_root()
-            base_rel = dir_path.replace("\\", "/")
-            _remote_validate(root, base_rel, require_file=False)
-            files = _remote_scan_indexable(
-                root, base_rel, False, _remote_load_ignore_dir_names(root)
+            raise DaemonRemoteError(
+                "remote_build_retired",
+                "remote profile 下 build_directory 已退役（阶段 4：Python 客户端不再本地建图/写库），"
+                "请在 daemon 侧对同源工作区执行 workspace.build_directory",
             )
-            stage_timings: Dict[str, Any] = {}
-            stat_dict: Dict[str, Any] = {}
-            with _remote_codegraph(root) as cg:
-                cg._build_multi_lang(files, force=True)
-                stage_timings = getattr(cg, "_stage_timings", {}) or {}
-                stat_dict = cg.get_stats() or {}
-                result: Dict[str, Any] = {
-                    "ok": True,
-                    "scanned": len(files),
-                    "refreshed": int(stage_timings.get("files_parsed", 0) or 0),
-                    "symbols": int(stat_dict.get("total_symbols", 0) or 0),
-                    "calls": int(stat_dict.get("total_calls", 0) or 0),
-                    "calls_resolved": int(stat_dict.get("resolved_calls", 0) or 0),
-                }
-                result["calls_ambiguous"] = max(0, result["calls"] - result["calls_resolved"])
-                result.update(_remote_upload_built_db(cg))
-            result["exec_origin"] = _EXEC_ORIGIN_CLIENT
-            return result
         return _route('workspace.build_directory', {"dir_path": dir_path}, 'PROTECTED_MUTATION')
 
     @mcp.tool()

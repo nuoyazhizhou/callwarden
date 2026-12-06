@@ -107,14 +107,12 @@ _EXPECTED_DB_MIXINS = {
     "schema.py", "rust_parser_facade.py",
 }
 
-# manifest 第 1.3 节列出的 server 模块
-# daemon_server.py（legacy Python daemon）已在 Rust daemon 全量迁移后删除，
-# 其职责由 rust_ext/src/bin/cw_daemon.rs + daemon/* 承接，不再断言其存在。
+# manifest 第 1.3 节列出的 server 模块（阶段 4 / 任务 21.1 后：8 个 legacy
+# 模块迁入 db/，watcher.py 删除；清单同步收缩）
 _EXPECTED_SERVER_MODULES = {
-    "mcp_server.py", "watcher.py", "daemon_client.py",
-    "replicator.py", "snapshot_manager.py", "staging_log.py",
-    "schema_migrator.py", "backup_restore.py", "agent_watcher.py",
-    "agent_session.py", "health_check.py", "metrics.py", "query_budget.py",
+    "mcp_server.py", "daemon_client.py", "snapshot_manager.py",
+    "schema_migrator.py", "agent_watcher.py",
+    "agent_session.py", "metrics.py", "query_budget.py",
     "audit_log.py", "ipc_transport.py",
 }
 

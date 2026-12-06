@@ -35,7 +35,7 @@ from callwarden.server.daemon_config import (
 from callwarden.server.schema_migrator import (
     SchemaMigrator, migrate_daemon_dbs,
 )
-from callwarden.server.backup_restore import BackupManager, RestoreManager
+from callwarden.db.backup_restore import BackupManager, RestoreManager
 from callwarden.server.snapshot_gc import SnapshotGC, GCPolicy
 from callwarden.server.metrics import (
     get_metrics_collector, Counter, Gauge,
@@ -43,7 +43,7 @@ from callwarden.server.metrics import (
 from callwarden.server.audit_log import (
     AuditLogger, AuditEventType,
 )
-from callwarden.server.health_check import (
+from callwarden.db.health_check import (
     RecoveryHandler,
 )
 

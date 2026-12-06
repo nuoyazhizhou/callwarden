@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from server.backup_restore import BackupManager, RestoreManager
+from callwarden.db.backup_restore import BackupManager, RestoreManager
 
 
 def _config(root: Path) -> SimpleNamespace:

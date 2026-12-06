@@ -7,16 +7,15 @@ daemon 半侧（upload slots、sha256/raw_size 校验、db_path 拒绝、bind_sc
 注入）由 `rust_ext/src/daemon/snapshot_state.rs` 的 `s2_upload_tests`
 （cargo test）覆盖；本文件覆盖客户端半侧：
 
-- S2-03 build_graph 客户端本机构建 → snapshot.upload 发布：上传字节为
-  合法 SQLite（magic header）、落 tmp 后可查询 file_instances/symbols/calls
-  三张权威表、结果含 ok 与 exec_origin="client"。
+- S2-03（已退役，阶段 4 / Req 19.2）：remote profile 下 build_graph 不再由
+  客户端本地建图上传，工具层必须 fail-closed（`remote_build_retired`），
+  且不发起 workspace.register / snapshot.upload 副作用。
 - S2-04 remote profile 下 db_path 拒绝（客户端半）：`_ensure_remote_snapshot`
   remote 分支以 `client_view_root="."` 注册（daemon canonicalize 到其 cwd），
   不携带 db_path、不发 snapshot.publish——即使调用方传入 db_path；
   loopback 分支不受影响（回归守护）。
 - S2-06 上传校验失败原样传播：daemon 返回 E_SNAPSHOT_UPLOAD_HASH_MISMATCH
-  时 upload_snapshot / build_graph 工具层面均抛 DaemonRemoteError，不静默
-  成功、不重试、不吞码。
+  时 upload_snapshot 抛 DaemonRemoteError，不静默成功、不重试、不吞码。
 - S2-07 分块契约：inline 形态（mode/content_encoding/payload_b64 解出
   gzip 流、sha256+raw_size 双校验、max_body_bytes=64MiB 口径）；chunk 形态
   （total_chunks≥2、upload_id 一致、逐块 chunk_sha256、b64 重组==gzip 流、
@@ -110,51 +109,20 @@ def remote_build_tools(tmp_path, monkeypatch):
 
 
 class TestS203BuildGraphUpload:
-    """S2-03：客户端本机构建 codegraph DB，产物经 snapshot.upload 发布。"""
+    """S2-03 已退役（阶段 4 / Req 19.2 零容忍）：remote profile 下不再由
+    客户端本地建图并上传——build_graph 必须 fail-closed，且不发起任何
+    workspace 注册/上传副作用。"""
 
-    def test_s2_03_uploads_valid_sqlite_with_stats(self, remote_build_tools):
+    def test_s2_03_build_graph_remote_fail_closed(self, remote_build_tools):
         stub, tools, root = remote_build_tools
 
-        result = tools["build_graph"]()
+        with pytest.raises(DaemonRemoteError) as exc:
+            tools["build_graph"]()
 
-        # §16.4 返回形态：daemon handler 统计口径（11 键）+ 上传结果 + exec_origin
-        assert result["exec_origin"] == "client"
-        assert result["ok"] is True
-        for key in (
-            "scanned", "inserted", "unchanged", "skipped_cached", "deleted",
-            "archived", "skipped_unparsed", "symbols", "calls",
-            "calls_resolved", "calls_ambiguous",
-        ):
-            assert key in result, f"build_graph 缺少统计键 {key}"
-        assert result["scanned"] == 2               # 两个可索引 .py
-        assert result["inserted"] == 2
-        assert result["symbols"] >= 2               # alpha + beta 至少两符号
-
-        # 上传链路：恰好一次 workspace 注册 + 一次 snapshot.upload
-        assert stub.registers == [True]
-        assert stub.calls == []                     # 零普通 RPC
-        assert len(stub.uploads) == 1
-        ws_id, raw, kwargs = stub.uploads[0]
-        assert ws_id == "inst-s2-up-1"
-
-        # 上传字节为合法 SQLite（daemon 侧将按 sha256/raw_size 校验并导入）
-        assert raw[:16] == b"SQLite format 3\x00"
-        db_file = root / "_s2_uploaded_probe.db"
-        db_file.write_bytes(raw)
-        conn = sqlite3.connect(db_file)
-        try:
-            counts = dict(conn.execute(
-                "SELECT 'files', COUNT(*) FROM file_instances "
-                "UNION ALL SELECT 'symbols', COUNT(*) FROM symbols "
-                "UNION ALL SELECT 'calls', COUNT(*) FROM calls"
-            ).fetchall())
-        finally:
-            conn.close()
-        db_file.unlink()
-        assert counts["files"] == 2
-        assert counts["symbols"] >= 2
-        # alpha() 内有 helper(1) 调用 → calls 表应有记录
-        assert counts["calls"] >= 1
+        assert exc.value.code == "remote_build_retired"
+        assert stub.registers == []
+        assert stub.uploads == []
+        assert stub.calls == []
 
 
 # ----------------------------------------------------------------------
@@ -291,9 +259,9 @@ class TestS206HashMismatchPropagation:
         assert exc.value.code == "E_SNAPSHOT_UPLOAD_HASH_MISMATCH"
         assert committed["done"] is True
 
-    def test_s2_06_build_graph_propagates_upload_error(self, remote_build_tools):
-        """工具层口径：上传校验失败时 build_graph 抛 DaemonRemoteError，
-        不返回伪成功结果。"""
+    def test_s2_06_build_graph_fail_closed_without_upload(self, remote_build_tools):
+        """阶段 4 退役口径：build_graph 在 remote profile 直接 fail-closed，
+        不会走到上传阶段（因此也不存在上传失败传播路径）。"""
         stub, tools, _root = remote_build_tools
         stub.upload_error = DaemonRemoteError(
             "E_SNAPSHOT_UPLOAD_HASH_MISMATCH", "daemon 侧校验失败"
@@ -301,9 +269,8 @@ class TestS206HashMismatchPropagation:
 
         with pytest.raises(DaemonRemoteError) as exc:
             tools["build_graph"]()
-        assert exc.value.code == "E_SNAPSHOT_UPLOAD_HASH_MISMATCH"
-        # 校验失败不应触发二次上传
-        assert len(stub.uploads) == 1
+        assert exc.value.code == "remote_build_retired"
+        assert stub.uploads == []
 
 
 # ----------------------------------------------------------------------

@@ -10,7 +10,7 @@
 2. **daemon health 可达**：生产 daemon 经 HttpDaemonRpcClient /health 核验
    （status=ok、schema_version=50）；不可达时 skip 附诊断（环境无 daemon 属
    测试设计内前置条件，与既有 daemon 测试一致）。
-3. **capability registry 三端对齐**：import server.compat_worker 触发全量装配后，
+3. **capability registry 三端对齐**：import callwarden.db.compat_worker 触发全量装配后，
    registry 方法数 = RUST_COMPAT_ROUTE = Rust COMPAT_ROUTE_WHITELIST = 0，
    validate_against_rust_route() aligned=True。
    （compat 面清零：W2-1/W2-2/W2-3/W3-1/W3-2/W3-3/W4-1~W4-4 逐批迁移
@@ -332,14 +332,14 @@ class TestFreshDaemonArtifacts:
 
 class TestCapabilityRegistryThreeWayAlignment:
     def test_registry_after_full_assembly_is_81(self):
-        """import server.compat_worker 触发全量装配后 registry 0 项（compat 面清零）。"""
-        import server.compat_worker  # noqa: F401
+        """import callwarden.db.compat_worker 触发全量装配后 registry 0 项（compat 面清零）。"""
+        import callwarden.db.compat_worker  # noqa: F401
         from server.compat_registry import get_compat_registry
         reg = get_compat_registry()
         assert len(reg) == 0, f"装配后 registry 应 0，实际 {len(reg)}"
 
     def test_registry_matches_rust_route_and_whitelist(self):
-        import server.compat_worker  # noqa: F401
+        import callwarden.db.compat_worker  # noqa: F401
         from server.compat_registry import RUST_COMPAT_ROUTE, get_compat_registry
         reg = get_compat_registry()
         assert set(reg.methods()) == set(RUST_COMPAT_ROUTE) == _EXPECTED_COMPAT_METHODS_81
@@ -357,7 +357,7 @@ class TestCapabilityRegistryThreeWayAlignment:
         )
 
     def test_validate_against_rust_route_aligned(self):
-        import server.compat_worker  # noqa: F401
+        import callwarden.db.compat_worker  # noqa: F401
         from server.compat_registry import validate_against_rust_route
         result = validate_against_rust_route()
         assert result["aligned"] is True, (
@@ -367,9 +367,9 @@ class TestCapabilityRegistryThreeWayAlignment:
 
     def test_compat_worker_registry_has_full_route_methods(self):
         """worker 侧 registry 与 RUST_COMPAT_ROUTE 一致（worker 是 HTTP compat 执行体）。"""
-        import server.compat_worker
+        import callwarden.db.compat_worker
         from server.compat_registry import RUST_COMPAT_ROUTE
-        reg = server.compat_worker.get_compat_registry()
+        reg = callwarden.db.compat_worker.get_compat_registry()
         assert set(reg.methods()) == set(RUST_COMPAT_ROUTE) == _EXPECTED_COMPAT_METHODS_81
 
 

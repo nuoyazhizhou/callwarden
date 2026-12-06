@@ -7,10 +7,10 @@
 - 检查 `rust_ext/Cargo.toml` 的 `[[bin]]` 数量与 `autobins` 取值。
 
 两种模式：
-- `no-new`（阶段 0 起默认）：基线清单之外的新出现即失败；Cargo 的 bin 数量与
-  autobins 取值必须与基线一致。
-- `zero`（阶段 4 之后）：任何 Python 命中即失败；`autobins` 必须显式为 `false`，
+- `zero`（阶段 4 起默认）：任何 Python 命中即失败；`autobins` 必须显式为 `false`，
   且 `crate-type` 不得包含 `cdylib`。
+- `no-new`（阶段 0~3）：基线清单之外的新出现即失败；Cargo 的 bin 数量与
+  autobins 取值必须与基线一致。
 
 基线清单（`scripts/ci/baselines/`）由 `--write-baseline` 生成，必须随评审提交，
 不得在门禁运行中自动更新。
@@ -228,8 +228,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--mode",
         choices=("no-new", "zero"),
-        default="no-new",
-        help="no-new=基线之外新出现即失败（阶段 0 起默认）；zero=要求零命中（阶段 4 后）",
+        default="zero",
+        help="zero=要求零命中（阶段 4 起默认）；no-new=基线之外新出现即失败（阶段 0~3）",
     )
     parser.add_argument(
         "--root",

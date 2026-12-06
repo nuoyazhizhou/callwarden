@@ -150,7 +150,7 @@ class HealthChecker:
             start_time: daemon 启动时间（用于计算 uptime）
         """
         if config is None:
-            from .daemon_config import DaemonConfig
+            from callwarden.server.daemon_config import DaemonConfig
             config = DaemonConfig.default()
         self._config = config
         self._start_time = start_time or time.time()
@@ -326,7 +326,7 @@ class HealthChecker:
 
     def _check_memory_usage(self) -> HealthCheck:
         """检查内存使用情况。"""
-        from .metrics import get_memory_info
+        from callwarden.server.metrics import get_memory_info
 
         mem = get_memory_info()
         rss = mem.get("rss", 0)
@@ -411,7 +411,7 @@ class RecoveryHandler:
 
     def __init__(self, config=None):
         if config is None:
-            from .daemon_config import DaemonConfig
+            from callwarden.server.daemon_config import DaemonConfig
             config = DaemonConfig.default()
         self._config = config
 

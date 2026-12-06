@@ -43,7 +43,7 @@ if str(_REPO_ROOT) not in sys.path:
 
 # 装配导入：import compat_worker 即触发其内部对 tools_query / tools_task 的
 # 装配 import，工具模块模块级 register_compat_routes 随之注册到 registry 单例。
-import server.compat_worker as _compat_worker_asm  # noqa: E402,F401
+import callwarden.db.compat_worker as _compat_worker_asm  # noqa: E402,F401
 from server import compat_registry as reg  # noqa: E402
 from callwarden.server.daemon_client import (  # noqa: E402
     DaemonRemoteError,

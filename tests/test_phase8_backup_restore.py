@@ -15,7 +15,7 @@ import sqlite3
 import shutil
 import pytest
 
-from callwarden.server.backup_restore import BackupManager, RestoreManager
+from callwarden.db.backup_restore import BackupManager, RestoreManager
 from callwarden.server.daemon_config import DaemonConfig
 
 

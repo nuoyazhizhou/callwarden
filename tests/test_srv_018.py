@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from callwarden.server import staging_log
+from callwarden.db import staging_log
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -96,7 +96,7 @@ def test_rust_handler_has_stable_fail_soft_semantics():
 
 
 def test_python_target_has_no_sqlite_authority_or_rollback_sql():
-    path = ROOT / "server" / "staging_log.py"
+    path = ROOT / "db" / "staging_log.py"
     source = path.read_text(encoding="utf-8")
     tree = ast.parse(source)
     target = next(

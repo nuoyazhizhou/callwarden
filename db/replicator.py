@@ -20,7 +20,7 @@ import time
 from dataclasses import dataclass, field
 from typing import List, Optional, Dict, Any
 
-from callwarden.server.staging_log import StagingLog, StagingEntry
+from callwarden.db.staging_log import StagingLog, StagingEntry
 
 # Phase 1-4 wire-production: Rust 短路 replicator_get_pending_count
 try:
@@ -115,7 +115,7 @@ def _is_rust_replicator_query_rolled_back() -> bool:
 
 def _call_daemon_rpc(method: str, params: Dict[str, Any]) -> Any:
     """经 daemon 统一客户端发起 RPC，避免 replicator 与 client 循环依赖。"""
-    from ._mcp_common import _call_daemon_rpc as _rpc
+    from callwarden.server._mcp_common import _call_daemon_rpc as _rpc
 
     return _rpc(method, params)
 

@@ -7,14 +7,14 @@
 职责：
 1. 监控 workspace 目录的文件变更（watchdog Observer）
 2. 文件变化时触发 `user_agent_handle_refresh()`：
-   - 调用 Rust `canonicalize_source_py(abs_path)` 生成规范化字节流
+   - 读取文件字节（canonicalize 由 daemon 侧负责；agent 端保留直接读取的降级路径）
    - 调用 `send_refresh_to_daemon()` 通过 UDS 发送到 daemon
 3. 支持防抖（避免连续保存触发多次 refresh）
 4. 支持增量扫描（启动时扫描所有文件，发送初始 refresh）
 
 设计要点：
 - agent 进程是 per-UID 的，每个用户独立 systemd --user 实例
-- canonicalize_source_py 通过 PyO3 调用 Rust canonicalize 模块（零拷贝 bytes）
+- 阶段 4（任务 20.7/21.1）后 PyO3 扩展已移除，agent 不再调用 Rust canonicalize
 - agent 不直接访问数据库，所有写入通过 daemon RPC
 - watcher 失败时记录错误，不退出（避免 systemd 重启循环）
 """
@@ -45,21 +45,8 @@ except ImportError:
     Observer = None
     FileSystemEventHandler = object
 
-# Rust notify watcher 是 agent 的首选实现；watchdog 仅作为兼容性降级。
-try:
-    from callwarden_core import PyDebouncedFileWatcher  # type: ignore
-    HAS_RUST_WATCHER = True
-except ImportError:
-    PyDebouncedFileWatcher = None  # type: ignore
-    HAS_RUST_WATCHER = False
-
-# 延迟导入 canonicalize_source_py（Rust 扩展可能未编译）
-def _get_canonicalize_fn():
-    try:
-        import callwarden_core  # type: ignore
-        return callwarden_core.canonicalize_source_py
-    except (ImportError, AttributeError):
-        return None
+# 阶段 4（任务 21.1）：PyO3 扩展已移除，agent 端不再加载 Rust watcher / canonicalize。
+# 测试可通过注入 watcher._canonicalize_fn 覆盖规范化行为。
 
 
 # ============================================
@@ -121,21 +108,13 @@ class AgentWatcher:
 
         self._observer: Optional[Any] = None
         self._handler: Optional["_AgentChangeHandler"] = None
-        self._rust_watcher: Optional[Any] = None
-        self._rust_poll_thread: Optional[threading.Thread] = None
-        self._rust_poll_stop = threading.Event()
         self._lock = threading.Lock()
         self._running = False
         # 重连串行化：避免 watchdog 多线程同时触发 reconnect
         self._reconnect_lock = threading.Lock()
 
-        # canonicalize 函数（Rust 扩展，可能未编译）
-        self._canonicalize_fn = _get_canonicalize_fn()
-        if self._canonicalize_fn is None:
-            logger.warning(
-                "callwarden_core.canonicalize_source_py 不可用，"
-                "agent 将跳过 canonicalize 直接读文件",
-            )
+        # canonicalize 函数（测试可注入；生产走直接读取降级路径）
+        self._canonicalize_fn = None
 
     @property
     def is_running(self) -> bool:
@@ -158,41 +137,8 @@ class AgentWatcher:
         if not os.path.isdir(self.watch_dir):
             raise RuntimeError(f"watch_dir 不存在：{self.watch_dir}")
 
-        if HAS_RUST_WATCHER:
-            try:
-                rust_exts = [ext.lstrip(".") for ext in self.supported_exts if ext]
-                self._rust_watcher = PyDebouncedFileWatcher(
-                    self.watch_dir,
-                    extensions=rust_exts,
-                    debounce_ms=max(1, int(self.debounce_time * 1000)),
-                )
-                self._rust_watcher.start()
-                self._rust_poll_stop.clear()
-                self._rust_poll_thread = threading.Thread(
-                    target=self._rust_poll_loop,
-                    name="cw-agent-rust-watcher",
-                    daemon=True,
-                )
-                self._rust_poll_thread.start()
-                with self._lock:
-                    self._running = True
-                logger.info(
-                    "agent Rust watcher 启动：dir=%s ws=%s session=%s",
-                    self.watch_dir,
-                    self.workspace_instance_id,
-                    self.agent_session.session_id,
-                )
-                return True
-            except Exception as e:
-                logger.warning("Rust watcher 启动失败，回退 watchdog：%s", e)
-                self._rust_watcher = None
-                self._rust_poll_stop.set()
-                if self._rust_poll_thread is not None:
-                    self._rust_poll_thread.join(timeout=2.0)
-                    self._rust_poll_thread = None
-
         if not HAS_WATCHDOG:
-            logger.error("watchdog 未安装且 Rust watcher 不可用，agent watcher 无法启动")
+            logger.error("watchdog 未安装，agent watcher 无法启动")
             return False
 
         self._handler = _AgentChangeHandler(
@@ -221,22 +167,6 @@ class AgentWatcher:
         if not self._running:
             return
 
-        if self._rust_watcher is not None:
-            # 先取出 debounce 窗口内剩余事件，再停止 notify 后台线程。
-            try:
-                self._process_rust_events(self._rust_watcher.flush())
-            except Exception as e:
-                logger.warning("Rust watcher flush 失败：%s", e)
-            self._rust_poll_stop.set()
-            if self._rust_poll_thread is not None:
-                self._rust_poll_thread.join(timeout=2.0)
-                self._rust_poll_thread = None
-            try:
-                self._rust_watcher.stop()
-            except Exception:
-                pass
-            self._rust_watcher = None
-
         if self._observer:
             self._observer.stop()
             self._observer.join(timeout=5.0)
@@ -249,40 +179,6 @@ class AgentWatcher:
         with self._lock:
             self._running = False
         logger.info("agent watcher 已停止")
-
-    def _rust_poll_loop(self) -> None:
-        """轮询 Rust notify watcher，并把事件送入现有 RPC 处理链。"""
-        while not self._rust_poll_stop.is_set():
-            try:
-                events = self._rust_watcher.poll_events() if self._rust_watcher else []
-                if events:
-                    self._process_rust_events(events)
-                else:
-                    self._rust_poll_stop.wait(timeout=0.05)
-            except Exception as e:
-                logger.error("Rust watcher poll 失败：%s", e)
-                self._rust_poll_stop.wait(timeout=0.5)
-
-    def _process_rust_events(self, events) -> None:
-        """处理 Rust watcher 已防抖/合并的事件。"""
-        for event in events or []:
-            kind = event.get("kind", "")
-            path = event.get("path") or ""
-            from_path = event.get("from_path")
-            to_path = event.get("to_path")
-            try:
-                if kind == "renamed":
-                    if from_path and self._is_supported(from_path):
-                        self.handle_file_delete(from_path)
-                    if to_path and self._is_supported(to_path) and os.path.isfile(to_path):
-                        self.handle_file_change(to_path)
-                elif kind in ("created", "modified"):
-                    if path and os.path.isfile(path):
-                        self.handle_file_change(path)
-                elif kind == "removed" and path:
-                    self.handle_file_delete(path)
-            except Exception as e:
-                logger.error("处理 Rust watcher 事件失败 %s：%s", path, e)
 
     def _is_supported(self, path: str) -> bool:
         """判断事件路径是否属于 agent 支持的源码扩展名。"""
@@ -666,8 +562,8 @@ def run_agent_watcher_loop(
     Returns:
         0 成功；非 0 失败
     """
-    if not HAS_RUST_WATCHER and not HAS_WATCHDOG:
-        logger.error("Rust watcher 与 watchdog 均未安装，无法启动 agent watcher")
+    if not HAS_WATCHDOG:
+        logger.error("watchdog 未安装，无法启动 agent watcher")
         return 2
 
     watcher = AgentWatcher(

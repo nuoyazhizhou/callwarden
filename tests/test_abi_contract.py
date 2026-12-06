@@ -29,9 +29,9 @@ _MULTI_LANG_RS = _PKG_ROOT / "rust_ext" / "src" / "multi_lang.rs"
 _GRAPH_RS = _PKG_ROOT / "rust_ext" / "src" / "graph.rs"
 _ABI_CONTRACT_RS = _PKG_ROOT / "rust_ext" / "src" / "abi_contract.rs"
 _SCHEMA_PY = _PKG_ROOT / "db" / "schema.py"
-# db/ 退休 phase-3：CAS 存储层已整体搬迁至 server/cas_schema.py，
+# db/ 退休 phase-3：CAS 存储层已整体搬迁至 db/cas_schema.py，
 # db/db_cas.py 仅剩重导出壳（无业务字面量），CAS 契约断言须指向真实实现模块。
-_CAS_SCHEMA_PY = _PKG_ROOT / "server" / "cas_schema.py"
+_CAS_SCHEMA_PY = _PKG_ROOT / "db" / "cas_schema.py"
 
 
 def _read(path: Path) -> str:
@@ -121,20 +121,22 @@ def test_parse_diagnostics_fields_in_multi_lang():
 
 
 def test_parse_entry_functions_in_lib_rs():
-    """契约 §1.1 入口函数必须在 lib.rs 中通过 #[pyfunction] 注册。"""
+    """契约 §1.1 入口函数：阶段 4 后仅保留纯 Rust `CParser::parse_file`。
+
+    PyO3 `#[pyfunction]` 入口（parse_file_lang / canonicalize_source_py 等）已随
+    callwarden_core 扩展移除（任务 20.7 / Req 19.3），此处同时锁定不得回流。
+    """
     lib_rs = _read(_LIB_RS)
-    required_apis = [
+    assert "pub struct CParser" in lib_rs, "lib.rs 缺少纯 Rust 解析入口 CParser"
+    assert "pub fn parse_file(&self" in lib_rs, "CParser 缺少 parse_file 入口"
+    for retired_api in (
         "parse_file_lang",
         "parse_canonical_bytes_py",
-        "batch_parse_files_lang",
-        "batch_parse_files_lang_pool",
-        "parse_c_file",
-        "batch_parse_c_files",
         "canonicalize_source_py",
-    ]
-    for api in required_apis:
-        assert api in lib_rs, (
-            f"lib.rs 缺少 Parse API: {api}"
+        "batch_parse_files_lang_pool",
+    ):
+        assert retired_api not in lib_rs, (
+            f"lib.rs 仍残留已移除的 PyO3 入口: {retired_api}"
         )
 
 
@@ -143,15 +145,16 @@ def test_parse_entry_functions_in_lib_rs():
 # ============================================
 
 def test_graphstore_methods_in_graph_rs():
-    """契约 §2.1 GraphStore 方法必须在 graph.rs 中定义。"""
+    """契约 §2.1 GraphStore 方法必须在 graph.rs 中定义（阶段 4 纯 Rust API）。"""
     graph_rs = _read(_GRAPH_RS)
     required_methods = [
-        "new", "load_from_sqlite", "load_symbols_from_sqlite",
-        "load_calls_from_sqlite", "fork_symbols", "load_state",
-        "get_callers", "get_callees", "get_symbol", "search_symbols",
-        "get_call_chain_down", "get_topological_order", "detect_cycles",
-        "stats", "memory_breakdown", "compute_depth_all",
-        "dump_to_file", "load_from_file",
+        "new", "new_with_data",
+        "load_from_sqlite_blocking", "load_from_sqlite_readonly_blocking",
+        "fork_shared", "search_symbols_rust",
+        "get_caller_ids", "get_callee_ids", "get_symbol_ref",
+        "call_chain_down_rust", "topological_order_rust", "detect_cycles_rust",
+        "stats_rust", "file_count", "approximate_bytes",
+        "get_symbol_by_id", "get_symbols_by_file",
     ]
     for method in required_methods:
         assert f"fn {method}" in graph_rs, (
@@ -176,18 +179,12 @@ def test_graphstore_internal_methods_in_graph_rs():
         )
 
 
-def test_lazy_batch_classes_in_graph_rs():
-    """契约 §2.5 懒批量对象必须在 graph.rs 中定义。"""
+def test_lazy_batch_classes_retired_after_pyo3_removal():
+    """契约 §2.5 懒批量对象已随 PyO3 扩展移除（任务 20.7），不得回流。"""
     graph_rs = _read(_GRAPH_RS)
-    required_classes = [
-        "CallersBatch", "SymbolSearchBatch",
-    ]
-    for cls in required_classes:
-        assert f"struct {cls}" in graph_rs, (
-            f"graph.rs 缺少懒批量类: struct {cls}"
-        )
-        assert "fn __len__" in graph_rs or "fn count" in graph_rs, (
-            "graph.rs 缺少懒批量方法 __len__/count"
+    for cls in ("CallersBatch", "SymbolSearchBatch", "BlastRadiusBatch"):
+        assert f"struct {cls}" not in graph_rs, (
+            f"graph.rs 仍残留已移除的 PyO3 懒批量类: struct {cls}"
         )
 
 

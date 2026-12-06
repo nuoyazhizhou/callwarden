@@ -1,15 +1,15 @@
 """db_toolchain.py —— db/ 退休过渡期重导出壳
 
 db/ 退休 phase-3：toolchain 存储层已整体搬迁至
-``callwarden.server.toolchain_store``（git mv 保留历史）。本模块仅保留
+``callwarden.db.toolchain_store``（git mv 保留历史）。本模块仅保留
 重导出，供仍在过渡期引用 ``callwarden.db.db_toolchain`` 的代码使用
 （含 tests/test_phase6_* 通过文件路径动态加载的场景）；新代码应直接
-``from callwarden.server.toolchain_store import ...``。
+``from callwarden.db.toolchain_store import ...``。
 """
 from __future__ import annotations
 
-from callwarden.server.toolchain_store import *  # noqa: F401,F403
-from callwarden.server.toolchain_store import (  # noqa: F401
+from callwarden.db.toolchain_store import *  # noqa: F401,F403
+from callwarden.db.toolchain_store import (  # noqa: F401
     # 私有内部名一并重导出，供文件路径动态加载的测试使用
     _detect_compiler_type,
     _parse_include_dirs,

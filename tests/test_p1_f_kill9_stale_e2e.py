@@ -29,14 +29,14 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "rust_ext" / "target" / "p
 
 
 # ============================================
-# 模块级 skip：依赖 server.replicator（含 Rust 扩展）
+# 模块级 skip：依赖 db.replicator（含 Rust 扩展）
 # ============================================
 
 try:
     # 统一走 canonical 包路径（callwarden.server）：避免与顶层 `server.*` 形成双模块
     # 实例——server/_mcp_common.py:12 `from ..db import CodeGraphDB` 在顶层 server.*
     # 包下会「越界相对导入」失败。
-    from callwarden.server import replicator as _R
+    from callwarden.db import replicator as _R
 
     SESSION_SCHEMA_DDL = _R.SESSION_SCHEMA_DDL
     ProtocolError = _R.ProtocolError
@@ -84,7 +84,7 @@ def _refresh_msg(session_id: str, epoch: int, seq: int,
 # ============================================
 
 @pytest.mark.skipif(not _REPLICATOR_AVAILABLE,
-                    reason="server.replicator 不可用（需 Rust 扩展）")
+                    reason="db.replicator 不可用（需 Rust 扩展）")
 class TestStaleSessionRejected:
     """stale session/generation 拒绝契约（A 桶：RPC seam 迁移）
 

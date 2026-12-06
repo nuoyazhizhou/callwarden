@@ -66,8 +66,8 @@ TEST_FUNCTIONS = [
     # (简短名, qualified_name, 预期调用频率层级)
     ("generate_systemd_unit", "cicd.systemd_unit.generate_systemd_unit", "high"),
     ("_get_subcommand_epilog", "cli.main._get_subcommand_epilog", "high"),
-    ("daemon_handle_refresh", "server.replicator.daemon_handle_refresh", "mid"),
-    ("daemon_handle_connect", "server.replicator.daemon_handle_connect", "mid"),
+    ("daemon_handle_refresh", "db.replicator.daemon_handle_refresh", "mid"),
+    ("daemon_handle_connect", "db.replicator.daemon_handle_connect", "mid"),
     ("get_callers", "cli.main.get_callers", "mid"),
     ("_detect_and_decode", "config._detect_and_decode", "low"),
     ("_handle_symbol", "cli.main._handle_symbol", "low"),

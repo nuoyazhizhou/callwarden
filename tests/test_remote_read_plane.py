@@ -471,17 +471,18 @@ class TestS205AbsolutePathRejection:
 class TestS209NoDaemonNoLocalFallback:
     """S2-09：remote profile + daemon 不可达 → 结构化错误，禁止本地降级。"""
 
-    def test_s2_09_build_graph_daemon_down_structured_error(self, remote_tools):
-        """daemon 不可达时 build_graph 的 upload 阶段失败且不回退。"""
+    def test_s2_09_build_graph_remote_fail_closed(self, remote_tools):
+        """阶段 4：remote profile 下 build_graph 已退役，无需 daemon 连接即
+        直接 fail-closed，且不发生任何上传/回退。"""
         stub, tools, root = remote_tools
         stub.ensure_error = DaemonUnavailableError(
             "daemon 不可达（模拟 mTLS 握手失败）", code="E_HTTP_DAEMON_UNAVAILABLE"
         )
 
-        with pytest.raises(DaemonUnavailableError) as exc:
+        with pytest.raises(DaemonRemoteError) as exc:
             tools["build_graph"]()
-        assert exc.value.code == "E_HTTP_DAEMON_UNAVAILABLE"
-        # 失败前无任何上传尝试；无 snapshot.publish 回退
+        assert exc.value.code == "remote_build_retired"
+        # 退役分支不发生任何上传尝试；无 snapshot.publish 回退
         assert stub.uploads == []
         assert all(m != "snapshot.publish" for m, _ in stub.calls)
 

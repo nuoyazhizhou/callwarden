@@ -24,13 +24,13 @@ import sqlite3
 import sys
 from typing import Any, Dict, Optional
 
-# 确保 server/ 与仓库根目录可导入（callwarden.config 等）
-_SERVER_DIR = os.path.dirname(os.path.abspath(__file__))
-_REPO_ROOT = os.path.dirname(_SERVER_DIR)
+# 确保仓库根目录可导入（callwarden.config / server.compat_registry 等）
+_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
+_REPO_ROOT = os.path.dirname(_THIS_DIR)
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
-if _SERVER_DIR not in sys.path:
-    sys.path.insert(0, _SERVER_DIR)
+if _THIS_DIR not in sys.path:
+    sys.path.insert(0, _THIS_DIR)
 
 from callwarden import config as _cfg  # noqa: E402
 from server.compat_registry import (  # noqa: E402

@@ -7,8 +7,8 @@
 - M5 frontier：FrontierComputer::compute_frontier_with_budget（store=None 退化 +
   QueryBudget::default）写入 entry.frontier
 - M6 metrics：MetricsComputer::compute_local_update（impact_depth=2）写入 entry.metrics_update
-- M8 watcher：rust_ext/src/watcher.rs FileWatcher（notify crate）+ lib.rs PyO3 导出
-  PyFileWatcher / PyDebouncedFileWatcher
+- M8 watcher：rust_ext/src/watcher.rs FileWatcher（notify crate）
+  （阶段 4 / 任务 21.1：PyO3 导出已随扩展移除，不再断言 PyFileWatcher）
 - L7 RSS：server/shared_benefit_metrics.py 存在（CASMetrics/ParseMetrics/SnapshotMetrics）
 
 测试策略：源码字符串匹配（不依赖 cargo build，Windows 也能跑）。
@@ -64,9 +64,6 @@ class TestM5FrontierWiring:
     def test_m5_frontier_module_registered(self):
         src = _read(os.path.join(RUST_EXT, "lib.rs"))
         assert "mod frontier;" in src, "M5: lib.rs 未注册 frontier 模块"
-        assert "frontier::compute_frontier_with_budget" in src, (
-            "M5: lib.rs 未导出 frontier::compute_frontier_with_budget"
-        )
 
 
 class TestM6MetricsWiring:
@@ -87,13 +84,10 @@ class TestM6MetricsWiring:
     def test_m6_metrics_module_registered(self):
         src = _read(os.path.join(RUST_EXT, "lib.rs"))
         assert "mod metrics;" in src, "M6: lib.rs 未注册 metrics 模块"
-        assert "metrics::compute_local_update" in src, (
-            "M6: lib.rs 未导出 metrics::compute_local_update"
-        )
 
 
 class TestM8WatcherWiring:
-    """M8: 文件监听 watcher.rs 模块 + PyO3 导出。"""
+    """M8: 文件监听 watcher.rs 模块（PyO3 导出已随阶段 4 移除）。"""
 
     def test_m8_watcher_module_exists(self):
         path = os.path.join(RUST_EXT, "watcher.rs")
@@ -102,12 +96,6 @@ class TestM8WatcherWiring:
     def test_m8_watcher_module_registered(self):
         src = _read(os.path.join(RUST_EXT, "lib.rs"))
         assert "pub mod watcher;" in src, "M8: lib.rs 未注册 watcher 模块"
-        assert "watcher::PyFileWatcher" in src, (
-            "M8: lib.rs 未导出 PyFileWatcher"
-        )
-        assert "watcher::PyDebouncedFileWatcher" in src, (
-            "M8: lib.rs 未导出 PyDebouncedFileWatcher"
-        )
 
     def test_m8_watcher_uses_notify(self):
         src = _read(os.path.join(RUST_EXT, "watcher.rs"))

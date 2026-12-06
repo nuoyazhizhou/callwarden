@@ -14,7 +14,7 @@ import os
 import time
 import sqlite3
 
-from callwarden.server.health_check import (
+from callwarden.db.health_check import (
     HealthStatus,
     HealthCheck,
     HealthChecker,

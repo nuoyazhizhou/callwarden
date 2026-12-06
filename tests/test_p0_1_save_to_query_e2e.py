@@ -30,7 +30,7 @@ from callwarden.db.db_cas import (
     init_cas_schema,
 )
 from callwarden.db.db_workspace_manifest import init_manifest_schema
-from callwarden.server.replicator import init_session_schema, daemon_handle_refresh
+from callwarden.db.replicator import init_session_schema, daemon_handle_refresh
 
 
 # ============================================
@@ -268,7 +268,7 @@ class TestStep3DaemonHandleRefreshIntegration:
 
     def _stub_daemon(self, monkeypatch, *responses):
         """安装 RPC seam 替身：记录 (method, params) 并按下标回放 daemon 回包。"""
-        from callwarden.server import replicator as R
+        from callwarden.db import replicator as R
 
         calls = []
 

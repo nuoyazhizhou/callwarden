@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from callwarden.server import replicator
+from callwarden.db import replicator
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -177,7 +177,7 @@ def _function_node(path, name):
     ],
 )
 def test_target_functions_have_no_python_sqlite_authority(name):
-    path = ROOT / "server" / "replicator.py"
+    path = ROOT / "db" / "replicator.py"
     source, target = _function_node(path, name)
     calls = [
         ast.unparse(node.func)

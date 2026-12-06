@@ -38,7 +38,7 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from server import compat_registry as reg  # noqa: E402
-from server.compat_worker import (  # noqa: E402
+from callwarden.db.compat_worker import (  # noqa: E402
     ERR_DBPATH_FORBIDDEN,
     ERR_EXECUTION,
     ERR_GOVERNANCE_FORBIDDEN,
@@ -50,7 +50,7 @@ from server.compat_worker import (  # noqa: E402
     read_frame,
     write_frame,
 )
-from server.compat_worker import main as worker_main  # noqa: E402
+from callwarden.db.compat_worker import main as worker_main  # noqa: E402
 
 # ---------------------------------------------------------------
 # 测试工具：隔离临时 DB
@@ -378,7 +378,7 @@ def _spawn_worker(tmp_path: Path):
     make_temp_db(db_file.parent)
     env = dict(os.environ)
     env["USERPROFILE"] = str(tmp_path)
-    worker_py = _REPO_ROOT / "server" / "compat_worker.py"
+    worker_py = _REPO_ROOT / "db" / "compat_worker.py"
     proc = subprocess.Popen(
         [sys.executable, str(worker_py)],
         cwd=str(_REPO_ROOT),

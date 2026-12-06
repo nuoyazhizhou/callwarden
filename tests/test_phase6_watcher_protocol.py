@@ -267,7 +267,7 @@ class TestDurableStagingLog:
     """SQLite WAL staging log 测试。"""
 
     def test_append_and_read(self, tmp_path):
-        from callwarden.server.durable_staging import DurableStagingLog
+        from callwarden.db.durable_staging import DurableStagingLog
 
         db_path = str(tmp_path / "staging.db")
         log = DurableStagingLog(db_path)
@@ -285,7 +285,7 @@ class TestDurableStagingLog:
         log.close()
 
     def test_state_transitions(self, tmp_path):
-        from callwarden.server.durable_staging import DurableStagingLog
+        from callwarden.db.durable_staging import DurableStagingLog
 
         db_path = str(tmp_path / "staging.db")
         log = DurableStagingLog(db_path)
@@ -306,7 +306,7 @@ class TestDurableStagingLog:
         log.close()
 
     def test_invalid_transition(self, tmp_path):
-        from callwarden.server.durable_staging import DurableStagingLog
+        from callwarden.db.durable_staging import DurableStagingLog
 
         db_path = str(tmp_path / "staging.db")
         log = DurableStagingLog(db_path)
@@ -319,7 +319,7 @@ class TestDurableStagingLog:
         log.close()
 
     def test_transition_to_failed(self, tmp_path):
-        from callwarden.server.durable_staging import DurableStagingLog
+        from callwarden.db.durable_staging import DurableStagingLog
 
         db_path = str(tmp_path / "staging.db")
         log = DurableStagingLog(db_path)
@@ -334,7 +334,7 @@ class TestDurableStagingLog:
         log.close()
 
     def test_compact_applied(self, tmp_path):
-        from callwarden.server.durable_staging import DurableStagingLog
+        from callwarden.db.durable_staging import DurableStagingLog
 
         db_path = str(tmp_path / "staging.db")
         log = DurableStagingLog(db_path)
@@ -358,7 +358,7 @@ class TestDurableStagingLog:
         log.close()
 
     def test_recovery(self, tmp_path):
-        from callwarden.server.durable_staging import DurableStagingLog
+        from callwarden.db.durable_staging import DurableStagingLog
 
         db_path = str(tmp_path / "staging.db")
 
@@ -381,7 +381,7 @@ class TestDurableStagingLog:
         log2.close()
 
     def test_stats(self, tmp_path):
-        from callwarden.server.durable_staging import DurableStagingLog
+        from callwarden.db.durable_staging import DurableStagingLog
 
         db_path = str(tmp_path / "staging.db")
         log = DurableStagingLog(db_path)
@@ -399,7 +399,7 @@ class TestDurableStagingLog:
         log.close()
 
     def test_workspace_filter(self, tmp_path):
-        from callwarden.server.durable_staging import DurableStagingLog
+        from callwarden.db.durable_staging import DurableStagingLog
 
         db_path = str(tmp_path / "staging.db")
         log = DurableStagingLog(db_path)

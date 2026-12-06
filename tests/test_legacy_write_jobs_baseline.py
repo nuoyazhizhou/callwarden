@@ -189,11 +189,11 @@ class TestWriteToolsRegistered:
             )
 
     def test_build_graph_routes_to_daemon_native(self):
-        """build_graph 默认路径直达 daemon 原生 RPC，本地全量扫描仅限 remote profile。
+        """build_graph 直达 daemon 原生 RPC；remote profile 本地建图已在阶段 4 退役。
 
-        A 桶 stale 依据：loopback 路径已收敛为 `workspace.build_graph` RPC；
-        `cg.build_full_graph(force=True)` 只存在于 S2 §16.4 的 remote profile
-        客户端本机执行分支（产物经 snapshot.upload 回传权威面），不是本地回退。
+        loopback 路径收敛为 `workspace.build_graph` RPC；Req 19.2 零容忍后
+        Python 客户端不得再实例化任何 DB 实现，remote profile 非 dry-run
+        分支改为 fail-closed（`remote_build_retired`），不再本机全量建图上传。
         """
         method, _params, op_class = _route_call(
             _read_tools("tools_workspace.py"), "build_graph"
@@ -203,12 +203,11 @@ class TestWriteToolsRegistered:
         body = _tool_body(_read_tools("tools_workspace.py"), "build_graph")
         assert "if _is_remote_profile():" in body
         remote_block = body.split("if _is_remote_profile():")[-1].split("return _route(")[0]
-        assert "cg.build_full_graph(force=True)" in remote_block, (
-            "remote profile 客户端执行分支应本机全量扫描后上传 snapshot"
+        assert "remote_build_retired" in remote_block, (
+            "remote profile 建图应 fail-closed（阶段 4 已退役客户端本地建图）"
         )
-        default_block = body.split("return _route(")[-1]
-        assert "build_full_graph" not in default_block, (
-            "默认（loopback）路径不得本地全量构建，必须直达 daemon"
+        assert "build_full_graph" not in body, (
+            "工具体内不得再出现本地全量构建（Req 19.2 零容忍）"
         )
 
     def test_refresh_file_routes_to_daemon_native(self):

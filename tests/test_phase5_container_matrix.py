@@ -62,9 +62,9 @@ class _RpcRecorder:
 
 @pytest.fixture
 def refresh_daemon(monkeypatch):
-    """把 `server.replicator._call_daemon_rpc` 替换为记录型替身。"""
+    """把 `db.replicator._call_daemon_rpc` 替换为记录型替身。"""
     rec = _RpcRecorder()
-    monkeypatch.setattr("callwarden.server.replicator._call_daemon_rpc", rec)
+    monkeypatch.setattr("callwarden.db.replicator._call_daemon_rpc", rec)
     return rec
 
 
@@ -106,7 +106,7 @@ class TestCrossMountNamespace:
 
     def test_different_paths_same_content(self, tmp_path):
         """不同挂载路径的相同内容应得到相同 CAS key。"""
-        from callwarden.server.cas_schema import compute_cas_key_v1
+        from callwarden.db.cas_schema import compute_cas_key_v1
 
         content_hash = hashlib.sha256(b"def bar(): return 1\n").hexdigest()
 
@@ -180,7 +180,7 @@ class TestVSCodeRemoteFixture:
 
     def test_workspace_switch_without_restart(self, tmp_path, refresh_daemon):
         """workspace 切换后无需重启 MCP 即可看到新 snapshot（A 类：refresh 走 RPC）。"""
-        from callwarden.server.replicator import daemon_handle_connect, daemon_handle_refresh, init_session_schema
+        from callwarden.db.replicator import daemon_handle_connect, daemon_handle_refresh, init_session_schema
 
         ws_db_path = str(tmp_path / "vscode_ws.db")
         ws_conn = sqlite3.connect(ws_db_path)
@@ -251,7 +251,7 @@ class TestDisconnectReconnect:
     def test_reconnect_gets_new_epoch(self, tmp_path, refresh_daemon):
         """断线重连后获得新 epoch（本地 connect），旧 session 由 daemon 拒绝。"""
         from callwarden.server.daemon_protocol import DaemonRemoteError
-        from callwarden.server.replicator import daemon_handle_connect, daemon_handle_refresh, init_session_schema
+        from callwarden.db.replicator import daemon_handle_connect, daemon_handle_refresh, init_session_schema
 
         ws_db_path = str(tmp_path / "reconnect.db")
         ws_conn = sqlite3.connect(ws_db_path)
@@ -307,7 +307,7 @@ class TestPathVariation:
 
     def test_same_content_different_paths(self, tmp_path):
         """相同内容在不同路径下 CAS key 相同。"""
-        from callwarden.server.cas_schema import compute_cas_key_v1
+        from callwarden.db.cas_schema import compute_cas_key_v1
 
         content_hash = hashlib.sha256(b"def path_test(): pass\n").hexdigest()
 

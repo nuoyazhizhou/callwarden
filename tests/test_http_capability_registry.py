@@ -77,7 +77,7 @@ _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
-import server.compat_worker  # noqa: E402  集成验证：import 不再 ImportError
+import callwarden.db.compat_worker  # noqa: E402  集成验证：import 不再 ImportError
 import server.compat_registry as compat_registry_mod  # noqa: E402
 from server.compat_registry import (  # noqa: E402
     READ_ONLY,
@@ -375,7 +375,7 @@ class TestValidateAgainstRustRoute:
 class TestWorkerIntegration:
     def test_compat_worker_import_resolved(self):
         """compat_worker import 不再 ImportError（H3 误删修复的回归门）。"""
-        assert server.compat_worker.get_compat_registry is get_compat_registry
+        assert callwarden.db.compat_worker.get_compat_registry is get_compat_registry
 
     def test_compat_worker_registry_is_empty(self):
         """worker 通过 get_compat_registry() 拿到的 registry 已清零（与 RUST_COMPAT_ROUTE 一致）。
@@ -383,7 +383,7 @@ class TestWorkerIntegration:
         生产真相源：server/compat_registry.py:174-220（python_compat 面全部迁移
         rust_native，含 INT-001 stats_top_files 与 MCP-001 get_role_view）。
         """
-        reg = server.compat_worker.get_compat_registry()
+        reg = callwarden.db.compat_worker.get_compat_registry()
         assert set(reg.methods()) == set(RUST_COMPAT_ROUTE) == _EXPECTED_COMPAT_METHODS_81
         for method, op_class in RUST_COMPAT_ROUTE.items():
             assert reg.operation_class(method) == op_class

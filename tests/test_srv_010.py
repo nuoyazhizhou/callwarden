@@ -212,7 +212,7 @@ def test_authority_rust_handler_semantics():
 
 
 def test_authority_python_module_declares_attribution():
-    src = (ROOT / "server" / "health_check.py").read_text(encoding="utf-8")
+    src = (ROOT / "db" / "health_check.py").read_text(encoding="utf-8")
     # SRV-010 权威归属声明固化（step1 处置）
     assert "SRV-010 权威归属声明" in src
     assert "mcp.health_check.check_db_registry" in src
@@ -227,23 +227,23 @@ def test_authority_python_module_declares_attribution():
 def test_unavailable_production_path_is_rust_short_circuit():
     # 不变量核心：单轨 HTTPS 后无 Python 生产服务器，原 daemon_server
     # 生产 health 路径随 server/daemon_server.py 整体退役——生产权威
-    # 完全在 Rust daemon（PyO3 health_check_all 短路面）。Python
-    # health_check 无生产权威地位，daemon 不可用时也不存在可降级的
-    # 本地权威路径（no local fallback）
+    # 完全在 Rust daemon（health_check_handlers.rs）。阶段 4 后 PyO3
+    # 短路面（lib.rs health_check_all）已随扩展移除，权威只在 daemon handler。
     assert not (ROOT / "server" / "daemon_server.py").exists()
-    lib = (ROOT / "rust_ext" / "src" / "lib.rs").read_text(encoding="utf-8")
-    assert "health_check_all" in lib
+    handler = (ROOT / "rust_ext" / "src" / "daemon"
+               / "health_check_handlers.rs").read_text(encoding="utf-8")
+    assert "health_check_all" in handler
 
 
 def test_no_business_fallback_in_module_doc():
     # 模块声明显式禁止生产路径直连 SQLite（no local fallback 契约固化）
-    src = (ROOT / "server" / "health_check.py").read_text(encoding="utf-8")
+    src = (ROOT / "db" / "health_check.py").read_text(encoding="utf-8")
     assert "生产路径不得使用本模块直连 SQLite" in src
 
 
 def test_retained_compat_body_locked_by_legacy_tests():
     # 保留契约：4 个 direct authority 函数体受存量测试锁定，本卡不得破坏
-    src = (ROOT / "server" / "health_check.py").read_text(encoding="utf-8")
+    src = (ROOT / "db" / "health_check.py").read_text(encoding="utf-8")
     for fn in (
         "def _check_db_registry",
         "def _recover_workspace_registry",

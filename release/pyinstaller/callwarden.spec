@@ -252,13 +252,12 @@ _client_agent_hiddenimports = [
     'callwarden.server.snapshot_manager',
     'callwarden.server.query_budget',
     'callwarden.server.metrics',
-    'callwarden.server.replicator',
+    'callwarden.db.replicator',
 
     # agent watcher 链路（cw-agent 入口）
     'callwarden.server.agent_session',
     'callwarden.server.agent_protocol',
     'callwarden.server.agent_watcher',
-    'callwarden.server.watcher',
 
     # daemon registry DB（独立模块，不拉入 db_build）
     # callwarden.db 包通过 excludes 跳过 __init__.py，db_daemon 由 hiddenimports 显式收集

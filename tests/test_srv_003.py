@@ -4,7 +4,7 @@
 ["success", "invalid", "authority", "unavailable", "restart"]。
 
 设计要点（SRV-003 = narrow `governance_projection` 端口，route B）：
-- Python `server/backup_restore.py` 仅两个助手仍直接 open 本地 SQLite：
+- Python `db/backup_restore.py` 仅两个助手仍直接 open 本地 SQLite：
   * `BackupManager._backup_file`：单文件备份（`.db` 走 VACUUM INTO，其它走复制）+ sha256；
   * `_is_rust_backup_rolled_back`：读 registry `rollback_config` 判断 feature 是否回滚。
 - SRV-003 后两者退化为纯 daemon RPC 薄客户端，不再 `import sqlite3`、不再 open 本地 DB。
@@ -21,7 +21,7 @@ import types
 
 import pytest
 
-from callwarden.server.backup_restore import (
+from callwarden.db.backup_restore import (
     BackupManager,
     _is_rust_backup_rolled_back,
 )
@@ -81,10 +81,10 @@ def _dummy_config():
 @pytest.fixture
 def fake_daemon(monkeypatch):
     """每个测试安装一个干净的内存态 daemon 薄客户端 + 复位 60s 回滚缓存。"""
-    import callwarden.server.backup_restore as br
+    import callwarden.db.backup_restore as br
 
     daemon = FakeBackupDaemon()
-    monkeypatch.setattr("callwarden.server.backup_restore._call_daemon_rpc", daemon)
+    monkeypatch.setattr("callwarden.db.backup_restore._call_daemon_rpc", daemon)
     # 复位模块级 60s 缓存，避免跨测试污染
     monkeypatch.setattr(
         br, "_BACKUP_ROLLBACK_CACHE", {"ts": 0.0, "value": False}
@@ -186,7 +186,7 @@ def test_restart_backup_file_recovers(fake_daemon):
 
 
 def test_restart_rolled_back_reads_after_recover(fake_daemon):
-    import callwarden.server.backup_restore as br
+    import callwarden.db.backup_restore as br
 
     fake_daemon.available = False
     assert _is_rust_backup_rolled_back() is False  # fail-soft，并进入 60s 缓存
@@ -204,7 +204,7 @@ def test_restart_rolled_back_reads_after_recover(fake_daemon):
 
 def test_no_sqlite_authority_in_source():
     # 直接取已加载模块的 __file__，确保扫描的是当前生效（worktree）的迁移后源码
-    import callwarden.server.backup_restore as br
+    import callwarden.db.backup_restore as br
 
     src = br.__file__
     with open(src, "r", encoding="utf-8") as f:
@@ -244,4 +244,4 @@ def test_no_sqlite_authority_in_source():
                 if isinstance(sub, ast.Attribute) and sub.attr == "sqlite3":
                     violations.append(f"{node.name}: sqlite3 attr")
 
-    assert not violations, f"server/backup_restore.py 仍含 SQLite 权威残留: {violations}"
+    assert not violations, f"db/backup_restore.py 仍含 SQLite 权威残留: {violations}"

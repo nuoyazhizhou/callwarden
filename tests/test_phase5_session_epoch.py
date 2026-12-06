@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "rust_ext" / "target" / "p
 # 统一走 canonical 包路径（callwarden.server），避免与顶层 `server.*` 形成双模块
 # 实例——server/_mcp_common.py:12 `from ..db import CodeGraphDB` 在顶层 server.*
 # 包下会「越界相对导入」失败（attempted relative import beyond top-level package）。
-from callwarden.server import replicator as R
+from callwarden.db import replicator as R
 
 SESSION_SCHEMA_DDL = R.SESSION_SCHEMA_DDL
 ProtocolError = R.ProtocolError
@@ -663,23 +663,23 @@ class TestJoinPath:
     """_join_path 辅助函数"""
 
     def test_join_path_basic(self):
-        from callwarden.server.replicator import _join_path
+        from callwarden.db.replicator import _join_path
         assert _join_path("/root", "src/main.py") == "/root/src/main.py"
 
     def test_join_path_trailing_slash(self):
-        from callwarden.server.replicator import _join_path
+        from callwarden.db.replicator import _join_path
         assert _join_path("/root/", "src/main.py") == "/root/src/main.py"
 
     def test_join_path_leading_slash_in_rel(self):
-        from callwarden.server.replicator import _join_path
+        from callwarden.db.replicator import _join_path
         assert _join_path("/root", "/src/main.py") == "/root/src/main.py"
 
     def test_join_path_windows_backslash(self):
-        from callwarden.server.replicator import _join_path
+        from callwarden.db.replicator import _join_path
         assert _join_path("C:\\root", "src\\main.py") == "c:/root/src/main.py"
 
     def test_join_path_empty_root(self):
-        from callwarden.server.replicator import _join_path
+        from callwarden.db.replicator import _join_path
         assert _join_path("", "src/main.py") == "src/main.py"
 
 

@@ -847,6 +847,6 @@ class RestoreManager:
 
 def _call_daemon_rpc(method: str, params: Dict[str, Any]) -> Any:
     """经 daemon 统一 fail-closed 客户端发起 RPC（不回退本地 SQLite）。"""
-    from ._mcp_common import _call_daemon_rpc as _rpc
+    from callwarden.server._mcp_common import _call_daemon_rpc as _rpc
 
     return _rpc(method, params)
