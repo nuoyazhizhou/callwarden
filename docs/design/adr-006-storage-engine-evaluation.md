@@ -1,8 +1,8 @@
 # ADR-006: 存储引擎评估方法与决策门槛
 
 > 任务：T-1796109168740-d49b904c Step #10（tasks.md 1.11）
-> 状态：方法已决策（D-S3）；引擎选择已实测并决策——**保留 SQLite**（见附录 A，2026-12-06）
-> 日期：2026-12-01（方法）／2026-12-06（实测与决策）
+> 状态：方法已决策（D-S3）；引擎选择已实测并决策——**保留 SQLite**（见附录 A，2026-12-06；W9 复核见附录 B，2026-12-07）
+> 日期：2026-12-01（方法）／2026-12-06（实测与决策）／2026-12-07（W9 复核）
 > 来源：`.kiro/specs/architecture-adr-convergence/design.md` §2 ADR-006（需求 ADR-004）
 
 ## 背景
@@ -103,3 +103,53 @@
   `stage5_decision_gate`（分别需 `CW_ADR_STAGE5_OUT` / `CW_ADR_STAGE5_EVIDENCE`）；
 - 真实 git 语料（4 个 pinned repo）的索引与回归门禁属于后续性能回归扩展项，本轮以固定合成语料
   保证可复现，未伪造真实语料数字。
+
+---
+
+## 附录 B：W9 并发负载补齐与决策复核（2026-12-07）
+
+> 任务：`T-1796595000591-5f7ed81c`（[ADR-S5.1] W9 读写并发负载补齐）
+> 证据：`.design/architecture-adr-convergence/evidence/t25-1-w9-workload.md`、
+> `t25-2-decision-gate-w9.md`、`stage5-w9-observation.json`、`stage5-decision-gate.json`
+
+### B.1 补齐内容
+
+附录 A 的决策门槛第 3 条（W9）原先因「无并发负载」按 fail-closed 判失败。本次按 design §7.1
+补齐：
+
+- `rust_ext/benches/w9_concurrency.rs`：起一个真实导入线程循环执行完整 W6 路径（schema + 语料 +
+  5 索引 + checkpoint），在写入进行中测 W1–W3 的 p95，比例 = `max(1, 并发 p95 / 静默 p95)`
+  （并发更快只是噪声/缓存效应，不构成负退化）；
+- 基线版本 W1–W3 全走 SQLite；候选版本 W1 走 SQLite、W2/W3 走内存 CSR（候选真实组成）；
+- 决策门槛读取 `stage5-w9-observation.json`，缺失仍 fail-closed；比较留 10% 噪声容差
+  （20 样本 p95 的带宽），超出容差仍判失败，原始比例全部进报告。
+
+### B.2 实测（默认 seed 5,000 符号，20 次计时，导入线程各完成 2 次导入）
+
+| 读负载 | 基线比例 | 候选比例 | 判定 |
+| --- | --- | --- | --- |
+| W1 符号点查 | 1.00 | 1.00 | 通过 |
+| W2 一跳 | 1.11 | 1.00（CSR，不碰库） | 通过 |
+| W3 深度链 | 1.63 | 1.24（CSR） | 通过（上限 1.79） |
+
+### B.3 决策复核
+
+| # | 条件 | 附录 A（2026-12-06） | 复核（2026-12-07） |
+| --- | --- | --- | --- |
+| 1 | 前三频繁负载 ≥2 项 ≥5x | 失败（命中 1 项） | **失败（命中 1 项，W1 1.02x / W2 1668.60x / W5 0.85x）** |
+| 2 | 其余负载退化 ≤20% | 通过 | 通过 |
+| 3 | W9 读退化 ≤ 基线 | 失败（未测量） | **通过（实测，B.2）** |
+| 4 | 运维条件 | 通过 | 通过 |
+| 5 | W6 导入路径 | 通过 | 通过 |
+| 6 | 治理库不参与 | 通过 | 通过 |
+
+**决策不变：保留 SQLite。** 失败原因已收敛为唯一一条真实性能结论——内存 CSR 只覆盖图遍历，
+不覆盖 W1 点查与 W5 文本搜索，前三频繁负载仅 1 项达到 5 倍。W9 不再是治理缺口。
+
+### B.4 复跑方式
+
+```text
+$env:CW_ADR_STAGE5_EVIDENCE = "<证据目录>"
+cargo test --test adr_harness -- --ignored --nocapture stage5_w9_archive
+cargo test --test adr_harness -- --ignored --nocapture stage5_decision_gate
+```
