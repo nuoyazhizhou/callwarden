@@ -5679,5 +5679,19 @@
       "updated_at": "2026-12-06",
       "evidence_path": ".design/architecture-adr-convergence/evidence/t21-4-daemon-unavailable.md",
       "evidence_hash": "sha256:d7c41860a82b7819771b8347f41c6baea9902c1d8ed796745e457914eb826bfb"
+  },
+  "t1796110936789_task22_stage4_checkpoint_20261206": {
+      "task_id": "T-1796110936789-7c82c8c4",
+      "step_id": "S-1796110936812-7de63958",
+      "commit_id": "f5333ad29183c677832f9e9f621a1b819b422246",
+      "status": "new_in_master",
+      "scope": "任务 22：阶段 4 验收检查点——zero 门禁/Cargo 产物门禁/发布物检查/客户端纯度四项通过；发布物 py3-none-any 无 cw.exe、cw-client.exe、callwarden_core；migration-manifest 已更新（21.3）；回退演练（7488823^/ec67f74^）证明门禁对回退态 fail-closed；检查点证据落 stage4-checkpoint-task22.md",
+      "evidence_sha256": "sha256:843bb706c068ee87f184a338f7bec55f6662eb8d02632eb98f26b4c751eaf6b7",
+      "verified_status": "review/task22 reported（step S-1796110936812-7de63958，report req-report-9e2bfc0ce3e64c73b2f08a46dce6ef4c，assignment A-80fe8d0183b3c966fbb0834b）；门禁 4/4 ✓；测试子集 98 passed/1 skipped；既有基线红与相邻缺陷如实登记",
+      "note": "message includes task_id；1 file changed（evidence）；回退演练用 detached worktree，演练后已清理",
+      "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+      "updated_at": "2026-12-06",
+      "evidence_path": ".design/architecture-adr-convergence/evidence/stage4-checkpoint-task22.md",
+      "evidence_hash": "sha256:843bb706c068ee87f184a338f7bec55f6662eb8d02632eb98f26b4c751eaf6b7"
   }
 }
