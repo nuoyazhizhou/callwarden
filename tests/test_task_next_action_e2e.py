@@ -160,7 +160,6 @@ def _cli_env(endpoint: str, data_root: str, mode: str = "enterprise",
     env["USERPROFILE"] = os.path.join(data_root, "userhome")
     env["HOME"] = env["USERPROFILE"]
     env.pop("CW_PKI_DIR", None)  # §9.42：沿用隔离 PKI 的 CW_CLIENT_CERT/KEY/CA
-    env["CW_TASK_WRITE_POLICY"] = "shared"
     env["CW_DAEMON_AUTOSTART_WINDOW"] = "0"
     env["CALLWARDEN_SKIP_AUTO_SETUP"] = "1"
     env["CALLWARDEN_LANG"] = "zh_CN"
@@ -698,7 +697,11 @@ class TestNextActionCliProcess:
         assert "workspace_instance_id" in data["message"], data
 
     def test_cli_local_mode_fail_closed(self):
-        """local 模式无 evaluator：fail-closed 输出 E_DAEMON_UNAVAILABLE，不伪造决策。"""
+        """无 daemon 权威时 fail-closed 输出 E_DAEMON_UNAVAILABLE，不伪造决策。
+
+        C1（20.6）：CLI local/auto 分支已退役，`mode=local` 不再是本地执行路径，
+        而是与其它模式一致的 daemon 单轨 fail-closed（错误文案为 HTTP 不可用）。
+        """
         tmp = tempfile.mkdtemp(prefix="cw_5d_local_")
         try:
             proc = _run_cw_cli(
@@ -709,7 +712,6 @@ class TestNextActionCliProcess:
             assert data["ok"] is False
             assert data["code"] == "E_DAEMON_UNAVAILABLE", data
             assert "daemon" in data["message"], data
-            assert "local 模式" in data["message"], data
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 

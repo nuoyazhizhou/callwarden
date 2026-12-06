@@ -264,7 +264,6 @@ def daemon_route_ready(tmp_path, monkeypatch):
         monkeypatch.setenv("CALLWARDEN_SKIP_AUTO_SETUP", "1")
         monkeypatch.setenv("USERPROFILE", os.path.join(data_root, "userhome"))
         monkeypatch.setenv("HOME", os.path.join(data_root, "userhome"))
-        monkeypatch.setenv("CW_TASK_WRITE_POLICY", "shared")
         monkeypatch.delenv("CW_DAEMON_SOCKET", raising=False)
         monkeypatch.delenv("CW_DAEMON_SOCKET_PATH", raising=False)
         monkeypatch.delenv("CW_DAEMON_ENDPOINT", raising=False)

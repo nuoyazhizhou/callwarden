@@ -174,7 +174,7 @@ _requires_bin = pytest.mark.skipif(
 # fixture 会临时改写这些 env，teardown 逐项还原（避免污染后续测试）
 _CLI_ENV_KEYS = (
     "USERPROFILE", "HOME", "CW_DAEMON_HTTP_ENDPOINT", "CW_DAEMON_TRANSPORT",
-    "CW_DAEMON_MODE", "CW_TASK_WRITE_POLICY", "CW_DAEMON_AUTOSTART_WINDOW",
+    "CW_DAEMON_MODE", "CW_DAEMON_AUTOSTART_WINDOW",
     "CALLWARDEN_SKIP_AUTO_SETUP",
 )
 
@@ -217,7 +217,6 @@ def isolated_daemon():
             "CW_DAEMON_HTTP_ENDPOINT": endpoint,
             "CW_DAEMON_TRANSPORT": "http",
             "CW_DAEMON_MODE": "enterprise",
-            "CW_TASK_WRITE_POLICY": "shared",
             "CW_DAEMON_AUTOSTART_WINDOW": "0",
             "CALLWARDEN_SKIP_AUTO_SETUP": "1",
         })

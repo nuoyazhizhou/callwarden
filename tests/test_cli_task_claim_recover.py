@@ -109,7 +109,6 @@ def _cli_env(endpoint: str, data_root: str, session: str = "", mode: str = "ente
     # §9.42：隔离 PKI 的客户端身份经 CW_CLIENT_CERT/KEY/CA 继承，不能再落回
     # 真实用户 PKI（跨 CA → BadSignature，且真实身份无隔离 workspace 授权）。
     env.pop("CW_PKI_DIR", None)
-    env["CW_TASK_WRITE_POLICY"] = "shared"
     env["CW_DAEMON_AUTOSTART_WINDOW"] = "0"
     env["CALLWARDEN_SKIP_AUTO_SETUP"] = "1"
     env["CALLWARDEN_LANG"] = "zh_CN"
@@ -487,7 +486,6 @@ class TestCliClaimRecover:
         env["CW_DAEMON_TRANSPORT"] = "http"
         env["CW_DAEMON_HTTP_ENDPOINT"] = "https://127.0.0.1:1"
         env.pop("CW_PKI_DIR", None)
-        env["CW_TASK_WRITE_POLICY"] = "shared"
         env["CW_DAEMON_AUTOSTART_WINDOW"] = "0"
         env["CALLWARDEN_SKIP_AUTO_SETUP"] = "1"
         env.pop("CW_AGENT_SESSION_ID", None)

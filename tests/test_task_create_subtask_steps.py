@@ -226,7 +226,6 @@ def _env_with_daemon(endpoint: str, data_root: str) -> dict:
     env["USERPROFILE"] = os.path.join(data_root, "userhome")
     env["HOME"] = env["USERPROFILE"]
     env.pop("CW_PKI_DIR", None)  # §9.42：沿用隔离 PKI 的 CW_CLIENT_CERT/KEY/CA
-    env["CW_TASK_WRITE_POLICY"] = "shared"
     env["CALLWARDEN_SKIP_AUTO_SETUP"] = "1"
     # 断言基于中文 i18n 文案：显式钉住语言，避免宿主机 locale / 全量运行时
     # 其他用例遗留的 CALLWARDEN_LANG 导致输出语言漂移。
@@ -390,7 +389,7 @@ def test_mcp_create_subtask_roundtrip(isolated_daemon, monkeypatch):
     # 根（USERPROFILE）与 PKI，避免读到真实 HOME 的 stale manifest。
     for k, v in _env_with_daemon(endpoint, tmp).items():
         if k in ("CW_DAEMON_MODE", "CW_DAEMON_HTTP_ENDPOINT", "CW_DAEMON_TRANSPORT",
-                 "USERPROFILE", "HOME", "CW_PKI_DIR", "CW_TASK_WRITE_POLICY"):
+                 "USERPROFILE", "HOME", "CW_PKI_DIR"):
             monkeypatch.setenv(k, v)
     parent = client.call("task.create", {
         "title": "mcp-parent",

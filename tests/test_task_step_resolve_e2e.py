@@ -422,7 +422,6 @@ def _cli_env(endpoint: str, data_root: str, mode: str = "enterprise",
     env["USERPROFILE"] = os.path.join(data_root, "userhome")
     env["HOME"] = env["USERPROFILE"]
     env.pop("CW_PKI_DIR", None)  # §9.42：沿用隔离 PKI 的 CW_CLIENT_CERT/KEY/CA
-    env["CW_TASK_WRITE_POLICY"] = "shared"
     env["CW_DAEMON_AUTOSTART_WINDOW"] = "0"
     env["CALLWARDEN_SKIP_AUTO_SETUP"] = "1"
     env["CALLWARDEN_LANG"] = "zh_CN"
@@ -502,7 +501,11 @@ class TestStepResolveCliProcess:
         assert "review" in out, out
 
     def test_cli_local_mode_fail_closed(self):
-        """local 模式无 resolution authority：fail-closed（E_DAEMON_UNAVAILABLE）。"""
+        """无 daemon resolution authority：fail-closed（E_DAEMON_UNAVAILABLE）。
+
+        C1（20.6）：CLI local/auto 分支已退役，`mode=local` 走 daemon 单轨，
+        不可用时统一报 HTTP 不可用（不再有"local 模式"专属文案）。
+        """
         tmp = tempfile.mkdtemp(prefix="cw_6a_local_")
         try:
             proc = _run_cw_cli(
@@ -512,12 +515,11 @@ class TestStepResolveCliProcess:
                  "--role", "implementer",
                  "--lease-token", "t", "--fencing-counter", "1",
                  "--json"],
-                _cli_env("", tmp, mode="local",
-                         extra={"CW_TASK_WRITE_POLICY": "isolated"}), tmp)
+                _cli_env("", tmp, mode="local"), tmp)
             assert proc.returncode == 1, f"local 模式 step-resolve 失败:\n{_all_out(proc)}"
             data = json.loads(proc.stdout)
             assert data["ok"] is False
             assert data["code"] == "E_DAEMON_UNAVAILABLE", data
-            assert "local 模式" in data["message"], data
+            assert "daemon" in data["message"], data
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
