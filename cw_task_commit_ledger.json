@@ -5637,5 +5637,19 @@
       "updated_at": "2026-12-06",
       "evidence_path": ".design/architecture-adr-convergence/evidence/t21-1-zero-tolerance-gate.md",
       "evidence_hash": "sha256:6613d1a77c85a1c6fc797d8fa138ee6707cfdbe5eaaab0933398797a7f206e11"
+  },
+  "t1796110856410_step212_release_gate_20261206": {
+      "task_id": "T-1796110856410-c592f59c",
+      "step_id": "S-1796110856428-c69e7b8c",
+      "commit_id": "6fb5a44541fcc523cf05d0844137f8f83ecfb46f",
+      "status": "new_in_master",
+      "scope": "任务 21.2：新增 scripts/ci/check_release_artifacts.py（目录/归档内部条目扫描，禁 cw.exe/cw-client.exe/cw-client/callwarden_core*）；发布链路收敛：pyproject 删除 ext-modules、删除 setup.py、release/build.py --rust 改构建 cw-daemon / --wheel 纯 wheel + 清理旧 wheel + 内联发布物检查、ci.yml Build package 后接线",
+      "evidence_sha256": "sha256:b1945953e5ad831bcc4f45e649318387e3866402a2f4463487ac75c391f22540",
+      "verified_status": "in_progress/21.2 reported（step S-1796110856428-c69e7b8c，assignment A-891e6d2819227015e3f58b27）；自检正负路径 0/1/1/1/0/2；python -m build --wheel 产出 py3-none-any 且检查 ✓；release/build.py --wheel ✓；--rust 实测构建 cw-daemon 成功；相邻缺陷（PyInstaller 链仍产 cw/cw-client/cw-agent）已登记",
+      "note": "message includes task_id；6 files changed（script + pyproject + setup.py 删除 + build.py + ci.yml + evidence）；audit 相邻缺陷 owner 19.3/19.4/20.7",
+      "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+      "updated_at": "2026-12-06",
+      "evidence_path": ".design/architecture-adr-convergence/evidence/t21-2-release-artifact-gate.md",
+      "evidence_hash": "sha256:b1945953e5ad831bcc4f45e649318387e3866402a2f4463487ac75c391f22540"
   }
 }
