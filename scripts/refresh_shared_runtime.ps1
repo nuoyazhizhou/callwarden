@@ -177,8 +177,7 @@ function Set-MsvcBuildEnv {
 # 构建阶段刻意不停止现有 MCP/daemon，因此部署阶段需要：
 #   1. 有界重试（容忍瞬时句柄释放）；
 #   2. 持续失败时给出可操作的错误信息（列出占用方，提示 -RestartMcp 或手动停止）。
-# 失败后抛出异常；调用方（Deploy-CoreExtensions / Restore-CoreExtensions）按原
-# 回滚语义处理。
+# 失败后抛出异常；调用方（runtime/current 替换与回滚路径）按原回滚语义处理。
 function Replace-FileWithRetry([string]$Stage, [string]$Destination, [string]$Backup,
     [int]$Attempts = 5, [int]$DelayMs = 1000) {
     $lastError = $null
@@ -241,95 +240,11 @@ function Inspect-PythonRuntimeDependency([string]$BinaryPath, [string]$Label) {
     return [pscustomobject]@{ mode = $mode; dependencies = $pythonDlls; output = $joined }
 }
 
-function Resolve-CoreRuntimeTargets {
-    # `cw.py` 在仓库根运行时可加载顶层 Pyd；pip 安装的 Python `cw` entry point
-    # （Scripts/cw.exe）则从同一 Python 3.14 user site-packages 导入 package
-    # extension。两者都必须验证。
-    $targets = @()
-    $repoPyd = Join-Path $RepoRoot "callwarden_core.pyd"
-    if (Test-Path -LiteralPath $repoPyd -PathType Leaf) {
-        $targets += [pscustomobject]@{ kind = "repository_source"; path = [IO.Path]::GetFullPath($repoPyd) }
-    }
-
-    $tempDir = [IO.Path]::GetTempPath()
-    Push-Location $tempDir
-    try {
-        $probe = @(& $PythonExe -c "import importlib; print(importlib.import_module('callwarden_core.callwarden_core').__file__)" 2>&1)
-        $probeCode = $LASTEXITCODE
-    } finally {
-        Pop-Location
-    }
-    if ($probeCode -ne 0 -or $probe.Count -ne 1 -or [string]::IsNullOrWhiteSpace($probe[0])) {
-        throw "无法解析已安装 Python `cw` 的 callwarden_core extension 路径：$($probe -join '; ')"
-    }
-    $installedPyd = [IO.Path]::GetFullPath($probe[0].Trim())
-    if (-not (Test-Path -LiteralPath $installedPyd -PathType Leaf)) {
-        throw "已安装 callwarden_core extension 不存在: $installedPyd"
-    }
-    $targets += [pscustomobject]@{ kind = "python314_site_package"; path = $installedPyd }
-
-    $deduped = @($targets | Group-Object { $_.path.ToLowerInvariant() } | ForEach-Object { $_.Group[0] })
-    return [pscustomobject]@{ targets = $deduped }
-}
-
-function Deploy-CoreExtensions([string]$SourcePath, [object[]]$Targets, [string]$BackupRoot) {
-    if (-not (Test-Path -LiteralPath $SourcePath -PathType Leaf)) {
-        throw "缺少本次构建的 callwarden_core library: $SourcePath"
-    }
-    $expectedHash = Digest $SourcePath
-    if ([string]::IsNullOrWhiteSpace($expectedHash)) { throw "无法计算 callwarden_core build hash" }
-    New-Item -ItemType Directory -Force -Path $BackupRoot | Out-Null
-
-    $deployed = @()
-    try {
-        foreach ($target in $Targets) {
-            $destination = [string]$target.path
-            if (-not (Test-Path -LiteralPath $destination -PathType Leaf)) {
-                throw "拒绝向不存在的 extension target 写入: $destination"
-            }
-            $backup = Join-Path $BackupRoot ("{0}-{1}" -f $target.kind, [IO.Path]::GetFileName($destination))
-            $stage = "$destination.$([guid]::NewGuid().ToString('N')).new"
-            try {
-                Copy-Item -LiteralPath $SourcePath -Destination $stage -ErrorAction Stop
-                Replace-FileWithRetry $stage $destination $backup
-            } finally {
-                if (Test-Path -LiteralPath $stage -PathType Leaf) { Remove-Item -LiteralPath $stage -Force }
-            }
-            $installedHash = Digest $destination
-            $record = [pscustomobject]@{ kind = $target.kind; path = $destination; backup = $backup; sha256 = $installedHash; python_dependency_mode = $null; python_dependencies = @() }
-            $deployed += $record
-            if ($installedHash -ne $expectedHash) {
-                throw "callwarden_core 部署 hash 不一致: $destination"
-            }
-            $dependency = Inspect-PythonRuntimeDependency $destination ([string]$target.kind)
-            $record.python_dependency_mode = $dependency.mode
-            $record.python_dependencies = $dependency.dependencies
-        }
-    } catch {
-        Restore-CoreExtensions $deployed
-        throw
-    }
-    return @($deployed)
-}
-
-function Restore-CoreExtensions([object[]]$Deployed) {
-    foreach ($item in @($Deployed)) {
-        if ($null -eq $item -or -not (Test-Path -LiteralPath $item.backup -PathType Leaf)) { continue }
-        $stage = "$($item.path).$([guid]::NewGuid().ToString('N')).rollback"
-        try {
-            Copy-Item -LiteralPath $item.backup -Destination $stage -ErrorAction Stop
-            Replace-FileWithRetry $stage $item.path $item.backup -Attempts 2 -DelayMs 500
-        } finally {
-            if (Test-Path -LiteralPath $stage -PathType Leaf) { Remove-Item -LiteralPath $stage -Force }
-        }
-    }
-}
-
 function Verify-AuthorityCli([string]$PythonExe, [string]$CwPyPath, [string]$VerificationTaskId) {
     # 任务 19.4（T-1796110677931-37641a54）：Rust `cw` bin 已按 ADR 收敛下线，
-    # 权威 CLI 验证改用 Python 入口 `python cw.py`（加载同一 callwarden_core.pyd、
-    # 打开同一权威库；daemon 可达时走 RPC，不可达时回退本地只读打开——两条路径
-    # 都能探测 schema 迁移错误）。
+    # 权威 CLI 验证改用 Python 入口 `python cw.py`（daemon 薄客户端；
+    # 阶段 4 起不再加载 callwarden_core 扩展，daemon 可达时走 RPC，不可达时
+    # fail-closed 报 DaemonUnavailableError，两条路径都能探测 schema 迁移错误）。
     # Python 子进程按 UTF-8 输出；PowerShell 5.1 默认用 OEM 代码页（中文系统为
     # GBK/CP936）解码 → 中文与 ✓ 等字符乱码。捕获期间临时切换 OutputEncoding
     # 为 UTF-8，事后恢复。
@@ -342,7 +257,7 @@ function Verify-AuthorityCli([string]$PythonExe, [string]$CwPyPath, [string]$Ver
         [Console]::OutputEncoding = $prevEncoding
     }
     $text = $output -join "`n"
-    # authority 验证只关心"新部署的 callwarden_core 能否无迁移错误打开权威库"。
+    # authority 验证只关心"Python 薄客户端能否无迁移错误访问权威库"。
     # 迁移/打开类错误必须 fail-closed；业务错误（如 E_TASK_WORKSPACE_UNBOUND：
     # 任务未绑定 workspace）与部署无关，仅记录不阻断——v58 迁移后新建的
     # task_workspace_bindings 表对历史任务可能为空（T-1787203926824-9f873bfc）。
@@ -831,7 +746,7 @@ function Start-DaemonViaWmiBroker([string]$BinPath, [string]$CmdLine, [string]$L
 $script:BuildInputPrefixes = @(
     "rust_ext/src/", "rust_ext/benches/", "rust_ext/build.rs", "rust_ext/Cargo.toml",
     "cli/", "server/", "db/", "parsers/", "analyzers/", "cicd/", "callwarden/",
-    "callwarden_core.pyd", "config.py", "cw.py"
+    "config.py", "cw.py"
 )
 
 function Get-WorkTreeDirtyStatus {
@@ -875,7 +790,6 @@ $buildLog = Join-Path $EvidenceRoot "$version-build.log"
 $evidencePath = Join-Path $EvidenceRoot "$version.json"
 $oldCurrent = $null
 $oldDaemonPath = $null
-$coreDeployed = @()
 $result = [ordered]@{
     schema = "cw.runtime_refresh.v1"
     task_id = $TaskId; status = "failed"; started_at = [DateTime]::UtcNow.ToString("o")
@@ -883,7 +797,7 @@ $result = [ordered]@{
     target_dir = $TargetDir; runtime_version = $version; repository = $RepoRoot
     endpoint = $null; binaries = @(); processes_before = @(); processes_after = @()
     task_db = $null
-    python = $null; pyo3_python = $null; daemon_runtime = $null; core_runtime = @(); authority_cli = $null
+    python = $null; daemon_runtime = $null; authority_cli = $null
     smoke = @(); rollback = $false; error = $null
     daemon_stops = @()
     maintenance = $null
@@ -959,9 +873,7 @@ try {
     Resolve-DuplicateEnvKeys
     $pythonRuntime = Require-WindowsPython314
     $env:PYTHON = $PythonExe
-    $env:PYO3_PYTHON = $PythonExe
     $result.python = $pythonRuntime
-    $result.pyo3_python = $env:PYO3_PYTHON
     $before = Owned-Processes; $result.processes_before = $before
     $oldDaemonItems = @($before | Where-Object kind -eq "daemon" | Select-Object -First 1)
     if ($oldDaemonItems.Count -gt 0) {
@@ -970,7 +882,7 @@ try {
     Info "先构建新 runtime，不停止现有 MCP/daemon"
     Set-MsvcBuildEnv
     $cargoArgs = @("build", "--manifest-path", $RustManifest, "--target-dir", $TargetDir,
-        "--lib", "--bin", "cw-daemon")
+        "--bin", "cw-daemon")
     if ($Configuration -eq "release") { $cargoArgs += "--release" }
     elseif ($Configuration -ne "debug") { $cargoArgs += @("--profile", $Configuration) }
     $buildOutput = @(& cargo @cargoArgs 2>&1); $buildCode = $LASTEXITCODE
@@ -992,20 +904,10 @@ try {
         $built += [pscustomobject]@{ name = $name; source = $source; sha256 = Digest $source }
     }
 
-    $coreSource = Join-Path $buildDir "callwarden_core.dll"
-    if (-not (Test-Path -LiteralPath $coreSource -PathType Leaf)) {
-        throw "构建成功但缺少 PyO3 extension: $coreSource"
-    }
-    $coreRuntime = Resolve-CoreRuntimeTargets
-    $coreBackupRoot = Join-Path $VersionRoot "$version.core-backup"
-    # -RestartMcp 的 MCP 停止必须发生在 Deploy-CoreExtensions **之前**：Windows 下
-    # 正在运行的 cw.py server / compat_worker 进程以 DLL 方式映射 callwarden_core.pyd，
-    # 若先替换再停止会因共享冲突抛"无法删除要被替换的文件"（T-1787203926824-9f873bfc）。
-    # 默认（未传 -RestartMcp）保持"不停止现有 MCP"的设计意图，由
-    # Replace-FileWithRetry 重试并给出明确占用提示。
+    # ADR 收敛（任务 20.7）：callwarden_core PyO3 扩展（cdylib/.pyd）已随 PyO3 依赖
+    # 一并移除，部署链只替换纯 Rust 的 cw-daemon.exe。Python `cw.py` 作为薄客户端
+    # 通过 daemon RPC 工作，不再加载任何原生扩展。
     if ($RestartMcp) { $before | Where-Object kind -eq "mcp" | ForEach-Object { Stop-Owned $_ } }
-    $coreDeployed = Deploy-CoreExtensions $coreSource $coreRuntime.targets $coreBackupRoot
-    $result.core_runtime = $coreDeployed
     $result.authority_cli = Verify-AuthorityCli $PythonExe (Join-Path $RepoRoot "cw.py") $TaskId
 
     $endpointValue = Endpoint; $result.endpoint = $endpointValue
@@ -1178,10 +1080,6 @@ try {
 }
 catch {
     $result.error = $_.Exception.Message
-    if ($coreDeployed.Count -gt 0) {
-        Restore-CoreExtensions $coreDeployed
-        $result.core_runtime_rollback = $true
-    }
     if ($oldCurrent -and (Test-Path -LiteralPath $oldCurrent)) {
         $result.rollback = $true
         @(Get-AllDaemons) | ForEach-Object { Stop-Owned $_ }

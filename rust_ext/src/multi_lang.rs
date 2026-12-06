@@ -15,8 +15,7 @@
 //! 本文件保留通用框架代码（类型定义、walker、PyO3 接口）。
 
 use crate::{
-    blake_hash, find_child, make_qualified, node_text, parse_result_to_pydict, ParseResult,
-    ParseResultPool, RawCall, RawReference, SymbolInfo,
+    blake_hash, find_child, make_qualified, node_text, ParseResult, RawCall, RawReference, SymbolInfo,
 };
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -1355,149 +1354,12 @@ fn clean_import(text: &str) -> String {
 // PyO3 接口
 // ============================================
 
-use pyo3::prelude::*;
-use pyo3::types::PyAny;
-use pyo3::Bound;
-use pyo3::BoundObject; // P1-F: PyO3 0.29 需要 trait 导入才能用 into_bound()
 
-/// 解析单个文件（多语言）
-///
-/// Python 调用：
-///   from callwarden_core import parse_file_lang
-///   result = parse_file_lang("/path/foo.py", "module.foo", "python")
-#[pyfunction]
-#[pyo3(signature = (abs_path, module_path, language))]
-pub fn parse_file_lang<'py>(
-    py: Python<'py>,
-    abs_path: &str,
-    module_path: &str,
-    language: &str,
-) -> PyResult<Bound<'py, PyAny>> {
-    let config = LangConfig::get(language).ok_or_else(|| {
-        pyo3::exceptions::PyValueError::new_err(format!(
-            "不支持的语言: {}，支持: {:?}",
-            language,
-            LangConfig::supported_languages()
-        ))
-    })?;
-    let parser = GenericParser::new(Arc::new(config));
-    let result = parser.parse_file(abs_path, module_path);
-    parse_result_to_pydict(py, &result)
-}
 
-/// 解析已规范化的 canonical bytes（不读文件）
-///
-/// Python 调用：
-///   from callwarden_core import parse_canonical_bytes_py
-///   result = parse_canonical_bytes_py(canonical_bytes, "module.foo", "python", content_hash)
-///
-/// 消除 TOCTOU：daemon 先 canonicalize + hash，再传同一份 bytes 给 parser，
-/// CAS key 与 parse 来自同一份 canonical bytes（parse-input-abi.md §2）。
-#[pyfunction]
-#[pyo3(signature = (canonical_bytes, module_path, language, content_hash))]
-pub fn parse_canonical_bytes_py<'py>(
-    py: Python<'py>,
-    canonical_bytes: &[u8],
-    module_path: &str,
-    language: &str,
-    content_hash: &str,
-) -> PyResult<Bound<'py, PyAny>> {
-    let config = LangConfig::get(language).ok_or_else(|| {
-        pyo3::exceptions::PyValueError::new_err(format!(
-            "不支持的语言: {}，支持: {:?}",
-            language,
-            LangConfig::supported_languages()
-        ))
-    })?;
-    let parser = GenericParser::new(Arc::new(config));
-    // abs_path 用 module_path 占位——canonical bytes 已从 daemon 侧验证
-    let result =
-        parser.parse_canonical_bytes(canonical_bytes, module_path, module_path, content_hash);
-    parse_result_to_pydict(py, &result)
-}
 
-/// 批量解析文件（多语言，rayon 并行）
-///
-/// Python 调用：
-///   from callwarden_core import batch_parse_files_lang
-///   results = batch_parse_files_lang([("/path/a.py", "mod.a"), ...], "python", num_threads=8)
-#[pyfunction]
-#[pyo3(signature = (files, language, num_threads=None))]
-pub fn batch_parse_files_lang<'py>(
-    py: Python<'py>,
-    files: Vec<(String, String)>,
-    language: &str,
-    num_threads: Option<usize>,
-) -> PyResult<Vec<Bound<'py, PyAny>>> {
-    let config = LangConfig::get(language).ok_or_else(|| {
-        pyo3::exceptions::PyValueError::new_err(format!("不支持的语言: {}", language))
-    })?;
 
-    if let Some(n) = num_threads {
-        rayon::ThreadPoolBuilder::new()
-            .num_threads(n)
-            .build_global()
-            .ok();
-    }
-
-    let config = Arc::new(config);
-    let results: Vec<ParseResult> = files
-        .par_iter()
-        .map(|(abs_path, module_path)| {
-            let parser = GenericParser::new(config.clone());
-            parser.parse_file(abs_path, module_path)
-        })
-        .collect();
-
-    let mut py_results = Vec::with_capacity(results.len());
-    for r in results {
-        py_results.push(parse_result_to_pydict(py, &r)?);
-    }
-    Ok(py_results)
-}
-
-/// 批量解析文件（多语言，流式回传 ParseResultPool）
-///
-/// Python 调用：
-///   from callwarden_core import batch_parse_files_lang_pool
-///   pool = batch_parse_files_lang_pool(files, "python", num_threads=8)
-///   for i in range(pool.len()):
-///       result = pool.get_at(i)
-#[pyfunction]
-#[pyo3(signature = (files, language, num_threads=None))]
-pub fn batch_parse_files_lang_pool(
-    files: Vec<(String, String)>,
-    language: &str,
-    num_threads: Option<usize>,
-) -> PyResult<ParseResultPool> {
-    let config = LangConfig::get(language).ok_or_else(|| {
-        pyo3::exceptions::PyValueError::new_err(format!("不支持的语言: {}", language))
-    })?;
-
-    if let Some(n) = num_threads {
-        rayon::ThreadPoolBuilder::new()
-            .num_threads(n)
-            .build_global()
-            .ok();
-    }
-
-    let config = Arc::new(config);
-    let results: Vec<ParseResult> = files
-        .par_iter()
-        .map(|(abs_path, module_path)| {
-            let parser = GenericParser::new(config.clone());
-            parser.parse_file(abs_path, module_path)
-        })
-        .collect();
-
-    Ok(ParseResultPool {
-        results,
-        iter_idx: std::sync::atomic::AtomicUsize::new(0),
-    })
-}
 
 /// 获取支持的语言列表
-#[pyfunction]
 pub fn supported_languages() -> Vec<&'static str> {
     LangConfig::supported_languages()
 }
@@ -1730,56 +1592,4 @@ pub fn parse_diagnostics_from_result(result: &ParseResult) -> ParseDiagnostics {
     ParseDiagnostics::from_result(result)
 }
 
-/// PyO3 接口：从 result 字段推导权威 ParseStatus 字符串
-///
-/// Python 调用：
-///   from callwarden_core import parse_status_from_fields
-///   status = parse_status_from_fields(error, syntax_error_count, unsupported_construct_count)
-///
-/// 供 RustParserFacade.extract_diagnostics() 调用，确保 Python 与 Rust 状态判定一致。
-#[pyfunction]
-#[pyo3(signature = (error, syntax_error_count=0, unsupported_construct_count=0))]
-pub fn parse_status_from_fields(
-    error: Option<String>,
-    syntax_error_count: u32,
-    unsupported_construct_count: u32,
-) -> String {
-    if error.is_some() {
-        return ParseStatus::Failed.as_str().to_string();
-    }
-    if syntax_error_count > 0 || unsupported_construct_count > 0 {
-        return ParseStatus::Partial.as_str().to_string();
-    }
-    ParseStatus::Ok.as_str().to_string()
-}
 
-/// PyO3 接口：从 result 字段推导权威 ParseDiagnostics（dict 形式）
-///
-/// Python 调用：
-///   from callwarden_core import parse_diagnostics_from_fields
-///   diag = parse_diagnostics_from_fields(error, syntax_error_count, unsupported_construct_count)
-#[pyfunction]
-#[pyo3(signature = (error, syntax_error_count=0, unsupported_construct_count=0))]
-pub fn parse_diagnostics_from_fields<'py>(
-    py: Python<'py>,
-    error: Option<String>,
-    syntax_error_count: u32,
-    unsupported_construct_count: u32,
-) -> PyResult<Bound<'py, PyAny>> {
-    let status = parse_status_from_fields(
-        error.clone(),
-        syntax_error_count,
-        unsupported_construct_count,
-    );
-    let fatal_parse_error = error.clone();
-    let partial_parse = status == ParseStatus::Partial.as_str();
-
-    let dict = pyo3::types::PyDict::new(py);
-    dict.set_item("status", status)?;
-    dict.set_item("syntax_error_count", syntax_error_count)?;
-    dict.set_item("unsupported_construct_count", unsupported_construct_count)?;
-    dict.set_item("fatal_parse_error", fatal_parse_error)?;
-    dict.set_item("partial_parse", partial_parse)?;
-    dict.set_item("error", error)?;
-    Ok(dict.into_any().into_bound())
-}

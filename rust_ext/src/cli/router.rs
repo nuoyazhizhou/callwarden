@@ -241,83 +241,11 @@ pub fn route_command(mode: &DaemonMode, socket_path: &Path, platform: &str) -> R
 // PyO3 暴露（供 Python wire-production 调用）
 // ============================================================
 
-use pyo3::prelude::*;
 
-/// Python 暴露的 get_daemon_mode。
-///
-/// 对齐 Python `config.py:get_daemon_mode()`
-#[pyfunction]
-pub fn get_daemon_mode_py() -> String {
-    get_daemon_mode().as_str().to_string()
-}
 
-/// Python 暴露的 is_daemon_required。
-///
-/// 对齐 Python `config.py:is_daemon_required()`
-#[pyfunction]
-pub fn is_daemon_required_py() -> bool {
-    is_daemon_required()
-}
 
-/// Python 暴露的 is_daemon_available。
-///
-/// 对齐 Python `config.py:is_daemon_available()`
-///
-/// 参数 `socket_path` 和 `platform` 由 Python 传入（便于测试），
-/// 默认值由 Python 端 `daemon_socket_path_py()` + `sys.platform` 提供。
-///
-/// **边界校验（TP-49 假阳性卡）**：`platform` 与当前 OS 不一致时 eprintln
-/// 告警；其中**破坏性组合**（非 linux 实机喂 linux 语义 + 管道形态路径）
-/// 直接拒绝返回 false。历史依据：早期 linux 分支为 `socket_path.exists()`，
-/// 对 Windows 管道名「接触即破坏」（属性查询打开消耗 armed 实例，与返回值
-/// 无关，实证见台账 §A4/A5）。ADR-002 单轨后 linux 分支已改为 http(s)
-/// 形态门禁 + TCP 探针，不再接触文件系统；本 guard 作为**纵深防御**保留——
-/// 管道形态端点在任何平台语义下都不应进入探针路径。其余不一致组合
-/// （macos/windows 语义在异机恒 false）保留模拟，维持 diff 测试的显式
-/// 平台注入能力。**不做自动纠正**：纠正会摧毁跨平台语义模拟（测试依赖）
-/// 并掩盖调用方 bug。
-#[pyfunction]
-pub fn is_daemon_available_py(socket_path: &str, platform: &str) -> bool {
-    let host = std::env::consts::OS;
-    if platform != host {
-        eprintln!(
-            "[callwarden] WARNING: is_daemon_available_py platform mismatch: got '{platform}', host is '{host}'"
-        );
-        if platform == "linux"
-            && host != "linux"
-            && (socket_path.replace('\\', "/").to_ascii_lowercase()
-                .starts_with("//./pipe/")
-                || socket_path.replace('\\', "/").to_ascii_lowercase()
-                    .starts_with("//?/pipe/"))
-        {
-            eprintln!(
-                "[callwarden] REFUSED: linux availability semantics on non-linux host against a pipe-shaped endpoint — contact destroys pipe instances"
-            );
-            return false;
-        }
-    }
-    is_daemon_available(Path::new(socket_path), platform)
-}
 
-/// Python 暴露的 daemon_socket_path。
-///
-/// 对齐 Python `config.py:DAEMON_SOCKET_PATH`
-#[pyfunction]
-pub fn daemon_socket_path_py() -> String {
-    daemon_socket_path(None).to_string_lossy().to_string()
-}
 
-/// Python 暴露的 route_command。
-///
-/// 综合决策：根据 mode、socket、平台返回路由决策字符串。
-///
-/// 返回值：`"local"` / `"enterprise"` / `"unavailable"`
-#[pyfunction]
-pub fn route_command_py(mode: &str, socket_path: &str, platform: &str) -> String {
-    let dm = DaemonMode::from_str(Some(mode));
-    let decision = route_command(&dm, Path::new(socket_path), platform);
-    decision.as_str().to_string()
-}
 
 // ============================================================
 // 单元测试（对齐契约 D1-D5 测试矩阵）
@@ -438,7 +366,7 @@ mod tests {
         // 待 tp11g 实测验证，guard 先行封死）。扩展 matcher 后：
         // verbatim 管道形态 + linux 语义 → 拒绝 false。
         let verbatim = r"\\?\pipe\callwarden-isotest-verbatim-tp49";
-        assert!(!is_daemon_available_py(verbatim, "linux"));
+        assert!(!is_daemon_available(Path::new(verbatim), "linux"));
     }
 
     #[test]

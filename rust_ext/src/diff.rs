@@ -14,8 +14,6 @@
 //! 3. 低置信度返回 ambiguous（未来扩展，tier 4）
 
 use crate::graph::GraphStore;
-use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyList};
 use std::collections::HashSet;
 
 // ============================================
@@ -429,75 +427,4 @@ pub fn compare_snapshots(
             }
         })
         .collect()
-}
-
-// ============================================
-// PyO3 序列化辅助
-// ============================================
-
-/// 将 SignatureDiff 转为 Python dict
-pub fn signature_diff_to_pydict<'py>(
-    py: Python<'py>,
-    sig: &SignatureDiff,
-) -> PyResult<Bound<'py, PyDict>> {
-    let d = PyDict::new(py);
-    d.set_item("left_file", &sig.left_file)?;
-    d.set_item("right_file", &sig.right_file)?;
-    d.set_item("file_changed", sig.file_changed)?;
-    d.set_item("left_start_line", sig.left_start_line)?;
-    d.set_item("left_end_line", sig.left_end_line)?;
-    d.set_item("right_start_line", sig.right_start_line)?;
-    d.set_item("right_end_line", sig.right_end_line)?;
-    d.set_item("line_range_changed", sig.line_range_changed)?;
-    d.set_item("left_kind", &sig.left_kind)?;
-    d.set_item("right_kind", &sig.right_kind)?;
-    d.set_item("kind_changed", sig.kind_changed)?;
-    Ok(d)
-}
-
-/// 将 EdgeDeltaSummary 转为 Python dict
-pub fn edge_delta_to_pydict<'py>(
-    py: Python<'py>,
-    delta: &EdgeDeltaSummary,
-) -> PyResult<Bound<'py, PyDict>> {
-    let d = PyDict::new(py);
-    let added_callers = PyList::new(py, delta.added_callers.iter().map(String::as_str))?;
-    let removed_callers = PyList::new(py, delta.removed_callers.iter().map(String::as_str))?;
-    let added_callees = PyList::new(py, delta.added_callees.iter().map(String::as_str))?;
-    let removed_callees = PyList::new(py, delta.removed_callees.iter().map(String::as_str))?;
-    d.set_item("added_callers", added_callers)?;
-    d.set_item("removed_callers", removed_callers)?;
-    d.set_item("added_callees", added_callees)?;
-    d.set_item("removed_callees", removed_callees)?;
-    Ok(d)
-}
-
-/// 将 SymbolDiffRecord 转为 Python dict
-pub fn symbol_diff_to_pydict<'py>(
-    py: Python<'py>,
-    record: &SymbolDiffRecord,
-) -> PyResult<Bound<'py, PyDict>> {
-    let d = PyDict::new(py);
-    d.set_item("qualified_name", &record.qualified_name)?;
-    d.set_item("change_kind", record.change_kind.as_str())?;
-    let sig = signature_diff_to_pydict(py, &record.signature_change)?;
-    d.set_item("signature_change", sig)?;
-    let caller = edge_delta_to_pydict(py, &record.caller_delta)?;
-    d.set_item("caller_delta", caller)?;
-    let callee = edge_delta_to_pydict(py, &record.callee_delta)?;
-    d.set_item("callee_delta", callee)?;
-    Ok(d)
-}
-
-/// 将 Vec<SymbolDiffRecord> 转为 Python list of dict
-pub fn symbol_diff_list_to_pylist<'py>(
-    py: Python<'py>,
-    records: &[SymbolDiffRecord],
-) -> PyResult<Bound<'py, PyList>> {
-    let list = PyList::empty(py);
-    for record in records {
-        let dict = symbol_diff_to_pydict(py, record)?;
-        list.append(dict)?;
-    }
-    Ok(list)
 }

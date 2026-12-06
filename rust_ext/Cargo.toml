@@ -7,16 +7,16 @@ edition = "2021"
 # 晦涩语法/库错误。此前工具链只由 rustup 默认 stable 决定（1.93.1），gix 依赖链最新版
 # 已要求 1.95，故抬到 1.96 并解开 CG-G1 的 Cargo.lock 回退。
 rust-version = "1.96"
-description = "Call Warden 高性能 PyO3 扩展：parse 热路径 + 批量余弦相似度"
+description = "Call Warden 核心 Rust 库与 cw-daemon 守护进程（阶段 4 起不再构建 Python 扩展）"
 # ADR 收敛（任务 19.2）：禁止 src/bin/ 自动发现二进制，只编译下方显式声明的
 # cw-daemon；防止部署链意外拾取未声明产物。
 autobins = false
 
 [lib]
 name = "callwarden_core"
-# rlib: 供 cw_daemon bin 和 cargo test 二进制链接（不依赖 Python host 提供符号）
-# cdylib: 供 Python 通过 import 加载的 .pyd/.so
-crate-type = ["cdylib", "rlib"]
+# ADR 收敛（任务 20.7）：只产出 rlib，供 cw-daemon bin 与集成测试链接。
+# cdylib（Python 扩展 .pyd/.so）随 PyO3 一起移除——Python 侧已无 import 调用点。
+crate-type = ["rlib"]
 
 [[bin]]
 # P0-3 修复（问题 5）：Cargo binary name 统一为连字符 cw-daemon
@@ -28,28 +28,15 @@ name = "cw-daemon"
 path = "src/bin/cw_daemon.rs"
 
 [features]
-# 默认开启 extension-module：cdylib 构建时不链接 libpython（由 Python host 提供）
-# 测试时使用 `cargo test --no-default-features` 关闭此 feature，让 PyO3 链接 libpython
-default = ["extension-module", "sqlite-bundled"]
-extension-module = ["pyo3/extension-module"]
+# ADR 收敛（任务 20.7）：已移除 extension-module feature（PyO3 删除）。
+# 现仅保留 sqlite-bundled。
+default = ["sqlite-bundled"]
 # sqlite-bundled：rusqlite 自带 SQLite 3.45.0（跨平台一致、无运行时库依赖）。
-# v4 WAL hazard 正式修法（见 src/db_conn.rs 模块文档 +
-# docs/testing/ci_malformed_bisect_evidence.md）：**Python 扩展在 Linux 上
-# 必须链系统 libsqlite3**，与 Python 同进程共用同一个 SQLite 实例（同一 VFS、
-# 同一 `-shm` 映射），从根上消除双实例撕裂页。Cargo feature 无法负向开关，
-# 故系统库路径 = 构建入口显式不带本 feature（`--no-default-features
-# --features extension-module`，见 release/build.py）。daemon（纯 Rust 进程、
-# 无 Python 共存）与 Windows 构建（LockFileEx 按句柄免疫 + 无系统 sqlite3.lib）
-# 保持 bundled——它们的构建入口统一 `--features sqlite-bundled`。
+# 阶段 4 起生产入口只有 daemon（纯 Rust 进程、无 Python 共存），
+# 双实例 WAL hazard 前提随之消失，因此统一 bundled，不再需要系统 libsqlite3 变体。
 sqlite-bundled = ["rusqlite/bundled"]
 
 [dependencies]
-# P29: PyO3 升级到 0.29 以支持 Python 3.14
-# extension-module 通过 [features].default 间接启用，便于测试时 --no-default-features 关闭
-pyo3 = { version = "0.29" }
-numpy = "0.29"
-# Phase 6-3 P1: ndarray 用于 vector_topk 的 ArrayView2 类型（numpy crate 的 as_array() 返回值）
-ndarray = "0.16"
 # P29/P31: tree-sitter parse 热路径下沉（16 语言 grammar）
 tree-sitter = "0.26"
 tree-sitter-c = "0.24"

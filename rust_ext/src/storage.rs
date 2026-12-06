@@ -7,16 +7,13 @@
 //! 1. 成为 SQLite registry 数据库连接、WAL 模式设置、外键与超时预置的唯一真相源。
 //! 2. 全量内嵌 SCHEMA_VERSION = 62 的 Schema SQL 与版本升级 Migration 路径。
 //! 3. 提供完整性检查 (integrity_check)、迁移灾备备份 (backup_before_migration)、
-//!    WAL checkpoint 和事务 (BEGIN IMMEDIATE / COMMIT / ROLLBACK) 句柄管理。
-//! 4. 暴露 PyO3 接口供 Python db_base.py 的 Facade 安全调用。
+//!    WAL checkpoint 支持。
+//! 4. 供 cw-daemon 进程内直接调用（阶段 4 起不再导出 PyO3 接口）。
 
 use std::fs;
 use std::path::Path;
 use std::time::Duration;
 
-use pyo3::exceptions::{PyIOError, PyOSError, PyRuntimeError, PyValueError};
-use pyo3::prelude::*;
-use pyo3::types::PyDict;
 use rusqlite::{Connection, ErrorCode, OpenFlags, Transaction, TransactionBehavior};
 use sha2::{Digest, Sha256};
 
@@ -1015,6 +1012,19 @@ fn migrate_legacy_v1_v3_if_needed(conn: &mut Connection) -> Result<(), rusqlite:
     tx.commit()
 }
 
+/// 将 rusqlite 错误归一化为可读消息（DB_LOCKED 前缀用于上层限流提示）。
+fn sqlite_error_message(error: &rusqlite::Error) -> String {
+    match error {
+        rusqlite::Error::SqliteFailure(code, _) => match code.code {
+            ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked => {
+                format!("DB_LOCKED: {}", error)
+            }
+            _ => error.to_string(),
+        },
+        _ => error.to_string(),
+    }
+}
+
 /// 执行从 0 到 SCHEMA_VERSION 的初始化或迁移
 pub fn initialize_or_migrate<P: AsRef<Path>>(
     path: P,
@@ -1320,227 +1330,6 @@ pub fn storage_checkpoint<P: AsRef<Path>>(path: P, mode: &str) -> Result<String,
 
 // ===========================================================================
 // PyO3 暴露层
-// ===========================================================================
-
-fn storage_py_error(message: String) -> PyErr {
-    if message.starts_with("SCHEMA_TOO_NEW") {
-        PyValueError::new_err(message)
-    } else if message.starts_with("DB_LOCKED") || message.contains("database is locked") {
-        PyOSError::new_err(format!("DB_LOCKED: {}", message))
-    } else if message.starts_with("DB_OPEN_FAILED") {
-        PyIOError::new_err(message)
-    } else {
-        PyRuntimeError::new_err(message)
-    }
-}
-
-fn sqlite_error_message(error: &rusqlite::Error) -> String {
-    match error {
-        rusqlite::Error::SqliteFailure(code, _) => match code.code {
-            ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked => {
-                format!("DB_LOCKED: {}", error)
-            }
-            _ => error.to_string(),
-        },
-        _ => error.to_string(),
-    }
-}
-
-#[pyclass(unsendable)]
-pub struct StorageHandle {
-    path: String,
-    conn: Option<Connection>,
-}
-
-#[pymethods]
-impl StorageHandle {
-    #[getter]
-    fn path(&self) -> &str {
-        &self.path
-    }
-
-    fn close(&mut self) {
-        self.conn.take();
-    }
-
-    fn pragma(&self, name: &str) -> PyResult<String> {
-        let conn = self
-            .conn
-            .as_ref()
-            .ok_or_else(|| PyRuntimeError::new_err("DB_OPEN_FAILED: handle is closed"))?;
-        let sql = format!("PRAGMA {}", name);
-        conn.query_row(&sql, [], |row| {
-            row.get::<_, String>(0)
-                .or_else(|_| row.get::<_, i64>(0).map(|value| value.to_string()))
-        })
-        .map_err(|error| storage_py_error(format!("{}", sqlite_error_message(&error))))
-    }
-}
-
-#[pyclass(unsendable)]
-pub struct StorageTransaction {
-    conn: Option<Connection>,
-    kind: String,
-}
-
-#[pymethods]
-impl StorageTransaction {
-    #[getter]
-    fn kind(&self) -> &str {
-        &self.kind
-    }
-
-    fn execute(&self, sql: &str) -> PyResult<usize> {
-        let conn = self
-            .conn
-            .as_ref()
-            .ok_or_else(|| PyRuntimeError::new_err("TX_ABORTED: transaction is closed"))?;
-        conn.execute(sql, [])
-            .map_err(|error| storage_py_error(format!("TX_ABORTED: {}", error)))
-    }
-
-    fn commit(&mut self) -> PyResult<()> {
-        let conn = self
-            .conn
-            .take()
-            .ok_or_else(|| PyRuntimeError::new_err("TX_ABORTED: transaction is closed"))?;
-        conn.execute_batch("COMMIT")
-            .map_err(|error| storage_py_error(format!("TX_ABORTED: commit failed: {}", error)))
-    }
-
-    fn rollback(&mut self) -> PyResult<()> {
-        let conn = self
-            .conn
-            .take()
-            .ok_or_else(|| PyRuntimeError::new_err("TX_ABORTED: transaction is closed"))?;
-        conn.execute_batch("ROLLBACK")
-            .map_err(|error| storage_py_error(format!("TX_ABORTED: rollback failed: {}", error)))
-    }
-}
-
-#[pyfunction]
-pub fn storage_open(py: Python<'_>, path: &str, mode: &str) -> PyResult<Py<StorageHandle>> {
-    if path.is_empty() {
-        return Err(PyValueError::new_err("DB_OPEN_FAILED: db_path 不能为空"));
-    }
-    let flags = match mode.to_ascii_lowercase().as_str() {
-        "readonly" | "read_only" => OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI,
-        "readwrite" | "read_write" => {
-            OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_URI
-        }
-        "create" | "readwrite_create" => {
-            OpenFlags::SQLITE_OPEN_READ_WRITE
-                | OpenFlags::SQLITE_OPEN_CREATE
-                | OpenFlags::SQLITE_OPEN_URI
-        }
-        _ => {
-            return Err(PyValueError::new_err(
-                "DB_OPEN_FAILED: mode must be readonly, readwrite, or create",
-            ))
-        }
-    };
-    let conn = Connection::open_with_flags(path, flags)
-        .map_err(|error| storage_py_error(format!("{}", sqlite_error_message(&error))))?;
-    conn.busy_timeout(Duration::from_millis(5000))
-        .map_err(|error| storage_py_error(format!("{}", sqlite_error_message(&error))))?;
-    if mode.to_ascii_lowercase() != "readonly" && mode.to_ascii_lowercase() != "read_only" {
-        conn.pragma_update(None, "journal_mode", "WAL")
-            .map_err(|error| storage_py_error(format!("{}", sqlite_error_message(&error))))?;
-        conn.pragma_update(None, "synchronous", "NORMAL")
-            .map_err(|error| storage_py_error(format!("{}", sqlite_error_message(&error))))?;
-        conn.pragma_update(None, "foreign_keys", "ON")
-            .map_err(|error| storage_py_error(format!("{}", sqlite_error_message(&error))))?;
-    }
-    Py::new(
-        py,
-        StorageHandle {
-            path: path.to_string(),
-            conn: Some(conn),
-        },
-    )
-}
-
-#[pyfunction]
-pub fn storage_begin(py: Python<'_>, path: &str, kind: &str) -> PyResult<Py<StorageTransaction>> {
-    let conn = open_connection(path)
-        .map_err(|error| storage_py_error(format!("{}", sqlite_error_message(&error))))?;
-    let behavior = match kind.to_ascii_lowercase().as_str() {
-        "immediate" | "write" => "BEGIN IMMEDIATE",
-        "deferred" | "read" => "BEGIN",
-        "exclusive" => "BEGIN EXCLUSIVE",
-        _ => {
-            return Err(PyValueError::new_err(
-                "TX_ABORTED: kind must be immediate, deferred, or exclusive",
-            ))
-        }
-    };
-    conn.execute_batch(behavior)
-        .map_err(|error| storage_py_error(format!("TX_ABORTED: {}", error)))?;
-    Py::new(
-        py,
-        StorageTransaction {
-            conn: Some(conn),
-            kind: kind.to_string(),
-        },
-    )
-}
-
-#[pyfunction]
-pub fn storage_commit(mut tx: PyRefMut<'_, StorageTransaction>) -> PyResult<()> {
-    tx.commit()
-}
-
-#[pyfunction]
-pub fn storage_rollback(mut tx: PyRefMut<'_, StorageTransaction>) -> PyResult<()> {
-    tx.rollback()
-}
-
-#[pyfunction]
-pub fn storage_schema_version(path: &str) -> PyResult<u32> {
-    get_schema_version(path).map_err(|e| storage_py_error(format!("DB_OPEN_FAILED: {}", e)))
-}
-
-#[pyfunction]
-pub fn storage_initialize_or_migrate<'py>(
-    py: Python<'py>,
-    path: &str,
-    expected_version: u32,
-) -> PyResult<Bound<'py, PyDict>> {
-    match initialize_or_migrate(path, expected_version) {
-        Ok(v) => {
-            let dict = PyDict::new(py);
-            dict.set_item("success", true)?;
-            dict.set_item("version", v)?;
-            dict.set_item("error", "")?;
-            Ok(dict)
-        }
-        Err(err_msg) => {
-            if err_msg.starts_with("SCHEMA_TOO_NEW") {
-                Err(storage_py_error(err_msg))
-            } else {
-                Err(storage_py_error(err_msg))
-            }
-        }
-    }
-}
-
-#[pyfunction]
-pub fn storage_integrity_check(path: &str) -> PyResult<Vec<String>> {
-    integrity_check(path).map_err(storage_py_error)
-}
-
-#[pyfunction]
-pub fn storage_backup_before_migration(src: &str, dst: &str) -> PyResult<u64> {
-    backup_before_migration(src, dst).map_err(storage_py_error)
-}
-
-#[pyfunction]
-pub fn storage_checkpoint_py(path: &str, mode: &str) -> PyResult<String> {
-    storage_checkpoint(path, mode).map_err(storage_py_error)
-}
-
-// ===========================================================================
-// Rust 单元测试
 // ===========================================================================
 
 #[cfg(test)]

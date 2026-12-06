@@ -387,95 +387,10 @@ pub fn fail_closed_unsupported(role: &str, platform: Option<&str>) {
 // PyO3 暴露（供 Python wire-production 调用）
 // ============================================================
 
-use pyo3::prelude::*;
-use pyo3::types::PyDict;
 
-/// Python 暴露的 PlatformPaths（dict 形式）
-///
-/// 对齐 Python `release/config_loader.py:PlatformPaths.detect()`
-#[pyfunction]
-pub fn platform_paths_detect(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
-    let paths = PlatformPaths::detect();
-    let dict = PyDict::new(py);
-    dict.set_item(
-        "system_config",
-        paths.system_config.to_string_lossy().to_string(),
-    )?;
-    dict.set_item(
-        "user_config",
-        paths.user_config.to_string_lossy().to_string(),
-    )?;
-    dict.set_item(
-        "system_data",
-        paths.system_data.to_string_lossy().to_string(),
-    )?;
-    dict.set_item("user_data", paths.user_data.to_string_lossy().to_string())?;
-    dict.set_item(
-        "runtime",
-        paths
-            .runtime
-            .map(|p| p.to_string_lossy().to_string())
-            .unwrap_or_default(),
-    )?;
-    Ok(dict)
-}
 
-/// Python 暴露的 load_config
-///
-/// 对齐 Python `release/config_loader.py:load_config()`
-#[pyfunction]
-#[pyo3(signature = (cli_overrides=None, env_prefix="CW_"))]
-pub fn load_config_py<'py>(
-    py: Python<'py>,
-    cli_overrides: Option<Bound<'py, PyDict>>,
-    env_prefix: &str,
-) -> PyResult<Bound<'py, PyDict>> {
-    let cli_map: Option<HashMap<String, String>> = if let Some(d) = cli_overrides {
-        let mut m = HashMap::new();
-        for (key, value) in d.iter() {
-            let key_str: String = key.extract()?;
-            let value_str: String = value.extract()?;
-            m.insert(key_str, value_str);
-        }
-        Some(m)
-    } else {
-        None
-    };
-    let config = load_config(cli_map.as_ref(), env_prefix);
-    let dict = PyDict::new(py);
-    for (key, cv) in &config.values {
-        let inner = PyDict::new(py);
-        inner.set_item("value", &cv.value)?;
-        inner.set_item("source", &cv.source)?;
-        dict.set_item(key, inner)?;
-    }
-    Ok(dict)
-}
 
-/// Python 暴露的 config_explain
-///
-/// 对齐 Python `release/config_loader.py:Config.explain()`
-#[pyfunction]
-pub fn config_explain_py(py: Python<'_>) -> PyResult<Vec<Bound<'_, PyDict>>> {
-    let config = load_config(None, "CW_");
-    let mut result = Vec::new();
-    for entry in config.explain() {
-        let dict = PyDict::new(py);
-        dict.set_item("key", &entry.key)?;
-        dict.set_item("value", &entry.value)?;
-        dict.set_item("source", &entry.source)?;
-        result.push(dict);
-    }
-    Ok(result)
-}
 
-/// Python 暴露的 check_role_supported
-///
-/// 对齐 Python `release/config_loader.py:check_role_supported()`
-#[pyfunction]
-pub fn check_role_supported_py(role: &str, platform: Option<&str>) -> bool {
-    check_role_supported(role, platform)
-}
 
 #[cfg(test)]
 mod tests {

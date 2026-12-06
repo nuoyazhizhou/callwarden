@@ -9,7 +9,6 @@
 //!
 //! 契约：docs/design/phase5-2-slice1-daemon-client-contract.md §3
 
-use pyo3::prelude::*;
 use serde_json::{Map, Value};
 
 use super::protocol::{parse_response, DaemonRemoteError};
@@ -42,48 +41,7 @@ pub fn parse_rpc_response(response: &Value) -> Result<Value, DaemonRemoteError> 
     parse_response(response)
 }
 
-/// Python 暴露的 build_request。
-///
-/// 返回 JSON 字符串，便于 Python 端验证请求格式。
-///
-/// 对齐 Python `{"method": "...", "params": {...}}`
-#[pyfunction]
-pub fn build_request_py(method: &str, params_json: &str) -> String {
-    let params: Value = serde_json::from_str(params_json).unwrap_or(Value::Null);
-    let request = build_request(method, params);
-    serde_json::to_string(&request).unwrap_or_default()
-}
 
-/// Python 暴露的 parse_rpc_response。
-///
-/// 返回 `(ok, result_or_error_json)` 元组：
-/// - `ok=true`: `result_or_error_json` 是 result 的 JSON 字符串
-/// - `ok=false`: `result_or_error_json` 是 error 的 JSON 字符串 `{"code":"...","message":"..."}`
-///
-/// 对齐 Python `parse_response(response)`
-#[pyfunction]
-pub fn parse_rpc_response_py(response_json: &str) -> (bool, String) {
-    let response: Value = match serde_json::from_str(response_json) {
-        Ok(v) => v,
-        Err(_) => {
-            return (
-                false,
-                r#"{"code":"parse_error","message":"invalid JSON"}"#.to_string(),
-            )
-        }
-    };
-    match parse_rpc_response(&response) {
-        Ok(result) => (true, serde_json::to_string(&result).unwrap_or_default()),
-        Err(e) => (
-            false,
-            serde_json::to_string(&serde_json::json!({
-                "code": e.code,
-                "message": e.message
-            }))
-            .unwrap_or_default(),
-        ),
-    }
-}
 
 // ============================================
 // Phase 5-2 Slice 2: query RPC 参数构建（跨平台，纯逻辑）
@@ -317,36 +275,6 @@ pub fn build_tests_query_request(
     )
 }
 
-/// Python 暴露的 build_query_request。
-///
-/// 返回 `(method, params_json)` 元组：
-/// - `method`: RPC 方法名（如 "query.stats"）
-/// - `params_json`: 参数 JSON 字符串
-///
-/// 错误时返回 `("ERROR", error_message)`。
-#[pyfunction]
-pub fn build_query_request_py(
-    workspace_id: &str,
-    query_type: &str,
-    value: &str,
-    qualified_name: Option<&str>,
-    kind: Option<&str>,
-    limit: Option<u32>,
-    max_depth: Option<u32>,
-) -> (String, String) {
-    match build_query_request(
-        workspace_id,
-        query_type,
-        value,
-        qualified_name,
-        kind,
-        limit,
-        max_depth,
-    ) {
-        Ok((method, params)) => (method, serde_json::to_string(&params).unwrap_or_default()),
-        Err(e) => ("ERROR".to_string(), format!("{}", e)),
-    }
-}
 
 // ============================================
 // Phase 5-2 Slice 3: 简单 RPC 命令参数构建（跨平台，纯逻辑）
@@ -407,20 +335,6 @@ pub fn build_simple_request(
     Ok((method, params))
 }
 
-/// Python 暴露的 build_simple_request。
-///
-/// 返回 `(method, params_json)` 元组：
-/// - `method`: RPC 方法名（如 "workspace.list"）
-/// - `params_json`: 参数 JSON 字符串
-///
-/// 错误时返回 `("ERROR", error_message)`。
-#[pyfunction]
-pub fn build_simple_request_py(action: &str, workspace_id: Option<&str>) -> (String, String) {
-    match build_simple_request(action, workspace_id) {
-        Ok((method, params)) => (method, serde_json::to_string(&params).unwrap_or_default()),
-        Err(e) => ("ERROR".to_string(), format!("{}", e)),
-    }
-}
 
 // ============================================
 // Phase 5-2 Slice 5: 剩余 RPC 命令参数构建（跨平台，纯逻辑）
@@ -502,16 +416,6 @@ pub fn build_rpc_request(action: &str, params_json: &str) -> Result<(String, Val
     Ok((method.to_string(), params))
 }
 
-/// Python 暴露的 build_rpc_request。
-///
-/// 返回 `(method, params_json)` 元组，错误时返回 `("ERROR", error_message)`。
-#[pyfunction]
-pub fn build_rpc_request_py(action: &str, params_json: &str) -> (String, String) {
-    match build_rpc_request(action, params_json) {
-        Ok((method, params)) => (method, serde_json::to_string(&params).unwrap_or_default()),
-        Err(e) => ("ERROR".to_string(), format!("{}", e)),
-    }
-}
 
 /// 构建 snapshot.publish RPC 请求参数（跨平台纯逻辑）。
 ///
@@ -541,17 +445,6 @@ pub fn build_publish_params(
     ("snapshot.publish".to_string(), Value::Object(params))
 }
 
-/// Python 暴露的 build_publish_params。
-///
-/// 返回 `(method, params_json)` 元组。
-#[pyfunction]
-pub fn build_publish_params_py(
-    workspace_instance_id: &str,
-    build_context_hash: &str,
-) -> (String, String) {
-    let (method, params) = build_publish_params(workspace_instance_id, build_context_hash);
-    (method, serde_json::to_string(&params).unwrap_or_default())
-}
 
 // ============================================
 // Phase 5-2 Slice 6: agent session + watcher 参数构建（跨平台，纯逻辑）
@@ -762,34 +655,7 @@ impl AgentSession {
     }
 }
 
-/// Python 暴露的 build_connect_params。
-#[pyfunction]
-pub fn build_connect_params_py(
-    workspace_instance_id: &str,
-    agent_session_id: &str,
-) -> (String, String) {
-    let (method, params) = build_connect_params(workspace_instance_id, agent_session_id);
-    (method, serde_json::to_string(&params).unwrap_or_default())
-}
 
-/// Python 暴露的 build_refresh_params。
-#[pyfunction]
-pub fn build_refresh_params_py(
-    workspace_instance_id: &str,
-    rel_path: &str,
-    agent_session_id: &str,
-    session_epoch: u64,
-    monotonic_seq: u64,
-) -> (String, String) {
-    let (method, params) = build_refresh_params(
-        workspace_instance_id,
-        rel_path,
-        agent_session_id,
-        session_epoch,
-        monotonic_seq,
-    );
-    (method, serde_json::to_string(&params).unwrap_or_default())
-}
 
 /// 将路径转为绝对路径（跨平台，对齐 Python os.path.abspath）。
 ///
@@ -1258,21 +1124,6 @@ mod tests {
     }
 
     #[test]
-    fn test_d7_9_build_simple_request_py_success() {
-        let (method, params_json) = build_simple_request_py("status", Some("ws-1"));
-        assert_eq!(method, "workspace.status");
-        assert!(params_json.contains("workspace_instance_id"));
-        assert!(params_json.contains("ws-1"));
-    }
-
-    #[test]
-    fn test_d7_10_build_simple_request_py_error() {
-        let (method, err_msg) = build_simple_request_py("unknown", None);
-        assert_eq!(method, "ERROR");
-        assert!(err_msg.contains("不支持的 action"));
-    }
-
-    #[test]
     fn test_d7_11_status_empty_workspace_id_string() {
         // 空字符串 workspace_id 仍发送（Python 也会传递空字符串）
         let (method, params) = build_simple_request("status", Some("")).unwrap();
@@ -1399,20 +1250,6 @@ mod tests {
     }
 
     #[test]
-    fn test_d8_15_build_rpc_request_py_success() {
-        let (method, params_json) = build_rpc_request_py("backup", r#"{"output_path":"/tmp/b"}"#);
-        assert_eq!(method, "backup");
-        assert!(params_json.contains("output_path"));
-    }
-
-    #[test]
-    fn test_d8_16_build_rpc_request_py_error() {
-        let (method, err) = build_rpc_request_py("unknown", "{}");
-        assert_eq!(method, "ERROR");
-        assert!(err.contains("不支持的 RPC action"));
-    }
-
-    #[test]
     fn test_d8_17_to_abspath_absolute() {
         // 绝对路径直接返回
         let path = if cfg!(windows) {
@@ -1457,16 +1294,6 @@ mod tests {
         let (method, params) = build_publish_params("", "");
         assert_eq!(method, "snapshot.publish");
         assert_eq!(params["workspace_instance_id"], "");
-    }
-
-    #[test]
-    fn test_d9_4_build_publish_params_py_returns_tuple() {
-        let (method, params_json) = build_publish_params_py("ws-1", "ctx");
-        assert_eq!(method, "snapshot.publish");
-        assert!(params_json.contains("workspace_instance_id"));
-        assert!(params_json.contains("ws-1"));
-        assert!(params_json.contains("build_context_hash"));
-        assert!(params_json.contains("ctx"));
     }
 
     #[test]
@@ -1591,20 +1418,20 @@ mod tests {
 
     #[test]
     fn test_d10_12_build_connect_params_py() {
-        let (method, params_json) = build_connect_params_py("ws-1", "agent-abc");
+        let (method, params) = build_connect_params("ws-1", "agent-abc");
         assert_eq!(method, "workspace.connect");
-        assert!(params_json.contains("workspace_instance_id"));
-        assert!(params_json.contains("agent_session_id"));
+        assert_eq!(params["workspace_instance_id"], "ws-1");
+        assert_eq!(params["agent_session_id"], "agent-abc");
     }
 
     #[test]
     fn test_d10_13_build_refresh_params_py() {
-        let (method, params_json) =
-            build_refresh_params_py("ws-1", "src/main.rs", "agent-abc", 5, 10);
+        let (method, params_json) = build_refresh_params("ws-1", "src/main.rs", "agent-abc", 5, 10);
+        let text = params_json.to_string();
         assert_eq!(method, "workspace.file.refresh");
-        assert!(params_json.contains("session_epoch"));
-        assert!(params_json.contains("monotonic_seq"));
-        assert!(params_json.contains("src/main.rs"));
+        assert!(text.contains("session_epoch"));
+        assert!(text.contains("monotonic_seq"));
+        assert!(text.contains("src/main.rs"));
     }
 
     #[test]

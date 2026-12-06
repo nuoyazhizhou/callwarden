@@ -247,26 +247,8 @@ fn contains(slice: &[&str], item: &str) -> bool {
 // PyO3 暴露（供 Python wire-production 调用）
 // ============================================================
 
-use pyo3::prelude::*;
 
-/// Python 暴露的 is_readonly_command
-///
-/// 对齐 Python `cli/main.py:_is_readonly_command()`
-#[pyfunction]
-pub fn is_readonly_command_py(cmd: &str, sub_argv: Vec<String>) -> bool {
-    is_readonly_command(cmd, &sub_argv)
-}
 
-/// Python 暴露的 is_readonly_args
-///
-/// 对齐 Python `cli/main.py:_is_readonly_args()`
-///
-/// 参数 `write_flags_set`：从 argparse args 对象提取的已设置 write flag 名称列表。
-/// 返回 True 表示无任何 write flag 被设置（只读命令）。
-#[pyfunction]
-pub fn is_readonly_args_py(write_flags_set: Vec<String>) -> bool {
-    is_readonly_args(&write_flags_set)
-}
 
 // ============================================================
 // 单元测试（对齐契约 D5 测试矩阵）

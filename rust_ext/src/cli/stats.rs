@@ -7,7 +7,6 @@
 //!
 //! 契约：docs/design/phase5-1c-stats-vertical-slice-contract.md §3
 
-use pyo3::prelude::*;
 use rusqlite::{params, Connection};
 use serde_json::{json, Map, Value};
 
@@ -210,34 +209,6 @@ fn sql_error(error: rusqlite::Error) -> String {
     format!("stats query failed: {error}")
 }
 
-/// Python 暴露的 stats_command_run。
-///
-/// 对齐 Python `cli/main.py:_handle_stats()` (L6623-6636)
-///
-/// 返回 `(exit_code, stdout, stderr)` 三元组，便于 Python 调用方处理。
-///
-/// 用法（wire-production 阶段）：
-/// ```python
-/// import json
-/// from callwarden_core import stats_command_run_py
-///
-/// # Python 端保持数据查询层
-/// stats = db.get_stats()
-/// stats_json = json.dumps(stats)
-///
-/// # Rust 端处理业务逻辑（参数解析 + 输出格式化）
-/// exit_code, stdout, stderr = stats_command_run_py(stats_json)
-/// if stdout:
-///     print(stdout)
-/// if stderr:
-///     print(stderr, file=sys.stderr)
-/// sys.exit(exit_code)
-/// ```
-#[pyfunction]
-pub fn stats_command_run_py(stats_json: &str) -> (i32, String, String) {
-    let result = stats_command_run(stats_json);
-    (result.exit_code, result.stdout, result.stderr)
-}
 
 #[cfg(test)]
 mod tests {

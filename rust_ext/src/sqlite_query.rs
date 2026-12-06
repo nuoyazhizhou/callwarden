@@ -9,8 +9,6 @@
 use std::path::Path;
 use std::time::Duration;
 
-use pyo3::exceptions::{PyIOError, PyValueError};
-use pyo3::prelude::*;
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 
 pub const RUST_SCHEMA_VERSION: i64 = 62;
@@ -1023,51 +1021,7 @@ pub(crate) fn migrate_connection(conn: &Connection) -> Result<i64, String> {
     }
 }
 
-/// Read the authoritative schema version without taking a write lock.
-#[pyfunction]
-pub fn sqlite_query_schema_version(db_path: &str) -> PyResult<i64> {
-    if db_path.is_empty() {
-        return Err(PyValueError::new_err("db_path 不能为空"));
-    }
-    let conn = Connection::open_with_flags(
-        db_path,
-        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI,
-    )
-    .map_err(|error| PyIOError::new_err(format!("打开数据库失败: {error}")))?;
-    conn.busy_timeout(Duration::from_secs(5))
-        .map_err(|error| PyIOError::new_err(format!("设置 busy_timeout 失败: {error}")))?;
-    let _ = conn.execute_batch("PRAGMA wal_checkpoint(PASSIVE);");
-    Ok(current_schema_version(&conn).unwrap_or(0))
-}
 
-/// Run the Rust schema migration transaction and return the committed version.
-#[pyfunction]
-pub fn sqlite_migrate_schema(db_path: &str) -> PyResult<i64> {
-    if db_path.is_empty() {
-        return Err(PyValueError::new_err("db_path 不能为空"));
-    }
-    if let Some(parent) = Path::new(db_path).parent() {
-        if !parent.as_os_str().is_empty() {
-            std::fs::create_dir_all(parent)
-                .map_err(|error| PyIOError::new_err(format!("创建数据库目录失败: {error}")))?;
-        }
-    }
-    let conn = Connection::open_with_flags(
-        db_path,
-        OpenFlags::SQLITE_OPEN_READ_WRITE
-            | OpenFlags::SQLITE_OPEN_CREATE
-            | OpenFlags::SQLITE_OPEN_NO_MUTEX,
-    )
-    .map_err(|error| PyIOError::new_err(format!("打开数据库失败: {error}")))?;
-    migrate_connection(&conn)
-        .map_err(|error| PyIOError::new_err(format!("Rust schema migration failed: {error}")))
-}
-
-pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    m.add_function(wrap_pyfunction!(sqlite_query_schema_version, m)?)?;
-    m.add_function(wrap_pyfunction!(sqlite_migrate_schema, m)?)?;
-    Ok(())
-}
 
 #[cfg(test)]
 mod tests {

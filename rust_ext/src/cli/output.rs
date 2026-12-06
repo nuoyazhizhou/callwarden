@@ -283,102 +283,19 @@ pub fn json_value_to_pretty_string(v: &Value) -> String {
 // PyO3 暴露（供 Python wire-production 调用）
 // ============================================================
 
-use pyo3::prelude::*;
 
-/// Python 暴露的 should_use_color。
-///
-/// 对齐 Python `cli/console.py:should_use_color()`
-#[pyfunction]
-#[pyo3(signature = (no_color, is_tty, force_color, vt_enabled))]
-pub fn should_use_color_py(
-    no_color: bool,
-    is_tty: bool,
-    force_color: bool,
-    vt_enabled: bool,
-) -> bool {
-    should_use_color(no_color, is_tty, force_color, vt_enabled)
-}
 
-/// Python 暴露的 should_use_color_auto（从环境变量自动检测）。
-#[pyfunction]
-pub fn should_use_color_auto_py() -> bool {
-    should_use_color_auto()
-}
 
-/// Python 暴露的 colorize。
-///
-/// 对齐 Python `cli/console.py:colorize()`
-#[pyfunction]
-pub fn colorize_py(text: &str, color: &str, use_color: bool) -> String {
-    colorize(text, color, use_color)
-}
 
-/// Python 暴露的 cprint。
-///
-/// 对齐 Python `cli/console.py:cprint()`
-///
-/// 注意：Rust 版返回字符串（不直接打印），由调用方决定打印时机。
-#[pyfunction]
-#[pyo3(signature = (text, color=None, bold=false, use_color=false))]
-pub fn cprint_py(text: &str, color: Option<&str>, bold: bool, use_color: bool) -> String {
-    cprint(text, color, bold, use_color)
-}
 
-/// Python 暴露的 success。
-#[pyfunction]
-pub fn success_py(msg: &str, use_color: bool) -> String {
-    success(msg, use_color)
-}
 
-/// Python 暴露的 error。
-#[pyfunction]
-pub fn error_py(msg: &str, use_color: bool) -> String {
-    error(msg, use_color)
-}
 
-/// Python 暴露的 warning。
-#[pyfunction]
-pub fn warning_py(msg: &str, use_color: bool) -> String {
-    warning(msg, use_color)
-}
 
-/// Python 暴露的 info。
-#[pyfunction]
-pub fn info_py(msg: &str, use_color: bool) -> String {
-    info(msg, use_color)
-}
 
-/// Python 暴露的 dim。
-#[pyfunction]
-pub fn dim_py(msg: &str, use_color: bool) -> String {
-    dim(msg, use_color)
-}
 
-/// Python 暴露的 bold。
-#[pyfunction]
-pub fn bold_py(msg: &str, use_color: bool) -> String {
-    bold(msg, use_color)
-}
 
-/// Python 暴露的 format_duration。
-#[pyfunction]
-pub fn format_duration_py(seconds: f64) -> String {
-    format_duration(seconds)
-}
 
-/// Python 暴露的 format_size。
-#[pyfunction]
-pub fn format_size_py(n: u64) -> String {
-    format_size(n)
-}
 
-/// Python 暴露的 json_dumps_pretty。
-///
-/// 对齐 Python `json.dumps(data, indent=2, ensure_ascii=False)`
-#[pyfunction]
-pub fn json_dumps_pretty_py(json_str: &str) -> String {
-    json_dumps_pretty(json_str)
-}
 
 // ============================================================
 // 单元测试（对齐契约 D1-D6 测试矩阵）

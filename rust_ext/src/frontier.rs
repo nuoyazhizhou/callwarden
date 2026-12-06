@@ -13,8 +13,6 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
-use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyList, PySet};
 
 use crate::delta::ParseDelta;
 use crate::graph::GraphStore;
@@ -458,148 +456,9 @@ impl FrontierComputer {
     }
 }
 
-/// Python 侧 AffectedFrontier 包装
-#[pyclass(name = "PyAffectedFrontier")]
-pub struct PyAffectedFrontier {
-    pub inner: AffectedFrontier,
-}
 
-#[pymethods]
-impl PyAffectedFrontier {
-    /// 直接受影响符号数
-    #[getter]
-    fn direct_count(&self) -> usize {
-        self.inner.direct_count()
-    }
 
-    /// 所有受影响符号数
-    #[getter]
-    fn total_count(&self) -> usize {
-        self.inner.total_count()
-    }
 
-    /// 直接受影响的符号列表
-    #[getter]
-    fn directly_affected<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyList>> {
-        let mut items: Vec<String> = self.inner.directly_affected.iter().cloned().collect();
-        items.sort();
-        Ok(PyList::new(py, items.iter().map(String::as_str))?)
-    }
-
-    /// 上游 1-hop 符号列表
-    #[getter]
-    fn upstream_direct<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyList>> {
-        let mut items: Vec<String> = self.inner.upstream_direct.iter().cloned().collect();
-        items.sort();
-        Ok(PyList::new(py, items.iter().map(String::as_str))?)
-    }
-
-    /// 下游 1-hop 符号列表
-    #[getter]
-    fn downstream_direct<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyList>> {
-        let mut items: Vec<String> = self.inner.downstream_direct.iter().cloned().collect();
-        items.sort();
-        Ok(PyList::new(py, items.iter().map(String::as_str))?)
-    }
-
-    /// 多跳上游符号列表
-    #[getter]
-    fn upstream_transitive<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyList>> {
-        let mut items: Vec<String> = self.inner.upstream_transitive.iter().cloned().collect();
-        items.sort();
-        Ok(PyList::new(py, items.iter().map(String::as_str))?)
-    }
-
-    /// 多跳下游符号列表
-    #[getter]
-    fn downstream_transitive<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyList>> {
-        let mut items: Vec<String> = self.inner.downstream_transitive.iter().cloned().collect();
-        items.sort();
-        Ok(PyList::new(py, items.iter().map(String::as_str))?)
-    }
-
-    /// 所有受影响符号的集合
-    fn all_affected<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyList>> {
-        let mut items: Vec<String> = self.inner.all_affected().into_iter().collect();
-        items.sort();
-        Ok(PyList::new(py, items.iter().map(String::as_str))?)
-    }
-
-    /// 是否为空
-    fn is_empty(&self) -> bool {
-        self.inner.is_empty()
-    }
-
-    /// 摘要
-    fn summary(&self) -> String {
-        self.inner.summary()
-    }
-
-    /// G29: 是否因预算超限返回部分结果
-    #[getter]
-    fn partial(&self) -> bool {
-        self.inner.partial
-    }
-
-    fn __repr__(&self) -> String {
-        format!("PyAffectedFrontier({})", self.inner.summary())
-    }
-}
-
-/// 扩展 PyDeltaComputer，添加 compute_frontier 方法
-#[pyfunction]
-#[pyo3(signature = (parse_delta, cache=None, workspace_id=None, max_depth=1))]
-pub fn compute_frontier<'py>(
-    py: Python<'py>,
-    parse_delta: &crate::delta::PyParseDelta,
-    cache: Option<&crate::snapshot::PySnapshotCache>,
-    workspace_id: Option<&str>,
-    max_depth: u32,
-) -> PyResult<Py<PyAffectedFrontier>> {
-    let store_ref: Option<std::sync::Arc<GraphStore>> = match (cache, workspace_id) {
-        (Some(c), Some(wid)) => Some(c.get_store(wid)?),
-        _ => None,
-    };
-
-    let store = store_ref.as_ref().map(|s| s.as_ref());
-    let frontier = FrontierComputer::compute_frontier(&parse_delta.inner, store, max_depth);
-
-    Py::new(py, PyAffectedFrontier { inner: frontier })
-}
-
-/// G29: compute_frontier 带预算版本
-///
-/// 参数：
-/// - parse_delta: 文件 parse delta
-/// - cache + workspace_id: 可选的 GraphStore 来源
-/// - max_depth: 最大深度
-/// - max_nodes: 最大访问节点数（默认 10000）
-/// - timeout_ms: 超时毫秒（默认 5000）
-///
-/// 返回 PyAffectedFrontier，其中 `partial=true` 表示因预算超限返回部分结果。
-#[pyfunction]
-#[pyo3(signature = (parse_delta, cache=None, workspace_id=None, max_depth=1, max_nodes=10000, timeout_ms=5000))]
-pub fn compute_frontier_with_budget<'py>(
-    py: Python<'py>,
-    parse_delta: &crate::delta::PyParseDelta,
-    cache: Option<&crate::snapshot::PySnapshotCache>,
-    workspace_id: Option<&str>,
-    max_depth: u32,
-    max_nodes: usize,
-    timeout_ms: u64,
-) -> PyResult<Py<PyAffectedFrontier>> {
-    let store_ref: Option<std::sync::Arc<GraphStore>> = match (cache, workspace_id) {
-        (Some(c), Some(wid)) => Some(c.get_store(wid)?),
-        _ => None,
-    };
-
-    let store = store_ref.as_ref().map(|s| s.as_ref());
-    let budget = crate::daemon::budget::QueryBudget::new(max_depth, max_nodes, timeout_ms);
-    let frontier =
-        FrontierComputer::compute_frontier_with_budget(&parse_delta.inner, store, budget);
-
-    Py::new(py, PyAffectedFrontier { inner: frontier })
-}
 
 #[cfg(test)]
 mod tests {
