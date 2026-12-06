@@ -5458,5 +5458,19 @@
     "updated_at": "2026-12-06",
     "evidence_path": ".design/architecture-adr-convergence/evidence/t20-replace-server-callsites.md",
     "evidence_hash": "sha256:39b1797a815d0cffeec9b6a7a7b2ba20f3a61194c1547cc9705430d08900c376"
+  },
+  "t1796110768178_step5_replace_20261206": {
+    "task_id": "T-1796110768178-3a8e23cc",
+    "step_id": "S-1796110768207-3c3ed61c",
+    "commit_id": "2fe1110d675a649f5adf76ecff0458908ef698d3",
+    "status": "new_in_master",
+    "scope": "20.5 替换 cli/ 与 cicd/ 调用点：cli/main.py _handle_stats 删除 Rust 短路（stats_command_run_py），Python json.dumps 直出；cicd/artifact_e2e.py 新增 wheel_no_ext 门禁（wheel 不得含 callwarden_core*.pyd/.so，20.7 前 fail-closed 红灯为预期语义）",
+    "evidence_sha256": "bd75d873159c35be2653ab100b74a473d33e157924578ceaddad61a5e0bd6451",
+    "verified_status": "in_progress/20.5 done; py_compile 两文件 OK; cw stats 冒烟 exit 0; test_phase5_1c_stats_diff(5)+test_cli_062_http_rpc 全绿; test_phase5_1c_stats_diff 登记 20.8 迁移",
+    "note": "message includes task_id; snapshot_id=7a4d80c648cc3600；租约 L-0d6bed618864e473 fencing=1；cli/main.py L11280 cw graph 留给 19.5（串行于 20.5）；全量 artifact_e2e 未运行（发布门禁场景，wheel_no_ext 依赖 20.7 转绿）",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+    "updated_at": "2026-12-06",
+    "evidence_path": ".design/architecture-adr-convergence/evidence/t20-replace-cli-cicd.md",
+    "evidence_hash": "sha256:bd75d873159c35be2653ab100b74a473d33e157924578ceaddad61a5e0bd6451"
   }
 }
