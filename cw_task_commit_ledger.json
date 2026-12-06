@@ -5651,5 +5651,19 @@
       "updated_at": "2026-12-06",
       "evidence_path": ".design/architecture-adr-convergence/evidence/t21-2-release-artifact-gate.md",
       "evidence_hash": "sha256:b1945953e5ad831bcc4f45e649318387e3866402a2f4463487ac75c391f22540"
+  },
+  "t1796110856410_step213_manifest_20261206": {
+      "task_id": "T-1796110856410-c592f59c",
+      "step_id": "S-1796110856428-c69f2258",
+      "commit_id": "c9c387d81dda3d321e62e00294574ed438a78859",
+      "status": "new_in_master",
+      "scope": "任务 21.3：更新 migration-manifest——阶段4收敛状态段、CLI 薄客户端化、db/ 仅测试支持层说明、PyO3 API 表改已删除、Rust CLI/client 矩阵行改已退役、MCP 工具数 237→257",
+      "evidence_sha256": "sha256:43d0a2a5f09919e35e5f2542a7f347ddc28a555842542dc269e645f76fbd4244",
+      "verified_status": "in_progress/21.3 reported（step S-1796110856428-c69f2258，assignment A-c4720a9cfa3c5f949efe47dc）；tests/test_migration_manifest.py 11 passed",
+      "note": "message includes task_id；2 files changed（manifest + evidence）",
+      "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+      "updated_at": "2026-12-06",
+      "evidence_path": ".design/architecture-adr-convergence/evidence/t21-3-migration-manifest.md",
+      "evidence_hash": "sha256:43d0a2a5f09919e35e5f2542a7f347ddc28a555842542dc269e645f76fbd4244"
   }
 }
