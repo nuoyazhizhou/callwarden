@@ -5609,5 +5609,19 @@
       "updated_at": "2026-12-06",
       "evidence_path": ".design/architecture-adr-convergence/evidence/t20-8-tests-migration.md",
       "evidence_hash": "sha256:094e8496eb13d6cd0eb981344f8e564a82aef63d62eefd7618647e4a4b765d92"
+  },
+  "t1796110768178_step20_report_alignment_20261206": {
+      "task_id": "T-1796110768178-3a8e23cc",
+      "step_id": null,
+      "commit_id": "e0bc06ae52a56b31bcaea0567ec6f911638fc2e6",
+      "status": "new_in_master",
+      "scope": "任务 20 收尾：新增 t20_report_alignment.py 与 t20-close-report-alignment.md，记录 20.4/20.6/20.7 报告的 check_items 归属修正（append-only）与 executor→reviewer handoff",
+      "evidence_sha256": null,
+      "verified_status": "review（8/8 step done；handoff request_id=req-handoff-20-20261206-2，event_id=22634，report provenance=S-1796110768207-3c427894 + t20-8-tests-migration.md + sha256:094e8496…）",
+      "note": "无生产代码变更；仅治理证据与修正脚本",
+      "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+      "updated_at": "2026-12-06",
+      "evidence_path": ".design/architecture-adr-convergence/evidence/t20-close-report-alignment.md",
+      "evidence_hash": null
   }
 }
