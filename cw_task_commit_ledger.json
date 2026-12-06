@@ -5525,5 +5525,19 @@
     "updated_at": "2026-12-06",
     "evidence_path": ".design/architecture-adr-convergence/evidence/t20-6-c2-server-residue-clear.md",
     "evidence_hash": "sha256:3ecc1e526f3fc20cdd652319d7b01c81b18dc1bfccac2a3d9356dbeb7af0ba56"
+  },
+  "t1796110768178_step206c3_cicd_daemon_thin_20261206": {
+    "task_id": "T-1796110768178-3a8e23cc",
+    "step_id": "S-1796110768207-3c3e57f0",
+    "commit_id": "4ec0d591294fcdc20fe51e869a567ee6db56b16e",
+    "status": "new_in_master",
+    "scope": "20.6-C3（3/5）：cicd/ daemon 薄客户端化——bootstrap_check.main 改走 bootstrap_status 只读 RPC（抽纯函数 evaluate_status，run_bootstrap_gate 保留兼容）；github_action 删 CodeGraphDB 本地实例化，新增 _DaemonPrCheckDb（guardrail_check_edit / scan_semgrep_incremental RPC）+ _DaemonPRChecker（findings 经 query.semgrep_findings RPC 聚合，异常转 run_errors → fail-closed）；i18n 删 github_action_init_db_failed；tests 3 文件适配（bootstrap main patch route_rpc；collab_direct_read / srv_007 改退役不变量，修复 C2/20.4 遗留 ImportError）",
+    "evidence_sha256": "fbf7bd486b1403bdaca508d3e0df9539ce9cb9caf1fe868c5cadb1542e518031",
+    "verified_status": "in_progress/20.6 C3 done; py_compile OK; ruff OK; 102+6 tests 0 failed; i18n 子集 324 passed/1 skipped; pytest tests/ --collect-only exit 0",
+    "note": "message includes task_id；10 files +365/-472；release/pyinstaller db stub 与 spec 随 C4 （与 db/ 物理删除同批）；t20_*.py 证据脚本随闭环提交",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+    "updated_at": "2026-12-06",
+    "evidence_path": ".design/architecture-adr-convergence/evidence/t20-6-c3-cicd-daemon-thin.md",
+    "evidence_hash": "sha256:fbf7bd486b1403bdaca508d3e0df9539ce9cb9caf1fe868c5cadb1542e518031"
   }
 }
