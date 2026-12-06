@@ -34,7 +34,7 @@ def test_cli092_task_list_routes_to_daemon(monkeypatch, capsys):
     """success：task list 通过 route_task_read 调用 task.list，Python 仅编排。"""
     calls = []
 
-    def _fake_read(method, params, fallback_fn):
+    def _fake_read(method, params):
         calls.append(method)
         if method == "task.list":
             return {
@@ -50,7 +50,7 @@ def test_cli092_task_list_routes_to_daemon(monkeypatch, capsys):
 
     monkeypatch.setattr(main_mod, "route_task_read", _fake_read)
     monkeypatch.setattr(main_mod, "route_task_write",
-                        lambda m, p, f: None)
+                        lambda m, p: None)
 
     rc = main_mod._handle_task(["list", "--flat"], None)
     assert rc is True
@@ -63,7 +63,7 @@ def test_cli092_task_list_routes_to_daemon(monkeypatch, capsys):
 
 def test_cli092_task_list_daemon_unavailable_fail_closed(monkeypatch):
     """daemon 不可用 -> DaemonUnavailableError 上抛，不静默输出空列表。"""
-    def _boom(method, params, fallback_fn):
+    def _boom(method, params):
         raise DaemonUnavailableError("daemon 连接失败")
 
     monkeypatch.setattr(main_mod, "route_task_read", _boom)

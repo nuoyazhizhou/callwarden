@@ -182,8 +182,8 @@ def test_cli_task_list_blocked_filter(route_stub):
     """--blocked 只显示有阻塞发现的任务
 
     任务列表经 `task.list` RPC 提供；阻塞状态经 `_route_has_blocking_findings`
-    （`cli/main.py:3755-3769`）判定。此处 `task.has_blocking_findings` 未预设回包
-    → 走 local 回落读取本地记录的 finding，验证 --blocked 过滤链路。
+    判定（T-20.6 后无 local 回落）。此处按 task_id 预设 per-task 回包：
+    task-a 有 error finding（阻塞）、task-b 干净（不阻塞）。
     """
     db, _root = _db_with_workspace()
     try:
@@ -197,8 +197,10 @@ def test_cli_task_list_blocked_filter(route_stub):
             {"task_id": task_a, "title": "blocked-task", "status": "open"},
             {"task_id": task_b, "title": "clean-task", "status": "open"},
         ]})
-        # has_blocking_findings 未预设 → local 回落（本地已记录 error finding）
-        route_stub.use_fallback = True
+        route_stub.reply(
+            "task.has_blocking_findings",
+            lambda params: {"has_blocking": params.get("task_id") == task_a},
+        )
 
         result, output = _capture_output(
             _handle_task, ["list", "--blocked"], db
@@ -220,7 +222,7 @@ def test_cli_task_list_blocked_marker(route_stub):
         route_stub.reply("task.list", {"tasks": [
             {"task_id": task_id, "title": "marked-task", "status": "open"},
         ]})
-        route_stub.use_fallback = True  # has_blocking_findings → local 回落
+        route_stub.reply("task.has_blocking_findings", {"has_blocking": True})
         result, output = _capture_output(_handle_task, ["list"], db)
         assert result is True
         # [!] 表示阻塞

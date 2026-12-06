@@ -173,28 +173,6 @@ class TestHandlerDispatch:
             cli_main._handle_task(["completion-review", task_id], db)
         assert exc_info.value.code == 1
 
-    def test_completion_review_handles_missing_db_method(
-            self, db, route_stub, monkeypatch):
-        """completion-review 的 local 回落在 db 无方法时 fail-closed RC=1
-
-        stale 依据（A 桶：薄客户端 RPC seam）：生产 local 回落（
-        `route_task_write` → `_local_completion_review`）
-        中 `hasattr(db, "run_task_completion_review")` 为假则返回 `{"error": ...}`，
-        handler 打印失败并 `sys.exit(1)`（GOV-FIX-08 禁止假成功；退出码口径经
-        8b8e4a1 统一为运行时失败 RC=1）。旧期望「打印不可用并返回 True」及
-        中间版 RC=2 均已过期。
-        """
-        # 从 mixin 类上移除方法（影响所有实例的 hasattr 检查）
-        from callwarden.db.db_task_quality import TaskQualityMixin
-        monkeypatch.delattr(TaskQualityMixin, "run_task_completion_review")
-        # 显式启用 local 回落，模拟 daemon 不可达时的既有本地路径
-        route_stub.use_fallback = True
-
-        task_id = db.task_create(title="test", steps=[], creator="test")
-        with pytest.raises(SystemExit) as exc_info:
-            cli_main._handle_task(["completion-review", task_id], db)
-        assert exc_info.value.code == 1
-
     def test_split_calls_db_task_split(self, db, route_stub, tmp_path):
         """split handler 经 RPC 路由到 task.split（子任务解析后透传）
 

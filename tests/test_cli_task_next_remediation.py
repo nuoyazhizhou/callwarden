@@ -19,7 +19,7 @@ class _ForbiddenLocalDb:
 def test_task_next_forwards_explicit_remediation_step_id(monkeypatch):
     captured = {}
 
-    def fake_route_task_write(method, params, _fallback):
+    def fake_route_task_write(method, params, _fallback=None):
         captured["method"] = method
         captured["params"] = params
         return {
@@ -46,7 +46,7 @@ def test_task_next_forwards_explicit_remediation_step_id(monkeypatch):
 def test_task_next_omits_remediation_step_id_when_not_requested(monkeypatch):
     captured = {}
 
-    def fake_route_task_write(method, params, _fallback):
+    def fake_route_task_write(method, params, _fallback=None):
         captured["method"] = method
         captured["params"] = params
         return {"step_id": "S-NORMAL-001", "step_index": 0, "action": "implement", "status": "in_progress"}

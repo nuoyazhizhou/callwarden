@@ -728,6 +728,10 @@ pub(crate) const TASK_CREATE_FROZEN_FIELDS: &[&str] = &[
     "task_contract_envelope",
     "identity_policy",
     "request_id",
+    // Python 客户端 test 分类审计字段（daemon_client._apply_client_class 在
+    // client_class=test 时注入 params，供 daemon data-class guard 读取），
+    // 必须放行，否则 pytest 环境下 parent-aware create 一律被拒。
+    "client_class",
 ];
 
 /// GATE-1A：parent-aware 分支必须携带完整 Role Contracts（受治理 child 不允许裸建）。

@@ -30,11 +30,11 @@ def test_cli091_task_not_found_fail_closed(monkeypatch, tmp_path):
 
     touched_write = {"hit": False}
 
-    def _fake_write(method, params, fallback):
+    def _fake_write(method, params):
         touched_write["hit"] = True
         return {"subtasks": [], "subtask_count": 0}
 
-    def _boom(method, params, fallback):
+    def _boom(method, params):
         raise DaemonRemoteError("task_not_found", "no such task")
 
     monkeypatch.setattr(main_mod, "route_task_read", _boom)

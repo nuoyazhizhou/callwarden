@@ -30,7 +30,7 @@ def test_cli075_apply_routes_to_daemon_with_lease(monkeypatch, capsys):
     """daemon 路径：task.apply 透传 identity + P4 lease 凭证。"""
     captured = {}
 
-    def _fake_route_write(method, params, fallback):
+    def _fake_route_write(method, params, fallback=None):
         captured["method"] = method
         captured["params"] = params
         return {"task_id": "T-1", "status": "applied", "applied_at": "2026-08-23T00:00:00Z"}
@@ -47,7 +47,7 @@ def test_cli075_apply_routes_to_daemon_with_lease(monkeypatch, capsys):
         "identity": {"agent_id": "a1", "session_id": "s1",
                      "model_id": "m1", "role": "executor"},
         "lease_token": "tok-1", "fencing_counter": "5",
-    }, lambda: None)
+    })
     assert result["status"] == "applied"
     assert captured["method"] == "task.apply"
     assert captured["params"]["lease_token"] == "tok-1"
@@ -58,7 +58,7 @@ def test_cli075_apply_missing_lease_fails_closed(monkeypatch, capsys):
     """lease 缺失：CLI 不静默补默认值，daemon fail-closed E_LEASE_REQUIRED。"""
     captured = {}
 
-    def _fake_route_write(method, params, fallback):
+    def _fake_route_write(method, params):
         captured["method"] = method
         captured["params"] = params
         return {"error": "E_LEASE_REQUIRED"}
@@ -67,28 +67,7 @@ def test_cli075_apply_missing_lease_fails_closed(monkeypatch, capsys):
     _proxy = main_mod.RpcDBProxy(workspace_root="C:/git_work/x")
     # lease_kwargs 为空 {} → params 不含 lease 字段
     params = {"task_id": "T-1", "reviewer": "rv-1", "identity": None}
-    result = main_mod.route_task_write("task.apply", params, lambda: None)
+    result = main_mod.route_task_write("task.apply", params)
     assert "E_LEASE_REQUIRED" in str(result.get("error", ""))
     assert "lease_token" not in captured["params"]
     assert "fencing_counter" not in captured["params"]
-
-
-def test_cli075_apply_local_fallback_uses_db(monkeypatch):
-    """local 模式 legacy fallback：fallback_func 调 db.task_apply。"""
-    called = {}
-
-    def _fake_route_write(method, params, fallback):
-        called["fallback_used"] = True
-        return fallback()
-
-    monkeypatch.setattr(main_mod, "route_task_write", _fake_route_write)
-    proxy = main_mod.RpcDBProxy(workspace_root="C:/git_work/x")
-
-    def _local_apply():
-        return proxy.task_apply("T-1", reviewer="rv-1")
-
-    monkeypatch.setattr(proxy, "task_apply",
-                        lambda tid, reviewer="": {"task_id": tid, "status": "applied"})
-    result = _fake_route_write("task.apply", {"task_id": "T-1"}, _local_apply)
-    assert called.get("fallback_used") is True
-    assert result["status"] == "applied"

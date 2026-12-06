@@ -60,7 +60,6 @@ from callwarden.config import (
     E_TLS_HANDSHAKE_FAILED,
     get_daemon_mode,
     get_http_authority_id,
-    get_task_write_policy,
     http_method_timeout,
     is_daemon_required,
     is_http_transport_enabled,
@@ -132,11 +131,6 @@ class SharedTaskWriterRequiredError(DaemonUnavailableError):
         super().__init__(f"{self.code}: {message}", code=self.code)
 
 
-def _is_task_write(rpc_method: str) -> bool:
-    """判断 RPC 是否会修改权威任务状态或任务归属。"""
-    return rpc_method.startswith("task.")
-
-
 def _rpc_timeout_for(method: str, base_timeout: float) -> float:
     """按 RPC method 与 caller 基准超时选择实际同步超时（秒）。
 
@@ -171,12 +165,21 @@ def get_supersede_route_policy(method: str) -> dict:
 
 
 def assert_supersede_no_local_fallback(method: str, mode: str):
-    """P0-H：非 local 模式下禁止回退本地 SQLite（fail-closed，供测试断言）。
+    """P0-H：supersede 类方法非 local 模式下禁止回退本地 SQLite（fail-closed）。
 
-    local 模式由调用方 fallback_func 决定（task.supersede 的 fallback 本身即
-    raise DaemonUnavailableError，见 cli/main.py _local_supersede_forbidden）。
+    仅 TASK_SUPERSEDE_ROUTE_POLICY 显式声明的方法（fallback=forbidden）受此
+    断言约束并使用专用错误消息；其余方法的连接级故障由 route_task_write /
+    route_task_read 的通用 fail-closed 包装（"任务写/读操作 daemon 连接失败"）
+    处理，保留原始异常原因。local 模式由调用方 fallback_func 决定
+    （task.supersede 的 fallback 本身即 raise DaemonUnavailableError，
+    见 cli/main.py _local_supersede_forbidden）。
     """
-    if mode != "local":
+    policy = TASK_SUPERSEDE_ROUTE_POLICY.get(method)
+    if (
+        policy is not None
+        and policy.get("fallback") == "forbidden"
+        and mode != "local"
+    ):
         raise DaemonUnavailableError(
             f"{method} 仅由 daemon 权威提供；daemon 不可用时禁止回退本地 SQLite（fail-closed）"
         )
@@ -3930,27 +3933,15 @@ def _is_connect_level_daemon_error(exc: BaseException) -> bool:
     return True
 
 
-def route_task_write(rpc_method: str, params: dict, fallback_func):
-    """统一任务写操作路由规则：
-    1. local 模式 -> 直接执行 fallback_func（本地 SQLite）
-    2. enterprise / auto 模式 -> 通过 daemon RPC 执行
-    3. HTTP 模式（CW_DAEMON_TRANSPORT=http）-> 通过 HttpDaemonRpcClient 执行
-    4. enterprise / auto 模式下若 daemon 不可用，禁止 fallback 本地 SQLite，抛出 DaemonUnavailableError (fail-closed)
-    """
-    mode = get_daemon_mode()
-    governed_create = rpc_method == "task.create" and (
-        bool(params.get("parent_id")) or
-        any(key in params for key in ("task_contract_envelope", "identity_policy", "task_id")))
-    if governed_create and mode == "local":
-        raise DaemonUnavailableError("Governed task.create requires daemon authority; no local fallback")
-    if mode == "local":
-        if _is_task_write(rpc_method) and get_task_write_policy() != "isolated":
-            raise SharedTaskWriterRequiredError(
-                "共享任务写入要求当前用户 daemon 单写点；"
-                "仅单进程测试/离线维护可设置 CW_TASK_WRITE_POLICY=isolated"
-            )
-        return fallback_func()
+def route_task_write(rpc_method: str, params: dict):
+    """统一任务写操作路由规则（T-20.6 fail-closed 收敛）：
 
+    仅保留 daemon RPC 路径：HTTP 模式（CW_DAEMON_TRANSPORT=http）经
+    HttpDaemonRpcClient，enterprise / auto 模式经 daemon RPC。
+    local 模式与 fallback_func 已删除——daemon 不可用时一律 fail-closed
+    抛出 DaemonUnavailableError，绝不回退本地 SQLite，也不静默退化到
+    旧 fallback 状态机（E_MODE_DEPRECATED 语义）。
+    """
     if isinstance(params, dict) and "request_id" not in params:
         import uuid
         params["request_id"] = f"req-{uuid.uuid4().hex[:12]}"
@@ -4014,29 +4005,21 @@ def route_task_write(rpc_method: str, params: dict, fallback_func):
         exc: BaseException = dre  # 连接/发现级（stale/missing manifest、daemon 不可达）
     except Exception as error:
         exc = error
-    # 连接级故障统一处理（enterprise/auto fail-closed，绝无本地 SQLite 回退）
-    if rpc_method in TASK_SUPERSEDE_ROUTE_POLICY:
-        # P0-H：governance mutation 无任何本地回退（即使非 enterprise/auto）
-        assert_supersede_no_local_fallback(rpc_method, mode)
-    if is_daemon_required() or mode == "auto":
-        raise DaemonUnavailableError(f"enterprise/auto 模式下任务写操作 daemon 连接失败: {exc}") from exc
-    raise
+    # 连接级 daemon 故障统一 fail-closed（T-20.6：local/auto fallback 分支已删除，
+    # 绝无本地 SQLite 回退；supersede 类方法保留专用断言消息）
+    assert_supersede_no_local_fallback(rpc_method, get_daemon_mode())
+    raise DaemonUnavailableError(f"任务写操作 daemon 连接失败: {exc}") from exc
 
 
-def route_task_read(rpc_method: str, params: dict, fallback_func):
-    """统一任务读操作路由规则：
-    1. local 模式 -> 直接执行 fallback_func
-    2. HTTP 模式（CW_DAEMON_TRANSPORT=http）-> 通过 HttpDaemonRpcClient 执行
-    3. enterprise 模式 -> 走 daemon RPC，不可用时 fail-closed
-    4. auto 模式 -> 优先走 daemon RPC；对 workspace 隔离敏感的任务读方法
-       （task.* / lease.*）不可用时 fail-closed 上抛，**不回退本地 SQLite**
-       （本地 db.task_list 无 workspace 过滤，回退会跨 workspace 泄漏）；
-       其余方法不可用时降级执行 fallback_func
+def route_task_read(rpc_method: str, params: dict):
+    """统一任务读操作路由规则（T-20.6 fail-closed 收敛）：
+
+    仅保留 daemon RPC 路径：HTTP 模式（CW_DAEMON_TRANSPORT=http）经
+    HttpDaemonRpcClient，enterprise / auto 模式经 daemon RPC。
+    local 模式与 fallback_func 已删除——daemon 不可达时一律 fail-closed
+    抛出 DaemonUnavailableError，绝不回退本地 SQLite（本地任务层无
+    workspace 过滤，回退会跨 workspace 泄漏）。
     """
-    mode = get_daemon_mode()
-    if mode == "local":
-        return fallback_func()
-
     rpc_client = _get_rpc_client_for_route()
     # workspace_id 注入在 try 之外：无 active workspace 时直接抛错（fail-closed），
     # 绝不落入“daemon 不可用 → 本地回退”路径。
@@ -4063,84 +4046,15 @@ def route_task_read(rpc_method: str, params: dict, fallback_func):
     except DaemonRemoteError as dre:
         if not _is_connect_level_daemon_error(dre):
             # 业务错误（task_not_found / permission_denied 等）原样透传：
-            # auto 模式下不得把"远端明确返回的业务结论"降级为本地读（数据可能不一致）
+            # 不得把"远端明确返回的业务结论"降级为本地读（数据可能不一致）
             raise
         exc: BaseException = dre  # 连接/发现级（stale/missing manifest、daemon 不可达）
-    except Exception:
-        pass
-    # 连接级故障统一处理
-    if rpc_method in TASK_SUPERSEDE_ROUTE_POLICY:
-        # P0-H：task.superseded_by 只读投影仅由 daemon 提供，任何模式下
-        # daemon 不可用一律 fail-closed（不回退本地 SQLite）
-        assert_supersede_no_local_fallback(rpc_method, mode)
-    if is_daemon_required():
-        raise DaemonUnavailableError(f"enterprise 模式下任务读操作 daemon 连接失败: {exc}") from exc
-    # auto 模式：workspace 隔离敏感方法禁止本地回退（本地任务层无 workspace 过滤）
-    if rpc_method.startswith(("task.", "lease.")):
-        raise DaemonUnavailableError(
-            f"auto 模式下 {rpc_method} 为 workspace 隔离敏感读操作，"
-            f"daemon 不可达时 fail-closed，不回退本地 SQLite: {exc}"
-        ) from exc
-    return fallback_func()
-
-
-def route_worker_call(rpc_method: str, params: dict, fallback_func):
-    """H4C-1：compat worker 路由便捷方法（符号/任务组 read_only 工具用）。
-
-    为 H4C-2/3 的 python_compat 工具提供统一 worker 路由调用，规则：
-    1. local 模式（非 HTTP）-> 直接执行 fallback_func（本地 SQLite，legacy
-       语义不变）
-    2. HTTP 模式（CW_DAEMON_TRANSPORT=http）-> 经 worker 执行：方法未在
-       compat_route 白名单（Python 镜像）注册时 fail-closed 返回结构化
-       E_HTTP_COMPAT_UNSUPPORTED，不产生 method_not_found 泄漏；worker
-       结构化错误（E_COMPAT_*）与连接失败一律 fail-closed 上抛，不回退本地
-       SQLite
-    3. enterprise 模式 -> 走 daemon RPC：白名单外 fail-closed unsupported；
-       worker 错误原样透传；连接失败抛 DaemonUnavailableError
-    4. auto 模式（非 HTTP）-> 优先走 daemon RPC：白名单未声明或
-       worker/连接失败时降级执行 fallback_func
-    """
-    http_enabled = is_http_transport_enabled()
-    mode = get_daemon_mode()
-    if mode == "local" and not http_enabled:
-        return fallback_func()
-
-    # 白名单前置检查：未注册方法不得直传 daemon（HTTP 端会泄漏
-    # method_not_found），fail-closed 返回结构化 unsupported。
-    # 注意：必须用顶层 `server.compat_registry`（与 compat_worker.py / 工具模块
-    # 装配注册同一单例）。`callwarden.server.compat_registry` 是另一个模块对象，
-    # 未装载 H4C-2/3 注册，会让全部新方法误判为 unsupported（模块单例风险）。
-    from server import compat_registry as _creg
-
-    if _creg.compat_route(rpc_method) is None:
-        if mode == "auto" and not http_enabled:
-            return fallback_func()
-        return {
-            "error": "E_HTTP_COMPAT_UNSUPPORTED",
-            "tool": rpc_method,
-            "backend": "python_compat",
-            "message": (
-                f"{rpc_method} 未注册 compat_route（backend=python_compat），"
-                "fail-closed 拒绝执行，不回退本地 SQLite"
-            ),
-        }
-
-    rpc_client = _get_rpc_client_for_route()
-    try:
-        return rpc_client.call(rpc_method, params)
-    except DaemonRemoteError:
-        # worker 结构化错误（E_COMPAT_*，含 UNAVAILABLE/TIMEOUT 等 retryable
-        # 基础设施错误）：HTTP/enterprise 原样透传；纯 auto 模式降级本地读
-        if mode == "auto" and not http_enabled:
-            return fallback_func()
-        raise
-    except Exception as exc:
-        if http_enabled or is_daemon_required():
-            raise DaemonUnavailableError(
-                f"{'HTTP' if http_enabled else 'enterprise'} 模式下 "
-                f"compat worker 调用失败: {exc}"
-            ) from exc
-        return fallback_func()
+    except Exception as error:
+        exc = error
+    # 连接级故障统一 fail-closed（T-20.6：local/auto fallback 分支已删除，
+    # 绝不回退本地 SQLite；supersede 类方法保留专用断言消息）
+    assert_supersede_no_local_fallback(rpc_method, get_daemon_mode())
+    raise DaemonUnavailableError(f"任务读操作 daemon 连接失败: {exc}") from exc
 
 
 # ---------------------------------------------------------------------------

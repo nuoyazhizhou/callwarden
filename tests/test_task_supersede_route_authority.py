@@ -16,6 +16,8 @@ Contract proven here (no daemon, no SQLite):
    task-scoped, so the daemon resolves the workspace from the immutable
    binding (omitted workspace_id) or validates explicit consistency.
 3. Unrelated task.* writes/reads keep the existing injection behavior.
+4. T-20.6 后 route_task_write / route_task_read 只有 2 参 daemon 单轨签名，
+   原 NO_FALLBACK 哨兵第 3 参随 local fallback 一并删除。
 """
 
 import pytest
@@ -59,9 +61,6 @@ def routing_env(monkeypatch):
     return {"client": client, "injected": injected}
 
 
-NO_FALLBACK = lambda: pytest.fail("local fallback must not be called")  # noqa: E731
-
-
 # ---------------------------------------------------------------------------
 # 1) discriminator
 # ---------------------------------------------------------------------------
@@ -95,7 +94,7 @@ class TestSupersedeFamilySkipsInjection:
             "superseding_id": "T-new",
             "reason": "defective creation",
         }
-        result = dc.route_task_write("task.supersede", params, NO_FALLBACK)
+        result = dc.route_task_write("task.supersede", params)
         assert result["ok"] is True
         assert routing_env["injected"] == []
         _method, forwarded = routing_env["client"].calls[-1]
@@ -103,14 +102,14 @@ class TestSupersedeFamilySkipsInjection:
 
     def test_task_supersede_write_with_task_id_skips_injection(self, routing_env):
         params = {"task_id": "T-old", "superseding_id": "T-new"}
-        dc.route_task_write("task.supersede", params, NO_FALLBACK)
+        dc.route_task_write("task.supersede", params)
         assert routing_env["injected"] == []
         _method, forwarded = routing_env["client"].calls[-1]
         assert "workspace_id" not in forwarded
 
     def test_task_superseded_by_read_with_superseded_id_skips_injection(self, routing_env):
         params = {"superseded_id": "T-old"}
-        result = dc.route_task_read("task.superseded_by", params, NO_FALLBACK)
+        result = dc.route_task_read("task.superseded_by", params)
         assert result["ok"] is True
         assert routing_env["injected"] == []
         _method, forwarded = routing_env["client"].calls[-1]
@@ -118,7 +117,7 @@ class TestSupersedeFamilySkipsInjection:
 
     def test_task_superseded_by_read_with_task_id_skips_injection(self, routing_env):
         params = {"task_id": "T-old"}
-        dc.route_task_read("task.superseded_by", params, NO_FALLBACK)
+        dc.route_task_read("task.superseded_by", params)
         assert routing_env["injected"] == []
         _method, forwarded = routing_env["client"].calls[-1]
         assert "workspace_id" not in forwarded
@@ -128,7 +127,7 @@ class TestSupersedeFamilySkipsInjection:
         forwarded as-is (daemon fails closed on binding mismatch), never
         silently replaced by the active workspace."""
         params = {"superseded_id": "T-old", "workspace_id": 1}
-        dc.route_task_write("task.supersede", params, NO_FALLBACK)
+        dc.route_task_write("task.supersede", params)
         assert routing_env["injected"] == []
         _method, forwarded = routing_env["client"].calls[-1]
         assert forwarded["workspace_id"] == 1
@@ -141,13 +140,13 @@ class TestSupersedeFamilySkipsInjection:
 class TestNonSupersedeMethodsStillInject:
     def test_task_claim_write_still_injects(self, routing_env):
         params = {"task_id": "T-1"}
-        dc.route_task_write("task.claim", params, NO_FALLBACK)
+        dc.route_task_write("task.claim", params)
         assert len(routing_env["injected"]) == 1
         _method, forwarded = routing_env["client"].calls[-1]
         assert forwarded["workspace_id"] == 10
 
     def test_task_list_read_still_injects(self, routing_env):
-        dc.route_task_read("task.list", {}, NO_FALLBACK)
+        dc.route_task_read("task.list", {})
         assert len(routing_env["injected"]) == 1
         _method, forwarded = routing_env["client"].calls[-1]
         assert forwarded["workspace_id"] == 10
@@ -156,7 +155,7 @@ class TestNonSupersedeMethodsStillInject:
         """Defense in depth: if a supersede-family request ever arrives
         without any task discriminator, the legacy injection path still
         applies (daemon then fails closed on its own authority checks)."""
-        dc.route_task_write("task.supersede", {"reason": "x"}, NO_FALLBACK)
+        dc.route_task_write("task.supersede", {"reason": "x"})
         assert len(routing_env["injected"]) == 1
         _method, forwarded = routing_env["client"].calls[-1]
         assert forwarded["workspace_id"] == 10

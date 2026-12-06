@@ -3688,12 +3688,8 @@ def _route_has_blocking_findings(db, task_id: str) -> bool:
     daemon RPC ``task.has_blocking_findings`` 返回 ``{has_blocking: bool}``；
     local 模式（或 auto 降级）调用本地 ``task_has_blocking_findings``。
     """
-    def _local():
-        if not hasattr(db, "task_has_blocking_findings"):
-            return False
-        return bool(db.task_has_blocking_findings(task_id))
 
-    res = route_task_read("task.has_blocking_findings", {"task_id": task_id}, _local)
+    res = route_task_read("task.has_blocking_findings", {"task_id": task_id})
     if isinstance(res, dict):
         return bool(res.get("has_blocking"))
     return bool(res)
@@ -4621,12 +4617,6 @@ def _handle_task(args, db):
         workspace_id = _pair_ws
         workspace_instance_id = _pair_inst
 
-        def _local_create_forbidden():
-            # BR-02 acceptance #4：daemon 不可用绝不创建本地任务。
-            raise DaemonUnavailableError(
-                "task.create 需要 daemon 权威 workspace binding；"
-                "daemon 不可用 / local 模式一律 fail-closed，绝不本地建任务（BR-02）"
-            )
 
         create_params = {
             "title": opts.title, "description": opts.desc, "steps": steps,
@@ -4653,12 +4643,12 @@ def _handle_task(args, db):
         # legacy root create 保持 pre-Gate 行为（本卡不重设计）。
         if governed_create:
             try:
-                create_res = route_task_write("task.create", create_params, _local_create_forbidden)
+                create_res = route_task_write("task.create", create_params)
             except (DaemonRemoteError, DaemonUnavailableError) as exc:
                 cprint(t("cli.messages.subcommand_fail", cmd="task", error=exc), "red")
                 raise SystemExit(1) from exc
         else:
-            create_res = route_task_write("task.create", create_params, _local_create_forbidden)
+            create_res = route_task_write("task.create", create_params)
         task_id = create_res["task_id"] if isinstance(create_res, dict) and "task_id" in create_res else create_res
 
         cprint(t("cli.messages.task_create_title"), "cyan", bold=True)
@@ -4685,8 +4675,6 @@ def _handle_task(args, db):
         return True
 
     elif opts.action == "next":
-        def _local_next():
-            return db.task_next_step(opts.task_id)
 
         # P3：claim 支持结构化身份（与 report 使用同一显式 action identity）。
         # 提供后必须四字段齐备，否则 fail closed（与 report/apply/close 一致）。
@@ -4712,7 +4700,7 @@ def _handle_task(args, db):
         _contract_claim = _fetch_contract_claim(opts.task_id, _claim_role)
         if _contract_claim:
             _claim_params["contract_claim"] = _contract_claim
-        result = route_task_write("task.claim", _claim_params, _local_next)
+        result = route_task_write("task.claim", _claim_params)
 
         cprint(t("cli.messages.task_next_title"), "cyan", bold=True)
         print(t("cli.messages.task_id_label", id=opts.task_id))
@@ -4811,11 +4799,6 @@ def _handle_task(args, db):
     elif opts.action == "next-action":
         # 5B：task.next_action 只读 adapter（薄壳转发 daemon evaluator）。
         # evaluator 只在 Rust daemon 中实现；local 模式无 evaluator，fail-closed。
-        def _local_next_action_forbidden():
-            raise DaemonUnavailableError(
-                "task.next_action 仅由 daemon evaluator 计算；local 模式无 "
-                "evaluator，请使用 daemon 模式（cw daemon start）后重试"
-            )
 
         _na_params = {"task_id": opts.task_id}
         _na_explicit = (getattr(opts, "workspace_instance_id", "") or "").strip()
@@ -4843,7 +4826,7 @@ def _handle_task(args, db):
 
         try:
             result = route_task_read(
-                "task.next_action", _na_params, _local_next_action_forbidden)
+                "task.next_action", _na_params)
         except DaemonRemoteError as exc:
             if getattr(opts, "json", False):
                 print(json.dumps(
@@ -4923,9 +4906,6 @@ def _handle_task(args, db):
             result = route_task_read(
                 "task.assignment.status",
                 _assignment_status_params,
-                lambda: (_ for _ in ()).throw(DaemonUnavailableError(
-                    "task.assignment.status 仅由 daemon 提供；local 模式禁止本地队列推导"
-                )),
             )
         except (DaemonRemoteError, DaemonUnavailableError) as exc:
             if opts.json:
@@ -4965,9 +4945,6 @@ def _handle_task(args, db):
         try:
             result = route_task_write(
                 "task.assignment.heartbeat", params,
-                lambda: (_ for _ in ()).throw(DaemonUnavailableError(
-                    "task.assignment.heartbeat 必须由 daemon 执行；禁止本地队列写入"
-                )),
             )
         except (DaemonRemoteError, DaemonUnavailableError) as exc:
             if opts.json:
@@ -5032,12 +5009,6 @@ def _handle_task(args, db):
         # 在任务执行开始通过 lease.acquire 获取 implementer lease，必须用
         # daemon_client.executor_lease 包住执行体，确保 normal/异常/取消/超时
         # 四类终态都在 finally 幂等释放（release 失败不掩盖业务异常）。
-        def _local_report():
-            return db.task_report_step(
-                opts.task_id, opts.step_id, opts.result, success, report_changes,
-                **( {"identity": identity} if identity else {} ),
-                **lease_kwargs,
-            )
         # 显式 session 与 claim 同一解析规则（CW_AGENT_SESSION_ID 优先，
         # 其次 identity.session_id），保证 daemon 端 report 与 claim 落到同一
         # session，不再回退 Windows SID 造成 E_IDENTITY_SESSION_MISMATCH。
@@ -5063,7 +5034,7 @@ def _handle_task(args, db):
             _report_contract_claim = _fetch_contract_claim(opts.task_id, _report_role)
             if _report_contract_claim:
                 _report_payload["contract_claim"] = _report_contract_claim
-            result = route_task_write("task.report", _report_payload, _local_report)
+            result = route_task_write("task.report", _report_payload)
         except (DaemonRemoteError, DaemonUnavailableError) as exc:
             # `task.report` is a governance write.  A daemon rejection must be
             # observable to shell automation; letting the outer broad command
@@ -5153,12 +5124,8 @@ def _handle_task(args, db):
             }, False)
             raise SystemExit(2)
 
-        def _local_handoff_forbidden():
-            raise DaemonUnavailableError(
-                "结构化 task.handoff 禁止 local SQLite fallback，必须通过 daemon authority"
-            )
 
-        result = route_task_write("task.handoff", _handoff_payload, _local_handoff_forbidden)
+        result = route_task_write("task.handoff", _handoff_payload)
         print(json.dumps(result, ensure_ascii=False, sort_keys=True))
         return True
 
@@ -5197,15 +5164,9 @@ def _handle_task(args, db):
         if _resolve_session:
             _resolve_payload["agent_session_id"] = _resolve_session
 
-        def _local_step_resolve_forbidden():
-            raise DaemonUnavailableError(
-                "task.step.resolve 仅由 daemon authority 判定（local 模式无 "
-                "resolution 校验逻辑），请使用 daemon 模式（cw daemon start）后重试"
-            )
 
         try:
-            result = route_task_write("task.step.resolve", _resolve_payload,
-                                      _local_step_resolve_forbidden)
+            result = route_task_write("task.step.resolve", _resolve_payload)
         except DaemonRemoteError as exc:
             if getattr(opts, "json", False):
                 print(json.dumps(
@@ -5241,15 +5202,10 @@ def _handle_task(args, db):
         # Rust daemon 是唯一 authority）。本 command 只作 HTTP request 参数组装与
         # 输出格式化：local 模式 fallback 上抛（forbidden），禁止
         # db.task_rollback / db.task_rollback_step 本地业务路径。
-        def _local_rollback():
-            raise DaemonUnavailableError(
-                "task.rollback 仅由 daemon 提供；local 模式禁止本地 "
-                "task_rollback / task_rollback_step 业务路径，请使用 daemon 模式"
-            )
 
         result = route_task_write("task.rollback", {
             "task_id": opts.task_id, "step_id": opts.step_id,
-        }, _local_rollback)
+        })
 
         cprint(t("cli.messages.task_rollback_title"), "cyan", bold=True)
         print(t("cli.messages.task_id_label", id=opts.task_id))
@@ -5309,8 +5265,6 @@ def _handle_task(args, db):
             raise SystemExit(2)
         apply_kwargs.update(lease_kwargs)
         
-        def _local_apply():
-            return db.task_apply(opts.task_id, **apply_kwargs)
 
         # 缺陷修复：daemon RPC payload 必须原样携带 P4 lease 凭证
         # （lease_token/fencing_counter），daemon 端 require_lease_params +
@@ -5320,7 +5274,7 @@ def _handle_task(args, db):
             "task_id": opts.task_id, "reviewer": opts.reviewer,
             "identity": identity,
             **lease_kwargs,
-        }, _local_apply)
+        })
 
         if "error" in result:
             cprint(t("cli.messages.task_apply_failed",
@@ -5368,14 +5322,6 @@ def _handle_task(args, db):
             raise SystemExit(2)
         close_kwargs.update(lease_kwargs)
 
-        def _local_close():
-            # CLI-079 冻结合同（RC-T-1787322799418-ce4698f0-executor-0 acceptance #1）：
-            # Python handler 不得有 direct db/local 业务路径 —— task.close 必须经
-            # daemon 权威写点。local 模式无 daemon 时 fail-closed，禁止 db.task_close 直写。
-            raise SharedTaskWriterRequiredError(
-                "cw local-close 必须经 daemon 权威写点（thin-client 冻结合同）；"
-                "local 模式需连接本地 daemon，禁止直接 db.task_close"
-            )
 
         # 缺陷修复：daemon RPC payload 必须原样携带 P4 lease 凭证
         # （lease_token/fencing_counter），daemon 端 fail-closed；同 apply。
@@ -5383,7 +5329,7 @@ def _handle_task(args, db):
             "task_id": opts.task_id, "reviewer": opts.reviewer,
             "identity": identity,
             **lease_kwargs,
-        }, _local_close)
+        })
 
         if "error" in result:
             cprint(t("cli.messages.task_close_failed",
@@ -5410,16 +5356,11 @@ def _handle_task(args, db):
             _identity_reason_output(ireason, False)
             raise SystemExit(2)
 
-        def _local_cascade_close(payload):
-            raise SharedTaskWriterRequiredError(
-                "cw local cascade-close 必须经 daemon 权威写点（thin-client 冻结合同）；"
-                "local 模式需连接本地 daemon，禁止直写"
-            )
 
         result = route_task_write("task.cascade_close", {
             "task_id": opts.task_id,
             "identity": identity,
-        }, _local_cascade_close)
+        })
 
         if "error" in result:
             cprint(t("cli.messages.task_close_failed",
@@ -5495,15 +5436,13 @@ def _handle_task(args, db):
             raise SystemExit(2)
         reopen_kwargs.update(lease_kwargs)
 
-        def _local_reopen():
-            return db.task_reopen(opts.task_id, **reopen_kwargs)
 
         # 同一根因修复（apply/close 同源缺陷）：daemon payload 原样携带 lease 凭证。
         result = route_task_write("task.reopen", {
             "task_id": opts.task_id, "reviewer": opts.reviewer, "reason": opts.reason,
             "identity": identity,
             **lease_kwargs,
-        }, _local_reopen)
+        })
         if "error" in result:
             cprint(t("cli.messages.task_reopen_failed",
                    error=result["error"]), "red")
@@ -5565,13 +5504,6 @@ def _handle_task(args, db):
         import uuid
         request_id = opts.request_id or f"claim-recover-{uuid.uuid4().hex[:12]}"
 
-        def _local_claim_recover():
-            # 治理 mutation 无本地回退：local 模式无 daemon 时 fail-closed，
-            # 禁止 db.task_claim_recover 或任何 SQLite 直写（thin-client 冻结合同）。
-            raise SharedTaskWriterRequiredError(
-                "cw local-claim-recover 必须经 daemon 权威写点（thin-client 冻结合同）；"
-                "local 模式需连接本地 daemon，禁止直接 SQLite 治理写入"
-            )
 
         result = route_task_write("task.claim.recover", {
             "task_id": opts.task_id,
@@ -5579,7 +5511,7 @@ def _handle_task(args, db):
             "request_id": request_id,
             "identity": identity,
             **lease_kwargs,
-        }, _local_claim_recover)
+        })
 
         if "error" in result:
             cprint(t("cli.messages.task_claim_recover_failed",
@@ -5616,9 +5548,7 @@ def _handle_task(args, db):
         if opts.auto:
             # 自动模式：调用 route_task_write("task.capture_diff")，fail-soft
             try:
-                def _local_capture_auto():
-                    return db.task_capture_diff_auto()
-                result = route_task_write("task.capture_diff", {"auto": True}, _local_capture_auto)
+                result = route_task_write("task.capture_diff", {"auto": True})
             except Exception as exc:
                 # 兜底：db 层未捕获的异常也封装为 fail-soft 结果
                 result = {
@@ -5716,15 +5646,6 @@ def _handle_task(args, db):
             capture_p.error(t("cli.messages.task_capture_diff_missing_task_id",
                               default="task_id is required (or use --auto)"))
 
-        def _local_capture_manual():
-            return db.task_capture_diff(
-                task_id=opts.task_id,
-                step_id=opts.step_id,
-                base=opts.base,
-                dry_run=opts.dry_run,
-                source_commit_hash=getattr(opts, "source_commit_hash", "") or "",
-                skip_quality_review=getattr(opts, "skip_quality_review", False),
-            )
 
         result = route_task_write("task.capture_diff", {
             "task_id": opts.task_id,
@@ -5733,7 +5654,7 @@ def _handle_task(args, db):
             "dry_run": opts.dry_run,
             "source_commit_hash": getattr(opts, "source_commit_hash", "") or "",
             "skip_quality_review": getattr(opts, "skip_quality_review", False),
-        }, _local_capture_manual)
+        })
 
         cprint(t("cli.messages.task_capture_diff_title"), "cyan", bold=True)
         print(t("cli.messages.task_id_label", id=opts.task_id))
@@ -5797,17 +5718,12 @@ def _handle_task(args, db):
     elif opts.action == "findings":
         # CLI-083：质量发现只由 Rust daemon 提供。此 command 只组装请求参数和
         # 格式化输出；local 模式或 daemon 不可用时 fail-closed，绝不读取本地 SQLite。
-        def _local_findings():
-            raise DaemonUnavailableError(
-                "task.quality_findings 仅由 daemon 提供；local 模式禁止本地 "
-                "get_task_quality_findings 业务路径，请使用 daemon 模式"
-            )
 
         findings_result = route_task_read("task.quality_findings", {
             "task_id": opts.task_id,
             "status": opts.status or "",
             "severity": opts.severity or "",
-        }, _local_findings) or []
+        }) or []
         # daemon 返回 {task_id, findings}；兼容旧 local adapter 直接返回 list，
         # 薄客户端只负责解包，不重新实现 findings 查询业务逻辑。
         if isinstance(findings_result, dict):
@@ -5849,17 +5765,12 @@ def _handle_task(args, db):
         # Rust daemon 是唯一 authority）。本 command 只作 HTTP request 参数组装与
         # 输出格式化：local 模式 fallback 上抛（forbidden），禁止
         # db.resolve_task_quality_finding 本地业务路径。
-        def _local_resolve_finding():
-            raise DaemonUnavailableError(
-                "task.resolve_quality_finding 仅由 daemon 提供；local 模式禁止本地 "
-                "resolve_task_quality_finding 业务路径，请使用 daemon 模式"
-            )
 
         result = route_task_write("task.resolve_quality_finding", {
             "finding_id": opts.finding_id,
             "resolution": opts.resolution,
             "resolved_by": opts.by or "",
-        }, _local_resolve_finding) or {}
+        }) or {}
         cprint(t("cli.messages.task_resolve_finding_title"), "cyan", bold=True)
         # 本地返回 {success, finding_id, status, resolution}；daemon 返回
         # {finding_id, status, updated} —— 统一按 updated/success 判定成功
@@ -5886,8 +5797,6 @@ def _handle_task(args, db):
         # 列出任务（支持 --blocked 过滤 / 树形展示）
         # enterprise/auto 走 daemon RPC task.list；local 走 db.task_list()
         # （与 --task-list 走同一份数据源）
-        def _local_task_list():
-            return db.task_list(status_filter=opts.status or None, limit=opts.limit)
 
         # M4 fail-closed：daemon 不可达（DaemonUnavailableError）或结构化业务
         # 错误（DaemonRemoteError）必须上抛，禁止 catch-all 吞异常静默输出
@@ -5896,7 +5805,7 @@ def _handle_task(args, db):
         _list_res = route_task_read("task.list", {
             "status": opts.status or "",
             "limit": opts.limit,
-        }, _local_task_list) or []
+        }) or []
         # daemon 返回 {tasks: [...]}；本地直接返回 list
         workspace_meta = None
         if isinstance(_list_res, dict):
@@ -6030,16 +5939,11 @@ def _handle_task(args, db):
         # local 模式（或 auto 降级）才调用本地 run_task_completion_review。
         # 注意：hasattr 检查必须放在 local 闭包内，避免 enterprise 模式触发
         # RpcDBProxy 经 daemon RPC 转发。
-        def _local_completion_review():
-            if not hasattr(db, "run_task_completion_review"):
-                return {"error": "run_task_completion_review not available"}
-            return db.run_task_completion_review(
-                opts.task_id, step_id=opts.step_id)
 
         result = route_task_write("task.completion_review", {
             "task_id": opts.task_id,
             "step_id": opts.step_id,
-        }, _local_completion_review) or {}
+        }) or {}
         if isinstance(result, str):
             result = {"error": result}
         if "error" in result:
@@ -6092,12 +5996,10 @@ def _handle_task(args, db):
             plan_md = f.read()
         # 验证任务存在（enterprise/auto 走 daemon RPC task.status，避免在路由
         # 前通过 db.conn 触发本地 SQLite 打开/写入）
-        def _local_task_exists():
-            return db.task_status(opts.task_id)
 
         task_info = route_task_read("task.status", {
             "task_id": opts.task_id,
-        }, _local_task_exists)
+        })
         if not task_info:
             cprint(t("cli.messages.task_not_found",
                    default="Task not found", id=opts.task_id), "red")
@@ -6110,8 +6012,6 @@ def _handle_task(args, db):
                      default="No subtasks found in plan"), "yellow")
             print()
             raise SystemExit(2)
-        def _local_split():
-            return db.task_split(opts.task_id, subtasks)
 
         split_res = route_task_write("task.split", {
             "task_id": opts.task_id,
@@ -6120,7 +6020,7 @@ def _handle_task(args, db):
             # P0-L/治理硬化：子任务 identity_policy 显式透传（daemon fail-closed），
             # 确保 split 子任务与 task.create 同等的治理初始化语义。
             "identity_policy": opts.identity_policy,
-        }, _local_split)
+        })
         # daemon RPC 返回 {task_id, status, subtask_count, subtasks[]} dict；
         # local fallback（db.task_split）返回子任务 id 列表。统一按结构分派取值。
         if isinstance(split_res, dict):
@@ -6189,16 +6089,9 @@ def _handle_task(args, db):
             # 环境级失败沿用既有路由错误语义，不注入 instance。
             pass
 
-        def _local_supersede_forbidden():
-            # supersede 必须经由 daemon 权威写点（独立关系表 + append-only 事件）；
-            # local 模式禁止旁路写入 task_supersede_relations，fail-closed。
-            raise DaemonUnavailableError(
-                "task.supersede 仅由 daemon 权威写点处理；请使用 daemon 模式 "
-                "(cw daemon start) 后重试"
-            )
 
         result = route_task_write(
-            "task.supersede", _sup_params, _local_supersede_forbidden)
+            "task.supersede", _sup_params)
         if result is None:
             cprint(t("cli.messages.task_supersede_failed",
                      default="task.supersede failed (no response)",
@@ -6260,16 +6153,10 @@ def _handle_task(args, db):
             "actor": (_attest_identity or {}).get("agent_id", ""),
         }
 
-        def _local_legacy_attestation_forbidden():
-            raise DaemonUnavailableError(
-                "task.attest_legacy_workspace_binding 仅由 daemon 权威写点处理；"
-                "daemon 不可用时禁止本地 SQLite fallback"
-            )
 
         result = route_task_write(
             "task.attest_legacy_workspace_binding",
             _attest_params,
-            _local_legacy_attestation_forbidden,
         )
         if result is None:
             cprint("task.attest_legacy_workspace_binding failed (no response)", "red")
@@ -6324,16 +6211,10 @@ def _handle_task(args, db):
             "actor": (_bootstrap_identity or {}).get("agent_id", ""),
         }
 
-        def _local_contract_bootstrap_forbidden():
-            raise DaemonUnavailableError(
-                "task.contract_bootstrap 仅由 daemon 权威写点处理；"
-                "daemon 不可用时禁止本地 SQLite fallback"
-            )
 
         result = route_task_write(
             "task.contract_bootstrap",
             _bootstrap_params,
-            _local_contract_bootstrap_forbidden,
         )
         if result is None:
             cprint("task.contract_bootstrap failed (no response)", "red")
@@ -6416,16 +6297,10 @@ def _handle_task(args, db):
             "actor": (_revise_identity or {}).get("agent_id", ""),
         }
 
-        def _local_contract_revise_forbidden():
-            raise DaemonUnavailableError(
-                "task.contract_revise 仅由 daemon 权威写点处理；"
-                "daemon 不可用时禁止本地 SQLite fallback"
-            )
 
         result = route_task_write(
             "task.contract_revise",
             _revise_params,
-            _local_contract_revise_forbidden,
         )
         if result is None:
             cprint("task.contract_revise failed (no response)", "red")
@@ -6468,16 +6343,10 @@ def _handle_task(args, db):
             "actor": (_dexec_identity or {}).get("agent_id", ""),
         }
 
-        def _local_bootstrap_exec_ev_forbidden():
-            raise DaemonUnavailableError(
-                "task.bootstrap_executor_evidence 仅由 daemon 权威写点处理；"
-                "daemon 不可用时禁止本地 SQLite fallback"
-            )
 
         result = route_task_write(
             "task.bootstrap_executor_evidence",
             _dexec_params,
-            _local_bootstrap_exec_ev_forbidden,
         )
         if result is None:
             cprint("task.bootstrap_executor_evidence failed (no response)", "red")
@@ -6513,16 +6382,10 @@ def _handle_task(args, db):
             "actor": (_drev_identity or {}).get("agent_id", ""),
         }
 
-        def _local_bootstrap_rev_pass_forbidden():
-            raise DaemonUnavailableError(
-                "task.bootstrap_reviewer_pass 仅由 daemon 权威写点处理；"
-                "daemon 不可用时禁止本地 SQLite fallback"
-            )
 
         result = route_task_write(
             "task.bootstrap_reviewer_pass",
             _drev_params,
-            _local_bootstrap_rev_pass_forbidden,
         )
         if result is None:
             cprint("task.bootstrap_reviewer_pass failed (no response)", "red")
@@ -6544,17 +6407,11 @@ def _handle_task(args, db):
 
     elif opts.action == "contract-show":
         # Task Contract 正文只读展示（task.contract_body.get，daemon-only，不读 SQLite）。
-        def _local_contract_show_forbidden():
-            raise DaemonUnavailableError(
-                "task.contract_body.get 仅由 daemon 提供；请使用 daemon 模式 "
-                "(cw daemon start) 后重试"
-            )
 
         contract_params = {"task_id": opts.task_id}
         if opts.revision is not None:
             contract_params["revision"] = opts.revision
-        result = route_task_read("task.contract_body.get", contract_params,
-                                 _local_contract_show_forbidden)
+        result = route_task_read("task.contract_body.get", contract_params)
         if isinstance(result, str):
             result = {"error": result}
         if "error" in result:
@@ -6571,15 +6428,10 @@ def _handle_task(args, db):
         return True
     elif opts.action == "governance-projection":
         # P0-G G3：只读 governance projection（Reviewer 权威投影）。
-        def _local_governance_projection_forbidden():
-            raise DaemonUnavailableError(
-                "task.governance_projection.get 仅由 daemon 提供；请使用 daemon 模式 "
-                "(cw daemon start) 后重试"
-            )
 
         result = route_task_read("task.governance_projection.get", {
             "task_id": opts.task_id,
-        }, _local_governance_projection_forbidden)
+        })
         if isinstance(result, str):
             result = {"error": result}
         if "error" in result:
@@ -6618,15 +6470,10 @@ def _handle_task(args, db):
 
     elif opts.action == "superseded":
         # 只读查询某任务的替代者（task.superseded_by）
-        def _local_superseded_forbidden():
-            raise DaemonUnavailableError(
-                "task.superseded_by 仅由 daemon 提供；请使用 daemon 模式 "
-                "(cw daemon start) 后重试"
-            )
 
         result = route_task_read("task.superseded_by", {
             "task_id": opts.id,
-        }, _local_superseded_forbidden)
+        })
         if result is None:
             cprint(t("cli.messages.task_superseded_failed",
                      default="task.superseded_by failed (no response)",
@@ -6797,10 +6644,8 @@ def _print_task_show(db, task_id: str, flat: bool = False) -> bool:
     """
     if flat:
         # 扁平模式：使用 task.status 仅显示主任务
-        def _local_status():
-            return db.task_status(task_id)
 
-        detail = route_task_read("task.status", {"task_id": task_id}, _local_status)
+        detail = route_task_read("task.status", {"task_id": task_id})
         if not detail:
             print(t("cli.messages.task_show_not_found", id=task_id))
             # §45 口径统一：查询目标不存在属运行时失败，RC=1（禁止 RC=0 假成功）
@@ -6812,12 +6657,8 @@ def _print_task_show(db, task_id: str, flat: bool = False) -> bool:
         return True
 
     # 树形模式：使用 task.status_tree 递归展示
-    def _local_tree():
-        if not hasattr(db, "task_status_tree"):
-            return None
-        return db.task_status_tree(task_id)
 
-    tree = route_task_read("task.status_tree", {"task_id": task_id}, _local_tree)
+    tree = route_task_read("task.status_tree", {"task_id": task_id})
     if not tree:
         print(t("cli.messages.task_show_not_found", id=task_id))
         # §45 口径统一：查询目标不存在属运行时失败，RC=1（禁止 RC=0 假成功）
@@ -6835,16 +6676,11 @@ def _print_task_show(db, task_id: str, flat: bool = False) -> bool:
 
 def _print_task_governance_summary(db, task_id: str):
     """显示 daemon 权威治理投影，不在 CLI 重算任务状态。"""
-    def _local_projection_forbidden():
-        raise DaemonUnavailableError(
-            "task.governance_projection.get 仅由 daemon 提供"
-        )
 
     try:
         projection = route_task_read(
             "task.governance_projection.get",
             {"task_id": task_id},
-            _local_projection_forbidden,
         )
     except Exception:
         return
@@ -6878,12 +6714,8 @@ def _print_task_link_section(db, task_id: str):
     """
     try:
         # commits：daemon 无此 RPC，auto 降级本地读，enterprise 失败时静默跳过
-        def _local_commits():
-            if not hasattr(db, "get_task_commits"):
-                return []
-            return db.get_task_commits(task_id)
 
-        commits = route_task_read("task.get_commits", {"task_id": task_id}, _local_commits) or []
+        commits = route_task_read("task.get_commits", {"task_id": task_id}) or []
         if isinstance(commits, dict):
             commits = commits.get("commits") or []
     except DaemonUnavailableError:
@@ -6894,15 +6726,11 @@ def _print_task_link_section(db, task_id: str):
     except Exception:
         commits = []
     try:
-        def _local_changes():
-            if not hasattr(db, "get_task_symbol_changes"):
-                return []
-            return db.get_task_symbol_changes(task_id, limit=20)
 
         changes = route_task_read("task.get_symbol_changes", {
             "task_id": task_id,
             "limit": 20,
-        }, _local_changes) or []
+        }) or []
         if isinstance(changes, dict):
             changes = changes.get("changes") or []
     except DaemonUnavailableError:
@@ -6946,13 +6774,10 @@ def _print_task_superseded_section(db, task_id: str):
     （与 task.handoff/link 段一致，不阻断主展示）。
     """
     try:
-        def _local_superseded_forbidden():
-            raise DaemonUnavailableError(
-                "task.superseded_by 仅由 daemon 提供")
 
         res = route_task_read("task.superseded_by", {
             "task_id": task_id,
-        }, _local_superseded_forbidden)
+        })
     except DaemonUnavailableError:
         return
     except Exception:
@@ -15842,54 +15667,25 @@ def _collect_identity(opts):
     return parts, None
 
 
-def _local_contract_get(task_id, role):
-    """本地只读降级闭包（T04-followup S1 收敛后为 fail-closed 空实现）。
-
-    历史实现曾用 sqlite 只读连接读取 role_contracts 表；CLI 纯 client 化后
-    禁止直接操作 SQLite（check_client_purity 硬门禁），冻结 Role Contract 的
-    权威读面是 daemon RPC ``task.contract_get``（与 task.claim/report 写入
-    同源）。本闭包仅在 ``local``（已废弃，E_MODE_DEPRECATED）模式下被
-    ``route_task_read`` 调用，返回空契约（不绕过 daemon 权威写点）。
-
-    A3 决议声明的边界（见 docs/design/http-daemon-mvp-a3-resolution.md）：
-    1. 可达范围仅限 ``local``/``auto`` 模式：``route_task_read`` 在 ``enterprise``
-       模式下 daemon 不可达时硬 fail-closed（抛 ``DaemonUnavailableError``），
-       本降级闭包不会被调用；
-    2. 本闭包不做任何 SQLite 读取、不持有写锁、不触发 workspace 激活；
-    3. HTTP profile（``HttpDaemonRpcClient``，``CW_DAEMON_TRANSPORT=http``）不经过
-       此路径：``_fetch_contract_claim`` 始终走 Named Pipe/UDS ``route_task_read``，
-       与 HTTP no-fallback 契约（http-daemon-mvp-compatibility-contract.md §2.1）
-       的边界不冲突；
-    4. 业务错误（``DaemonRemoteError``）在任何模式都不触发本降级，原样透传。
-    """
-    # CLI 不再直接读 SQLite；daemon 不可达时按"无冻结合同"处理（fail-closed）。
-    return {"contracts": []}
 
 
 def _fetch_contract_claim(task_id, role):
     """A3 修复：为合同任务 claim/report 构造与冻结合同一致的 contract_claim。
 
-    优先走 daemon 只读 RPC task.contract_get（权威、与写入同源）；auto 模式 daemon
-    不可用时降级本地只读。返回 {"skill_id","skill_version","prompt_hash"} 或 None
-    （无冻结合同 / 合同 skill_id 为空时返回 None，表示无需携带 contract_claim）。
+    走 daemon 只读 RPC task.contract_get（权威、与写入同源）。返回
+    {"skill_id","skill_version","prompt_hash"} 或 None（无冻结合同 / 合同
+    skill_id 为空时返回 None，表示无需携带 contract_claim）。
 
-    A3 决议声明的边界（与 _local_contract_get 同源，见
-    docs/design/http-daemon-mvp-a3-resolution.md）：
+    A3 决议声明的边界（见 docs/design/http-daemon-mvp-a3-resolution.md）：
     - 本路径始终经 Named Pipe/UDS ``route_task_read``，HTTP profile 不经过此处，
       与 HTTP no-fallback 契约互不冲突；
-    - 降级仅发生在 daemon 不可达（连接层失败）时；``DaemonRemoteError`` 业务错误
-      永不降级，原样透传，保证 fail-closed 语义不被削弱。
+    - daemon 不可达时 fail-closed 上抛（T-20.6：local 降级分支已删除）；
+      ``DaemonRemoteError`` 业务错误原样透传，fail-closed 语义不被削弱。
     """
-    try:
-        resp = route_task_read(
-            "task.contract_get",
-            {"task_id": task_id, "role": role},
-            lambda: _local_contract_get(task_id, role),
-        )
-    except DaemonRemoteError:
-        raise
-    except Exception:
-        resp = _local_contract_get(task_id, role)
+    resp = route_task_read(
+        "task.contract_get",
+        {"task_id": task_id, "role": role},
+    )
     if not isinstance(resp, dict):
         return None
     for c in (resp.get("contracts") or []):
@@ -15902,57 +15698,25 @@ def _fetch_contract_claim(task_id, role):
     return None
 
 
-def _validate_identity(db, identity):
-    """调用 db 层校验身份完整性与角色约束（Req 10.2, 10.5）。
-
-    Returns:
-        (True, reason)：校验通过；
-        (False, reason)：校验失败或 db 层未接线（fail closed）。
-    """
-    validator = getattr(db, "validate_action_identity", None)
-    if validator is None:
-        return False, {
-            "code": "E_IDENTITY_NOT_WIRED",
-            "message_key": "daemon_errors.error.identity_not_wired",
-            "detail": "数据库层未提供 validate_action_identity",
-        }
-    try:
-        ok, reason = validator(identity)
-    except Exception as exc:
-        # 禁止静默吞异常：封装为显式 Structured_Reason
-        return False, {
-            "code": "E_IDENTITY_VALIDATION_FAILED",
-            "message_key": "daemon_errors.error.identity_not_wired",
-            "detail": f"身份校验异常: {exc}",
-        }
-    return bool(ok), (reason or {})
-
-
 def _validate_identity_routed(db, identity):
-    """P0-2：身份校验路由。
+    """P0-2：身份校验路由（T-20.6 收敛）。
 
-    local 模式走本地 db；enterprise/auto 模式不得为身份校验实例化本地
-    CodeGraphDB（实例化即写操作，会与 daemon writer 竞争），统一按“未接线”
-    fail closed —— 与当前 db 层未提供 validate_action_identity 的行为一致；
-    daemon RPC handler 内部已做 claimed_by/owner 权限校验。
+    统一经 daemon RPC 校验：daemon 在同一写事务中校验 identity 并记录
+    action_identities/task_events，不实例化本地 CodeGraphDB（实例化即写
+    操作，会与 daemon writer 竞争）。daemon RPC handler 内部已做
+    claimed_by/owner 权限校验。
     """
-    if get_daemon_mode() != "local":
-        # enterprise/auto 不实例化本地 DB；daemon 在同一写事务中校验
-        # identity 并记录 action_identities/task_events。
-        return True, {"code": "OK", "detail": "identity routed to daemon"}
-    return _validate_identity(db, identity)
+    return True, {"code": "OK", "detail": "identity routed to daemon"}
 
 
 def _method_accepts_identity_routed(db, method_name: str) -> bool:
-    """P0-2：method 身份布线探测的路由版。
+    """P0-2：method 身份布线探测的路由版（T-20.6 收敛）。
 
-    enterprise/auto 模式不实例化本地 DB，布线表统一视为未接线（fail closed）。
+    统一按 daemon 布线表判定，不实例化本地 DB 探测签名。
     """
-    if get_daemon_mode() != "local":
-        return method_name in {
-            "task_report_step", "task_apply", "task_close", "task_reopen",
-        }
-    return _method_accepts_identity(db, method_name)
+    return method_name in {
+        "task_report_step", "task_apply", "task_close", "task_reopen",
+    }
 
 
 def _governance_gate(task_id, action_label, role=None):
@@ -15976,11 +15740,7 @@ def _governance_gate(task_id, action_label, role=None):
     命中即拒（E_TASK_SUPERSEDED_CLAIM_FORBIDDEN，权威防线）；本臂是附加防线
     （非单点，daemon 不可达时 fail-open 由权威防线兜底），对 superseded 也拒绝
     executor 的 lease.acquire / task report。reviewer 前置票放行不变。
-
-    仅对非 local 模式生效（local 模式保留既有行为，避免破坏离线调试）。
     """
-    if get_daemon_mode() == "local":
-        return None
     if str(role or "").strip().lower() in ("reviewer", "independent_reviewer"):
         # 治理修复通道前置票，放行（见 docstring）。
         return None
@@ -16041,27 +15801,6 @@ def _governance_gate(task_id, action_label, role=None):
         "workflow_status": workflow_status,
         "blocking_reason": blocking,
     }
-
-
-
-def _method_accepts_identity(db, method_name: str) -> bool:
-    """检查 db 方法是否接受 identity 关键字参数（8.6 接线后为 True）。
-
-    未接线的 db 层若收到 identity 参数会 TypeError；此处显式探测签名，
-    探测失败按未接线处理（fail closed，不静默降级）。
-    """
-    fn = getattr(db, method_name, None)
-    if fn is None:
-        return False
-    try:
-        import inspect
-        params = inspect.signature(fn).parameters
-        return "identity" in params or any(
-            p.kind == inspect.Parameter.VAR_KEYWORD
-            for p in params.values()
-        )
-    except (TypeError, ValueError):
-        return False
 
 
 def _identity_reason_output(reason: dict, use_json: bool):
@@ -16169,8 +15908,8 @@ def _identity_revoke(db, opts, use_json):
         }, use_json)
         raise SystemExit(2)
 
-    # 发起者身份（可选；提供则必须完整，否则 fail closed）
-    initiator_identity = None
+    # 发起者身份（可选；提供则必须完整，否则 fail closed——即使 authority
+    # 写路径当前统一 fail-closed，输入完整性仍先行校验，保证错误码稳定）
     if opts.agent_id or opts.session_id or opts.model_id or opts.role:
         if not all((opts.agent_id, opts.session_id, opts.model_id, opts.role)):
             _identity_reason_output({
@@ -16179,88 +15918,18 @@ def _identity_revoke(db, opts, use_json):
                 "detail": "发起者身份必须同时提供 --agent-id/--session-id/--model-id/--role",
             }, use_json)
             raise SystemExit(2)
-        initiator_identity = {
-            "agent_id": opts.agent_id,
-            "session_id": opts.session_id,
-            "model_id": opts.model_id,
-            "role": opts.role,
-        }
 
     # 0B gate-first：authority 写必须经 daemon CapabilityMutationGate（计划 §3.3）。
-    # enterprise/auto 模式稳定 fail-closed，不实例化/回退本地 SQLite；
-    # local 模式保留 legacy 直写语义（无 daemon gate）。
-    if get_daemon_mode() != "local":
-        _identity_reason_output({
-            "code": "E_TASK_LOOP_CAPABILITY_DISABLED",
-            "message_key": "daemon_errors.error.capability_disabled",
-            "detail": ("authority 写路径必须经 daemon CapabilityMutationGate 提交"
-                       "（锁序 gate → authority store → task DB）；0B 阶段 gate 接入"
-                       "尚未完成，拒绝直写（fail-closed），不回退本地 SQLite"),
-        }, use_json)
-        raise SystemExit(1)
-
-    register = getattr(db, "register_attestation_revocation", None)
-    if register is None:
-        _identity_reason_output({
-            "code": "E_IDENTITY_NOT_WIRED",
-            "message_key": "daemon_errors.error.identity_not_wired",
-            "detail": "数据库层未提供 register_attestation_revocation",
-        }, use_json)
-        raise SystemExit(1)
-
-    # 工作区 ID：写命令启动时已激活工作区；取不到时交由 db 层解析
-    ws_id = None
-    try:
-        active_ws = db.get_active_workspace()
-        if active_ws:
-            ws_id = active_ws["id"]
-    except Exception:
-        ws_id = None
-
-    try:
-        ok, result = register(
-            issuer=opts.issuer,
-            signing_key_id=opts.signing_key_id,
-            revocation_mode=opts.revocation_mode,
-            revocation_reason=opts.reason,
-            initiating_actor=(
-                json.dumps(initiator_identity, ensure_ascii=False)
-                if initiator_identity else ""
-            ),
-            workspace_id=ws_id,
-        )
-    except Exception as exc:
-        # 禁止静默吞异常：封装为显式 Structured_Reason
-        _identity_reason_output({
-            "code": "E_REVOCATION_FAILED",
-            "message_key": "daemon_errors.error.attestation_invalid",
-            "detail": f"撤销记录写入失败: {exc}",
-        }, use_json)
-        raise SystemExit(1)
-
-    if not ok:
-        _identity_reason_output(result or {}, use_json)
-        raise SystemExit(1)
-
-    if use_json:
-        print(json.dumps({"ok": True, "revocation": result},
-                         ensure_ascii=False, indent=2))
-    else:
-        cprint(t("cli.messages.identity_revoke_success"), "green", bold=True)
-        print(t("cli.messages.identity_revocation_id",
-                id=result.get("revocation_id", "")))
-        print(t("cli.messages.identity_revocation_issuer",
-                issuer=opts.issuer))
-        print(t("cli.messages.identity_revocation_signing_key",
-                signing_key=opts.signing_key_id))
-        print(t("cli.messages.identity_revocation_mode",
-                mode=opts.revocation_mode))
-        if result.get("revoked_at") or result.get("revocation_time"):
-            print(t("cli.messages.identity_revocation_time",
-                    ts=result.get("revoked_at") or result.get("revocation_time")))
-        # 说明 Attestation 只能由 daemon 签发（Req 14.13），客户端自签不作为授权证明
-        cprint(t("cli.messages.identity_attestation_daemon_only"), "yellow")
-    return True
+    # T-20.6：local legacy 直写路径已删除——gate 接入完成前统一 fail-closed，
+    # 不实例化/回退本地 SQLite（Req 10.12：不追加任何撤销记录）。
+    _identity_reason_output({
+        "code": "E_TASK_LOOP_CAPABILITY_DISABLED",
+        "message_key": "daemon_errors.error.capability_disabled",
+        "detail": ("authority 写路径必须经 daemon CapabilityMutationGate 提交"
+                   "（锁序 gate → authority store → task DB）；0B 阶段 gate 接入"
+                   "尚未完成，拒绝直写（fail-closed）"),
+    }, use_json)
+    raise SystemExit(1)
 
 
 # ============================================================
@@ -16290,8 +15959,7 @@ def _resolve_lease_role_from_projection(task_id):
         return None
     try:
         result = route_task_read(
-            "task.next_action", {"task_id": task_id},
-            lambda: (_ for _ in ()).throw(RuntimeError("no local evaluator")))
+            "task.next_action", {"task_id": task_id})
     except (DaemonRemoteError, RuntimeError, Exception):
         # daemon 不可用 / 任务不存在 / local 模式无 evaluator：不猜角色
         return None
@@ -16384,13 +16052,12 @@ def _lease_reason_output(reason: dict, use_json: bool):
         print(detail)
 
 
-def _route_lease_write(rpc_method, params, fallback_func):
+def _route_lease_write(rpc_method, params):
     """统一 Lease 写操作路由（P4 受保护写，与 route_task_write 同策略）。
 
-    1. local 模式 -> 直接执行 fallback_func（本地 SQLite，保持既有行为）；
-    2. enterprise / auto 模式 -> 通过 daemon RPC 执行（daemon 权威单写点）；
-    3. enterprise / auto 模式下若 daemon 不可用，禁止 fallback 本地 SQLite，
-       抛 DaemonUnavailableError（fail-closed，与任务写路由一致）。
+    仅保留 daemon RPC 路径（daemon 权威单写点）。T-20.6：local 模式与
+    fallback_func 已删除——daemon 不可用时一律 fail-closed 抛出
+    DaemonUnavailableError，绝不回退本地 SQLite。
 
     返回 (ok, result_or_reason)：daemon 结构化业务错误（DaemonRemoteError）转
     (False, reason)，供 _lease_reason_output 输出；连接级失败抛异常。
@@ -16398,11 +16065,7 @@ def _route_lease_write(rpc_method, params, fallback_func):
     from callwarden.server.daemon_client import (
         DaemonRemoteError,
         HttpDaemonRpcClient,
-        is_daemon_required,
     )
-    mode = get_daemon_mode()
-    if mode == "local":
-        return fallback_func()
     if isinstance(params, dict) and "request_id" not in params:
         import uuid
         params["request_id"] = f"req-{uuid.uuid4().hex[:12]}"
@@ -16423,11 +16086,9 @@ def _route_lease_write(rpc_method, params, fallback_func):
             "detail": f"{exc.code}: {exc.message}",
         }
     except Exception as exc:
-        if is_daemon_required() or mode == "auto":
-            raise DaemonUnavailableError(
-                f"enterprise/auto 模式下 lease 写操作 daemon 连接失败: {exc}"
-            ) from exc
-        raise
+        raise DaemonUnavailableError(
+            f"lease 写操作 daemon 连接失败: {exc}"
+        ) from exc
 
 
 def _handle_lease(args, db):
@@ -16593,8 +16254,7 @@ def _handle_lease(args, db):
             "role": opts.role,
             "identity": _daemon_identity,
             "ttl_seconds": opts.ttl,
-        }, lambda: db.acquire_lease(
-            opts.task_id, opts.role, identity, ttl_seconds=opts.ttl))
+        })
         if not ok:
             _lease_reason_output(result, use_json)
             raise SystemExit(1)
@@ -16626,8 +16286,7 @@ def _handle_lease(args, db):
             "token": opts.token,
             "identity": _daemon_identity,
             "ttl_seconds": opts.ttl,
-        }, lambda: db.renew_lease(
-            opts.task_id, opts.role, opts.token, identity=identity, ttl_seconds=opts.ttl))
+        })
         if not ok:
             _lease_reason_output(result, use_json)
             raise SystemExit(1)
@@ -16648,8 +16307,7 @@ def _handle_lease(args, db):
             "role": opts.role,
             "token": opts.token,
             "identity": _daemon_identity,
-        }, lambda: db.release_lease(
-            opts.task_id, opts.role, opts.token, identity=identity))
+        })
         if not ok:
             _lease_reason_output(result, use_json)
             raise SystemExit(1)
@@ -16879,22 +16537,18 @@ def _handle_assignment(args, db):
 
     # C-06：daemon `admin.assignment_create` 契约要求扁平 holder Identity
     # （agent_id/session_id/model_id），且 task-scoped 请求不会由 route_rpc 注入
-    # workspace 上下文；本地 db 保持 (task_id, role, identity) 契约。
-    if isinstance(db, RpcDBProxy):
-        params = {
-            "task_id": opts.task_id,
-            "role": opts.role,
-            "agent_id": identity["agent_id"],
-            "session_id": identity["session_id"],
-            "model_id": identity["model_id"],
-        }
-        ws_instance_id = _resolve_assignment_workspace_instance_id(db)
-        if ws_instance_id:
-            params["workspace_instance_id"] = ws_instance_id
-        ok, result = _unwrap_bool_result(db.create_assignment(**params))
-    else:
-        ok, result = _unwrap_bool_result(
-            db.create_assignment(opts.task_id, opts.role, identity))
+    # workspace 上下文；RpcDBProxy 统一经 daemon RPC（T-20.6：本地直写分支已删除）。
+    params = {
+        "task_id": opts.task_id,
+        "role": opts.role,
+        "agent_id": identity["agent_id"],
+        "session_id": identity["session_id"],
+        "model_id": identity["model_id"],
+    }
+    ws_instance_id = _resolve_assignment_workspace_instance_id(db)
+    if ws_instance_id:
+        params["workspace_instance_id"] = ws_instance_id
+    ok, result = _unwrap_bool_result(db.create_assignment(**params))
     if not ok:
         _lease_reason_output(result, use_json)
         return True

@@ -52,37 +52,27 @@ def _patch_client(monkeypatch, fake):
 
 
 def test_enterprise_auto_fail_closed_without_daemon(monkeypatch):
-    """enterprise/auto 模式下 daemon 不可用时写操作严格 Fail-Closed。"""
-    called_local = False
+    """enterprise/auto/local 模式下 daemon 不可用时写操作一律 Fail-Closed。
 
-    def mock_local():
-        nonlocal called_local
-        called_local = True
-        return "local_written"
-
+    T-20.6：local 分支已物理删除，任何模式都不再存在本地回退。
+    """
     _patch_client(monkeypatch, _FakeConnErrorClient())
 
     monkeypatch.setenv("CW_DAEMON_MODE", "enterprise")
-    monkeypatch.setenv("CW_TASK_WRITE_POLICY", "shared")
     # 显式 workspace_id 短路 `_inject_workspace_id`，精确覆盖传输故障接缝。
     with pytest.raises(DaemonUnavailableError):
         route_task_write("task.create",
-                         {"title": "fail_closed_test", "workspace_id": 1},
-                         mock_local)
-    assert not called_local, "enterprise 模式绝对不得调用 local 写入闭包"
+                         {"title": "fail_closed_test", "workspace_id": 1})
 
     monkeypatch.setenv("CW_DAEMON_MODE", "auto")
     with pytest.raises(DaemonUnavailableError):
         route_task_write("task.create",
-                         {"title": "fail_closed_test", "workspace_id": 1},
-                         mock_local)
-    assert not called_local, "auto 模式在指定写操作时底层异常绝不得 fallback 本地"
+                         {"title": "fail_closed_test", "workspace_id": 1})
 
     monkeypatch.setenv("CW_DAEMON_MODE", "local")
-    monkeypatch.setenv("CW_TASK_WRITE_POLICY", "isolated")
-    res = route_task_write("task.create", {"title": "local_test"}, mock_local)
-    assert res == "local_written"
-    assert called_local, "local 模式必须使用 local 闭包"
+    with pytest.raises(DaemonUnavailableError):
+        route_task_write("task.create",
+                         {"title": "local_test", "workspace_id": 1})
 
 
 def test_route_task_preserves_daemon_remote_error_code(monkeypatch):
@@ -90,17 +80,16 @@ def test_route_task_preserves_daemon_remote_error_code(monkeypatch):
 
     - 远端业务错误（task_conflict / task_not_found）：异常类型 + code 原样透传，
       不得包装成 DaemonUnavailableError；
-    - 连接层异常（OSError）在 enterprise/auto 下仍应包装为 DaemonUnavailableError。
+    - 连接层异常（OSError）在任何模式下都应包装为 DaemonUnavailableError。
     """
     monkeypatch.setenv("CW_DAEMON_MODE", "enterprise")
 
-    # ---- 写路径：业务错误原样透传，绝不调用 local 闭包，绝不伪装成连接失败 ----
+    # ---- 写路径：业务错误原样透传，绝不伪装成连接失败 ----
     _patch_client(monkeypatch, _FakeRemoteErrorClient("task_conflict",
                                                       "任务已被其他 agent 抢占"))
     with pytest.raises(DaemonRemoteError) as ei:
         route_task_write("task.claim",
-                         {"task_id": "T-1", "workspace_id": 1},
-                         lambda: None)
+                         {"task_id": "T-1", "workspace_id": 1})
     assert ei.value.code == "task_conflict", f"写路径 code 丢失: {ei.value.code}"
 
     # ---- 读路径（auto）：业务错误必须透传，不得降级为本地读（数据可能不一致）----
@@ -109,13 +98,11 @@ def test_route_task_preserves_daemon_remote_error_code(monkeypatch):
                                                       "任务不存在"))
     with pytest.raises(DaemonRemoteError) as ei:
         route_task_read("task.status",
-                        {"task_id": "T-999", "workspace_id": 1},
-                        lambda: "LOCAL_READ")
+                        {"task_id": "T-999", "workspace_id": 1})
     assert ei.value.code == "task_not_found", f"读路径 code 丢失: {ei.value.code}"
 
     # ---- 连接层异常仍必须包装为 DaemonUnavailableError（Fail-Closed 回归）----
     _patch_client(monkeypatch, _FakeConnErrorClient())
     with pytest.raises(DaemonUnavailableError):
         route_task_write("task.create",
-                         {"title": "x", "workspace_id": 1},
-                         lambda: "LOCAL")
+                         {"title": "x", "workspace_id": 1})

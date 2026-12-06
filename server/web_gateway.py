@@ -80,12 +80,8 @@ _ACTIVE_LIFECYCLE_STATUSES = ("open", "in_progress", "review")
 # 非法查询参数钳制范围
 _MIN_LIMIT, _MAX_LIMIT = 1, 500
 
-# 观测面禁止本地回退：fallback_func 仅在 local/legacy（测试模式）下会被
-# route_task_read 调用；生产模式 task.* 读不可用即 fail-closed 上抛。
-def _no_local_fallback():
-    raise DaemonUnavailableError(
-        "web_gateway 禁止本地回退：daemon 不可达即显示错误态（fail-closed）"
-    )
+# T-20.6：route_task_read 已删除 local fallback 分支——daemon 不可达时
+# fail-closed 上抛 DaemonUnavailableError，观测面直接展示错误态。
 
 
 # ---------------------------------------------------------------- 工具
@@ -242,7 +238,7 @@ def _task_list_payload(
             params["status"] = lifecycle_status
         if parent_id:
             params["parent_id"] = parent_id
-        listing = route_task_read("task.list", params, _no_local_fallback)
+        listing = route_task_read("task.list", params)
         if not isinstance(listing, dict):
             listing = {"tasks": listing if isinstance(listing, list) else []}
         return listing
@@ -293,7 +289,7 @@ def _task_detail_payload(root: str, task_id: str, with_projection: bool) -> dict
     pair = resolve_workspace_pair_from_daemon(root)
     detail: dict[str, Any] = {"workspace": pair, "task_id": task_id}
 
-    detail["tree"] = route_task_read("task.status_tree", {"task_id": task_id}, _no_local_fallback)
+    detail["tree"] = route_task_read("task.status_tree", {"task_id": task_id})
 
     if with_projection and isinstance(detail["tree"], dict):
         lifecycle = str(detail["tree"].get("status", ""))
@@ -305,7 +301,6 @@ def _task_detail_payload(root: str, task_id: str, with_projection: bool) -> dict
                     "task_id": task_id,
                     "workspace_instance_id": pair["workspace_instance_id"],
                 },
-                _no_local_fallback,
             )
         else:
             detail["next_action"] = None
@@ -313,7 +308,7 @@ def _task_detail_payload(root: str, task_id: str, with_projection: bool) -> dict
 
     try:
         detail["freshness"] = route_task_read(
-            "get_freshness_status", {"task_id": task_id}, _no_local_fallback
+            "get_freshness_status", {"task_id": task_id}
         )
     except DaemonRemoteError as exc:
         # 证据新鲜度缺失不是错误（无证据事件时展示「暂无证据」）。

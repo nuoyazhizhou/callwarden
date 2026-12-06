@@ -200,7 +200,7 @@ class TestCliValidation:
     @pytest.mark.skipif(sys.platform != "win32", reason="Windows")
     def test_daemon_unavailable_fail_closed_no_local_fallback(self, monkeypatch):
         # enterprise 模式 + daemon 连接失败：task.supersede 必须上抛
-        # DaemonUnavailableError，且**绝不调用** local fallback（P0-H route policy）。
+        # DaemonUnavailableError；T-20.6 后 local fallback 已物理删除。
         import callwarden.server.daemon_client as dc
 
         monkeypatch.setenv("CW_DAEMON_MODE", "enterprise")
@@ -212,19 +212,12 @@ class TestCliValidation:
                 raise dc.DaemonUnavailableError("connection refused (simulated)")
 
         monkeypatch.setattr(dc, "_get_rpc_client_for_route", lambda: _DeadClient())
-        fallback_called = []
-
-        def _fallback():
-            fallback_called.append(True)
-            return {"local_fallback": True}
 
         with pytest.raises(dc.DaemonUnavailableError):
             dc.route_task_write(
                 "task.supersede",
                 {"superseded_id": "OLD", "superseding_id": "NEW", "workspace_id": 1},
-                _fallback,
             )
-        assert not fallback_called, "daemon 不可用时不得回退本地 SQLite（fail-closed）"
 
 
 class TestRoutePolicy:

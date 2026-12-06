@@ -52,7 +52,7 @@ def test_http_task_report_publishes_daemon_snapshot_before_write(monkeypatch):
     monkeypatch.setattr(daemon_client, "_inject_workspace_id", lambda params: dict(params))
 
     result = daemon_client.route_task_write(
-        "task.report", {"task_id": "T-snapshot"}, lambda: pytest.fail("local fallback")
+        "task.report", {"task_id": "T-snapshot"}
     )
 
     assert result == {"ok": True}
@@ -82,7 +82,7 @@ def test_http_task_report_rejects_when_daemon_omits_snapshot_db_path(monkeypatch
 
     with pytest.raises(daemon_client.DaemonUnavailableError) as exc_info:
         daemon_client.route_task_write(
-            "task.report", {"task_id": "T-snapshot"}, lambda: pytest.fail("local fallback")
+            "task.report", {"task_id": "T-snapshot"}
         )
 
     assert getattr(exc_info.value, "code", "") == "E_TASK_REPORT_SNAPSHOT_REQUIRED"

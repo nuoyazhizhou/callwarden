@@ -202,32 +202,47 @@ class TestRouteFunctions:
         client = _get_rpc_client_for_route()
         assert isinstance(client, HttpDaemonRpcClient)
 
-    def test_route_task_write_local(self, monkeypatch):
-        """local 模式下 route_task_write 执行 fallback。"""
+    def test_route_task_write_no_local_fallback(self, monkeypatch):
+        """T-20.6：local fallback 分支已删除——daemon 不可达时 fail-closed。"""
+        from unittest.mock import MagicMock
         monkeypatch.setattr("callwarden.server.daemon_client.get_daemon_mode", lambda: "local")
-        monkeypatch.setattr("callwarden.server.daemon_client.get_task_write_policy", lambda: "isolated")
-        called = []
+        mock_client = MagicMock()
+        mock_client.is_http_client = True
 
-        def fallback():
-            called.append(True)
-            return {"ok": True}
+        def _fake_call(method, params):
+            if method == "mcp.daemon_client.inject_workspace_id":
+                return {"params": params}
+            raise ConnectionError("refused")
 
-        result = route_task_write("task.list", {}, fallback)
-        assert called == [True]
-        assert result["ok"] is True
+        mock_client.call_with_autostart.side_effect = _fake_call
+        monkeypatch.setattr(
+            "callwarden.server.daemon_client.HttpDaemonRpcClient.get_instance",
+            lambda: mock_client,
+        )
+        from callwarden.server.daemon_client import DaemonUnavailableError
+        with pytest.raises(DaemonUnavailableError):
+            route_task_write("task.list", {})
 
-    def test_route_task_read_local(self, monkeypatch):
-        """local 模式下 route_task_read 执行 fallback。"""
+    def test_route_task_read_no_local_fallback(self, monkeypatch):
+        """T-20.6：route_task_read 不再执行 fallback，连接失败即抛。"""
+        from unittest.mock import MagicMock
         monkeypatch.setattr("callwarden.server.daemon_client.get_daemon_mode", lambda: "local")
-        called = []
+        mock_client = MagicMock()
+        mock_client.is_http_client = True
 
-        def fallback():
-            called.append(True)
-            return {"ok": True}
+        def _fake_call(method, params):
+            if method == "mcp.daemon_client.inject_workspace_id":
+                return {"params": params}
+            raise ConnectionError("refused")
 
-        result = route_task_read("task.list", {}, fallback)
-        assert called == [True]
-        assert result["ok"] is True
+        mock_client.call_with_autostart.side_effect = _fake_call
+        monkeypatch.setattr(
+            "callwarden.server.daemon_client.HttpDaemonRpcClient.get_instance",
+            lambda: mock_client,
+        )
+        from callwarden.server.daemon_client import DaemonUnavailableError
+        with pytest.raises(DaemonUnavailableError):
+            route_task_read("task.list", {})
 
 
 # ============================================================
@@ -278,7 +293,7 @@ class TestNoSqliteInHttpMode:
 
         from callwarden.server.daemon_client import DaemonUnavailableError
         with pytest.raises(DaemonUnavailableError):
-            route_task_write("task.create", {"title": "test"}, lambda: {"ok": True})
+            route_task_write("task.create", {"title": "test"})
 
 
 # ============================================================

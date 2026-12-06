@@ -120,13 +120,12 @@ class RouteStub:
     ``(kind, method, params)`` 调用契约并按 method 回放预设 payload，即可在无
     daemon 环境下断言「CLI 走对了 RPC 且渲染了 daemon 回包」这一现代语义。
 
-    默认**不**执行 fallback（纯 RPC 模式）；需要验证 legacy 本地回落时显式设置
-    ``use_fallback = True``。
+    payload 可以是静态值，也可以是 ``callable(params)``（按请求参数动态回包，
+    例如 per-task 的 has_blocking_findings 断言）。
     """
 
     def __init__(self) -> None:
         self.calls: list = []
-        self.use_fallback = False
         self._replies: dict = {}
 
     # ---- 配置 ----
@@ -153,9 +152,8 @@ class RouteStub:
     def _dispatch(self, kind: str, method: str, params, fallback):
         self.calls.append((kind, method, dict(params or {})))
         if method in self._replies:
-            return self._replies[method]
-        if self.use_fallback and callable(fallback):
-            return fallback()
+            payload = self._replies[method]
+            return payload(params) if callable(payload) else payload
         return {}
 
     def read(self, method, params=None, fallback=None):

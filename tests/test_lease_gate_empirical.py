@@ -655,11 +655,6 @@ class TestLeaseGateRoutePolicy:
 
     def _run_fail_closed_case(self, monkeypatch, mode: str):
         import callwarden.server.daemon_client as dc
-        fallback_calls = []
-
-        def _fallback():
-            fallback_calls.append(1)
-            return {"local": "ok"}
 
         class _FakeFailClient:
             """构造成功、call 阶段抛连接错误（贴近真实 HttpDaemonRpcClient）。"""
@@ -667,31 +662,21 @@ class TestLeaseGateRoutePolicy:
             def call(self, method, params):
                 raise OSError("endpoint 不可连接")
 
-        def _fail_client(*args, **kwargs):
-            return _FakeFailClient()
-
         monkeypatch.setattr(dc, "get_daemon_mode", lambda: mode)
-        monkeypatch.setattr(dc, "get_task_write_policy", lambda: "shared")
-        monkeypatch.setattr(dc, "is_daemon_required", lambda: mode == "enterprise")
         # transport 无关 seam：route_task_write 默认走 HttpDaemonRpcClient，
         # 直接替 `_get_rpc_client_for_route` 避免命中真实 HTTP 端点。
         monkeypatch.setattr(dc, "_get_rpc_client_for_route",
                             lambda *a, **kw: _FakeFailClient())
-        # 显式 workspace_id 使故障落在 route_task_write 的 try 块内：
-        # _inject_workspace_id 在 try 之外，未带 workspace_id 时注入阶段
-        # 即抛原始文案（无 "daemon 连接失败" 包装）。
+        # 显式 workspace_id 短路 _inject_workspace_id，使故障落在 try 块内
+        #（命中 "daemon 连接失败" 包装路径）。T-20.6 后 local 回退已物理删除。
         with pytest.raises(DaemonUnavailableError) as exc:
             dc.route_task_write("task.apply",
-                                {"task_id": "T-UNAVAIL", "workspace_id": 1},
-                                _fallback)
+                                {"task_id": "T-UNAVAIL", "workspace_id": 1})
         assert "daemon 连接失败" in str(exc.value), exc.value
-        assert fallback_calls == [], f"{mode} 模式不得静默回退本地 SQLite"
         # 拒绝路径同样 fail-closed
         with pytest.raises(DaemonUnavailableError):
             dc.route_task_write("task.close",
-                                {"task_id": "T-UNAVAIL", "workspace_id": 1},
-                                _fallback)
-        assert fallback_calls == [], f"{mode} 模式 close 不得回退本地"
+                                {"task_id": "T-UNAVAIL", "workspace_id": 1})
 
     def test_enterprise_daemon_unavailable_fail_closed_no_local_fallback(self, monkeypatch):
         self._run_fail_closed_case(monkeypatch, "enterprise")

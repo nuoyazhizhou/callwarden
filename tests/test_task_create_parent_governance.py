@@ -1,4 +1,4 @@
-"""GATE-1B: exercise parser, request boundary and forbidden fallback paths."""
+"""GATE-1B: exercise parser, request boundary and fail-closed route paths."""
 import json
 
 import pytest
@@ -14,7 +14,7 @@ BASE = ["create", "--title", "child", "--workspace-id", "1",
 
 def capture_cli(monkeypatch, response=None, error=None):
     calls = []
-    def route(method, params, fallback):
+    def route(method, params, fallback=None):
         calls.append((method, params, fallback))
         if error:
             raise error
@@ -117,18 +117,23 @@ def test_typed_adapter_preserves_response_and_envelope(monkeypatch):
         {"title": "child", "parent_id": "T-parent", **PAIR,
          "identity_policy": "legacy_identity_v1",
          "task_contract_envelope": envelope},
-        lambda: pytest.fail("local fallback called"),
     ) is response
 
 
 @pytest.mark.parametrize("field,value", [("parent_id", "T-parent"),
                                          ("identity_policy", "legacy_identity_v1"),
                                          ("task_contract_envelope", "{}")])
-def test_local_governed_route_never_calls_fallback(monkeypatch, field, value):
+def test_local_governed_route_fails_closed(monkeypatch, field, value):
+    """T-20.6：local 分支已删除——governed create 连接失败即 fail-closed。"""
+
+    class _DeadClient:
+        def call(self, *args):
+            raise ConnectionError("daemon offline")
+
     monkeypatch.setattr(dc, "get_daemon_mode", lambda: "local")
+    monkeypatch.setattr(dc, "_get_rpc_client_for_route", lambda: _DeadClient())
     with pytest.raises(dc.DaemonUnavailableError):
-        dc.route_task_write("task.create", {**PAIR, field: value},
-                            lambda: pytest.fail("local fallback called"))
+        dc.route_task_write("task.create", {**PAIR, field: value})
 
 
 def test_disconnected_daemon_reports_connection_error(monkeypatch):
@@ -137,10 +142,8 @@ def test_disconnected_daemon_reports_connection_error(monkeypatch):
             raise ConnectionError("daemon offline")
     monkeypatch.setattr(dc, "get_daemon_mode", lambda: "auto")
     monkeypatch.setattr(dc, "_get_rpc_client_for_route", lambda: Client())
-    monkeypatch.setattr(dc, "is_daemon_required", lambda: False)
     with pytest.raises(dc.DaemonUnavailableError, match="daemon offline"):
-        dc.route_task_write("task.create", {**PAIR, "parent_id": "T-parent"},
-                            lambda: pytest.fail("local fallback called"))
+        dc.route_task_write("task.create", {**PAIR, "parent_id": "T-parent"})
 
 
 # --- GATE-1B fix_defect (V-155c02fc finding#2): fail-closed CLI exit code ---

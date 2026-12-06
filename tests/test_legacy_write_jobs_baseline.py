@@ -437,7 +437,7 @@ class TestMutationFailClosedSemantics:
         monkeypatch.setattr(dc, "_inject_workspace_id", lambda p: p)
         called = []
         with pytest.raises(DaemonRemoteError) as exc:
-            dc.route_task_write("task.claim", {"task_id": "T-X"}, lambda: called.append(1))
+            dc.route_task_write("task.claim", {"task_id": "T-X"})
         assert exc.value.code == "E_TASK_CONFLICT"
         assert called == [], "业务错误不得回退本地 SQLite 写出"
 
@@ -452,7 +452,7 @@ class TestMutationFailClosedSemantics:
         monkeypatch.setattr(dc, "_inject_workspace_id", lambda p: p)
         called = []
         with pytest.raises(DaemonUnavailableError):
-            dc.route_task_write("task.create", {"title": "t"}, lambda: called.append(1))
+            dc.route_task_write("task.create", {"title": "t"})
         assert called == [], "连接故障必须 fail-closed，不回退本地 SQLite"
 
     def test_connect_level_error_classification(self):

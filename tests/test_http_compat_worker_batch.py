@@ -1,14 +1,17 @@
 """H4C-1: compat worker 批量 read-only 基建扩展测试。
 
 **stale 依据（B 桶 · INT-001 compat 面清零）**：默认 registry 清零后，
-「批量 read_only 方法在生产 registry 中可取用」的旧断言失效；改为合成注入方法
-验证 `route_worker_call` 四态路由引擎，真实进程门退化为 method_not_found 断言。
+「批量 read_only 方法在生产 registry 中可取用」的旧断言失效；改为验证
+`register_read_only_batch` 批量注册门，真实进程门退化为 method_not_found 断言。
 
-覆盖（派发单 T-1786713075422-d9a98426 要点 1/3/4）：
+**T-20.6（删除 Python 本地直连模式）**：`route_worker_call` 已随 local fallback
+整删（daemon 单轨），其四态路由测试类（TestRouteWorkerCall）与 mock_route_env
+fixture 一并移除；compat worker 的真实进程门由 TestRealDaemonCompatWorkerBatch
+以隔离 daemon 覆盖（旧 compat RPC 名必 method_not_found）。
+
+覆盖（派发单 T-1786713075422 要点 1/4）：
 - registry 批量 read_only 注册（register_read_only_batch + 模块级
   register_compat_routes 同步 RUST_COMPAT_ROUTE + 两端对齐门覆盖批量）；
-- daemon_client.route_worker_call 四态路由（local 直行 / HTTP fail-closed /
-  enterprise fail-closed / auto 降级），不泄漏 method_not_found；
 - 真实进程门 TestRealDaemonCompatWorkerBatch：隔离 daemon + 生产
   HttpDaemonRpcClient，覆盖 worker 批量执行成功、超时、worker 缺失
   fail-closed（不得 skip）。
@@ -27,7 +30,6 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from unittest.mock import MagicMock
 
 import pytest
 
@@ -38,22 +40,18 @@ if str(_REPO_ROOT) not in sys.path:
 from server import compat_registry as reg  # noqa: E402
 from _w3_harness import inject_isolated_mtls_env, restore_w3_env  # noqa: E402
 from callwarden.server.daemon_client import (  # noqa: E402
-    DaemonUnavailableError,
     HttpDaemonRpcClient,
-    route_worker_call,
 )
 from callwarden.server.daemon_protocol import DaemonRemoteError  # noqa: E402
 
-# 白名单内方法（合成注入）与白名单外方法名。
+# 白名单内方法名（历史 compat 名）与白名单外方法名。
 # INT-001（T-1787322971676-e9aae4d4）：默认 registry 已清零（server/
 # compat_registry.py:174-220 返回空 CompatRegistry()，RUST_COMPAT_ROUTE={}），
 # stats_top_files 已迁 rust_native，不再是 python_compat 方法。
-# TestRouteWorkerCall 经 monkeypatch 注入合成 read_only 白名单方法，继续验证
-# route_worker_call 四态路由引擎（daemon_client.py:3791-3847）；真实进程门
-# TestRealDaemonCompatWorkerBatch 则改为退役门（旧 compat RPC 名必 method_not_found）。
+# TestRealDaemonCompatWorkerBatch 以旧 compat RPC 名调用真实 daemon，验证
+# 退役门（必 method_not_found，不回退本地 SQLite）。
 WHITELISTED_METHOD = "stats_top_files"
 WHITELISTED_METHOD2 = "stats_top_files"
-NOT_WHITELISTED = "batch.worker_symbol_search"
 
 
 # ============================================================
@@ -159,141 +157,6 @@ class TestRegisterCompatRoutes:
                 reg.SCOPE_WORKSPACE,
                 "d",
             )
-
-
-# ============================================================
-# 2. route_worker_call 四态路由（要点 3）
-# ============================================================
-
-
-@pytest.fixture
-def mock_route_env(monkeypatch):
-    """提供 route_worker_call 依赖的 env 开关 mock 基座。"""
-
-    def _apply(*, http=False, mode="auto", rpc_client=None, daemon_required=False):
-        # INT-001 后默认 registry 清零（server/compat_registry.py:174-220），生产已无
-        # compat 白名单方法；注入合成 read_only 方法，使四态路由断言仍可验证
-        # route_worker_call 引擎（白名单前置检查见 daemon_client.py:3812-3830）。
-        synthetic = reg.CompatRegistry()
-        for m in {WHITELISTED_METHOD, WHITELISTED_METHOD2}:
-            synthetic.register(
-                m, reg.READ_ONLY, reg.SCOPE_WORKSPACE, "synthetic", _handler
-            )
-        monkeypatch.setattr(reg, "_DEFAULT_REGISTRY", synthetic)
-        monkeypatch.setattr(
-            "callwarden.server.daemon_client.is_http_transport_enabled",
-            lambda: http,
-        )
-        monkeypatch.setattr(
-            "callwarden.server.daemon_client.get_daemon_mode",
-            lambda: mode,
-        )
-        monkeypatch.setattr(
-            "callwarden.server.daemon_client.is_daemon_required",
-            lambda: daemon_required,
-        )
-        client = rpc_client if rpc_client is not None else MagicMock()
-        monkeypatch.setattr(
-            "callwarden.server.daemon_client._get_rpc_client_for_route",
-            lambda: client,
-        )
-        return client
-
-    return _apply
-
-
-class TestRouteWorkerCall:
-    """route_worker_call 四态路由：HTTP/enterprise fail-closed、auto 降级、免泄漏。"""
-
-    def test_local_mode_executes_fallback(self, mock_route_env):
-        # local 模式（非 HTTP）→ 直接执行 fallback，不触 RPC
-        mock_route_env(http=False, mode="local")
-        sentinel = {"local": True}
-        result = route_worker_call(WHITELISTED_METHOD, {}, lambda: sentinel)
-        assert result == sentinel
-
-    def test_http_not_whitelisted_fail_closed(self, mock_route_env):
-        # HTTP + 白名单外 → 结构化 E_HTTP_COMPAT_UNSUPPORTED（不泄漏 method_not_found）
-        mock_route_env(http=True, mode="auto")
-        result = route_worker_call(NOT_WHITELISTED, {}, lambda: {"fallback": True})
-        assert result.get("error") == "E_HTTP_COMPAT_UNSUPPORTED"
-        assert result.get("tool") == NOT_WHITELISTED
-        assert result.get("backend") == "python_compat"
-        assert "method_not_found" not in str(result)
-
-    def test_http_whitelisted_calls_worker(self, mock_route_env):
-        # HTTP + 白名单内 → 经 rpc_client.call 执行 worker，透传 params
-        client = MagicMock()
-        client.call.return_value = {"ok": True, "result": {"count": 3}}
-        mock_route_env(http=True, mode="auto", rpc_client=client)
-        params = {"workspace_id": 1, "limit": 10}
-        result = route_worker_call(WHITELISTED_METHOD, params, lambda: {})
-        assert result == {"ok": True, "result": {"count": 3}}
-        client.call.assert_called_once_with(WHITELISTED_METHOD, params)
-
-    def test_auto_not_whitelisted_degrades_to_fallback(self, mock_route_env):
-        # auto 模式（非 HTTP）+ 白名单外 → 降级 fallback
-        mock_route_env(http=False, mode="auto")
-        sentinel = {"fallback": True}
-        result = route_worker_call(NOT_WHITELISTED, {}, lambda: sentinel)
-        assert result == sentinel
-
-    def test_enterprise_not_whitelisted_fail_closed(self, mock_route_env):
-        # enterprise + 白名单外 → fail-closed unsupported（不回退本地）
-        mock_route_env(http=False, mode="enterprise", daemon_required=True)
-        result = route_worker_call(NOT_WHITELISTED, {}, lambda: {"fallback": True})
-        assert result.get("error") == "E_HTTP_COMPAT_UNSUPPORTED"
-
-    def test_http_worker_remote_error_propagates(self, mock_route_env):
-        # HTTP + worker 结构化错误 → 原样透传（不降级本地读）
-        client = MagicMock()
-        client.call.side_effect = DaemonRemoteError("E_COMPAT_WORKER_TIMEOUT", "timeout")
-        mock_route_env(http=True, mode="auto", rpc_client=client)
-        with pytest.raises(DaemonRemoteError) as ei:
-            route_worker_call(WHITELISTED_METHOD, {}, lambda: {"fallback": True})
-        assert ei.value.code == "E_COMPAT_WORKER_TIMEOUT"
-
-    def test_auto_worker_remote_error_degrades(self, mock_route_env):
-        # auto 模式（非 HTTP）+ worker 结构化错误 → 降级 fallback
-        client = MagicMock()
-        client.call.side_effect = DaemonRemoteError("E_COMPAT_WORKER_UNAVAILABLE", "unavail")
-        mock_route_env(http=False, mode="auto", rpc_client=client)
-        sentinel = {"fallback": True}
-        result = route_worker_call(WHITELISTED_METHOD, {}, lambda: sentinel)
-        assert result == sentinel
-
-    def test_enterprise_worker_remote_error_propagates(self, mock_route_env):
-        # enterprise + worker 结构化错误 → 原样透传
-        client = MagicMock()
-        client.call.side_effect = DaemonRemoteError("E_COMPAT_EXECUTION_ERROR", "exec")
-        mock_route_env(http=False, mode="enterprise", rpc_client=client, daemon_required=True)
-        with pytest.raises(DaemonRemoteError) as ei:
-            route_worker_call(WHITELISTED_METHOD, {}, lambda: {})
-        assert ei.value.code == "E_COMPAT_EXECUTION_ERROR"
-
-    def test_http_connection_failure_fail_closed(self, mock_route_env):
-        # HTTP + 连接失败 → DaemonUnavailableError（fail-closed，不回退本地 SQLite）
-        client = MagicMock()
-        client.call.side_effect = OSError("conn refused")
-        mock_route_env(http=True, mode="auto", rpc_client=client)
-        with pytest.raises(DaemonUnavailableError):
-            route_worker_call(WHITELISTED_METHOD, {}, lambda: {"fallback": True})
-
-    def test_enterprise_connection_failure_fail_closed(self, mock_route_env):
-        client = MagicMock()
-        client.call.side_effect = OSError("conn refused")
-        mock_route_env(http=False, mode="enterprise", rpc_client=client, daemon_required=True)
-        with pytest.raises(DaemonUnavailableError):
-            route_worker_call(WHITELISTED_METHOD, {}, lambda: {})
-
-    def test_auto_connection_failure_degrades(self, mock_route_env):
-        # auto 模式（非 HTTP）+ 连接失败 → 降级 fallback
-        client = MagicMock()
-        client.call.side_effect = OSError("conn refused")
-        mock_route_env(http=False, mode="auto", rpc_client=client)
-        sentinel = {"fallback": True}
-        result = route_worker_call(WHITELISTED_METHOD, {}, lambda: sentinel)
-        assert result == sentinel
 
 
 # ============================================================
