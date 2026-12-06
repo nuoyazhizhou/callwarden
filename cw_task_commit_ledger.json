@@ -5387,5 +5387,20 @@
     "reviewer": "trae-reviewer / inst-1793414579172-rev / sess-1793414579172-rev",
     "adjudicator": "trae-adjudicator / inst-1793414579172-adj / sess-1793414579172-adj",
     "updated_at": "2026-12-06"
+  },
+  "t1796110677931_step1_move_20261206": {
+    "task_id": "T-1796110677931-37641a54",
+    "step_id": "S-1796110677972-39d0c0a8",
+    "commit_id": "b5385c9d05c71cea82f205934e1d54e353be0a42",
+    "status": "new_in_master",
+    "scope": "19.1 迁移 daemon 复用的 10 个 CLI 库模块：cli/{external,file_query,grep,impact,issues_tests,pki,search,security,status,task}.rs 经 git mv 迁入 daemon/services/；daemon 侧 24 处引用改指 services::*；cli/mod.rs 过渡 re-export（19.4 移除）；cli/refresh.rs、cli/runtime.rs（pub(super)→pub(crate) ×2）、bin/cw_daemon.rs（pki ×4）连带更新",
+    "report_request_id": "req-report-326ad6dac9be49389086003d34998baf",
+    "evidence_sha256": "0732cfdfe0e40e1ed35314a98a75d3fb27656cf78b3e15f07dc9b0cb7b959faa",
+    "verified_status": "in_progress/19.1 done; cargo check 0 errors; cargo test 2818 passed/4 failed（既有基线，未新增）",
+    "note": "message includes task_id; snapshot_id=7a4d80c648cc3600（daemon/registry.db 当前值）；租约 L-1e076a5bb0e4afe2 fencing=1；cli/mod.rs re-export 为过渡 shim，19.4 删 cw bin 后移除",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+    "updated_at": "2026-12-06",
+    "evidence_path": ".design/architecture-adr-convergence/evidence/t19-move-modules.md",
+    "evidence_hash": "sha256:0732cfdfe0e40e1ed35314a98a75d3fb27656cf78b3e15f07dc9b0cb7b959faa"
   }
 }
