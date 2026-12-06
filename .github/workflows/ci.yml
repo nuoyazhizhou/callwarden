@@ -207,6 +207,12 @@ jobs:
           pip install build
           python -m build --wheel
 
+      - name: Check release artifacts (no retired binaries/extensions)
+        # 阶段 4（任务 21.2 / Requirement 15.6）：发布物不得含 Rust
+        # cw.exe / cw-client.exe 与 callwarden_core 扩展；dist/ 缺失时
+        # 脚本 fail-closed（exit 2），故必须紧跟 Build package。
+        run: python scripts/ci/check_release_artifacts.py --path dist
+
       - name: Verify package install
         run: |
           pip install dist/*.whl --force-reinstall

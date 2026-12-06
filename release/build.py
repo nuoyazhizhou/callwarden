@@ -49,17 +49,10 @@ def check_versions():
 
 
 def _use_system_sqlite():
-    """v4 WAL hazard 正式修法：Linux 上 ext 是否链系统 libsqlite3。
+    """（阶段 4 保留说明）Linux 上 ext 链系统 libsqlite3 的平台判定。
 
-    同进程双 SQLite 实例（bundled rusqlite vs Python 系统 libsqlite3）共享
-    `-shm` WAL-index 时会互相撕裂（CI ubuntu 专属 malformed 一族；根因与
-    三代受害面见 rust_ext/src/db_conn.rs 模块文档）。让 ext 链**与 Python
-    同一个**系统库实例后，同进程多连接即 SQLite 原生支持场景，壁垒根除。
-
-    仅在 Linux 上启用，且要求系统 sqlite >= 3.45（rusqlite 0.31 的
-    modern_sqlite 基线；ubuntu-24.04 = 3.45.1 满足，ubuntu-22.04 = 3.37.2
-    不满足 → 安全回退 bundled）。daemon 与 Windows 构建不受本函数影响
-    （它们的构建入口统一 --features sqlite-bundled）。
+    PyO3 扩展删除后，`cw-daemon` 为独立进程、统一走 bundled sqlite，
+    本函数不再参与构建分支；保留仅为 macOS 收口说明的历史引用。
     """
     if sys.platform != "linux":
         return False
@@ -112,42 +105,23 @@ def _reject_macos_build():
 
 
 def build_rust_extension():
-    """构建 Rust PyO3 扩展。"""
+    """阶段 4：构建 Rust daemon（`cw-daemon`）。
+
+    PyO3 扩展 `callwarden_core` 已随任务 20.7 删除（crate-type=rlib，无
+    cdylib），`--rust` 的职责收敛为构建唯一 Rust 二进制 `cw-daemon`；
+    仍保留命令名以避免一次性改动全部发布 workflow 的调用点。
+    """
     _reject_macos_build()
-    print("Step 2: Building Rust extension (callwarden_core)")
+    print("Step 2: Building Rust daemon (cw-daemon)")
     rust_ext_dir = ROOT / "rust_ext"
-
-    # cargo build --lib --release (限定构建 cdylib 扩展库)
-    # v4：Linux + 系统 sqlite >= 3.45 时不带 sqlite-bundled（链系统库，
-    # 与 Python 同进程共用同一 SQLite 实例）；其余平台/版本保持 bundled。
-    if _use_system_sqlite():
-        extra = ["--no-default-features", "--features", "extension-module"]
-        print("  [v4] system libsqlite3 detected -> linking SYSTEM sqlite3")
-    else:
-        extra = []
-        print("  [v4] using bundled sqlite3 (non-linux or system < 3.45)")
-    run(["cargo", "build", "--lib", "--release", *extra], cwd=rust_ext_dir)
-
-    # 查找构建产物
-    # macOS 已收口（2026-10-23，见 _reject_macos_build）：不再有 darwin
-    # 产物分支；本函数在 darwin 上于开头即 fail-closed 退出。
-    target_dir = rust_ext_dir / "target" / "release"
-    if sys.platform == "win32":
-        lib_file = target_dir / "callwarden_core.dll"
-        dest_name = "callwarden_core.pyd"
-    else:
-        lib_file = target_dir / "libcallwarden_core.so"
-        dest_name = "callwarden_core.so"
-
-    if not lib_file.exists():
-        print(f"  [FAIL] Rust extension not found: {lib_file}")
+    run(["cargo", "build", "--release", "--bin", "cw-daemon"], cwd=rust_ext_dir)
+    binary = rust_ext_dir / "target" / "release" / (
+        "cw-daemon.exe" if sys.platform == "win32" else "cw-daemon"
+    )
+    if not binary.exists():
+        print(f"  [FAIL] cw-daemon not found: {binary}")
         sys.exit(1)
-
-    # 复制到项目根目录（供 setuptools 打包）
-    dest = ROOT / dest_name
-    import shutil
-    shutil.copy2(str(lib_file), str(dest))
-    print(f"  [OK] Rust extension copied to {dest_name}")
+    print(f"  [OK] cw-daemon built: {binary}")
     print()
 
 
@@ -211,97 +185,36 @@ def _verify_rust_extension_present():
     print(f"  [OK] Rust extension binary present: {binary_name} ({size} bytes)")
 
 
-def _detect_wheel_platform_tag():
-    """P0-3 修复：根据当前平台返回 wheel platform tag。
-
-    让 wheel 标记为平台特定（manylinux2014_x86_64 / win_amd64），
-    而不是默认的 py3-none-any，避免 pip 在不兼容平台误装。
-
-    macOS 已收口（2026-10-23）：不再产出 macOS wheel（bundled 双 SQLite
-    实例 = 已实证 malformed 撕裂面），darwin 上 fail-closed。
-    证据：docs/testing/ci_malformed_bisect_evidence.md 十三/十四节。
-    """
-    if sys.platform == "win32":
-        return "win_amd64"
-    elif sys.platform == "darwin":
-        print("=" * 60)
-        print("[FAIL] macOS wheel 已收口（2026-10-23），拒绝生成 macosx_* tag。")
-        print("  根因：bundled 双 SQLite 实例共享 -wal/-shm ⇒ malformed 撕裂面")
-        print("  已由 CI 实证坐实且无可用修法。支持平台：Linux / Windows。")
-        print("  裁决与证据：docs/testing/ci_malformed_bisect_evidence.md 十三/十四节")
-        print("=" * 60)
-        sys.exit(1)
-    else:
-        # Linux：默认 manylinux2014_x86_64；arm64 由 CI 矩阵覆盖
-        import platform
-        machine = platform.machine().lower()
-        if machine == "aarch64":
-            return "manylinux2014_aarch64"
-        return "manylinux2014_x86_64"
-
-
-def _verify_wheel_contains_rust_extension(wheel_path):
-    """P0-3 修复：验证 wheel 中确实包含 callwarden_core 二进制。
-
-    防止 pyproject.toml 配置错误导致 wheel 仍缺失 Rust 扩展（fail-visible）。
-    """
-    import zipfile
-    if not wheel_path.exists():
-        print(f"  [FAIL] Wheel not found: {wheel_path}")
-        sys.exit(1)
-
-    with zipfile.ZipFile(str(wheel_path)) as zf:
-        names = zf.namelist()
-        rust_files = [
-            n for n in names
-            if n.startswith("callwarden_core.") and (n.endswith(".pyd") or n.endswith(".so"))
-        ]
-        if not rust_files:
-            print(f"  [FAIL] Wheel does not contain callwarden_core binary: {wheel_path}")
-            print("  Wheel contents (first 20 entries):")
-            for n in names[:20]:
-                print(f"    {n}")
-            print("  评审 P0-3：pyproject.toml 中 py-modules=['callwarden_core'] 是否配置正确？")
-            sys.exit(1)
-        print(f"  [OK] Wheel contains Rust extension: {rust_files[0]}")
-
-
 def build_python_wheel():
-    """构建 Python wheel。"""
+    """构建 Python wheel（阶段 4 起为纯 Python wheel）。"""
     _reject_macos_build()
     print("Step 3: Building Python wheel")
 
-    # P0-3 修复（问题 3）：干净 runner 上 Rust 扩展可能尚未复制到根目录。
-    # 先从 rust_ext/target/release/ 自动复制，再 fail-fast 校验。
-    _ensure_rust_ext_at_root()
-
-    # P0-3 修复：构建前强制检查 Rust 扩展存在
-    _verify_rust_extension_present()
-
-    # P0-3 修复（问题 1）：原代码使用 --config-setting --build-option=--plat-name={plat_tag}
-    # 会导致 argparse 报 "argument --config-setting/-C: expected one argument"
-    # （--build-option=... 以 -- 开头，argparse 把它当作新选项而非 --config-setting 的值）。
-    # 同时 --build-option 在 setuptools 60+ 已废弃，setuptools 68+ 完全移除。
-    #
-    # 修复方案：删除 --config-setting 整行，依赖 setup.py 的 BinaryDistribution.has_ext_modules()=True
-    # 让 bdist_wheel 自动把 wheel 标记为平台特定（cp311-cp311-{plat_tag}）。
-    # _detect_wheel_platform_tag() 仅用于日志展示，不再传给 build。
-    plat_tag = _detect_wheel_platform_tag()
-    print(f"  Target platform tag (auto-detected by setup.py has_ext_modules): {plat_tag}")
-
-    # 调用 python -m build --wheel，让 setup.py 的 PrebuiltBuildExt 复制 .pyd/.so 到 build/lib/
+    # 阶段 4（任务 20.7 / 21.2）：callwarden_core 扩展已删除，wheel 为
+    # py3-none-any 纯 Python 产物，不再需要构建前复制/校验扩展二进制。
+    outdir = RELEASE_DIR / "dist"
+    outdir.mkdir(parents=True, exist_ok=True)
+    # 清理旧 wheel：避免历史平台 wheel（含已删除扩展）混入发布物检查与发布集
+    for stale in outdir.glob("*.whl"):
+        stale.unlink()
+        print(f"  [clean] removed stale wheel: {stale.name}")
     run([
         sys.executable, "-m", "build", "--wheel",
-        "--outdir", str(RELEASE_DIR / "dist"),
+        "--outdir", str(outdir),
     ])
 
-    # P0-3 修复：验证 wheel 中确实包含 Rust 扩展二进制
     import glob
-    wheels = glob.glob(str(RELEASE_DIR / "dist" / "*.whl"))
+    wheels = glob.glob(str(outdir / "*.whl"))
     if not wheels:
         print("  [FAIL] No wheel produced")
         sys.exit(1)
-    _verify_wheel_contains_rust_extension(Path(wheels[0]))
+
+    # 发布物检查（Requirement 15.6）：wheel 不得含 cw.exe / cw-client.exe /
+    # callwarden_core；失败即 fail-closed。
+    run([
+        sys.executable, str(ROOT / "scripts" / "ci" / "check_release_artifacts.py"),
+        "--path", str(outdir),
+    ])
     print()
 
 
