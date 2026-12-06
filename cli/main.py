@@ -9315,11 +9315,8 @@ def _handle_refresh(args, db):
 def _handle_stats(args, db):
     """处理 stats 子命令（统计信息）
 
-
-    Phase 5-1 C wire-production: Rust 短路 + fail-soft 降级
-    默认走 Rust PyO3 API（callwarden_core.stats_command_run_py），
-    rollback_config 中 feature=rust_cli_stats 置为 1 时回退 Python。
-    Rust 失败时 fail-soft 降级到 Python json.dumps 路径。
+    20.5 起 Rust 短路（cli_stats_rust / stats_command_run_py）已移除，
+    直接使用纯 Python json.dumps 格式化输出。
     """
     parser = argparse.ArgumentParser(
         prog="cw stats",
@@ -9329,20 +9326,6 @@ def _handle_stats(args, db):
     parser.parse_args(args)
     stats = db.get_stats()
 
-    # Phase 5-1 C wire-production: Rust 短路
-    try:
-        from callwarden_core import stats_command_run_py
-        stats_json = json.dumps(stats, ensure_ascii=False)
-        exit_code, stdout, stderr = stats_command_run_py(stats_json)
-        if stdout:
-            print(stdout)
-        if stderr:
-            print(stderr, file=sys.stderr)
-        return exit_code == 0
-    except (ImportError, Exception):
-        pass  # fail-soft → 降级 Python 路径
-
-    # Python 实现（fail-soft 降级路径）
     print(json.dumps(stats, indent=2, ensure_ascii=False))
     return True
 

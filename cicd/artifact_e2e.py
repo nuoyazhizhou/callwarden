@@ -7,6 +7,8 @@
 
 流程（全部离线、run 根内，零生产触碰）：
  1. 从 HEAD 构建 wheel（setuptools，--no-build-isolation --no-deps）；
+ 1b. wheel 内容检查：不得包含 callwarden_core*.pyd/.so（20.5 起，
+     ADR-003 Python 薄客户端；20.7 移除扩展构建后此门禁转绿）；
  2. 全新 venv（--system-site-packages：依赖由主机提供——离线约束，
     明示记录；被验包装本身全新）；
  3. wheel 装进 venv（--no-deps --force-reinstall）；
@@ -20,9 +22,7 @@
     d. MCP wire：venv `cw server`（stdio）+ tools/list == 244。
 
 honesty 声明（写入 verdict）：
- - callwarden_core.pyd 被 .gitignore 忽略（非 revision 钉住），本机 wheel
-   内的 pyd 为工作树既有构建；其 sha256 记录在 verdict。CI 的 wheel job
-   从源码构建 pyd（revision 钉住），不受此限；
+ - 20.5 起 wheel 必须不含 Rust 扩展（wheel_no_ext 门禁，fail-closed）；
  - daemon 候选为 tp11a-fix（sha 记录），与 acceptance 域同基准。
 
 用法::
@@ -40,6 +40,7 @@ import os
 import shutil
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -147,6 +148,18 @@ def main(argv: Optional[List[str]] = None) -> int:
         verdict["wheel"] = {"path": str(wheel), "name": wheel.name,
                             "sha256": _sha256(wheel)}
         step("build_wheel", True, wheel.name)
+
+        # ---- 1b. 扩展不存在检查（20.5：ADR-003 Python 薄客户端，
+        # wheel 不得打包 callwarden_core Rust 扩展）----
+        with zipfile.ZipFile(wheel) as zf:
+            ext_entries = [n for n in zf.namelist()
+                           if n.startswith("callwarden_core")
+                           and n.endswith((".pyd", ".so"))]
+        if ext_entries:
+            raise E2EError(
+                "wheel 含 Rust 扩展（ADR-003 禁止，20.7 后必须为空）："
+                + ", ".join(ext_entries[:5]))
+        step("wheel_no_ext", True, "callwarden_core 扩展不存在")
 
         # ---- 2. venv（离线：依赖由主机提供，明示） ----
         venv_py = run_root / "venv" / "Scripts" / "python.exe"
