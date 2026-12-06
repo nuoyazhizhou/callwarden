@@ -1,0 +1,9 @@
+{
+ "workspace_instance_id": "4baea3ff12c2ea5c",
+ "rpc_status_file_count": 1381,
+ "rpc_status": "ok",
+ "rpc_metrics_summary_file_count": 1381,
+ "legacy_file_instances_non_archived": 2563,
+ "match": true,
+ "caliber_note": "K 层 file_count = 当前 snapshot 视图文件数（git 跟踪 + ignore 规则后）；legacy = 旧表历史累积非 archived file_instances（含已删除未归档记录），两者口径不同，不作硬性相等判定"
+}
