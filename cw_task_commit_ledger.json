@@ -5791,5 +5791,19 @@
       "updated_at": "2026-12-06",
       "evidence_path": ".design/architecture-adr-convergence/evidence/stage5-checkpoint-task24.md",
       "evidence_hash": "sha256:80a433531e7ba95f51bfce5d18a57b21baa48e062b095f7fda9488c44628257f"
+    },
+  "t1796595000591_step1_w9_workload_20261207":     {
+      "task_id": "T-1796595000591-5f7ed81c",
+      "step_id": "S-1796595000620-61392824",
+      "commit_id": "e8193c0b35d56ce9e1c88c94b9d41f380ff2c889",
+      "status": "new_in_master",
+      "scope": "rust_ext/benches/w9_concurrency.rs（新增）；rust_ext/benches/harness/mod.rs（挂载）；rust_ext/benches/baseline_sqlite.rs（measure_read_p95 复用入口）；evidence t25-1",
+      "evidence_sha256": "sha256:ea6fc020e3bb0a64ff10aab4af2ba757dfe75b56af6662c94a80930de21d70b0",
+      "verified_status": "cargo test --test adr_harness w9 → 6 passed / 1 ignored；基线/候选两版本各覆盖 W1-W3 静默+并发测量，导入线程至少完成 1 次；比例=max(1,并发/静默)；缺负载报错",
+      "note": "message includes task_id；4 files changed；零生产数据写入",
+      "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+      "updated_at": "2026-12-07",
+      "evidence_path": ".design/architecture-adr-convergence/evidence/t25-1-w9-workload.md",
+      "evidence_hash": "sha256:ea6fc020e3bb0a64ff10aab4af2ba757dfe75b56af6662c94a80930de21d70b0"
     }
 }
