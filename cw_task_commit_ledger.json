@@ -5581,5 +5581,19 @@
     "updated_at": "2026-12-06",
     "evidence_path": ".design/architecture-adr-convergence/evidence/t20-6-close.md",
     "evidence_hash": "sha256:d9bd67b1b56f9acf4f034dc0b5e1b0ca74036185974c96e0b9764ee37d2d05a7"
+  },
+  "t1796110768178_step207_pyo3_removal_20261206": {
+      "task_id": "T-1796110768178-3a8e23cc",
+      "step_id": "S-1796110768207-3c402b84",
+      "commit_id": "d376a02d20415ac6b00d427979e4bb4b54afdcab",
+      "status": "new_in_master",
+      "scope": "20.7 移除 cdylib/pyo3/numpy 与扩展部署：rust_ext/Cargo.toml(crate-type=rlib、删 pyo3/numpy/ndarray、删 extension-module)、Cargo.lock(-122 行)、src 删除 16 个纯 PyO3 暴露层模块并剥离核心模块的 #[pymodule]/#[pyfunction]/#[pyclass]/#[pymethods]、scripts/refresh_shared_runtime.ps1 删除扩展部署/备份/回滚/证据字段、.design 证据与上报脚本",
+      "evidence_sha256": "5cb81ed40ea3946415942e6312ea71691b8e7d60da67ea4f74a2b8ac01236e61",
+      "verified_status": "in_progress/20.7 reported（step S-1796110768207-3c402b84 done，snapshot cf53500805677b2f，assignment A-c2a80bbb69f896f6e131f027）；cargo check --lib exit0；cargo build --bin cw-daemon 成功；cargo test --lib 2705 passed / 6 failed（HEAD 676c697 worktree 同集合复现）；cargo check --all-targets 仅 tests/test_external_cli.rs 失败（20.8 范围）；PowerShell AST errors=0",
+      "note": "message includes task_id；40 files +69/-14071；仅改 Cargo.toml/脚本无法移除 pyo3（绑定会编译失败），故同步删除 src 绑定层；release/build.py 与 setup.py/pyproject.toml ext-modules 留待 21.2",
+      "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+      "updated_at": "2026-12-06",
+      "evidence_path": ".design/architecture-adr-convergence/evidence/t20-7-remove-pyo3-extension.md",
+      "evidence_hash": "sha256:5cb81ed40ea3946415942e6312ea71691b8e7d60da67ea4f74a2b8ac01236e61"
   }
 }
