@@ -5735,5 +5735,19 @@
       "updated_at": "2026-12-06",
       "evidence_path": ".design/architecture-adr-convergence/evidence/t23-3-baseline-sqlite.md",
       "evidence_hash": "sha256:e6490cf3f3936580d929dbb3f8df53279109eeb4e4c3786c1a6f29bc6772e5ad"
+    },
+  "t1796111007683_step234_candidates_20261206":     {
+      "task_id": "T-1796111007683-fe225e48",
+      "step_id": "S-1796111007699-ff1f2f60",
+      "commit_id": "f0e7abb7d95d380820c820fa00aee74e3805524d",
+      "status": "new_in_master",
+      "scope": "rust_ext/benches/candidates/mod.rs（新增）；rust_ext/Cargo.toml（dev-dependencies 策略注释）；rust_ext/benches/harness/mod.rs（挂载）；rust_ext/benches/baseline_sqlite.rs（Anchor/anchor_of 提升 pub）；evidence t23-4",
+      "evidence_sha256": "sha256:821360a25b4779dfe69f4cff265b30c8637fe670a2fa1e859d7f4a2573ce5bb4",
+      "verified_status": "cargo test --test adr_harness candidates → 5 passed；候选3个、治理库不在其中、仅 sqlite-tuned-csr 有资格；DuckDB/Kùzu 明确不可运行+事实未核实；CSR 适配器 W2-W4 可跑、W1 明确报不支持",
+      "note": "message includes task_id；5 files changed；未新增外部引擎依赖（依赖变更需单独评审），门槛 fail-closed 保留 SQLite",
+      "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+      "updated_at": "2026-12-06",
+      "evidence_path": ".design/architecture-adr-convergence/evidence/t23-4-candidates.md",
+      "evidence_hash": "sha256:821360a25b4779dfe69f4cff265b30c8637fe670a2fa1e859d7f4a2573ce5bb4"
     }
 }
