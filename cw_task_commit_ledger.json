@@ -5374,5 +5374,18 @@
     "updated_at": "2026-12-06",
     "evidence_path": ".design/architecture-adr-convergence/evidence/stage3-checkpoint-task18.md",
     "evidence_hash": "sha256:abc1b56904975a35e625154921580b04e680f5f2f64c536a7fcbaad03e5595ca"
+  },
+  "t1796110611001_closure_20261206": {
+    "task_id": "T-1796110611001-a2144a64",
+    "step_id": "S-f3457bde1e4b51eeaf140e98",
+    "commit_id": "本条目所在提交",
+    "status": "new_in_master",
+    "scope": "任务 18 四角色闭环：executor handoff（event 22582）→ reviewer verdict V-db1644186279c578e74b704a（blind_first_pass/pass，event 1165）→ reviewer_pass handoff（event 22583）→ adjudicator_accepted（event 22586）→ apply（1796520399.38）→ close（1796520399.41）→ reviewer lease L-20f5d84d7ee308a6 released；§19.6 闭环记录已写入检查点文件；闭环脚本 t18_handoff_executor/t18_reviewer_pass/t18_adjudicate_check/t18_adjudicate_close 与查询脚本 t18_query_events/t18_query_report_req/t18_query_reports/t18_query_contracts/t18_query_rc_hash 归档",
+    "verified_status": "closed/closed; 任务 18 阶段 3 检查点关闭（5/6 PASS + #6 移交 CG-D3）",
+    "note": "errata：前条 report_request_id 笔误 94aa3e59… 实为 cee62aa934b8491cb77a849fa92ed8a1（task_events.request_id 为准）；snapshot_id 以 ~/.callwarden/daemon/registry.db 为准（7a4d80c648cc3600）；verdict contract_hash 需带 sha256: 前缀；reviewer 独立复核三份关键输出与 §19 一致、无 finding；adjudicator 门禁核验 3 steps done、2 子任务 closed",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+    "reviewer": "trae-reviewer / inst-1793414579172-rev / sess-1793414579172-rev",
+    "adjudicator": "trae-adjudicator / inst-1793414579172-adj / sess-1793414579172-adj",
+    "updated_at": "2026-12-06"
   }
 }

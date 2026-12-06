@@ -733,4 +733,31 @@ A 组验收记录见 `cga1/cga2/cga3` 闭环证据（verdict V-a36c26…/V-46e4b
 `t18_move_legacy_verify.py` + `t18_move_legacy_verify_output.txt`、
 `t18_move_rollback.py` + `t18_move_rollback_output.txt`。
 
+### 19.6 四角色闭环记录（2026-12-06）
+
+| 环节 | 结果 |
+| --- | --- |
+| executor report（step S-f3457bde1e4b51eeaf140e98） | event 22579，snapshot 7a4d80c648cc3600，request `req-report-cee62aa934b8491cb77a849fa92ed8a1` |
+| executor handoff（executor_ready_for_review） | event 22582，request `req-handoff-c99ddffa110b49c39fe85653b1f4974e` |
+| reviewer verdict（blind_first_pass / pass） | `V-db1644186279c578e74b704a`，event 1165，reviewer lease fencing 4 |
+| reviewer handoff（reviewer_pass） | event 22583，request `req-handoff-eafcca61030f42a19b7a2bfa85d0f499` |
+| adjudicator handoff（adjudicator_accepted，next_role=complete） | event 22586，request `req-handoff-162f9a6c7b5c453bb806c91dadc1325a` |
+| apply / close | applied 1796520399.38 → closed 1796520399.41（adjudicator 以 reviewer 角色 lease fencing 5 执行） |
+| lease 释放 | reviewer lease `L-20f5d84d7ee308a6` released 1796520414 |
+
+Reviewer 独立复核记录：抽查 `t18_rollback_drill_output.txt`（drill_ok=true，file_count=2563，search rc=0）、
+`t18_graph_rebuild_output.txt`（rebuild_ok=true，snapshot_id=1，1473+6=1479）、
+`t18_move_rollback_output.txt`（rollback_ok=true，daemon 32196，file_count=1479，search/task show rc=0）
+三份关键输出与 §19 记录一致；report summary 与证据一致；handoff 三元组匹配；无 finding。
+Adjudicator 门禁核验：3 steps 全 done、2 子任务（T-1796368918742-9733db08、T-1796376421782-8739fbf4）
+全 closed、status=review、verdict 已持久化。**任务 18 已 closed，阶段 3 检查点关闭（5/6 PASS + #6 移交 CG-D3）。**
+
+过程发现（复核证据）：
+- report 的 `report_request_id` 以 `task_events.request_id` 持久化值为准（`req-report-cee62aa9…`），
+  脚本输出里的 `report_id` 在失败响应中也会回显预生成值，不能作为交接依据；
+- daemon 实际使用的 registry 是 `~/.callwarden/daemon/registry.db`（今天更新），
+  `~/.callwarden/registry.db` 是 11/25 旧文件；verdict 的 snapshot_id 必须取前者；
+- verdict.submit 的 `contract_hash` 必须带 `sha256:` 前缀（与 task_contract_revisions 精确匹配），
+  `get_role_view` 返回的裸 hash 直接传会报 `E_TASK_CONTRACT_BINDING_INVALID`。
+
 
