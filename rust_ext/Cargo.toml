@@ -33,13 +33,6 @@ path = "src/bin/cw_daemon.rs"
 name = "cw"
 path = "src/bin/cw_cli.rs"
 
-[[bin]]
-# Phase 5-2 Slice 1: cw-client binary（Rust legacy RPC 客户端已按 ADR-002 退役）
-# RPC 子命令 fail-closed；实际 daemon 访问请使用 Python `cw-client` / `cw`（HTTPS+mTLS）
-# 契约：docs/design/phase5-2-slice1-daemon-client-contract.md §3.4
-name = "cw-client"
-path = "src/bin/cw_client.rs"
-
 [features]
 # 默认开启 extension-module：cdylib 构建时不链接 libpython（由 Python host 提供）
 # 测试时使用 `cargo test --no-default-features` 关闭此 feature，让 PyO3 链接 libpython

@@ -976,7 +976,7 @@ try {
     Info "先构建新 runtime，不停止现有 MCP/daemon"
     Set-MsvcBuildEnv
     $cargoArgs = @("build", "--manifest-path", $RustManifest, "--target-dir", $TargetDir,
-        "--lib", "--bin", "cw-daemon", "--bin", "cw", "--bin", "cw-client")
+        "--lib", "--bin", "cw-daemon", "--bin", "cw")
     if ($Configuration -eq "release") { $cargoArgs += "--release" }
     elseif ($Configuration -ne "debug") { $cargoArgs += @("--profile", $Configuration) }
     $buildOutput = @(& cargo @cargoArgs 2>&1); $buildCode = $LASTEXITCODE
@@ -986,7 +986,9 @@ try {
     # Q9（2026-09-17）：第二套 Rust agent（rust_ext/src/bin/cw_agent.rs）已移除——
     # 生产 cw-agent 是 Python（callwarden.cli.agent:main + PyInstaller），rust_ext
     # 那套直连 UDS/Named Pipe 的并行实现从未被任何部署链引用。
-    $names = @("cw-daemon.exe", "cw.exe", "cw-client.exe")
+    # 任务 19.3（2026-12-06）：Rust cw-client（src/bin/cw_client.rs）已按 ADR-002
+    # 退役删除；生产 cw-client 是 Python PyInstaller 产物，Rust 版从未进入部署产物。
+    $names = @("cw-daemon.exe", "cw.exe")
     $built = @()
     foreach ($name in $names) {
         $source = Join-Path $buildDir $name
