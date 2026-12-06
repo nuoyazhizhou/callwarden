@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "description": "ADR 阶段 5 存储引擎评估的固定语料清单（design §7.2）。commit 一经记录不得漂移；只能在 data_class=test 的基准数据根中索引。",
+  "data_class": "test",
+  "benchmark_data_root": {
+    "env": "CW_ADR_BENCH_DATA_ROOT",
+    "default_windows": "%USERPROFILE%\\.callwarden-bench",
+    "default_unix": "~/.callwarden-bench",
+    "marker_file": "data_root.json"
+  },
+  "corpus": [
+    {
+      "label": "callwarden",
+      "kind": "git",
+      "status": "pinned",
+      "commit": "43deccd069f11a8cc5ee600f2e3acc08f50b6394",
+      "repos": ["callwarden"],
+      "approx_files": 1700,
+      "source": "self"
+    },
+    {
+      "label": "hermes-agent",
+      "kind": "git",
+      "status": "pinned",
+      "commit": "31a161a6d2b9169dddf6633c096fe038e6925d0f",
+      "repos": ["hermes-agent"],
+      "approx_files": 2100,
+      "source": "testcode/hermes-agent"
+    },
+    {
+      "label": "orca",
+      "kind": "git",
+      "status": "pinned",
+      "commit": "02a1251c2d721a29e3b69848bc793f1e3aa21ef0",
+      "repos": ["orca"],
+      "approx_files": 3800,
+      "source": "testcode/orca"
+    },
+    {
+      "label": "gitnexus",
+      "kind": "git",
+      "status": "pinned",
+      "commit": "302969291748086e2825e8142f047a703d983dd9",
+      "repos": ["GitNexus"],
+      "approx_files": 1200,
+      "source": "testcode/GitNexus"
+    },
+    {
+      "label": "tokenslim",
+      "kind": "git",
+      "status": "not_cloned",
+      "commit": null,
+      "repos": ["TokenSlim"],
+      "approx_files": 0,
+      "source": "design-7.2（本机未克隆，未纳入本轮评估）"
+    }
+  ],
+  "synthetic_projects": [
+    {
+      "label": "multi-repo-firmware",
+      "kind": "synthetic",
+      "status": "pinned",
+      "commit": "synthetic:firmware-v1",
+      "repos": ["fw-core", "fw-app"],
+      "c_repos": 2,
+      "cross_includes": [
+        {
+          "from": "fw-app",
+          "header": "../fw-core/include/fw_core.h",
+          "to": "fw-core"
+        }
+      ]
+    }
+  ]
+}
