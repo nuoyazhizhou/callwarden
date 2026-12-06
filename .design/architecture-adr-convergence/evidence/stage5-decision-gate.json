@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "baseline_engine": "sqlite-tuned-p4096",
   "candidate_engine": "sqlite-tuned-csr",
   "config": {
@@ -10,6 +10,7 @@
     ],
     "speedup_threshold": 5.0,
     "max_regression": 0.2,
+    "w9_tolerance": 0.1,
     "frequency_source": "无归档 daemon RPC 日志；保守默认 W1 点查 + W2 一跳 + W5 文本搜索（均为读路径）"
   },
   "workloads": [
@@ -80,8 +81,24 @@
   ],
   "top_speedup_hits": 1,
   "w9": {
-    "degradations": [],
-    "note": "第 23 阶段未实现 W9 并发负载（tasks.md 18 #3 只要求 W1–W8）；按 fail-closed 视为未满足"
+    "degradations": [
+      {
+        "workload": "w1",
+        "baseline_ratio": 1.0,
+        "candidate_ratio": 1.0
+      },
+      {
+        "workload": "w2",
+        "baseline_ratio": 1.106207928197457,
+        "candidate_ratio": 1.0
+      },
+      {
+        "workload": "w3",
+        "baseline_ratio": 1.6309963099630995,
+        "candidate_ratio": 1.236842105263158
+      }
+    ],
+    "note": "W9 实测：基线 sqlite-tuned-p4096（导入 2 次）/ 候选 sqlite-tuned-csr（导入 2 次）；比例 = max(1, 并发 p95 / 静默 p95)"
   },
   "conditions": [
     {
@@ -101,8 +118,8 @@
     },
     {
       "name": "3. W9 读写并发下读负载退化不超过基线",
-      "satisfied": false,
-      "detail": "未测量：第 23 阶段未实现 W9 并发负载（tasks.md 18 #3 只要求 W1–W8）；按 fail-closed 视为未满足"
+      "satisfied": true,
+      "detail": "w1 候选 1.00 ≤ 基线 1.00（含 10% 容差）；w2 候选 1.00 ≤ 基线 1.11（含 10% 容差）；w3 候选 1.24 ≤ 基线 1.63（含 10% 容差）"
     },
     {
       "name": "4. 运维条件（嵌入式/三平台/许可证/绑定/在线备份）",
@@ -121,8 +138,7 @@
     }
   ],
   "failed_conditions": [
-    "1. 前三频繁负载至少 2 项 p95 ≤ 基线 1/5：命中 1 项：w1 1.02x < 5x；w2 1668.60x ✓；w5 0.85x < 5x",
-    "3. W9 读写并发下读负载退化不超过基线：未测量：第 23 阶段未实现 W9 并发负载（tasks.md 18 #3 只要求 W1–W8）；按 fail-closed 视为未满足"
+    "1. 前三频繁负载至少 2 项 p95 ≤ 基线 1/5：命中 1 项：w1 1.02x < 5x；w2 1668.60x ✓；w5 0.85x < 5x"
   ],
   "decision": "keep_sqlite"
 }

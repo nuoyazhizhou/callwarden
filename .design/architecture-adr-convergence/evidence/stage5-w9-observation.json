@@ -1,0 +1,20 @@
+{
+  "degradations": [
+    {
+      "workload": "w1",
+      "baseline_ratio": 1.0,
+      "candidate_ratio": 1.0
+    },
+    {
+      "workload": "w2",
+      "baseline_ratio": 1.106207928197457,
+      "candidate_ratio": 1.0
+    },
+    {
+      "workload": "w3",
+      "baseline_ratio": 1.6309963099630995,
+      "candidate_ratio": 1.236842105263158
+    }
+  ],
+  "note": "W9 实测：基线 sqlite-tuned-p4096（导入 2 次）/ 候选 sqlite-tuned-csr（导入 2 次）；比例 = max(1, 并发 p95 / 静默 p95)"
+}
