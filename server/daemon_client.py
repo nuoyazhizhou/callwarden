@@ -1237,11 +1237,11 @@ class DaemonClient:
         return result.get("callees", []) if isinstance(result, dict) else []
 
     def _sql_fallback_search_symbols(self, query, kind=None, limit=20):
-        result = self._rpc.call("mcp.daemon_client.sql_fallback_search_symbols", {
-            "query": query,
-            "kind": kind,
-            "limit": limit,
-        })
+        params = {"query": query, "kind": kind, "limit": limit}
+        # CG-D2：workspace 级灰度需要显式 workspace_instance_id（缺失时 daemon fail-closed 到 legacy）
+        if self._workspace_instance_id:
+            params["workspace_instance_id"] = self._workspace_instance_id
+        result = self._rpc.call("mcp.daemon_client.sql_fallback_search_symbols", params)
         return result.get("symbols", []) if isinstance(result, dict) else []
 
     def _sql_fallback_get_symbol(self, qualified_name):

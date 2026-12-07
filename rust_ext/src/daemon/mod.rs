@@ -229,6 +229,10 @@ pub mod fs_handlers;
 /// 对应 18 个纯本地 SQL 工具中的度量面 9 个（T02-metrics 批次）。
 pub mod metrics_handlers;
 
+/// CG-D2：`CW_CODEGRAPH_SOURCE` 灰度开关（`legacy|graph`，命令级白名单 + workspace 级灰度）。
+/// 解析只读环境变量，不打开、不写任何库文件；切回 legacy 只改解析结果（不重建库）。
+pub mod codegraph_source;
+
 /// 3.20: MCP common 面 handler（SRV-001：server mcp common Python authority → Rust daemon）
 /// 对应 `server/_mcp_common.py::_get_db_path_for_daemon` 的 Rust 下沉
 ///（`mcp.common.get_db_path_for_daemon` 返回 daemon 权威任务库路径）。

@@ -2974,13 +2974,22 @@ impl DaemonStateExt for SnapshotDaemonState {
     ) -> Result<Value, DaemonRpcError> {
         let workspace_instance_id = require_str_param(params, "workspace_instance_id")?;
         let file_path = require_str_param(params, "file_path")?;
-        // CG-A1 切面：K 层（graph.db）可用时走 view_api 读符号；
-        // 任一环节不可用（graph.db 缺失 / workspace 未建 snapshot / 无 ok
-        // parse / 路径不在视图）则返回 None 回落旧读路径（开关语义）。
-        if let Some(value) =
-            query_file_symbols_via_graph(&self.base.registry, &peer, workspace_instance_id, file_path)?
-        {
-            return Ok(value);
+        // CG-A1 切面 + CG-D2 灰度开关：仅当 `CW_CODEGRAPH_SOURCE` 对 symbol/file
+        // 灰度级解析为 graph 时才尝试 K 层；默认 legacy 不读 graph.db。
+        // 即便开关放行，K 层任一环节不可用（graph.db 缺失 / workspace 未建 snapshot /
+        // 无 ok parse / 路径不在视图）也回落旧读路径（服务连续）。
+        if crate::daemon::codegraph_source::level_allows(
+            &["symbol", "file"],
+            Some(workspace_instance_id),
+        ) {
+            if let Some(value) = query_file_symbols_via_graph(
+                &self.base.registry,
+                &peer,
+                workspace_instance_id,
+                file_path,
+            )? {
+                return Ok(value);
+            }
         }
         let (workspace_id, conn) = self.open_query_connection(peer, workspace_instance_id)?;
         query_local_file_symbols(&conn, workspace_id, file_path)

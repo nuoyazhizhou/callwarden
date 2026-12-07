@@ -9558,6 +9558,20 @@ def _handle_status(args, db):
         print(f"  files: {status.get('file_count', 0)}")
         print(f"  symbols: {status.get('symbol_count', 0)}")
         print(f"  calls: {status.get('call_count', 0)}")
+        # CG-D2 观测面：灰度开关状态 / 命令级与 workspace 级白名单 / graph.db 可用性
+        src = status.get("codegraph_source") or {}
+        if isinstance(src, dict) and src.get("source"):
+            allow = src.get("command_allowlist")
+            ws_allow = src.get("workspace_allowlist")
+            print(
+                f"  codegraph_source: {src.get('source')}"
+                f" (configured={src.get('configured_source') or 'default'}"
+                f", commands={','.join(allow) if allow else 'all'}"
+                f", workspaces={','.join(ws_allow) if ws_allow else 'all'}"
+                f", graph_db={'ok' if src.get('graph_db_exists') else 'missing'})"
+            )
+            if src.get("invalid_reason"):
+                print(f"  codegraph_source_invalid: {src.get('invalid_reason')}")
         print()
         print("  (daemon 精简状态视图;完整文件/语言/git 概览请用 cw stats / cw health-report)")
         return True

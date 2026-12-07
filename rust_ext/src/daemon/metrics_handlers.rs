@@ -91,8 +91,11 @@ pub fn handle_status(
         "SELECT COUNT(*) FROM file_instances WHERE workspace_id = ?1 AND status != 'archived'",
         workspace_id,
     )?;
-    // CG-A3 切面：K 层可用走 view_files 计数，否则保留旧表值（fail-soft）
-    if !workspace_instance_id.is_empty() {
+    // CG-A3 切面 + CG-D2 灰度：仅当 stats 级解析为 graph 时才用 K 层计数；
+    // 默认 legacy 保持旧表口径（切回 legacy 立即生效，不重建库）。
+    if !workspace_instance_id.is_empty()
+        && crate::daemon::codegraph_source::resolve("stats", Some(workspace_instance_id)).use_graph()
+    {
         if let Some(k_count) = k_layer_file_count(workspace_instance_id) {
             file_count = k_count as i64;
         }
@@ -104,6 +107,8 @@ pub fn handle_status(
     m.insert("symbol_count".into(), Value::Number(symbol_count.into()));
     m.insert("call_count".into(), Value::Number(call_count.into()));
     m.insert("file_count".into(), Value::Number(file_count.into()));
+    // CG-D2 观测面：开关状态 + 灰度级别 + graph.db 可用性（只读，不改计数口径）
+    m.insert("codegraph_source".into(), crate::daemon::codegraph_source::status_json());
     Ok(Value::Object(m))
 }
 
@@ -126,7 +131,9 @@ pub fn handle_metrics_summary(
 ) -> Result<Value, DaemonRpcError> {
     let mut summary = super::query_compat_handlers::summary_metrics_summary(conn, workspace_id)?;
     if let Some(ws) = params.get("workspace_instance_id").and_then(Value::as_str) {
-        if !ws.is_empty() {
+        if !ws.is_empty()
+            && crate::daemon::codegraph_source::resolve("stats", Some(ws)).use_graph()
+        {
             if let Some(k_count) = k_layer_file_count(ws) {
                 if let Some(obj) = summary.as_object_mut() {
                     obj.insert("file_count".to_string(), Value::Number(k_count.into()));

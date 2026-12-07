@@ -488,7 +488,16 @@ pub fn handle_sql_fallback_search_symbols(params: &Value) -> Result<Value, Daemo
     let query = require_str_param(params, "query")?;
     let kind = get_str_param(params, "kind").filter(|s| !s.is_empty());
     let limit = get_int_param_or(params, "limit", 20);
-    let db_path = resolve_db_path(params);
+    let mut db_path = resolve_db_path(params);
+    // CG-D2 灰度：search 级放行且 graph.db 可用 → 覆盖为图库路径（只读）；
+    // 默认 legacy / 未命中灰度 / 图库缺失 → 保持调用方 db_path（不中断）。
+    // 注意：workspace 白名单需要调用方显式传 `workspace_instance_id`，否则 fail-closed 到 legacy。
+    if let Some(graph_path) = crate::daemon::codegraph_source::resolve_graph_db_for(
+        "search",
+        get_str_param(params, "workspace_instance_id"),
+    ) {
+        db_path = graph_path;
+    }
     let conn = open_readonly(&db_path.to_string_lossy())?;
     // CG-C2（决策 3）：graph.db 无 symbols/symbols_fts/workspaces，
     // 转 blob_symbols FTS5 trigram（CJK/<3 字符由内部 LIKE 回退承接）。

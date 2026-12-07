@@ -3251,8 +3251,51 @@ pub fn handle_file_symbol_content(
     let workspace_instance_id = require_str_param(params, "workspace_instance_id")?;
     let file_path = require_str_param(params, "file_path")?;
     let symbol_name = require_str_param(params, "symbol_name")?;
+    // CG-D2 灰度：symbol/file 级放行时优先读 graph.db（只读独立连接）；
+    // 未命中再回落 legacy。默认 legacy 完全不读 graph.db。
+    if crate::daemon::codegraph_source::level_allows(
+        &["symbol", "file"],
+        Some(workspace_instance_id),
+    ) {
+        if let Some(graph_path) = crate::daemon::codegraph_source::graph_db_path()
+            .filter(|path| path.is_file())
+        {
+            let graph_conn = rusqlite::Connection::open_with_flags(
+                &graph_path,
+                rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY
+                    | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX,
+            )
+            .map_err(|e| {
+                DaemonRpcError::internal_error(format!(
+                    "打开 graph.db 失败 {}: {e}",
+                    graph_path.display()
+                ))
+            })?;
+            if body_read::table_present(&graph_conn, "blob_symbols") {
+                let (_, root) = resolve_workspace(registry, peer, workspace_instance_id)?;
+                let rel_path = body_read::resolve_read_relative(&root, peer.uid, file_path)?;
+                let cas_db = body_read::default_cas_db_path();
+                if let Some(value) = body_read::read_symbol_body_from_graph(
+                    &graph_conn,
+                    &root,
+                    &rel_path,
+                    symbol_name,
+                    cas_db.as_deref(),
+                )? {
+                    return Ok(value);
+                }
+            }
+            // 配置的 codegraph 库本身就是 graph.db 时，不再回落 legacy（避免误迁移图库）
+            if codegraph_db
+                .map(|path| path == graph_path.as_path())
+                .unwrap_or(false)
+            {
+                return Ok(Value::Null);
+            }
+        }
+    }
     let conn = open_codegraph_write(codegraph_db)?;
-    // ① legacy 路径：两表存在时保持既有查询与返回字段不变
+    // legacy 路径：两表存在时保持既有查询与返回字段不变
     if body_read::table_present(&conn, "symbol_contents") {
         let mut stmt = conn
             .prepare(
@@ -3287,21 +3330,6 @@ pub fn handle_file_symbol_content(
                 "end_line": end_line,
                 "content_source": "legacy",
             }));
-        }
-    }
-    // ② graph K 层路径：blob_symbols 定位 + 文件正文重切 + CAS 兜底
-    if body_read::table_present(&conn, "blob_symbols") {
-        let (_, root) = resolve_workspace(registry, peer, workspace_instance_id)?;
-        let rel_path = body_read::resolve_read_relative(&root, peer.uid, file_path)?;
-        let cas_db = body_read::default_cas_db_path();
-        if let Some(value) = body_read::read_symbol_body_from_graph(
-            &conn,
-            &root,
-            &rel_path,
-            symbol_name,
-            cas_db.as_deref(),
-        )? {
-            return Ok(value);
         }
     }
     Ok(Value::Null)
