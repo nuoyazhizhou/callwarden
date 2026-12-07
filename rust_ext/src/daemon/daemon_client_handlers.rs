@@ -490,6 +490,18 @@ pub fn handle_sql_fallback_search_symbols(params: &Value) -> Result<Value, Daemo
     let limit = get_int_param_or(params, "limit", 20);
     let db_path = resolve_db_path(params);
     let conn = open_readonly(&db_path.to_string_lossy())?;
+    // CG-C2（决策 3）：graph.db 无 symbols/symbols_fts/workspaces，
+    // 转 blob_symbols FTS5 trigram（CJK/<3 字符由内部 LIKE 回退承接）。
+    if crate::daemon::services::search::table_present(&conn, "blob_symbols") {
+        let rows = crate::daemon::services::search::query_graph_search(
+            &conn,
+            query,
+            kind,
+            limit.max(0) as usize,
+        )
+        .map_err(|e| DaemonRpcError::internal_error(format!("graph symbol search 失败: {e}")))?;
+        return Ok(json!({"symbols": rows}));
+    }
     let ws_id = resolve_workspace_id(&conn, params)?;
     // 1. FTS5 trigram 主路径（query >= 3 字符且 symbols_fts 可用）
     if let Some(fts_query) = build_fts_query(query) {

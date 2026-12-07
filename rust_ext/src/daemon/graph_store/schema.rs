@@ -36,7 +36,7 @@
 //!   （`"[1,2,3]"`），解析在视图层。
 //! 4. **ENUM**：design 的 ENUM 以 SQLite `CHECK` 约束表达。
 
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension};
 
 // ============================================
 // 错误
@@ -379,6 +379,67 @@ pub const H_TABLE_DDL: &[&str] = &[
 ];
 
 // ============================================
+// DDL：FTS5 trigram 检索（codegraph-cutover-plan §9 决策 3，CG-C2）
+// ============================================
+
+/// FTS5 trigram 全文索引 DDL（external-content，源表 `blob_symbols`）。
+///
+/// - `content='blob_symbols'` + `content_rowid='rowid'`：external-content，
+///   索引不复制正文；`blob_symbols` 是普通 rowid 表（复合主键 `(parse_id,
+///   local_id)`，非 WITHOUT ROWID）；
+/// - `tokenize='trigram'`：按 3 字符滑窗建索引，支持 ASCII 子串与 CJK；
+/// - 三个触发器保持索引与源表同步（external-content 的 `'delete'` 命令需回写旧值）；
+/// - `graph_fts_state` 记录一次性回填标记（存量库升级时避免每次 open 全量 rebuild）。
+pub const GRAPH_FTS_DDL: &[&str] = &[
+    "CREATE VIRTUAL TABLE IF NOT EXISTS blob_symbols_fts USING fts5(
+        name, local_qualified_name, signature,
+        content='blob_symbols', content_rowid='rowid', tokenize='trigram'
+    )",
+    "CREATE TRIGGER IF NOT EXISTS blob_symbols_fts_ai AFTER INSERT ON blob_symbols BEGIN
+        INSERT INTO blob_symbols_fts(rowid, name, local_qualified_name, signature)
+        VALUES (new.rowid, new.name, new.local_qualified_name, new.signature);
+    END",
+    "CREATE TRIGGER IF NOT EXISTS blob_symbols_fts_ad AFTER DELETE ON blob_symbols BEGIN
+        INSERT INTO blob_symbols_fts(blob_symbols_fts, rowid, name, local_qualified_name, signature)
+        VALUES ('delete', old.rowid, old.name, old.local_qualified_name, old.signature);
+    END",
+    "CREATE TRIGGER IF NOT EXISTS blob_symbols_fts_au AFTER UPDATE ON blob_symbols BEGIN
+        INSERT INTO blob_symbols_fts(blob_symbols_fts, rowid, name, local_qualified_name, signature)
+        VALUES ('delete', old.rowid, old.name, old.local_qualified_name, old.signature);
+        INSERT INTO blob_symbols_fts(rowid, name, local_qualified_name, signature)
+        VALUES (new.rowid, new.name, new.local_qualified_name, new.signature);
+    END",
+    "CREATE TABLE IF NOT EXISTS graph_fts_state (
+        index_name TEXT PRIMARY KEY,
+        source_rows INTEGER NOT NULL,
+        rebuilt_at REAL NOT NULL
+    )",
+];
+
+/// FTS 索引名（`graph_fts_state.index_name` 主键）。
+pub const BLOB_SYMBOLS_FTS_INDEX: &str = "blob_symbols_fts";
+
+/// 全量重建 FTS 索引（存量库在创建虚表后一次性回填）。
+pub fn rebuild_blob_symbols_fts(conn: &Connection) -> Result<(), GraphSchemaError> {
+    conn.execute_batch("INSERT INTO blob_symbols_fts(blob_symbols_fts) VALUES('rebuild')")
+        .map_err(GraphSchemaError::from_sql)?;
+    let rows: i64 = conn
+        .query_row("SELECT COUNT(*) FROM blob_symbols", [], |row| row.get(0))
+        .map_err(GraphSchemaError::from_sql)?;
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs_f64())
+        .unwrap_or(0.0);
+    conn.execute(
+        "INSERT OR REPLACE INTO graph_fts_state(index_name, source_rows, rebuilt_at)
+         VALUES (?1, ?2, ?3)",
+        rusqlite::params![BLOB_SYMBOLS_FTS_INDEX, rows, now],
+    )
+    .map_err(GraphSchemaError::from_sql)?;
+    Ok(())
+}
+
+// ============================================
 // 初始化
 // ============================================
 
@@ -386,9 +447,26 @@ pub const H_TABLE_DDL: &[&str] = &[
 ///
 /// 不设置 journal_mode / synchronous——由打开方按部署策略决定。
 pub fn ensure_graph_schema(conn: &Connection) -> Result<(), GraphSchemaError> {
-    for ddl in K_TABLE_DDL.iter().chain(H_TABLE_DDL.iter()) {
+    for ddl in K_TABLE_DDL
+        .iter()
+        .chain(H_TABLE_DDL.iter())
+        .chain(GRAPH_FTS_DDL.iter())
+    {
         conn.execute_batch(ddl)
             .map_err(GraphSchemaError::from_sql)?;
+    }
+    // 存量库一次性回填：FTS 虚表刚创建时索引为空，而 blob_symbols 已有行。
+    // 有 `graph_fts_state` 标记后不再重建（后续写入由触发器同步）。
+    let marked: Option<i64> = conn
+        .query_row(
+            "SELECT source_rows FROM graph_fts_state WHERE index_name = ?1",
+            [BLOB_SYMBOLS_FTS_INDEX],
+            |row| row.get(0),
+        )
+        .optional()
+        .map_err(GraphSchemaError::from_sql)?;
+    if marked.is_none() {
+        rebuild_blob_symbols_fts(conn)?;
     }
     Ok(())
 }
@@ -434,7 +512,121 @@ mod tests {
         for t in GRAPH_K_TABLES.iter().chain(H_LAYER_TABLES.iter()) {
             assert!(tables.iter().any(|n| n == t), "表 {t} 必须存在");
         }
-        assert_eq!(tables.len(), GRAPH_K_TABLES.len() + H_LAYER_TABLES.len());
+        // CG-C2（决策 3）：额外 1 张 FTS5 虚表（另有影子表）+ 1 张回填标记表
+        assert!(
+            tables.iter().any(|n| n == BLOB_SYMBOLS_FTS_INDEX),
+            "FTS5 虚表必须存在"
+        );
+        assert!(tables.iter().any(|n| n == "graph_fts_state"));
+        assert!(
+            tables.len() > GRAPH_K_TABLES.len() + H_LAYER_TABLES.len(),
+            "FTS5 虚表/影子表/标记表必须计入"
+        );
+    }
+
+    /// FTS5 触发器：insert/update/delete 与源表同步（external-content）
+    #[test]
+    fn fts_triggers_keep_index_in_sync() {
+        let conn = mem_db();
+        ensure_graph_schema(&conn).expect("初始化");
+        let count = |conn: &Connection, term: &str| -> i64 {
+            conn.query_row(
+                "SELECT COUNT(*) FROM blob_symbols_fts WHERE blob_symbols_fts MATCH ?1",
+                [term],
+                |row| row.get(0),
+            )
+            .expect("FTS 查询")
+        };
+        conn.execute_batch(
+            "INSERT INTO blob_parses (blob_id, language, parser_fingerprint, status)
+             VALUES (10, 'rust', 'fp-1', 'ok');
+             INSERT INTO blob_symbols
+                 (parse_id, local_id, symbol_hash, name, local_qualified_name,
+                  kind, visibility, start_line, end_line, start_col, end_col,
+                  signature, depth)
+             VALUES (1, 1, 'h1', 'alpha_fn', 'm.alpha_fn', 'function', 'public',
+                     1, 2, 0, 0, 'fn alpha_fn()', 0);",
+        )
+        .expect("插入符号");
+        assert_eq!(count(&conn, "\"alpha_fn\""), 1, "insert 触发器必须建索引");
+
+        conn.execute(
+            "UPDATE blob_symbols
+             SET name = 'beta_fn', local_qualified_name = 'm.beta_fn', signature = 'fn beta_fn()'
+             WHERE parse_id = 1 AND local_id = 1",
+            [],
+        )
+        .expect("更新符号");
+        assert_eq!(count(&conn, "\"alpha_fn\""), 0, "update 必须删除旧索引项");
+        assert_eq!(count(&conn, "\"beta_fn\""), 1, "update 必须写入新索引项");
+
+        conn.execute("DELETE FROM blob_symbols WHERE parse_id = 1 AND local_id = 1", [])
+            .expect("删除符号");
+        assert_eq!(count(&conn, "\"beta_fn\""), 0, "delete 必须移除索引项");
+    }
+
+    /// trigram 支持 ASCII 子串（3 字符以上）匹配
+    #[test]
+    fn fts_trigram_matches_substring() {
+        let conn = mem_db();
+        ensure_graph_schema(&conn).expect("初始化");
+        conn.execute_batch(
+            "INSERT INTO blob_parses (blob_id, language, parser_fingerprint, status)
+             VALUES (10, 'rust', 'fp-1', 'ok');
+             INSERT INTO blob_symbols
+                 (parse_id, local_id, symbol_hash, name, local_qualified_name,
+                  kind, visibility, start_line, end_line, start_col, end_col,
+                  signature, depth)
+             VALUES (1, 1, 'h1', 'abcdefgh', 'mod.abcdefgh', 'function', 'public',
+                     1, 2, 0, 0, 'fn abcdefgh()', 0);",
+        )
+        .expect("插入符号");
+        let matched: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM blob_symbols_fts WHERE blob_symbols_fts MATCH '\"cdef\"'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("子串查询");
+        assert_eq!(matched, 1, "trigram 必须支持子串命中");
+    }
+
+    /// rebuild 幂等且登记回填标记；第二次 ensure 不重复重建
+    #[test]
+    fn fts_rebuild_marks_state_and_is_idempotent() {
+        let conn = mem_db();
+        ensure_graph_schema(&conn).expect("初始化");
+        conn.execute_batch(
+            "INSERT INTO blob_parses (blob_id, language, parser_fingerprint, status)
+             VALUES (10, 'rust', 'fp-1', 'ok');
+             INSERT INTO blob_symbols
+                 (parse_id, local_id, symbol_hash, name, local_qualified_name,
+                  kind, visibility, start_line, end_line, start_col, end_col,
+                  signature, depth)
+             VALUES (1, 1, 'h1', 'gamma_fn', 'm.gamma_fn', 'function', 'public',
+                     1, 2, 0, 0, 'fn gamma_fn()', 0);",
+        )
+        .expect("插入符号");
+
+        rebuild_blob_symbols_fts(&conn).expect("重建");
+        rebuild_blob_symbols_fts(&conn).expect("重复重建必须幂等");
+        ensure_graph_schema(&conn).expect("再次初始化");
+        let rows: i64 = conn
+            .query_row(
+                "SELECT source_rows FROM graph_fts_state WHERE index_name = ?1",
+                [BLOB_SYMBOLS_FTS_INDEX],
+                |row| row.get(0),
+            )
+            .expect("回填标记");
+        assert_eq!(rows, 1);
+        let matched: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM blob_symbols_fts WHERE blob_symbols_fts MATCH '\"gamma_fn\"'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("重建后查询");
+        assert_eq!(matched, 1);
     }
 
     /// 全库零外键（Req 4.6；复用 graph_access 守卫）
@@ -671,6 +863,12 @@ mod tests {
         let ro = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX;
         let conn = Connection::open_with_flags(&path, ro).expect("只读重开");
         let tables = existing_tables(&conn).expect("列表");
-        assert_eq!(tables.len(), GRAPH_K_TABLES.len() + H_LAYER_TABLES.len());
+        for t in GRAPH_K_TABLES.iter().chain(H_LAYER_TABLES.iter()) {
+            assert!(tables.iter().any(|n| n == t), "表 {t} 必须存在");
+        }
+        assert!(
+            tables.iter().any(|n| n == BLOB_SYMBOLS_FTS_INDEX),
+            "FTS5 虚表必须随库持久化"
+        );
     }
 }
