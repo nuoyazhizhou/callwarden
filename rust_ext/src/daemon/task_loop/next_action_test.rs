@@ -510,6 +510,86 @@ fn review_with_non_reviewer_lease_projects_review_pending() {
 }
 
 #[test]
+fn review_wait_card_carries_contract_projection() {
+    // REQ-GAP（2026-12-07 W9 复审）：review 态存在非 reviewer 角色 active lease 时，
+    // WAIT 卡此前把 task_contract/role_contract 置空；客户端会把投影省略误判为合同缺失，
+    // 进而触发错误的 contract-bootstrap。治理库实际齐全（Task Contract rev1 + Role
+    // Contract lineage/binding），因此 WAIT 卡必须与 review/adjudication 卡一致携带投影。
+    // 该用例固化真实形态：lineage 以治理角色 executor 登记，残留 lease 用 runtime 角色 implementer。
+    let mut conn = fresh_db();
+    setup_task(&mut conn, "t-1");
+    let rcr = setup_contract(&mut conn, "t-1", "executor");
+    setup_task_contract(&conn, "t-1", "tc-t-1");
+    setup_step(&conn, "t-1", 1, "implement", "pending");
+    setup_binding(&mut conn, "t-1", "1", &rcr, "req-c-wait-projection");
+    set_task_status(&conn, "t-1", "review");
+    setup_lease(&conn, "L-1", "implementer", "token-1", 1, "agent-1", "sess-1", "model-1", 1e18);
+
+    let resp = evaluate_next_action(&conn, "ws-inst-1", "t-1").expect("evaluate 应成功");
+
+    // WAIT 语义与结论不变：仍是等当前租约释放。
+    assert_eq!(resp["decision"], serde_json::json!("WAITING"));
+    assert_eq!(resp["action"], serde_json::json!("WAIT"));
+    assert_eq!(
+        resp["routing"]["next_action"],
+        serde_json::json!("wait_for_current_lease")
+    );
+    assert_eq!(resp["workflow_status"], serde_json::json!("review_pending"));
+    // 契约投影必须非空，且与治理库中的真实记录一致。
+    assert!(
+        resp["task_contract"].is_object(),
+        "WAIT 卡必须携带 Task Contract 投影，不得置空: {resp}"
+    );
+    assert_eq!(resp["task_contract"]["id"], serde_json::json!("tc-t-1"));
+    assert_eq!(resp["task_contract"]["revision"], serde_json::json!(1));
+    assert!(
+        resp["role_contract"].is_object(),
+        "WAIT 卡必须携带持有角色的 Role Contract 投影，不得置空: {resp}"
+    );
+    assert_eq!(resp["role_contract"]["revision_id"], serde_json::json!(rcr));
+    // 既有 reason 文案不变：合同可解析时不得追加截断标记。
+    let reasons = resp["blocking_reasons"]
+        .as_array()
+        .expect("blocking_reasons 必存在");
+    assert_eq!(reasons.len(), 1, "合同可解析时不得追加截断标记: {reasons:?}");
+    assert!(!serde_json::to_string(&resp).unwrap().contains("token-1"));
+}
+
+#[test]
+fn review_wait_card_marks_truncated_projection_when_role_contract_missing() {
+    // fail-closed 例外分支：持有角色在治理库中确实没有可验证 lineage 时，不得伪造契约，
+    // 必须在 blocking_reasons 显式标记 projection_truncated，供客户端区分"缺合同"与"投影截断"。
+    let mut conn = fresh_db();
+    setup_task(&mut conn, "t-1");
+    let rcr = setup_contract(&mut conn, "t-1", "reviewer");
+    setup_task_contract(&conn, "t-1", "tc-t-1");
+    setup_step(&conn, "t-1", 1, "implement", "pending");
+    setup_binding(&mut conn, "t-1", "1", &rcr, "req-c-wait-truncated");
+    set_task_status(&conn, "t-1", "review");
+    setup_lease(&conn, "L-1", "implementer", "token-1", 1, "agent-1", "sess-1", "model-1", 1e18);
+
+    let resp = evaluate_next_action(&conn, "ws-inst-1", "t-1").expect("evaluate 应成功");
+
+    assert_eq!(resp["decision"], serde_json::json!("WAITING"));
+    assert!(resp["task_contract"].is_object(), "Task Contract 仍应投影");
+    assert_eq!(
+        resp["role_contract"],
+        serde_json::Value::Null,
+        "不得伪造不存在的 Role Contract"
+    );
+    let reasons = resp["blocking_reasons"]
+        .as_array()
+        .expect("blocking_reasons 必存在");
+    assert!(
+        reasons.iter().any(|item| item
+            .as_str()
+            .map(|text| text.contains("projection_truncated: role_contract"))
+            .unwrap_or(false)),
+        "缺失 Role Contract 时必须在 blocking_reasons 标记投影截断: {reasons:?}"
+    );
+}
+
+#[test]
 fn review_without_contract_still_governance_blocked() {
     // REQ-GATE-HOLDER-REPORT（AC-4 反向不放松）：本修复不得把"缺合同的裸卡"洗白。
     // 无 Task/Role Contract 时仍是 BLOCKED/NONE，投影保持 governance_blocked。

@@ -509,6 +509,39 @@ fn resolve_lineage_role_contract(
     ))
 }
 
+/// WAIT 卡的持有角色 Role Contract 解析（REQ-GAP 2026-12-07）。
+///
+/// 持有角色可能以 runtime lease role（`implementer`/`tester`/`evidence`）或治理角色
+/// （`executor`/`reviewer`/`adjudicator`）出现，而 `role_contract_lineages.role` 的历史
+/// 登记口径两种都存在：现行自举任务写治理角色 `executor`，早期执行线写 `implementer`。
+/// 因此按「治理角色 → 原始持有角色 → 同一治理角色的其余 runtime 别名」顺序查找唯一
+/// 可验证 revision；都不成立时返回 None（调用方标记 `projection_truncated`，
+/// 绝不伪造不存在的契约）。
+fn resolve_wait_role_contract(
+    conn: &Connection,
+    workspace_id: i64,
+    task_id: &str,
+    holder_role: &str,
+) -> Result<Option<RoleContractProjection>, DaemonRpcError> {
+    let governance = runtime_role(holder_role);
+    let mut candidates: Vec<&str> = Vec::new();
+    if !governance.is_empty() {
+        candidates.push(governance);
+    }
+    if !holder_role.is_empty() {
+        candidates.push(holder_role);
+    }
+    if governance == "executor" {
+        candidates.extend(["implementer", "tester", "evidence"]);
+    }
+    for role in candidates {
+        if let Some(rc) = resolve_lineage_role_contract(conn, workspace_id, task_id, role)? {
+            return Ok(Some(rc));
+        }
+    }
+    Ok(None)
+}
+
 // ---------------------------------------------------------------------------
 // unresolved failed step / remediation（复刻 claim.rs 私有语义；§3.4 / §6）
 // ---------------------------------------------------------------------------
@@ -781,16 +814,20 @@ fn wait_if_active_lease(
     workspace_id: i64,
     task_id: &str,
     task_status: &str,
+    tc: (String, i64, String),
     prerequisites: Value,
 ) -> Result<Option<Value>, DaemonRpcError> {
     match active_lease_role(conn, workspace_id, task_id)? {
         Some(holder) => {
             let step = first_claimable_step(conn, task_id)?.unwrap_or_default();
             Ok(Some(wait_outcome(
+                conn,
+                workspace_id,
                 task_id,
                 task_status,
                 &step,
                 &holder,
+                tc,
                 prerequisites,
             )?))
         }
@@ -1243,22 +1280,39 @@ fn claim_outcome(
     Ok(value)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn wait_outcome(
+    conn: &Connection,
+    workspace_id: i64,
     task_id: &str,
     task_status: &str,
     step_id: &str,
     holder_role: &str,
+    tc: (String, i64, String),
     prerequisites: Value,
 ) -> Result<Value, DaemonRpcError> {
+    // REQ-GAP（2026-12-07）：WAIT 卡与 review/adjudication 卡保持一致携带契约投影。
+    // 此前置空会让客户端把"投影省略"误判为 Task/Role Contract 缺失，进而走错误的
+    // contract-bootstrap 路径。持有角色没有可验证 lineage 时不得伪造：保留 null 并在
+    // blocking_reasons 显式标记 projection_truncated（fail-closed 例外分支）。
+    let role_contract = resolve_wait_role_contract(conn, workspace_id, task_id, holder_role)?;
+    let mut blocking_conditions = vec![format!(
+        "task 存在 active 未过期 lease（持有角色 {holder_role}），等待其释放"
+    )];
+    if role_contract.is_none() {
+        blocking_conditions.push(format!(
+            "projection_truncated: role_contract（持有角色 {holder_role} 无唯一可验证的 Role Contract lineage，WAIT 卡仅投影 Task Contract）"
+        ));
+    }
     let r = Rendered {
         decision: "WAITING",
         action: "WAIT",
         required_role: Some(holder_role.to_string()),
         step_id: Some(step_id.to_string()),
-        task_contract: None,
-        role_contract: None,
+        task_contract: Some(tc),
+        role_contract,
         verdict_eligibility: "not_evaluated",
-        blocking_conditions: vec![format!("task 存在 active 未过期 lease（持有角色 {holder_role}），等待其释放")],
+        blocking_conditions,
         prerequisites,
         revision_hint: None,
         next_role: None,
@@ -1673,7 +1727,16 @@ fn evaluate_next_action_inner(
                         claim_outcome(task_id, &task_status, &step_id, tc, rc, "remediation", prerequisites)
                     }
                     StepResolution::Waiting { holder_role } => {
-                        wait_outcome(task_id, &task_status, &step_id, &holder_role, prerequisites)
+                        wait_outcome(
+                            conn,
+                            workspace_id,
+                            task_id,
+                            &task_status,
+                            &step_id,
+                            &holder_role,
+                            tc,
+                            prerequisites,
+                        )
                     }
                     StepResolution::Blocked { reason } => {
                         blocked(task_id, &task_status, reason, prerequisites)
@@ -1733,10 +1796,13 @@ fn evaluate_next_action_inner(
                 return review_outcome(task_id, &task_status, tc, rc, prerequisites);
             }
             return Ok(wait_outcome(
+                conn,
+                workspace_id,
                 task_id,
                 &task_status,
                 &first_claimable_step(conn, task_id)?.unwrap_or_default(),
                 &holder,
+                tc.clone(),
                 prerequisites,
             )?);
         }
@@ -1852,9 +1918,14 @@ fn evaluate_next_action_inner(
         // 非 applied 状态（本分支外）或非 adjudicator holder 时规则 6 原样生效。
         let lease_holder = active_lease_role(conn, workspace_id, task_id)?;
         if lease_holder.as_deref() != Some("adjudicator") {
-            if let Some(wait) =
-                wait_if_active_lease(conn, workspace_id, task_id, &task_status, prerequisites.clone())?
-            {
+            if let Some(wait) = wait_if_active_lease(
+                conn,
+                workspace_id,
+                task_id,
+                &task_status,
+                tc.clone(),
+                prerequisites.clone(),
+            )? {
                 return Ok(wait);
             }
         }
@@ -1889,7 +1960,16 @@ fn evaluate_next_action_inner(
                 claim_outcome(task_id, &task_status, &step_id, tc, rc, "remediation", prerequisites)
             }
             StepResolution::Waiting { holder_role } => {
-                wait_outcome(task_id, &task_status, &step_id, &holder_role, prerequisites)
+                wait_outcome(
+                    conn,
+                    workspace_id,
+                    task_id,
+                    &task_status,
+                    &step_id,
+                    &holder_role,
+                    tc.clone(),
+                    prerequisites,
+                )
             }
             StepResolution::Blocked { reason } => {
                 blocked(task_id, &task_status, reason, prerequisites)
@@ -1914,11 +1994,20 @@ fn evaluate_next_action_inner(
         task_id,
         &task_status,
         &step_id,
-        tc,
+        tc.clone(),
         match resolve_or_block_step(conn, workspace_id, task_id, &step_id)? {
             StepResolution::Ready(rc) => rc,
             StepResolution::Waiting { holder_role } => {
-                return wait_outcome(task_id, &task_status, &step_id, &holder_role, prerequisites);
+                return wait_outcome(
+                    conn,
+                    workspace_id,
+                    task_id,
+                    &task_status,
+                    &step_id,
+                    &holder_role,
+                    tc.clone(),
+                    prerequisites,
+                );
             }
             StepResolution::Blocked { reason } => {
                 return blocked(task_id, &task_status, reason, prerequisites);
