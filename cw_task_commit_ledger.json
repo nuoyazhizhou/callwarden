@@ -5848,5 +5848,20 @@
     "updated_at": "2026-12-07",
     "evidence_path": "deliverables/software-company/wait_card_contract_projection_evidence_20261207.md",
     "evidence_hash": "c43f8d40bb991f1762190d31eb71bf06b24dd6ca03802e494f14b529accccee7"
+  },
+  "t1796601620020_review_state_orphan_lease_recovery_20261207": {
+    "task_id": "T-1796601620020-9436bb3c",
+    "step_id": "S-1796601620025-9484ce58,S-1796601620025-94856458,S-1796601620025-948591a8",
+    "commit_id": "7e515d0cf956e0f6e6f6928734f498a744ebdd41",
+    "status": "new_in_master",
+    "report_request_id": "req-5727bbf0c204,req-ff97ed1386f2,req-79feb6eb4417",
+    "scope": "rust_ext/src/daemon/task_collab_lease.rs；rust_ext/src/daemon/task_collab_tests_governance.rs",
+    "evidence_sha256": "b380cb730c0a47d79a9fc004ceca5789d86de0ee0ed6799e509c3767abf4b63c",
+    "verified_status": "review 态残留 executor lease 授权撤销路径补齐（状态门禁放行 review + 非 reviewer stale lease 撤销 + claim_recovered/lease_released 审计链 + 响应投影 lease_status/expired_leases）；review_state_orphan 2 passed；全量 2710 passed / 5 failed（5 个均为基线 70cfddf 预存，已在干净 worktree 复跑确认与本次修改无关）",
+    "note": "message includes task_id；3 files changed, 622 insertions, 5 deletions；修复前复现错误码 task_conflict（Task 处于不可 recovery 状态 (review)）；行为差异如实记录：lease.acquire 实际无状态门禁，fresh holder 由 E_LEASE_ACTIVE_EXISTS 挡住；rustfmt 全文件重排已按 hunk 过滤撤销，最终 diff 仅功能修改",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+    "updated_at": "2026-12-07",
+    "evidence_path": "deliverables/software-company/review_state_orphan_lease_recovery_evidence_20261207.md",
+    "evidence_hash": "b380cb730c0a47d79a9fc004ceca5789d86de0ee0ed6799e509c3767abf4b63c"
   }
 }
