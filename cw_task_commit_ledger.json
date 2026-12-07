@@ -5863,5 +5863,20 @@
     "updated_at": "2026-12-07",
     "evidence_path": "deliverables/software-company/review_state_orphan_lease_recovery_evidence_20261207.md",
     "evidence_hash": "b380cb730c0a47d79a9fc004ceca5789d86de0ee0ed6799e509c3767abf4b63c"
+  },
+  "t1796655776892_cgc1_delivery_20261207": {
+    "task_id": "T-1796655776892-f5505fa0",
+    "step_id": "S-1796655776898-f5b56b34,S-1796655776898-f5b6998c,S-1796655776898-f5b700ac,S-1796655776898-f5b72d34,S-1796655776898-f5b75188",
+    "commit_id": "b624f6a55a8a5ac3e9ac843224e27cfc34a94b36",
+    "status": "new_in_master",
+    "report_request_id": "req-f9b2ff18a5f1,req-96499ad24556,req-f1c203583724,req-a03bc1289cd4,req-41c593abccf7",
+    "scope": "rust_ext/src/daemon/fs_body_read.rs（新增三级回源）；rust_ext/src/daemon/fs_handlers.rs（handle_file_read 三级回源 + 可选 commit；handle_file_symbol_content graph 行范围重切 + CAS 兜底）",
+    "evidence_sha256": "f0c7eb9d30d8d23acab5140383e835f6acff25a8f07f669154ac005d71597201",
+    "verified_status": "executor 5/5 步骤完成；body_read 8 passed / 0 failed；daemon::fs_handlers 72 passed / 1 ignored；cargo check --lib 通过；真实仓 50 文件磁盘 vs git HEAD blob 逐字节 50/50 一致；reviewer/adjudicator 待执行",
+    "note": "message includes task_id；6 files changed, 877 insertions, 51 deletions；CAS 文件正文结构性 miss（两版 DDL 无正文列）如实报告不伪造；符号正文 CAS 可命中 cas_symbol_contents；daemon/mod.rs 未改（#[path] 挂载）",
+    "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261203",
+    "updated_at": "2026-12-07",
+    "evidence_path": ".design/architecture-adr-convergence/evidence/cgc1-checkpoint.md",
+    "evidence_hash": "f0c7eb9d30d8d23acab5140383e835f6acff25a8f07f669154ac005d71597201"
   }
 }
