@@ -132,9 +132,31 @@
     "note": "daemon.json 54D4F534..2038 -> EE02040F..D22E; exe E6744F6D.. -> 89CC0D8B..(55747072B); 回滚物 previous-20261208_073905 + daemon.json.bak-cgd1p-20261208_073905; 未触碰 EPIC T-1796108999469-6b442af4",
     "recorded_at": "2026-12-08T08:10:00+08:00"
   },
+  "t1796686653832_cgd1p_runtime_closed_20261208": {
+    "task_id": "T-1796686653832-0e661544",
+    "commit_id": "2961b0bbcd110d148b61ed4fc54fd6503596d1f2",
+    "status": "new_in_master",
+    "scope": "CG-D1P-RUNTIME 闭环：任务库权威统一（daemon.json task_db_path=callwarden.db）+ runtime 部署（89CC0D8B…）",
+    "evidence_files": [
+      ".design/architecture-adr-convergence/evidence/cgd1p-runtime-precheck.md",
+      ".design/architecture-adr-convergence/evidence/cgd1p-runtime-deploy.md",
+      ".design/architecture-adr-convergence/evidence/cgd1p-runtime-verify.md",
+      ".design/architecture-adr-convergence/evidence/cgd1p-runtime-checkpoint.md",
+      ".design/architecture-adr-convergence/evidence/cgd1p_runtime_reviewer_verdicts.py"
+    ],
+    "reviewer_verdict_ids": [
+      "V-224befb989edfb492dd1d0bd",
+      "V-f8a1ba2223eeaf19994d0834",
+      "V-c7cc00f59a8052635e1a91be",
+      "V-5468f78bc76aa547a7368e8a"
+    ],
+    "verified_status": "closed; 4/4 steps done; 4 blind_first_pass verdicts pass (events 1147-1150); reviewer_pass handoff event 21592; adjudicator_accepted event 21595; applied 1796687121.3 -> closed 1796687124.7; 干净 env 3 次重启不丢卡; C1/C2/D2 冒烟通过; graph.db/cas.db sha256 unchanged",
+    "note": "缺口处置：G-D2-ENV-1/ENV-2、G-D1-5 已修复；G-D2-ENV-3 部分（FTS 转 T-1796686658959-3ffdd30c）；未触碰 EPIC T-1796108999469-6b442af4",
+    "recorded_at": "2026-12-08T08:20:00+08:00"
+  },
   "schema_version": 1,
   "description": "Call Warden task_id <-> commit_id 恢复台账（新纪律）。每次完成一个任务即追加/刷新 entry，损失隔离到单任务；不做整批 200+ 重做。",
-  "updated_at": "2026-12-08T08:10:00+08:00",
+  "updated_at": "2026-12-08T08:20:00+08:00",
   "discipline": {
     "rule": "完成一次刷新一次：git commit 后立即把 task_id 与 commit_id 关联写入本台账（并可选同步到 cw 库 task_evidence_events）",
     "loss_isolation": "即便后续 git prune/重建，也能按台账逐任务恢复或重做，而非全部重来"
