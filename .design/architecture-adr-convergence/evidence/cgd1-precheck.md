@@ -119,3 +119,8 @@
 6. 完成后重跑本卡 precheck → test → verify → audit。
 
 本卡不越权创建上述任务卡；缺口 owner_route=planner（§6）。
+
+> **投影缺口（登记）**：`executor_blocked_to_user` handoff 落账后（event 已接受），
+> lease 释放后 `task.next-action` 仍投影为 `current_role=executor / claim_current_step`，
+> `matches_current_routing=false`。即当前 daemon 的 `executor_blocked_to_user` 不是持久阻塞态，
+> 后续 Executor 不应据此重复领取。D1/D3 在缺口修复前不得 claim 下一步。
