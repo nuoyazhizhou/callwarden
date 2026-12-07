@@ -5878,5 +5878,20 @@
     "updated_at": "2026-12-07",
     "evidence_path": ".design/architecture-adr-convergence/evidence/cgc1-checkpoint.md",
     "evidence_hash": "f0c7eb9d30d8d23acab5140383e835f6acff25a8f07f669154ac005d71597201"
+  },
+  "t1796655777228_cgc2_delivery_20261207": {
+    "task_id": "T-1796655777228-095ac9f4",
+    "step_id": "S-1796655777234-09b7fafc,S-1796655777234-09b911e4,S-1796655777234-09b982c8,S-1796655777234-09b9d278",
+    "commit_id": "8e4cec496d9d37eef2f46def3cfb276d5aebfaff",
+    "status": "new_in_master",
+    "report_request_id": "req-772d9f11a361,req-cbe63736d459,req-6efcce965529",
+    "scope": "graph_store/schema.rs（FTS5 trigram 虚表+触发器+一次性 rebuild 标记）；services/search.rs（query_graph_search：最新快照∪overlay、CJK/<3 LIKE 回退、module_path 派生）；daemon_client_handlers.rs（fallback 搜索 graph 分支）",
+    "evidence_sha256": "bc2ed7efad121cf3d5d103a341ce3789587091f0028cfd72902ea96f9a8fff87",
+    "verified_status": "executor 4/4 步骤完成；services::search 10 passed；graph_store::schema 13 passed；daemon_client_handlers 26 passed；真实 graph.db 副本 14,156 对照符号 8 查询 Top-20 差异 0/110=0%；reviewer/adjudicator 待执行",
+    "note": "message includes task_id；6 files changed, 864 insertions, 4 deletions；trigram 子串增强按决策 3 记录；真实库残差归因摄入覆盖/legacy 重复行/qualified_name 内嵌绝对路径",
+    "executor": "executor-adr-s3 / executor-adr-s3-inst1 / executor-adr-s3-20261203",
+    "updated_at": "2026-12-07",
+    "evidence_path": ".design/architecture-adr-convergence/evidence/cgc2-checkpoint.md",
+    "evidence_hash": "bc2ed7efad121cf3d5d103a341ce3789587091f0028cfd72902ea96f9a8fff87"
   }
 }
