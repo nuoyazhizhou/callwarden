@@ -760,4 +760,41 @@ Adjudicator 门禁核验：3 steps 全 done、2 子任务（T-1796368918742-9733
 - verdict.submit 的 `contract_hash` 必须带 `sha256:` 前缀（与 task_contract_revisions 精确匹配），
   `get_role_view` 返回的裸 hash 直接传会报 `E_TASK_CONTRACT_BINDING_INVALID`。
 
+## 19.7 权威库对账与 fix_defect 收口（2026-12-07）
+
+### 背景
+
+§19.6 的四角色闭环记录写入了当时的旁路治理库副本；daemon 权威库 `callwarden.db` 中本检查点
+仍为 5/6，仅剩 `fix_defect` step `S-1f645670af69adee948d2f69`（source verdict
+`V-78af771532bb75ec306cddcf`，5 条 finding）。本节记录权威库口径的逐条对账与收口依据。
+
+### 本次复核（只读）
+
+- 提交存在性：`9c103ab`（T-1796368918742 权威库路径）、`b414942`（切库回归）、`cb79073`（§19 回滚演练）、
+  `401512e`、`811bafc`（§19.6 闭环记录）、`eee32f0`（G-3 基线）、`0701d73`、`fdf411d` 全部为 commit。
+- 关键输出文件实测内容：
+  - `t18_rollback_drill_output.txt`：`drill_ok=true`、`file_count_fallback=2563`、`search_rc=0`；
+  - `t18_graph_rebuild_output.txt`：`rebuild_ok=true`、`snapshot_id=1`、`entry_count=1473`、`k_file_count=1479`；
+  - `t18_move_rollback_output.txt`：`rollback_ok=true`、`file_count=1479`、`search_rc=0`、`task_show_rc=0`。
+- 整改任务状态（权威库）：`T-1796342273492-c2868f48`（G-1/G-2/G-4）、
+  `T-1796342279049-0dbbcb08`（G-3）、`T-1796368918742-9733db08`（G-5 权威库路径）均为 `closed`。
+
+### finding 逐条处置
+
+| finding | 处置 | 依据 |
+| --- | --- | --- |
+| G-1（capability_gap） | 已闭环：daemon RPC + CLI 迁移/比对/切换执行入口交付 | `T-1796342273492-c2868f48` closed；§12.1、§13 |
+| G-3（missing_baseline） | 已闭环：W1–W8 具体负载与阶段 0 基线归档，#3 判定 PASS | `T-1796342279049-0dbbcb08` closed；§15.1–15.3 |
+| G-2（sequence_gap） | 回滚语义已实测 PASS；真实生产切换并入 C 组 + CG-D3 | §19.2、§19.3 |
+| A-1（authorization_required） | 用户已授权移库（2026-12-06），移库实测与回滚 PASS，最终移库移交 CG-D3 观察期 | §19.2、§19.3 |
+| G-4（documentation_gap，minor） | 文档缺口并入 G-1 任务并已 closed | §12.1 |
+
+### 结论
+
+- 修复动作已全部完成，验收矩阵为 **5/6 PASS**；#6 处置为「回滚演练已 PASS、最终移库待 CG-D3」。
+- **残留排期缺口（owner_route=planner）**：CG-D3（停写旧库 → 观察期 ≥7 天 → 移库）尚未在
+  `callwarden.db` 建立任务卡，需 Planner 在后续阶段任务链登记。该缺口不阻塞本 fix_defect 收口，
+  但必须在阶段 4/5 推进中跟踪，避免 #6 永久悬空。
+- 本节新增后，证据文件 sha256 更新；报告与复审均以新 hash 为准。
+
 
