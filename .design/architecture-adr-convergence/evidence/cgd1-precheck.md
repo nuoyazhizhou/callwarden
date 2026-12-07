@@ -1,0 +1,108 @@
+# CG-D1 precheck：全量双读对拍回归（A+B+C 命令矩阵）
+
+- 任务：`T-1796655786003-145dc7b4`「[ADR-S3] CG-D1：全量双读对拍回归（A+B+C 命令矩阵）」
+- 步骤：`S-1796655786010-14cae8d0`（precheck，序号 0）
+- Executor：`executor-adr-s3` / `executor-adr-s3-inst1` / `executor-adr-s3-20261203`
+- 日期：2026-12-07
+- 性质：只读核验（治理库 SQL 只读 + 生产库 `mode=ro` + 仓库静态检索），**零生产代码改动、零生产数据写入**
+- 结论：**PRECHECK FAILED（fail-closed）**——卡内前置「A/B/C 组相关卡全部 closed」未满足，
+  且生产数据面存在集合级覆盖缺口；本步不进入 test/verify/audit，缺口登记见 §6
+
+## 1. 前置核验：A/B/C 组卡清单（权威任务库 `governance.db` 只读查询）
+
+| 组 | 卡 | 任务 ID | 状态 |
+| --- | --- | --- | --- |
+| A | CG-A0 K-native 只读视图 | `T-1796380203323-fc9ffb78` | closed |
+| A | CG-A1 `query.file` 符号查询走 K 层 | `T-1796108999469-6b442af4-sub-1` | closed |
+| A | CG-A2 raw_calls 走 `blob_raw_calls` | `T-1796108999469-6b442af4-sub-2` | closed |
+| A | CG-A3 stats 基础计数走 K 层 | `T-1796108999469-6b442af4-sub-3` | closed |
+| B | CG-B0 `file_instance_map`（G1） | — | **不存在**（`title LIKE '%CG-B%'` = 0 行） |
+| B | CG-B1 版本化符号/调用查询 | — | **不存在** |
+| B | CG-B2 impact / evolution / tests | — | **不存在** |
+| B | CG-B3 orphan / heatmap / comment-coverage | — | **不存在** |
+| C | CG-C1 正文三级回源 | `T-1796655776892-f5505fa0` | closed |
+| C | CG-C2 FTS5 trigram 检索 | `T-1796655777228-095ac9f4` | closed |
+| C | CG-C3 符号 id 口径 | — | **不存在**（`title LIKE '%CG-C3%'` = 0 行） |
+| D | CG-D1（本卡） | `T-1796655786003-145dc7b4` | open |
+| D | CG-D2 灰度开关 | `T-1796655786359-29a34824` | open |
+| D | CG-D3 停写/观察期/移库 | `T-1796654835333-bc0f8c10` | open |
+
+- 代码侧复核：`file_instance_map` 在 `rust_ext/src/daemon/graph_store/` 下 **0 命中** ⇒ B0 未落地。
+- 结论：A 组 4/4、C 组 2/2 closed；**B 组 0/4、CG-C3 0/1 从未建卡**。
+  卡内前置「A/B/C 组相关卡全部 closed」**不满足**。
+
+## 2. 命令矩阵现状（已交付的 graph 读点，静态核对）
+
+| 组 | 命令/RPC | 实现位置 | 运行态可用性 |
+| --- | --- | --- | --- |
+| A1 | `query.file` | `snapshot_state.rs:2970` `handle_query_file` → `query_file_symbols_via_graph`（:2977-2983） | 代码可用 |
+| A2 | raw_calls | 仅 `view_api.rs:375-377` 函数与单测；**`query.raw_calls` RPC 不存在** | **无对拍入口** |
+| A3 | `query.status` / `query.metrics_summary` 的 `file_count` | `metrics_handlers.rs:73-138`、`k_layer_file_count_from_paths:159` | 运行态已生效（见 §3 `cw status`） |
+| C1 | `workspace.file.symbol_content`（符号正文） | `fs_handlers.rs:3251-3308` + `fs_body_read.rs` | 代码可用 |
+| C2 | `search_symbols`（`mcp.daemon_client.sql_fallback_search_symbols`） | `services/search.rs:23,52`、`daemon_client_handlers.rs:487-504` | 代码可用 |
+| B | callers/callees/impact/evolution/tests | 仅 legacy 实现 | **graph 读路径不存在** |
+
+## 3. 数据面覆盖（`mode=ro` 实测，2026-12-07）
+
+### 3.1 legacy 权威（`~/.callwarden/callwarden.db`，workspace_id=1 = `c:/git_work/callwarden`）
+
+| 指标 | 值 |
+| --- | --- |
+| `file_instances` 非 archived | **2,300**（parsed 2,250 / active 31 / pending 19；archived 169） |
+| `symbols`（join 非 archived 文件） | **38,848** |
+| `file_versions` current | 1,263 |
+
+### 3.2 K 层（`~/.callwarden/graph.db`）
+
+| 指标 | 值 |
+| --- | --- |
+| `snapshots` | **1**（`snapshot_id=1, repo_id=1, commit_sha='HEAD', tree_sha=139c7cec490471e24e6b664e3d99e6aa4f420bb2`） |
+| `snapshot_entries` | 1,473；`overlay_entries` 6（均 `blob_id IS NOT NULL`）⇒ 可见路径 **1,479** |
+| `blob_parses(status='ok')` | 1,476（distinct blob 1,476） |
+| `blob_symbols` | **25,166** |
+| `blob_raw_calls` | 189,744；`resolved_edges` **0** |
+| H 层 `file_versions` | **0**（H 层未迁移） |
+
+### 3.3 覆盖差（集合级）
+
+- 文件：1,479 / 2,300 = **64.3%**；符号：25,166 / 38,848 = **64.8%**。
+- 运行态旁证：`cw status` 当前 `files=1479`（A3 已把 `file_count` 切到 K 层视图），
+  与 legacy 2,300 的差值即覆盖缺口。
+- 结论：即使只对 A+C 已切面做对拍，`only_legacy` 集合也必然非空 ⇒
+  §7 验收口径「集合级差异必须为 0」**在现有数据面不可达**。
+
+## 4. 生产面缺口（阻断"全量"矩阵）
+
+1. **生产 graph.db 未建 FTS5**：表清单 24 张，**无 `blob_symbols_fts` / `graph_fts_state`**。
+   ⇒ C2 的 trigram 索引只在测试库生效；graph 模式 search 实际走 `LIKE` 回退（功能可用、性能口径未生效）。
+2. **运行中 daemon 不含 C1/C2**：`~/.callwarden/runtime/current/cw-daemon.exe`
+   mtime `2026-12-06 08:09:10`，而 C1 提交 `b624f6a`（2026-12-07 23:19:43）、
+   C2 提交 `8e4cec4`（2026-12-07 23:39:12）均晚于该二进制 ⇒ 当前 daemon 无法对拍 C1/C2。
+3. **snapshot 溯源弱**：`snapshots.commit_sha` 字面值为 `'HEAD'`（非 40 hex），
+   无法从库内确定被索引的具体提交，D1 逐路径对拍缺少稳定基线。
+4. **B 组整套缺失 + H 层空**：`resolved_edges=0`、H 层 `file_versions=0`，
+   callers/callees/impact/evolution/tests 无 graph 读路径，矩阵无法覆盖 B 组。
+
+## 5. 判定
+
+按卡内规则「前置：A/B/C 组相关卡全部 closed；未满足则 fail-closed 并登记缺口」：
+
+- **PRECHECK FAILED**；不执行 `test`（全量对拍）、`verify`（归因）与 `audit`（检查点）。
+- 不伪造"全绿"报告，不用阈值掩盖集合级差异。
+- 本卡保持 open，等待缺口修复后重跑本 precheck。
+
+## 6. 缺口登记（owner_route=planner）
+
+| 编号 | 缺口 | 影响 | 建议修复 |
+| --- | --- | --- | --- |
+| G-D1-1 | B 组 CG-B0..B3 未建卡/未实现；H 层 `file_versions=0`、`resolved_edges=0` | impact/evolution/tests/callers 无 graph 读路径，矩阵完整性不足 | 由 Planner 新建 B 组卡（B0 `file_instance_map` 优先）；本卡不越权建卡 |
+| G-D1-2 | CG-C3（符号 id 口径）未建卡/未实现 | `symbol_id` 对外契约无可对拍 | 新建 C3 卡后再纳入矩阵 |
+| G-D1-3 | 生产 graph.db 覆盖 64.3% 文件 / 64.8% 符号，仅 1 个 HEAD snapshot | 集合级差异必然非 0 | 全量重新索引（真实 commit SHA）+ 覆盖校验（≥1% 口径）后重跑 |
+| G-D1-4 | 生产 graph.db 无 `blob_symbols_fts` / `graph_fts_state` | C2 FTS 能力在生产未生效（仅 LIKE 回退） | 对生产 graph.db 执行 `ensure_graph_schema`/`rebuild_blob_symbols_fts`（写操作需独立卡授权） |
+| G-D1-5 | 运行中 daemon 二进制早于 C1/C2 提交 | 对拍对象与源码不一致 | 部署含 C1/C2 的 runtime 后重跑 |
+| G-D1-6 | A2 仅有 `view_api` 函数与单测，`query.raw_calls` RPC 不存在 | A2 命令矩阵无对拍入口 | 补 RPC 接线或由 Planner 明确从矩阵剔除 |
+
+## 7. 本步未执行的动作
+
+- 未运行全量双读对拍脚本、未产出 `cgd1-full-matrix-diff.md` / `cgd1-attribution.md` / `cgd1-checkpoint.md`。
+- 未修改任何生产库、未部署 runtime、未创建 B/C3 组任务卡。
