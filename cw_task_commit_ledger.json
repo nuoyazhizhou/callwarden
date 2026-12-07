@@ -5833,5 +5833,20 @@
       "updated_at": "2026-12-07",
       "evidence_path": ".design/architecture-adr-convergence/evidence/t25-3-adr-appendix-b.md",
       "evidence_hash": "sha256:692feb3045630fdc05c76f0902e347671ca3e2663ba48f7ed650053882885363"
-    }
+    },
+  "t1796601613381_wait_card_contract_projection_20261207": {
+    "task_id": "T-1796601613381-087cb50c",
+    "step_id": "S-1796601613386-08c61b48,S-1796601613386-08c6c1b0,S-1796601613386-08c6f6d0",
+    "commit_id": "95fa29a29612cd3a3d14486a8da56cedf98189a0",
+    "status": "new_in_master",
+    "report_request_id": "req-5ef6bd656e5f,req-d8d8d5a9c453,req-237234e237d3",
+    "scope": "rust_ext/src/daemon/task_loop/next_action.rs；rust_ext/src/daemon/task_loop/next_action_test.rs",
+    "evidence_sha256": "c43f8d40bb991f1762190d31eb71bf06b24dd6ca03802e494f14b529accccee7",
+    "verified_status": "WAIT 卡补齐 task_contract/role_contract 投影（resolve_wait_role_contract 候选链 + projection_truncated fail-closed）；新增 2 回归用例通过；全量 2708 passed / 5 failed（5 个均为基线 295c5d1 预存，与本修复无关）；WAIT 结论与 review/adjudication 判定路径零变化",
+    "note": "message includes task_id；3 files changed, 230 insertions, 10 deletions；cargo test -p callwarden-core --lib review_wait_card 2 passed / 0 failed",
+    "executor": "trae-executor / inst-1793414579172-exec / sess-1793414579172",
+    "updated_at": "2026-12-07",
+    "evidence_path": "deliverables/software-company/wait_card_contract_projection_evidence_20261207.md",
+    "evidence_hash": "c43f8d40bb991f1762190d31eb71bf06b24dd6ca03802e494f14b529accccee7"
+  }
 }
