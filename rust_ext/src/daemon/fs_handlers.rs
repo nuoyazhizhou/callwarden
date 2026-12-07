@@ -40,6 +40,11 @@ pub mod build_flight;
 #[path = "build_journal.rs"]
 pub mod build_journal;
 
+/// 文件正文三级回源（`codegraph-cutover-plan.md` §9 决策 2，CG-C1）。
+/// 内联子模块：同 build_flight，daemon/mod.rs 不在所有权白名单，经 `#[path]` 挂载。
+#[path = "fs_body_read.rs"]
+pub mod body_read;
+
 use build_flight::{BuildFlights, BuildProgress};
 use build_journal::BuildEvent;
 
@@ -432,20 +437,6 @@ fn anchor_path_to_root(root: &Path, path: &str) -> String {
     } else {
         root.join(raw).to_string_lossy().to_string()
     }
-}
-
-/// 校验路径必须在 workspace 根内，返回规范化绝对路径（String，validate_owned_path 契约）。
-fn resolve_owned_path(
-    registry: &WorkspaceRegistry,
-    peer: &PeerCredential,
-    workspace_instance_id: &str,
-    file_path: &str,
-) -> Result<String, DaemonRpcError> {
-    let (_, root) = resolve_workspace(registry, peer, workspace_instance_id)?;
-    let anchored = anchor_path_to_root(&root, file_path);
-    let real = validate_owned_path(&anchored, peer.uid, true)?;
-    ensure_root_containment(&root, &real)?;
-    Ok(real)
 }
 
 /// 打开 workspace codegraph DB（写路径，daemon 权威库）。
@@ -3084,6 +3075,10 @@ pub fn handle_build_directory(
 }
 
 /// `workspace.file.read` —— 读取文件内容（offset/limit 分页）。
+///
+/// CG-C1（`codegraph-cutover-plan.md` §9 决策 2）：正文三级回源
+/// ① 磁盘当前文件 → ② `git show <commit>:<path>` → ③ CAS。可选 `commit`
+/// 参数读取历史版本（此时跳过①，不得用当前态冒充历史）。
 pub fn handle_file_read(
     registry: &WorkspaceRegistry,
     peer: &PeerCredential,
@@ -3091,10 +3086,13 @@ pub fn handle_file_read(
 ) -> Result<Value, DaemonRpcError> {
     let workspace_instance_id = require_str_param(params, "workspace_instance_id")?;
     let file_path = require_str_param(params, "file_path")?;
-    let real = resolve_owned_path(registry, peer, workspace_instance_id, file_path)?;
-    let content = std::fs::read_to_string(Path::new(&real)).map_err(|e| {
-        DaemonRpcError::new("file_read_failed", format!("读取 {real} 失败: {e}"))
-    })?;
+    let commit = get_str_param(params, "commit").filter(|c| !c.trim().is_empty());
+    let (_, root) = resolve_workspace(registry, peer, workspace_instance_id)?;
+    // 历史版本读取允许文件不存在：相对路径走“存在则 owner+根内 / 不存在则词法 fail-closed”
+    let rel_path = body_read::resolve_read_relative(&root, peer.uid, file_path)?;
+    let cas_db = body_read::default_cas_db_path();
+    let (content, source) =
+        body_read::read_file_body_tiered(&root, &rel_path, commit, cas_db.as_deref())?;
     let lines: Vec<&str> = content.lines().collect();
     let offset = get_int_param_or(params, "offset", 0).max(0) as usize;
     let limit = get_int_param_or(params, "limit", 200).max(1) as usize;
@@ -3107,6 +3105,8 @@ pub fn handle_file_read(
     m.insert("limit".into(), Value::Number(limit.into()));
     m.insert("total_lines".into(), Value::Number(lines.len().into()));
     m.insert("content".into(), Value::String(selected));
+    // 加性字段：正文命中来源（disk/git/cas），legacy 客户端忽略未知字段
+    m.insert("content_source".into(), Value::String(source.as_str().into()));
     Ok(Value::Object(m))
 }
 
@@ -3237,7 +3237,11 @@ pub fn handle_file_list(
     Ok(Value::Array(rows))
 }
 
-/// `workspace.file.symbol_content` —— 查询符号内容（symbol_contents 表）。
+/// `workspace.file.symbol_content` —— 查询符号内容。
+///
+/// CG-C1：legacy 库直接读 `symbols`+`symbol_contents`（逐字节一致）；
+/// graph.db 无这两张表时按 §9 决策 2 走「文件正文 + [start_line,end_line]
+/// 行范围重切」，文件正文三级全 miss 时以 CAS `cas_symbol_contents` 兜底。
 pub fn handle_file_symbol_content(
     registry: &WorkspaceRegistry,
     peer: &PeerCredential,
@@ -3248,38 +3252,57 @@ pub fn handle_file_symbol_content(
     let file_path = require_str_param(params, "file_path")?;
     let symbol_name = require_str_param(params, "symbol_name")?;
     let conn = open_codegraph_write(codegraph_db)?;
-    let mut stmt = conn
-        .prepare(
-            "SELECT s.qualified_name, sc.content, s.start_line, s.end_line
-             FROM symbols s
-             JOIN symbol_contents sc ON sc.content_hash = s.symbol_hash
-             JOIN file_instances fi ON fi.id = s.file_instance_id
-             WHERE fi.rel_path = ?1 AND (s.name = ?2 OR s.qualified_name = ?2)
-             ORDER BY s.start_line ASC LIMIT 1",
-        )
-        .map_err(|e| DaemonRpcError::internal_error(format!("symbol_content prepare: {e}")))?;
-    let mut rows = stmt
-        .query_map(
-            rusqlite::params![file_path, symbol_name],
-            |row| {
-                Ok((
-                    row.get::<_, String>(0)?,
-                    row.get::<_, String>(1)?,
-                    row.get::<_, i64>(2)?,
-                    row.get::<_, i64>(3)?,
-                ))
-            },
-        )
-        .map_err(|e| DaemonRpcError::internal_error(format!("symbol_content query: {e}")))?;
-    if let Some(row) = rows.next() {
-        let (qualified_name, content, start_line, end_line) =
-            row.map_err(|e| DaemonRpcError::internal_error(format!("symbol_content row: {e}")))?;
-        return Ok(json!({
-            "qualified_name": qualified_name,
-            "content": content,
-            "start_line": start_line,
-            "end_line": end_line,
-        }));
+    // ① legacy 路径：两表存在时保持既有查询与返回字段不变
+    if body_read::table_present(&conn, "symbol_contents") {
+        let mut stmt = conn
+            .prepare(
+                "SELECT s.qualified_name, sc.content, s.start_line, s.end_line
+                 FROM symbols s
+                 JOIN symbol_contents sc ON sc.content_hash = s.symbol_hash
+                 JOIN file_instances fi ON fi.id = s.file_instance_id
+                 WHERE fi.rel_path = ?1 AND (s.name = ?2 OR s.qualified_name = ?2)
+                 ORDER BY s.start_line ASC LIMIT 1",
+            )
+            .map_err(|e| DaemonRpcError::internal_error(format!("symbol_content prepare: {e}")))?;
+        let mut rows = stmt
+            .query_map(
+                rusqlite::params![file_path, symbol_name],
+                |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        row.get::<_, String>(1)?,
+                        row.get::<_, i64>(2)?,
+                        row.get::<_, i64>(3)?,
+                    ))
+                },
+            )
+            .map_err(|e| DaemonRpcError::internal_error(format!("symbol_content query: {e}")))?;
+        if let Some(row) = rows.next() {
+            let (qualified_name, content, start_line, end_line) = row
+                .map_err(|e| DaemonRpcError::internal_error(format!("symbol_content row: {e}")))?;
+            return Ok(json!({
+                "qualified_name": qualified_name,
+                "content": content,
+                "start_line": start_line,
+                "end_line": end_line,
+                "content_source": "legacy",
+            }));
+        }
+    }
+    // ② graph K 层路径：blob_symbols 定位 + 文件正文重切 + CAS 兜底
+    if body_read::table_present(&conn, "blob_symbols") {
+        let (_, root) = resolve_workspace(registry, peer, workspace_instance_id)?;
+        let rel_path = body_read::resolve_read_relative(&root, peer.uid, file_path)?;
+        let cas_db = body_read::default_cas_db_path();
+        if let Some(value) = body_read::read_symbol_body_from_graph(
+            &conn,
+            &root,
+            &rel_path,
+            symbol_name,
+            cas_db.as_deref(),
+        )? {
+            return Ok(value);
+        }
     }
     Ok(Value::Null)
 }
