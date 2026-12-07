@@ -405,6 +405,320 @@ fn test_orphan_claim_recovery_rejects_fresh_owner() {
     assert_eq!(err.code, "E_CLAIM_OWNER_ACTIVE");
 }
 
+// ============================================================================
+// review 态残留 lease 的授权撤销路径（REQ-GAP）
+// ============================================================================
+//
+// 场景：executor task.report + task.handoff 进入 review 态后失联，残留 active
+// executor lease（claim 亦未释放）。修复前 review 态无任何授权撤销路径：
+// task.claim.recover 状态门禁（仅 open/in_progress）拒绝、lease.release 缺
+// 原令牌不可用、lease.acquire 无任务状态门禁但被 fresh holder 的 active lease
+// 挡住且不清场，任务卡死在 review。
+//
+// fixture：executor claim + active executor lease + 任务置 review（模拟上报
+// 后失联现场），独立 Reviewer 持 reviewer lease，adjudicator 发起 recover；
+// 返回 reviewer lease 的 (raw_token, fencing_counter) 供 recover 使用。
+fn seed_review_state_orphan_lease(
+    store: &TaskCollabStore,
+    peer: &PeerCredential,
+    task_id: &str,
+) -> (String, i64) {
+    seed_workspace(store);
+    seed_task_binding(store, task_id);
+    register_agent_with_identity(
+        store,
+        peer,
+        "agent-review-exec",
+        "review-exec-instance",
+        "sess-review-exec",
+        "implementer",
+    );
+    store
+        .handle_task_claim(
+            peer.clone(),
+            &serde_json::json!({
+                "task_id": task_id,
+                "agent_session_id": "sess-review-exec",
+                "identity": {
+                    "agent_id": "agent-review-exec",
+                    "agent_instance_id": "review-exec-instance",
+                    "client_id": "test",
+                    "provider": "test",
+                    "model_id": "model-exec",
+                    "session_id": "sess-review-exec",
+                    "role": "implementer",
+                },
+            }),
+        )
+        .unwrap();
+    // executor 残留 lease（report/handoff 均不释放 lease，与生产事故一致）。
+    store
+        .handle_lease_acquire(
+            peer.clone(),
+            &serde_json::json!({
+                "task_id": task_id,
+                "role": "executor",
+                "identity": {
+                    "agent_id": "agent-review-exec",
+                    "agent_instance_id": "review-exec-instance",
+                    "client_id": "test",
+                    "provider": "test",
+                    "model_id": "model-exec",
+                    "session_id": "sess-review-exec",
+                    "role": "executor",
+                },
+            }),
+        )
+        .unwrap();
+    // 模拟 executor 上报后失联：任务进入 review 态（claim/lease 均残留）。
+    {
+        let conn = store.conn.lock().unwrap();
+        conn.execute(
+            "UPDATE tasks SET status = 'review' WHERE id = ?1",
+            params![task_id],
+        )
+        .unwrap();
+    }
+    // 独立 Reviewer 持 reviewer lease（adjudication 凭证，与 Adjudicator 身份分离）。
+    register_agent_with_identity(
+        store,
+        peer,
+        "agent-review-orphan-reviewer",
+        "review-orphan-reviewer-instance",
+        "sess-review-orphan-reviewer",
+        "reviewer",
+    );
+    let reviewer_lease = store
+        .handle_lease_acquire(
+            peer.clone(),
+            &serde_json::json!({
+                "task_id": task_id,
+                "role": "reviewer",
+                "identity": {
+                    "agent_id": "agent-review-orphan-reviewer",
+                    "agent_instance_id": "review-orphan-reviewer-instance",
+                    "client_id": "test",
+                    "provider": "test",
+                    "model_id": "model-reviewer",
+                    "session_id": "sess-review-orphan-reviewer",
+                    "role": "reviewer",
+                },
+            }),
+        )
+        .unwrap();
+    register_agent_with_identity(
+        store,
+        peer,
+        "agent-review-orphan-adjudicator",
+        "review-orphan-adjudicator-instance",
+        "sess-review-orphan-adjudicator",
+        "adjudicator",
+    );
+    (
+        reviewer_lease["token"].as_str().unwrap().to_string(),
+        reviewer_lease["fencing_counter"].as_i64().unwrap(),
+    )
+}
+
+// 修复验收（fresh owner）：review 态 + 残留 executor lease，executor 仍
+// active（心跳新鲜）时 fail-closed（E_CLAIM_OWNER_ACTIVE），且零变更
+// （lease 保持 active、无恢复审计事件）。
+#[test]
+fn test_review_state_orphan_lease_recovery_rejects_fresh_owner() {
+    let (_dir, db_path) = temp_db();
+    let store = TaskCollabStore::new(&db_path)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    let (reviewer_token, reviewer_fencing) =
+        seed_review_state_orphan_lease(&store, &peer, "T-REVIEW-ORPHAN-FRESH");
+
+    // 残留 lease 无法通过 lease.release 清除：缺原令牌 → E_LEASE_TOKEN_MISMATCH。
+    let err = store
+        .handle_lease_release(
+            peer.clone(),
+            &serde_json::json!({
+                "task_id": "T-REVIEW-ORPHAN-FRESH",
+                "role": "executor",
+                "token": "wrong-token",
+            }),
+        )
+        .unwrap_err();
+    assert_eq!(err.code, "E_LEASE_TOKEN_MISMATCH");
+
+    // lease.acquire 无任务状态门禁，但 fresh holder 的 active lease 挡住同角色
+    // 接管（E_LEASE_ACTIVE_EXISTS），且该路径不清 claim、不产生恢复审计。
+    register_agent_with_identity(
+        &store,
+        &peer,
+        "agent-review-exec-2",
+        "review-exec-2-instance",
+        "sess-review-exec-2",
+        "implementer",
+    );
+    let err = store
+        .handle_lease_acquire(
+            peer.clone(),
+            &serde_json::json!({
+                "task_id": "T-REVIEW-ORPHAN-FRESH",
+                "role": "executor",
+                "identity": {
+                    "agent_id": "agent-review-exec-2",
+                    "agent_instance_id": "review-exec-2-instance",
+                    "client_id": "test",
+                    "provider": "test",
+                    "model_id": "model-exec",
+                    "session_id": "sess-review-exec-2",
+                    "role": "executor",
+                },
+            }),
+        )
+        .unwrap_err();
+    assert_eq!(err.code, "E_LEASE_ACTIVE_EXISTS");
+
+    // adjudicator 发起 recover：executor 心跳仍新鲜 → fail-closed。
+    let err = store
+        .handle_task_claim_recover(
+            peer,
+            &serde_json::json!({
+                "task_id": "T-REVIEW-ORPHAN-FRESH",
+                "reason": "review 态残留 lease 清理",
+                "lease_token": reviewer_token,
+                "fencing_counter": reviewer_fencing,
+                "identity": {
+                    "agent_id": "agent-review-orphan-adjudicator",
+                    "agent_instance_id": "review-orphan-adjudicator-instance",
+                    "client_id": "test",
+                    "provider": "test",
+                    "model_id": "model-adjudicator",
+                    "session_id": "sess-review-orphan-adjudicator",
+                    "role": "adjudicator",
+                },
+            }),
+        )
+        .unwrap_err();
+    assert_eq!(err.code, "E_CLAIM_OWNER_ACTIVE");
+
+    // fail-closed 零变更：executor lease 仍 active，无恢复审计事件。
+    let conn = store.conn.lock().unwrap();
+    let lease_status: String = conn
+        .query_row(
+            "SELECT status FROM task_leases WHERE task_id = ?1 AND role = 'executor' \
+             ORDER BY id DESC LIMIT 1",
+            ["T-REVIEW-ORPHAN-FRESH"],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(lease_status, "active");
+    let audit_count: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM task_events WHERE task_id = ?1 AND reason_code IN \
+             ('claim_recovered','lease_released')",
+            ["T-REVIEW-ORPHAN-FRESH"],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(audit_count, 0);
+}
+
+// 修复验收（stale owner）：review 态 + 残留 executor lease，executor 心跳
+// 超时后 adjudicator 凭独立 reviewer lease 撤销：claim 释放、残留 lease 置
+// expired，并追加 claim_recovered / claim_released / lease_released 审计
+// 事件；reviewer lease 不受影响。
+#[test]
+fn test_review_state_orphan_lease_recovery_expires_stale_lease_and_audits() {
+    let (_dir, db_path) = temp_db();
+    let store = TaskCollabStore::new(&db_path)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    let (reviewer_token, reviewer_fencing) =
+        seed_review_state_orphan_lease(&store, &peer, "T-REVIEW-ORPHAN-STALE");
+
+    // executor 明确失联（心跳置 0，不能依赖客户端时间戳）。
+    {
+        let conn = store.conn.lock().unwrap();
+        conn.execute(
+            "UPDATE agent_registrations SET last_heartbeat = 0 \
+             WHERE session_id = 'sess-review-exec'",
+            [],
+        )
+        .unwrap();
+    }
+
+    let recovered = store
+        .handle_task_claim_recover(
+            peer,
+            &serde_json::json!({
+                "task_id": "T-REVIEW-ORPHAN-STALE",
+                "reason": "review 态残留 lease 清理",
+                "lease_token": reviewer_token,
+                "fencing_counter": reviewer_fencing,
+                "identity": {
+                    "agent_id": "agent-review-orphan-adjudicator",
+                    "agent_instance_id": "review-orphan-adjudicator-instance",
+                    "client_id": "test",
+                    "provider": "test",
+                    "model_id": "model-adjudicator",
+                    "session_id": "sess-review-orphan-adjudicator",
+                    "role": "adjudicator",
+                },
+            }),
+        )
+        .unwrap();
+    assert_eq!(recovered["claim_status"], "released");
+    assert_eq!(recovered["old_session_id"], "sess-review-exec");
+    assert_eq!(recovered["status"], "review");
+    assert_eq!(recovered["lease_status"], "expired");
+
+    let conn = store.conn.lock().unwrap();
+    // claim 投影已清空（新 Executor 可重新领取）。
+    assert_eq!(
+        store.get_task_claim_info(&conn, "T-REVIEW-ORPHAN-STALE"),
+        (None, None)
+    );
+    // executor 残留 lease 已置 expired；reviewer lease 保持 active。
+    let executor_lease_status: String = conn
+        .query_row(
+            "SELECT status FROM task_leases WHERE task_id = ?1 AND role = 'executor' \
+             ORDER BY id DESC LIMIT 1",
+            ["T-REVIEW-ORPHAN-STALE"],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(executor_lease_status, "expired");
+    let reviewer_lease_status: String = conn
+        .query_row(
+            "SELECT status FROM task_leases WHERE task_id = ?1 AND role = 'reviewer' \
+             ORDER BY id DESC LIMIT 1",
+            ["T-REVIEW-ORPHAN-STALE"],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(reviewer_lease_status, "active");
+    // task_events 审计链：claim_recovered + claim_released + lease_released。
+    for reason in ["claim_recovered", "claim_released", "lease_released"] {
+        let count: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM task_events WHERE task_id = ?1 AND reason_code = ?2",
+                ["T-REVIEW-ORPHAN-STALE", reason],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(count, 1, "reason_code={reason} 应恰好 1 条");
+    }
+    // lease 审计链：expire 事件（fencing counter 保留）。
+    let expire_count: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM task_lease_events WHERE task_id = ?1 \
+             AND event_type = 'expire' AND role = 'executor'",
+            ["T-REVIEW-ORPHAN-STALE"],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(expire_count, 1);
+}
+
 // 合同修订作者字段：task.contract_body.get 与 governance projection 都必须回显
 // created_by（非空）与 created_at（正数），供独立 Reviewer 核验合同来源。
 #[test]

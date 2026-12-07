@@ -930,7 +930,12 @@ impl TaskCollabStore {
             .map_err(|_| {
                 DaemonRpcError::new("task_not_found", format!("任务不存在: {}", task_id))
             })?;
-        if current_status != "open" && current_status != "in_progress" {
+        // review 态是唯一额外的合法 recovery 入口：executor task.report /
+        // task.handoff 进入 review 后失联时，claim 与残留 lease 均未释放，
+        // 需要授权撤销路径把任务交还给新 Executor（REQ-GAP）。
+        // applied/closed 等 terminal 态仍不可恢复。
+        let review_state = current_status == "review";
+        if current_status != "open" && current_status != "in_progress" && !review_state {
             return Err(DaemonRpcError::new(
                 "task_conflict",
                 format!(
@@ -977,6 +982,166 @@ impl TaskCollabStore {
             ));
         }
 
+        // REQ-GAP：review 态残留非 reviewer lease 的授权撤销。
+        // task.report / task.handoff 均不释放 executor lease；executor 失联时残留
+        // active lease 无任何撤销路径（lease.release 需原令牌、lease.acquire 被
+        // fresh holder 挡住且不清场）。此处仅在 review 态且 claim owner 已确认
+        // stale 时执行；只撤销非 reviewer 的残留 lease——reviewer lease 是本次
+        // 裁决凭证，不在撤销范围。holder 仍 active 时 fail-closed（零变更）。
+        let mut expired_leases: Vec<(String, String, i64)> = Vec::new();
+        if review_state {
+            let workspace_id = task_bound_workspace_id(&tx, task_id, None)?;
+            let stale_leases: Vec<(i64, String, String, i64, String, String, String)> = {
+                let mut stmt = tx
+                    .prepare(
+                        "SELECT id, lease_id, role, fencing_counter, agent_id, session_id, model_id \
+                         FROM task_leases WHERE workspace_id = ?1 AND task_id = ?2 \
+                         AND status = 'active' ORDER BY id ASC",
+                    )
+                    .map_err(|e| {
+                        DaemonRpcError::internal_error(format!("查询残留 lease 失败: {}", e))
+                    })?;
+                let rows = stmt
+                    .query_map(params![workspace_id, task_id], |r| {
+                        Ok((
+                            r.get::<_, i64>(0)?,
+                            r.get::<_, String>(1)?,
+                            r.get::<_, String>(2)?,
+                            r.get::<_, i64>(3)?,
+                            r.get::<_, String>(4)?,
+                            r.get::<_, String>(5)?,
+                            r.get::<_, String>(6)?,
+                        ))
+                    })
+                    .map_err(|e| {
+                        DaemonRpcError::internal_error(format!("遍历残留 lease 失败: {}", e))
+                    })?;
+                rows.collect::<Result<Vec<_>, _>>().map_err(|e| {
+                    DaemonRpcError::internal_error(format!("读取残留 lease 失败: {}", e))
+                })?
+            };
+            for (
+                lease_row_id,
+                lease_id,
+                lease_role,
+                lease_counter,
+                holder_agent,
+                holder_session,
+                holder_model,
+            ) in stale_leases
+            {
+                if canonical_claim_role(&lease_role) == "reviewer" {
+                    continue;
+                }
+                // holder 心跳判据与 lease.acquire 的 orphan 回收一致：
+                // 注册缺失 / 停用 / 心跳超时均视为 stale；fresh holder fail-closed。
+                let holder_registration: Option<(String, f64)> = tx
+                    .query_row(
+                        "SELECT status, last_heartbeat FROM agent_registrations \
+                         WHERE agent_id = ?1 AND session_id = ?2 LIMIT 1",
+                        params![holder_agent, holder_session],
+                        |r| Ok((r.get(0)?, r.get(1)?)),
+                    )
+                    .optional()
+                    .map_err(|e| {
+                        DaemonRpcError::internal_error(format!(
+                            "查询残留 lease holder 注册失败: {}",
+                            e
+                        ))
+                    })?;
+                let lease_stale_reason = match holder_registration {
+                    None => Some("holder_registration_missing"),
+                    Some((status, _)) if status != "active" => Some("holder_registration_inactive"),
+                    Some((_, heartbeat)) if now - heartbeat > ORPHAN_CLAIM_STALE_SECS => {
+                        Some("holder_heartbeat_stale")
+                    }
+                    _ => None,
+                };
+                match lease_stale_reason {
+                    Some(reason) => {
+                        tx.execute(
+                            "UPDATE task_leases SET status = 'expired', released_at = ?1 \
+                             WHERE id = ?2",
+                            params![now, lease_row_id],
+                        )
+                        .map_err(|e| {
+                            DaemonRpcError::internal_error(format!("撤销残留 lease 失败: {}", e))
+                        })?;
+                        // 回收事件使用旧 lease 的 fencing counter，审计链可精确
+                        // 标识被撤销的 lease。
+                        self.append_lease_event(
+                            &tx,
+                            workspace_id,
+                            &lease_id,
+                            task_id,
+                            &lease_role,
+                            "expire",
+                            lease_counter,
+                            now,
+                            &identity,
+                            &format!(
+                                "review-state orphan lease recovered: reason={}, \
+                                 holder_agent_id={}, holder_session_id={}, holder_model_id={}",
+                                reason, holder_agent, holder_session, holder_model
+                            ),
+                        )?;
+                        expired_leases.push((lease_id, lease_role, lease_counter));
+                    }
+                    None => {
+                        return Err(DaemonRpcError::new(
+                            "E_CLAIM_OWNER_ACTIVE",
+                            format!(
+                                "Task {} review 态残留 lease holder session={} 仍 active，\
+                                 拒绝 recovery",
+                                task_id, holder_session
+                            ),
+                        ));
+                    }
+                }
+            }
+        }
+
+        // review 态恢复时在 claim 释放前追加 claim_recovered 审计事件，记录
+        // 被撤销的残留 lease 清单，保证 task_events 审计链完整可追溯。
+        if review_state {
+            let recovered_reason = serde_json::json!({
+                "old_actor_identity": old_actor.clone(),
+                "old_session_id": old_session.clone(),
+                "stale_after_seconds": ORPHAN_CLAIM_STALE_SECS,
+                "recovery": "review_state_orphan_recovery",
+                "recovery_reason": reason,
+                "expired_leases": expired_leases
+                    .iter()
+                    .map(|(lease_id, lease_role, counter)| serde_json::json!({
+                        "lease_id": lease_id,
+                        "role": lease_role,
+                        "fencing_counter": counter,
+                    }))
+                    .collect::<Vec<Value>>(),
+            })
+            .to_string();
+            let recovered_seq = self.next_seq();
+            tx.execute(
+                "INSERT INTO task_events
+                 (task_id, from_status, to_status, reason_code, reason, actor_identity,
+                  agent_session_id, role, monotonic_seq, authoritative_timestamp)
+                 VALUES (?1, ?2, ?2, 'claim_recovered', ?3, ?4, ?5, ?6, ?7, ?8)",
+                params![
+                    task_id,
+                    current_status,
+                    recovered_reason,
+                    owner_key,
+                    identity.session_id,
+                    identity.role,
+                    recovered_seq,
+                    now,
+                ],
+            )
+            .map_err(|e| {
+                DaemonRpcError::internal_error(format!("追加 claim_recovered 事件失败: {}", e))
+            })?;
+        }
+
         let recovery_reason = serde_json::json!({
             "old_actor_identity": old_actor.clone(),
             "old_session_id": old_session.clone(),
@@ -1007,6 +1172,36 @@ impl TaskCollabStore {
             DaemonRpcError::internal_error(format!("追加 claim recovery 事件失败: {}", e))
         })?;
         let event_id = tx.last_insert_rowid();
+        // review 态恢复：为每个被撤销的残留 lease 追加 lease_released 审计事件。
+        for (lease_id, lease_role, counter) in &expired_leases {
+            let lease_reason = serde_json::json!({
+                "lease_id": lease_id,
+                "lease_role": lease_role,
+                "fencing_counter": counter,
+                "recovery": "review_state_orphan_lease_release",
+            })
+            .to_string();
+            let lease_seq = self.next_seq();
+            tx.execute(
+                "INSERT INTO task_events
+                 (task_id, from_status, to_status, reason_code, reason, actor_identity,
+                  agent_session_id, role, monotonic_seq, authoritative_timestamp)
+                 VALUES (?1, ?2, ?2, 'lease_released', ?3, ?4, ?5, ?6, ?7, ?8)",
+                params![
+                    task_id,
+                    current_status,
+                    lease_reason,
+                    owner_key,
+                    identity.session_id,
+                    identity.role,
+                    lease_seq,
+                    now,
+                ],
+            )
+            .map_err(|e| {
+                DaemonRpcError::internal_error(format!("追加 lease_released 事件失败: {}", e))
+            })?;
+        }
         record_action_identity(&tx, task_id, &identity, "task.claim.recover", seq, now)?;
 
         // 释放旧 claim owner 的派工 assignment。task claim 释放后 assignment_queue
@@ -1044,10 +1239,40 @@ impl TaskCollabStore {
             "recovery_event_id".to_string(),
             Value::Number(event_id.into()),
         );
-        result.insert(
-            "next_action".to_string(),
-            Value::String("new Executor must call task.claim".to_string()),
-        );
+        if review_state {
+            // review 态恢复专属投影：被撤销的残留 lease 已置 expired。
+            result.insert(
+                "lease_status".to_string(),
+                Value::String("expired".to_string()),
+            );
+            result.insert(
+                "expired_leases".to_string(),
+                Value::Array(
+                    expired_leases
+                        .iter()
+                        .map(|(lease_id, lease_role, counter)| {
+                            serde_json::json!({
+                                "lease_id": lease_id,
+                                "role": lease_role,
+                                "fencing_counter": counter,
+                            })
+                        })
+                        .collect(),
+                ),
+            );
+            result.insert(
+                "next_action".to_string(),
+                Value::String(
+                    "review-state orphan lease recovered; new Executor must call task.claim"
+                        .to_string(),
+                ),
+            );
+        } else {
+            result.insert(
+                "next_action".to_string(),
+                Value::String("new Executor must call task.claim".to_string()),
+            );
+        }
         result.insert("replayed".to_string(), Value::Bool(false));
         let value = Value::Object(result);
         self.save_dedup(params, &value);
