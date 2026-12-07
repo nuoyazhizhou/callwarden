@@ -106,3 +106,16 @@
 
 - 未运行全量双读对拍脚本、未产出 `cgd1-full-matrix-diff.md` / `cgd1-attribution.md` / `cgd1-checkpoint.md`。
 - 未修改任何生产库、未部署 runtime、未创建 B/C3 组任务卡。
+
+## 8. 用户决策（2026-12-08）
+
+用户选择：**排期补齐缺口后重跑 D1**（不缩小范围、不暂缓）。据此本卡保持 open，等待以下前置完成：
+
+1. Planner 新建 B 组卡：CG-B0 `file_instance_map`（G1）→ CG-B1 版本化符号/调用 → CG-B2 impact/evolution/tests → CG-B3 orphan/heatmap/comment-coverage；
+2. Planner 新建 CG-C3（符号 id 口径）卡；
+3. 全量重新索引并写入真实 commit SHA（禁止字面 `HEAD`），按 §7 覆盖校验（文件/符号集合差异 ≤1%）；
+4. 对生产 `graph.db` 执行 `ensure_graph_schema` + `rebuild_blob_symbols_fts`（写操作，独立卡授权）；
+5. 部署含 C1/C2 的 runtime（需先解决 G-D2-ENV-1：`daemon.json.task_db_path` 与真实任务库不一致）；
+6. 完成后重跑本卡 precheck → test → verify → audit。
+
+本卡不越权创建上述任务卡；缺口 owner_route=planner（§6）。

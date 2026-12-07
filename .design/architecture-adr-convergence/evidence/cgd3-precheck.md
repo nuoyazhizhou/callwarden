@@ -70,3 +70,17 @@
 - 未做 `graph.db` 改名/删除演练（D1 未全绿，禁止在 D1 未全绿前执行 #6 前置动作）。
 - 未移动 `callwarden.db` 三文件、未修改 daemon 配置、未启停 daemon。
 - 未产出 `cgd3-rollback-drill.md` / `cgd3-observation.md` / `cgd3-move.md` / `cgd3-checkpoint.md`。
+
+## 7. 用户决策（2026-12-08）
+
+用户选择：**先建前置卡再排期 D3**（不跳过、不单做回滚演练）。据此本卡保持 open，等待：
+
+1. 新建「冷加载解耦」卡（G-D3-1）：`snapshot_state.rs` L268-404 冷加载以 K 层/overlay 为起点，
+   禁止旧库缺失时 SQLite 自动建空库；
+2. 新建「旧库停写拦截」卡（G-D3-3）：file.refresh/build/remove 等写路径拦截 + 写入事件计数；
+3. 新建「回退事件埋点」卡（G-D3-4）：灰度级/命令/workspace/原因 + 日聚合；
+4. D1 全绿 + D2 灰度按 §9 决策 5 顺序放量（每级 ≥3 天零回退）后，起算 ≥7 天观察期；
+5. 观察期满零回退事件 → 回滚演练 → 移库（旧库 3 文件进 `backups/`，保留 30 天，不删除）→ audit。
+
+另：`daemon.json.task_db_path=governance.db` 与真实任务库 `callwarden.db` 不一致（G-D2-ENV-1），
+用户决定**交后续部署卡统一修正**，本卡不动配置。
