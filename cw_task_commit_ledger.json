@@ -6060,5 +6060,36 @@
     "verified_status": "closed; 4/4 steps done; reviewer 4 票 blind_first_pass PASS (V-c8413a34c1200b7b9c37bddd/V-e890caf0c78934f4307118e0/V-9f7f3c468b586dd4f4d67f4b/V-39d132c10f60dfc9634d673c); adjudicator accepted (events 21688/21689) → applied → closed; 生产对拍 common 21091 QN 主键字段差异 0; 92 passed/0 failed",
     "note": "message includes task_id; 对拍残差定量归因 K 快照（2026-12-06 08:49）与 legacy（12-07/08）版本偏差（cli/main.py 工作树 16624 行与 legacy total_lines 一致实锤）；symbol_hash 64-hex vs content_hash 16-hex 口径归 CG-C3；K 层 callers 空缺口回退 legacy；零生产写入（对拍只读 URI）；未触碰 EPIC/D1/D3；3 个无关 deliverable untracked 未吸收；四角色闭环完成（executor 交付 → reviewer 4 verdict → adjudicator apply/close）",
     "recorded_at": "2026-12-08T15:35:00+08:00"
+  },
+  "t1796733220237_cgb2_delivery_20261209": {
+    "task_id": "T-1796733220237-246c41cc",
+    "commit_id": "aff4129d64d1941882ff425edd764b23e480438e",
+    "status": "new_in_master",
+    "scope": "CG-B2 impact/evolution/tests 三族只读面切 K 层（cutover-plan §5 B2）：view_api.rs(+904/-1) impact_report（blast_radius BFS + K↔legacy 身份两跳映射，输出与 services/impact.rs 同形）+ tests 三模式空形状 + evolution_defect_correlation + parse_window_cutoff/local_date_key + evolution_churn + 7 单测；snapshot_state.rs(+171) query_impact/tests/defect_correlation/churn 四个 *_via_graph 切面 + 四处 level_allows 接线（默认 legacy，Ok(None) 回落旧路径）",
+    "evidence_files": [
+      ".design/architecture-adr-convergence/evidence/cg-b2-precheck.md",
+      ".design/architecture-adr-convergence/evidence/cg-b2-test.md",
+      ".design/architecture-adr-convergence/evidence/cg-b2-audit.md",
+      ".design/architecture-adr-convergence/evidence/cg-b2-evidence-manifest.md",
+      ".design/architecture-adr-convergence/evidence/cg_b2_test_probe.py",
+      ".design/architecture-adr-convergence/evidence/cg_b2_probe.py",
+      ".design/architecture-adr-convergence/evidence/cg_b2_probe2.py",
+      ".design/architecture-adr-convergence/evidence/cg_b2_probe3.py",
+      ".design/architecture-adr-convergence/evidence/cg_b2_probe_lease.py",
+      ".design/architecture-adr-convergence/evidence/cg_b2_b1_events.py",
+      ".design/architecture-adr-convergence/evidence/cg_b2_reviewer_verdicts.py"
+    ],
+    "report_event_ids": [
+      21700,
+      21706,
+      21711,
+      21716
+    ],
+    "handoff_request_id": "req-handoff-009b1ac9d1f0436390dc3de9a7923c70",
+    "reviewer_handoff_request_id": "req-handoff-cgb2-reviewer-pass-20261209",
+    "snapshot_id": "fb4e594cfa220cf1",
+    "verified_status": "closed; 4/4 steps done; reviewer 4 票 blind_first_pass PASS (V-736a6ae73c1c035f0123a6f0/V-b8a40f903611441e28c75a78/V-3b829ebf3fe91b329030a693/V-327d254909e3a19875187b81); reviewer_pass handoff event 21720; adjudicator borrowed reviewer lease → applied → closed; 生产只读探针四切面回落 4/4 PASS（生产态差异 0）; 独立重跑 99 passed/0 failed",
+    "note": "message includes task_id; 披露项：temp copy 物化边后全量 RPC 对拍归 G-D1-3 全量重索引（K resolved_edges=0）、tests 关系表缺失归 schema 卡、churn 仅复刻 legacy fallback、view_api.rs 超单文件行数门禁（拆分方案见 cg-b2-audit.md §3）、impact K 层直接调用者取 resolved_edges（K 切面口径）而非 legacy calls；零生产写入（探针均 file:...?mode=ro）；未触碰 EPIC T-1796108999469-6b442af4 与 D1/D3；3 个无关 deliverable untracked 未吸收；四角色闭环完成",
+    "recorded_at": "2026-12-09T00:00:00+08:00"
   }
 }
