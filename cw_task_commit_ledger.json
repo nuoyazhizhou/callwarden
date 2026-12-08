@@ -173,7 +173,7 @@
       "req-83c793c5c872",
       "req-3a34c208493f"
     ],
-    "verified_status": "executor_delivered_pending_review; 4/4 steps done; MATCH/LIKE 三列集合等价(graph 575/575, query 726/726, search 143/143, handler 239/239); fn(<3字符)按设计走 query_graph_search 内部 LIKE 回退(search.rs:91-116); graph_fts_state=25166; graph.db 17408000->29122560B; cas.db/备份/源表行数不变; 披露 G-D1P-GOV-1(files 未切 K 层+graph_model RPC 不可用)+复合词口径偏差+CLI search 恒 legacy",
+    "verified_status": "已闭环（closed 2026-12-08 08:52:57 UTC+8）；4/4 blind_first_pass PASS（V-e4235b7722110c4f2b431d8f/V-9655b5b3953b646bfe35bb74/V-f4ca83553d827eab08025064/V-88808b90e5602025ffcfb606，events 1151-1154）；adjudicator_accepted（event 21627）；apply 1796708362.3 / close 1796708377.7；全部 lease 已释放；4/4 steps done; MATCH/LIKE 三列集合等价(graph 575/575, query 726/726, search 143/143, handler 239/239); fn(<3字符)按设计走 query_graph_search 内部 LIKE 回退(search.rs:91-116); graph_fts_state=25166; graph.db 17408000->29122560B; cas.db/备份/源表行数不变; 披露 G-D1P-GOV-1(files 未切 K 层+graph_model RPC 不可用)+复合词口径偏差+CLI search 恒 legacy",
     "note": "graph.db 38304578..f172adc -> 660B8704..611A; 写前备份 pre-fts-20261208_074632 保留; 未触碰 EPIC T-1796108999469-6b442af4",
     "recorded_at": "2026-12-08T08:40:00+08:00"
   },
