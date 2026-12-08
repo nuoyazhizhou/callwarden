@@ -2733,6 +2733,19 @@ impl DaemonStateExt for SnapshotDaemonState {
             .ok_or_else(|| {
                 DaemonRpcError::internal_error("workspace_id 字段缺失或非数值".to_string())
             })?;
+        // CG-B1 切面 + CG-D2 灰度开关：仅当 `CW_CODEGRAPH_SOURCE` 对 symbol
+        // 灰度级解析为 graph 时才尝试 K 层；切面未命中/失败回落下方 legacy
+        // 冷加载路径（服务连续）。
+        if crate::daemon::codegraph_source::level_allows(&["symbol"], Some(workspace_instance_id)) {
+            if let Some(value) = query_symbol_detail_via_graph(
+                &self.base.registry,
+                &peer,
+                workspace_instance_id,
+                qualified_name,
+            )? {
+                return Ok(value);
+            }
+        }
         // T4/REQ-RG-02（AC-RG-02-2）：cache miss 时先冷加载自愈再取 manager
         //（驱逐后 query.symbol 不再直接失败）。失败（ACL/snapshot_not_ready）原样传播。
         if self
@@ -2817,6 +2830,23 @@ impl DaemonStateExt for SnapshotDaemonState {
         let callee_name = require_str_param(params, "callee_name")?;
         let qualified_name = get_str_param(params, "qualified_name");
 
+        // CG-B1 切面 + CG-D2 灰度开关：仅当 `CW_CODEGRAPH_SOURCE` 对 callers
+        // 灰度级解析为 graph 时才尝试 K 层；切面未命中/失败回落下方 legacy
+        // GraphStore 路径（服务连续）。
+        if crate::daemon::codegraph_source::level_allows(
+            &["callers"],
+            Some(workspace_instance_id),
+        ) {
+            if let Some(value) = query_callers_via_graph(
+                &self.base.registry,
+                &peer,
+                workspace_instance_id,
+                callee_name,
+                qualified_name,
+            )? {
+                return Ok(value);
+            }
+        }
         let _workspace = owned_workspace(&self.base.registry, peer.uid, workspace_instance_id)?;
         // T4/REQ-RG-02：查询路径冷加载自愈（miss 时单飞重建，AC-RG-02-2）
         let store = self.get_store_or_load(peer, workspace_instance_id)?;
@@ -5889,6 +5919,227 @@ fn view_symbol_json(symbol: &crate::daemon::graph_store::view_api::ViewFileSymbo
         "qualified_name": symbol.local_qualified_name,
         "depth": symbol.depth,
     })
+}
+
+// ============================================
+// CG-B1：query.symbol / query.callers K 层切面 helper
+// ============================================
+
+/// CG-B1 共享链路：ACL → client_view_root 匹配治理库 workspace →
+/// graph.db 最新 snapshot → BlobStore 只读句柄。
+///
+/// 与 `query_file_symbols_via_graph`（CG-A1）同源，返回
+/// `(store, workspace_id, base_snapshot_id)`；任一环节不可用返回
+/// `Ok(None)`，调用侧回落旧读路径（K 层故障不升级为 RPC 错误）。
+fn open_graph_view_for_query(
+    registry: &WorkspaceRegistry,
+    peer: &PeerCredential,
+    workspace_instance_id: &str,
+) -> Result<Option<(crate::daemon::graph_store::BlobStore, i64, Option<i64>)>, DaemonRpcError> {
+    // ACL：与旧路径同一道校验，切面不得绕过
+    let workspace = owned_workspace(registry, peer.uid, workspace_instance_id)?;
+    let client_view_root = workspace
+        .get("client_view_root")
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    if client_view_root.is_empty() {
+        return Ok(None);
+    }
+
+    let graph_path = graph_store_db_path_for_query();
+    if !graph_path.exists() {
+        return Ok(None);
+    }
+    let gov_path = crate::daemon::config::resolve_authority_task_db_path();
+    let gov = match Connection::open_with_flags(
+        &gov_path,
+        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+    ) {
+        Ok(conn) => conn,
+        Err(_) => return Ok(None),
+    };
+    // client_view_root 与 workspaces.root_path 的写法（盘符大小写、`\\?\` 前缀、
+    // 斜杠方向）不统一，规范化后在 Rust 侧匹配；行数少（几十），全量拉取可接受。
+    let want_root = normalize_windows_path(client_view_root);
+    // 候选元组：(ws_id, repo_id, scope_prefix, root_path, status)
+    let mut candidates: Vec<(i64, i64, String, String, String)> = Vec::new();
+    let prepare_result = gov
+        .prepare(
+            "SELECT id, repo_id, scope_prefix, root_path, status FROM workspaces
+             WHERE repo_id IS NOT NULL",
+        )
+        .and_then(|mut stmt| {
+            let mapped = stmt.query_map([], |r| {
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, i64>(1)?,
+                    r.get::<_, String>(2)?,
+                    r.get::<_, String>(3)?,
+                    r.get::<_, String>(4)?,
+                ))
+            })?;
+            for row in mapped {
+                candidates.push(row?);
+            }
+            Ok(())
+        });
+    if prepare_result.is_err() {
+        return Ok(None);
+    }
+    // 匹配规则：root_path 规范化相等；active 优先，其次 id 最小（确定性）
+    let matched = candidates
+        .into_iter()
+        .filter(|(_, _, _, root_path, _)| normalize_windows_path(root_path) == want_root)
+        .min_by_key(|(id, _, _, _, status)| (!(*status == "active"), *id));
+    let (ws_id, repo_id) = match matched {
+        Some((id, repo_id, _, _, _)) => (id, repo_id),
+        None => return Ok(None),
+    };
+    drop(gov);
+
+    let conn = match Connection::open_with_flags(
+        &graph_path,
+        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+    ) {
+        Ok(conn) => conn,
+        Err(_) => return Ok(None),
+    };
+    let base_snapshot: Option<i64> = conn
+        .query_row(
+            "SELECT snapshot_id FROM snapshots WHERE repo_id = ?1
+             ORDER BY snapshot_id DESC LIMIT 1",
+            params![repo_id],
+            |r| r.get(0),
+        )
+        .optional()
+        .unwrap_or(None);
+    let store = match crate::daemon::graph_store::BlobStore::open_with_schema(conn) {
+        Ok(store) => store,
+        Err(_) => return Ok(None),
+    };
+    Ok(Some((store, ws_id, base_snapshot)))
+}
+
+/// CG-B1 切面：query.symbol 优先走 K 层 `graph.db`（(path_id, snapshot) 视图）。
+///
+/// JSON 与 legacy `query_symbol_detail` 同形（17 键）。已披露差异：
+/// `abs_path` 恒空串、`issues_total` 恒 0、`issues` 恒空数组（K 层无
+/// file_instances/issues 表）；`has_comment`/`comment_content` 恒空值。
+/// 返回 `Ok(None)` 表示 K 层不可用或符号未命中，调用侧回落旧冷加载路径。
+fn query_symbol_detail_via_graph(
+    registry: &WorkspaceRegistry,
+    peer: &PeerCredential,
+    workspace_instance_id: &str,
+    qualified_name: &str,
+) -> Result<Option<Value>, DaemonRpcError> {
+    let Some((store, ws_id, base_snapshot)) =
+        open_graph_view_for_query(registry, peer, workspace_instance_id)?
+    else {
+        return Ok(None);
+    };
+    let detail = match crate::daemon::graph_store::view_api::symbol_detail(
+        &store,
+        ws_id,
+        base_snapshot,
+        "",
+        qualified_name,
+    ) {
+        Ok(detail) => detail,
+        Err(_) => return Ok(None),
+    };
+    let Some(detail) = detail else {
+        return Ok(None);
+    };
+    let calls_out: Vec<Value> = detail
+        .calls_out
+        .iter()
+        .map(|c| {
+            json!({
+                "target_name": c.target_name,
+                "target_module": c.target_module,
+                "target_file": c.target_file,
+                "call_line": c.call_line,
+            })
+        })
+        .collect();
+    let called_by: Vec<Value> = detail
+        .called_by
+        .iter()
+        .map(|c| {
+            json!({
+                "caller_name": c.caller_name,
+                "caller_hash": c.caller_hash,
+                "call_line": c.call_line,
+                "caller_file": c.caller_file,
+            })
+        })
+        .collect();
+    Ok(Some(json!({
+        "qualified_name": detail.qualified_name,
+        "module_path": detail.module_path,
+        "start_line": detail.start_line,
+        "end_line": detail.end_line,
+        "depth": detail.depth,
+        "name": detail.name,
+        "kind": detail.kind,
+        "signature": detail.signature,
+        "has_comment": detail.has_comment,
+        "comment_content": detail.comment_content,
+        "content_hash": detail.content_hash,
+        "file_path": detail.file_path,
+        "abs_path": "",
+        "calls_out": calls_out,
+        "called_by": called_by,
+        "issues_total": 0,
+        "issues": [],
+    })))
+}
+
+/// CG-B1 切面：query.callers 优先走 K 层 `graph.db`。
+///
+/// JSON 与 legacy `handle_query_callers` 同形：裸数组 + 8 字段，按
+/// `(caller_file, call_line)` 排序（`symbol_callers` 内部已排序）。
+/// 已披露差异：`caller_id`/`callee_id` 恒 0（K 层无旧库数值 id）。
+/// 返回 `Ok(None)` 表示 K 层不可用，调用侧回落旧 GraphStore 路径。
+fn query_callers_via_graph(
+    registry: &WorkspaceRegistry,
+    peer: &PeerCredential,
+    workspace_instance_id: &str,
+    callee_name: &str,
+    qualified_name: Option<&str>,
+) -> Result<Option<Value>, DaemonRpcError> {
+    let Some((store, ws_id, base_snapshot)) =
+        open_graph_view_for_query(registry, peer, workspace_instance_id)?
+    else {
+        return Ok(None);
+    };
+    let edges = match crate::daemon::graph_store::view_api::symbol_callers(
+        &store,
+        ws_id,
+        base_snapshot,
+        "",
+        callee_name,
+        qualified_name,
+    ) {
+        Ok(edges) => edges,
+        Err(_) => return Ok(None),
+    };
+    let callers: Vec<Value> = edges
+        .iter()
+        .map(|e| {
+            json!({
+                "caller_name": e.caller_name,
+                "caller_qualified_name": e.caller_qualified_name,
+                "caller_id": 0,
+                "callee_id": 0,
+                "caller_file": e.caller_file,
+                "caller_module": e.caller_module,
+                "call_line": e.call_line,
+                "is_cross_file": e.is_cross_file,
+            })
+        })
+        .collect();
+    Ok(Some(Value::Array(callers)))
 }
 
 fn import_compile_commands_parse(content: &str, workspace_root: &str) -> Result<Value, String> {

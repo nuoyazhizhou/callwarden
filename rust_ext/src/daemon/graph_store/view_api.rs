@@ -28,11 +28,11 @@
 //! 3. **批量 SQL 分块**：`IN (...)` 占位符按 [`SQL_CHUNK`] 切块，避免超 SQLite
 //!    变量上限（大 workspace 数千文件时必需）。
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
-use rusqlite::{params_from_iter, Connection};
+use rusqlite::{params, params_from_iter, Connection, OptionalExtension};
 
-use super::blob_store::BlobStore;
+use super::blob_store::{BlobStore, BlobSymbol};
 use super::workspace_view::{self, WorkspaceViewError};
 
 /// view_api 自身失败（SQL / 内部不变量）。
@@ -436,6 +436,556 @@ pub fn raw_calls(
 }
 
 // ============================================
+// CG-B1：版本化符号详情 / 调用查询（query.symbol / query.callers 数据源）
+// ============================================
+
+/// legacy 口径的 rel_path 去扩展名（`Path::with_extension("")` 语义）。
+///
+/// 只在文件名部分（最后一个 `/` 之后）找最后一个 `.`；点位于文件名首字符
+/// （如 `.hidden`）不算扩展名。生产 legacy 实测口径：
+/// `db/db_build.py` → `db/db_build`（斜杠保留）。
+fn strip_extension(rel_path: &str) -> &str {
+    let file_start = rel_path.rfind('/').map(|idx| idx + 1).unwrap_or(0);
+    let file_name = &rel_path[file_start..];
+    match file_name.rfind('.') {
+        Some(dot) if dot > 0 => &rel_path[..file_start + dot],
+        _ => rel_path,
+    }
+}
+
+/// legacy 口径 `module_path`：rel_path 去扩展名（斜杠保留）。
+fn legacy_module_path(rel_path: &str) -> String {
+    strip_extension(rel_path).to_string()
+}
+
+/// legacy 口径完整限定名：`rel_path 去扩展名 + "." + local_qualified_name`。
+///
+/// 生产实测（`file_symbol_versions.qualified_name`）：
+/// `db/db_build.BuildMixin`、`rust_ext/src/daemon/snapshot_state.BranchSymbol`
+/// （斜杠保留、`.` 拼接）。注意与 `view_paths::derive_module_path`（剥
+/// `src/` 前缀、点分）**不同源**——本函数是 legacy 生产口径在 K 层的复现。
+fn legacy_view_qn(rel_path: &str, local_qualified_name: &str) -> String {
+    if local_qualified_name.is_empty() {
+        strip_extension(rel_path).to_string()
+    } else {
+        format!("{}.{}", strip_extension(rel_path), local_qualified_name)
+    }
+}
+
+/// `symbol_detail` 的 `calls_out` 行（与 legacy `query_calls_out` 同构）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ViewCallOut {
+    /// 被调方完整限定名（已解析派生 legacy QN；未解析为外部文本）
+    pub target_name: String,
+    /// 被调方 module_path（外部调用为空串）
+    pub target_module: String,
+    /// 被调方 rel_path（外部调用为空串）
+    pub target_file: String,
+    /// 调用发生行（1-based）
+    pub call_line: i64,
+}
+
+/// `symbol_detail` 的 `called_by` 行（与 legacy `query_called_by` 同构）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ViewCalledBy {
+    /// 调用方完整限定名
+    pub caller_name: String,
+    /// 调用方哈希（K 层 `resolved_edges` 无 caller_hash 列，恒为空串）
+    pub caller_hash: String,
+    /// 调用发生行（1-based）
+    pub call_line: i64,
+    /// 调用方 rel_path
+    pub caller_file: String,
+}
+
+/// `symbol_detail` 输出：与 legacy `query_symbol_detail` 主对象同形。
+///
+/// 已披露差异：`has_comment`/`comment_content` K 层无注释列恒空值；
+/// `abs_path`/`id` legacy 输出本就无此键（`_file_instance_id` 在组装时
+/// 被 remove，仅用于 issues 查询）；`issues` 由调用侧恒填 0/[]
+/// （graph.db 无 semgrep/guardrail findings 表）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ViewSymbolDetail {
+    pub qualified_name: String,
+    pub module_path: String,
+    pub start_line: i64,
+    pub end_line: i64,
+    pub depth: i64,
+    pub name: String,
+    pub kind: String,
+    pub signature: String,
+    /// K 层无注释列，恒 false（已披露差异）
+    pub has_comment: bool,
+    /// K 层无注释列，恒空串（已披露差异）
+    pub comment_content: String,
+    /// `blob_symbols.symbol_hash`
+    pub content_hash: String,
+    /// rel_path（legacy 的 file_path）
+    pub file_path: String,
+    pub calls_out: Vec<ViewCallOut>,
+    pub called_by: Vec<ViewCalledBy>,
+}
+
+/// `symbol_callers` 输出行（与 legacy `handle_query_callers` 8 字段同构；
+/// `caller_id`/`callee_id` K 层无旧库数值 id，由调用侧填 0）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ViewCallerEdge {
+    pub caller_name: String,
+    pub caller_qualified_name: String,
+    pub caller_file: String,
+    pub caller_module: String,
+    pub call_line: i64,
+    pub is_cross_file: bool,
+}
+
+/// `resolved_edges` 行的内部投影（只取边组装所需列）。
+#[derive(Debug, Clone)]
+struct ResolvedEdge {
+    caller_path_id: i64,
+    caller_parse_id: i64,
+    caller_local_id: i64,
+    callee_path_id: Option<i64>,
+    callee_parse_id: Option<i64>,
+    callee_local_id: Option<i64>,
+    callee_external_text: Option<String>,
+    call_line: i64,
+}
+
+/// 视图内符号扫描条目（`symbol_detail` / `symbol_callers` 共用）。
+struct ScannedSymbol {
+    path_id: i64,
+    rel_path: String,
+    parse_id: i64,
+    symbol: BlobSymbol,
+}
+
+/// 扫描 scope 内全部文件的 `status='ok'` parse 符号集
+/// （`file_symbols` 的多文件版；每文件取最小 ok `parse_id`）。
+fn scan_view_symbols(
+    store: &BlobStore,
+    workspace_id: i64,
+    base_snapshot_id: Option<i64>,
+    scope_prefix: &str,
+) -> Result<Vec<ScannedSymbol>, ViewApiError> {
+    let files = view_files(store, workspace_id, base_snapshot_id, scope_prefix)?;
+    let mut out = Vec::new();
+    for f in files {
+        let Some(parse_id) = f
+            .parses
+            .iter()
+            .filter(|p| p.status == "ok")
+            .map(|p| p.parse_id)
+            .min()
+        else {
+            continue;
+        };
+        let symbols = store
+            .symbols_of(parse_id)
+            .map_err(|e| ViewApiError {
+                code: e.code,
+                message: e.message,
+            })?;
+        for symbol in symbols {
+            out.push(ScannedSymbol {
+                path_id: f.path_id,
+                rel_path: f.rel_path.clone(),
+                parse_id,
+                symbol,
+            });
+        }
+    }
+    Ok(out)
+}
+
+/// 读取 base snapshot 的已解析边：`resolution_scopes` 中
+/// `kind='snapshot' AND scope_key='snapshot:<base>' AND status='ready'`
+/// 的 scope 下全部 `resolved_edges`；scope 不存在 / 未 ready / base 为
+/// `None`（纯 overlay）时返回空 Vec（K 层无调用数据，不报错）。
+fn load_resolved_edges(
+    conn: &Connection,
+    base_snapshot_id: Option<i64>,
+) -> Result<Vec<ResolvedEdge>, ViewApiError> {
+    let Some(base) = base_snapshot_id else {
+        return Ok(Vec::new());
+    };
+    let scope_key = format!("snapshot:{base}");
+    let scope_id: Option<i64> = conn
+        .query_row(
+            "SELECT scope_id FROM resolution_scopes
+             WHERE kind = 'snapshot' AND scope_key = ?1 AND status = 'ready'",
+            params![scope_key],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(sql_err)?;
+    let Some(scope_id) = scope_id else {
+        return Ok(Vec::new());
+    };
+    let mut stmt = conn
+        .prepare(
+            "SELECT caller_path_id, caller_parse_id, caller_local_id,
+                    callee_path_id, callee_parse_id, callee_local_id,
+                    callee_external_text, call_line
+             FROM resolved_edges WHERE scope_id = ?1",
+        )
+        .map_err(sql_err)?;
+    let rows = stmt
+        .query_map(params![scope_id], |r| {
+            Ok(ResolvedEdge {
+                caller_path_id: r.get(0)?,
+                caller_parse_id: r.get(1)?,
+                caller_local_id: r.get(2)?,
+                callee_path_id: r.get(3)?,
+                callee_parse_id: r.get(4)?,
+                callee_local_id: r.get(5)?,
+                callee_external_text: r.get(6)?,
+                call_line: r.get(7)?,
+            })
+        })
+        .map_err(sql_err)?;
+    rows.collect::<Result<Vec<_>, _>>().map_err(sql_err)
+}
+
+/// 按 `(parse_id, local_id)` 批量查 `(name, local_qualified_name)`
+/// （可含 view 外的 parse，如被调方在 scope 外）。
+fn load_symbol_names(
+    conn: &Connection,
+    keys: &[(i64, i64)],
+) -> Result<HashMap<(i64, i64), (String, String)>, ViewApiError> {
+    let mut map = HashMap::new();
+    if keys.is_empty() {
+        return Ok(map);
+    }
+    let key_set: HashSet<(i64, i64)> = keys.iter().copied().collect();
+    let mut parse_ids: Vec<i64> = keys.iter().map(|k| k.0).collect();
+    parse_ids.sort_unstable();
+    parse_ids.dedup();
+    for chunk in parse_ids.chunks(SQL_CHUNK) {
+        let sql = format!(
+            "SELECT parse_id, local_id, name, local_qualified_name FROM blob_symbols
+             WHERE parse_id IN ({})",
+            placeholders(chunk.len())
+        );
+        let mut stmt = conn.prepare(&sql).map_err(sql_err)?;
+        let rows = stmt
+            .query_map(params_from_iter(chunk.iter()), |r| {
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, i64>(1)?,
+                    r.get::<_, String>(2)?,
+                    r.get::<_, String>(3)?,
+                ))
+            })
+            .map_err(sql_err)?;
+        for row in rows {
+            let (parse_id, local_id, name, lqn) = row.map_err(sql_err)?;
+            if key_set.contains(&(parse_id, local_id)) {
+                map.insert((parse_id, local_id), (name, lqn));
+            }
+        }
+    }
+    Ok(map)
+}
+
+/// 按 `path_id` 批量查 `rel_path`（可含 view 外的 path）。
+fn load_path_rels(
+    conn: &Connection,
+    path_ids: &[i64],
+) -> Result<HashMap<i64, String>, ViewApiError> {
+    let mut map = HashMap::new();
+    if path_ids.is_empty() {
+        return Ok(map);
+    }
+    for chunk in path_ids.chunks(SQL_CHUNK) {
+        let sql = format!(
+            "SELECT path_id, rel_path FROM paths WHERE path_id IN ({})",
+            placeholders(chunk.len())
+        );
+        let mut stmt = conn.prepare(&sql).map_err(sql_err)?;
+        let rows = stmt
+            .query_map(params_from_iter(chunk.iter()), |r| {
+                Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?))
+            })
+            .map_err(sql_err)?;
+        for row in rows {
+            let (path_id, rel_path) = row.map_err(sql_err)?;
+            map.insert(path_id, rel_path);
+        }
+    }
+    Ok(map)
+}
+
+/// `symbol_detail(workspace, base_snapshot, scope_prefix, qualified_name)`：
+/// K 层完整符号详情——legacy `query_symbol_detail` 的 (path_id, snapshot)
+/// 起点复现。
+///
+/// 链路：`scan_view_symbols` → 内存派生 legacy QN 精确匹配（多匹配取
+/// `(rel_path, local_id)` 最小，与 legacy `LIMIT 1` 的确定性对齐）→
+/// `resolved_edges` 组装 calls_out / called_by。
+///
+/// 边读口径：只取 base snapshot 的 `resolution_scopes`（kind='snapshot'、
+/// scope_key='snapshot:<base>'、status='ready'）下的边；已解析对端派生
+/// 完整 legacy QN，未解析对端回退 `callee_external_text`；无 scope /
+/// base 为 `None` 时出边入边均为空。
+///
+/// 返回 `Ok(None)`：scope 内不存在该 QN 的符号。
+pub fn symbol_detail(
+    store: &BlobStore,
+    workspace_id: i64,
+    base_snapshot_id: Option<i64>,
+    scope_prefix: &str,
+    qualified_name: &str,
+) -> Result<Option<ViewSymbolDetail>, ViewApiError> {
+    let scanned = scan_view_symbols(store, workspace_id, base_snapshot_id, scope_prefix)?;
+    let mut hits: Vec<&ScannedSymbol> = scanned
+        .iter()
+        .filter(|s| {
+            legacy_view_qn(&s.rel_path, &s.symbol.local_qualified_name) == qualified_name
+        })
+        .collect();
+    hits.sort_by(|a, b| {
+        (&a.rel_path, a.symbol.local_id).cmp(&(&b.rel_path, b.symbol.local_id))
+    });
+    let Some(hit) = hits.into_iter().next() else {
+        return Ok(None);
+    };
+
+    let conn = store.conn().lock().expect("blob store 连接锁");
+    let edges = load_resolved_edges(&conn, base_snapshot_id)?;
+
+    // 出边：caller 三元组 = 本符号；入边：callee 三元组 = 本符号
+    let outgoing: Vec<&ResolvedEdge> = edges
+        .iter()
+        .filter(|e| {
+            e.caller_path_id == hit.path_id
+                && (e.caller_parse_id, e.caller_local_id)
+                    == (hit.parse_id, hit.symbol.local_id)
+        })
+        .collect();
+    let incoming: Vec<&ResolvedEdge> = edges
+        .iter()
+        .filter(|e| {
+            match (e.callee_path_id, e.callee_parse_id, e.callee_local_id) {
+                (Some(p), Some(pa), Some(l)) => {
+                    (p, pa, l) == (hit.path_id, hit.parse_id, hit.symbol.local_id)
+                }
+                _ => false,
+            }
+        })
+        .collect();
+
+    // 批量收集对端 (parse_id, local_id) 与 path_id（出边 caller 为本符号，
+    // 递归调用时入出边共享，重复收集无害——后续 dedup）
+    let mut peer_keys: Vec<(i64, i64)> = Vec::new();
+    let mut peer_paths: Vec<i64> = Vec::new();
+    for e in outgoing.iter().chain(incoming.iter()) {
+        peer_keys.push((e.caller_parse_id, e.caller_local_id));
+        peer_paths.push(e.caller_path_id);
+        if let (Some(p), Some(pa), Some(l)) =
+            (e.callee_path_id, e.callee_parse_id, e.callee_local_id)
+        {
+            peer_keys.push((pa, l));
+            peer_paths.push(p);
+        }
+    }
+    peer_keys.sort_unstable();
+    peer_keys.dedup();
+    peer_paths.sort_unstable();
+    peer_paths.dedup();
+    let names = load_symbol_names(&conn, &peer_keys)?;
+    let rels = load_path_rels(&conn, &peer_paths)?;
+    drop(conn);
+
+    let mut calls_out: Vec<ViewCallOut> = Vec::new();
+    for e in outgoing {
+        // 已解析对端派生 legacy QN；未解析回退外部文本（legacy
+        // COALESCE(NULLIF(callee_qualified,''), callee_name) 的 K 层映射）
+        let (target_name, target_module, target_file) = match (
+            e.callee_path_id,
+            e.callee_parse_id,
+            e.callee_local_id,
+        ) {
+            (Some(p), Some(pa), Some(l)) => {
+                match (rels.get(&p), names.get(&(pa, l))) {
+                    (Some(rel), Some((_, lqn))) => (
+                        legacy_view_qn(rel, lqn),
+                        legacy_module_path(rel),
+                        rel.clone(),
+                    ),
+                    // 已解析但对端行缺失：退回外部文本（不中断整个查询）
+                    _ => (
+                        e.callee_external_text.clone().unwrap_or_default(),
+                        String::new(),
+                        String::new(),
+                    ),
+                }
+            }
+            _ => (
+                e.callee_external_text.clone().unwrap_or_default(),
+                String::new(),
+                String::new(),
+            ),
+        };
+        calls_out.push(ViewCallOut {
+            target_name,
+            target_module,
+            target_file,
+            call_line: e.call_line,
+        });
+    }
+
+    // 入边 caller 列 NOT NULL；解析缺失属内部不变量破坏，fail-closed
+    let mut called_by: Vec<ViewCalledBy> = Vec::new();
+    for e in incoming {
+        let rel = rels.get(&e.caller_path_id).ok_or_else(|| {
+            api_err(format!("paths 中缺少 path_id: {}", e.caller_path_id))
+        })?;
+        let (_, lqn) = names
+            .get(&(e.caller_parse_id, e.caller_local_id))
+            .ok_or_else(|| {
+                api_err(format!(
+                    "blob_symbols 中缺少 (parse_id={}, local_id={})",
+                    e.caller_parse_id, e.caller_local_id
+                ))
+            })?;
+        called_by.push(ViewCalledBy {
+            caller_name: legacy_view_qn(rel, lqn),
+            // K 层 resolved_edges 无 caller_hash 列（已披露差异）
+            caller_hash: String::new(),
+            call_line: e.call_line,
+            caller_file: rel.clone(),
+        });
+    }
+
+    // legacy DISTINCT + ORDER BY 语义：全元组去重，按名字排序
+    calls_out.sort_by(|a, b| a.target_name.cmp(&b.target_name));
+    calls_out.dedup();
+    called_by.sort_by(|a, b| a.caller_name.cmp(&b.caller_name));
+    called_by.dedup();
+
+    Ok(Some(ViewSymbolDetail {
+        qualified_name: qualified_name.to_string(),
+        module_path: legacy_module_path(&hit.rel_path),
+        start_line: hit.symbol.start_line,
+        end_line: hit.symbol.end_line,
+        depth: hit.symbol.depth,
+        name: hit.symbol.name.clone(),
+        kind: hit.symbol.kind.clone(),
+        signature: hit.symbol.signature.clone(),
+        has_comment: false,
+        comment_content: String::new(),
+        content_hash: hit.symbol.symbol_hash.clone(),
+        file_path: hit.rel_path.clone(),
+        calls_out,
+        called_by,
+    }))
+}
+
+/// `symbol_callers(workspace, base_snapshot, scope_prefix, callee_name,
+/// qualified_name)`：K 层反向调用查询——legacy `handle_query_callers` 的
+/// (path_id, snapshot) 起点复现。
+///
+/// - `qualified_name` 分支（`Some`）：按 legacy QN 定位唯一目标（多匹配取
+///   `(rel_path, local_id)` 最小），未命中返回空 Vec；
+/// - 短名分支（`None`）：匹配视图内全部同名符号（legacy `callee_name_idx`
+///   语义）。
+///
+/// 入边归属：只取 `resolved_edges` 中 callee 三元组精确命中的边
+/// （仅有 `callee_symbol_hash`、无定位列的边不归属——已披露的口径限制）。
+/// 输出按 `(caller_file, call_line)` 升序，与 legacy 排序一致。
+pub fn symbol_callers(
+    store: &BlobStore,
+    workspace_id: i64,
+    base_snapshot_id: Option<i64>,
+    scope_prefix: &str,
+    callee_name: &str,
+    qualified_name: Option<&str>,
+) -> Result<Vec<ViewCallerEdge>, ViewApiError> {
+    let scanned = scan_view_symbols(store, workspace_id, base_snapshot_id, scope_prefix)?;
+
+    let targets: Vec<&ScannedSymbol> = match qualified_name {
+        Some(qn) => {
+            let mut hits: Vec<&ScannedSymbol> = scanned
+                .iter()
+                .filter(|s| {
+                    legacy_view_qn(&s.rel_path, &s.symbol.local_qualified_name) == qn
+                })
+                .collect();
+            hits.sort_by(|a, b| {
+                (&a.rel_path, a.symbol.local_id).cmp(&(&b.rel_path, b.symbol.local_id))
+            });
+            hits.into_iter().take(1).collect()
+        }
+        None => scanned
+            .iter()
+            .filter(|s| s.symbol.name == callee_name)
+            .collect(),
+    };
+    if targets.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let conn = store.conn().lock().expect("blob store 连接锁");
+    let edges = load_resolved_edges(&conn, base_snapshot_id)?;
+    let target_keys: HashSet<(i64, i64, i64)> = targets
+        .iter()
+        .map(|t| (t.path_id, t.parse_id, t.symbol.local_id))
+        .collect();
+    let incoming: Vec<&ResolvedEdge> = edges
+        .iter()
+        .filter(|e| {
+            match (e.callee_path_id, e.callee_parse_id, e.callee_local_id) {
+                (Some(p), Some(pa), Some(l)) => target_keys.contains(&(p, pa, l)),
+                _ => false,
+            }
+        })
+        .collect();
+
+    let mut caller_keys: Vec<(i64, i64)> = incoming
+        .iter()
+        .map(|e| (e.caller_parse_id, e.caller_local_id))
+        .collect();
+    let mut caller_paths: Vec<i64> = incoming.iter().map(|e| e.caller_path_id).collect();
+    caller_keys.sort_unstable();
+    caller_keys.dedup();
+    caller_paths.sort_unstable();
+    caller_paths.dedup();
+    let names = load_symbol_names(&conn, &caller_keys)?;
+    let rels = load_path_rels(&conn, &caller_paths)?;
+    drop(conn);
+
+    let mut out: Vec<ViewCallerEdge> = Vec::new();
+    for e in incoming {
+        let Some(callee_path_id) = e.callee_path_id else {
+            continue;
+        };
+        let rel = rels.get(&e.caller_path_id).ok_or_else(|| {
+            api_err(format!("paths 中缺少 path_id: {}", e.caller_path_id))
+        })?;
+        let (name, lqn) = names
+            .get(&(e.caller_parse_id, e.caller_local_id))
+            .ok_or_else(|| {
+                api_err(format!(
+                    "blob_symbols 中缺少 (parse_id={}, local_id={})",
+                    e.caller_parse_id, e.caller_local_id
+                ))
+            })?;
+        out.push(ViewCallerEdge {
+            caller_name: name.clone(),
+            caller_qualified_name: legacy_view_qn(rel, lqn),
+            caller_file: rel.clone(),
+            caller_module: legacy_module_path(rel),
+            call_line: e.call_line,
+            is_cross_file: e.caller_path_id != callee_path_id,
+        });
+    }
+    out.sort_by(|a, b| {
+        (&a.caller_file, a.call_line).cmp(&(&b.caller_file, b.call_line))
+    });
+    Ok(out)
+}
+
+// ============================================
 // 测试
 // ============================================
 
@@ -781,5 +1331,281 @@ mod tests {
             let out = raw_calls(&store, 7, None, "", bad).expect("query");
             assert!(out.is_none(), "非法 rel_path {bad:?} 应返回 None");
         }
+    }
+
+    // ============================================
+    // CG-B1：symbol_detail / symbol_callers
+    // ============================================
+
+    #[test]
+    fn legacy_view_qn_follows_production_derivation() {
+        // 生产实测口径：rel_path 去扩展名 + "." + local_qualified_name（斜杠保留）
+        assert_eq!(
+            legacy_view_qn("db/db_build.py", "BuildMixin"),
+            "db/db_build.BuildMixin"
+        );
+        assert_eq!(
+            legacy_view_qn("rust_ext/src/daemon/snapshot_state.rs", "BranchSymbol"),
+            "rust_ext/src/daemon/snapshot_state.BranchSymbol"
+        );
+        assert_eq!(legacy_view_qn("cw.py", "main"), "cw.main");
+        assert_eq!(
+            legacy_view_qn("server/mcp_server.py", "ensure_cache"),
+            "server/mcp_server.ensure_cache"
+        );
+        // 无扩展名 / 目录带点 / 隐藏文件
+        assert_eq!(legacy_view_qn("Makefile", "target"), "Makefile.target");
+        assert_eq!(legacy_view_qn("a.b/c.d", "x"), "a.b/c.x");
+        assert_eq!(legacy_view_qn(".hidden", "x"), ".hidden.x");
+        // module_path 同源：rel_path 去扩展名
+        assert_eq!(legacy_module_path("db/db_build.py"), "db/db_build");
+        assert_eq!(legacy_module_path("a.b/c.d"), "a.b/c");
+    }
+
+    #[test]
+    fn symbol_detail_returns_main_fields_with_legacy_qn() {
+        let (dir, store) = temp_store();
+        let root = dir.path().join("ws");
+        init_repo(&root);
+        write_file(&root, "lib.rs", "fn alpha() {}\nstruct Beta {}\n");
+        commit_all(&root, "init");
+        let snap = build_snapshot(&store, &root, 1, "HEAD", &rules()).expect("snapshot");
+
+        // lib.rs → 去扩展名 "lib"，顶级 fn alpha → legacy QN "lib.alpha"
+        let detail = symbol_detail(&store, 7, Some(snap.snapshot_id), "", "lib.alpha")
+            .expect("query")
+            .expect("命中 alpha");
+        assert_eq!(detail.qualified_name, "lib.alpha");
+        assert_eq!(detail.module_path, "lib");
+        assert_eq!(detail.name, "alpha");
+        assert_eq!(detail.kind, "fn");
+        assert_eq!(detail.file_path, "lib.rs");
+        assert_eq!(detail.start_line, 1);
+        assert!(detail.end_line >= detail.start_line);
+        assert!(!detail.content_hash.is_empty());
+        // 已披露差异：K 层无注释列
+        assert!(!detail.has_comment);
+        assert_eq!(detail.comment_content, "");
+        // legacy 输出无 id/abs_path 键（类型层不携带）
+        // 未命中 → None（回落旧路径）
+        let miss =
+            symbol_detail(&store, 7, Some(snap.snapshot_id), "", "lib.nope").expect("query");
+        assert!(miss.is_none(), "不存在的 QN 应返回 None");
+    }
+
+    /// 公共夹具：两个文件 + 手工插 snapshot resolution scope 与两条已解析边。
+    ///
+    /// lib.rs：`fn callee()` / `fn caller() { callee(); }`（行 2）
+    /// other.rs：`fn second() { callee(); }`（行 1）
+    /// 边 1：lib.caller → lib.callee（行 2，同文件）
+    /// 边 2：other.second → lib.callee（行 1，跨文件）
+    fn fixture_with_edges() -> (tempfile::TempDir, BlobStore, i64) {
+        let (dir, store) = temp_store();
+        let root = dir.path().join("ws");
+        init_repo(&root);
+        write_file(&root, "lib.rs", "fn callee() {}\nfn caller() { callee(); }\n");
+        write_file(&root, "other.rs", "fn second() { callee(); }\n");
+        commit_all(&root, "init");
+        let snap = build_snapshot(&store, &root, 1, "HEAD", &rules()).expect("snapshot");
+
+        let entries = view_files(&store, 7, Some(snap.snapshot_id), "").expect("view");
+        let lib = entries
+            .iter()
+            .find(|e| e.rel_path == "lib.rs")
+            .expect("lib.rs")
+            .clone();
+        let other = entries
+            .iter()
+            .find(|e| e.rel_path == "other.rs")
+            .expect("other.rs")
+            .clone();
+        let lib_parse = lib.parses[0].parse_id;
+        let other_parse = other.parses[0].parse_id;
+        let lib_syms =
+            file_symbols(&store, 7, Some(snap.snapshot_id), "", "lib.rs")
+                .expect("syms")
+                .expect("ok parse");
+        let callee = lib_syms.iter().find(|s| s.name == "callee").expect("callee");
+        let caller = lib_syms.iter().find(|s| s.name == "caller").expect("caller");
+        let other_syms =
+            file_symbols(&store, 7, Some(snap.snapshot_id), "", "other.rs")
+                .expect("syms")
+                .expect("ok parse");
+        let second = other_syms.iter().find(|s| s.name == "second").expect("second");
+
+        let conn = store.conn().lock().expect("lock");
+        conn.execute_batch(&format!(
+            "INSERT INTO resolution_scopes (kind, scope_key, member_snapshots, status)
+             VALUES ('snapshot', 'snapshot:{}', '[]', 'ready');
+             INSERT INTO resolved_edges (scope_id, caller_snapshot_id, caller_path_id,
+                                         caller_parse_id, caller_local_id,
+                                         callee_symbol_hash,
+                                         callee_path_id, callee_parse_id, callee_local_id,
+                                         call_line, confidence)
+             VALUES (1, {}, {}, {}, {}, '{}', {}, {}, {}, 2, 'exact'),
+                    (1, {}, {}, {}, {}, '{}', {}, {}, {}, 1, 'exact');",
+            snap.snapshot_id,
+            snap.snapshot_id,
+            lib.path_id,
+            lib_parse,
+            caller.local_id,
+            callee.symbol_hash,
+            lib.path_id,
+            lib_parse,
+            callee.local_id,
+            snap.snapshot_id,
+            other.path_id,
+            other_parse,
+            second.local_id,
+            callee.symbol_hash,
+            lib.path_id,
+            lib_parse,
+            callee.local_id,
+        ))
+        .expect("insert scopes + edges");
+        drop(conn);
+        (dir, store, snap.snapshot_id)
+    }
+
+    #[test]
+    fn symbol_detail_assembles_calls_from_resolved_edges() {
+        let (_dir, store, snap_id) = fixture_with_edges();
+
+        // callee：两条入边（lib.caller 行 2 / other.second 行 1），无出边
+        let detail = symbol_detail(&store, 7, Some(snap_id), "", "lib.callee")
+            .expect("query")
+            .expect("命中 callee");
+        assert_eq!(detail.qualified_name, "lib.callee");
+        assert!(detail.calls_out.is_empty());
+        assert_eq!(detail.called_by.len(), 2);
+        // 按 caller_name 排序：lib.caller < other.second
+        assert_eq!(detail.called_by[0].caller_name, "lib.caller");
+        assert_eq!(detail.called_by[0].caller_file, "lib.rs");
+        assert_eq!(detail.called_by[0].call_line, 2);
+        assert_eq!(detail.called_by[0].caller_hash, "");
+        assert_eq!(detail.called_by[1].caller_name, "other.second");
+        assert_eq!(detail.called_by[1].caller_file, "other.rs");
+        assert_eq!(detail.called_by[1].call_line, 1);
+
+        // caller：一条出边（解析对端派生完整 legacy QN），无入边
+        let detail_caller = symbol_detail(&store, 7, Some(snap_id), "", "lib.caller")
+            .expect("query")
+            .expect("命中 caller");
+        assert!(detail_caller.called_by.is_empty());
+        assert_eq!(detail_caller.calls_out.len(), 1);
+        assert_eq!(detail_caller.calls_out[0].target_name, "lib.callee");
+        assert_eq!(detail_caller.calls_out[0].target_module, "lib");
+        assert_eq!(detail_caller.calls_out[0].target_file, "lib.rs");
+        assert_eq!(detail_caller.calls_out[0].call_line, 2);
+    }
+
+    #[test]
+    fn symbol_detail_unresolved_callee_falls_back_to_external_text() {
+        let (dir, store) = temp_store();
+        let root = dir.path().join("ws");
+        init_repo(&root);
+        write_file(&root, "lib.rs", "fn caller() { mystery(); }\n");
+        commit_all(&root, "init");
+        let snap = build_snapshot(&store, &root, 1, "HEAD", &rules()).expect("snapshot");
+        let entries = view_files(&store, 7, Some(snap.snapshot_id), "").expect("view");
+        let lib = &entries[0];
+        let lib_parse = lib.parses[0].parse_id;
+        let lib_syms =
+            file_symbols(&store, 7, Some(snap.snapshot_id), "", "lib.rs")
+                .expect("syms")
+                .expect("ok parse");
+        let caller = lib_syms.iter().find(|s| s.name == "caller").expect("caller");
+
+        let conn = store.conn().lock().expect("lock");
+        conn.execute_batch(&format!(
+            "INSERT INTO resolution_scopes (kind, scope_key, member_snapshots, status)
+             VALUES ('snapshot', 'snapshot:{}', '[]', 'ready');
+             INSERT INTO resolved_edges (scope_id, caller_snapshot_id, caller_path_id,
+                                         caller_parse_id, caller_local_id,
+                                         callee_external_text, call_line, confidence)
+             VALUES (1, {}, {}, {}, {}, 'mystery()', 1, 'name_only');",
+            snap.snapshot_id, snap.snapshot_id, lib.path_id, lib_parse, caller.local_id,
+        ))
+        .expect("insert external edge");
+        drop(conn);
+
+        let detail = symbol_detail(&store, 7, Some(snap.snapshot_id), "", "lib.caller")
+            .expect("query")
+            .expect("命中 caller");
+        assert_eq!(detail.calls_out.len(), 1);
+        assert_eq!(detail.calls_out[0].target_name, "mystery()");
+        assert_eq!(detail.calls_out[0].target_module, "");
+        assert_eq!(detail.calls_out[0].target_file, "");
+        assert_eq!(detail.calls_out[0].call_line, 1);
+    }
+
+    #[test]
+    fn symbol_detail_without_resolution_scope_has_empty_edges() {
+        let (dir, store) = temp_store();
+        let root = dir.path().join("ws");
+        init_repo(&root);
+        write_file(&root, "lib.rs", "fn callee() {}\nfn caller() { callee(); }\n");
+        commit_all(&root, "init");
+        let snap = build_snapshot(&store, &root, 1, "HEAD", &rules()).expect("snapshot");
+
+        // 未插 resolution_scopes → 出边入边均空（K 层无调用数据，不报错）
+        let detail = symbol_detail(&store, 7, Some(snap.snapshot_id), "", "lib.callee")
+            .expect("query")
+            .expect("命中 callee");
+        assert!(detail.calls_out.is_empty());
+        assert!(detail.called_by.is_empty());
+    }
+
+    #[test]
+    fn symbol_callers_by_qualified_name_and_short_name() {
+        let (_dir, store, snap_id) = fixture_with_edges();
+
+        // qualified_name 分支：lib.callee 的两条入边，按 (caller_file, call_line) 排序
+        let edges = symbol_callers(&store, 7, Some(snap_id), "", "callee", Some("lib.callee"))
+            .expect("query");
+        assert_eq!(edges.len(), 2);
+        assert_eq!(edges[0].caller_name, "caller");
+        assert_eq!(edges[0].caller_qualified_name, "lib.caller");
+        assert_eq!(edges[0].caller_file, "lib.rs");
+        assert_eq!(edges[0].caller_module, "lib");
+        assert_eq!(edges[0].call_line, 2);
+        assert!(!edges[0].is_cross_file, "同文件调用");
+        assert_eq!(edges[1].caller_qualified_name, "other.second");
+        assert_eq!(edges[1].caller_file, "other.rs");
+        assert_eq!(edges[1].caller_module, "other");
+        assert_eq!(edges[1].call_line, 1);
+        assert!(edges[1].is_cross_file, "跨文件调用");
+
+        // 短名分支：视图内全部同名列（等价于 qualified_name 分支结果）
+        let by_short =
+            symbol_callers(&store, 7, Some(snap_id), "", "callee", None).expect("query");
+        assert_eq!(by_short.len(), 2);
+        assert_eq!(by_short[0].caller_qualified_name, "lib.caller");
+        assert_eq!(by_short[1].caller_qualified_name, "other.second");
+
+        // qualified_name 未命中 → 空
+        let miss =
+            symbol_callers(&store, 7, Some(snap_id), "", "callee", Some("lib.nope"))
+                .expect("query");
+        assert!(miss.is_empty(), "未命中的 QN 应返回空数组");
+
+        // 短名未命中 → 空
+        let miss_short =
+            symbol_callers(&store, 7, Some(snap_id), "", "nope", None).expect("query");
+        assert!(miss_short.is_empty());
+    }
+
+    #[test]
+    fn symbol_callers_without_resolution_scope_is_empty() {
+        let (dir, store) = temp_store();
+        let root = dir.path().join("ws");
+        init_repo(&root);
+        write_file(&root, "lib.rs", "fn callee() {}\nfn caller() { callee(); }\n");
+        commit_all(&root, "init");
+        let snap = build_snapshot(&store, &root, 1, "HEAD", &rules()).expect("snapshot");
+
+        let edges = symbol_callers(&store, 7, Some(snap.snapshot_id), "", "callee", None)
+            .expect("query");
+        assert!(edges.is_empty(), "无 resolution scope 时入边为空");
     }
 }
