@@ -4377,6 +4377,36 @@ impl DaemonStateExt for SnapshotDaemonState {
             | "get_call_heatmap"
             | "find_uncovered_functions" => {
                 let ws = require_str_param(params, "workspace_instance_id")?;
+                // CG-B3：五族 K 层切面优先（不可等价产出时回落下方 query_compat）
+                if crate::daemon::codegraph_source::level_allows(
+                    &["top_callers", "orphan", "deepest", "coverage", "heatmap"],
+                    Some(ws),
+                ) {
+                    let value = match method {
+                        "get_top_callers" => {
+                            query_top_callers_via_graph(&self.base.registry, &peer, ws, params)?
+                        }
+                        "get_orphan_symbols" => {
+                            query_orphan_symbols_via_graph(&self.base.registry, &peer, ws, params)?
+                        }
+                        "get_deepest_functions" => query_deepest_functions_via_graph(
+                            &self.base.registry,
+                            &peer,
+                            ws,
+                            params,
+                        )?,
+                        "get_comment_coverage" => {
+                            query_comment_coverage_via_graph(&self.base.registry, &peer, ws)?
+                        }
+                        "get_call_heatmap" => {
+                            query_call_heatmap_via_graph(&self.base.registry, &peer, ws, params)?
+                        }
+                        _ => None,
+                    };
+                    if let Some(value) = value {
+                        return Ok(value);
+                    }
+                }
                 let (workspace_id, conn) = self.open_query_connection(peer, ws)?;
                 match method {
                     "get_top_callers" => {
@@ -6307,6 +6337,147 @@ fn query_churn_via_graph(
         ws_id,
         module_filter,
         time_window,
+    ) {
+        Ok(value) => Ok(value),
+        Err(_) => Ok(None),
+    }
+}
+
+// ============================================
+// CG-B3：get_top_callers / get_orphan_symbols / get_deepest_functions /
+//         get_comment_coverage / get_call_heatmap 的 K 层切面 helper
+// ============================================
+
+/// CG-B3 切面：`get_top_callers` 优先走 K 层（`resolved_edges` ready scope）。
+///
+/// 返回 `Ok(None)` 表示 K 层无法等价产出（无 ready scope / 边集为空 /
+/// 端点身份缺失 / 查询失败），调用侧回落 legacy `query_compat` 实现。
+fn query_top_callers_via_graph(
+    registry: &WorkspaceRegistry,
+    peer: &PeerCredential,
+    workspace_instance_id: &str,
+    params: &Value,
+) -> Result<Option<Value>, DaemonRpcError> {
+    let Some((store, ws_id, base_snapshot)) =
+        open_graph_view_for_query(registry, peer, workspace_instance_id)?
+    else {
+        return Ok(None);
+    };
+    let limit = get_int_param_or(params, "limit", 20).clamp(1, 500);
+    let module_filter = get_str_param_or(params, "module_filter", "");
+    match crate::daemon::graph_store::view_api::top_callers(
+        &store,
+        ws_id,
+        base_snapshot,
+        "",
+        &module_filter,
+        limit,
+    ) {
+        Ok(value) => Ok(value),
+        Err(_) => Ok(None),
+    }
+}
+
+/// CG-B3 切面：`get_orphan_symbols` 优先走 K 层（符号集 − 被调集合）。
+fn query_orphan_symbols_via_graph(
+    registry: &WorkspaceRegistry,
+    peer: &PeerCredential,
+    workspace_instance_id: &str,
+    params: &Value,
+) -> Result<Option<Value>, DaemonRpcError> {
+    let Some((store, ws_id, base_snapshot)) =
+        open_graph_view_for_query(registry, peer, workspace_instance_id)?
+    else {
+        return Ok(None);
+    };
+    let kind = get_str_param_or(params, "kind", "fn");
+    let limit = get_int_param_or(params, "limit", 100).clamp(1, 500);
+    let module_filter = get_str_param_or(params, "module_filter", "");
+    match crate::daemon::graph_store::view_api::orphan_symbols(
+        &store,
+        ws_id,
+        base_snapshot,
+        "",
+        &kind,
+        &module_filter,
+        limit,
+    ) {
+        Ok(value) => Ok(value),
+        Err(_) => Ok(None),
+    }
+}
+
+/// CG-B3 切面：`get_deepest_functions` 优先走 K 层（`blob_symbols.depth`）。
+fn query_deepest_functions_via_graph(
+    registry: &WorkspaceRegistry,
+    peer: &PeerCredential,
+    workspace_instance_id: &str,
+    params: &Value,
+) -> Result<Option<Value>, DaemonRpcError> {
+    let Some((store, ws_id, base_snapshot)) =
+        open_graph_view_for_query(registry, peer, workspace_instance_id)?
+    else {
+        return Ok(None);
+    };
+    let kind = get_str_param_or(params, "kind", "fn");
+    let limit = get_int_param_or(params, "limit", 20).clamp(1, 500);
+    let module_filter = get_str_param_or(params, "module_filter", "");
+    match crate::daemon::graph_store::view_api::deepest_functions(
+        &store,
+        ws_id,
+        base_snapshot,
+        "",
+        &kind,
+        &module_filter,
+        limit,
+    ) {
+        Ok(value) => Ok(value),
+        Err(_) => Ok(None),
+    }
+}
+
+/// CG-B3 切面：`get_comment_coverage` 的 K 层等价产出不可得（结构缺口 G-B3-3）。
+///
+/// legacy 口径依赖 `symbol_contents.has_comment`（解析期 doc 注释标志），
+/// K 层无该列/等价表 ⇒ 恒 `Ok(None)`，调用侧回落 legacy。
+fn query_comment_coverage_via_graph(
+    registry: &WorkspaceRegistry,
+    peer: &PeerCredential,
+    workspace_instance_id: &str,
+) -> Result<Option<Value>, DaemonRpcError> {
+    // 仅作门控：K 层可用时仍无等价来源（缺口 G-B3-3，归 CG-C3/schema 扩展）
+    let Some((_store, _ws_id, _base_snapshot)) =
+        open_graph_view_for_query(registry, peer, workspace_instance_id)?
+    else {
+        return Ok(None);
+    };
+    match crate::daemon::graph_store::view_api::comment_coverage() {
+        Ok(value) => Ok(value),
+        Err(_) => Ok(None),
+    }
+}
+
+/// CG-B3 切面：`get_call_heatmap` 优先走 K 层（同文件调用聚合，legacy 口径）。
+fn query_call_heatmap_via_graph(
+    registry: &WorkspaceRegistry,
+    peer: &PeerCredential,
+    workspace_instance_id: &str,
+    params: &Value,
+) -> Result<Option<Value>, DaemonRpcError> {
+    let Some((store, ws_id, base_snapshot)) =
+        open_graph_view_for_query(registry, peer, workspace_instance_id)?
+    else {
+        return Ok(None);
+    };
+    let group_by = get_str_param_or(params, "group_by", "module");
+    let top_n = get_int_param_or(params, "top_n", 20).clamp(1, 500);
+    match crate::daemon::graph_store::view_api::call_heatmap(
+        &store,
+        ws_id,
+        base_snapshot,
+        "",
+        &group_by,
+        top_n,
     ) {
         Ok(value) => Ok(value),
         Err(_) => Ok(None),

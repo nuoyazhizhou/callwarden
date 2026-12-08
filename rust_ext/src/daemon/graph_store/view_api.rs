@@ -28,7 +28,7 @@
 //! 3. **批量 SQL 分块**：`IN (...)` 占位符按 [`SQL_CHUNK`] 切块，避免超 SQLite
 //!    变量上限（大 workspace 数千文件时必需）。
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use rusqlite::{params, params_from_iter, Connection, OptionalExtension};
 use serde_json::{json, Value};
@@ -43,6 +43,10 @@ pub const E_VIEW_API_FAILED: &str = "E_VIEW_API_FAILED";
 
 /// 单次 `IN (...)` 的最大占位符数量（远低于 SQLite 变量上限）。
 const SQL_CHUNK: usize = 500;
+
+/// 查询结果行数上限（与 `query_compat_handlers::MAX_RESULT_ROWS` 同值，
+/// CG-B3 五族的 limit 口径对齐）。
+const MAX_QUERY_ROWS: i64 = 500;
 
 // ============================================
 // 错误
@@ -608,20 +612,7 @@ fn load_resolved_edges(
     conn: &Connection,
     base_snapshot_id: Option<i64>,
 ) -> Result<Vec<ResolvedEdge>, ViewApiError> {
-    let Some(base) = base_snapshot_id else {
-        return Ok(Vec::new());
-    };
-    let scope_key = format!("snapshot:{base}");
-    let scope_id: Option<i64> = conn
-        .query_row(
-            "SELECT scope_id FROM resolution_scopes
-             WHERE kind = 'snapshot' AND scope_key = ?1 AND status = 'ready'",
-            params![scope_key],
-            |r| r.get(0),
-        )
-        .optional()
-        .map_err(sql_err)?;
-    let Some(scope_id) = scope_id else {
+    let Some(scope_id) = ready_snapshot_scope_id(conn, base_snapshot_id)? else {
         return Ok(Vec::new());
     };
     let mut stmt = conn
@@ -1584,6 +1575,529 @@ pub fn evolution_churn(
 }
 
 // ============================================
+// CG-B3：orphan / heatmap / comment-coverage / top-callers / deepest 只读面
+// （get_top_callers / get_orphan_symbols / get_deepest_functions /
+//   get_comment_coverage / get_call_heatmap 的 K 层数据源。调用侧在
+//   `level_allows` 命中时尝试本节；返回 `Ok(None)` 或 `Err` 一律回落
+//   legacy `query_compat_handlers` 实现，服务连续。）
+// ============================================
+
+/// legacy 侧 `module_filter` → SQL 模式串的转义口径。
+///
+/// 与 `query_compat_handlers` 逐字一致：仅转义 `\` 与 `%`，`_` 保留通配，
+/// 外层固定 `%...%`（子串匹配）。
+fn legacy_like_pattern(filter: &str) -> String {
+    format!("%{}%", filter.replace('\\', "\\\\").replace('%', "\\%"))
+}
+
+/// LIKE 模式 token（仅本模块使用的内部表示）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum LikeToken {
+    /// 字面字符
+    Literal(char),
+    /// `_`：任意单字符
+    Single,
+    /// `%`：任意长度（含 0）
+    Any,
+}
+
+/// 复刻 SQLite `LIKE ... ESCAPE '\'`：`%`/`_` 通配、`\` 转义、
+/// **仅 ASCII 范围大小写不敏感**（非 ASCII 逐字符精确比较）。
+fn legacy_like_match(text: &str, pattern: &str) -> bool {
+    let mut tokens: Vec<LikeToken> = Vec::new();
+    let mut chars = pattern.chars();
+    while let Some(ch) = chars.next() {
+        match ch {
+            '\\' => match chars.next() {
+                Some(escaped) => tokens.push(LikeToken::Literal(escaped)),
+                None => tokens.push(LikeToken::Literal('\\')),
+            },
+            '%' => tokens.push(LikeToken::Any),
+            '_' => tokens.push(LikeToken::Single),
+            other => tokens.push(LikeToken::Literal(other)),
+        }
+    }
+    let text: Vec<char> = text.chars().collect();
+    // dp[j] = tokens[..j] 是否匹配 text[..i]（i 随外层推进）
+    let mut dp = vec![false; tokens.len() + 1];
+    dp[0] = true;
+    for j in 1..=tokens.len() {
+        if tokens[j - 1] == LikeToken::Any {
+            dp[j] = dp[j - 1];
+        }
+    }
+    for i in 1..=text.len() {
+        let mut next = vec![false; tokens.len() + 1];
+        for j in 1..=tokens.len() {
+            next[j] = match tokens[j - 1] {
+                LikeToken::Any => next[j - 1] || dp[j],
+                LikeToken::Single => dp[j - 1],
+                LikeToken::Literal(expected) => dp[j - 1] && like_char_eq(text[i - 1], expected),
+            };
+        }
+        dp = next;
+    }
+    dp[tokens.len()]
+}
+
+/// LIKE 单字符比较：ASCII 折叠大小写，其余精确比较。
+fn like_char_eq(a: char, b: char) -> bool {
+    if a.is_ascii() && b.is_ascii() {
+        a.eq_ignore_ascii_case(&b)
+    } else {
+        a == b
+    }
+}
+
+/// base snapshot 的 ready resolution scope（`kind='snapshot'` + `status='ready'`）。
+///
+/// `None` 表示调用边**未物化**：任何依赖「被调集合」的族都不可等价产出
+/// （无 scope 时把全部符号判成孤儿、或把 heatmap/top_callers 判成空，
+/// 都与 legacy 语义相反），调用侧必须回落。
+fn ready_snapshot_scope_id(
+    conn: &Connection,
+    base_snapshot_id: Option<i64>,
+) -> Result<Option<i64>, ViewApiError> {
+    let Some(base) = base_snapshot_id else {
+        return Ok(None);
+    };
+    let scope_key = format!("snapshot:{base}");
+    conn.query_row(
+        "SELECT scope_id FROM resolution_scopes
+         WHERE kind = 'snapshot' AND scope_key = ?1 AND status = 'ready'",
+        params![scope_key],
+        |r| r.get(0),
+    )
+    .optional()
+    .map_err(sql_err)
+}
+
+/// workspace 视图内的已解析边（caller 必须落在视图路径集内）。
+///
+/// legacy `call_versions` 行归属于「调用所在文件」，故按 caller 归属过滤；
+/// 跨 workspace 的共享 snapshot 不会把别的 workspace 调用计入本 workspace。
+fn load_view_edges(
+    conn: &Connection,
+    scope_id: i64,
+    view_paths: &HashSet<i64>,
+) -> Result<Vec<ResolvedEdge>, ViewApiError> {
+    let mut stmt = conn
+        .prepare(
+            "SELECT caller_path_id, caller_parse_id, caller_local_id,
+                    callee_path_id, callee_parse_id, callee_local_id,
+                    callee_external_text, call_line
+             FROM resolved_edges WHERE scope_id = ?1",
+        )
+        .map_err(sql_err)?;
+    let rows = stmt
+        .query_map(params![scope_id], |r| {
+            Ok(ResolvedEdge {
+                caller_path_id: r.get(0)?,
+                caller_parse_id: r.get(1)?,
+                caller_local_id: r.get(2)?,
+                callee_path_id: r.get(3)?,
+                callee_parse_id: r.get(4)?,
+                callee_local_id: r.get(5)?,
+                callee_external_text: r.get(6)?,
+                call_line: r.get(7)?,
+            })
+        })
+        .map_err(sql_err)?;
+    let mut out = Vec::new();
+    for row in rows {
+        let edge = row.map_err(sql_err)?;
+        if view_paths.contains(&edge.caller_path_id) {
+            out.push(edge);
+        }
+    }
+    Ok(out)
+}
+
+/// 一条已解析边在 **legacy 身份口径**下的投影。
+struct ViewEdgeIdentity {
+    caller_qn: String,
+    callee_qn: String,
+}
+
+/// 把视图内边批量还原为 legacy 身份（QN / rel_path / module_path）。
+///
+/// 仅保留 legacy 会计入的边：`callee_qualified != ''`（即有 callee 三元组）。
+/// 任一端点在 `blob_symbols` / `paths` 中缺失时返回 `Ok(None)`——静默丢行
+/// 会让计数与 legacy 不等价，必须回落。
+fn load_view_edge_identities(
+    conn: &Connection,
+    scope_id: i64,
+    view_paths: &HashSet<i64>,
+) -> Result<Option<Vec<ViewEdgeIdentity>>, ViewApiError> {
+    let edges = load_view_edges(conn, scope_id, view_paths)?;
+    let mut keys: Vec<(i64, i64)> = Vec::new();
+    let mut path_ids: Vec<i64> = Vec::new();
+    for edge in &edges {
+        keys.push((edge.caller_parse_id, edge.caller_local_id));
+        path_ids.push(edge.caller_path_id);
+        if let (Some(cp), Some(cl)) = (edge.callee_parse_id, edge.callee_local_id) {
+            keys.push((cp, cl));
+        }
+        if let Some(cp) = edge.callee_path_id {
+            path_ids.push(cp);
+        }
+    }
+    keys.sort_unstable();
+    keys.dedup();
+    path_ids.sort_unstable();
+    path_ids.dedup();
+    let names = load_symbol_names(conn, &keys)?;
+    let rels = load_path_rels(conn, &path_ids)?;
+
+    let mut out = Vec::new();
+    for edge in &edges {
+        let (Some(callee_path_id), Some(callee_parse_id), Some(callee_local_id)) = (
+            edge.callee_path_id,
+            edge.callee_parse_id,
+            edge.callee_local_id,
+        ) else {
+            // legacy 口径：callee_qualified 为空的行不计入
+            continue;
+        };
+        let Some((_, caller_lqn)) = names.get(&(edge.caller_parse_id, edge.caller_local_id)) else {
+            return Ok(None);
+        };
+        let Some((_, callee_lqn)) = names.get(&(callee_parse_id, callee_local_id)) else {
+            return Ok(None);
+        };
+        let Some(caller_rel) = rels.get(&edge.caller_path_id) else {
+            return Ok(None);
+        };
+        let Some(callee_rel) = rels.get(&callee_path_id) else {
+            return Ok(None);
+        };
+        out.push(ViewEdgeIdentity {
+            caller_qn: legacy_view_qn(caller_rel, caller_lqn),
+            callee_qn: legacy_view_qn(callee_rel, callee_lqn),
+        });
+    }
+    Ok(Some(out))
+}
+
+/// `get_top_callers` K 层切面（复刻 `query_compat_handlers::handle_get_top_callers`）。
+///
+/// 分组键 `callee_qualified`，`caller_count = COUNT(DISTINCT caller_qualified)`、
+/// `call_count = COUNT(*)`；`module_filter` 走 `%filter%` 子串 LIKE。
+/// `Ok(None)`：无 ready scope、边集为空、端点身份缺失（任一都不能等价产出）。
+pub fn top_callers(
+    store: &BlobStore,
+    workspace_id: i64,
+    base_snapshot_id: Option<i64>,
+    scope_prefix: &str,
+    module_filter: &str,
+    limit: i64,
+) -> Result<Option<Value>, ViewApiError> {
+    let files = view_files(store, workspace_id, base_snapshot_id, scope_prefix)?;
+    let view_paths: HashSet<i64> = files.iter().map(|f| f.path_id).collect();
+    let conn = store.conn().lock().expect("blob store 连接锁");
+    let Some(scope_id) = ready_snapshot_scope_id(&conn, base_snapshot_id)? else {
+        return Ok(None);
+    };
+    let Some(identities) = load_view_edge_identities(&conn, scope_id, &view_paths)? else {
+        return Ok(None);
+    };
+    drop(conn);
+    if identities.is_empty() {
+        // 无法区分「确实无调用」与「解析未产出被调信息」，按 fail-closed 回落
+        return Ok(None);
+    }
+
+    let pattern = if module_filter.is_empty() {
+        None
+    } else {
+        Some(legacy_like_pattern(module_filter))
+    };
+    let mut agg: BTreeMap<String, (HashSet<String>, i64)> = BTreeMap::new();
+    for edge in &identities {
+        if let Some(p) = &pattern {
+            if !legacy_like_match(&edge.callee_qn, p) {
+                continue;
+            }
+        }
+        let entry = agg.entry(edge.callee_qn.clone()).or_default();
+        entry.0.insert(edge.caller_qn.clone());
+        entry.1 += 1;
+    }
+    // legacy 仅按 caller_count DESC；并列时 SQLite 顺序不确定，这里补
+    // (call_count DESC, qualified_name ASC) 以保证可重复（非语义变更）
+    let mut rows: Vec<(String, i64, i64)> = agg
+        .into_iter()
+        .map(|(qn, (callers, calls))| (qn, callers.len() as i64, calls))
+        .collect();
+    rows.sort_by(|a, b| b.1.cmp(&a.1).then(b.2.cmp(&a.2)).then(a.0.cmp(&b.0)));
+    let out: Vec<Value> = rows
+        .into_iter()
+        .take(limit.max(0) as usize)
+        .map(|(qn, caller_count, call_count)| {
+            json!({
+                "qualified_name": qn,
+                "caller_count": caller_count,
+                "call_count": call_count,
+            })
+        })
+        .collect();
+    Ok(Some(Value::Array(out)))
+}
+
+/// `get_call_heatmap` K 层切面（复刻 `handle_get_call_heatmap`）。
+///
+/// **保留 legacy 的同文件口径**：legacy SQL 用 `fsv.file_version_id = fv.id`
+/// 把被调方限定在调用方同一 file_version 内（跨文件调用不计入，属既有行为），
+/// 故此处只统计 `caller_path_id == callee_path_id` 的边。
+/// `group_by` 非 `module|file` 时 legacy 返回空数组，本函数返回 `Ok(None)` 回落。
+pub fn call_heatmap(
+    store: &BlobStore,
+    workspace_id: i64,
+    base_snapshot_id: Option<i64>,
+    scope_prefix: &str,
+    group_by: &str,
+    top_n: i64,
+) -> Result<Option<Value>, ViewApiError> {
+    if group_by != "module" && group_by != "file" {
+        return Ok(None);
+    }
+    let files = view_files(store, workspace_id, base_snapshot_id, scope_prefix)?;
+    let view_paths: HashSet<i64> = files.iter().map(|f| f.path_id).collect();
+    let conn = store.conn().lock().expect("blob store 连接锁");
+    let Some(scope_id) = ready_snapshot_scope_id(&conn, base_snapshot_id)? else {
+        return Ok(None);
+    };
+    let edges = load_view_edges(&conn, scope_id, &view_paths)?;
+    let mut keys: Vec<(i64, i64)> = Vec::new();
+    let mut path_ids: Vec<i64> = Vec::new();
+    for edge in &edges {
+        keys.push((edge.caller_parse_id, edge.caller_local_id));
+        path_ids.push(edge.caller_path_id);
+        if let (Some(cp), Some(cl)) = (edge.callee_parse_id, edge.callee_local_id) {
+            keys.push((cp, cl));
+        }
+        if let Some(cp) = edge.callee_path_id {
+            path_ids.push(cp);
+        }
+    }
+    keys.sort_unstable();
+    keys.dedup();
+    path_ids.sort_unstable();
+    path_ids.dedup();
+    let names = load_symbol_names(&conn, &keys)?;
+    let rels = load_path_rels(&conn, &path_ids)?;
+    drop(conn);
+
+    // group key → (总调用数, caller 集合, callee 集合)
+    let mut agg: BTreeMap<String, (i64, HashSet<String>, HashSet<String>)> = BTreeMap::new();
+    for edge in &edges {
+        let (Some(callee_path_id), Some(callee_parse_id), Some(callee_local_id)) = (
+            edge.callee_path_id,
+            edge.callee_parse_id,
+            edge.callee_local_id,
+        ) else {
+            continue;
+        };
+        if callee_path_id != edge.caller_path_id {
+            // legacy 同文件 join 口径
+            continue;
+        }
+        let (Some((_, caller_lqn)), Some((_, callee_lqn))) = (
+            names.get(&(edge.caller_parse_id, edge.caller_local_id)),
+            names.get(&(callee_parse_id, callee_local_id)),
+        ) else {
+            return Ok(None);
+        };
+        let (Some(caller_rel), Some(callee_rel)) =
+            (rels.get(&edge.caller_path_id), rels.get(&callee_path_id))
+        else {
+            return Ok(None);
+        };
+        let group_key = if group_by == "module" {
+            legacy_module_path(callee_rel)
+        } else {
+            callee_rel.clone()
+        };
+        if group_key.is_empty() {
+            continue;
+        }
+        let entry = agg.entry(group_key).or_default();
+        entry.0 += 1;
+        entry.1.insert(legacy_view_qn(caller_rel, caller_lqn));
+        entry.2.insert(legacy_view_qn(callee_rel, callee_lqn));
+    }
+    if agg.is_empty() {
+        return Ok(None);
+    }
+    let mut rows: Vec<(String, i64, i64, i64)> = agg
+        .into_iter()
+        .map(|(group, (total, callers, callees))| {
+            (group, total, callers.len() as i64, callees.len() as i64)
+        })
+        .collect();
+    rows.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+    // legacy 先按 top_n*2 取、再截断 top_n（保持等价输出上限）
+    let fetch_limit = (top_n * 2).clamp(1, MAX_QUERY_ROWS);
+    let out: Vec<Value> = rows
+        .into_iter()
+        .take(fetch_limit as usize)
+        .take(top_n.max(0) as usize)
+        .map(|(group, total_calls, unique_callers, unique_callees)| {
+            json!({
+                "group": group,
+                "total_calls": total_calls,
+                "unique_callers": unique_callers,
+                "unique_callees": unique_callees,
+            })
+        })
+        .collect();
+    Ok(Some(Value::Array(out)))
+}
+
+/// `get_orphan_symbols` K 层切面（复刻 `handle_get_orphan_symbols`）。
+///
+/// 语义 = 「符号集 − 被调集合」。无 ready scope / 边集为空时被调集合不可信
+/// （会把全部符号误判为孤儿）⇒ `Ok(None)` 回落。
+pub fn orphan_symbols(
+    store: &BlobStore,
+    workspace_id: i64,
+    base_snapshot_id: Option<i64>,
+    scope_prefix: &str,
+    kind: &str,
+    module_filter: &str,
+    limit: i64,
+) -> Result<Option<Value>, ViewApiError> {
+    let scanned = scan_view_symbols(store, workspace_id, base_snapshot_id, scope_prefix)?;
+    let view_paths: HashSet<i64> = scanned.iter().map(|s| s.path_id).collect();
+    let conn = store.conn().lock().expect("blob store 连接锁");
+    let Some(scope_id) = ready_snapshot_scope_id(&conn, base_snapshot_id)? else {
+        return Ok(None);
+    };
+    let Some(identities) = load_view_edge_identities(&conn, scope_id, &view_paths)? else {
+        return Ok(None);
+    };
+    drop(conn);
+    if identities.is_empty() {
+        return Ok(None);
+    }
+    let called: HashSet<String> = identities.into_iter().map(|e| e.callee_qn).collect();
+
+    let pattern = if module_filter.is_empty() {
+        None
+    } else {
+        Some(legacy_like_pattern(module_filter))
+    };
+    // legacy `SELECT DISTINCT (qualified_name, module_path, name, kind)`
+    let mut rows: BTreeSet<(String, String, String, String)> = BTreeSet::new();
+    for entry in &scanned {
+        if entry.symbol.kind != kind {
+            continue;
+        }
+        let qn = legacy_view_qn(&entry.rel_path, &entry.symbol.local_qualified_name);
+        if called.contains(&qn) {
+            continue;
+        }
+        let module_path = legacy_module_path(&entry.rel_path);
+        if let Some(p) = &pattern {
+            if !legacy_like_match(&module_path, p) {
+                continue;
+            }
+        }
+        rows.insert((
+            module_path,
+            qn,
+            entry.symbol.name.clone(),
+            entry.symbol.kind.clone(),
+        ));
+    }
+    // legacy `ORDER BY fsv.module_path, fsv.qualified_name`
+    let out: Vec<Value> = rows
+        .into_iter()
+        .take(limit.max(0) as usize)
+        .map(|(module_path, qn, name, kind)| {
+            json!({
+                "qualified_name": qn,
+                "module_path": module_path,
+                "name": name,
+                "kind": kind,
+            })
+        })
+        .collect();
+    Ok(Some(Value::Array(out)))
+}
+
+/// `get_deepest_functions` K 层切面（复刻 `handle_get_deepest_functions`）。
+///
+/// 依赖 `blob_symbols.depth`；视图内没有任何 `depth >= 0` 的符号时
+/// （深度未计算）`Ok(None)` 回落——否则会与 legacy 的 `depth >= 0` 行集不等价。
+pub fn deepest_functions(
+    store: &BlobStore,
+    workspace_id: i64,
+    base_snapshot_id: Option<i64>,
+    scope_prefix: &str,
+    kind: &str,
+    module_filter: &str,
+    limit: i64,
+) -> Result<Option<Value>, ViewApiError> {
+    let scanned = scan_view_symbols(store, workspace_id, base_snapshot_id, scope_prefix)?;
+    if !scanned.iter().any(|s| s.symbol.depth >= 0) {
+        return Ok(None);
+    }
+    let pattern = if module_filter.is_empty() {
+        None
+    } else {
+        Some(legacy_like_pattern(module_filter))
+    };
+    // legacy `SELECT DISTINCT (qualified_name, module_path, depth, kind)`
+    let mut rows: BTreeSet<(i64, String, String, String)> = BTreeSet::new();
+    for entry in &scanned {
+        if entry.symbol.kind != kind || entry.symbol.depth < 0 {
+            continue;
+        }
+        let module_path = legacy_module_path(&entry.rel_path);
+        if let Some(p) = &pattern {
+            if !legacy_like_match(&module_path, p) {
+                continue;
+            }
+        }
+        rows.insert((
+            entry.symbol.depth,
+            legacy_view_qn(&entry.rel_path, &entry.symbol.local_qualified_name),
+            module_path,
+            entry.symbol.kind.clone(),
+        ));
+    }
+    // legacy `ORDER BY fsv.depth DESC, fsv.qualified_name`
+    let mut ordered: Vec<(i64, String, String, String)> = rows.into_iter().collect();
+    ordered.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+    let out: Vec<Value> = ordered
+        .into_iter()
+        .take(limit.max(0) as usize)
+        .map(|(depth, qn, module_path, kind)| {
+            json!({
+                "qualified_name": qn,
+                "module_path": module_path,
+                "depth": depth,
+                "kind": kind,
+            })
+        })
+        .collect();
+    Ok(Some(Value::Array(out)))
+}
+
+/// `get_comment_coverage` K 层切面：**无等价来源，恒 `Ok(None)`**。
+///
+/// legacy 口径依赖 `symbol_contents.has_comment` / `comment_content`
+/// （解析期 doc 注释标志）；K 层 `blob_symbols` 无该列，H 层 `comments` 是
+/// 人工注释（`comment_type`）且当前 0 行，语义不等价。
+/// 结构缺口 G-B3-3 归 CG-C3 / schema 扩展卡（`blob_symbols` 增列或独立
+/// parse-comment 表）。保留该入口是为了让接线侧有显式回落契约，
+/// 避免出现「以为切了但恒空」的静默差异。
+pub fn comment_coverage() -> Result<Option<Value>, ViewApiError> {
+    Ok(None)
+}
+
+// ============================================
 // 测试
 // ============================================
 
@@ -2509,5 +3023,162 @@ mod tests {
             (parse_window_cutoff("2w") - (now - 2.0 * 7.0 * 86400.0)).abs() < 5.0,
             "w 单位 = 7 天"
         );
+    }
+
+    // ---- CG-B3：orphan / heatmap / top-callers / deepest / comment-coverage ----
+
+    #[test]
+    fn b3_like_matcher_matches_sqlite_semantics() {
+        // 子串匹配（legacy 生成 %filter%）
+        assert!(legacy_like_match("db/db_build", &legacy_like_pattern("db")));
+        // ASCII 大小写不敏感
+        assert!(legacy_like_match("Rust/Ext", &legacy_like_pattern("rust/")));
+        // 非 ASCII 精确比较
+        assert!(legacy_like_match("模块/子", &legacy_like_pattern("模块")));
+        assert!(!legacy_like_match("模块/子", &legacy_like_pattern("模組")));
+        // filter 含 % / \ 时按字面量（legacy 只转义这两个）
+        assert!(legacy_like_match("cov 100% done", &legacy_like_pattern("100%")));
+        assert!(legacy_like_match("a\\b", &legacy_like_pattern("a\\b")));
+        // filter 含 _ 时 SQL 通配（legacy 不转义 _）：b_ 匹配 "b/" 与 "bx"
+        assert!(legacy_like_match("db/x", &legacy_like_pattern("b_")));
+        assert!(legacy_like_match("dbx", &legacy_like_pattern("b_")));
+        assert!(!legacy_like_match("db", &legacy_like_pattern("b_")), "结尾无字符可匹配");
+    }
+
+    #[test]
+    fn b3_top_callers_aggregates_ready_scope_edges() {
+        let (_dir, store, snap_id) = fixture_with_edges();
+
+        let value = top_callers(&store, 7, Some(snap_id), "", "", 20)
+            .expect("query")
+            .expect("ready scope 可产出");
+        let rows = value.as_array().expect("array");
+        assert_eq!(rows.len(), 1, "仅 lib.callee 被调用");
+        assert_eq!(rows[0]["qualified_name"], "lib.callee");
+        assert_eq!(rows[0]["caller_count"], 2);
+        assert_eq!(rows[0]["call_count"], 2);
+
+        // module_filter 不匹配 → 空数组（不是 None：ready scope 已证明物化完成）
+        let filtered = top_callers(&store, 7, Some(snap_id), "", "zzz", 20)
+            .expect("query")
+            .expect("ready scope 可产出");
+        assert_eq!(filtered, json!([]));
+    }
+
+    #[test]
+    fn b3_call_heatmap_keeps_legacy_same_file_scope() {
+        let (_dir, store, snap_id) = fixture_with_edges();
+
+        // module 分组：legacy SQL 用 fsv.file_version_id = fv.id 限定同文件，
+        // 跨文件的 other.second → lib.callee 不计入
+        let value = call_heatmap(&store, 7, Some(snap_id), "", "module", 20)
+            .expect("query")
+            .expect("ready scope 可产出");
+        let rows = value.as_array().expect("array");
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0]["group"], "lib");
+        assert_eq!(rows[0]["total_calls"], 1);
+        assert_eq!(rows[0]["unique_callers"], 1);
+        assert_eq!(rows[0]["unique_callees"], 1);
+
+        // file 分组同源（同文件口径下 group 为 callee rel_path）
+        let by_file = call_heatmap(&store, 7, Some(snap_id), "", "file", 20)
+            .expect("query")
+            .expect("ready scope 可产出");
+        assert_eq!(by_file.as_array().expect("array")[0]["group"], "lib.rs");
+
+        // group_by 非法 → 回落（legacy 返回空数组）
+        assert!(call_heatmap(&store, 7, Some(snap_id), "", "weird", 20)
+            .expect("query")
+            .is_none());
+    }
+
+    #[test]
+    fn b3_orphan_symbols_excludes_called_set() {
+        let (_dir, store, snap_id) = fixture_with_edges();
+
+        let value = orphan_symbols(&store, 7, Some(snap_id), "", "fn", "", 100)
+            .expect("query")
+            .expect("ready scope 可产出");
+        let rows = value.as_array().expect("array");
+        // lib.callee 被调 → 排除；lib.caller / other.second 为孤儿
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0]["qualified_name"], "lib.caller");
+        assert_eq!(rows[0]["module_path"], "lib");
+        assert_eq!(rows[0]["name"], "caller");
+        assert_eq!(rows[0]["kind"], "fn");
+        assert_eq!(rows[1]["qualified_name"], "other.second");
+        assert_eq!(rows[1]["module_path"], "other");
+
+        // module_filter 只保留 other
+        let filtered = orphan_symbols(&store, 7, Some(snap_id), "", "fn", "other", 100)
+            .expect("query")
+            .expect("ready scope 可产出");
+        let filtered_rows = filtered.as_array().expect("array");
+        assert_eq!(filtered_rows.len(), 1);
+        assert_eq!(filtered_rows[0]["qualified_name"], "other.second");
+    }
+
+    #[test]
+    fn b3_deepest_functions_requires_materialized_depth() {
+        let (_dir, store, snap_id) = fixture_with_edges();
+
+        // depth 全为 -1（未计算）→ fail-closed 回落
+        assert!(deepest_functions(&store, 7, Some(snap_id), "", "fn", "", 20)
+            .expect("query")
+            .is_none());
+
+        // 物化 depth 后可产出，按 depth DESC, qualified_name 升序
+        let conn = store.conn().lock().expect("lock");
+        conn.execute(
+            "UPDATE blob_symbols SET depth = 3 WHERE name = 'callee'",
+            [],
+        )
+        .expect("update depth");
+        conn.execute(
+            "UPDATE blob_symbols SET depth = 1 WHERE name = 'second'",
+            [],
+        )
+        .expect("update depth");
+        drop(conn);
+
+        let value = deepest_functions(&store, 7, Some(snap_id), "", "fn", "", 20)
+            .expect("query")
+            .expect("depth 已物化");
+        let rows = value.as_array().expect("array");
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0]["qualified_name"], "lib.callee");
+        assert_eq!(rows[0]["depth"], 3);
+        assert_eq!(rows[1]["qualified_name"], "other.second");
+        assert_eq!(rows[1]["depth"], 1);
+    }
+
+    #[test]
+    fn b3_five_facets_fall_back_without_ready_scope() {
+        let (dir, store) = temp_store();
+        let root = dir.path().join("ws");
+        init_repo(&root);
+        write_file(&root, "lib.rs", "fn callee() {}\nfn caller() { callee(); }\n");
+        commit_all(&root, "init");
+        let snap = build_snapshot(&store, &root, 1, "HEAD", &rules()).expect("snapshot");
+
+        // 未插 resolution_scopes：调用边未物化
+        assert!(top_callers(&store, 7, Some(snap.snapshot_id), "", "", 20)
+            .expect("query")
+            .is_none());
+        assert!(call_heatmap(&store, 7, Some(snap.snapshot_id), "", "module", 20)
+            .expect("query")
+            .is_none());
+        assert!(
+            orphan_symbols(&store, 7, Some(snap.snapshot_id), "", "fn", "", 100)
+                .expect("query")
+                .is_none(),
+            "无 ready scope 时不得把全部符号判成孤儿"
+        );
+        assert!(deepest_functions(&store, 7, Some(snap.snapshot_id), "", "fn", "", 20)
+            .expect("query")
+            .is_none());
+        // comment-coverage 结构缺口 G-B3-3：恒 None（与 scope 无关）
+        assert!(comment_coverage().expect("query").is_none());
     }
 }
