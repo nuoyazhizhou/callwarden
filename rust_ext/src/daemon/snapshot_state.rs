@@ -5937,7 +5937,10 @@ fn query_file_symbols_via_graph(
         Some(rows) => rows,
         None => return Ok(None),
     };
-    let symbols_json: Vec<Value> = rows.iter().map(view_symbol_json).collect();
+    let symbols_json: Vec<Value> = rows
+        .iter()
+        .map(|symbol| view_symbol_json(symbol, &rel_path))
+        .collect();
     // 与旧路径 query_local_file_symbols 同构：直接返回 JSON 数组
     // （daemon_client.get_file_symbols 把 RPC 结果当 List[Dict] 用，不可包一层对象）
     Ok(Some(Value::Array(symbols_json)))
@@ -5980,14 +5983,20 @@ fn normalize_query_file_rel_path(root_path: &str, file_path: &str) -> String {
 
 /// K 层符号行 → 与旧 `query_local_file_symbols` 同构的 JSON。
 ///
-/// 字段口径（已披露的差异）：`id` 用 parse 内 `local_id`、
-/// `file_instance_id` 填 0（K 层无旧库数值 id）；`has_comment` /
-/// `comment_status` / `module_path` 无 K 层对应，输出 null；
+/// 字段口径（已披露的差异）：`file_instance_id` 填 0（K 层无旧库数值 id）；
+/// `has_comment` / `comment_status` / `module_path` 无 K 层对应，输出 null；
 /// `qualified_name` 用 `local_qualified_name`。对拍口径为
 /// name/kind/start_line/end_line。
-fn view_symbol_json(symbol: &crate::daemon::graph_store::view_api::ViewFileSymbol) -> Value {
-    json!({
-        "id": symbol.local_id,
+///
+/// 决策 4（`T-1796750942074-54392e28`）：`id` 恒 `null`（内部
+/// `(parse_id, local_id)` 不外泄），符号身份改由 `symbol_id`（= `symbol_hash`）
+/// + `locator{path,start_line,end_line}` 表达。
+fn view_symbol_json(
+    symbol: &crate::daemon::graph_store::view_api::ViewFileSymbol,
+    rel_path: &str,
+) -> Value {
+    let mut value = json!({
+        "id": Value::Null,
         "file_instance_id": 0,
         "symbol_hash": symbol.symbol_hash,
         "name": symbol.name,
@@ -6003,7 +6012,18 @@ fn view_symbol_json(symbol: &crate::daemon::graph_store::view_api::ViewFileSymbo
         "module_path": Value::Null,
         "qualified_name": symbol.local_qualified_name,
         "depth": symbol.depth,
-    })
+    });
+    merge_identity(&mut value, symbol.identity(rel_path));
+    value
+}
+
+/// 把决策 4 身份三键（`symbol_id`/`symbol_hash`/`locator`）并入载荷对象。
+fn merge_identity(value: &mut Value, identity: crate::daemon::graph_store::view_api::SymbolIdentity) {
+    if let (Value::Object(map), Value::Object(id)) = (value, identity.to_json()) {
+        for (k, v) in id {
+            map.insert(k, v);
+        }
+    }
 }
 
 // ============================================
@@ -6139,11 +6159,20 @@ fn query_symbol_detail_via_graph(
         .calls_out
         .iter()
         .map(|c| {
+            let (target_symbol_id, target_locator) = match &c.target_identity {
+                Some(identity) => (
+                    json!(identity.symbol_id),
+                    identity.locator.to_json(),
+                ),
+                None => (Value::Null, Value::Null),
+            };
             json!({
                 "target_name": c.target_name,
                 "target_module": c.target_module,
                 "target_file": c.target_file,
                 "call_line": c.call_line,
+                "target_symbol_id": target_symbol_id,
+                "target_locator": target_locator,
             })
         })
         .collect();
@@ -6151,15 +6180,24 @@ fn query_symbol_detail_via_graph(
         .called_by
         .iter()
         .map(|c| {
+            let (caller_symbol_id, caller_locator) = match &c.caller_identity {
+                Some(identity) => (
+                    json!(identity.symbol_id),
+                    identity.locator.to_json(),
+                ),
+                None => (Value::Null, Value::Null),
+            };
             json!({
                 "caller_name": c.caller_name,
                 "caller_hash": c.caller_hash,
                 "call_line": c.call_line,
                 "caller_file": c.caller_file,
+                "caller_symbol_id": caller_symbol_id,
+                "caller_locator": caller_locator,
             })
         })
         .collect();
-    Ok(Some(json!({
+    let mut value = json!({
         "qualified_name": detail.qualified_name,
         "module_path": detail.module_path,
         "start_line": detail.start_line,
@@ -6177,7 +6215,9 @@ fn query_symbol_detail_via_graph(
         "called_by": called_by,
         "issues_total": 0,
         "issues": [],
-    })))
+    });
+    merge_identity(&mut value, detail.identity);
+    Ok(Some(value))
 }
 
 /// CG-B1 切面：query.callers 优先走 K 层 `graph.db`。
@@ -6221,6 +6261,8 @@ fn query_callers_via_graph(
                 "caller_module": e.caller_module,
                 "call_line": e.call_line,
                 "is_cross_file": e.is_cross_file,
+                "caller_symbol_id": e.caller_identity.symbol_id,
+                "caller_locator": e.caller_identity.locator.to_json(),
             })
         })
         .collect();
@@ -10185,6 +10227,38 @@ mod tests {
 
     fn make_peer(uid: u32) -> PeerCredential {
         PeerCredential::new_unix(uid, 1000, 12345)
+    }
+
+    /// CG-C3（决策 4）：K 层文件符号载荷不外泄内部 identity，
+    /// 身份改由 `symbol_id`（= `symbol_hash`）+ `locator` 表达。
+    #[test]
+    fn view_symbol_json_exposes_decision4_identity() {
+        use crate::daemon::graph_store::view_api::ViewFileSymbol;
+        let symbol = ViewFileSymbol {
+            local_id: 7,
+            symbol_hash: "b".repeat(64),
+            name: "alpha".into(),
+            kind: "fn".into(),
+            visibility: "pub".into(),
+            start_line: 3,
+            end_line: 5,
+            start_col: 0,
+            end_col: 1,
+            signature: "fn alpha()".into(),
+            local_qualified_name: "alpha".into(),
+            depth: 0,
+        };
+        let value = view_symbol_json(&symbol, "lib.rs");
+        assert_eq!(value["id"], Value::Null);
+        assert_eq!(value["file_instance_id"], 0);
+        assert_eq!(value["symbol_id"], symbol.symbol_hash);
+        assert_eq!(value["symbol_hash"], symbol.symbol_hash);
+        assert_eq!(
+            value["locator"],
+            json!({"path": "lib.rs", "start_line": 3, "end_line": 5})
+        );
+        assert!(value.get("local_id").is_none());
+        assert!(value.get("parse_id").is_none());
     }
 
     /// 注册一个 workspace（用当前进程 uid 作为 owner，避免 Unix ACL 失败）

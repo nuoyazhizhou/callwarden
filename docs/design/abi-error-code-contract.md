@@ -163,6 +163,55 @@ symbols_ready → fork_symbols → empty (with shared symbols)
 
 **边界物化规则**（AGENTS.md 规则 17）：MCP / daemon service / 公开 Python API 若声明返回 `List[...]`，必须在边界执行 `list(result)`，不直接交给 JSON 序列化或依赖 list 契约的调用方。
 
+### 2.6 符号身份契约（cutover-plan §9 决策 4）
+
+> 权威来源：`.design/architecture-adr-convergence/codegraph-cutover-plan.md` §9 决策 4
+> （2026-12-04 定稿）。实现卡：`CG-C3`（`T-1796750942074-54392e28`）。
+
+**对外字段**
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `symbol_id` | string | 对外稳定身份。值 = `symbol_hash`；字段名保留 **1 个版本 deprecation** 期（不新增 `id`/`symbol_key` 等价字段） |
+| `symbol_hash` | string | 内容哈希。K 层 = `sha256(符号正文)` 的 64-hex（`daemon/cas.rs::compute_symbol_content_hash`）；legacy 面保留其既有值（16-hex blake 或 64-hex 历史批次） |
+| `locator` | object | `{path, start_line, end_line}`；`path` 为 POSIX 相对路径，行号 1-based 闭区间 |
+
+**不变量**
+
+1. `symbol_id` 恒等于同一载荷内的 `symbol_hash`；
+2. 内部身份 `(parse_id, local_id)` **不下发**：K 层文件符号载荷的 `id` 恒 `null`
+   （`file_symbols` 历史把 `local_id` 塞进 `id`，属违反项，已在 CG-C3 修正）；
+3. `symbol_hash` 是**内容寻址**：同一 snapshot 内稳定、确定，但**不保证唯一**
+   （同正文不同位置会重值，实测 K 层 25166 行只有 23605 个 distinct）；
+   唯一身份 = `(symbol_id, locator)`，按 `symbol_id` 单独 join 是不安全用法；
+4. 跨 snapshot 语义：正文不变 ⇒ `symbol_id` 不变；正文变更 ⇒ `symbol_id` 变更；
+   `locator` 随文件移动/行号漂移变化。
+
+**1 版本 deprecation 的兼容反查**
+
+- 旧载荷中的 `symbol_id` 可能是 legacy 数值 `symbols.id`，`symbol_hash` 可能是 legacy
+  16-hex 值。两者与 K 层 64-hex 均**不同源，不得等值比较**（实测 legacy 16-hex
+  500 行中仅 419 行 `sha256(content)` 命中 K 集合；legacy 64-hex 2000 行与 K 交集仅 47）。
+- 兼容层读旧值时按 `locator` 反查新 `symbol_id`：
+  `view_api::resolve_symbol_hash_by_locator(store, workspace, base_snapshot, scope, path, start_line, end_line)`
+  —— 精确匹配行范围，多候选按 `local_id` 最小确定性选取，无匹配返回 `None`。
+
+**覆盖范围（CG-C3 已接线）**
+
+| 载荷 | 追加字段 |
+|---|---|
+| `query.file_symbols`（K 层 `view_symbol_json`） | `symbol_id` / `symbol_hash` / `locator`；`id` → `null` |
+| `query.symbol`（K 层 detail） | `symbol_id` / `locator`；`calls_out[].target_symbol_id|target_locator`、`called_by[].caller_symbol_id|caller_locator` |
+| `query.callers`（K 层） | `caller_symbol_id` / `caller_locator`（`caller_id`/`callee_id` 保持 0） |
+| `query.impact`（K 层 layer 成员） | `symbol_id`（与本载荷 `symbol_hash` 同值，保证往返）/ `locator`（legacy 行号为 NULL 时 `null`） |
+| `query.defect_correlation`（K 层） | `symbol_id`；`locator` 恒 `null`（仅 hash 入参，无路径来源） |
+| `get_orphan_symbols` / `get_deepest_functions`（K 层） | `symbol_id` / `symbol_hash` / `locator`（DISTINCT 折叠口径与排序不变，代表元按 `(rel_path, local_id)` 最小） |
+
+**未覆盖并披露**（不在 CG-C3 范围）：`get_clone_group_detail` 成员、`semgrep findings`、
+`edit.propose_symbol_id_patch` 回显三处仍为 legacy 数值 `symbol_id`（读 legacy 表且无 K
+哈希来源，改动会破坏既有 legacy ABI）；`top_callers` / `call_heatmap` 为分组聚合，无逐符号
+身份字段。
+
 ## 3. Storage ABI 契约
 
 ### 3.1 数据库路径

@@ -89,6 +89,81 @@ fn sql_err(e: rusqlite::Error) -> ViewApiError {
 }
 
 // ============================================
+// 符号身份（cutover-plan §9 决策 4）
+// ============================================
+
+/// 对外符号定位器：`locator{path,start_line,end_line}`。
+///
+/// `path` 为 POSIX 相对路径（legacy `rel_path`），行号 1-based 闭区间。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SymbolLocator {
+    /// 相对路径（POSIX）
+    pub path: String,
+    /// 起始行（1-based）
+    pub start_line: i64,
+    /// 结束行（含）
+    pub end_line: i64,
+}
+
+impl SymbolLocator {
+    pub fn new(path: impl Into<String>, start_line: i64, end_line: i64) -> Self {
+        Self {
+            path: path.into(),
+            start_line,
+            end_line,
+        }
+    }
+
+    pub fn to_json(&self) -> Value {
+        json!({
+            "path": self.path,
+            "start_line": self.start_line,
+            "end_line": self.end_line,
+        })
+    }
+}
+
+/// 对外符号身份：`symbol_id` 值恒等于 `symbol_hash`（64-hex sha256 内容哈希）。
+///
+/// 决策 4 口径：
+/// - `symbol_hash` 是**内容寻址**（`sha256(符号正文)`），同一 snapshot 内稳定但
+///   不保证唯一（同正文不同位置会重值）；
+/// - 唯一身份 = `(symbol_id, locator)`；
+/// - 跨 snapshot：正文不变 ⇒ `symbol_id` 不变，正文变更 ⇒ `symbol_id` 变更，
+///   `locator` 随文件移动/行号漂移变化；
+/// - 内部身份 `(parse_id, local_id)` 不下发（本结构不含该字段）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SymbolIdentity {
+    /// 对外稳定身份（= `symbol_hash`，字段名保留 1 个版本 deprecation）
+    pub symbol_id: String,
+    /// 内容哈希（64-hex sha256）
+    pub symbol_hash: String,
+    /// 定位器
+    pub locator: SymbolLocator,
+}
+
+impl SymbolIdentity {
+    pub fn new(symbol_hash: impl Into<String>, locator: SymbolLocator) -> Self {
+        let symbol_hash = symbol_hash.into();
+        Self {
+            symbol_id: symbol_hash.clone(),
+            symbol_hash,
+            locator,
+        }
+    }
+
+    /// 唯一序列化点：只输出 `symbol_id`/`symbol_hash`/`locator` 三键，
+    /// 不含任何内部 identity 字段。
+    pub fn to_json(&self) -> Value {
+        json!({
+            "symbol_id": self.symbol_id,
+            "symbol_hash": self.symbol_hash,
+            "locator": self.locator.to_json(),
+        })
+    }
+}
+
+// ============================================
 // 数据结构
 // ============================================
 
@@ -268,6 +343,16 @@ pub struct ViewFileSymbol {
     pub depth: i64,
 }
 
+impl ViewFileSymbol {
+    /// 对外身份（决策 4）：`symbol_id`=`symbol_hash` + `locator{path, lines}`。
+    pub fn identity(&self, rel_path: &str) -> SymbolIdentity {
+        SymbolIdentity::new(
+            self.symbol_hash.clone(),
+            SymbolLocator::new(rel_path, self.start_line, self.end_line),
+        )
+    }
+}
+
 /// rel_path 防御性校验：POSIX 相对路径、无尾斜杠、不含空段/`.`/`..`。
 /// 非法输入由调用侧回落旧读路径（返回 false）。
 fn is_valid_rel_path(rel_path: &str) -> bool {
@@ -373,6 +458,42 @@ pub fn file_symbols(
         .collect();
     symbols.sort_by_key(|s| (s.start_line, s.start_col));
     Ok(Some(symbols))
+}
+
+/// 1 版本 deprecation 期兼容反查：由旧载荷的 `locator` 求新 `symbol_id`。
+///
+/// 决策 4 规定「兼容层读旧值时按 `locator` 反查」。旧值可能是 legacy 数值
+/// `symbols.id` 或 legacy 16-hex `content_hash`，两者与 K 层 64-hex
+/// `symbol_hash` 均不同源，**不得等值比较**；因此只按
+/// `(rel_path, start_line, end_line)` 精确匹配定位 K 层符号。
+///
+/// 多候选（同文件同行范围的重复符号）按 `local_id` 最小确定性选取；
+/// 路径不可解析 / 行范围无命中返回 `Ok(None)`（调用侧保持旧值或回落 legacy）。
+pub fn resolve_symbol_hash_by_locator(
+    store: &BlobStore,
+    workspace_id: i64,
+    base_snapshot_id: Option<i64>,
+    scope_prefix: &str,
+    rel_path: &str,
+    start_line: i64,
+    end_line: i64,
+) -> Result<Option<String>, ViewApiError> {
+    let Some(symbols) = file_symbols(
+        store,
+        workspace_id,
+        base_snapshot_id,
+        scope_prefix,
+        rel_path,
+    )?
+    else {
+        return Ok(None);
+    };
+    let mut hits: Vec<&ViewFileSymbol> = symbols
+        .iter()
+        .filter(|s| s.start_line == start_line && s.end_line == end_line)
+        .collect();
+    hits.sort_by_key(|s| s.local_id);
+    Ok(hits.first().map(|s| s.symbol_hash.clone()))
 }
 
 // ============================================
@@ -490,6 +611,8 @@ pub struct ViewCallOut {
     pub target_file: String,
     /// 调用发生行（1-based）
     pub call_line: i64,
+    /// 被调方对外身份；未解析的外部调用为 `None`（无 locator 可给）
+    pub target_identity: Option<SymbolIdentity>,
 }
 
 /// `symbol_detail` 的 `called_by` 行（与 legacy `query_called_by` 同构）。
@@ -503,6 +626,8 @@ pub struct ViewCalledBy {
     pub call_line: i64,
     /// 调用方 rel_path
     pub caller_file: String,
+    /// 调用方对外身份（K 层 `resolved_edges` 定位键可解析出 locator）
+    pub caller_identity: Option<SymbolIdentity>,
 }
 
 /// `symbol_detail` 输出：与 legacy `query_symbol_detail` 主对象同形。
@@ -529,6 +654,8 @@ pub struct ViewSymbolDetail {
     pub content_hash: String,
     /// rel_path（legacy 的 file_path）
     pub file_path: String,
+    /// 对外身份（决策 4：`symbol_id` + `locator`）
+    pub identity: SymbolIdentity,
     pub calls_out: Vec<ViewCallOut>,
     pub called_by: Vec<ViewCalledBy>,
 }
@@ -543,6 +670,8 @@ pub struct ViewCallerEdge {
     pub caller_module: String,
     pub call_line: i64,
     pub is_cross_file: bool,
+    /// 调用方对外身份（决策 4：`symbol_id` + `locator`）
+    pub caller_identity: SymbolIdentity,
 }
 
 /// `resolved_edges` 行的内部投影（只取边组装所需列）。
@@ -681,6 +810,70 @@ fn load_symbol_names(
     Ok(map)
 }
 
+/// 符号行投影：名字 + 对外身份原料（`symbol_hash` 与行范围）。
+#[derive(Debug, Clone)]
+struct SymbolRow {
+    name: String,
+    local_qualified_name: String,
+    symbol_hash: String,
+    start_line: i64,
+    end_line: i64,
+}
+
+impl SymbolRow {
+    fn identity(&self, rel_path: &str) -> SymbolIdentity {
+        SymbolIdentity::new(
+            self.symbol_hash.clone(),
+            SymbolLocator::new(rel_path, self.start_line, self.end_line),
+        )
+    }
+}
+
+/// 按 `(parse_id, local_id)` 批量查名字 + 身份原料（决策 4 载荷用）。
+fn load_symbol_rows(
+    conn: &Connection,
+    keys: &[(i64, i64)],
+) -> Result<HashMap<(i64, i64), SymbolRow>, ViewApiError> {
+    let mut map = HashMap::new();
+    if keys.is_empty() {
+        return Ok(map);
+    }
+    let key_set: HashSet<(i64, i64)> = keys.iter().copied().collect();
+    let mut parse_ids: Vec<i64> = keys.iter().map(|k| k.0).collect();
+    parse_ids.sort_unstable();
+    parse_ids.dedup();
+    for chunk in parse_ids.chunks(SQL_CHUNK) {
+        let sql = format!(
+            "SELECT parse_id, local_id, name, local_qualified_name, symbol_hash, \
+             start_line, end_line FROM blob_symbols WHERE parse_id IN ({})",
+            placeholders(chunk.len())
+        );
+        let mut stmt = conn.prepare(&sql).map_err(sql_err)?;
+        let rows = stmt
+            .query_map(params_from_iter(chunk.iter()), |r| {
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, i64>(1)?,
+                    SymbolRow {
+                        name: r.get::<_, String>(2)?,
+                        local_qualified_name: r.get::<_, String>(3)?,
+                        symbol_hash: r.get::<_, String>(4)?,
+                        start_line: r.get::<_, i64>(5)?,
+                        end_line: r.get::<_, i64>(6)?,
+                    },
+                ))
+            })
+            .map_err(sql_err)?;
+        for row in rows {
+            let (parse_id, local_id, symbol_row) = row.map_err(sql_err)?;
+            if key_set.contains(&(parse_id, local_id)) {
+                map.insert((parse_id, local_id), symbol_row);
+            }
+        }
+    }
+    Ok(map)
+}
+
 /// 按 `path_id` 批量查 `rel_path`（可含 view 外的 path）。
 fn load_path_rels(
     conn: &Connection,
@@ -786,7 +979,7 @@ pub fn symbol_detail(
     peer_keys.dedup();
     peer_paths.sort_unstable();
     peer_paths.dedup();
-    let names = load_symbol_names(&conn, &peer_keys)?;
+    let names = load_symbol_rows(&conn, &peer_keys)?;
     let rels = load_path_rels(&conn, &peer_paths)?;
     drop(conn);
 
@@ -794,23 +987,25 @@ pub fn symbol_detail(
     for e in outgoing {
         // 已解析对端派生 legacy QN；未解析回退外部文本（legacy
         // COALESCE(NULLIF(callee_qualified,''), callee_name) 的 K 层映射）
-        let (target_name, target_module, target_file) = match (
+        let (target_name, target_module, target_file, target_identity) = match (
             e.callee_path_id,
             e.callee_parse_id,
             e.callee_local_id,
         ) {
             (Some(p), Some(pa), Some(l)) => {
                 match (rels.get(&p), names.get(&(pa, l))) {
-                    (Some(rel), Some((_, lqn))) => (
-                        legacy_view_qn(rel, lqn),
+                    (Some(rel), Some(row)) => (
+                        legacy_view_qn(rel, &row.local_qualified_name),
                         legacy_module_path(rel),
                         rel.clone(),
+                        Some(row.identity(rel)),
                     ),
                     // 已解析但对端行缺失：退回外部文本（不中断整个查询）
                     _ => (
                         e.callee_external_text.clone().unwrap_or_default(),
                         String::new(),
                         String::new(),
+                        None,
                     ),
                 }
             }
@@ -818,6 +1013,7 @@ pub fn symbol_detail(
                 e.callee_external_text.clone().unwrap_or_default(),
                 String::new(),
                 String::new(),
+                None,
             ),
         };
         calls_out.push(ViewCallOut {
@@ -825,6 +1021,7 @@ pub fn symbol_detail(
             target_module,
             target_file,
             call_line: e.call_line,
+            target_identity,
         });
     }
 
@@ -834,7 +1031,7 @@ pub fn symbol_detail(
         let rel = rels.get(&e.caller_path_id).ok_or_else(|| {
             api_err(format!("paths 中缺少 path_id: {}", e.caller_path_id))
         })?;
-        let (_, lqn) = names
+        let row = names
             .get(&(e.caller_parse_id, e.caller_local_id))
             .ok_or_else(|| {
                 api_err(format!(
@@ -843,11 +1040,12 @@ pub fn symbol_detail(
                 ))
             })?;
         called_by.push(ViewCalledBy {
-            caller_name: legacy_view_qn(rel, lqn),
+            caller_name: legacy_view_qn(rel, &row.local_qualified_name),
             // K 层 resolved_edges 无 caller_hash 列（已披露差异）
             caller_hash: String::new(),
             call_line: e.call_line,
             caller_file: rel.clone(),
+            caller_identity: Some(row.identity(rel)),
         });
     }
 
@@ -870,6 +1068,14 @@ pub fn symbol_detail(
         comment_content: String::new(),
         content_hash: hit.symbol.symbol_hash.clone(),
         file_path: hit.rel_path.clone(),
+        identity: SymbolIdentity::new(
+            hit.symbol.symbol_hash.clone(),
+            SymbolLocator::new(
+                hit.rel_path.clone(),
+                hit.symbol.start_line,
+                hit.symbol.end_line,
+            ),
+        ),
         calls_out,
         called_by,
     }))
@@ -944,7 +1150,7 @@ pub fn symbol_callers(
     caller_keys.dedup();
     caller_paths.sort_unstable();
     caller_paths.dedup();
-    let names = load_symbol_names(&conn, &caller_keys)?;
+    let names = load_symbol_rows(&conn, &caller_keys)?;
     let rels = load_path_rels(&conn, &caller_paths)?;
     drop(conn);
 
@@ -956,7 +1162,7 @@ pub fn symbol_callers(
         let rel = rels.get(&e.caller_path_id).ok_or_else(|| {
             api_err(format!("paths 中缺少 path_id: {}", e.caller_path_id))
         })?;
-        let (name, lqn) = names
+        let row = names
             .get(&(e.caller_parse_id, e.caller_local_id))
             .ok_or_else(|| {
                 api_err(format!(
@@ -965,12 +1171,13 @@ pub fn symbol_callers(
                 ))
             })?;
         out.push(ViewCallerEdge {
-            caller_name: name.clone(),
-            caller_qualified_name: legacy_view_qn(rel, lqn),
+            caller_name: row.name.clone(),
+            caller_qualified_name: legacy_view_qn(rel, &row.local_qualified_name),
             caller_file: rel.clone(),
             caller_module: legacy_module_path(rel),
             call_line: e.call_line,
             is_cross_file: e.caller_path_id != callee_path_id,
+            caller_identity: row.identity(rel),
         });
     }
     out.sort_by(|a, b| {
@@ -997,12 +1204,20 @@ struct LegacySymbolRow {
     file_path: String,
     visibility: String,
     kind: String,
+    /// legacy `symbols.start_line`（历史数据可为 NULL）
+    start_line: Option<i64>,
+    /// legacy `symbols.end_line`（历史数据可为 NULL）
+    end_line: Option<i64>,
 }
 
 impl LegacySymbolRow {
-    /// legacy `SymbolMetadata` 7 键（services/impact.rs 同构）。
+    /// legacy `SymbolMetadata` 7 键（services/impact.rs 同构）+ 决策 4 身份。
+    ///
+    /// `symbol_id` 取本载荷既有的 `symbol_hash` 值（K↔legacy 映射后的
+    /// 同一值空间，保证输入/输出可往返）；`locator` 由 legacy 行号给出，
+    /// 行号缺失（历史 NULL）时为 `null`。
     fn to_json(&self) -> Value {
-        json!({
+        let mut value = json!({
             "symbol_hash": self.symbol_hash,
             "qualified_name": self.qualified_name,
             "name": self.name,
@@ -1010,7 +1225,18 @@ impl LegacySymbolRow {
             "file_path": self.file_path,
             "visibility": self.visibility,
             "kind": self.kind,
-        })
+        });
+        if let Value::Object(map) = &mut value {
+            map.insert("symbol_id".to_string(), json!(self.symbol_hash));
+            let locator = match (self.start_line, self.end_line) {
+                (Some(start_line), Some(end_line)) => {
+                    SymbolLocator::new(self.file_path.clone(), start_line, end_line).to_json()
+                }
+                _ => Value::Null,
+            };
+            map.insert("locator".to_string(), locator);
+        }
+        value
     }
 
     /// `crate::impact::CodeLayerEntry`（cross_layer_impact_core 输入）。
@@ -1048,7 +1274,7 @@ fn load_legacy_symbol_index(
             "SELECT s.id, s.symbol_hash, COALESCE(s.qualified_name, ''),
                     COALESCE(s.name, ''), COALESCE(s.module_path, ''),
                     COALESCE(fi.rel_path, ''), COALESCE(s.visibility, ''),
-                    COALESCE(s.kind, '')
+                    COALESCE(s.kind, ''), s.start_line, s.end_line
              FROM symbols s
              JOIN file_instances fi ON s.file_instance_id = fi.id
              WHERE fi.workspace_id = ?1 AND fi.status != 'archived'
@@ -1066,6 +1292,8 @@ fn load_legacy_symbol_index(
                 file_path: r.get::<_, String>(5)?,
                 visibility: r.get::<_, String>(6)?,
                 kind: r.get::<_, String>(7)?,
+                start_line: r.get::<_, Option<i64>>(8)?,
+                end_line: r.get::<_, Option<i64>>(9)?,
             })
         })
         .map_err(sql_err)?;
@@ -1363,6 +1591,10 @@ pub fn evolution_defect_correlation(
     }
     Ok(Some(json!({
         "symbol_hash": symbol_hash,
+        // 决策 4：`symbol_id` 与 `symbol_hash` 同值；本切面只接收 hash
+        // 入参，无路径/行号来源，`locator` 恒 null（已披露）。
+        "symbol_id": symbol_hash,
+        "locator": Value::Null,
         "total_changes": total_changes,
         "defects_after_change": 0,
         "defect_types": {},
@@ -1988,7 +2220,10 @@ pub fn orphan_symbols(
         Some(legacy_like_pattern(module_filter))
     };
     // legacy `SELECT DISTINCT (qualified_name, module_path, name, kind)`
-    let mut rows: BTreeSet<(String, String, String, String)> = BTreeSet::new();
+    // 决策 4：行内附对外身份；DISTINCT 折叠口径不变，代表元按
+    // `(rel_path, local_id)` 最小确定性选取。
+    let mut rows: BTreeMap<(String, String, String, String), (String, i64, SymbolIdentity)> =
+        BTreeMap::new();
     for entry in &scanned {
         if entry.symbol.kind != kind {
             continue;
@@ -2003,24 +2238,50 @@ pub fn orphan_symbols(
                 continue;
             }
         }
-        rows.insert((
+        let key = (
             module_path,
             qn,
             entry.symbol.name.clone(),
             entry.symbol.kind.clone(),
-        ));
+        );
+        let candidate = (
+            entry.rel_path.clone(),
+            entry.symbol.local_id,
+            SymbolIdentity::new(
+                entry.symbol.symbol_hash.clone(),
+                SymbolLocator::new(
+                    entry.rel_path.clone(),
+                    entry.symbol.start_line,
+                    entry.symbol.end_line,
+                ),
+            ),
+        );
+        match rows.get(&key) {
+            Some((rel, local_id, _))
+                if (rel.as_str(), *local_id)
+                    <= (candidate.0.as_str(), candidate.1) => {}
+            _ => {
+                rows.insert(key, candidate);
+            }
+        }
     }
     // legacy `ORDER BY fsv.module_path, fsv.qualified_name`
     let out: Vec<Value> = rows
         .into_iter()
         .take(limit.max(0) as usize)
-        .map(|(module_path, qn, name, kind)| {
-            json!({
+        .map(|((module_path, qn, name, kind), (_, _, identity))| {
+            let mut value = json!({
                 "qualified_name": qn,
                 "module_path": module_path,
                 "name": name,
                 "kind": kind,
-            })
+            });
+            if let (Value::Object(map), Value::Object(id)) = (&mut value, identity.to_json()) {
+                for (k, v) in id {
+                    map.insert(k, v);
+                }
+            }
+            value
         })
         .collect();
     Ok(Some(Value::Array(out)))
@@ -2049,7 +2310,10 @@ pub fn deepest_functions(
         Some(legacy_like_pattern(module_filter))
     };
     // legacy `SELECT DISTINCT (qualified_name, module_path, depth, kind)`
-    let mut rows: BTreeSet<(i64, String, String, String)> = BTreeSet::new();
+    // 决策 4：行内附对外身份；DISTINCT 折叠口径不变，代表元按
+    // `(rel_path, local_id)` 最小确定性选取。
+    let mut rows: BTreeMap<(i64, String, String, String), (String, i64, SymbolIdentity)> =
+        BTreeMap::new();
     for entry in &scanned {
         if entry.symbol.kind != kind || entry.symbol.depth < 0 {
             continue;
@@ -2060,26 +2324,53 @@ pub fn deepest_functions(
                 continue;
             }
         }
-        rows.insert((
+        let key = (
             entry.symbol.depth,
             legacy_view_qn(&entry.rel_path, &entry.symbol.local_qualified_name),
             module_path,
             entry.symbol.kind.clone(),
-        ));
+        );
+        let candidate = (
+            entry.rel_path.clone(),
+            entry.symbol.local_id,
+            SymbolIdentity::new(
+                entry.symbol.symbol_hash.clone(),
+                SymbolLocator::new(
+                    entry.rel_path.clone(),
+                    entry.symbol.start_line,
+                    entry.symbol.end_line,
+                ),
+            ),
+        );
+        match rows.get(&key) {
+            Some((rel, local_id, _))
+                if (rel.as_str(), *local_id)
+                    <= (candidate.0.as_str(), candidate.1) => {}
+            _ => {
+                rows.insert(key, candidate);
+            }
+        }
     }
     // legacy `ORDER BY fsv.depth DESC, fsv.qualified_name`
-    let mut ordered: Vec<(i64, String, String, String)> = rows.into_iter().collect();
-    ordered.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+    let mut ordered: Vec<((i64, String, String, String), (String, i64, SymbolIdentity))> =
+        rows.into_iter().collect();
+    ordered.sort_by(|a, b| b.0 .0.cmp(&a.0 .0).then(a.0 .1.cmp(&b.0 .1)));
     let out: Vec<Value> = ordered
         .into_iter()
         .take(limit.max(0) as usize)
-        .map(|(depth, qn, module_path, kind)| {
-            json!({
+        .map(|((depth, qn, module_path, kind), (_, _, identity))| {
+            let mut value = json!({
                 "qualified_name": qn,
                 "module_path": module_path,
                 "depth": depth,
                 "kind": kind,
-            })
+            });
+            if let (Value::Object(map), Value::Object(id)) = (&mut value, identity.to_json()) {
+                for (k, v) in id {
+                    map.insert(k, v);
+                }
+            }
+            value
         })
         .collect();
     Ok(Some(Value::Array(out)))
@@ -2296,6 +2587,211 @@ mod tests {
             assert!(!s.symbol_hash.is_empty());
             assert!(!s.kind.is_empty());
         }
+    }
+
+    // ========================================
+    // CG-C3：符号身份契约（cutover-plan §9 决策 4）
+    // ========================================
+
+    #[test]
+    fn symbol_identity_json_has_no_internal_identity() {
+        let hash = "a".repeat(64);
+        let identity = SymbolIdentity::new(hash.clone(), SymbolLocator::new("lib.rs", 3, 7));
+        let value = identity.to_json();
+        // symbol_id 值恒等于 symbol_hash
+        assert_eq!(value["symbol_id"], hash);
+        assert_eq!(value["symbol_hash"], hash);
+        assert_eq!(
+            value["locator"],
+            json!({"path": "lib.rs", "start_line": 3, "end_line": 7})
+        );
+        // 内部身份 (parse_id, local_id) 不出现在对外载荷
+        assert!(value.get("local_id").is_none());
+        assert!(value.get("parse_id").is_none());
+        assert!(value.get("id").is_none());
+    }
+
+    #[test]
+    fn resolve_symbol_hash_by_locator_round_trips_with_file_symbols() {
+        let (dir, store) = temp_store();
+        let root = dir.path().join("ws");
+        init_repo(&root);
+        write_file(&root, "lib.rs", "fn alpha() {}\n\nfn beta() {}\n");
+        commit_all(&root, "init");
+        let snap = build_snapshot(&store, &root, 1, "HEAD", &rules()).expect("snapshot");
+
+        let symbols =
+            file_symbols(&store, 7, Some(snap.snapshot_id), "", "lib.rs")
+                .expect("query")
+                .expect("ok parse");
+        assert_eq!(symbols.len(), 2);
+        for s in &symbols {
+            let resolved = resolve_symbol_hash_by_locator(
+                &store,
+                7,
+                Some(snap.snapshot_id),
+                "",
+                "lib.rs",
+                s.start_line,
+                s.end_line,
+            )
+            .expect("resolve");
+            assert_eq!(
+                resolved.as_deref(),
+                Some(s.symbol_hash.as_str()),
+                "locator → symbol_id 往返失败: {}",
+                s.name
+            );
+        }
+        // 行范围无命中
+        assert_eq!(
+            resolve_symbol_hash_by_locator(&store, 7, Some(snap.snapshot_id), "", "lib.rs", 900, 901)
+                .expect("resolve"),
+            None
+        );
+        // 路径不存在
+        assert_eq!(
+            resolve_symbol_hash_by_locator(&store, 7, Some(snap.snapshot_id), "", "nope.rs", 1, 1)
+                .expect("resolve"),
+            None
+        );
+    }
+
+    #[test]
+    fn symbol_id_stable_in_snapshot_and_semantics_across_snapshots() {
+        let (dir, store) = temp_store();
+        let root = dir.path().join("ws");
+        init_repo(&root);
+        write_file(&root, "lib.rs", "fn stable() {}\nfn changing() { 1; }\n");
+        commit_all(&root, "init");
+        let snap1 = build_snapshot(&store, &root, 1, "HEAD", &rules()).expect("snapshot1");
+
+        let syms1 = file_symbols(&store, 7, Some(snap1.snapshot_id), "", "lib.rs")
+            .expect("query")
+            .expect("ok parse");
+        let stable1 = syms1
+            .iter()
+            .find(|s| s.name == "stable")
+            .expect("stable")
+            .clone();
+        let changing1 = syms1
+            .iter()
+            .find(|s| s.name == "changing")
+            .expect("changing")
+            .clone();
+        // 同 snapshot 内确定性：重复查询同 id
+        let syms1b = file_symbols(&store, 7, Some(snap1.snapshot_id), "", "lib.rs")
+            .expect("query")
+            .expect("ok parse");
+        assert_eq!(
+            syms1b
+                .iter()
+                .find(|s| s.name == "stable")
+                .expect("stable")
+                .symbol_hash,
+            stable1.symbol_hash
+        );
+        // 身份三键：symbol_id == symbol_hash，locator 指向本文件行范围
+        let identity1 = stable1.identity("lib.rs");
+        assert_eq!(identity1.symbol_id, identity1.symbol_hash);
+        assert_eq!(identity1.locator.path, "lib.rs");
+        assert_eq!(identity1.locator.start_line, stable1.start_line);
+        assert_eq!(identity1.locator.end_line, stable1.end_line);
+
+        // 仅改 changing 的函数体（stable 正文不变）
+        write_file(&root, "lib.rs", "fn stable() {}\nfn changing() { 2; }\n");
+        commit_all(&root, "changing body");
+        let snap2 = build_snapshot(&store, &root, 1, "HEAD", &rules()).expect("snapshot2");
+        let syms2 = file_symbols(&store, 7, Some(snap2.snapshot_id), "", "lib.rs")
+            .expect("query")
+            .expect("ok parse");
+        let stable2 = syms2.iter().find(|s| s.name == "stable").expect("stable");
+        let changing2 = syms2.iter().find(|s| s.name == "changing").expect("changing");
+
+        // 正文不变 ⇒ 跨 snapshot 身份稳定
+        assert_eq!(
+            stable1.symbol_hash, stable2.symbol_hash,
+            "正文不变必须保持同一 symbol_id"
+        );
+        // 正文变更 ⇒ 身份变更
+        assert_ne!(
+            changing1.symbol_hash, changing2.symbol_hash,
+            "正文变更必须产生新的 symbol_id"
+        );
+    }
+
+    #[test]
+    fn callers_and_b3_rows_carry_symbol_identity() {
+        let (_dir, store, snap_id) = fixture_with_edges();
+
+        // callers：每条边带调用方身份（id/hash 一致 + locator 指向调用方文件）
+        let edges = symbol_callers(&store, 7, Some(snap_id), "", "callee", Some("lib.callee"))
+            .expect("callers");
+        assert_eq!(edges.len(), 2);
+        for e in &edges {
+            assert_eq!(e.caller_identity.symbol_id, e.caller_identity.symbol_hash);
+            assert_eq!(e.caller_identity.locator.path, e.caller_file);
+            assert!(e.caller_identity.locator.start_line >= 1);
+        }
+
+        // deepest：生产态 depth 恒 -1（B3 已披露），temp store 置 0 后校验身份字段
+        {
+            let conn = store.conn().lock().expect("lock");
+            conn.execute("UPDATE blob_symbols SET depth = 0", rusqlite::params![])
+                .expect("set depth");
+        }
+        let deepest = deepest_functions(&store, 7, Some(snap_id), "", "fn", "", 100)
+            .expect("deepest")
+            .expect("depth>=0 可产出");
+        let rows = deepest.as_array().expect("array");
+        assert!(!rows.is_empty());
+        for row in rows {
+            let sid = row["symbol_id"].as_str().expect("symbol_id");
+            assert_eq!(Some(sid), row["symbol_hash"].as_str());
+            assert!(row["locator"]["path"].as_str().is_some());
+            assert!(row["locator"]["start_line"].as_i64().unwrap_or(0) >= 1);
+        }
+
+        // orphan：ready scope 下产出，行内同样带身份
+        let orphans = orphan_symbols(&store, 7, Some(snap_id), "", "fn", "", 100)
+            .expect("orphan")
+            .expect("ready scope 可产出");
+        let orows = orphans.as_array().expect("array");
+        assert!(!orows.is_empty());
+        for row in orows {
+            assert!(row["symbol_id"].as_str().is_some());
+            assert!(row["locator"]["start_line"].as_i64().unwrap_or(0) >= 1);
+        }
+    }
+
+    #[test]
+    fn impact_layers_carry_symbol_identity() {
+        let (_dir, store, snap_id) = fixture_with_edges();
+        let (_legacy_dir, legacy) = legacy_db();
+
+        let value = impact_report(
+            &store,
+            7,
+            Some(snap_id),
+            "",
+            &legacy,
+            42,
+            "0000000000000001",
+            3,
+        )
+        .expect("query")
+        .expect("K 层可产出");
+        let layers = value["layers"].as_array().expect("layers");
+        let l0 = layers[0]["symbols"].as_array().expect("l0");
+        // 决策 4：symbol_id 与本载荷 symbol_hash 同值（可往返），locator 来自 legacy 行号
+        assert_eq!(l0[0]["symbol_id"], l0[0]["symbol_hash"]);
+        assert_eq!(l0[0]["symbol_id"], "0000000000000001");
+        assert_eq!(l0[0]["locator"]["path"], "lib.rs");
+        assert_eq!(l0[0]["locator"]["start_line"], 1);
+        assert_eq!(l0[0]["locator"]["end_line"], 1);
+        let l1 = layers[1]["symbols"].as_array().expect("l1");
+        assert_eq!(l1[0]["locator"]["path"], "lib.rs");
+        assert_eq!(l1[0]["locator"]["end_line"], 2);
     }
 
     #[test]
