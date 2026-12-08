@@ -6091,5 +6091,29 @@
     "verified_status": "closed; 4/4 steps done; reviewer 4 票 blind_first_pass PASS (V-736a6ae73c1c035f0123a6f0/V-b8a40f903611441e28c75a78/V-3b829ebf3fe91b329030a693/V-327d254909e3a19875187b81); reviewer_pass handoff event 21720; adjudicator borrowed reviewer lease → applied → closed; 生产只读探针四切面回落 4/4 PASS（生产态差异 0）; 独立重跑 99 passed/0 failed",
     "note": "message includes task_id; 披露项：temp copy 物化边后全量 RPC 对拍归 G-D1-3 全量重索引（K resolved_edges=0）、tests 关系表缺失归 schema 卡、churn 仅复刻 legacy fallback、view_api.rs 超单文件行数门禁（拆分方案见 cg-b2-audit.md §3）、impact K 层直接调用者取 resolved_edges（K 切面口径）而非 legacy calls；零生产写入（探针均 file:...?mode=ro）；未触碰 EPIC T-1796108999469-6b442af4 与 D1/D3；3 个无关 deliverable untracked 未吸收；四角色闭环完成",
     "recorded_at": "2026-12-09T00:00:00+08:00"
+  },
+  "t1796749122061_cgb3_delivery_20261209": {
+    "task_id": "T-1796749122061-92fe4e44",
+    "commit_id": "06d51690dcf00fe5b67f6c8b79f3d8f01ea3b365",
+    "status": "new_in_master",
+    "scope": "CG-B3 orphan/heatmap/comment-coverage/top-callers/deepest 切 K 层（cutover-plan §5 B3）：view_api.rs(+701/-15) 新增 top_callers/call_heatmap/orphan_symbols/deepest_functions/comment_coverage 五视图 + legacy_like_pattern/legacy_like_match（复刻 SQLite LIKE 的 %/_/\\ 与仅 ASCII 折叠）+ ready_snapshot_scope_id（收敛 B1/B2 scope 查询为单一入口）+ load_view_edges/load_view_edge_identities（workspace 视图过滤 + 端点身份还原，缺失即 Ok(None)）+ 6 单测；snapshot_state.rs(+171) 五个 *_via_graph 切面 + 五处 level_allows 接线（默认 legacy，Ok(None) 回落原 query_compat）",
+    "evidence_files": [
+      ".design/architecture-adr-convergence/evidence/cg-b3-precheck.md",
+      ".design/architecture-adr-convergence/evidence/cg-b3-test.md",
+      ".design/architecture-adr-convergence/evidence/cg-b3-audit.md",
+      ".design/architecture-adr-convergence/evidence/cg-b3-evidence-manifest.md",
+      ".design/architecture-adr-convergence/evidence/cg_b3_probe.py",
+      ".design/architecture-adr-convergence/evidence/cg_b3_test_probe.py",
+      ".design/architecture-adr-convergence/evidence/cg_b3_reviewer_verdicts.py"
+    ],
+    "report_event_ids": [
+      21749
+    ],
+    "handoff_request_id": "req-handoff-cgb3-executor-20261209",
+    "reviewer_handoff_request_id": "req-handoff-cgb3-reviewer-pass-20261209",
+    "snapshot_id": "fb4e594cfa220cf1",
+    "verified_status": "adjudicator_accepted_applied_closed",
+    "note": "四角色闭环：executor lease L-ee798786122fa6ef(f1) 4 步 done（事件 21749 带 snapshot fb4e594cfa220cf1）→ reviewer 独立复核（8 份证据 sha256 全一致、独立重跑 cargo test --lib -- view_api snapshot_state 105 passed/0 failed、独立复算 cg_b3_test_probe.py 五族全 fallback verdict=PASS）并提交 4 票 PASS（V-1d573bbb3aee68b7b7eae6b5 / V-3be25e3559b4ac9be46afa62 / V-894cdcc37c2649b90e322630 / V-137b236536a9b9879ecef571，handoff 事件 21752/21753）→ adjudicator 借 reviewer lease L-66b9a503a6b0b6ce(f2) apply/close。对拍差异 0 由构造保证（K ready scope=0 / depth 恒 -1 / comments=0，legacy ws1 orphan=17203 / deepest=83 / comment-coverage=22078 非空）。结构缺口 G-B3-1/2 归 G-D1-3、G-B3-3 归 CG-C3/schema、G-B3-4 kind 词表随 G-D1-3 核对、find_uncovered_functions 不在 B3 行；探针全部 mode=ro+query_only（零生产写入）；未触碰 EPIC T-1796108999469-6b442af4 与 D1/D3；3 个无关 deliverable untracked 未吸收",
+    "recorded_at": "2026-12-09T00:00:00+08:00"
   }
 }
