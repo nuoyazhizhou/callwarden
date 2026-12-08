@@ -28,9 +28,12 @@
 //! 3. **批量 SQL 分块**：`IN (...)` 占位符按 [`SQL_CHUNK`] 切块，避免超 SQLite
 //!    变量上限（大 workspace 数千文件时必需）。
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use rusqlite::{params, params_from_iter, Connection, OptionalExtension};
+use serde_json::{json, Value};
+
+use crate::impact::CodeLayerEntry;
 
 use super::blob_store::{BlobStore, BlobSymbol};
 use super::workspace_view::{self, WorkspaceViewError};
@@ -986,6 +989,601 @@ pub fn symbol_callers(
 }
 
 // ============================================
+// CG-B2：impact / evolution / tests 只读面
+// （query.impact / query.defect_correlation / query.churn_analysis /
+//   query.tests 的 K 层数据源。调用侧在 `level_allows` 命中时尝试本节；
+//   返回 `Ok(None)` 或 `Err` 一律回落 legacy 读路径，服务连续。）
+// ============================================
+
+/// legacy `symbols` 行的索引投影（impact 的 K↔legacy 身份映射用）。
+#[derive(Debug, Clone)]
+struct LegacySymbolRow {
+    id: i64,
+    symbol_hash: String,
+    qualified_name: String,
+    name: String,
+    module_path: String,
+    file_path: String,
+    visibility: String,
+    kind: String,
+}
+
+impl LegacySymbolRow {
+    /// legacy `SymbolMetadata` 7 键（services/impact.rs 同构）。
+    fn to_json(&self) -> Value {
+        json!({
+            "symbol_hash": self.symbol_hash,
+            "qualified_name": self.qualified_name,
+            "name": self.name,
+            "module_path": self.module_path,
+            "file_path": self.file_path,
+            "visibility": self.visibility,
+            "kind": self.kind,
+        })
+    }
+
+    /// `crate::impact::CodeLayerEntry`（cross_layer_impact_core 输入）。
+    fn to_code_layer(&self) -> CodeLayerEntry {
+        CodeLayerEntry {
+            qualified_name: self.qualified_name.clone(),
+            name: self.name.clone(),
+            module_path: self.module_path.clone(),
+            visibility: self.visibility.clone(),
+            kind: self.kind.clone(),
+            file_path: self.file_path.clone(),
+        }
+    }
+}
+
+/// 一次性加载 legacy workspace 全部符号索引（`symbols ⋈ file_instances`）。
+///
+/// 键一：`symbol_hash` → 行；键二：`(rel_path, name)` → 行。重复键
+/// `or_insert` 保留首插（`ORDER BY s.id ASC` ⇒ 最小 id，等价 legacy
+/// `LIMIT 1` 口径）。archived 文件排除（legacy 查询口径）。
+fn load_legacy_symbol_index(
+    conn: &Connection,
+    legacy_workspace_id: i64,
+) -> Result<
+    (
+        HashMap<String, LegacySymbolRow>,
+        HashMap<(String, String), LegacySymbolRow>,
+    ),
+    ViewApiError,
+> {
+    let mut by_hash: HashMap<String, LegacySymbolRow> = HashMap::new();
+    let mut by_path_name: HashMap<(String, String), LegacySymbolRow> = HashMap::new();
+    let mut stmt = conn
+        .prepare(
+            "SELECT s.id, s.symbol_hash, COALESCE(s.qualified_name, ''),
+                    COALESCE(s.name, ''), COALESCE(s.module_path, ''),
+                    COALESCE(fi.rel_path, ''), COALESCE(s.visibility, ''),
+                    COALESCE(s.kind, '')
+             FROM symbols s
+             JOIN file_instances fi ON s.file_instance_id = fi.id
+             WHERE fi.workspace_id = ?1 AND fi.status != 'archived'
+             ORDER BY s.id ASC",
+        )
+        .map_err(sql_err)?;
+    let rows = stmt
+        .query_map(params![legacy_workspace_id], |r| {
+            Ok(LegacySymbolRow {
+                id: r.get::<_, i64>(0)?,
+                symbol_hash: r.get::<_, String>(1)?,
+                qualified_name: r.get::<_, String>(2)?,
+                name: r.get::<_, String>(3)?,
+                module_path: r.get::<_, String>(4)?,
+                file_path: r.get::<_, String>(5)?,
+                visibility: r.get::<_, String>(6)?,
+                kind: r.get::<_, String>(7)?,
+            })
+        })
+        .map_err(sql_err)?;
+    for row in rows {
+        let row = row.map_err(sql_err)?;
+        by_hash
+            .entry(row.symbol_hash.clone())
+            .or_insert_with(|| row.clone());
+        by_path_name
+            .entry((row.file_path.clone(), row.name.clone()))
+            .or_insert(row);
+    }
+    Ok((by_hash, by_path_name))
+}
+
+/// K 层符号引用（`scan_view_symbols` 投影的最小键）。
+#[derive(Debug, Clone)]
+struct KSymbolRef {
+    k_hash: String,
+    rel_path: String,
+    name: String,
+}
+
+/// 扫描 K 视图构建两张映射：`k_hash → KSymbolRef` 与
+/// `legacy_view_qn(rel_path, local_qualified_name) → KSymbolRef`。
+///
+/// 扫描结果按 `(rel_path, local_id)` 升序后 `or_insert`，重复键保留
+/// 首个（确定性，等价 legacy 最小 id 口径）。
+fn scan_view_maps(
+    store: &BlobStore,
+    workspace_id: i64,
+    base_snapshot_id: Option<i64>,
+    scope_prefix: &str,
+) -> Result<(HashMap<String, KSymbolRef>, HashMap<String, KSymbolRef>), ViewApiError> {
+    let scanned = scan_view_symbols(store, workspace_id, base_snapshot_id, scope_prefix)?;
+    let mut sorted = scanned;
+    sorted.sort_by(|a, b| (&a.rel_path, a.symbol.local_id).cmp(&(&b.rel_path, b.symbol.local_id)));
+    let mut by_k_hash: HashMap<String, KSymbolRef> = HashMap::new();
+    let mut by_qn: HashMap<String, KSymbolRef> = HashMap::new();
+    for s in sorted {
+        let key = KSymbolRef {
+            k_hash: s.symbol.symbol_hash.clone(),
+            rel_path: s.rel_path.clone(),
+            name: s.symbol.name.clone(),
+        };
+        by_k_hash
+            .entry(s.symbol.symbol_hash.clone())
+            .or_insert_with(|| key.clone());
+        by_qn
+            .entry(legacy_view_qn(&s.rel_path, &s.symbol.local_qualified_name))
+            .or_insert(key);
+    }
+    Ok((by_k_hash, by_qn))
+}
+
+/// K hash → legacy 符号行的两跳映射：
+/// `k_hash --(K 视图)--> (rel_path, name) --(legacy 索引)--> 行`。
+/// 任一跳缺失即 fail-closed（调用侧整体回落 legacy 读路径）。
+fn map_k_hash_to_legacy<'a>(
+    k_hash: &str,
+    by_k_hash: &HashMap<String, KSymbolRef>,
+    by_path_name: &'a HashMap<(String, String), LegacySymbolRow>,
+) -> Result<&'a LegacySymbolRow, ViewApiError> {
+    let kref = by_k_hash
+        .get(k_hash)
+        .ok_or_else(|| api_err(format!("K 视图中缺少 symbol_hash: {k_hash}")))?;
+    by_path_name
+        .get(&(kref.rel_path.clone(), kref.name.clone()))
+        .ok_or_else(|| {
+            api_err(format!(
+                "legacy 符号索引中缺少 ({}, {})",
+                kref.rel_path, kref.name
+            ))
+        })
+}
+
+/// `query.impact` 的 K 层切面（对齐 `services::impact::query_impact_with_store`
+/// 输出形状：6 键 + layers 内 SymbolMetadata 7 键 + by_layer 4 桶计数）。
+///
+/// 语义分工：
+/// - K 层提供 BFS 边集（复用 [`crate::daemon::impact::blast_radius`]，
+///   含 0→1 深度钳制与 exact/import_resolved 置信度过滤）；
+/// - legacy 身份（qualified_name / module_path / visibility …）经 K↔legacy
+///   双向映射还原（K hash → (rel_path, name) → legacy 行）；
+/// - 直接调用者（code_layer / by_layer.code 输入）独立查询 resolved_edges；
+/// - 源符号 content 从 legacy `symbol_contents` 读（K 层无源码正文列）。
+///
+/// `Ok(None)` = K 层无法等价产出（legacy 无此源 hash / K 视图无同 QN 符号 /
+/// 无 base snapshot / 无 ready snapshot scope / scope 内无 resolved_edges），
+/// 调用侧**必须回落 legacy 读路径**，不得把 None 当空结果直接返回。
+#[allow(clippy::too_many_arguments)]
+pub fn impact_report(
+    store: &BlobStore,
+    workspace_id: i64,
+    base_snapshot_id: Option<i64>,
+    scope_prefix: &str,
+    legacy_conn: &Connection,
+    legacy_workspace_id: i64,
+    symbol_hash: &str,
+    requested_depth: i64,
+) -> Result<Option<Value>, ViewApiError> {
+    // legacy 无源 hash → K 层不可产出（legacy 对未知源返回 empty_result 结构）
+    let (by_hash, by_path_name) = load_legacy_symbol_index(legacy_conn, legacy_workspace_id)?;
+    let source_row = match by_hash.get(symbol_hash) {
+        Some(row) => row.clone(),
+        None => return Ok(None),
+    };
+    // K 视图无同 QN 符号 → K 层不可产出
+    let (by_k_hash, by_qn) = scan_view_maps(store, workspace_id, base_snapshot_id, scope_prefix)?;
+    let ksym = match by_qn.get(&source_row.qualified_name) {
+        Some(k) => k.clone(),
+        None => return Ok(None),
+    };
+    // 无 base snapshot → 无 resolution scope 可用
+    let Some(base) = base_snapshot_id else {
+        return Ok(None);
+    };
+    let conn = store.conn().lock().expect("blob store 连接锁");
+    // 必须存在 ready 的 snapshot scope，且其中至少有一条 resolved_edge
+    let scope_id: i64 = conn
+        .query_row(
+            "SELECT scope_id FROM resolution_scopes
+             WHERE kind = 'snapshot' AND scope_key = ?1 AND status = 'ready'
+             ORDER BY scope_id LIMIT 1",
+            params![format!("snapshot:{base}")],
+            |r| r.get::<_, i64>(0),
+        )
+        .optional()
+        .map_err(sql_err)?
+        .ok_or_else(|| api_err("K 层无 ready snapshot resolution scope".to_string()))?;
+    let has_edges: bool = conn
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM resolved_edges WHERE scope_id = ?1)",
+            params![scope_id],
+            |r| r.get::<_, i64>(0),
+        )
+        .map_err(sql_err)?
+        != 0;
+    if !has_edges {
+        return Ok(None);
+    }
+
+    // BFS（daemon::impact 复用：0→1 钳制 + exact/import_resolved 过滤均在其内）
+    let bounded_depth = requested_depth
+        .max(0)
+        .min(crate::daemon::services::impact::MAX_IMPACT_DEPTH as i64)
+        as u32;
+    let report =
+        crate::daemon::impact::blast_radius(&conn, scope_id, &ksym.k_hash, bounded_depth, false)
+            .map_err(|e| ViewApiError {
+                code: e.code,
+                message: e.message,
+            })?;
+
+    // 层映射：K hash → legacy 行；同 legacy id 去重后按 id 升序
+    let mut layers: Vec<Value> = Vec::with_capacity(report.layers.len());
+    let mut total_impacted = 0usize;
+    for (depth, layer) in report.layers.iter().enumerate() {
+        let mut rows: Vec<&LegacySymbolRow> = Vec::with_capacity(layer.symbols.len());
+        for k_hash in &layer.symbols {
+            rows.push(map_k_hash_to_legacy(k_hash, &by_k_hash, &by_path_name)?);
+        }
+        rows.sort_by_key(|row| row.id);
+        rows.dedup_by_key(|row| row.id);
+        if rows.is_empty() {
+            continue;
+        }
+        total_impacted += rows.len();
+        let symbols: Vec<Value> = rows.iter().map(|row| row.to_json()).collect();
+        layers.push(json!({
+            "depth": depth,
+            "symbols": symbols,
+        }));
+    }
+
+    // 直接调用者独立查询（code_layer / by_layer.code 只含直接调用者，对齐 legacy）
+    let mut stmt = conn
+        .prepare(
+            "SELECT DISTINCT bs.symbol_hash
+             FROM resolved_edges re
+             JOIN blob_symbols bs
+               ON bs.parse_id = re.caller_parse_id AND bs.local_id = re.caller_local_id
+             WHERE re.scope_id = ?1
+               AND re.callee_symbol_hash = ?2
+               AND re.confidence IN ('exact', 'import_resolved')
+             ORDER BY bs.symbol_hash ASC",
+        )
+        .map_err(sql_err)?;
+    let caller_hashes = stmt
+        .query_map(params![scope_id, ksym.k_hash], |r| r.get::<_, String>(0))
+        .map_err(sql_err)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(sql_err)?;
+    drop(stmt);
+    let mut callers: Vec<&LegacySymbolRow> = Vec::with_capacity(caller_hashes.len());
+    for k_hash in &caller_hashes {
+        callers.push(map_k_hash_to_legacy(k_hash, &by_k_hash, &by_path_name)?);
+    }
+    callers.sort_by_key(|row| row.id);
+    callers.dedup_by_key(|row| row.id);
+    let code_layer: Vec<CodeLayerEntry> = callers.iter().map(|row| row.to_code_layer()).collect();
+
+    // 源符号 content（legacy symbol_contents；cross_layer 层正则需要源码正文）
+    let content: String = legacy_conn
+        .query_row(
+            "SELECT content FROM symbol_contents WHERE content_hash = ?1",
+            params![source_row.symbol_hash],
+            |r| r.get::<_, Option<String>>(0),
+        )
+        .optional()
+        .map_err(sql_err)?
+        .flatten()
+        .unwrap_or_default();
+
+    let cross = crate::impact::cross_layer_impact_core(
+        &source_row.qualified_name,
+        &source_row.name,
+        &content,
+        code_layer,
+    );
+
+    Ok(Some(json!({
+        "source_symbol": source_row.qualified_name,
+        "source_hash": symbol_hash,
+        "depth": requested_depth,
+        "layers": layers,
+        "total_impacted": total_impacted,
+        "by_layer": {
+            "code": cross.code.len(),
+            "db": cross.db.len(),
+            "api": cross.api.len(),
+            "config": cross.config.len(),
+        },
+    })))
+}
+
+// ============================================
+// CG-B2：query.tests K 层切面（恒空，依据 precheck 实测）
+// ============================================
+
+/// `query.tests` 正向 K 层切面：K 层无 test_runs / test_case_relations，
+/// 恒返回空数组（precheck 实测 legacy 亦恒空，对拍等价）。
+pub fn view_test_cases() -> Value {
+    Value::Array(Vec::new())
+}
+
+/// `query.tests --reverse` K 层切面：恒返回空数组。
+pub fn view_tested_functions() -> Value {
+    Value::Array(Vec::new())
+}
+
+/// `query.tests --history` K 层切面：恒返回 `empty_stability` 形状
+/// （issues_tests.rs 同构 5 键）。
+pub fn view_test_stability() -> Value {
+    json!({
+        "total_runs": 0,
+        "pass_rate": 0.0,
+        "avg_duration_ms": 0,
+        "recent_failures": [],
+        "by_test": {},
+    })
+}
+
+// ============================================
+// CG-B2：evolution K 层切面（defect_correlation / churn_analysis）
+// ============================================
+
+/// `query.defect_correlation` K 层切面（复刻 legacy 初始装配：版本计数 +
+/// 缺陷 findings 恒空——K 层无缺陷知识库表，不读 semgrep_findings）。
+///
+/// `total_changes` = K 层该 symbol_hash 的历史版本行数
+/// （file_symbol_versions ⋈ file_versions ⋈ file_instance_map）。
+/// legacy 初始 SQL 无 archived 过滤，这里同样不过滤（已披露）。
+/// `total_changes = 0` → `Ok(None)`，调用侧回落 legacy 读路径（legacy
+/// 对 0 变更返回全零结构）。
+pub fn evolution_defect_correlation(
+    store: &BlobStore,
+    workspace_id: i64,
+    symbol_hash: &str,
+) -> Result<Option<Value>, ViewApiError> {
+    let conn = store.conn().lock().expect("blob store 连接锁");
+    let total_changes: i64 = conn
+        .query_row(
+            "SELECT COUNT(*)
+             FROM file_symbol_versions fsv
+             JOIN file_versions fv ON fsv.file_version_id = fv.id
+             JOIN file_instance_map fim ON fv.file_instance_id = fim.file_instance_id
+             WHERE fim.workspace_id = ?1 AND fsv.symbol_hash = ?2",
+            params![workspace_id, symbol_hash],
+            |r| r.get::<_, i64>(0),
+        )
+        .map_err(sql_err)?;
+    if total_changes == 0 {
+        return Ok(None);
+    }
+    Ok(Some(json!({
+        "symbol_hash": symbol_hash,
+        "total_changes": total_changes,
+        "defects_after_change": 0,
+        "defect_types": {},
+        "findings": [],
+    })))
+}
+
+/// 复刻 `snapshot_state::parse_time_window_evolution`（Python
+/// `db_evolution.py:_parse_time_window` 的正则 `^\s*(\d+)\s*([dwmy])\s*$`）：
+/// 允许前导/中间/尾部空白；单位仅小写 d/w/m/y；无法匹配 → 0.0（无限制）。
+fn parse_window_cutoff(time_window: &str) -> f64 {
+    if time_window.is_empty() {
+        return 0.0;
+    }
+    let bytes = time_window.as_bytes();
+    let n = bytes.len();
+    let mut i = 0;
+    // \s* 前导空白
+    while i < n && bytes[i].is_ascii_whitespace() {
+        i += 1;
+    }
+    // (\d+) 数字
+    let digits_start = i;
+    while i < n && bytes[i].is_ascii_digit() {
+        i += 1;
+    }
+    if i == digits_start {
+        return 0.0;
+    }
+    let num_str = &time_window[digits_start..i];
+    // \s* 中间空白
+    while i < n && bytes[i].is_ascii_whitespace() {
+        i += 1;
+    }
+    if i >= n {
+        return 0.0;
+    }
+    // ([dwmy]) 单位
+    let unit = bytes[i];
+    i += 1;
+    // \s*$ 尾部空白
+    while i < n && bytes[i].is_ascii_whitespace() {
+        i += 1;
+    }
+    if i != n {
+        return 0.0;
+    }
+    let seconds = match unit as char {
+        'd' => 86400.0,
+        'w' => 7.0 * 86400.0,
+        'm' => 30.0 * 86400.0,
+        'y' => 365.0 * 86400.0,
+        _ => return 0.0,
+    };
+    let num: u64 = num_str.parse().unwrap_or(0);
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs_f64())
+        .unwrap_or(0.0);
+    now - num as f64 * seconds
+}
+
+/// 复刻 `snapshot_state::local_date_key`：委托 SQLite strftime 本地时区
+/// 格化（与 Python `time.strftime("%Y-%m-%d", time.localtime(ts))` 一致）；
+/// 失败返回空串（原样落桶，聚合不中断）。
+fn local_date_key(conn: &Connection, ts: f64) -> String {
+    conn.query_row(
+        "SELECT strftime('%Y-%m-%d', ?1, 'unixepoch', 'localtime')",
+        [ts],
+        |row| row.get::<_, String>(0),
+    )
+    .unwrap_or_default()
+}
+
+/// `query.churn_analysis` K 层切面（复刻 legacy fallback 语义：file_versions
+/// 相邻版本 total_lines 差值近似——legacy 首分支走 git_file_changes 真实行数，
+/// K 层无 git_file_changes，仅复刻 fallback；已披露）。
+///
+/// - legacy 的 SQL 级 `module_path LIKE 'x%'` 前缀过滤在 K 层无 module_path
+///   列，改为 Rust 侧 `legacy_module_path(rel_path).to_lowercase().starts_with()`
+///   （ASCII 范围内与 SQLite LIKE 的大小写不敏感一致，已披露的近似）；
+/// - 过滤后无任何版本行 → `Ok(None)`，调用侧回落 legacy 读路径。
+pub fn evolution_churn(
+    store: &BlobStore,
+    workspace_id: i64,
+    module_filter: &str,
+    time_window: &str,
+) -> Result<Option<Value>, ViewApiError> {
+    let cutoff = parse_window_cutoff(time_window);
+    let conn = store.conn().lock().expect("blob store 连接锁");
+
+    let mut sql = String::from(
+        "SELECT fv.file_instance_id, fv.total_lines, fv.parsed_at, p.rel_path
+         FROM file_versions fv
+         JOIN file_instance_map fim ON fv.file_instance_id = fim.file_instance_id
+         JOIN paths p ON fim.path_id = p.path_id
+         WHERE fim.workspace_id = ?1",
+    );
+    let mut binds: Vec<rusqlite::types::Value> =
+        vec![rusqlite::types::Value::Integer(workspace_id)];
+    if cutoff > 0.0 {
+        sql.push_str(" AND fv.parsed_at >= ?2");
+        binds.push(rusqlite::types::Value::Real(cutoff));
+    }
+    sql.push_str(" ORDER BY fv.file_instance_id, fv.version_num ASC");
+    let mut stmt = conn.prepare(&sql).map_err(sql_err)?;
+    let rows = stmt
+        .query_map(params_from_iter(binds), |r| {
+            Ok((
+                r.get::<_, i64>(0)?,
+                r.get::<_, Option<i64>>(1)?,
+                r.get::<_, f64>(2)?,
+                r.get::<_, String>(3)?,
+            ))
+        })
+        .map_err(sql_err)?;
+    // 模块前缀过滤（Rust 侧近似 legacy SQL LIKE）先于分组
+    let filter_lower = module_filter.to_lowercase();
+    let mut by_file: BTreeMap<i64, Vec<(Option<i64>, f64, String)>> = BTreeMap::new();
+    for row in rows {
+        let (file_instance_id, total_lines, parsed_at, rel_path) = row.map_err(sql_err)?;
+        if !filter_lower.is_empty()
+            && !legacy_module_path(&rel_path)
+                .to_lowercase()
+                .starts_with(&filter_lower)
+        {
+            continue;
+        }
+        by_file
+            .entry(file_instance_id)
+            .or_default()
+            .push((total_lines, parsed_at, rel_path));
+    }
+    drop(stmt);
+    if by_file.is_empty() {
+        return Ok(None);
+    }
+
+    let mut total_churned_lines: i64 = 0;
+    let mut changed_files: i64 = 0;
+    let mut total_lines_current: i64 = 0;
+    let mut file_churn_records: Vec<Value> = Vec::new();
+    let mut trend_buckets: BTreeMap<String, i64> = BTreeMap::new();
+
+    for (file_instance_id, fversions) in &by_file {
+        // changed_files 计数在 len<2 检查之前（legacy 原样）
+        changed_files += 1;
+        total_lines_current += fversions.last().and_then(|v| v.0).unwrap_or(0);
+
+        if fversions.len() < 2 {
+            let rel_path = fversions[0].2.clone();
+            file_churn_records.push(json!({
+                "file_instance_id": file_instance_id,
+                "rel_path": rel_path,
+                "change_count": 1,
+                "churned_lines": 0,
+            }));
+            continue;
+        }
+
+        let mut file_churn: i64 = 0;
+        let mut change_count: i64 = 1;
+        for i in 1..fversions.len() {
+            let prev_lines = fversions[i - 1].0.unwrap_or(0);
+            let curr_lines = fversions[i].0.unwrap_or(0);
+            let diff = (curr_lines - prev_lines).abs();
+            file_churn += diff;
+            change_count += 1;
+            if diff > 0 {
+                // 桶 key 取较新版本的 parsed_at（legacy 原样）
+                let bucket_key = local_date_key(&conn, fversions[i].1);
+                *trend_buckets.entry(bucket_key).or_insert(0) += diff;
+            }
+        }
+        total_churned_lines += file_churn;
+        let rel_path = fversions[0].2.clone();
+        file_churn_records.push(json!({
+            "file_instance_id": file_instance_id,
+            "rel_path": rel_path,
+            "change_count": change_count,
+            "churned_lines": file_churn,
+        }));
+    }
+
+    let churn_rate = if total_lines_current > 0 {
+        total_churned_lines as f64 / total_lines_current as f64
+    } else {
+        0.0
+    };
+
+    file_churn_records.sort_by(|a, b| {
+        let a_churn = a.get("churned_lines").and_then(Value::as_i64).unwrap_or(0);
+        let b_churn = b.get("churned_lines").and_then(Value::as_i64).unwrap_or(0);
+        b_churn.cmp(&a_churn)
+    });
+    let top_files: Vec<Value> = file_churn_records.into_iter().take(10).collect();
+    let trend: Vec<Value> = trend_buckets
+        .iter()
+        .map(|(k, v)| json!({"date": k, "churned_lines": v}))
+        .collect();
+
+    Ok(Some(json!({
+        "churn_rate": (churn_rate * 10000.0).round() / 10000.0,
+        "total_churned_lines": total_churned_lines,
+        "changed_files": changed_files,
+        "total_lines_current": total_lines_current,
+        "top_churned_files": top_files,
+        "trend": trend,
+    })))
+}
+
+// ============================================
 // 测试
 // ============================================
 
@@ -1607,5 +2205,309 @@ mod tests {
         let edges = symbol_callers(&store, 7, Some(snap.snapshot_id), "", "callee", None)
             .expect("query");
         assert!(edges.is_empty(), "无 resolution scope 时入边为空");
+    }
+
+    // ====
+    // CG-B2：impact / evolution 切面
+    // ====
+
+    /// 最小 legacy DB（impact 的 K↔legacy 身份映射用）。
+    ///
+    /// ws=42，三行符号：1=lib.callee / 2=lib.caller / 3=other.second。
+    fn legacy_db() -> (tempfile::TempDir, Connection) {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let conn = Connection::open(dir.path().join("legacy.db")).expect("open legacy");
+        conn.execute_batch(
+            "CREATE TABLE file_instances (
+                 id INTEGER PRIMARY KEY,
+                 workspace_id INTEGER NOT NULL,
+                 rel_path TEXT NOT NULL,
+                 status TEXT DEFAULT 'indexed'
+             );
+             CREATE TABLE symbols (
+                 id INTEGER PRIMARY KEY,
+                 workspace_id INTEGER NOT NULL,
+                 file_instance_id INTEGER NOT NULL,
+                 symbol_hash TEXT NOT NULL,
+                 qualified_name TEXT,
+                 name TEXT,
+                 module_path TEXT,
+                 visibility TEXT,
+                 kind TEXT,
+                 start_line INTEGER DEFAULT 0,
+                 end_line INTEGER DEFAULT 0
+             );
+             CREATE TABLE symbol_contents (
+                 content_hash TEXT PRIMARY KEY,
+                 content TEXT
+             );
+             INSERT INTO file_instances VALUES (1, 42, 'lib.rs', 'indexed'),
+                                               (2, 42, 'other.rs', 'indexed');
+             INSERT INTO symbols VALUES
+                 (1, 42, 1, '0000000000000001', 'lib.callee', 'callee', 'lib', 'pub', 'fn', 1, 1),
+                 (2, 42, 1, '0000000000000002', 'lib.caller', 'caller', 'lib', 'pub', 'fn', 2, 2),
+                 (3, 42, 2, '0000000000000003', 'other.second', 'second', 'other', 'pub', 'fn', 1, 1);
+             INSERT INTO symbol_contents VALUES ('0000000000000001', 'fn callee() {}');",
+        )
+        .expect("legacy schema");
+        (dir, conn)
+    }
+
+    #[test]
+    fn impact_report_assembles_layers_by_legacy_identity() {
+        let (_dir, store, snap_id) = fixture_with_edges();
+        let (_legacy_dir, legacy) = legacy_db();
+
+        let value = impact_report(
+            &store,
+            7,
+            Some(snap_id),
+            "",
+            &legacy,
+            42,
+            "0000000000000001",
+            3,
+        )
+        .expect("query")
+        .expect("K 层可产出");
+
+        // 6 键装配与 services/impact.rs 同构；depth 原值透传
+        assert_eq!(value["source_symbol"], "lib.callee");
+        assert_eq!(value["source_hash"], "0000000000000001");
+        assert_eq!(value["depth"], 3);
+        assert_eq!(value["total_impacted"], 3);
+
+        let layers = value["layers"].as_array().expect("layers");
+        assert_eq!(layers.len(), 2);
+        assert_eq!(layers[0]["depth"], 0);
+        assert_eq!(layers[1]["depth"], 1);
+
+        let l0 = layers[0]["symbols"].as_array().expect("l0");
+        assert_eq!(l0.len(), 1, "第 0 层仅源符号");
+        assert_eq!(l0[0]["qualified_name"], "lib.callee");
+
+        // 第 1 层按 legacy id 升序：lib.caller(2) → other.second(3)
+        let l1 = layers[1]["symbols"].as_array().expect("l1");
+        assert_eq!(l1.len(), 2);
+        assert_eq!(l1[0]["qualified_name"], "lib.caller");
+        assert_eq!(l1[0]["file_path"], "lib.rs");
+        assert_eq!(l1[0]["visibility"], "pub");
+        assert_eq!(l1[0]["kind"], "fn");
+        assert_eq!(l1[1]["qualified_name"], "other.second");
+        assert_eq!(l1[1]["module_path"], "other");
+
+        // by_layer.code 只含直接调用者（对齐 legacy code_layer 口径）
+        assert_eq!(value["by_layer"]["code"], 2);
+        assert_eq!(value["by_layer"]["db"], 0);
+        assert_eq!(value["by_layer"]["api"], 0);
+        assert_eq!(value["by_layer"]["config"], 0);
+    }
+
+    #[test]
+    fn impact_report_depth_zero_returns_source_layer_only() {
+        let (_dir, store, snap_id) = fixture_with_edges();
+        let (_legacy_dir, legacy) = legacy_db();
+
+        let value = impact_report(
+            &store,
+            7,
+            Some(snap_id),
+            "",
+            &legacy,
+            42,
+            "0000000000000001",
+            0,
+        )
+        .expect("query")
+        .expect("K 层可产出");
+
+        // daemon::impact 无 0→1 钳制：max_depth=0 ⇒ 仅第 0 层（源符号）
+        let layers = value["layers"].as_array().expect("layers");
+        assert_eq!(layers.len(), 1);
+        assert_eq!(layers[0]["depth"], 0);
+        assert_eq!(value["total_impacted"], 1);
+        assert_eq!(value["depth"], 0);
+    }
+
+    #[test]
+    fn impact_report_returns_none_when_k_layer_cannot_answer() {
+        let (_dir, store, snap_id) = fixture_with_edges();
+        let (_legacy_dir, legacy) = legacy_db();
+
+        // ① legacy 无此源 hash → K 层不可产出
+        assert!(impact_report(
+            &store,
+            7,
+            Some(snap_id),
+            "",
+            &legacy,
+            42,
+            "ffffffffffffffff",
+            3
+        )
+        .expect("query")
+        .is_none());
+
+        // ② K 视图无同 QN 符号 → 不可产出
+        legacy
+            .execute(
+                "INSERT INTO symbols VALUES
+                 (9, 42, 1, '0000000000000009', 'lib.ghost', 'ghost', 'lib', 'pub', 'fn', 9, 9)",
+                [],
+            )
+            .expect("insert ghost");
+        assert!(impact_report(
+            &store,
+            7,
+            Some(snap_id),
+            "",
+            &legacy,
+            42,
+            "0000000000000009",
+            3
+        )
+        .expect("query")
+        .is_none());
+
+        // ③ 无 base snapshot → 无 resolution scope 可用
+        assert!(
+            impact_report(&store, 7, None, "", &legacy, 42, "0000000000000001", 3)
+                .expect("query")
+                .is_none()
+        );
+
+        // ④ scope 内无 resolved_edges → 不可产出
+        {
+            let conn = store.conn().lock().expect("lock");
+            conn.execute("DELETE FROM resolved_edges", [])
+                .expect("delete edges");
+        }
+        assert!(impact_report(
+            &store,
+            7,
+            Some(snap_id),
+            "",
+            &legacy,
+            42,
+            "0000000000000001",
+            3
+        )
+        .expect("query")
+        .is_none());
+    }
+
+    #[test]
+    fn tests_aspects_return_empty_shapes() {
+        assert_eq!(view_test_cases(), json!([]));
+        assert_eq!(view_tested_functions(), json!([]));
+        let stability = view_test_stability();
+        assert_eq!(stability["total_runs"], 0);
+        assert_eq!(stability["pass_rate"], 0.0);
+        assert_eq!(stability["avg_duration_ms"], 0);
+        assert_eq!(stability["recent_failures"], json!([]));
+        assert_eq!(stability["by_test"], json!({}));
+    }
+
+    /// 插入演进夹具：paths 'evo/a.rs' + file_instance_map(ws 7) +
+    /// 2 个版本（10→25 行）+ 1 条符号版本行（落在最新版本）。
+    fn insert_evolution_rows(store: &BlobStore) {
+        let conn = store.conn().lock().expect("lock");
+        conn.execute(
+            "INSERT INTO paths (path_id, rel_path) VALUES (1, 'evo/a.rs')",
+            [],
+        )
+        .expect("paths");
+        conn.execute(
+            "INSERT INTO file_instance_map (file_instance_id, workspace_id, path_id, archived)
+             VALUES (11, 7, 1, 0)",
+            [],
+        )
+        .expect("fim");
+        conn.execute(
+            "INSERT INTO file_versions
+                 (id, file_instance_id, version_num, content_hash, mtime, total_lines, parsed_at)
+             VALUES (21, 11, 1, 'h1', 4000000000.0, 10, 4000000000.0),
+                    (22, 11, 2, 'h2', 4000000001.0, 25, 4000000001.0)",
+            [],
+        )
+        .expect("file_versions");
+        conn.execute(
+            "INSERT INTO file_symbol_versions
+                 (file_version_id, symbol_hash, qualified_name, start_line, end_line)
+             VALUES (22, '0000000000000001', 'evo.a.callee', 1, 1)",
+            [],
+        )
+        .expect("fsv");
+        drop(conn);
+    }
+
+    #[test]
+    fn evolution_defect_correlation_counts_k_versions() {
+        let (_dir, store) = temp_store();
+        // 无版本行 → Ok(None)（legacy 对 0 变更返回全零结构，调用侧回落）
+        assert!(evolution_defect_correlation(&store, 7, "0000000000000001")
+            .expect("query")
+            .is_none());
+
+        insert_evolution_rows(&store);
+        let value = evolution_defect_correlation(&store, 7, "0000000000000001")
+            .expect("query")
+            .expect("K 层可产出");
+        assert_eq!(value["symbol_hash"], "0000000000000001");
+        assert_eq!(value["total_changes"], 1);
+        // K 层无缺陷知识库：findings 恒空（已披露）
+        assert_eq!(value["defects_after_change"], 0);
+        assert_eq!(value["defect_types"], json!({}));
+        assert_eq!(value["findings"], json!([]));
+    }
+
+    #[test]
+    fn evolution_churn_aggregates_adjacent_versions() {
+        let (_dir, store) = temp_store();
+        insert_evolution_rows(&store);
+
+        let value = evolution_churn(&store, 7, "evo", "30d")
+            .expect("query")
+            .expect("K 层可产出");
+        assert_eq!(value["changed_files"], 1);
+        assert_eq!(value["total_churned_lines"], 15);
+        assert_eq!(value["total_lines_current"], 25);
+        assert_eq!(value["churn_rate"], 0.6);
+
+        let top = value["top_churned_files"].as_array().expect("top");
+        assert_eq!(top.len(), 1);
+        assert_eq!(top[0]["rel_path"], "evo/a.rs");
+        assert_eq!(top[0]["change_count"], 2);
+        assert_eq!(top[0]["churned_lines"], 15);
+
+        let trend = value["trend"].as_array().expect("trend");
+        assert_eq!(trend.len(), 1);
+        assert_eq!(trend[0]["churned_lines"], 15);
+
+        // 模块前缀不匹配 → 过滤后为空 → Ok(None)
+        assert!(evolution_churn(&store, 7, "zzz", "30d")
+            .expect("query")
+            .is_none());
+    }
+
+    #[test]
+    fn parse_window_cutoff_matches_python_regex() {
+        // 无法完整匹配 → 0.0（无限制）
+        for invalid in ["", "abc", "30", "30x", "30D", "30dJunk", "  "] {
+            assert_eq!(parse_window_cutoff(invalid), 0.0, "invalid: {invalid:?}");
+        }
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("clock")
+            .as_secs_f64();
+        // 前导/中间/尾部空白容忍，单位小写 d/w
+        assert!(
+            (parse_window_cutoff(" 30 d ") - (now - 30.0 * 86400.0)).abs() < 5.0,
+            "前导/中间/尾部空白应被容忍"
+        );
+        assert!(
+            (parse_window_cutoff("2w") - (now - 2.0 * 7.0 * 86400.0)).abs() < 5.0,
+            "w 单位 = 7 天"
+        );
     }
 }

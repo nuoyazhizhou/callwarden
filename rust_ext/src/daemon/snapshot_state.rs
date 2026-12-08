@@ -2425,6 +2425,20 @@ impl DaemonStateExt for SnapshotDaemonState {
         // window_commits 负数 Python 语义为空窗口（切片 idx+1:idx+1+n 为空，
         // 不报错），Rust 复刻该语义不拒绝（见 query_local_defect_correlation）
         let window_commits = get_int_param_or(params, "window_commits", 5);
+        // CG-B2：K 层切面优先（不可用时回落 legacy 读路径）
+        if crate::daemon::codegraph_source::level_allows(
+            &["evolution"],
+            Some(workspace_instance_id),
+        ) {
+            if let Some(value) = query_defect_correlation_via_graph(
+                &self.base.registry,
+                &peer,
+                workspace_instance_id,
+                symbol_hash,
+            )? {
+                return Ok(value);
+            }
+        }
         let (workspace_id, conn) = self.open_query_connection(peer, workspace_instance_id)?;
         query_local_defect_correlation(&conn, workspace_id, symbol_hash, window_commits)
             .map_err(DaemonRpcError::internal_error)
@@ -2438,6 +2452,21 @@ impl DaemonStateExt for SnapshotDaemonState {
         let workspace_instance_id = require_str_param(params, "workspace_instance_id")?;
         let module_filter = get_str_param_or(params, "module_filter", "");
         let time_window = get_str_param_or(params, "time_window", "90d");
+        // CG-B2：K 层切面优先（不可用时回落 legacy 读路径）
+        if crate::daemon::codegraph_source::level_allows(
+            &["evolution"],
+            Some(workspace_instance_id),
+        ) {
+            if let Some(value) = query_churn_via_graph(
+                &self.base.registry,
+                &peer,
+                workspace_instance_id,
+                &module_filter,
+                &time_window,
+            )? {
+                return Ok(value);
+            }
+        }
         let (workspace_id, conn) = self.open_query_connection(peer, workspace_instance_id)?;
         query_local_churn_analysis(&conn, workspace_id, &module_filter, &time_window)
             .map_err(DaemonRpcError::internal_error)
@@ -3110,6 +3139,18 @@ impl DaemonStateExt for SnapshotDaemonState {
             .and_then(Value::as_bool)
             .unwrap_or(false);
         let limit = get_int_param_or(params, "limit", 50).max(0) as usize;
+        // CG-B2：K 层切面优先（不可用时回落 legacy 读路径）
+        if crate::daemon::codegraph_source::level_allows(&["tests"], Some(workspace_instance_id)) {
+            if let Some(value) = query_tests_via_graph(
+                &self.base.registry,
+                &peer,
+                workspace_instance_id,
+                reverse,
+                history,
+            )? {
+                return Ok(value);
+            }
+        }
         let (workspace_id, conn) = self.open_query_connection(peer, workspace_instance_id)?;
         if history {
             query_local_test_stability(&conn, workspace_id, qualified_name, limit)
@@ -3209,6 +3250,20 @@ impl DaemonStateExt for SnapshotDaemonState {
                 db_path, error
             ))
         })?;
+        // CG-B2：K 层切面优先（不可用时回落 legacy GraphStore 读路径）
+        if crate::daemon::codegraph_source::level_allows(&["impact"], Some(workspace_instance_id)) {
+            if let Some(value) = query_impact_via_graph(
+                &self.base.registry,
+                &peer,
+                workspace_instance_id,
+                workspace_id,
+                &conn,
+                symbol_hash,
+                requested_depth,
+            )? {
+                return Ok(value);
+            }
+        }
         query_impact_with_store(
             &conn,
             snapshot.store.as_ref(),
@@ -6140,6 +6195,122 @@ fn query_callers_via_graph(
         })
         .collect();
     Ok(Some(Value::Array(callers)))
+}
+
+/// CG-B2 切面：query.impact 优先走 K 层 `graph.db`（resolved_edges BFS）。
+///
+/// 输出与 `services::impact::query_impact_with_store` 同形（6 键 + layers
+/// 内 SymbolMetadata 7 键）。`legacy_conn` 为 handler 已打开的 legacy 只读
+/// 连接（K↔legacy 身份映射 + 源码正文来源）。返回 `Ok(None)` 表示 K 层
+/// 无法等价产出，调用侧回落 legacy GraphStore 路径。
+#[allow(clippy::too_many_arguments)]
+fn query_impact_via_graph(
+    registry: &WorkspaceRegistry,
+    peer: &PeerCredential,
+    workspace_instance_id: &str,
+    legacy_workspace_id: i64,
+    legacy_conn: &Connection,
+    symbol_hash: &str,
+    requested_depth: i64,
+) -> Result<Option<Value>, DaemonRpcError> {
+    let Some((store, ws_id, base_snapshot)) =
+        open_graph_view_for_query(registry, peer, workspace_instance_id)?
+    else {
+        return Ok(None);
+    };
+    match crate::daemon::graph_store::view_api::impact_report(
+        &store,
+        ws_id,
+        base_snapshot,
+        "",
+        legacy_conn,
+        legacy_workspace_id,
+        symbol_hash,
+        requested_depth,
+    ) {
+        Ok(value) => Ok(value),
+        Err(_) => Ok(None),
+    }
+}
+
+/// CG-B2 切面：query.tests 优先走 K 层（正向 / --reverse / --history）。
+///
+/// 依据 precheck 实测：K 层无 test_runs / test_case_relations，legacy 侧
+/// 亦恒空，故三种模式返回与 legacy 同形的空结构（对拍等价）。
+/// 返回 `Ok(None)` 表示 K 层不可用，调用侧回落 legacy 路径。
+fn query_tests_via_graph(
+    registry: &WorkspaceRegistry,
+    peer: &PeerCredential,
+    workspace_instance_id: &str,
+    reverse: bool,
+    history: bool,
+) -> Result<Option<Value>, DaemonRpcError> {
+    // 仅作门控：K 层可用（store + base snapshot 可解析）才切；否则回落
+    let Some((_store, _ws_id, _base_snapshot)) =
+        open_graph_view_for_query(registry, peer, workspace_instance_id)?
+    else {
+        return Ok(None);
+    };
+    let value = if history {
+        crate::daemon::graph_store::view_api::view_test_stability()
+    } else if reverse {
+        crate::daemon::graph_store::view_api::view_tested_functions()
+    } else {
+        crate::daemon::graph_store::view_api::view_test_cases()
+    };
+    Ok(Some(value))
+}
+
+/// CG-B2 切面：query.defect_correlation 优先走 K 层。
+///
+/// 复刻 legacy 初始装配（版本计数 + 缺陷 findings 恒空）。返回 `Ok(None)`
+/// 表示 K 层无该符号版本行（legacy 对 0 变更返回全零结构，回落 legacy）。
+fn query_defect_correlation_via_graph(
+    registry: &WorkspaceRegistry,
+    peer: &PeerCredential,
+    workspace_instance_id: &str,
+    symbol_hash: &str,
+) -> Result<Option<Value>, DaemonRpcError> {
+    let Some((store, ws_id, _base_snapshot)) =
+        open_graph_view_for_query(registry, peer, workspace_instance_id)?
+    else {
+        return Ok(None);
+    };
+    match crate::daemon::graph_store::view_api::evolution_defect_correlation(
+        &store,
+        ws_id,
+        symbol_hash,
+    ) {
+        Ok(value) => Ok(value),
+        Err(_) => Ok(None),
+    }
+}
+
+/// CG-B2 切面：query.churn_analysis 优先走 K 层。
+///
+/// 复刻 legacy fallback 语义（file_versions 相邻 total_lines 差值）；返回
+/// `Ok(None)` 表示过滤后无版本行，调用侧回落 legacy 路径。
+fn query_churn_via_graph(
+    registry: &WorkspaceRegistry,
+    peer: &PeerCredential,
+    workspace_instance_id: &str,
+    module_filter: &str,
+    time_window: &str,
+) -> Result<Option<Value>, DaemonRpcError> {
+    let Some((store, ws_id, _base_snapshot)) =
+        open_graph_view_for_query(registry, peer, workspace_instance_id)?
+    else {
+        return Ok(None);
+    };
+    match crate::daemon::graph_store::view_api::evolution_churn(
+        &store,
+        ws_id,
+        module_filter,
+        time_window,
+    ) {
+        Ok(value) => Ok(value),
+        Err(_) => Ok(None),
+    }
 }
 
 fn import_compile_commands_parse(content: &str, workspace_root: &str) -> Result<Value, String> {
