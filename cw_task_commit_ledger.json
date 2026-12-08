@@ -154,9 +154,32 @@
     "note": "缺口处置：G-D2-ENV-1/ENV-2、G-D1-5 已修复；G-D2-ENV-3 部分（FTS 转 T-1796686658959-3ffdd30c）；未触碰 EPIC T-1796108999469-6b442af4",
     "recorded_at": "2026-12-08T08:20:00+08:00"
   },
+  "t1796686658959_cgd1p_fts_delivery_20261208": {
+    "task_id": "T-1796686658959-3ffdd30c",
+    "commit_id": "f6949c86fea7c8b4ac453086c5ab90584de96d3c",
+    "status": "new_in_master",
+    "scope": "CG-D1P-FTS：生产 graph.db 建 FTS5（blob_symbols_fts + 4 影子表 + graph_fts_state + 三触发器，24->30 表），回填 25,166 行；零源码改动",
+    "evidence_files": [
+      ".design/architecture-adr-convergence/evidence/cgd1p-fts-precheck.md",
+      ".design/architecture-adr-convergence/evidence/cgd1p-fts-build.md",
+      ".design/architecture-adr-convergence/evidence/cgd1p-fts-verify.md",
+      ".design/architecture-adr-convergence/evidence/cgd1p-fts-checkpoint.md",
+      ".design/architecture-adr-convergence/evidence/cgd1p_fts_build.py",
+      ".design/architecture-adr-convergence/evidence/cgd1p_fts_smoke.py"
+    ],
+    "report_request_ids": [
+      "req-08213a8d52a2",
+      "req-27a5f6b607ce",
+      "req-83c793c5c872",
+      "req-3a34c208493f"
+    ],
+    "verified_status": "executor_delivered_pending_review; 4/4 steps done; MATCH/LIKE 三列集合等价(graph 575/575, query 726/726, search 143/143, handler 239/239); fn(<3字符)按设计走 query_graph_search 内部 LIKE 回退(search.rs:91-116); graph_fts_state=25166; graph.db 17408000->29122560B; cas.db/备份/源表行数不变; 披露 G-D1P-GOV-1(files 未切 K 层+graph_model RPC 不可用)+复合词口径偏差+CLI search 恒 legacy",
+    "note": "graph.db 38304578..f172adc -> 660B8704..611A; 写前备份 pre-fts-20261208_074632 保留; 未触碰 EPIC T-1796108999469-6b442af4",
+    "recorded_at": "2026-12-08T08:40:00+08:00"
+  },
   "schema_version": 1,
   "description": "Call Warden task_id <-> commit_id 恢复台账（新纪律）。每次完成一个任务即追加/刷新 entry，损失隔离到单任务；不做整批 200+ 重做。",
-  "updated_at": "2026-12-08T08:20:00+08:00",
+  "updated_at": "2026-12-08T08:40:00+08:00",
   "discipline": {
     "rule": "完成一次刷新一次：git commit 后立即把 task_id 与 commit_id 关联写入本台账（并可选同步到 cw 库 task_evidence_events）",
     "loss_isolation": "即便后续 git prune/重建，也能按台账逐任务恢复或重做，而非全部重来"
