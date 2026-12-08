@@ -195,9 +195,33 @@
     "note": "message includes task_id; 7 单测全绿 + 169/170 回归（唯一失败 compare_uses_governance_baseline_and_tolerance 为既有，基线复现已披露）；生产建表随 daemon 重启自动生效；数据回填交全量重索引卡；RPC 接线范围外；零生产写入；未触碰 EPIC/D1/D3",
     "recorded_at": "2026-12-08T14:57:00+08:00"
   },
+  "t1796709865455_cgb0_closed_20261208": {
+    "task_id": "T-1796709865455-6eefecb0",
+    "commit_id": "9f16f47db64009fb12ab8314d2e65c8abb242c10",
+    "status": "new_in_master",
+    "scope": "CG-B0 闭环：reviewer 盲审 4/4 PASS（blind_first_pass，event 1155-1158）→ reviewer_pass handoff（event 21659，assignment A-b6415d8f649c3ef6d8067da4）→ adjudicator accepted（event 21662，req-handoff-a004383fb029454fad571f19f8c9e276）→ applied（1796713957.22）→ closed（1796713957.28）；重复卡 T-1796709870507-9c0d7b08 superseded（SUP-b2fd42d9e5900166，adjudicator-adr-s3）",
+    "evidence_files": [
+      ".design/architecture-adr-convergence/evidence/cg-b0-precheck.md",
+      ".design/architecture-adr-convergence/evidence/cg-b0-build.md",
+      ".design/architecture-adr-convergence/evidence/cg-b0-verify.md",
+      ".design/architecture-adr-convergence/evidence/cg-b0-checkpoint.md",
+      ".design/architecture-adr-convergence/evidence/cg_b0_reviewer_verdicts.py",
+      ".design/architecture-adr-convergence/evidence/cg_b0_adjudicate_close.py",
+      ".design/architecture-adr-convergence/evidence/cg_b0_supersede_dup.py"
+    ],
+    "reviewer_verdict_ids": [
+      "V-0f0f1e3f6c8a0d2cb0e91ca0",
+      "V-e8b785029ce082da190b9a28",
+      "V-0e69052271c51a60ec890d66",
+      "V-a57a2a8791ab713f3bf942ff"
+    ],
+    "verified_status": "closed; 4/4 steps done; 4 reviewer verdicts blind_first_pass/pass; adjudicator accepted (event 21662) -> applied 1796713957.2 -> closed 1796713957.3; 独立重跑 cargo test --lib -- file_instance_map 7 passed/0 failed; DDL 与 cutover-plan §9 决策 1 逐字一致; 证据 SHA-256 4/4 与 report 事件一致; 重复卡 superseded",
+    "note": "message includes task_id; 闭环脚本 cg_b0_adjudicate_close.py（adjudicator lease L-7d78e6c451db8c1a fencing=1 → reviewer-role lease L-f6020fcd437bccf6 fencing=3 → apply/close → 全部 release）；supersede 脚本 cg_b0_supersede_dup.py（源卡 reviewer lease fencing=4，修正 E_GOVERNANCE_REVIEWER_INVALID 后成功）；未触碰 EPIC/D1/D3；零生产写入",
+    "recorded_at": "2026-12-08T15:20:00+08:00"
+  },
   "schema_version": 1,
   "description": "Call Warden task_id <-> commit_id 恢复台账（新纪律）。每次完成一个任务即追加/刷新 entry，损失隔离到单任务；不做整批 200+ 重做。",
-  "updated_at": "2026-12-08T14:57:00+08:00",
+  "updated_at": "2026-12-08T15:20:00+08:00",
   "discipline": {
     "rule": "完成一次刷新一次：git commit 后立即把 task_id 与 commit_id 关联写入本台账（并可选同步到 cw 库 task_evidence_events）",
     "loss_isolation": "即便后续 git prune/重建，也能按台账逐任务恢复或重做，而非全部重来"
