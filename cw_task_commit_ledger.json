@@ -6115,5 +6115,20 @@
     "verified_status": "adjudicator_accepted_applied_closed",
     "note": "四角色闭环：executor lease L-ee798786122fa6ef(f1) 4 步 done（事件 21749 带 snapshot fb4e594cfa220cf1）→ reviewer 独立复核（8 份证据 sha256 全一致、独立重跑 cargo test --lib -- view_api snapshot_state 105 passed/0 failed、独立复算 cg_b3_test_probe.py 五族全 fallback verdict=PASS）并提交 4 票 PASS（V-1d573bbb3aee68b7b7eae6b5 / V-3be25e3559b4ac9be46afa62 / V-894cdcc37c2649b90e322630 / V-137b236536a9b9879ecef571，handoff 事件 21752/21753）→ adjudicator 借 reviewer lease L-66b9a503a6b0b6ce(f2) apply/close。对拍差异 0 由构造保证（K ready scope=0 / depth 恒 -1 / comments=0，legacy ws1 orphan=17203 / deepest=83 / comment-coverage=22078 非空）。结构缺口 G-B3-1/2 归 G-D1-3、G-B3-3 归 CG-C3/schema、G-B3-4 kind 词表随 G-D1-3 核对、find_uncovered_functions 不在 B3 行；探针全部 mode=ro+query_only（零生产写入）；未触碰 EPIC T-1796108999469-6b442af4 与 D1/D3；3 个无关 deliverable untracked 未吸收",
     "recorded_at": "2026-12-09T00:00:00+08:00"
+  },
+  "t1796750942074_cgc3_delivery_20261209": {
+    "task_id": "T-1796750942074-54392e28",
+    "commit_id": "8056d9beb5c62c75845d1d225188d3d7f049d788",
+    "status": "new_in_master",
+    "scope": "CG-C3 符号身份口径（cutover-plan §5 C3 + §9 决策 4）：view_api.rs 新增 SymbolLocator/SymbolIdentity/唯一序列化点 to_json/resolve_symbol_hash_by_locator 与身份接线（file_symbols / symbol_detail / callers / impact / defect_correlation / orphan_symbols / deepest_functions）；snapshot_state.rs 新增 merge_identity 并把身份并入 K 载荷，file_symbols 的 id 改 null （不再外泄 local_id）；docs/design/abi-error-code-contract.md 新增 §2.6 符号身份契约",
+    "verification": "cargo test --lib -- view_api snapshot_state = 111 passed / 0 failed（既有 105 例零回归 + 新增 6 例契约测试）；cargo check --lib 0 error；只读探针（mode=ro + query_only，前后 size/mtime 不变）实测 blob_symbols 25166 行 / 23605 distinct symbol_hash、非 64-hex 0、非法行范围 0、同 parse 同行范围重复分组 0（locator 反查零歧义）、单 hash 最高重 43 次（symbol_id 单独 join 不安全）；executor 4 步 + reviewer 4 票 PASS（V-56f0c411e241ab9d42f59f24 / V-ebf66005fdce4a4ddc005e6a / V-b3b42c94f5ab6efe771bf7bd / V-fb5f6cc43f9452e4b4fe0899）+ adjudicator apply/close",
+    "evidence": {
+      "precheck": "sha256:daea4ec8b2b48900dde027f9eb7146602efe25715893014a3ef2ddc975c1478c",
+      "test": "sha256:e3ff07119cbc21322d74a492edf47e7091517517887648bba1f028b5ef7e9984",
+      "audit": "sha256:f4540e3efc3780471ddc78a4be8a161e9947bcb43fe9e90d9b38698844e2bf45",
+      "reviewer_verdicts": "sha256:5532991f3582fec85b0eafe97fd9fe656d79d7c745d9e2bec308669f4e8a2b1e"
+    },
+    "red_lines": "探针全部 mode=ro + query_only（零生产写入）；未触碰 EPIC T-1796108999469-6b442af4 与 D1/D3；3 个无关 deliverable untracked 未吸收",
+    "recorded_at": "2026-12-09T00:00:00+08:00"
   }
 }
