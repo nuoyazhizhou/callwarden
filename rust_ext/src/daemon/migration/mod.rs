@@ -24,6 +24,7 @@ pub mod delta_export;
 pub mod delta_import;
 pub mod digest;
 pub mod legacy_root_inventory;
+pub mod file_instance_map;
 pub mod migrate_h_layer;
 pub mod plan_report;
 pub mod reindex_compare;

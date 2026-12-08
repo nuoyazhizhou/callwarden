@@ -226,6 +226,25 @@ pub const K_TABLE_DDL: &[&str] = &[
 ];
 
 // ============================================
+// DDL：桥接层（legacy file_instance_id → K 层 path_id）
+// ============================================
+
+/// `file_instance_map` 桥接表 DDL（cutover-plan §9 决策 1 逐字，不得改写）。
+///
+/// 语义：每 `(workspace_id, path_id)` 一个当前 legacy 实例；`file_versions`
+/// **不扩列**（H 层「列与旧库逐列一致」为冻结决策，见 `migrate_h_layer` 不漂移单测）。
+pub const FILE_INSTANCE_MAP_DDL: &[&str] = &[
+    "CREATE TABLE IF NOT EXISTS file_instance_map (
+        file_instance_id INTEGER PRIMARY KEY,
+        workspace_id     INTEGER NOT NULL,
+        path_id          INTEGER NOT NULL,
+        archived         INTEGER NOT NULL DEFAULT 0,
+        UNIQUE (workspace_id, path_id)
+    )",
+    "CREATE INDEX IF NOT EXISTS idx_fim_ws_path ON file_instance_map (workspace_id, path_id)",
+];
+
+// ============================================
 // DDL：H 层（列与旧库一致；外键降级为值引用，见披露 1）
 // ============================================
 
@@ -449,6 +468,7 @@ pub fn rebuild_blob_symbols_fts(conn: &Connection) -> Result<(), GraphSchemaErro
 pub fn ensure_graph_schema(conn: &Connection) -> Result<(), GraphSchemaError> {
     for ddl in K_TABLE_DDL
         .iter()
+        .chain(FILE_INSTANCE_MAP_DDL.iter())
         .chain(H_TABLE_DDL.iter())
         .chain(GRAPH_FTS_DDL.iter())
     {
@@ -522,6 +542,60 @@ mod tests {
             tables.len() > GRAPH_K_TABLES.len() + H_LAYER_TABLES.len(),
             "FTS5 虚表/影子表/标记表必须计入"
         );
+    }
+
+    /// CG-B0（决策 1）：file_instance_map 建表、唯一约束与索引
+    #[test]
+    fn file_instance_map_ddl_unique_and_index() {
+        let conn = mem_db();
+        ensure_graph_schema(&conn).expect("初始化");
+        // 索引存在（唯一约束的自动索引 + 显式 idx_fim_ws_path）
+        let idx_count: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master
+                 WHERE type = 'index' AND tbl_name = 'file_instance_map'
+                   AND name IN ('sqlite_autoindex_file_instance_map_1', 'idx_fim_ws_path')",
+                [],
+                |row| row.get(0),
+            )
+            .expect("索引清单");
+        assert_eq!(idx_count, 2, "UNIQUE 自动索引 + idx_fim_ws_path 必须都存在");
+        // archived 默认 0
+        conn.execute(
+            "INSERT INTO file_instance_map (file_instance_id, workspace_id, path_id)
+             VALUES (11, 1, 101)",
+            [],
+        )
+        .expect("插入映射");
+        let archived: i64 = conn
+            .query_row(
+                "SELECT archived FROM file_instance_map WHERE file_instance_id = 11",
+                [],
+                |row| row.get(0),
+            )
+            .expect("archived 默认值");
+        assert_eq!(archived, 0, "archived 必须 DEFAULT 0");
+        // UNIQUE(workspace_id, path_id)：同 workspace 同 path 拒绝第二行
+        let dup = conn.execute(
+            "INSERT INTO file_instance_map (file_instance_id, workspace_id, path_id)
+             VALUES (12, 1, 101)",
+            [],
+        );
+        assert!(dup.is_err(), "UNIQUE(workspace_id, path_id) 必须拒绝重复");
+        // 同 path 不同 workspace 允许（跨 workspace 维度）
+        conn.execute(
+            "INSERT INTO file_instance_map (file_instance_id, workspace_id, path_id, archived)
+             VALUES (13, 2, 101, 1)",
+            [],
+        )
+        .expect("不同 workspace 允许同 path");
+        // 同 workspace 不同 path 允许
+        conn.execute(
+            "INSERT INTO file_instance_map (file_instance_id, workspace_id, path_id)
+             VALUES (14, 1, 102)",
+            [],
+        )
+        .expect("同 workspace 不同 path 允许");
     }
 
     /// FTS5 触发器：insert/update/delete 与源表同步（external-content）
