@@ -177,9 +177,27 @@
     "note": "graph.db 38304578..f172adc -> 660B8704..611A; 写前备份 pre-fts-20261208_074632 保留; 未触碰 EPIC T-1796108999469-6b442af4",
     "recorded_at": "2026-12-08T08:40:00+08:00"
   },
+  "t1796709865455_cgb0_delivery_20261208": {
+    "task_id": "T-1796709865455-6eefecb0",
+    "commit_id": "7cd9fec36bc00843af594e4ba7bac778849964e7",
+    "status": "new_in_master",
+    "scope": "CG-B0 file_instance_map 桥接表（cutover-plan §9 决策 1 DDL 逐字）：schema.rs FILE_INSTANCE_MAP_DDL 链入 ensure_graph_schema（K→FIM→H→FTS）+ migration/file_instance_map.rs（幂等回填+不变量校验 fail-closed）+ mod.rs 注册 + 7 单测",
+    "evidence_files": [
+      ".design/architecture-adr-convergence/evidence/cg-b0-precheck.md",
+      ".design/architecture-adr-convergence/evidence/cg-b0-build.md",
+      ".design/architecture-adr-convergence/evidence/cg-b0-verify.md",
+      ".design/architecture-adr-convergence/evidence/cg-b0-checkpoint.md"
+    ],
+    "report_event_ids": [21640, 21645, 21650, 21655],
+    "handoff_request_id": "req-cg-b0-handoff-20261208-01",
+    "snapshot_id": "6d5c6ee1b5566ac4",
+    "verified_status": "review_pending; 4/4 steps done; executor handoff executor_ready_for_review (event 21658); reviewer 盲审进行中",
+    "note": "message includes task_id; 7 单测全绿 + 169/170 回归（唯一失败 compare_uses_governance_baseline_and_tolerance 为既有，基线复现已披露）；生产建表随 daemon 重启自动生效；数据回填交全量重索引卡；RPC 接线范围外；零生产写入；未触碰 EPIC/D1/D3",
+    "recorded_at": "2026-12-08T14:57:00+08:00"
+  },
   "schema_version": 1,
   "description": "Call Warden task_id <-> commit_id 恢复台账（新纪律）。每次完成一个任务即追加/刷新 entry，损失隔离到单任务；不做整批 200+ 重做。",
-  "updated_at": "2026-12-08T08:40:00+08:00",
+  "updated_at": "2026-12-08T14:57:00+08:00",
   "discipline": {
     "rule": "完成一次刷新一次：git commit 后立即把 task_id 与 commit_id 关联写入本台账（并可选同步到 cw 库 task_evidence_events）",
     "loss_isolation": "即便后续 git prune/重建，也能按台账逐任务恢复或重做，而非全部重来"
