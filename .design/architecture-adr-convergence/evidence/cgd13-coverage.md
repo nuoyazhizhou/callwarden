@@ -94,3 +94,21 @@ paths = 1479, blob_symbols = 25166
 | G-D1-3-ADJ-2 | `resolved_edges=0`、H 层 `file_versions=0` | 只登记 |
 | G-D1-3-ADJ-3 | legacy 979 条绝对路径重复行放大符号计数 | 只登记（A3 已按共有路径口径规避） |
 | G-D1-3-ADJ-4 | `DEFAULT_BASELINE` 的 `bin/` 规则排除源码目录（2 个文件） | 只登记复开条件 |
+
+## 8. F1 修复记录（reviewer 阻断项 → 已修复）
+
+- **finding F1（high）**：`cgd13_coverage_verify.py` 原先把 A1/A2 基线硬编码为**当前 HEAD**。
+  执行者 verify 时 HEAD=8a87e2a 故 PASS；证据提交为 `c574ade` 后同一脚本重跑 `all_pass=false`
+  （A1 `commit_sha≠新 HEAD`；A2 tracked 由 1464 变 1468、`git_minus_graph` 多出 3 个已提交证据脚本）。
+  K 层 snapshot 按 commit 内容寻址，**不应随 HEAD 前移失效**，故属判据缺陷而非数据缺陷。
+- **修复**：A1/A2 基线改为 snapshot 自身 `snapshots.commit_sha`（并用 `git rev-parse <sha>^{tree}`
+  校验 tree 一致）；当前 HEAD 仅作 `info` 输出（`head_matches_baseline=false` 属预期）；
+  `graph_minus_git` 的归因条件放宽为「在 HEAD tree 中或当前 untracked」（即基线后新增）。
+- **修复后复跑（2026-12-09，HEAD=c574ade）**：`all_pass=true`
+  - A1：baseline=8a87e2a…，`baseline_tree_resolved=d4595498…` == snapshot tree，`commit_exists=true`；
+    `info.current_head=c574ade…`（漂移信息项）
+  - A2：baseline tracked∩16 语言 1464；`git_minus_graph=[bin/cw.js, rust_ext/src/bin/cw_daemon.rs]`（0.14%，bin/ 基线）；
+    `graph_minus_git` 3 个证据脚本均可归因为「基线后新增」
+  - A3：deviation 0.003164（0.32%）、`exceeded_count=0`；A4：FTS 22661 == blob_symbols；
+    A5：备份哈希一致；B：legacy codegraph 面 2302/38961/last_parsed 不变
+- **结论**：A1-A5 门禁在「基线=重建 commit」口径下可重复执行且全部 PASS。

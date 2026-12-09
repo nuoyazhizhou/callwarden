@@ -4,6 +4,11 @@
 
 只读约束：graph.db / legacy / governance 均 mode=ro + query_only；
 A3 通过 `cw graph-model migration compare`（daemon 只读 RPC）取权威偏差。
+
+F1（reviewer finding，2026-12-09）：A1/A2 的基线由「当前 HEAD」改为
+**snapshot 自身 `commit_sha`**（并用该 commit 反查 tree 校验），当前 HEAD 漂移
+仅作 `info` 输出。理由：K 层 snapshot 按 commit 内容寻址，提交证据导致 HEAD
+前移不应让已有判据失效，否则脚本在评审阶段必然 all_pass=false。
 """
 from __future__ import annotations
 
@@ -87,34 +92,57 @@ def main() -> int:
         "SELECT status, COUNT(*) FROM blob_parses GROUP BY status"))
     g.close()
 
-    tracked = git("ls-tree", "-r", "--name-only", "HEAD").splitlines()
-    tpaths = {norm(p) for p in tracked if os.path.splitext(p)[1].lower() in SUPPORTED}
-    missing = sorted(tpaths - gpaths)
-    extra = sorted(gpaths - tpaths)
+    # F1 修复（reviewer finding）：校验基线固定为 snapshot 自身的 commit_sha，
+    # 不再用当前 HEAD —— K 层 snapshot 按 commit 内容寻址，HEAD 前移（提交证据）不应
+    # 让已通过的判据失效；HEAD 漂移仅作信息项输出。
+    if len(snaps) != 1:
+        print(json.dumps({"all_pass": False,
+                          "error": f"snapshots 行数={len(snaps)}，须恰好 1 行"}, ensure_ascii=False))
+        return 1
+    baseline = snaps[0][2]
+    baseline_tree = snaps[0][3]
+    commit_exists = subprocess.run(["git", "-C", ROOT, "cat-file", "-e", f"{baseline}^{{commit}}"],
+                                   capture_output=True).returncode == 0
+    resolved_tree = git("rev-parse", f"{baseline}^{{tree}}") if commit_exists else ""
+
+    baseline_tracked = git("ls-tree", "-r", "--name-only", baseline).splitlines() if commit_exists else []
+    tpaths = {norm(p) for p in baseline_tracked
+              if os.path.splitext(p)[1].lower() in SUPPORTED}
+    head_all = {norm(p) for p in git("ls-tree", "-r", "--name-only", "HEAD").splitlines()}
+    head_supported = {p for p in head_all if os.path.splitext(p)[1].lower() in SUPPORTED}
     untracked = {norm(line[3:].strip().strip('"')) for line in
                  git("status", "--porcelain").splitlines() if line.startswith("??")}
+    missing = sorted(tpaths - gpaths)
+    extra = sorted(gpaths - tpaths)
 
-    # A1：真实 SHA
-    a1_ok = (len(snaps) == 1 and bool(re.fullmatch(r"[0-9a-f]{40}", snaps[0][2]))
-             and snaps[0][2] == head and snaps[0][3] == tree)
+    # A1：真实 SHA（基线 = snapshot commit_sha，tree 用该 commit 反查）
+    a1_ok = (bool(re.fullmatch(r"[0-9a-f]{40}", baseline)) and commit_exists
+             and resolved_tree == baseline_tree)
     checks["A1_real_commit_sha"] = {
         "pass": a1_ok,
         "snapshots": snaps,
-        "git_head": head, "git_tree": tree,
-        "literal_head_absent": all(s[2] != "HEAD" for s in snaps),
+        "baseline_commit": baseline, "baseline_tree_resolved": resolved_tree,
+        "commit_exists": commit_exists,
+        "literal_head_absent": baseline != "HEAD",
+        "info": {"current_head": head, "current_head_tree": tree,
+                 "head_matches_baseline": head == baseline,
+                 "note": "基线=snapshot commit；HEAD 漂移为信息项（提交证据所致），不影响判据"},
     }
 
-    # A2：文件集合
+    # A2：文件集合（对照 baseline commit 的 tree；extra 需可归因为「基线后新增/未提交」）
     missing_attributed = all(("/bin/" in p or p.startswith("bin/")) for p in missing)
-    extra_attributed = all(p in untracked for p in extra)
+    extra_attributed = all(p in head_all or p in untracked for p in extra)
     missing_ratio = round(len(missing) / max(1, len(tpaths)), 4)
     checks["A2_file_set"] = {
         "pass": missing_attributed and extra_attributed and missing_ratio <= 0.01,
+        "baseline_commit": baseline,
         "tracked_supported": len(tpaths), "graph_paths": len(gpaths),
         "git_minus_graph": missing, "graph_minus_git": extra,
         "git_minus_graph_ratio": missing_ratio,
         "missing_all_under_bin_baseline": missing_attributed,
-        "extra_all_untracked_overlay": extra_attributed,
+        "extra_all_added_after_baseline_or_untracked": extra_attributed,
+        "info": {"head_supported": len(head_supported),
+                 "head_drift_vs_baseline": sorted(head_supported - tpaths)},
     }
 
     # A3：migration.compare（daemon 只读 RPC）

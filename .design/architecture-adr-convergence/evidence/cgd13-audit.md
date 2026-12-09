@@ -11,7 +11,7 @@
 
 | 门禁 | 结论 | 证据 |
 | --- | --- | --- |
-| A1 真实 SHA | PASS | `snapshots` 单行 `commit_sha=8a87e2a048c62a3d649d0f66a0d3baeac506c1c3`（40 hex）== `git rev-parse HEAD`；`tree_sha=d459549813ea4cbc7562232595ee68b50cdf1205` |
+| A1 真实 SHA | PASS | `snapshots` 单行 `commit_sha=8a87e2a048c62a3d649d0f66a0d3baeac506c1c3`（40 hex）== 重建时 `git rev-parse HEAD`（校验基线固定为该 commit，见 §6）；`tree_sha=d459549813ea4cbc7562232595ee68b50cdf1205` |
 | A2 文件集合 | PASS（2/1464 = 0.14% 已知差异） | `git_minus_graph=[bin/cw.js, rust_ext/src/bin/cw_daemon.rs]`，均为 `DEFAULT_BASELINE` 的 `bin/` 规则；`graph_minus_git` 3 个为本卡未提交证据脚本（overlay） |
 | A3 符号偏差 | PASS | `graph_model.migration.compare` tolerance=0.01 → repo 1 `deviation=0.003164`（0.32%），`exceeded_count=0` |
 | A4 FTS | PASS | `blob_symbols_fts=22661` == `blob_symbols=22661` |
@@ -58,3 +58,14 @@
   与本卡「legacy 零写入」红线冲突；改用 `cgd13_coverage_verify.py` 只读复核替代。
 - 未部署 runtime、未执行 H 层迁移、未创建子任务卡、未触碰 EPIC `T-1796108999469-6b442af4`。
 - 未吸收 3 个无关 untracked `deliverables/software-company/*.md`。
+
+## 6. 本轮阻断与修复（F1，reviewer 提出 → executor 已修复）
+
+| 项 | 内容 |
+| --- | --- |
+| finding | F1（high）：`cgd13_coverage_verify.py` 以**当前 HEAD** 为 A1/A2 基线，证据提交后重跑必然 `all_pass=false` |
+| 性质 | 判据缺陷（K 层 snapshot 按 commit 内容寻址，不应随 HEAD 前移失效），**非数据面缺陷** |
+| 修复 | 基线改为 `snapshots.commit_sha`（并反查该 commit 的 tree 校验）；HEAD 漂移降级为 `info` |
+| 复跑 | 2026-12-09，`HEAD=c574ade` 下 `all_pass=true`（A1 baseline 8a87e2a/tree d4595498；A2 缺 2 个 bin/ 文件 0.14%、多 3 个基线后新增证据脚本；A3 0.32%；A4 22661；A5 备份哈希一致） |
+| 证据 | `cgd13-coverage.md` §8、`cgd13_coverage_verify.py` 头部 F1 说明 |
+| 数据面影响 | 无：graph.db / legacy 均未再写入，A3-A5 与 legacy 零写入计数不变 |
