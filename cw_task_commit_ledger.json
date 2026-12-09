@@ -6243,5 +6243,26 @@
       "G-D3-3-P / G-D3-3-API 见 D3-3a 台账条目"
     ],
     "recorded_at": "2026-12-09T10:12:00+08:00"
+  },
+  "t1796782547813_gd34_rollback_telemetry": {
+    "task_id": "T-1796782547813-1d1093b0",
+    "commit_id": "fd39f3ba1060eb52c29859ce5538f7fa24bc1495",
+    "status": "new_in_master",
+    "scope": "CG-D3-4：rust_ext/src/daemon/codegraph_source.rs 回退事件埋点 + 日聚合。note_decision/note_decision_with 仅在 configured_source=graph 且决策回落 legacy（或 graph.db 缺失 graph_db_missing）时追加 JSONL 事件（ts/day/pid/event/command/workspace_instance_id/gray_level/reason/configured_source/graph_db_exists）；level_allows 改为单次 from_env 且全部命令未命中才记一条，graph 命中但库缺失记 graph_db_missing；resolve_graph_db_for 回落时记录；record_rollback 为 best-effort 静默降级、cfg(test) 改临时目录；aggregate_daily(day→reason→次数) + day_string(civil-from-days)；不打开/创建任何 db",
+    "verification": "cargo test --lib codegraph_source = 18 passed/0 failed（原有 12 + 新增 6）；git show --stat fd39f3b = 4 文件 +573/-13；4 步 reviewer verdict 全 pass（V-64c61da14b279e02128a55de / V-5032b760d9d24087bb497dc1 / V-4a0a036f2b895954b4cdf350 / V-28b118bac7634ea02f141b37）；adjudicator apply/close 完成；观察期判定口径：telemetry 文件缺失/为空或 aggregate_daily 全零（day 为 UTC）",
+    "evidence": {
+      "precheck": "sha256:d5154d97c78dcf6c389172c851ddfdd28b0c07bc1deaae753840bdcc1b7fb4e1",
+      "test": "sha256:f08562a696efb8c1fc46e43ab7e0c101bd264cf398704a5dffdb00aee6b690d5",
+      "audit": "sha256:10bbee74f09a063f21ac487c9ff8c98067aeccbe62e2625bfcd5636ba821eeab",
+      "implementation": "sha256:301311d45b63be1959f62df5fe61dc3450252ca9c67242fc8e4776fbe94c1efc"
+    },
+    "red_lines": "默认 legacy 配置期零事件噪声；零生产库写入（未打开/创建 callwarden.db/graph.db）；未改 daemon.json、未启停 daemon；未触碰 EPIC T-1796108999469-6b442af4 与 CG-D1 其它卡；3 个无关 deliverable untracked 未吸收；未执行 cw refresh --all",
+    "adjacent_gaps": [
+      "G-D3-4-M: metrics_handlers.rs 的 resolve(\"stats\") 直连判定未接入事件（白名单外）",
+      "G-D3-4-API: 无 RPC/CLI 读取入口，观察期用 aggregate_daily() 或直读 JSONL",
+      "G-D3-4-P: Python local 模式不走本采集（与 G-D3-3-P 同边界）",
+      "G-D3-4-ROOT: 数据根不可用时 telemetry 为相对路径（继承 legacy_write_guard 既有行为）"
+    ],
+    "recorded_at": "2026-12-09T10:23:25+08:00"
   }
 }
