@@ -22,10 +22,16 @@
 //!
 //! - 解析只读环境变量与文件系统元数据，**不打开、不写任何库文件**；
 //! - 切回 legacy 只改解析结果，不重建库（§8「回滚=改开关」）；
-//! - 观测面：[`status_json`]（由 `query.status` 返回 `codegraph_source` 字段）。
+//! - 观测面：[`status_json`]（由 `query.status` 返回 `codegraph_source` 字段）；
+//! - 回退事件（G-D3-4）：仅当显式配置 `CW_CODEGRAPH_SOURCE=graph` 且实际决策回落 legacy
+//!   （含 `graph.db` 缺失）时，向 `<data_root>/telemetry/codegraph_rollback_events.jsonl`
+//!   追加一行事件；[`aggregate_daily`] 提供 `day → reason → 次数` 的只读聚合，
+//!   用于观察期判定「零回退」。
 
 use std::collections::BTreeSet;
+use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 use serde_json::{json, Value};
 
@@ -37,6 +43,12 @@ pub const ENV_COMMANDS: &str = "CW_CODEGRAPH_SOURCE_COMMANDS";
 pub const ENV_WORKSPACES: &str = "CW_CODEGRAPH_SOURCE_WORKSPACES";
 /// `graph.db` 路径覆盖环境变量。
 pub const ENV_GRAPH_DB: &str = "CW_CODEGRAPH_GRAPH_DB";
+
+/// 回退事件文件名（位于 `<data_root>/telemetry/` 下）。
+pub const ROLLBACK_TELEMETRY_FILE: &str = "codegraph_rollback_events.jsonl";
+
+/// 串行化 telemetry 追加，避免并发请求的事件行交错。
+static ROLLBACK_LOCK: Mutex<()> = Mutex::new(());
 
 /// 已接入 graph 读路径的命令（与 §5 A/C 组 live 交付一致）。
 ///
@@ -190,7 +202,11 @@ impl SourceSpec {
         let source = std::env::var(ENV_SOURCE).ok();
         let commands = std::env::var(ENV_COMMANDS).ok();
         let workspaces = std::env::var(ENV_WORKSPACES).ok();
-        Self::from_values(source.as_deref(), commands.as_deref(), workspaces.as_deref())
+        Self::from_values(
+            source.as_deref(),
+            commands.as_deref(),
+            workspaces.as_deref(),
+        )
     }
 
     /// 解析某个命令 + workspace 的生效数据源（fail-closed，规则见模块文档）。
@@ -271,24 +287,234 @@ pub fn resolve(command: &str, workspace_instance_id: Option<&str>) -> SourceDeci
     SourceSpec::from_env().resolve(command, workspace_instance_id)
 }
 
+/// 命令所属灰度级（[`GRAY_LEVELS`] 的 1-based 序号；未收录返回 `None`）。
+pub fn gray_level_for(command: &str) -> Option<usize> {
+    let command = command.trim().to_ascii_lowercase();
+    GRAY_LEVELS
+        .iter()
+        .position(|level| level.contains(&command.as_str()))
+        .map(|index| index + 1)
+}
+
+/// 是否启用回退事件采集：仅当显式配置值等于 `graph`。
+///
+/// 默认 `legacy` 期不采集，避免把「尚未灰度」误计为「回退」。
+fn observes_rollbacks(spec: &SourceSpec) -> bool {
+    spec.configured_source
+        .as_deref()
+        .map(|value| value.trim().eq_ignore_ascii_case("graph"))
+        .unwrap_or(false)
+}
+
+/// 记录时刻 `graph.db` 是否存在（只 `stat`，不打开文件）。
+fn graph_db_exists_now() -> bool {
+    graph_db_path().map(|path| path.is_file()).unwrap_or(false)
+}
+
+/// 回退事件文件路径：`<data_root>/telemetry/codegraph_rollback_events.jsonl`。
+///
+/// `cfg(test)` 下改写为系统临时目录，避免测试污染真实数据根。
+pub fn rollback_telemetry_path() -> PathBuf {
+    if cfg!(test) {
+        return std::env::temp_dir()
+            .join("callwarden-test-telemetry")
+            .join(ROLLBACK_TELEMETRY_FILE);
+    }
+    super::data_root::default_data_root()
+        .join("telemetry")
+        .join(ROLLBACK_TELEMETRY_FILE)
+}
+
+/// 决策终点统一采集入口（使用默认 telemetry 路径）。
+fn note_decision(
+    spec: &SourceSpec,
+    command: &str,
+    workspace_instance_id: Option<&str>,
+    decision: &SourceDecision,
+    graph_db_exists: bool,
+) {
+    note_decision_with(
+        spec,
+        command,
+        workspace_instance_id,
+        decision,
+        graph_db_exists,
+        &rollback_telemetry_path(),
+    );
+}
+
+/// 决策终点统一采集入口（`telemetry` 可注入，便于单测隔离真实目录）。
+///
+/// 判定规则：
+/// - 未显式配置 `graph` → 不采集（默认 legacy 期零噪声）；
+/// - 决策回落 legacy → 以 `decision.reason` 记录；
+/// - 决策为 graph 但 `graph.db` 缺失 → 以 `graph_db_missing` 记录（调用方实际回落）；
+/// - 决策为 graph 且库存在 → 非回退，不记录。
+fn note_decision_with(
+    spec: &SourceSpec,
+    command: &str,
+    workspace_instance_id: Option<&str>,
+    decision: &SourceDecision,
+    graph_db_exists: bool,
+    telemetry: &Path,
+) {
+    if !observes_rollbacks(spec) {
+        return;
+    }
+    let reason = match (decision.use_graph(), graph_db_exists) {
+        (false, _) => decision.reason.as_str(),
+        (true, false) => "graph_db_missing",
+        (true, true) => return,
+    };
+    record_rollback(
+        spec,
+        command,
+        workspace_instance_id,
+        reason,
+        graph_db_exists,
+        telemetry,
+    );
+}
+
+/// 追加一条回退事件（best-effort；任何 IO/序列化失败静默降级）。
+fn record_rollback(
+    spec: &SourceSpec,
+    command: &str,
+    workspace_instance_id: Option<&str>,
+    reason: &str,
+    graph_db_exists: bool,
+    telemetry: &Path,
+) {
+    if let Some(parent) = telemetry.parent() {
+        if std::fs::create_dir_all(parent).is_err() {
+            return;
+        }
+    }
+    let ts = super::data_root::now_unix_secs();
+    let event = json!({
+        "ts": ts,
+        "day": day_string(ts),
+        "pid": std::process::id(),
+        "event": "codegraph_rollback",
+        "command": command,
+        "workspace_instance_id": workspace_instance_id,
+        "gray_level": gray_level_for(command),
+        "reason": reason,
+        "configured_source": spec.configured_source,
+        "graph_db_exists": graph_db_exists,
+    });
+    let Ok(line) = serde_json::to_string(&event) else {
+        return;
+    };
+    let _guard = ROLLBACK_LOCK.lock();
+    if let Ok(mut fh) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(telemetry)
+    {
+        let _ = writeln!(fh, "{line}");
+    }
+}
+
+/// Unix 秒 → `YYYY-MM-DD`（UTC）。
+pub fn day_string(unix_secs: i64) -> String {
+    let (year, month, day) = civil_from_days(unix_secs.div_euclid(86_400));
+    format!("{year:04}-{month:02}-{day:02}")
+}
+
+/// Howard Hinnant civil-from-days：自 1970-01-01 起的天数 → (年, 月, 日)。
+fn civil_from_days(days: i64) -> (i64, u32, u32) {
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = (z - era * 146_097) as u64;
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let year = yoe as i64 + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
+    (if month <= 2 { year + 1 } else { year }, month, day)
+}
+
+/// 只读聚合回退事件：`day → reason → 次数`。
+///
+/// 用于观察期判定「零回退」：文件不存在或损坏行被跳过；合法行按 `day` 分组。
+pub fn aggregate_daily(
+    path: &Path,
+) -> std::collections::BTreeMap<String, std::collections::BTreeMap<String, usize>> {
+    let mut out: std::collections::BTreeMap<String, std::collections::BTreeMap<String, usize>> =
+        std::collections::BTreeMap::new();
+    let Ok(text) = std::fs::read_to_string(path) else {
+        return out;
+    };
+    for line in text.lines() {
+        let Ok(value) = serde_json::from_str::<Value>(line) else {
+            continue;
+        };
+        let day = value
+            .get("day")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+            .or_else(|| value.get("ts").and_then(Value::as_i64).map(day_string));
+        let Some(day) = day else {
+            continue;
+        };
+        let reason = value
+            .get("reason")
+            .and_then(Value::as_str)
+            .unwrap_or("unknown")
+            .to_string();
+        *out.entry(day).or_default().entry(reason).or_insert(0usize) += 1;
+    }
+    out
+}
+
 /// 同一灰度级内多个命令名任一命中即放行（`symbol`/`file` 同属第 1 级）。
 ///
 /// 用于只暴露一个 RPC、但语义覆盖同级的读点（如 `query.file`）。
+/// 仅在「全部命令都未命中」时记一条回退事件（取首个未命中命令），
+/// 避免同级多命令中单命令未命中造成假回退。
 pub fn level_allows(commands: &[&str], workspace_instance_id: Option<&str>) -> bool {
-    commands
-        .iter()
-        .any(|command| resolve(command, workspace_instance_id).use_graph())
+    let spec = SourceSpec::from_env();
+    let observing = observes_rollbacks(&spec);
+    let mut fallback: Option<(&str, SourceDecision)> = None;
+    for command in commands {
+        let decision = spec.resolve(command, workspace_instance_id);
+        if decision.use_graph() {
+            if observing && !graph_db_exists_now() {
+                note_decision(&spec, command, workspace_instance_id, &decision, false);
+            }
+            return true;
+        }
+        if fallback.is_none() {
+            fallback = Some((command, decision));
+        }
+    }
+    if let Some((command, decision)) = fallback {
+        let exists = observing && graph_db_exists_now();
+        note_decision(&spec, command, workspace_instance_id, &decision, exists);
+    }
+    false
 }
 
 /// 命令级 graph 库路径：仅当决策为 graph 且 `graph.db` 存在时返回。
 ///
 /// 返回 `None` 表示调用方**必须**走 legacy 路径（默认态、灰度未命中、
-/// 配置非法或图库缺失），服务不中断。
+/// 配置非法或图库缺失），服务不中断；回落时（且显式配置 `graph`）记回退事件。
 pub fn resolve_graph_db_for(command: &str, workspace_instance_id: Option<&str>) -> Option<PathBuf> {
-    if !resolve(command, workspace_instance_id).use_graph() {
+    let spec = SourceSpec::from_env();
+    let decision = spec.resolve(command, workspace_instance_id);
+    if !decision.use_graph() {
+        note_decision(&spec, command, workspace_instance_id, &decision, false);
         return None;
     }
-    graph_db_path().filter(|path| path.is_file())
+    let path = graph_db_path();
+    let exists = path.as_ref().map(|p| p.is_file()).unwrap_or(false);
+    if !exists {
+        note_decision(&spec, command, workspace_instance_id, &decision, false);
+        return None;
+    }
+    path
 }
 
 /// 观测面 JSON（`query.status` 的 `codegraph_source` 字段）。
@@ -366,10 +592,17 @@ mod tests {
         assert_eq!(s.source, CodegraphSource::Legacy);
         let d = s.resolve("symbol", Some("ws-1"));
         assert!(!d.use_graph());
-        assert!(d.reason.starts_with("invalid_config:invalid_value:"), "reason={}", d.reason);
+        assert!(
+            d.reason.starts_with("invalid_config:invalid_value:"),
+            "reason={}",
+            d.reason
+        );
         let status = s.status_json();
         assert_eq!(status["source"], json!("legacy"));
-        assert!(status["invalid_reason"].as_str().unwrap().contains("invalid_value"));
+        assert!(status["invalid_reason"]
+            .as_str()
+            .unwrap()
+            .contains("invalid_value"));
     }
 
     #[test]
@@ -379,7 +612,8 @@ mod tests {
         let d = s.resolve("symbol", Some("ws-1"));
         assert!(!d.use_graph());
         assert!(
-            d.reason.starts_with("invalid_config:unsupported_command:callers"),
+            d.reason
+                .starts_with("invalid_config:unsupported_command:callers"),
             "reason={}",
             d.reason
         );
@@ -400,10 +634,18 @@ mod tests {
         assert_eq!(status["command_allowlist"], json!(["stats", "symbol"]));
         assert_eq!(status["workspace_allowlist"], json!(["ws-a"]));
         assert!(status["invalid_reason"].is_null());
-        assert_eq!(status["graph_capable_commands"], json!(GRAPH_CAPABLE_COMMANDS));
+        assert_eq!(
+            status["graph_capable_commands"],
+            json!(GRAPH_CAPABLE_COMMANDS)
+        );
         assert_eq!(
             status["gray_levels"],
-            json!([["symbol", "file"], ["callers", "callees"], ["impact", "evolution", "tests"], ["search", "stats"]])
+            json!([
+                ["symbol", "file"],
+                ["callers", "callees"],
+                ["impact", "evolution", "tests"],
+                ["search", "stats"]
+            ])
         );
     }
 
@@ -432,5 +674,108 @@ mod tests {
         let _ = s.resolve("symbol", Some("ws-1"));
         let _ = s.status_json();
         assert!(!missing.exists(), "解析阶段禁止创建/写 graph.db");
+    }
+
+    #[test]
+    fn default_legacy_config_records_no_rollback_event() {
+        let dir = tempfile::tempdir().unwrap();
+        let telemetry = dir.path().join("rollback.jsonl");
+        let s = SourceSpec::from_values(None, None, None);
+        let d = s.resolve("symbol", Some("ws-1"));
+        note_decision_with(&s, "symbol", Some("ws-1"), &d, false, &telemetry);
+        assert!(!telemetry.exists(), "默认 legacy 配置期不得产生回退事件");
+    }
+
+    #[test]
+    fn rollback_event_carries_gray_level_command_workspace_and_reason() {
+        let dir = tempfile::tempdir().unwrap();
+        let telemetry = dir.path().join("rollback.jsonl");
+        // 只放行 symbol 级：search 命中「不在白名单」回落
+        let s = spec("graph", Some("symbol"), None);
+        let d = s.resolve("search", Some("ws-9"));
+        assert!(!d.use_graph());
+        note_decision_with(&s, "search", Some("ws-9"), &d, true, &telemetry);
+        let text = std::fs::read_to_string(&telemetry).unwrap();
+        let event: Value = serde_json::from_str(text.lines().next().unwrap()).unwrap();
+        assert_eq!(event["event"], json!("codegraph_rollback"));
+        assert_eq!(event["command"], json!("search"));
+        assert_eq!(event["workspace_instance_id"], json!("ws-9"));
+        assert_eq!(event["gray_level"], json!(4), "search 属第 4 灰度级");
+        assert_eq!(event["reason"], json!("command_not_in_allowlist:search"));
+        assert_eq!(event["configured_source"], json!("graph"));
+        assert_eq!(event["graph_db_exists"], json!(true));
+        assert_eq!(
+            event["day"],
+            json!(day_string(event["ts"].as_i64().unwrap()))
+        );
+    }
+
+    #[test]
+    fn graph_decision_with_missing_db_is_recorded_as_rollback() {
+        let dir = tempfile::tempdir().unwrap();
+        let telemetry = dir.path().join("rollback.jsonl");
+        let s = spec("graph", None, None);
+        let d = s.resolve("symbol", Some("ws-1"));
+        assert!(d.use_graph());
+        note_decision_with(&s, "symbol", Some("ws-1"), &d, false, &telemetry);
+        let text = std::fs::read_to_string(&telemetry).unwrap();
+        let event: Value = serde_json::from_str(text.lines().next().unwrap()).unwrap();
+        assert_eq!(event["reason"], json!("graph_db_missing"));
+        assert_eq!(event["graph_db_exists"], json!(false));
+        assert_eq!(event["gray_level"], json!(1));
+    }
+
+    #[test]
+    fn graph_decision_with_existing_db_records_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let telemetry = dir.path().join("rollback.jsonl");
+        let s = spec("graph", None, None);
+        let d = s.resolve("symbol", Some("ws-1"));
+        note_decision_with(&s, "symbol", Some("ws-1"), &d, true, &telemetry);
+        assert!(
+            !telemetry.exists(),
+            "graph 命中且库存在不是回退，不得记事件"
+        );
+    }
+
+    #[test]
+    fn aggregate_daily_groups_by_day_and_reason() {
+        let dir = tempfile::tempdir().unwrap();
+        let telemetry = dir.path().join("rollback.jsonl");
+        let body = concat!(
+            "{\"day\":\"2026-12-08\",\"reason\":\"source_legacy\"}\n",
+            "{\"day\":\"2026-12-08\",\"reason\":\"source_legacy\"}\n",
+            "{\"day\":\"2026-12-09\",\"reason\":\"graph_db_missing\"}\n",
+            "not-json\n",
+            "{\"ts\":0,\"reason\":\"command_missing\"}\n",
+        );
+        std::fs::write(&telemetry, body).unwrap();
+        let daily = aggregate_daily(&telemetry);
+        assert_eq!(daily["2026-12-08"]["source_legacy"], 2);
+        assert_eq!(daily["2026-12-09"]["graph_db_missing"], 1);
+        assert_eq!(
+            daily["1970-01-01"]["command_missing"], 1,
+            "缺 day 时按 ts 反推"
+        );
+        assert_eq!(daily.len(), 3, "损坏行必须跳过");
+        assert!(aggregate_daily(&dir.path().join("absent.jsonl")).is_empty());
+    }
+
+    #[test]
+    fn day_string_matches_known_dates() {
+        assert_eq!(day_string(0), "1970-01-01");
+        assert_eq!(day_string(1_704_067_200), "2024-01-01");
+        assert_eq!(day_string(86_399), "1970-01-01");
+        assert_eq!(day_string(86_400), "1970-01-02");
+    }
+
+    #[test]
+    fn gray_level_for_maps_gray_levels_order() {
+        assert_eq!(gray_level_for("symbol"), Some(1));
+        assert_eq!(gray_level_for(" FILE "), Some(1));
+        assert_eq!(gray_level_for("callers"), Some(2));
+        assert_eq!(gray_level_for("evolution"), Some(3));
+        assert_eq!(gray_level_for("stats"), Some(4));
+        assert_eq!(gray_level_for("top_callers"), None);
     }
 }
