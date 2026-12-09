@@ -6305,5 +6305,28 @@
       "G-D1P-GOV-1-M2: 切库与回滚演练（需在切换前重跑本幂等增量同步）"
     ],
     "recorded_at": "2026-12-09T10:50:36+08:00"
+  },
+  "t1796784656200_gd1pgov1_m2_switch": {
+    "task_id": "T-1796784656200-02ad6114",
+    "commit_id": "a3b3e5441be991425c593a627c65035c3c342e6c",
+    "status": "new_in_master",
+    "scope": "CG-D1P-GOV-1-M2：daemon task_db_path 由 callwarden.db 切回 governance.db 并做可回滚演练。脚本 cgd1pgov1_m2_switch.py（幂等增量同步 → 备份 daemon.json → 仅改 task_db_path → 停止 cw-daemon → pop CW_DAEMON_TASK_DB 后经 _start_daemon_windows 重启 → 就绪轮询，失败自动还原配置并重启）；演练序列 B→A→B，PID 36564→13356→21692→49760，耗时 3.6s/7.0s/3.2s，配置 sha256 ee02040f→54d4f534→e4d62031→54d4f534；切库前同步 inserted 75/updated 5，回滚窗口后复跑 0/0 证明 A 已冻结",
+    "verification": "git show --stat a3b3e54 = 6 文件（5 证据 + 1 切换脚本，+520/-0，与 allowed_edit_scope 一致）；5 步 reviewer verdict 全 pass（V-512ecc63ffa2ed268651bef1 / V-3aa9dc4e7408d55a263c7431 / V-13062fa4c41e8eaf8868f343 / V-61f1b2b0bd476502f25d0787 / V-853231d61c9035c1bbf63ec7）；adjudicator（fencing=2）apply/close 完成；独立只读复核 B tasks=2031/FK=433、A tasks=1975；B-only 判别卡 T-1796108999469-6b442af4-sub-1 仅 B 存在（A=0）；M2 步骤 B 全 done、A 停留切库前；graph-model workspace list 恢复（42 条）；回滚=切回 callwarden.db 或整库还原备份",
+    "evidence": {
+      "precheck": "sha256:5757ef4f6b376f85cedfe69426d98e1bae2ce92fe5f6bbb6bc6c090373f9bf39",
+      "switch": "sha256:8183dcf928441546b0aee4697a2ae15217d6e68dd8711d5629398a0dd0ca4940",
+      "verify": "sha256:5cabe3497c335543cef7f55515cd1216e98e6f9a33b1e124a009ff9a61f3b925",
+      "rollback": "sha256:6a3fe542506501ad52a0b3195239919bac09f69c88585474b0b3177294f72c02",
+      "audit": "sha256:1aa90b36f755f366483bd10725d4c62d8e5ac26db6f0b0498816b9e90f15867d",
+      "script": "sha256:471cf7dc20c5f8123e27afec4041bd6346ca0d4b2927a0afc2c4b92b96e5e5e0"
+    },
+    "red_lines": "未删除任何库或数据行；未改 graph_db_path / toolchain_db_path / audit_db_path / data_root / registry_db_path（仅改 task_db_path）；未执行 cw refresh --all；未触碰 EPIC T-1796108999469-6b442af4 与 CG-D1 其它卡；未吸收 3 个无关 untracked deliverables 文件",
+    "adjacent_gaps": [
+      "G-D1P-GOV-1-M2-TC: toolchain_db_path 仍指 callwarden.db，D3 退休 callwarden.db 前必须先迁移该路径",
+      "G-D1P-GOV-1-M1-FK: governance.db 迁移前已有 433 条历史 FK 违例（本卡未新增）",
+      "G-D1P-GOV-1-M2-API: 无 RPC/CLI 报告当前 daemon 任务库路径，切换验证依赖 B-only 卡判别探针",
+      "G-D3-GRAY: cw status 的 K 层需 CW_CODEGRAPH_SOURCE=graph，本卡未开启"
+    ],
+    "recorded_at": "2026-12-09T10:58:45+08:00"
   }
 }
