@@ -6264,5 +6264,25 @@
       "G-D3-4-ROOT: 数据根不可用时 telemetry 为相对路径（继承 legacy_write_guard 既有行为）"
     ],
     "recorded_at": "2026-12-09T10:23:25+08:00"
+  },
+  "t1796783095330_gd1pgov1_decision": {
+    "task_id": "T-1796783095330-9798f850",
+    "commit_id": "0d0df165bf12ea02125016e5f03dc1668d6aef59",
+    "status": "new_in_master",
+    "scope": "CG-D1P-GOV-1：治理 schema 与任务库统一决策（仅文档，无生产代码）。precheck 只读盘点 callwarden.db（126 表/tasks 1972）与 governance.db（70 表/tasks 2008、repos 17、workspaces 71 含扩展列、aliases 51），tasks 双向差集 20/56（两库均非超集），daemon.json.task_db_path=callwarden.db；decision 给出 A（callwarden.db 升为治理库，违背 ADR-004 且阻塞 D3 退役，否决）/B（并集合并 20 张新卡 → task_db_path 切回 governance.db → callwarden.db 按 D3 退休，推荐）/C（双库并存只读路由，持续漂移，否决），列 P1-P6 前置与验收/回滚条件",
+    "verification": "git show --stat 0d0df16 = 3 文件（仅 cgd1p-gov1-precheck/decision/audit）；3 步 reviewer verdict 全 pass（V-bd2d533de792b8b0f1105e7d / V-f7e4ed9e1fd51684a9ca53a2 / V-99bb8fa924e4fa0df543e970）；adjudicator apply/close 完成；决策状态为「建议方案 B，待用户批准」，未执行任何迁移/切库",
+    "evidence": {
+      "precheck": "sha256:9adf5d9b9d1a43ffc3cbb523f9409a23f85e8cf3f9974205660d6eaf1fa87514",
+      "decision": "sha256:1fc77f03e294a0918e25503f8e4b2736ce906d440a73757f981ecfc9af03fb37",
+      "audit": "sha256:55d64c8088ee3a82b1b8a8b488ef1cc83afec8237916599c936c4105b1e463c4"
+    },
+    "red_lines": "全程 sqlite3 mode=ro，零库写入；未改 daemon.json、未启停 daemon；未触碰 EPIC T-1796108999469-6b442af4 与 CG-D1 其它卡；3 个无关 deliverable untracked 未吸收；未执行 cw refresh --all",
+    "adjacent_gaps": [
+      "G-D1P-GOV-1-M1: 并集迁移脚本与冲突裁定（需用户批准方案 B）",
+      "G-D1P-GOV-1-M2: task_db_path 切库 + 重启 + 回滚演练",
+      "G-D1P-GOV-1-M3: CG-D3 观察期起算条件复核",
+      "G-D1P-GOV-1-CFG: governance_db_path 是否显式写入 daemon.json"
+    ],
+    "recorded_at": "2026-12-09T10:27:33+08:00"
   }
 }
