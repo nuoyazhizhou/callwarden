@@ -330,6 +330,17 @@ impl SnapshotDaemonState {
             workspace_instance_id,
         )?;
 
+        // G-D3-1：冷加载 fail-closed 前置判据——主库必须已存在。
+        // 旧库被移走时既不能进 build（会把「已移走」伪装成「可重建」），也不能
+        // 让任何读写打开自动建出空库（阶段 3 §19.3 实测 77KB 空 schema 库）。
+        ensure_codegraph_db_present(&db_path).map_err(|err| {
+            eprintln!(
+                "[snapshot_state] [WARN] 冷加载: workspace {} 主库缺失，拒绝重建（不自动建库）: {}",
+                workspace_instance_id, err.message
+            );
+            err
+        })?;
+
         // 前置判据 + 真实 id 解析（T4，严格模式）：
         // client_view_root 必须在主库 workspaces 表严格匹配到行（复刻
         // resolve_true_workspace_id 的规范化口径，但**无 fallback**），
@@ -6911,6 +6922,34 @@ fn resolve_true_workspace_id(db_path: &str, client_view_root: &str, fallback_row
     fallback_rowid
 }
 
+/// G-D3-1：冷加载 fail-closed 前置判据。
+///
+/// `db_path` 不存在（旧库被移动 / 从未创建）时返回稳定错误码
+/// `codegraph_db_unavailable`，调用方**不得**继续进入
+/// `build_and_publish_blocking`。附带的 K 层提示用于区分「K 层已有 snapshot
+/// 但 K-native 装载器尚未实现（G-D3-1-K）」与「两层都不可用」，不改变错误码
+/// 与 fail-closed 语义。
+fn ensure_codegraph_db_present(db_path: &std::path::Path) -> Result<(), DaemonRpcError> {
+    if db_path.is_file() {
+        return Ok(());
+    }
+    let k_hint = match super::codegraph_source::graph_db_path() {
+        Some(path) if path.is_file() => format!(
+            "K 层库存在（{}）但 K-native 冷加载装载器未实现（G-D3-1-K）",
+            path.display()
+        ),
+        _ => "K 层库不可用".to_string(),
+    };
+    Err(DaemonRpcError::new(
+        "codegraph_db_unavailable",
+        format!(
+            "codegraph 主库不存在（fail-closed，未自动建库）：{}；{}",
+            db_path.display(),
+            k_hint
+        ),
+    ))
+}
+
 /// S4-06-D4：解析 codegraph 主库写路径（`snapshot.upload` 基线同步与
 /// `open_codegraph_db_write` 共用，避免两处口径漂移）。
 fn resolve_codegraph_db_path(
@@ -10873,6 +10912,32 @@ mod tests {
         assert_eq!(
             gen, 1,
             "并发冷加载应合并为一次 build（单飞，generation=1）"
+        );
+    }
+
+    /// G-D3-1：主库被移走时冷加载必须 fail-closed（`codegraph_db_unavailable`），
+    /// 且**不得**被自动创建成空库（阶段 3 §19.3 的 77KB 空库事故回归门禁）。
+    #[test]
+    fn test_cold_load_missing_db_fails_closed_without_creating_file() {
+        let mut f = make_cold_load_fixture(0);
+        fs::remove_file(&f.db_path).unwrap();
+        assert!(!f.db_path.exists());
+
+        let response = dispatch(
+            &mut f.state,
+            make_peer(0),
+            "query.stats",
+            &json!({"workspace_instance_id": f.ws_id}),
+        );
+        assert_eq!(response["ok"], false, "主库缺失必须失败: {response}");
+        assert_eq!(
+            response["error"]["code"], "codegraph_db_unavailable",
+            "主库缺失应返回稳定错误码: {response}"
+        );
+        assert!(
+            !f.db_path.exists(),
+            "fail-closed 不得自动创建空库: {}",
+            f.db_path.display()
         );
     }
 
