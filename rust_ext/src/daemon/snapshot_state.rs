@@ -550,6 +550,11 @@ impl SnapshotDaemonState {
             .unwrap_or("");
         let resolved =
             resolve_codegraph_db_path(&self.base.codegraph_db_path_template, workspace_instance_id)?;
+        // G-D3-3：停写拦截在打开写连接之前（enforce 下不建连接、不改旧库）。
+        crate::daemon::legacy_write_guard::guard_legacy_write(
+            "snapshot.open_codegraph_db_write",
+            resolved.as_path(),
+        )?;
         let conn = Connection::open_with_flags(
             resolved.as_path(),
             OpenFlags::SQLITE_OPEN_READ_WRITE

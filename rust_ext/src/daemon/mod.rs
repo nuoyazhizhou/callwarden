@@ -132,7 +132,8 @@ pub mod compat_adapter;
 /// 实现 snapshot.publish / gc.snapshots / query.* handler
 /// 跨平台：query.* 和 gc.snapshots 纯逻辑，snapshot.publish 的 FD 模式仅 Unix
 pub mod snapshot_state;
-
+/// G-D3-3（停写拦截）：legacy codegraph 写路径统一拦截 + 写入事件计数
+pub mod legacy_write_guard;
 /// G14: Health Check + Recovery Handler
 /// 实现 HealthChecker（4 项检查）+ RecoveryHandler（4 步恢复）
 /// 跨平台：rusqlite + fs2 + std，内存检查仅 Linux（读 /proc/self/status）
