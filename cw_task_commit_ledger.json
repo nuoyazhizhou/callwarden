@@ -28,6 +28,22 @@
       "recorded_at": "2026-12-02"
     }
   ],
+  "t1796787491999_cgd3gap_close_20261209": {
+    "task_id": "T-1796787491999-45783a50",
+    "commit_id": "954ff5209b08df94019a884b01cce08fc4e07c85",
+    "status": "new_in_master",
+    "scope": "CG-D3 前置缺口收口：M2-TC toolchain 迁移切库 + M2-API query.status 观测字段（task_db_path/toolchain_db_path）+ M3 观察期起算",
+    "report_request_id": "req-30328c3cd9b0",
+    "verdict_id": "V-61a46794c1a2cf6532acd237",
+    "handoff_request_ids": [
+      "hdo-cgd3gap-close-exec-r1",
+      "hdo-cgd3gap-reviewer-pass-r1"
+    ],
+    "snapshot_id": "97ac5c3daab12b72",
+    "evidence_sha256": "afcd9af6e4c18e52bdc4dde49e23e9027b0ccb1f7915f8be472d59a839d03db6",
+    "verified_status": "closed; 6/6 steps done; reviewer verdict V-61a46794c1a2cf6532acd237 (blind_first_pass, pass); adjudicator accepted → applied → closed; executor/reviewer/adjudicator leases all released",
+    "note": "message includes task_id; 本卡按红线跳过 cw refresh（M3 callwarden.db 零写入观察窗口 2026-12-09 12:27:02 起算，满期 2026-12-16），此为刻意留痕非遗漏；M2-API 部署 refresh ID 20261209-120550-c11c3778a931-57241dd2（exe sha256 499bfc04…，备份 previous-20261209-122219）; 3 个无关 untracked deliverables/software-company/*.md 未吸收; 相邻缺口见 cgd3gap-audit.md §相邻缺口（CG-D1 矩阵、CG-D2 放量、CG-D3 观察期与移库、G-D3-GRAY、CG-B0 重复卡）"
+  },
   "t1788583773351_gate1b_delivery_20260905": {
     "task_id": "T-1788583773351-2da3bb54",
     "commit_id": "20d3f5ad44ed6ba36f58d6c5a99d19658a5b96d4",
