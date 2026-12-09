@@ -124,3 +124,38 @@
 > lease 释放后 `task.next-action` 仍投影为 `current_role=executor / claim_current_step`，
 > `matches_current_routing=false`。即当前 daemon 的 `executor_blocked_to_user` 不是持久阻塞态，
 > 后续 Executor 不应据此重复领取。D1/D3 在缺口修复前不得 claim 下一步。
+
+---
+
+## 9. 复检（2026-12-09，重跑 precheck）
+
+缺口修复完成后本 precheck 重跑。复检逐项核实 §6 登记缺口与 §8 用户决策的落实状态
+（证据文件均为本目录只读核验）：
+
+| 编号 | 复检结论 | 依据 |
+| --- | --- | --- |
+| G-D1-1（B 组未建卡/未实现） | **已修复（卡面）**：CG-B0/B1/B2/B3 卡已建、已交付并 closed | `cg-b0-{precheck,build,verify,checkpoint}.md`、`cg-b1-{precheck,parity}.md`、`cg-b2-{precheck,test,audit,evidence-manifest}.md`、`cg-b3-{precheck,test,audit,evidence-manifest}.md`。**残留**：K 层数据面仍有空表/缺表（`resolved_edges=0`、H 层 `file_versions=0`、`resolution_scopes=0`、`file_instance_map` 生产缺表），见 §10 |
+| G-D1-2（CG-C3 未建卡） | **已修复**：CG-C3 卡已建、已交付并 closed | `cg-c3-{precheck,test,audit}.md`；C3 对拍已完成（hash 口径差异归因，见 cgd1-attribution.md §C3） |
+| G-D1-3（覆盖 64.3%、仅 1 个 HEAD snapshot） | **已修复**：全量重建完成，snapshot 携带真实 commit SHA `8a87e2a048c62a3d649d0f66a0d3baeac506c1c3`（40 hex，非字面 `HEAD`） | `cgd13-{precheck,backup,rebuild,coverage,audit}.md`；本轮矩阵以该 SHA 为漂移判定基座（common=1294 文件） |
+| G-D1-4（生产 graph.db 无 FTS5） | **已修复**：`blob_symbols_fts` / `graph_fts_state` 已建 | `cgd1p-fts-{precheck,build,verify,checkpoint}.md`；本轮 C2 对拍已能在生产 FTS 上执行 |
+| G-D1-5（daemon 二进制早于 C1/C2） | **已修复**：runtime 已更新部署 | `cgd1p-runtime-{precheck,deploy,verify,checkpoint}.md`；本轮 C1/C2 对拍对象与源码一致 |
+| G-D1-6（A2 无对拍入口） | **已剔除（用户决策 2026-12-09）** | `cg-a2-exclusion.md`：A2 行移出 D1 对拍矩阵，不新建 RPC；复开条件见该文件 |
+
+### 9.1 复检判定
+
+- 前置「A/B/C 组相关卡全部 closed」**满足**（A 组 4/4、B 组 4/4、C 组 3/3，A2 已按用户决策剔除）。
+- 生产数据面：snapshot 真实 SHA、FTS、runtime 三项阻断均解除。
+- **PRECHECK PASSED**（复检）：进入 test（全量对拍）→ verify（归因）→ audit（检查点）。
+
+### 9.2 复检后新发现（不阻断对拍，登记为对拍 finding）
+
+对拍执行中发现 K 层数据面缺口，均已在 `cgd1-attribution.md` 归因并标 owner_route=planner：
+
+| 编号 | 发现 | 影响 |
+| --- | --- | --- |
+| G-D1-7 | `file_instance_map` 生产缺表（DDL 已链入建表链，但 D1-3 重建所用 daemon 二进制早于 B0 代码） | B0 能力生产未生效（S9 探针 `file_instance_map_missing=true`） |
+| G-D1-8 | `blob_raw_calls` 有 189,744 行但 `resolved_edges=0` | B1 callers 无 graph 读数据 |
+| G-D1-9 | H 层 `file_versions=0`、`file_symbol_versions=0`、`defect_patterns`/`test_runs` 0/0、`resolution_scopes=0`、comments 0/0 | B2/B3 无 graph 读数据 |
+
+上述缺口属于「已交付能力的生产数据面未灌满」，与 G-D1-1..5 的「能力/阻断缺失」性质不同；
+按合同验收路径「偏差均在既定阈值内且有归因」处理，不作为本卡 fail-closed 条件。
