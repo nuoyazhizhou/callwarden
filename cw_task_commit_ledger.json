@@ -6166,5 +6166,41 @@
       "G-D1-3-ADJ-4 DEFAULT_BASELINE 的 bin/ 规则排除 2 个源码文件"
     ],
     "recorded_at": "2026-12-09T09:45:00+08:00"
+  },
+  "t1796780928827_gd31a_coldload_failclosed": {
+    "task_id": "T-1796780928827-29fc00d4",
+    "commit_id": "acaead41f0ac654909a6b4ea92e1b584d00a0b77",
+    "status": "new_in_master",
+    "scope": "CG-D3-1a（G-D3-1 R2）：rust_ext/src/daemon/snapshot_state.rs 新增 ensure_codegraph_db_present()，冷加载解析主库路径后立即 fail-closed 返回 codegraph_db_unavailable（附 K 层诊断），不进入 build_and_publish_blocking；新增回归单测 test_cold_load_missing_db_fails_closed_without_creating_file",
+    "verification": "cargo test --lib cold_load_ = 3 passed/0 failed（含新增 missing-db 用例，断言错误码且文件未重建）；cargo test --lib snapshot = 206 passed/0 failed；reviewer 独立重跑同结果，4 步 verdict 全 pass（V-8720e80d/V-22a4182d/V-ed73c6df/V-1d5e9911），adjudicator apply/close 完成",
+    "evidence": {
+      "precheck": "sha256:9b1ddd71490f69216e7d6dfdd830980cd134d26977497c04165d148f6be8b848",
+      "test": "sha256:7908c0720cf1da8a139f720b1101f6944c1203713e6fcaeb1bec52b9e72b30c7",
+      "audit": "sha256:3adaec01b7efdc2892754f6b633bc2a3d2ef255942f202b5768a51abe39dcdbb",
+      "source": "sha256:4c1471fd21b3fc505e6f5e8a2ad8dcf326eb532ee9ff798e638413aa955a5b44"
+    },
+    "adjacent_gaps": [
+      "G-D3-1-K K-native 冷加载装载器未实现",
+      "G-D3-1-W 其它 codegraph 打开点建库语义属 D3-3"
+    ],
+    "recorded_at": "2026-12-09T09:55:00+08:00"
+  },
+  "t1796780999200_gd31b_checkpoint_no_create": {
+    "task_id": "T-1796780999200-8c893220",
+    "commit_id": "740a323166aad3138dfea8d0ad60b9bf57a22efc",
+    "status": "new_in_master",
+    "scope": "CG-D3-1b（G-D3-1 R1）：rust_ext/src/snapshot.rs::wal_checkpoint_passive 缺失文件直接 Err(db_missing: …) 且不打开连接，存在时改用 SQLITE_OPEN_READ_WRITE|NO_MUTEX（无 CREATE），消除旧库移走后被自动建 77KB 空库；docs/design/abi-error-code-contract.md 新增 §4.1.1 冷加载稳定错误码（snapshot_not_ready / codegraph_db_unavailable / codegraph_db_unconfigured）",
+    "verification": "cargo test --lib wal_checkpoint = 4 passed/0 failed（含新增不建库用例）；cargo test --lib snapshot = 206 passed/0 failed；reviewer 独立重跑同结果，4 步 verdict 全 pass（V-b2a7c83d/V-7a00df20/V-78c3c7e7/V-31178796），adjudicator apply/close 完成；与 D3-1a 文件零交集",
+    "evidence": {
+      "test": "sha256:35816d8ed475e077895224387763a0a41a44579712c357bc9a8e072c0fee65ab",
+      "audit": "sha256:40a8199f57e14fca8fc0766cfb593fe6d4ac4919513ea4c76e568f8d892531c0",
+      "source": "sha256:afda5b2355f5a85d61d00108bcbef523a11b8b20c002f19a862c9798e588eb70",
+      "contract": "sha256:daa11287619920b35de738236a5e58ff64a305054754523dc5044d00d9a3f8c8"
+    },
+    "adjacent_gaps": [
+      "G-D3-1-K K-native 冷加载装载器未实现",
+      "G-D3-1-W 其它 codegraph 打开点建库语义属 D3-3"
+    ],
+    "recorded_at": "2026-12-09T09:55:00+08:00"
   }
 }
