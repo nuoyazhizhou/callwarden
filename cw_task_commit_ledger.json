@@ -6344,5 +6344,26 @@
       "G-D3-GRAY: cw status 的 K 层需 CW_CODEGRAPH_SOURCE=graph，本卡未开启"
     ],
     "recorded_at": "2026-12-09T10:58:45+08:00"
+  },
+  "t1796655786003_cgd1_full_matrix_20261209": {
+    "task_id": "T-1796655786003-145dc7b4",
+    "commit_id": "f14b994ff146ad43131014734808a3b0924ab8d2",
+    "fix_commit_id": "7c312a8c463aad81fc158bb31de7a80dc65650d3",
+    "scripts_commit_id": "40ae29cb864725790471815a8a04bed222b3659f",
+    "status": "new_in_master",
+    "scope": "CG-D1 全量双读对拍回归（A+B+C 命令矩阵）：legacy callwarden.db vs K graph.db 全量集合差/字段差/符号正文/FTS/hash 口径对拍 + 逐项归因（无未归因差异）",
+    "report_request_id": "req-346c3d78a400",
+    "fix_report_request_id": "req-cgd1-executor-fix-20261209-01",
+    "verdict_id": "V-faca2ce7a8a746e21cc76f15",
+    "handoff_request_ids": [
+      "handoff-cgd1-reviewer-blocked-20261209-1",
+      "handoff-cgd1-executor-ready-20261209-1",
+      "handoff-cgd1-reviewer-pass-20261209-1"
+    ],
+    "snapshot_id": "c88b9e5751ca01f9",
+    "evidence_sha256": "74ee38afb50bc4f59899520f63813a298ba9d691df40eade2cf4d8dfa8ae4ba3",
+    "fix_evidence_sha256": "5204275696fcd3cbfc47941c3c7f6f05bd9aec7cd3c1d2535d727727b9161ad3",
+    "verified_status": "closed; 5/5 steps done（4 原始 + fix_defect S-628b14f5f474c8db499002b9）; reviewer round-1 2 pass + 2 block（唯一 finding R-CGD1-01：C3 证据数字转写错误）→ reviewer_blocked handoff（event 23673）→ fix_defect 修复（7c312a8，更正 64-hex=87/16-hex=405,310/其他=26,928）→ executor_ready_for_review（event 23682）→ round-2 3 pass（V-4eb89f6e fix / V-11bd5ee3 test / V-faca2ce7 verify）→ reviewer_pass（event 23683）→ adjudicator 15 项独立核验 PASS → applied → closed",
+    "note": "message includes task_id; 本卡按红线跳过 cw refresh（M3 callwarden.db 零写入观察窗口，基线 sha256 a03ba6c99b5cd5b606ae51f8c239f75953f26842a77a829d3e60d541821a9e56 / 1,712,381,952 bytes，apply/close 后终态复核未变）; 3 个无关 untracked deliverables/software-company/*.md 未吸收; 残留缺口 owner_route=planner 留待后续修复卡（K Python 解析 0 符号 cli/journal.py+db/db_daemon.py 共 14 符号 / blob_symbols.depth 恒 -1 / resolved_edges=0 / H 层空表 / file_instance_map 生产缺表 / C1 嵌套符号正文验收覆盖缺口）; reviewer lease fencing 1→6（调试期多次 acquire + stale-holder holder_registration_missing 自动回收），终态租约 L-7d38ba335f9823ae（reviewer-adr-s3-inst2）"
   }
 }
