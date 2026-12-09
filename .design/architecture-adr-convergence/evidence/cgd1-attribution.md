@@ -17,7 +17,7 @@
 | 6 | C2 clean only_legacy=4 → **0** | 归零 | legacy 陈旧重复行伪影 | —（口径修正） | 已修正 |
 | 7 | C2 only_graph=58（clean）/ 32（样本归类） | 索引字段约定 | K FTS 多索引 signature/lqn | —（约定差异） | 否 |
 | 8 | C2 unrestricted 25/50 | 污染 | legacy FTS 全库不分 workspace | —（口径差异） | 否 |
-| 9 | C3 71.9% 16-hex vs K 100% 64-hex | 标识约定 | hash 口径差异 | —（约定差异） | 否 |
+| 9 | C3 93.75% 16-hex vs K 100% 64-hex | 标识约定 | hash 口径差异 | —（约定差异） | 否 |
 | 10 | legacy_only_tracked=168 / k_only=3 | 覆盖口径 | 点目录默认跳过 vs git-tracked 基座 | —（覆盖口径） | 否 |
 | 11 | A1 clean only_graph=9（drift 域） | 9 符号 | overlay 未跟踪 .design 文件解析 | —（覆盖口径） | 否 |
 
@@ -94,8 +94,8 @@
 
 ## §C3 — symbol_hash 口径
 
-- K `symbol_hash` 22,661 行全 64-hex（sha256）；legacy 432,325 行中 16-hex 310,931（71.9%，
-  git-oid 风格）/ 64-hex 121,394（28.1%）。
+- K `symbol_hash` 22,661 行全 64-hex（sha256）；legacy 432,325 行中 16-hex 405,310（93.75%，
+  git-oid 风格）/ 64-hex 87（0.02%）/ 其他长度 26,928（6.23%，11-15 字符）。
 - 判定：**标识约定差异**（K 统一 sha256，legacy 混用两代格式），非数据错误；
   C3 卡已交付口径文档（`cg-c3-*.md`）。
 
