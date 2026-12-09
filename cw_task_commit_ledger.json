@@ -6284,5 +6284,26 @@
       "G-D1P-GOV-1-CFG: governance_db_path 是否显式写入 daemon.json"
     ],
     "recorded_at": "2026-12-09T10:27:33+08:00"
+  },
+  "t1796784039310_gd1pgov1_m1_union": {
+    "task_id": "T-1796784039310-6131fba4",
+    "commit_id": "6d10ea45ea4c0025d6cf179fe1020621846d8007",
+    "status": "new_in_master",
+    "scope": "CG-D1P-GOV-1-M1：callwarden.db → governance.db 幂等并集迁移。脚本 cgd1pgov1_m1_union.py（A 只读 mode=ro+query_only，B 只增不删，单事务回滚）；首次 inserted 1763 / updated 36（9 tasks + 27 steps 采纳 A 较新）/capture 语义去重并重映射 22；二次运行 0/0 幂等；FK 违例 433 与迁移前基线一致、归属本批迁移卡 0；22 张 A-only 卡与 92 steps/22 bindings/22 contracts/104 verdicts 齐备",
+    "verification": "git show --stat 6d10ea4 = 6 文件（5 证据 + 1 脚本，无生产代码）；5 步 reviewer verdict 全 pass（V-d658e5ee5d1570b0c28f0455 / V-e2a4abbb72dfe43b88260820 / V-e828091ce9d10fc32a4d9ed1 / V-8cbf0d4d71f329393f055ff3 / V-c4d7da4bb6a177d1da23982f）；adjudicator apply/close 完成；回滚=用 m1-20261209_104119/governance.db 整库还原",
+    "evidence": {
+      "precheck": "sha256:7e7a8d2d402fb5e9a96f66a293d3810cc9f3f2f1dfbf219e70e75a0820d0630a",
+      "backup": "sha256:cd2e519f61995ac301a164159396ae611b94d5d91228de7820e70b89c49885b5",
+      "migrate": "sha256:fa81fa989fbd2cedcf859b250f264327733a0d7882ef8a4526bd4afb6ac1083d",
+      "verify": "sha256:7a10666c06bf5f0767f204e0bfc7408f6b1af4a6a48034493b2c305d95651122",
+      "audit": "sha256:a49e63372f6082b843f96e4ea0d0932f831245dbc035a05c2766f460cde70651",
+      "script": "sha256:7aba2e21d533e1202bfdf2da16b0d7672103845a91ebee24306e7ef8e7d4e636"
+    },
+    "red_lines": "callwarden.db 全程 mode=ro/query_only；governance.db 无 DELETE；未改 daemon.json；未启停 daemon；未执行 cw refresh --all；未触碰 EPIC T-1796108999469-6b442af4 与 CG-D1 其它卡",
+    "adjacent_gaps": [
+      "G-D1P-GOV-1-M1-FK: governance.db 迁移前已有 433 条历史 FK 违例（task_workspace_bindings 232 / role_contract_lineages 192 / rollback_config 9）",
+      "G-D1P-GOV-1-M2: 切库与回滚演练（需在切换前重跑本幂等增量同步）"
+    ],
+    "recorded_at": "2026-12-09T10:50:36+08:00"
   }
 }
