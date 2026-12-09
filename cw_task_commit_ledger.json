@@ -6130,5 +6130,18 @@
     },
     "red_lines": "探针全部 mode=ro + query_only（零生产写入）；未触碰 EPIC T-1796108999469-6b442af4 与 D1/D3；3 个无关 deliverable untracked 未吸收",
     "recorded_at": "2026-12-09T00:00:00+08:00"
+  },
+  "t1796779122173_cga2_exclusion_20261209": {
+    "task_id": "T-1796779122173-85041184",
+    "commit_id": "e327009ecdf1bae401ff97f3a8164ab6f5348279",
+    "status": "new_in_master",
+    "scope": "CG-A2 从 D1 对拍矩阵剔除（G-D1-6，用户决策 2，2026-12-09）：codegraph-cutover-plan.md §5 A2 行标注已剔除并写明保留内容（view_api::raw_calls + 5 单测，随 40cae55 落地）与后续归属（E 组接线时开 CG-A2-RPC 卡）；evidence/cgd1-precheck.md G-D1-6 行改为已剔除（理由 + 三条复开条件）；新增 evidence/cg-a2-exclusion.md 决策留痕。零源码、零数据、零生产库写入",
+    "verification": "git diff --name-only 仅 2 改 1 增（3 文档/证据）；rust_ext/server/cli/docs 零改动；独立复核 view_api::raw_calls 与单测存在于 40cae55、query.raw_calls 在 dispatch/snapshot_state/Python/CLI/MCP 全链路不存在；executor 2 步 + reviewer 2 票 PASS（V-4ac56cec548b50b0af54c446 / V-154fc617179520e41e741939）+ adjudicator apply/close",
+    "evidence": {
+      "exclusion_note": "sha256:86fcb07dbbb4947542d96ce00406f5ad120bff62f89a4aa3c335df88ed803402",
+      "reviewer_verdicts": "sha256:c025f4f4c2d40dd0429b00b4329585675fed4ab52020ddbf484615516f2f4b1c"
+    },
+    "red_lines": "零生产库写入；未触碰 EPIC T-1796108999469-6b442af4 与 D1/D3；3 个无关 deliverable untracked 未吸收",
+    "recorded_at": "2026-12-09T00:00:00+08:00"
   }
 }
