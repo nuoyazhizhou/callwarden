@@ -454,6 +454,9 @@ fn open_codegraph_write(
             "daemon 未配置 codegraph_db_path_template，无法执行写操作（fail-closed）",
         )
     })?;
+    // G-D3-3：停写拦截必须在 schema 初始化/打开连接**之前**，
+    // 否则 enforce 模式下仍会因 initialize_or_migrate 创建/改动旧库。
+    crate::daemon::legacy_write_guard::guard_legacy_write("fs.open_codegraph_write", path)?;
     // fail-fast：入口即确保 schema 与 storage::SCHEMA_VERSION 一致（已就绪时为幂等 no-op）
     crate::storage::initialize_or_migrate(path, crate::storage::SCHEMA_VERSION).map_err(|e| {
         DaemonRpcError::new(

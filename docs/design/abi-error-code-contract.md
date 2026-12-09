@@ -319,6 +319,11 @@ file_generations:
 | `snapshot_not_ready` | 快照未发布 / 重建失败（可重试） | 客户端可重试，不得据此判定库缺失 |
 | `codegraph_db_unavailable` | codegraph 主库**文件不存在**（旧库被移走 / 从未创建） | fail-closed：不进入 build、不以读写方式打开、**不得自动创建空库**；提示中附 K 层可用性（G-D3-1-K 装载器未实现时仅作诊断信息） |
 | `codegraph_db_unconfigured` | 未配置 `codegraph_db_path_template` 且主目录未知 | fail-closed，需部署侧修正配置 |
+| `legacy_write_blocked` | `CW_LEGACY_WRITE_GUARD=enforce` 时命中 legacy codegraph 写路径（`file.*` / `build_context.*` / `resolved_edges.*` / `convergence.*`） | 停写拦截（G-D3-3）：拒绝写入并记录 `deny` 事件；`observe`（默认）只记事件放行，`off` 完全不介入 |
+
+> G-D3-3 语义：拦截点在「打开写连接 / `initialize_or_migrate` 建 schema」之前，
+> enforce 模式下不会因初始化而创建或修改旧库文件；事件以 JSONL 追加到
+> `<data_root>/telemetry/legacy_write_events.jsonl`（`entry`/`caller`/`decision`/`db_path`/`pid`/`ts`）。
 
 > G-D3-1 语义：`codegraph_db_unavailable` 只表示「主库缺失」，与「未发布 snapshot」
 > （`snapshot_not_ready`）严格区分，避免把「库已移走」误判为「可重建」。`wal_checkpoint_passive`
