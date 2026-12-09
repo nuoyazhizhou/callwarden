@@ -6202,5 +6202,46 @@
       "G-D3-1-W 其它 codegraph 打开点建库语义属 D3-3"
     ],
     "recorded_at": "2026-12-09T09:55:00+08:00"
+  },
+  "t1796781683310_gd33a_write_guard": {
+    "task_id": "T-1796781683310-d4aa2858",
+    "commit_id": "47653fd81ed01f1448a1979cd7ef3ece6212996e",
+    "status": "new_in_master",
+    "scope": "CG-D3-3a（G-D3-3）：新增 rust_ext/src/daemon/legacy_write_guard.rs（LegacyWriteMode off/observe(缺省)/enforce、#[track_caller] 归因 caller、JSONL 事件到 <data_root>/telemetry/legacy_write_events.jsonl、count_events 聚合、telemetry 失败静默降级、cfg(test) 改临时目录、4 单测）；fs_handlers::open_codegraph_write 在 initialize_or_migrate 与 Connection::open 之前接入守卫；docs/design/abi-error-code-contract.md §4.1.1 增加 legacy_write_blocked 与 G-D3-3 语义脚注",
+    "verification": "cargo test --lib legacy_write_guard = 4 passed/0 failed；cargo test --lib snapshot_state = 71 passed/0 failed；git show --stat 47653fd = 6 文件 +379/-0；6 步 reviewer verdict 全 pass（V-4b860744/V-dd31350f/V-b713af73/V-4cdcdfcb/V-3fd23b9b/V-45dae159），adjudicator apply/close 完成；与 D3-3b 文件零交集",
+    "evidence": {
+      "precheck": "sha256:134d2a6d62e4d871cc218c1a16a3196c41dc73d827129f4d1557f28fb56188a5",
+      "test": "sha256:649d359fbdb8d0c8e787d781df6d81737cc9537572e4038ba6f05294c8e80299",
+      "audit": "sha256:f0b5ed8c9b2539a9b4b2c7b772647d79804c69c0082f6f8eb01ccecdedbb4428",
+      "source": "sha256:4f64f32b44b9d657e2ca4563c554d9c578c68438fe7221422431d45982a33be2",
+      "wire": "sha256:49331b11f228a7b112b45504fbb8aa6c381d16b299a67b46fde763271205e817",
+      "contract": "sha256:b8294fa4a83f2f135c295f1ec1d788a40b36d984accc483dbe9afb04235738c6"
+    },
+    "red_lines": "缺省 observe 不改变现有写行为；零生产库写入（未打开 legacy 写连接、未执行 migration）；未改 daemon 配置、未启停 daemon；未触碰 EPIC T-1796108999469-6b442af4 与 CG-D1 其它卡；3 个无关 deliverable untracked 未吸收；未执行 cw refresh --all",
+    "adjacent_gaps": [
+      "G-D3-3-P Python local 模式直连写路径未接入（owner_route=planner）",
+      "G-D3-3-API 无独立计数 RPC，观察期看板需读取 JSONL 或 count_events",
+      "enforce 端到端演练需重启 daemon，归 D3-4 之后观察期收口"
+    ],
+    "recorded_at": "2026-12-09T10:12:00+08:00"
+  },
+  "t1796781745123_gd33b_snapshot_wire": {
+    "task_id": "T-1796781745123-38fdf09c",
+    "commit_id": "caa7a771994e4591f82d3f37dcb380bc1db0edce",
+    "status": "new_in_master",
+    "scope": "CG-D3-3b（G-D3-3 拆批 B）：rust_ext/src/daemon/mod.rs 注册 pub mod legacy_write_guard；snapshot_state::open_codegraph_db_write 在 resolve_codegraph_db_path 之后、Connection::open_with_flags(READ_WRITE) 之前接入守卫（entry=snapshot.open_codegraph_db_write），覆盖 build_context.* / resolved_edges.* / convergence.* 共 13 个调用点",
+    "verification": "cargo test --lib legacy_write_guard = 4 passed/0 failed；cargo test --lib snapshot_state = 71 passed/0 failed；git show --stat caa7a77 = 4 文件 +115/-1；4 步 reviewer verdict 全 pass（V-0d7ba286/V-1adaf8d0/V-f62699e1/V-3861c484），adjudicator apply/close 完成；与 D3-3a 文件零交集，合起来覆盖 fs 与 snapshot 两个写收敛点",
+    "evidence": {
+      "test": "sha256:8afe130c5f222364056b627643c7de51d28f7dfc58e4e7fa5cdc59388fa5d0c9",
+      "audit": "sha256:257a0faa2b5a67f4bc2bedd3a5c4b3512b05fe5f6d3497a952f161333452e7ea",
+      "mod_registration": "sha256:b6322ac4a5ea00d0b4e87c5c4ff790e787eb1f1555e15abd6704b5935b58336e",
+      "wire": "sha256:45d1aeefa1f075e4755f189d6b01053bd85c8c1ee06bd04d2e2239b095ebda3e"
+    },
+    "red_lines": "缺省 observe 放行；零生产库写入；未改 daemon 配置、未启停 daemon；未触碰 EPIC 与其它 CG 卡；3 个无关 deliverable untracked 未吸收；未执行 cw refresh --all",
+    "adjacent_gaps": [
+      "enforce 端到端演练归 D3-4 之后观察期收口",
+      "G-D3-3-P / G-D3-3-API 见 D3-3a 台账条目"
+    ],
+    "recorded_at": "2026-12-09T10:12:00+08:00"
   }
 }
