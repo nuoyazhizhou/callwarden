@@ -569,14 +569,24 @@ impl Default for SnapshotCache {
 /// 防止读到旧 WAL 数据（AGENTS.md 第 7 条）。
 ///
 /// - 失败不抛错（只是 warning 级别），因为：
-///   1. db_path 可能不存在（首次创建场景）
-///   2. 数据库可能未启用 WAL（checkpoint 是 no-op）
-///   3. 调用方（build_and_publish_blocking）会继续尝试 load_from_sqlite_blocking
+///   1. 数据库可能未启用 WAL（checkpoint 是 no-op）
+///   2. 调用方（build_and_publish_blocking）会继续尝试 load_from_sqlite_blocking
 ///
 /// 内部使用独立连接，不影响 GraphStore 后续 immutable=1 打开。
+/// G-D3-1（冷加载解耦）：主库**必须已存在**才做 checkpoint。
+///
+/// 缺失时直接 `Err`，**绝不以读写方式打开**——`Connection::open` 会在缺失路径
+/// 自动创建空库（阶段 3 §19.3 实测：旧库移走后被自动建出 77KB 空 schema 库），
+/// 把「旧库已移走」伪装成「可重建」，是冷加载链 fail-open 的根因之一。
 fn wal_checkpoint_passive(db_path: &str) -> std::result::Result<(), String> {
-    use rusqlite::Connection;
-    let conn = match Connection::open(db_path) {
+    use rusqlite::{Connection, OpenFlags};
+    if !std::path::Path::new(db_path).is_file() {
+        return Err(format!("db_missing: {}", db_path));
+    }
+    let conn = match Connection::open_with_flags(
+        db_path,
+        OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+    ) {
         Ok(c) => c,
         Err(e) => return Err(format!("open {}: {}", db_path, e)),
     };
@@ -613,6 +623,17 @@ mod tests {
                 last_error: None,
             },
         ))
+    }
+
+    /// G-D3-1：主库缺失时 checkpoint 必须报错且**不创建**文件，
+    /// 防止 SQLite 自动建出空库掩盖「旧库已移走」。
+    #[test]
+    fn wal_checkpoint_missing_db_errors_without_creating_file() {
+        let temp = tempfile::tempdir().unwrap();
+        let db_path = temp.path().join("absent.db");
+        let err = wal_checkpoint_passive(db_path.to_str().unwrap()).unwrap_err();
+        assert!(err.starts_with("db_missing"), "错误应标记 db_missing: {err}");
+        assert!(!db_path.exists(), "不得自动创建空库: {}", db_path.display());
     }
 
     #[test]

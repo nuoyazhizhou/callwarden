@@ -312,6 +312,18 @@ file_generations:
 | `RECOVERY_FAILED` | 恢复失败 | 回滚 `file_generation_uncommit` | 2 |
 | `TRANSPORT_ERROR` | UDS 传输错误 | 连接级处理 | 2 |
 
+### 4.1.1 daemon 冷加载 RPC 稳定错误码（G-D3-1）
+
+| 错误码 | 触发条件 | 处理策略 |
+|---|---|---|
+| `snapshot_not_ready` | 快照未发布 / 重建失败（可重试） | 客户端可重试，不得据此判定库缺失 |
+| `codegraph_db_unavailable` | codegraph 主库**文件不存在**（旧库被移走 / 从未创建） | fail-closed：不进入 build、不以读写方式打开、**不得自动创建空库**；提示中附 K 层可用性（G-D3-1-K 装载器未实现时仅作诊断信息） |
+| `codegraph_db_unconfigured` | 未配置 `codegraph_db_path_template` 且主目录未知 | fail-closed，需部署侧修正配置 |
+
+> G-D3-1 语义：`codegraph_db_unavailable` 只表示「主库缺失」，与「未发布 snapshot」
+> （`snapshot_not_ready`）严格区分，避免把「库已移走」误判为「可重建」。`wal_checkpoint_passive`
+> 在文件缺失时直接返回 `db_missing` 且不打开连接，杜绝 SQLite 自动建 0 字节库。
+
 ### 4.2 PyO3 错误映射契约
 
 | Rust 错误类型 | PyO3 异常 | Python 端处理 |
