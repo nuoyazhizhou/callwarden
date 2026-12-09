@@ -109,7 +109,89 @@ pub fn handle_status(
     m.insert("file_count".into(), Value::Number(file_count.into()));
     // CG-D2 观测面：开关状态 + 灰度级别 + graph.db 可用性（只读，不改计数口径）
     m.insert("codegraph_source".into(), crate::daemon::codegraph_source::status_json());
+    // M2-API 观测面：任务库/toolchain 库路径（config 权威解析，只读零副作用，
+    // 不打开任何 SQLite 连接）。供 D3 移库前后比对与诊断使用。
+    m.insert(
+        "task_db_path".into(),
+        Value::String(
+            crate::daemon::config::resolve_authority_task_db_path()
+                .display()
+                .to_string(),
+        ),
+    );
+    m.insert(
+        "toolchain_db_path".into(),
+        Value::String(observed_toolchain_db_path().display().to_string()),
+    );
     Ok(Value::Object(m))
+}
+
+// ============================================
+// M2-API：路径观测面（query.status 附加字段）
+// ============================================
+
+/// `query.status.toolchain_db_path` —— daemon 当前生效的 toolchain.db 路径。
+///
+/// 与 `DaemonConfig::resolve_toolchain_db_path` 的语义对齐：配置文件显式
+/// 声明的 `toolchain_db_path` 优先，否则回退权威默认
+/// `~/.callwarden/callwarden.db`。本模块无 DaemonConfig 依赖，故不加载完整
+/// 配置对象，只读一个 JSON 键（fail-soft：文件不可读/键缺失按未声明处理）。
+/// 配置文件定位复刻 `config::candidate_config_path` 的 env 推导分支
+/// （`CW_DAEMON_CONFIG` > `CW_DAEMON_DATA_ROOT`/主目录推导的 `daemon.json`）。
+fn observed_toolchain_db_path() -> PathBuf {
+    if let Some(path) = configured_toolchain_db_path() {
+        return path;
+    }
+    crate::daemon::config::default_authority_task_db_path()
+}
+
+/// 从 daemon 配置文件读取显式声明的 `toolchain_db_path`（空值视为未声明）。
+fn configured_toolchain_db_path() -> Option<PathBuf> {
+    let config_path = observed_daemon_config_path()?;
+    let content = std::fs::read_to_string(&config_path).ok()?;
+    let value: Value = serde_json::from_str(&content).ok()?;
+    let raw = value.get("toolchain_db_path")?.as_str()?.trim().to_string();
+    if raw.is_empty() {
+        None
+    } else {
+        Some(PathBuf::from(raw))
+    }
+}
+
+/// 复刻 `config::candidate_config_path` 的 env 推导分支（进程登记的
+/// `--config` OnceLock 路径无法从本模块读取；生产 daemon 由 autostart 以
+/// 默认路径启动，两者一致；该差异为已知观测限制）。
+fn observed_daemon_config_path() -> Option<PathBuf> {
+    if let Ok(v) = std::env::var("CW_DAEMON_CONFIG") {
+        let v = v.trim();
+        if !v.is_empty() {
+            return Some(PathBuf::from(v));
+        }
+    }
+    let root = observed_bare_config_root();
+    if root.as_os_str().is_empty() {
+        None
+    } else {
+        Some(root.join("daemon.json"))
+    }
+}
+
+/// 复刻 `config::bare_config_root`：`CW_DAEMON_DATA_ROOT` > `CALLWARDEN_HOME`
+/// 推导 > 平台默认数据根。
+fn observed_bare_config_root() -> PathBuf {
+    if let Ok(v) = std::env::var("CW_DAEMON_DATA_ROOT") {
+        let v = v.trim();
+        if !v.is_empty() {
+            return PathBuf::from(v);
+        }
+    }
+    if let Ok(raw) = std::env::var("CALLWARDEN_HOME") {
+        let trimmed = raw.trim();
+        if !trimmed.is_empty() {
+            return PathBuf::from(trimmed).join(".callwarden").join("daemon");
+        }
+    }
+    crate::daemon::data_root::default_data_root()
 }
 
 /// `query.metrics_summary` —— 代码度量摘要。
@@ -1051,5 +1133,102 @@ mod tests {
         let count =
             k_layer_file_count_from_paths(&fx.registry_path, &fx.gov_path, &missing, "ws-a");
         assert_eq!(count, None);
+    }
+
+    // ============================================
+    // M2-API：query.status 路径观测面
+    // ============================================
+
+    use crate::daemon::config::test_env_lock::DAEMON_ENV_LOCK;
+
+    /// 单键环境变量守卫：设置新值，Drop 时恢复原值（panic 也恢复）。
+    struct SingleEnvGuard {
+        key: &'static str,
+        saved: Option<std::ffi::OsString>,
+    }
+
+    impl SingleEnvGuard {
+        fn set(key: &'static str, value: &Path) -> Self {
+            let saved = std::env::var_os(key);
+            std::env::set_var(key, value);
+            Self { key, saved }
+        }
+    }
+
+    impl Drop for SingleEnvGuard {
+        fn drop(&mut self) {
+            match &self.saved {
+                Some(v) => std::env::set_var(self.key, v),
+                None => std::env::remove_var(self.key),
+            }
+        }
+    }
+
+    /// query.status 输出必须包含 task_db_path / toolchain_db_path 两个字符串
+    /// 观测字段（fail-closed：缺失或非字符串即契约破坏）。
+    #[test]
+    fn test_status_includes_db_path_observation_fields() {
+        let (conn, _path) = tmp_db("status_paths_empty");
+        conn.execute_batch(
+            "CREATE TABLE file_instances (id INTEGER PRIMARY KEY, workspace_id INTEGER, \
+                status TEXT); \
+             CREATE TABLE symbols (id INTEGER PRIMARY KEY, file_instance_id INTEGER); \
+             CREATE TABLE calls (caller_id INTEGER, callee_id INTEGER);",
+        )
+        .unwrap();
+        let result = handle_status(&conn, 1, "ws-a", &json!({})).unwrap();
+        let task_db_path = result["task_db_path"]
+            .as_str()
+            .expect("task_db_path 必须为字符串观测字段");
+        let toolchain_db_path = result["toolchain_db_path"]
+            .as_str()
+            .expect("toolchain_db_path 必须为字符串观测字段");
+        assert!(!task_db_path.is_empty());
+        assert!(!toolchain_db_path.is_empty());
+    }
+
+    /// 配置显式声明的 toolchain_db_path 必须优先出现在观测面
+    /// （与 DaemonConfig::resolve_toolchain_db_path 的声明优先语义一致）。
+    #[test]
+    fn test_observed_toolchain_db_path_explicit_declaration_wins() {
+        let _lock = DAEMON_ENV_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        let dir = tempfile::tempdir().expect("tempdir");
+        let config_path = dir.path().join("daemon.json");
+        let declared = dir.path().join("custom-toolchain.db");
+        std::fs::write(
+            &config_path,
+            json!({"toolchain_db_path": declared.to_string_lossy()}).to_string(),
+        )
+        .expect("write config");
+        let _guard = SingleEnvGuard::set("CW_DAEMON_CONFIG", &config_path);
+        assert_eq!(observed_toolchain_db_path(), declared);
+    }
+
+    /// 配置未声明 toolchain_db_path 时回退权威默认（空值与键缺失均视为未声明）。
+    #[test]
+    fn test_observed_toolchain_db_path_falls_back_to_authority_default() {
+        let _lock = DAEMON_ENV_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        let dir = tempfile::tempdir().expect("tempdir");
+        let config_path = dir.path().join("daemon.json");
+        std::fs::write(&config_path, json!({}).to_string()).expect("write config");
+        let _guard = SingleEnvGuard::set("CW_DAEMON_CONFIG", &config_path);
+        assert_eq!(
+            observed_toolchain_db_path(),
+            crate::daemon::config::default_authority_task_db_path()
+        );
+    }
+
+    /// 配置文件不可读时 fail-soft 回退权威默认（不 panic、不阻塞 status RPC）。
+    #[test]
+    fn test_observed_toolchain_db_path_unreadable_config_falls_back() {
+        let _lock = DAEMON_ENV_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        let dir = tempfile::tempdir().expect("tempdir");
+        let config_path = dir.path().join("daemon.json");
+        std::fs::write(&config_path, "not-json{").expect("write config");
+        let _guard = SingleEnvGuard::set("CW_DAEMON_CONFIG", &config_path);
+        assert_eq!(
+            observed_toolchain_db_path(),
+            crate::daemon::config::default_authority_task_db_path()
+        );
     }
 }
