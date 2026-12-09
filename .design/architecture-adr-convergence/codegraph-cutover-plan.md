@@ -162,7 +162,7 @@
 | --- | --- | --- | --- |
 | **CG-A0** | daemon 只读视图：封装 `path_id → blob_id → parse_id` 批量解析（复用 `files_of` + `scope_resolver`），不新增表 | `rust_ext/src/daemon/graph_store/view_api.rs`（新增） | 单测：给定 snapshot+workspace，返回 path 列表与每 path 的 parse_id 集合 |
 | **CG-A1** | `query.symbols_in_file` 走 K 层（替代 `file_symbol_versions` 读） | `daemon/query_handlers.rs`、`graph_store/view_api.rs` | 双读对拍：同 workspace 同 path 的符号集合（name/kind/start/end）差异 **0** |
-| **CG-A2** | `query.raw_calls` 走 `blob_raw_calls`（未解析态替代 `calls`） | `daemon/query_compat_handlers.rs` | 对拍：caller 归属 + callee_text + 行号差异 0；解析态差异另记（属 B 组） |
+| **CG-A2（已剔除，2026-12-09 用户决策）** | ~~`query.raw_calls` 走 `blob_raw_calls`（未解析态替代 `calls`）~~ → 仅保留 K 层读路径 `view_api::raw_calls(path)` + 单测（已在 `40cae55` 落地）。**不新建** `query.raw_calls` RPC：dispatch / snapshot_state / Python / CLI / MCP 五处均无该路由与消费方，计划原验收假定的旧读路径不存在，无对拍对象，新增即死代码面 | 已落地：`daemon/graph_store/view_api.rs`；后续归属：E 组接线时开独立 `CG-A2-RPC` 卡 | 本行**移出 D1 对拍矩阵**（缺口编号 G-D1-6，决策与复开条件见 `evidence/cg-a2-exclusion.md`） |
 | **CG-A3** | stats 基础计数（files/symbols/calls）走 K 层 | `daemon/metrics_handlers.rs` | 聚合偏差 **≤1%**（口径见 §7） |
 
 ### B 组：H 层版本化读（必须先解决 G1）

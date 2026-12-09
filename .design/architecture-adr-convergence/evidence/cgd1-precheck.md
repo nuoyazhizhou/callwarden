@@ -100,7 +100,7 @@
 | G-D1-3 | 生产 graph.db 覆盖 64.3% 文件 / 64.8% 符号，仅 1 个 HEAD snapshot | 集合级差异必然非 0 | 全量重新索引（真实 commit SHA）+ 覆盖校验（≥1% 口径）后重跑 |
 | G-D1-4 | 生产 graph.db 无 `blob_symbols_fts` / `graph_fts_state` | C2 FTS 能力在生产未生效（仅 LIKE 回退） | 对生产 graph.db 执行 `ensure_graph_schema`/`rebuild_blob_symbols_fts`（写操作需独立卡授权） |
 | G-D1-5 | 运行中 daemon 二进制早于 C1/C2 提交 | 对拍对象与源码不一致 | 部署含 C1/C2 的 runtime 后重跑 |
-| G-D1-6 | A2 仅有 `view_api` 函数与单测，`query.raw_calls` RPC 不存在 | A2 命令矩阵无对拍入口 | 补 RPC 接线或由 Planner 明确从矩阵剔除 |
+| G-D1-6 | A2 仅有 `view_api` 函数与单测，`query.raw_calls` RPC 不存在 | A2 命令矩阵无对拍入口 | **已剔除（2026-12-09 用户决策）**：A2 行移出 D1 对拍矩阵，不新建 RPC。理由：该 RPC 在 dispatch / snapshot_state / Python / CLI / MCP 五处均不存在，无消费方且无旧读路径可对拍。复开条件：E 组实际接线时新建 `CG-A2-RPC` 卡一次性冻结入参/ACL/对拍基线。留痕：`evidence/cg-a2-exclusion.md` |
 
 ## 7. 本步未执行的动作
 
