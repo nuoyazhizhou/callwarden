@@ -6143,5 +6143,28 @@
     },
     "red_lines": "零生产库写入；未触碰 EPIC T-1796108999469-6b442af4 与 D1/D3；3 个无关 deliverable untracked 未吸收",
     "recorded_at": "2026-12-09T00:00:00+08:00"
+  },
+  "t1796779655930_cgd13_reindex_20261209": {
+    "task_id": "T-1796779655930-cb5fc214",
+    "commit_id": "c5ebf82a1679889f7b87fa2af7212f68357f4ca2",
+    "status": "new_in_master",
+    "scope": "CG-D1-3 全量重索引（G-D1-3）：备份并删除 ~/.callwarden/graph.db → 重启 daemon（ensure_graph_schema 建 30 表 + FTS5） → graph_model.snapshot.build(commit=8a87e2a048c62a3d649d0f66a0d3baeac506c1c3) → snapshot.refresh_overlay(reread=3) → A1-A5 覆盖校验。交付 c574ade（9 份证据）+ c5ebf82（F1 校验基线改为 snapshot commit）。生产数据面仅写 graph.db；legacy callwarden.db codegraph 面零写入",
+    "verification": "A1 snapshots 单行 commit_sha=8a87e2a…（40 hex，tree=d4595498…）字面 HEAD 已消除；A2 基线 git∩16语言 1464，graph 1465 路径，git_minus_graph=2（bin/ DEFAULT_BASELINE，0.14%）、graph_minus_git=3（基线后新增证据脚本，可归因）；A3 graph_model.migration.compare tolerance=0.01 → repo1 deviation=0.0031636（0.32%）、exceeded_count=0；A4 blob_symbols_fts=22661==blob_symbols；A5 备份 sha256 660b8704…c611a 一致 + 备份副本 integrity_check=ok；B legacy codegraph 2302/38961/last_parsed 1796752436.5099835 前后不变。reviewer 首轮 block（F1：校验基线硬编码 HEAD，提交证据后不可复现）→ executor fix_defect（S-d54bb31d12a06b5f58b854c8）→ 复跑 all_pass=true → reviewer 二轮 PASS（V-09ed13c1731e541d908dcc97 / V-8f46f26285c8b2effe127843 / V-400232bd5ff99dc20107619e）+ adjudicator apply/close。重建后 graph.db 25.2MB：paths 1465 / snapshot_entries 1462 / parses(ok) 1462 / blob_symbols 22661 / blob_raw_calls 174053",
+    "evidence": {
+      "precheck": "sha256:1dc8fe407d42f6b4cac448238e0d4794187367bfd3db28e7e4ace2a4a1e97dc1",
+      "backup": "sha256:993b0f23674f1ba3046df0d29b5bd8a59983c9c69568c595b828ca34864821a5",
+      "rebuild": "sha256:1fb81341caae17f2158048a4d5d5c69c855e85de4e9c72a9f3945b2bdc5b8b03",
+      "coverage": "sha256:d2377c3c951b0b211e29234580b4ca665f58e598cf18e230938b40439fbc756d",
+      "audit": "sha256:e6dd53ef2e524c5db446d6ff9a041c22bcf0cf93c5d47394f5625af6657d3afe",
+      "coverage_verify": "sha256:2dc99d4c64662481222555d180dbca6682c07ab340b865fc88353d0da6b06e53"
+    },
+    "red_lines": "仅授权写入 graph.db（已备份 graph.db.pre-gd13-20261209_092932）；legacy codegraph 面零写入；未替换 runtime 二进制、未部署 B0..C3；未触碰 EPIC T-1796108999469-6b442af4 与 D1/D3 其它卡；3 个无关 deliverable untracked 未吸收；未执行 cw refresh --all（写 legacy 与红线冲突，改用只读校验）",
+    "adjacent_gaps": [
+      "G-D1-3-ADJ-1 生产 runtime 早于 B0..C3，graph.db 无 file_instance_map",
+      "G-D1-3-ADJ-2 resolved_edges=0、H 层 file_versions=0",
+      "G-D1-3-ADJ-3 legacy 979 条绝对路径重复行放大符号计数",
+      "G-D1-3-ADJ-4 DEFAULT_BASELINE 的 bin/ 规则排除 2 个源码文件"
+    ],
+    "recorded_at": "2026-12-09T09:45:00+08:00"
   }
 }
