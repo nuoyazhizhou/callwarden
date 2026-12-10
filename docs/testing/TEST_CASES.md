@@ -5,11 +5,11 @@
 
 ## 1. 清单与证据边界
 
-CLI分类21，顶层87；快照叶子233，提取232，未提取['server']。
-MCP分类17，工具244；source/matrix/category名字集合静态一致。
+CLI分类21，顶层87；快照叶子232，提取231，未提取['server']。
+MCP分类17，工具257；source/matrix/category名字集合静态一致。
 固化schema集合一致=True；缺当前工具=[]；历史额外项=[]。漂移阻断清单冻结，不能凭总数相等补绿。
 CLI snapshot未与当前runtime/argparse比对；MCP未取wire runtime schema。参数表亦为固化快照，默认值/类型/互斥和语义均待复核。
-skip reason语法分布：字符串字面量281/471；非字面量表达式167、无显式reason23。这是文本提取能力，不是根因归因比例；全部471处root_cause待复核（GAP-16）。importorskip模块名见condition_or_module，不等于reason。
+skip reason语法分布：字符串字面量212/317；非字面量表达式96、无显式reason9。这是文本提取能力，不是根因归因比例；全部317处root_cause待复核（GAP-16）。importorskip模块名见condition_or_module，不等于reason。
 所有行状态为待合同化/未计入语义覆盖，表示未完成逐入口证据映射，不表示存量测试完全不存在。
 
 ## 2. 每行的合同义务
@@ -258,7 +258,7 @@ C1正常语义；C2逐参数等价类/默认/边界/互斥；C3精确负向及�
 
 | 稳定case族ID | 分类 | backend / op_class | 必填快照参数 | 可选快照参数 | 状态 |
 |---|---|---|---|---|---|
-| MCP:append_evidence | collab | rust_native / GOVERNANCE_WRITE | task_id, step_id, evidence_id, evidence_type, manifest_path | contract_hash, contract_id, contract_revision, fencing_counter, identity_agent_id, identity_model_id, identity_role, identity_session_id, lease_token, payload, payload_hash, producer_identity, request_id, snapshot_id, test_run_id, verifier_config_hash, verifier_name, verifier_version | 待合同化；wire快照待复核 |
+| MCP:append_evidence | collab | rust_native / GOVERNANCE_WRITE | task_id, step_id, evidence_id, evidence_type, manifest_path | contract_hash, contract_id, contract_revision, fencing_counter, identity_agent_id, identity_agent_instance_id, identity_model_id, identity_role, identity_session_id, lease_token, payload, payload_hash, producer_identity, request_id, snapshot_id, test_run_id, verifier_config_hash, verifier_name, verifier_version | 待合同化；wire快照待复核 |
 | MCP:ask_codebase | query_search | rust_native / READ_ONLY | question | include_callees, include_callers, max_tokens, top_k | 待合同化；wire快照待复核 |
 | MCP:assignment_create | assignment_lease | rust_native / PROTECTED_MUTATION | task_id | agent_id, model_id, role, session_id | 待合同化；wire快照待复核 |
 | MCP:assignment_revoke | assignment_lease | rust_native / PROTECTED_MUTATION | assignment_id |  | 待合同化；wire快照待复核 |
@@ -267,7 +267,7 @@ C1正常语义；C2逐参数等价类/默认/边界/互斥；C3精确负向及�
 | MCP:blast_radius | semgrep_defects | rust_native / READ_ONLY | symbol_hash | depth | 待合同化；wire快照待复核 |
 | MCP:bootstrap_status | audit_bootstrap | rust_native / READ_ONLY |  |  | 待合同化；wire快照待复核 |
 | MCP:build_directory | workspace_database | rust_native / PROTECTED_MUTATION | dir_path |  | 待合同化；wire快照待复核 |
-| MCP:build_graph | workspace_database | rust_native / PROTECTED_MUTATION |  | workspace_instance_id | 待合同化；wire快照待复核 |
+| MCP:build_graph | workspace_database | rust_native / PROTECTED_MUTATION |  | dry_run, workspace_instance_id | 待合同化；wire快照待复核 |
 | MCP:build_hard_dependency_edges | dependency | task_rpc / PROTECTED_MUTATION | workspace_id, contract_id, contract_revision |  | 待合同化；wire快照待复核 |
 | MCP:cancel_job | task | task_rpc / PROTECTED_MUTATION | job_id |  | 待合同化；wire快照待复核 |
 | MCP:check_action_identity | identity | rust_native / READ_ONLY | identity | require_role | 待合同化；wire快照待复核 |
@@ -322,12 +322,12 @@ C1正常语义；C2逐参数等价类/默认/边界/互斥；C3精确负向及�
 | MCP:gc_retention | gc | rust_native / READ_ONLY |  | backup, dry_run, external_stale_days, include_external, keep_versions, older_than_days, save_policy, vacuum | 待合同化；wire快照待复核 |
 | MCP:generate_summary | query_search | rust_native / PROTECTED_MUTATION | qualified_name, summary | model | 待合同化；wire快照待复核 |
 | MCP:get_action_identity | identity | rust_native / READ_ONLY | action_id | workspace_id | 待合同化；wire快照待复核 |
-| MCP:get_active_build_context | build_context | rust_native / READ_ONLY | workspace_id |  | 待合同化；wire快照待复核 |
+| MCP:get_active_build_context | build_context | rust_native / READ_ONLY |  | workspace_id, workspace_instance_id | 待合同化；wire快照待复核 |
 | MCP:get_active_workspace | workspace_database | rust_native / READ_ONLY |  |  | 待合同化；wire快照待复核 |
 | MCP:get_applicable_rules | rule_memory | rust_native / READ_ONLY | context | limit | 待合同化；wire快照待复核 |
 | MCP:get_artifact_freshness | dependency | rust_native / READ_ONLY | workspace_id, task_id | artifact_ref | 待合同化；wire快照待复核 |
 | MCP:get_attestation_validity | identity | rust_native / READ_ONLY | issuer, signing_key_id, issuance_time | workspace_id | 待合同化；wire快照待复核 |
-| MCP:get_build_context | build_context | rust_native / READ_ONLY | workspace_id, build_context_hash |  | 待合同化；wire快照待复核 |
+| MCP:get_build_context | build_context | rust_native / READ_ONLY |  | build_context_hash, workspace_id, workspace_instance_id | 待合同化；wire快照待复核 |
 | MCP:get_call_chain_down | call_chain | rust_native / READ_ONLY | qualified_name | max_depth | 待合同化；wire快照待复核 |
 | MCP:get_call_heatmap | call_chain | rust_native / READ_ONLY |  | group_by, top_n | 待合同化；wire快照待复核 |
 | MCP:get_callees | call_chain | rust_native / READ_ONLY | caller_name | qualified_name | 待合同化；wire快照待复核 |
@@ -398,6 +398,15 @@ C1正常语义；C2逐参数等价类/默认/边界/互斥；C3精确负向及�
 | MCP:get_uncommented_symbols | coverage_ownership | rust_native / READ_ONLY |  | kind, limit, module_filter | 待合同化；wire快照待复核 |
 | MCP:get_vulnerability_blast_radius | semgrep_defects | rust_native / READ_ONLY |  | depth, finding_id, severity_filter | 待合同化；wire快照待复核 |
 | MCP:get_workspace_toolchains | build_context | rust_native / READ_ONLY | workspace_id | build_context_hash | 待合同化；wire快照待复核 |
+| MCP:graph_model_project_create | workspace_database | rust_native / PROTECTED_MUTATION | name |  | 待合同化；wire快照待复核 |
+| MCP:graph_model_project_list | workspace_database | rust_native / READ_ONLY |  |  | 待合同化；wire快照待复核 |
+| MCP:graph_model_repo_identify | workspace_database | rust_native / READ_ONLY | path |  | 待合同化；wire快照待复核 |
+| MCP:graph_model_repo_list | workspace_database | rust_native / READ_ONLY |  | data_class, limit | 待合同化；wire快照待复核 |
+| MCP:graph_model_snapshot_build | workspace_database | rust_native / PROTECTED_MUTATION | repo_root, repo_id | commit | 待合同化；wire快照待复核 |
+| MCP:graph_model_snapshot_refresh_overlay | workspace_database | rust_native / PROTECTED_MUTATION | root, workspace_id |  | 待合同化；wire快照待复核 |
+| MCP:graph_model_workspace_list | workspace_database | rust_native / READ_ONLY |  | include_inactive, limit, repo_id | 待合同化；wire快照待复核 |
+| MCP:graph_model_workspace_register | workspace_database | rust_native / PROTECTED_MUTATION | root | allow_external | 待合同化；wire快照待复核 |
+| MCP:graph_model_workspace_resolve | workspace_database | rust_native / READ_ONLY | workspace_id |  | 待合同化；wire快照待复核 |
 | MCP:guardrail_add_rule | audit_bootstrap | rust_native / PROTECTED_MUTATION | category, pattern | action, description, severity | 待合同化；wire快照待复核 |
 | MCP:guardrail_check_edit | audit_bootstrap | rust_native / READ_ONLY | file_path | proposed_change | 待合同化；wire快照待复核 |
 | MCP:guardrail_list_rules | audit_bootstrap | rust_native / READ_ONLY |  | category_filter | 待合同化；wire快照待复核 |
@@ -409,16 +418,16 @@ C1正常语义；C2逐参数等价类/默认/边界/互斥；C3精确负向及�
 | MCP:import_git_blame | coverage_ownership | task_rpc / PROTECTED_MUTATION |  |  | 待合同化；wire快照待复核 |
 | MCP:import_git_history | git | task_rpc / PROTECTED_MUTATION |  | max_commits | 待合同化；wire快照待复核 |
 | MCP:import_project_dependencies | gc | task_rpc / PROTECTED_MUTATION |  |  | 待合同化；wire快照待复核 |
-| MCP:lease_acquire | assignment_lease | rust_native / PROTECTED_MUTATION | task_id | agent_id, model_id, role, session_id, ttl_seconds | 待合同化；wire快照待复核 |
+| MCP:lease_acquire | assignment_lease | rust_native / PROTECTED_MUTATION | task_id | agent_id, agent_instance_id, model_id, role, session_id, ttl_seconds | 待合同化；wire快照待复核 |
 | MCP:lease_list_events | assignment_lease | rust_native / READ_ONLY |  | role, task_id | 待合同化；wire快照待复核 |
-| MCP:lease_release | assignment_lease | rust_native / PROTECTED_MUTATION | task_id, role, token | agent_id, model_id, session_id | 待合同化；wire快照待复核 |
-| MCP:lease_renew | assignment_lease | rust_native / PROTECTED_MUTATION | task_id, role, token | agent_id, model_id, session_id, ttl_seconds | 待合同化；wire快照待复核 |
+| MCP:lease_release | assignment_lease | rust_native / PROTECTED_MUTATION | task_id, role, token | agent_id, agent_instance_id, model_id, session_id | 待合同化；wire快照待复核 |
+| MCP:lease_renew | assignment_lease | rust_native / PROTECTED_MUTATION | task_id, role, token | agent_id, agent_instance_id, model_id, session_id, ttl_seconds | 待合同化；wire快照待复核 |
 | MCP:lease_status | assignment_lease | rust_native / READ_ONLY | task_id | role | 待合同化；wire快照待复核 |
 | MCP:link_edit_audit_symbols | task | task_rpc / PROTECTED_MUTATION | audit_id | step_id | 待合同化；wire快照待复核 |
 | MCP:list_attestation_revocations | identity | rust_native / READ_ONLY |  | issuer, signing_key_id, workspace_id | 待合同化；wire快照待复核 |
 | MCP:list_audit_signing_keys | audit_bootstrap | rust_native / READ_ONLY |  |  | 待合同化；wire快照待复核 |
 | MCP:list_branches | workspace_database | rust_native / READ_ONLY |  |  | 待合同化；wire快照待复核 |
-| MCP:list_build_contexts | build_context | rust_native / READ_ONLY | workspace_id |  | 待合同化；wire快照待复核 |
+| MCP:list_build_contexts | build_context | rust_native / READ_ONLY |  | workspace_id, workspace_instance_id | 待合同化；wire快照待复核 |
 | MCP:list_clone_groups | diagnostics | rust_native / READ_ONLY |  | clone_type, limit, min_similarity | 待合同化；wire快照待复核 |
 | MCP:list_clones | diagnostics | rust_native / READ_ONLY |  | clone_type, limit, min_similarity, symbol_id | 待合同化；wire快照待复核 |
 | MCP:list_jobs | task | rust_native / READ_ONLY |  | job_type, limit, status | 待合同化；wire快照待复核 |
@@ -439,6 +448,7 @@ C1正常语义；C2逐参数等价类/默认/边界/互斥；C3精确负向及�
 | MCP:propose_symbol_patch | diagnostics | rust_native / PROTECTED_MUTATION | file_path, qualified_name, new_content | agent_task_id, dry_run, expected_hash, mode | 待合同化；wire快照待复核 |
 | MCP:prune_external_symbols | gc | task_rpc / PROTECTED_MUTATION |  | keep_project_deps, package_names, vacuum | 待合同化；wire快照待复核 |
 | MCP:publish_interface | dependency | rust_native / PROTECTED_MUTATION | workspace_id, task_id, contract_id, contract_revision, interface_name, version | interface_hash | 待合同化；wire快照待复核 |
+| MCP:query_write_audit_events | audit_bootstrap | rust_native / READ_ONLY |  | end, limit, start | 待合同化；wire快照待复核 |
 | MCP:record_action_identity | identity | rust_native / GOVERNANCE_WRITE | action_id, action_type, task_id, identity | contract_id, contract_revision, workspace_id | 待合同化；wire快照待复核 |
 | MCP:record_artifact_identity | dependency | rust_native / GOVERNANCE_WRITE | workspace_id, task_id, contract_id, contract_revision, artifact_id, artifact_type, artifact_ref | artifact_hash, workspace_snapshot_id | 待合同化；wire快照待复核 |
 | MCP:record_task_symbol_change | task | task_rpc / PROTECTED_MUTATION | task_id, file_path | change_audit_id, change_type, edit_audit_id, metadata, qualified_name, source, step_id, symbol_hash_after, symbol_hash_before, symbol_name | 待合同化；wire快照待复核 |
@@ -479,24 +489,27 @@ C1正常语义；C2逐参数等价类/默认/边界/互斥；C3精确负向及�
 | MCP:task_capture_diff | task | task_rpc / PROTECTED_MUTATION | task_id | base, dry_run, skip_quality_review, source_commit_hash, step_id | 待合同化；wire快照待复核 |
 | MCP:task_close | task | task_rpc / PROTECTED_MUTATION | task_id | fencing_counter, identity, lease_token, reviewer | 待合同化；wire快照待复核 |
 | MCP:task_completion_review | task | task_rpc / PROTECTED_MUTATION | task_id | step_id | 待合同化；wire快照待复核 |
-| MCP:task_create | task | task_rpc / PROTECTED_MUTATION | title | creator, description, steps, workspace_id, workspace_instance_id | 待合同化；wire快照待复核 |
+| MCP:task_create | task | task_rpc / PROTECTED_MUTATION | title | creator, description, role_contracts, steps, workspace_id, workspace_instance_id | 待合同化；wire快照待复核 |
 | MCP:task_create_from_plan | task | task_rpc / PROTECTED_MUTATION | title, plan_md | description | 待合同化；wire快照待复核 |
 | MCP:task_create_subtask | task | task_rpc / PROTECTED_MUTATION | parent_task_id, title | creator, description, steps | 待合同化；wire快照待复核 |
+| MCP:task_gate_approve | task | rust_native / PROTECTED_MUTATION | task_id, step_id | expect, identity, note, snapshot_id | 待合同化；wire快照待复核 |
+| MCP:task_gate_reject | task | rust_native / PROTECTED_MUTATION | task_id, step_id | expect, identity, reason, target_step_id | 待合同化；wire快照待复核 |
 | MCP:task_get_role_prompt | task | rust_native / READ_ONLY | task_id |  | 待合同化；wire快照待复核 |
 | MCP:task_governance_projection | task | task_rpc / READ_ONLY | task_id |  | 待合同化；wire快照待复核 |
 | MCP:task_list | task | task_rpc / READ_ONLY |  | limit, status_filter | 待合同化；wire快照待复核 |
 | MCP:task_next_step | task | task_rpc / PROTECTED_MUTATION | task_id | agent_instance_id, agent_session_id, contract_claim, identity | 待合同化；wire快照待复核 |
 | MCP:task_plan_template | task | rust_native / READ_ONLY |  |  | 待合同化；wire快照待复核 |
 | MCP:task_quality_findings | task | task_rpc / READ_ONLY | task_id | severity, status | 待合同化；wire快照待复核 |
-| MCP:task_remediation_create | task | rust_native / PROTECTED_MUTATION | task_id, source_step_id, request_id, lease_token, fencing_counter | identity_agent_id, identity_model_id, identity_role, identity_session_id, source_findings, source_outcome, source_verdict_id | 待合同化；wire快照待复核 |
+| MCP:task_remediation_create | task | rust_native / PROTECTED_MUTATION | task_id, source_step_id, request_id, lease_token, fencing_counter | identity_agent_id, identity_agent_instance_id, identity_model_id, identity_role, identity_session_id, source_findings, source_outcome, source_verdict_id | 待合同化；wire快照待复核 |
 | MCP:task_report_step | task | task_rpc / PROTECTED_MUTATION | task_id, step_id | agent_instance_id, changes, identity, result, snapshot_id, success | 待合同化；wire快照待复核 |
 | MCP:task_resolve_block | task | task_rpc / PROTECTED_MUTATION | task_id, step_id | resolution | 待合同化；wire快照待复核 |
 | MCP:task_resolve_quality_finding | task | task_rpc / PROTECTED_MUTATION | finding_id | resolution, resolved_by | 待合同化；wire快照待复核 |
+| MCP:task_retry_from | task | rust_native / PROTECTED_MUTATION | task_id, step_id | expect, fencing_counter, identity, lease_token, reason | 待合同化；wire快照待复核 |
 | MCP:task_rollback | task | task_rpc / PROTECTED_MUTATION | task_id | change_id, reason | 待合同化；wire快照待复核 |
 | MCP:task_split | task | task_rpc / PROTECTED_MUTATION | task_id, subtasks |  | 待合同化；wire快照待复核 |
 | MCP:task_status | task | task_rpc / READ_ONLY | task_id |  | 待合同化；wire快照待复核 |
 | MCP:task_status_tree | task | task_rpc / READ_ONLY | task_id |  | 待合同化；wire快照待复核 |
-| MCP:task_step_resolve | task | rust_native / PROTECTED_MUTATION | task_id, failed_step_id, remediation_step_id, request_id, evidence_path, evidence_hash, lease_token, fencing_counter | identity_agent_id, identity_model_id, identity_role, identity_session_id | 待合同化；wire快照待复核 |
+| MCP:task_step_resolve | task | rust_native / PROTECTED_MUTATION | task_id, failed_step_id, remediation_step_id, request_id, evidence_path, evidence_hash, lease_token, fencing_counter | identity_agent_id, identity_agent_instance_id, identity_model_id, identity_role, identity_session_id | 待合同化；wire快照待复核 |
 | MCP:test_impact_selection | coverage_ownership | rust_native / READ_ONLY | qualified_name |  | 待合同化；wire快照待复核 |
 | MCP:validate_revision_dependencies | dependency | rust_native / READ_ONLY | workspace_id, contract_id, contract_revision |  | 待合同化；wire快照待复核 |
 | MCP:wait_for_job | task | rust_native / READ_ONLY | job_id | poll_interval, timeout | 待合同化；wire快照待复核 |

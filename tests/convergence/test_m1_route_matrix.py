@@ -1,11 +1,11 @@
-"""M1 245/245 路由验证（PRD §3.2 M1 + R1.1）。
+"""M1 257/257 路由验证（PRD §3.2 M1 + R1.1）。
 
 验证目标：
-- 路由矩阵（tool_migration_matrix.json）245/245 覆盖；
+- 路由矩阵（tool_migration_matrix.json）257/257 覆盖；
 - 四端一致：矩阵 ↔ dispatch.rs 分支 ↔ http_server.rs 白名单 ↔ compat_registry.py
   两端对齐 ↔ server/tools 薄壳注册；
 - 无 local 隐式路径（每个工具都有 daemon 路由）；
-- MCP server 注册工具数 = 245 且与矩阵 1:1（工具名不变，对外契约不破坏）。
+- MCP server 注册工具数 = _EXPECTED_TOTAL 且与矩阵 1:1（工具名不变，对外契约不破坏）。
 
 方法：独立重跑 scripts/verify_route_matrix.py，并用独立断言复刻其关键核对
 （不完全信任脚本自身——测试与脚本双写，互证）。
@@ -27,7 +27,9 @@ _HTTP_SERVER = os.path.join(_REPO_ROOT, "rust_ext", "src", "daemon", "http_serve
 _COMPAT_REG = os.path.join(_REPO_ROOT, "server", "compat_registry.py")
 _TOOLS_DIR = os.path.join(_REPO_ROOT, "server", "tools")
 # RP-08 N+1（244→245）：query_write_audit_events MCP 读面（T-1795584884815-7777ebbc）入矩阵，沿既有惯例 +1
-_EXPECTED_TOTAL = 245
+# 245→257（2026-12-10）：graph_model_* 9 工具 wire 落地（CG-C/D 图模型）；
+# 期间 schema 曾滞留 248（+3 为先前未同步漂移），以 wire 提取 257 为准
+_EXPECTED_TOTAL = 257
 
 
 def _load_matrix():
@@ -160,7 +162,7 @@ class TestMatrixCoverage:
         assert r.returncode == 0, f"verify_route_matrix 退出码 {r.returncode}\n{r.stdout}\n{r.stderr}"
 
     def test_mcp_server_registers_all_matrix_tools(self):
-        """create_mcp_server 注册工具数 = 245 且与矩阵 1:1（签名不丢）。"""
+        """create_mcp_server 注册工具数 = _EXPECTED_TOTAL 且与矩阵 1:1（签名不丢）。"""
         m = _load_matrix()
         matrix_names = {t["name"] for t in m["tools"]}
         from callwarden.server.mcp_server import create_mcp_server

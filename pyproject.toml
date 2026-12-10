@@ -232,20 +232,11 @@ select = [
 # 导入成败即语义（except 分支置 None 后走 Python/轮询 fallback 路径），
 # 删除会改变运行时行为。逐文件核查确认无其他未用导入混入；将来这些
 # 文件若出现新的未用导入，应删除而非沿用本豁免。
-"server/watcher.py" = ["F401"]          # watchdog 事件类型：探测 watchdog 安装与否，失败走轮询 fallback
-"server/agent_watcher.py" = ["F401"]    # 同上（agent 监听路径）
+"server/agent_watcher.py" = ["F401"]    # watchdog 事件类型：探测 watchdog 安装与否，失败走轮询 fallback（agent 监听路径）
 "server/daemon_mutex.py" = ["F401"]     # ctypes.wintypes：仅 Windows 可用，探测后走 Unix 分支（命名互斥体）
 "server/metrics.py" = ["F401"]          # ctypes.wintypes：仅 Windows 可用，探测后走 Unix 分支（ETW 指标）
 "cli/main.py" = ["F401"]                # release.config_loader.fail_closed_unsupported：探测 release 子包可用性
 "db/db_lsp.py" = ["F401"]               # pylsp 客户端：探测 LSP server 是否安装
-"tests/_bench_10m_progressive.py" = ["F401"]      # callwarden_core：探测 Rust 扩展是否构建
-"tests/_bench_graph_store_large.py" = ["F401"]    # callwarden_core：同上
-"tests/test_migration_manifest.py" = ["F401"]     # callwarden_core：同上
-"tests/test_phase4_daemon_client.py" = ["F401"]   # callwarden_core：同上
-"tests/test_phase5_delta.py" = ["F401"]           # callwarden_core：同上（PyParseDelta/PyResolveDelta）
-"tests/test_phase5_frontier.py" = ["F401"]        # callwarden_core：同上（含 PyAffectedFrontier）
-"tests/test_phase6_3_wire_production_e2e.py" = ["F401"]  # callwarden_core：同上
-"tests/test_schema_checksum_regression.py" = ["F401"]    # callwarden_core：同上
 
 # ============================================================
 # 覆盖率门禁（任务5①，2026-10-13）

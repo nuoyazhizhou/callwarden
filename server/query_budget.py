@@ -18,32 +18,18 @@ QueryBudget 封装以下约束：
     if budget.exhausted:
         logger.warning("查询预算耗尽")
 
-Phase 4-2 wire-production：默认走 Rust PyO3 API（callwarden_core.budget_preset /
-budget_tracker_new / budget_tracker_visit_node / budget_tracker_truncate_results），
-rollback_config 中 feature=rust_daemon_acl_path_budget 置为 1 时回退 Python。
-Rust 失败时 fail-soft 降级到 Python 路径。
+阶段 4（任务 21.1）：PyO3 扩展已移除，预算评估统一走纯 Python 实现
+（原 Phase 4-2 的 Rust PyO3 短路与 rollback_config 特性开关一并下线）。
 """
 
 import time
 from dataclasses import dataclass, field
-from typing import Optional,  Any, List, Dict
+from typing import Optional,  Any, List
 
 
-# ============================================
-# Phase 4-2 wire-production: Rust 短路（资源预算）
-# ============================================
-# query_budget.py 默认走 Rust PyO3 API（callwarden_core.budget_*），
-# rollback_config 中 feature=rust_daemon_acl_path_budget 置为 1 时回退 Python。
-# Rust 失败时 fail-soft 降级到 Python 路径。
-#
-# 契约：docs/design/phase4-2-acl-path-budget-contract.md §3.4-5
-# - budget_create / budget_preset: 返回 5 字段 dict（max_depth/max_nodes/timeout_ms/
-#   max_results/frontier_limit），与 Python QueryBudget 默认值一致
-# - budget_tracker_new: 创建运行时跟踪器 dict（含 budget 配置 + 运行时状态）
-# - budget_tracker_visit_node: 自增 visited_count，超限时设 exceeded/exhausted_reason
-# - budget_tracker_truncate_results: 截断 results 到 max_results 长度
-
-# 阶段 4（任务 21.1）：PyO3 扩展已移除，预算评估统一走纯 Python 实现。
+# 预算评估为纯 Python 实现（阶段 4 / 任务 21.1 移除 PyO3 扩展后统一；
+# 原 Phase 4-2 Rust 短路、callwarden_core.budget_* API 及其 feature 开关已下线，
+# 历史契约见 docs/design/phase4-2-acl-path-budget-contract.md）。
 
 
 @dataclass

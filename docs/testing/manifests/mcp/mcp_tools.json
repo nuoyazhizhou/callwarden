@@ -1,8 +1,8 @@
 {
  "schema": "mcp-tools/v1",
  "card": "TP-08M",
- "source_revision": "d199dcc1fa25cda7e124b8373a89d28c1b47e90c",
- "generated_at": "2026-12-03T03:28:06",
+ "source_revision": "81a10dbfdd3f8e61af6068ba863a1261da52e862",
+ "generated_at": "2026-12-10T10:50:31",
  "transport": "stdio (真实子进程 cw.py server)",
  "isolation": {
   "daemon_bin_pinned": "C:\\Users\\wanpi\\AppData\\Local\\Temp\\cw-acceptance\\TP-06\\src\\rust_ext\\target\\release\\cw-daemon.exe",
@@ -28,7 +28,7 @@
   "serverVersion": "1.28.1",
   "instructions_present": false
  },
- "tool_count": 248,
+ "tool_count": 257,
  "pagination_pages": 1,
  "duplicate_names": [],
  "tools": [
@@ -7557,6 +7557,340 @@
     "type": "object"
    },
    "annotations": null
+  },
+  {
+   "name": "graph_model_repo_identify",
+   "title": null,
+   "description": "识别路径所属 repo 身份（git/plain、identity_key、HEAD 等）。\n\n路径规范化由 daemon 完成（Req 5.3），本工具只透传。\n",
+   "inputSchema": {
+    "properties": {
+     "path": {
+      "title": "Path",
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "title": "graph_model_repo_identifyArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "additionalProperties": true,
+      "title": "Result",
+      "type": "object"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "graph_model_repo_identifyOutput",
+    "type": "object"
+   },
+   "annotations": null
+  },
+  {
+   "name": "graph_model_repo_list",
+   "title": null,
+   "description": "列出已登记 repos，可按 data_class（production/test）过滤。",
+   "inputSchema": {
+    "properties": {
+     "data_class": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Data Class"
+     },
+     "limit": {
+      "default": 200,
+      "title": "Limit",
+      "type": "integer"
+     }
+    },
+    "title": "graph_model_repo_listArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "additionalProperties": true,
+      "title": "Result",
+      "type": "object"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "graph_model_repo_listOutput",
+    "type": "object"
+   },
+   "annotations": null
+  },
+  {
+   "name": "graph_model_workspace_register",
+   "title": null,
+   "description": "注册或幂等刷新 workspace view（repo + workspace upsert 由 daemon 负责）。",
+   "inputSchema": {
+    "properties": {
+     "root": {
+      "title": "Root",
+      "type": "string"
+     },
+     "allow_external": {
+      "default": false,
+      "title": "Allow External",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "root"
+    ],
+    "title": "graph_model_workspace_registerArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "additionalProperties": true,
+      "title": "Result",
+      "type": "object"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "graph_model_workspace_registerOutput",
+    "type": "object"
+   },
+   "annotations": null
+  },
+  {
+   "name": "graph_model_workspace_resolve",
+   "title": null,
+   "description": "解析 workspace 别名/tombstone，返回 resolved_id 与状态。",
+   "inputSchema": {
+    "properties": {
+     "workspace_id": {
+      "title": "Workspace Id",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "workspace_id"
+    ],
+    "title": "graph_model_workspace_resolveArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "additionalProperties": true,
+      "title": "Result",
+      "type": "object"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "graph_model_workspace_resolveOutput",
+    "type": "object"
+   },
+   "annotations": null
+  },
+  {
+   "name": "graph_model_workspace_list",
+   "title": null,
+   "description": "列出 workspace view，可按 repo 过滤并选择是否包含失效项。",
+   "inputSchema": {
+    "properties": {
+     "repo_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Repo Id"
+     },
+     "include_inactive": {
+      "default": false,
+      "title": "Include Inactive",
+      "type": "boolean"
+     },
+     "limit": {
+      "default": 200,
+      "title": "Limit",
+      "type": "integer"
+     }
+    },
+    "title": "graph_model_workspace_listArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "additionalProperties": true,
+      "title": "Result",
+      "type": "object"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "graph_model_workspace_listOutput",
+    "type": "object"
+   },
+   "annotations": null
+  },
+  {
+   "name": "graph_model_project_create",
+   "title": null,
+   "description": "按名称幂等创建 project（同 name 返回既有 project）。",
+   "inputSchema": {
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "graph_model_project_createArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "additionalProperties": true,
+      "title": "Result",
+      "type": "object"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "graph_model_project_createOutput",
+    "type": "object"
+   },
+   "annotations": null
+  },
+  {
+   "name": "graph_model_project_list",
+   "title": null,
+   "description": "列出全部 projects。",
+   "inputSchema": {
+    "properties": {},
+    "title": "graph_model_project_listArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "additionalProperties": true,
+      "title": "Result",
+      "type": "object"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "graph_model_project_listOutput",
+    "type": "object"
+   },
+   "annotations": null
+  },
+  {
+   "name": "graph_model_snapshot_build",
+   "title": null,
+   "description": "构建 repo snapshot 写入 graph.db（忽略规则与 blob 复用由 daemon 负责）。",
+   "inputSchema": {
+    "properties": {
+     "repo_root": {
+      "title": "Repo Root",
+      "type": "string"
+     },
+     "repo_id": {
+      "title": "Repo Id",
+      "type": "integer"
+     },
+     "commit": {
+      "default": "HEAD",
+      "title": "Commit",
+      "type": "string"
+     }
+    },
+    "required": [
+     "repo_root",
+     "repo_id"
+    ],
+    "title": "graph_model_snapshot_buildArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "additionalProperties": true,
+      "title": "Result",
+      "type": "object"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "graph_model_snapshot_buildOutput",
+    "type": "object"
+   },
+   "annotations": null
+  },
+  {
+   "name": "graph_model_snapshot_refresh_overlay",
+   "title": null,
+   "description": "刷新 workspace overlay（未提交/未跟踪改动视图）。",
+   "inputSchema": {
+    "properties": {
+     "root": {
+      "title": "Root",
+      "type": "string"
+     },
+     "workspace_id": {
+      "title": "Workspace Id",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "root",
+     "workspace_id"
+    ],
+    "title": "graph_model_snapshot_refresh_overlayArguments",
+    "type": "object"
+   },
+   "outputSchema": {
+    "properties": {
+     "result": {
+      "additionalProperties": true,
+      "title": "Result",
+      "type": "object"
+     }
+    },
+    "required": [
+     "result"
+    ],
+    "title": "graph_model_snapshot_refresh_overlayOutput",
+    "type": "object"
+   },
+   "annotations": null
   }
  ],
  "schema_summary": {
@@ -10587,8 +10921,108 @@
    "properties": [
     "task_id"
    ]
+  },
+  "graph_model_repo_identify": {
+   "present": true,
+   "type": "object",
+   "property_count": 1,
+   "required": [
+    "path"
+   ],
+   "properties": [
+    "path"
+   ]
+  },
+  "graph_model_repo_list": {
+   "present": true,
+   "type": "object",
+   "property_count": 2,
+   "required": [],
+   "properties": [
+    "data_class",
+    "limit"
+   ]
+  },
+  "graph_model_workspace_register": {
+   "present": true,
+   "type": "object",
+   "property_count": 2,
+   "required": [
+    "root"
+   ],
+   "properties": [
+    "allow_external",
+    "root"
+   ]
+  },
+  "graph_model_workspace_resolve": {
+   "present": true,
+   "type": "object",
+   "property_count": 1,
+   "required": [
+    "workspace_id"
+   ],
+   "properties": [
+    "workspace_id"
+   ]
+  },
+  "graph_model_workspace_list": {
+   "present": true,
+   "type": "object",
+   "property_count": 3,
+   "required": [],
+   "properties": [
+    "include_inactive",
+    "limit",
+    "repo_id"
+   ]
+  },
+  "graph_model_project_create": {
+   "present": true,
+   "type": "object",
+   "property_count": 1,
+   "required": [
+    "name"
+   ],
+   "properties": [
+    "name"
+   ]
+  },
+  "graph_model_project_list": {
+   "present": true,
+   "type": "object",
+   "property_count": 0,
+   "required": [],
+   "properties": []
+  },
+  "graph_model_snapshot_build": {
+   "present": true,
+   "type": "object",
+   "property_count": 3,
+   "required": [
+    "repo_root",
+    "repo_id"
+   ],
+   "properties": [
+    "commit",
+    "repo_id",
+    "repo_root"
+   ]
+  },
+  "graph_model_snapshot_refresh_overlay": {
+   "present": true,
+   "type": "object",
+   "property_count": 2,
+   "required": [
+    "root",
+    "workspace_id"
+   ],
+   "properties": [
+    "root",
+    "workspace_id"
+   ]
   }
  },
- "elapsed_seconds": 2.11,
+ "elapsed_seconds": 1.97,
  "tools_without_input_schema": []
 }

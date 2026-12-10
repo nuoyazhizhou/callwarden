@@ -1,6 +1,6 @@
 {
-  "total_leaves": 233,
-  "extracted": 232,
+  "total_leaves": 232,
+  "extracted": 231,
   "skipped": [
     "server"
   ],
@@ -2146,35 +2146,6 @@
         },
         {
           "opt": "--type",
-          "takes_value": true
-        }
-      ]
-    },
-    "graph build-from-c": {
-      "positionals": [
-        {
-          "name": "directory"
-        }
-      ],
-      "options": [
-        {
-          "opt": "-h,",
-          "takes_value": false
-        },
-        {
-          "opt": "--threads",
-          "takes_value": true
-        },
-        {
-          "opt": "--dump",
-          "takes_value": true
-        },
-        {
-          "opt": "--max-files",
-          "takes_value": true
-        },
-        {
-          "opt": "--query",
           "takes_value": true
         }
       ]
