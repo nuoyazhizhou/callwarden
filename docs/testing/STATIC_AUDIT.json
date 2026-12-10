@@ -1,6 +1,6 @@
 {
   "schema_version": "static-planning-audit/v1",
-  "supplied_source_revision": "81a10dbfdd3f8e61af6068ba863a1261da52e862",
+  "supplied_source_revision": "11fe701b9c0c6d4d4c0741692e0a486303b3ce31",
   "revision_note": "Externally verified HEAD; input hashes (LF-normalized, EOL-independent) bind content, not HEAD alone, not working-tree line endings.",
   "execution_status": "NOT_RUN",
   "runtime_inventory_status": "NOT_VERIFIED",
@@ -38,11 +38,11 @@
     }
   },
   "static_tests": {
-    "python_definitions": 6536,
-    "python_source_files": 643,
+    "python_definitions": 6540,
+    "python_source_files": 644,
     "convergence_definitions": 83,
     "skip_calls": {
-      "pytest.importorskip": 9,
+      "pytest.importorskip": 12,
       "pytest.mark.skip": 1,
       "pytest.mark.skipif": 101,
       "pytest.skip": 206
@@ -55,8 +55,8 @@
     "parser_core_not_installed_exact_sites": 0,
     "reason_literal_sites": 212,
     "reason_expression_sites": 96,
-    "reason_absent_sites": 9,
-    "reason_nonliteral_or_absent_sites": 105,
+    "reason_absent_sites": 12,
+    "reason_nonliteral_or_absent_sites": 108,
     "root_cause_reviewed_sites": 0,
     "rust_src_attributes": 2850,
     "rust_src_cfg_test_files": 171
@@ -76,7 +76,7 @@
     },
     {
       "path": "docs/testing/manifests/mcp/mcp_tools.json",
-      "sha256": "19efff2a9e7f4fec2134f2e9818f24a812c3a8ff3d8f23ab643b63924b7f3ae1"
+      "sha256": "bfdee0f9b1c4cbe962fc5a74f219e5fe444a4e7bddfad81f7f2c69184a5d4215"
     },
     {
       "path": "rust_ext/src/abi_contract.rs",
@@ -1212,7 +1212,7 @@
     },
     {
       "path": "server/tools/tools_query.py",
-      "sha256": "8118e8625309aded99957571a911d390d7e8d5a78684a20bb518b03507eb8d44"
+      "sha256": "5055d8c3acac56296c273ef016cec5b7c6dc2ae87b23a8cfde459347d005a269"
     },
     {
       "path": "server/tools/tools_rules.py",
@@ -1228,11 +1228,11 @@
     },
     {
       "path": "server/tools/tools_summary.py",
-      "sha256": "f443778a60b7faebb97e6e8cef87b2516a2abda5993f5c8055680cd4be722764"
+      "sha256": "00c48824498c102bfb2da7efb39d6da846f1dce9186a3e0bab7d8e2ff595be96"
     },
     {
       "path": "server/tools/tools_task.py",
-      "sha256": "ae8db741fe0c92f65a80a24a43bead6cecd419aa3a9002742be13e9628920c6d"
+      "sha256": "6afd3717834dbe772d5d16afe5ee9df759291b17d7a529d5061d825b46ea6e56"
     },
     {
       "path": "server/tools/tools_task_prompt.py",
@@ -2701,6 +2701,10 @@
     {
       "path": "tests/test_legacy_write_jobs_baseline.py",
       "sha256": "515094da778c9ac0607b12df4866b53511f3551093e456400ed7f567b1535d7f"
+    },
+    {
+      "path": "tests/test_mcp_alwaysload_meta.py",
+      "sha256": "32ff7ad7ab122709843dcf55fba17ebbbbcd7be0f4785f0b1bc3d4580da7f60c"
     },
     {
       "path": "tests/test_mcp_ask_codebase_http_rpc.py",

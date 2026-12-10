@@ -282,7 +282,7 @@ def register(mcp: FastMCP) -> None:
             identity = {**identity, "agent_instance_id": agent_instance_id}
         return _route('task.claim', {"task_id": task_id, "agent_session_id": agent_session_id, "identity": identity, "contract_claim": contract_claim}, 'PROTECTED_MUTATION')
 
-    @mcp.tool()
+    @mcp.tool(meta={"anthropic/alwaysLoad": True})
     def work_next_job(task_id: str) -> Optional[dict]:
         """领取下一项 Agent 工作，并返回完成它所需的最小上下文
 

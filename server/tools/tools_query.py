@@ -51,7 +51,7 @@ def register(mcp: FastMCP) -> None:
         """
         return _route('query.stats', {}, 'READ_ONLY')
 
-    @mcp.tool()
+    @mcp.tool(meta={"anthropic/alwaysLoad": True})
     def search_symbols(query: str, kind: str = "", limit: int = 20) -> list:
         """搜索符号（函数、类、结构体等）
 
