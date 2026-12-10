@@ -11,7 +11,7 @@
 
 | 门禁腿 | 状态 | 说明 |
 |---|---|---|
-| 静态清单自洽（`gen_test_cases.py --check`） | 🟢 | 三账本与被扫描源码树 `fb212dc3` 字节自洽（2026-11-29 续检 HEAD `fb212dc3`，账本落后，本机备份后按 HEAD 重生；revision==HEAD、`--check` PASS） |
+| 静态清单自洽（`gen_test_cases.py --check`） | 🟢 | 三账本与被扫描源码树 `25bc3779` 字节自洽（2026-12-03 续检 HEAD `25bc3779`，账本落后，本机备份后按 HEAD 重生；revision==HEAD、`--check` PASS） |
 | 提交树 CI 比对（远端） | 🔴 | 本机已与 origin/master 同步（0/0）、账本 `--check` PASS；🔴 仅指 **CI 侧实跑未复验**（DEF-01 待 owner 以 CI 结果销项） |
 | CRLF 稳定性 | 🟢 | DEF-02 已根治：三账本 + 输入作用域 `eol=lf`（a8002cc/5ecf7db）+ `digest()` LF 归一化（554ac20）；本机 6 文件 CRLF=0、`--check` PASS |
 | 团队终审（`full_stack_review_20261024.md`） | 🔴 | 结论**不通过**；T-1~T-12 已于 2026-11-14 全部销项（T-12 最后收口：gen_coverage_manifest.py 脚本行为单测 20 用例入库）；T-13（2026-11-16 新登记的同族越权写）已销项 |
@@ -41,8 +41,8 @@
 | T-11 | 真空伪测试 `test_uid_isolation` | P1 | Security/Test | **DONE**（1c2533c：真空双 UID 隔离实现，2026-11-11） |
 | T-12 | 门禁脚本零单测 | P1 | CI/Gate | **DONE**（2026-11-14 销项：gen_coverage_manifest.py 脚本行为单测 20 用例入库全绿（9b9a698），回归 25 用例绿，真实脚本 --print-summary exit 0，详见 §3 T-12） |
 | T-13 | 同族越权写：export/rule-sync/restore 4 入口无 workspace 根约束 | P0 | Security | **DONE**（2026-11-16 销项：4 入口统一 `_is_within_workspace` 前置校验（ebb1f8e），12 用例负向全部 failed 不落盘 + 正向不回归，Rust 侧无同漏，详见 §3 T-13） |
-| GAP-16 | skip 站点 root_cause 0/471 复核（reason 字面量 281 / 表达式 167 / 缺省 23） | 已知未知 | Audit | OPEN |
-| GATE-VSKIP | `validate_skip.py --self-check` 23 pass / 4 fail（468≠471 站点集、2 项基线哈希未刷新、`conftest.py` 1 条 file_sha256 漂移） | P1 | CI/Gate | OPEN（2026-11-15 新增登记） |
+| GAP-16 | skip 站点 root_cause 0/473 复核（reason 字面量 282 / 表达式 168 / 缺省 23） | 已知未知 | Audit | OPEN |
+| GATE-VSKIP | `validate_skip.py --self-check` 23 pass / 4 fail（468≠473 站点集、2 项基线哈希未刷新、`conftest.py` 1 条 file_sha256 漂移） | P1 | CI/Gate | OPEN（2026-11-15 新增登记） |
 | D-MATRIX | D 专项矩阵未写 | 已知未知 | Test Design | OPEN |
 | DEBT-LEDGER | 技术债账本 4 项漏登 | 已知未知 | Audit | OPEN |
 | STASH-0 | 原 review-edits stash 已清；`e741-prod-wip` 为上游另一工作副本观察，本机无此条；本机 2026-11-15 实况为两条冲突备份 stash（`local-1114-conflict-merge` / `local-1113-ledger-alignment`），已文件级备份至 `E:/tmp/local_backup_1115/` | 已知未知 | Repo Hygiene | OPEN（待 owner 决定丢弃或保留） |
@@ -343,3 +343,15 @@
 - **账本落后已重生**：记录 revision `58d59b0a` 下 `--check` 报三账本全不一致；已备份至 `/e/tmp/callwarden_ledger_backup_20261129_172914/`，按 HEAD 完整 SHA `fb212dc3` 重生，`--check` PASS、CRLF 0、revision==HEAD。
 - **真值**：python 定义 **7590** / py 文件 **723** / rust 属性 **2388** / cfg **129** / skip **471**（classic 446·137 文件，pytest.skip 217 / skipif 229 / importorskip 25）/ reason 字面量 **281**·表达式 **167**·缺省 **23** / CLI top **87**（cat 21 / leaves 233）/ MCP **244** / schema 漂移 **0** / root_cause **0/471**。本轮 python +51 / py +3 / rust +53 / skip +1 / 字面量 +1；skip +1 为 `test_daemon_liveness_experiment.py:565` E2 重实验 skipif 新增，`test_http_governance_error_cutover.py` 一处 pytest.skip 行号 874→1031 属漂移抵消。另据实修正 COVERAGE_AUDIT §2 既有偏差 op_class 161/78→160/79、CLI 顶层 86→87（与账本对齐）。
 - **门禁裁决（不变）**：**红，不能发**。`validate_skip.py --self-check` 11-29 实跑**仍 23 pass / 4 fail**（ledger 468≠471 站点集、2 项哈希基线未刷新、`conftest.py` 1 条 sha 不一致），连续多轮同性质。`full_stack_review_20261024.md`「不通过」本轮未改判；GAP-16（0/471）、D-MATRIX、DEBT-LEDGER、GATE-VSKIP 均未闭。本机无 pytest，新增测试 NOT_RUN。三条 stash 仍在，未动。
+
+### 12-02 复查（HEAD `beef3558`，identity policy 槽位硬门禁 + supersede 终态 + 跨角色独立性 + pytest baseline；账本落后已重生）
+- **仓库状态**：上游 `fb212dc3..beef3558` 一次 fast-forward、250 文件 +62276/−994，主线为 CLI/daemon contract-revise 缺 identity_policy 槽位 fail-fast（E_CONTRACT_IDENTITY_POLICY_MISSING）、supersede 指针终态短路与 claim 拒绝、跨角色独立性门禁生产接线、变体集歧义 active 租约 fail-closed、REQ-PYTEST-BASELINE 83→46 红对账 + baseline_exempt marker、daemon 存活性/部署脚本修复、大量治理卡证据台账。本地与 origin 0/0，上游未触及终审文档与本地 3 对齐文档；工作区另有未跟踪文件 `open-tasks-export-20261129.md`（未动）。
+- **账本落后已重生**：记录 revision `fb212dc3` 下 `--check` 报三账本全不一致（本批 55 个输入作用域文件真变化）；已备份至 `/e/tmp/callwarden_ledger_backup_20261202_094948/`，按 HEAD 完整 SHA `beef3558` 重生，`--check` PASS、CRLF 0、revision==HEAD。
+- **真值**：python 定义 **7656** / py 文件 **727** / rust 属性 **2466** / cfg **131** / skip **473**（classic 447·138 文件；pytest.skip 217 / pytest.mark.skip **1** / skipif 230 / importorskip 25）/ reason 字面量 **282**·表达式 **168**·缺省 **23** / CLI top **87**（cat 21 / leaves 233）/ MCP **244** / schema 漂移 **0** / root_cause **0/473**。本轮 python +66 / py +4 / rust +78 / cfg +2 / skip +2 / 字面量 +1 / 表达式 +1。skip 净 +2 = 实质新增 2（conftest.py 新增 `pytest.mark.skip` 第四种机制无 reason；`test_workspace_identity_disambiguation.py:28` Windows-only skipif）+ 44 处行号漂移抵消（test_rust_cli_diff.py / test_p2h_enterprise_real_workspaces.py 等，去行号 key 集合无净消失）。
+- **门禁裁决（不变）**：**红，不能发**。`validate_skip.py --self-check` 12-02 实跑**仍 23 pass / 4 fail**（ledger 468≠473 站点集、2 项哈希基线未刷新、`conftest.py` 1 条 sha 不一致），连续多轮同性质。`full_stack_review_20261024.md`「不通过」本轮未改判；GAP-16（0/473）、D-MATRIX、DEBT-LEDGER、GATE-VSKIP 均未闭。本机无 pytest，新增测试 NOT_RUN。三条 stash 仍在，未动。
+
+### 12-03 复查（HEAD `25bc3779`，stepless 任务全链路门禁放行；账本落后已重生）
+- **仓库状态**：上游 `beef3558..25bc3779` 一次 fast-forward、25 文件 +2546/−247，主线为 0 步骤任务在 verdict.submit / task.handoff / next_action / write_close 四入口的 task-level stepless 放行（step_id=null，事务内 `COUNT(task_steps)==0` 权威判定，非空 step_id 拒禁伪造），含 reviewer_pass→adjudicator_accepted/returned→task.apply→task.close 全链路回归。本地与 origin 0/0，上游未触及终审文档与本地 3 对齐文档。（本轮 `git fetch` 因 SSH known_hosts 权限被沙箱拒绝而失败，但本地 pull 已将 origin/master 同步到 25bc3779，检查基于本地 HEAD，不受影响。）
+- **账本落后已重生**：记录 revision `beef3558` 下 `--check` 报 STATIC_AUDIT/SKIP_SITES 不一致（本批 11 个输入作用域文件真变化）；已备份至 `/e/tmp/callwarden_ledger_backup_20261203_093600/`，按 HEAD 完整 SHA `25bc3779` 重生，`--check` PASS、CRLF 0、revision==HEAD。
+- **真值**：python 定义 **7658** / py 文件 **727** / rust 属性 **2473** / cfg **131** / skip **473**（四机制 pytest.skip 217 / pytest.mark.skip 1 / skipif 230 / importorskip 25；classic 447·138 文件）/ reason 字面量 **282**·表达式 **168**·缺省 **23** / CLI top **87**（cat 21 / leaves 233）/ MCP **244** / schema 漂移 **0** / root_cause **0/473**。本轮仅 python +2 / rust +7，其余全部不变（SKIP_SITES 站点集与分布零增减，仅行号/哈希漂移）。
+- **门禁裁决（不变）**：**红，不能发**。`validate_skip.py --self-check` 12-03 实跑**仍 23 pass / 4 fail**（ledger 468≠473 站点集、2 项哈希基线未刷新、`conftest.py` 1 条 sha 不一致），连续多轮同性质。`full_stack_review_20261024.md`「不通过」本轮未改判；GAP-16（0/473）、D-MATRIX、DEBT-LEDGER、GATE-VSKIP 均未闭。本机无 pytest，新增测试 NOT_RUN。三条 stash 仍在，未动。
