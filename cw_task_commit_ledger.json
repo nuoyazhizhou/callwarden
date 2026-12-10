@@ -6376,4 +6376,15 @@
     "verified_status": "3/3 steps done; 53 pinned tests passed; convergence（除 t4 环境性超时）exit 0; py_compile/ruff OK; capture-diff 因 daemon 缺 workspace_scan_runs 表失败（已知缺口，留痕）",
     "note": "message 内嵌 task_id; .trae-cn/evidence/ 下 3 个证据文件未纳入提交（与前轮一致）; test_t4_multi_workspace_agent daemon 连接超时为环境性既有问题"
   }
+,
+  "t1796882547146_skip_ledger_recalc_20261210": {
+    "task_id": "T-1796882547146-05c056ac",
+    "commit_id": "11fe701b9c0c6d4d4c0741692e0a486303b3ce31",
+    "status": "new_in_master",
+    "scope": "docs/testing/planning/skip/site_reviews.json（重算 320 站点账本）; docs/testing/planning/skip/AUDIT_CONTRACT.md（§3/§4/§5 口径 + §11 重算记录）; docs/testing/planning/skip/runtime_mapping.schema.json; docs/testing/planning/skip/validate_skip.py; docs/testing/registration/source_baseline.json（两 pin）",
+    "report_request_ids": ["req-614b5e5f4394", "req-312f2091f41e", "req-9a6c14fb599d"],
+    "evidence_sha256": "236721a2f7e13a2f112611f9d460a4b273975528e91c4568ade40c321df2517d",
+    "verified_status": "4/4 steps done; validate_skip --self-check 27/27 PASS（原 4 FAIL 清零）; --verify-reviews 10/10 PASS + 1 设计内 WARN（human_review_not_started）; gen_test_cases --check 在 git archive HEAD 干净导出 PASS（提交时共享工作树因相邻任务 merge 的 UU 冲突标记暂不可运行，非本卡改动）; adjudicator 退回补登本台账（fix_defect S-a0abd25b89c8f37dce150a10）",
+    "note": "message 内嵌 task_id; mid-merge 下 plumbing 路径限定提交（tree 04cf1e52），merge 随后由 c241a42c 完成合并，11fe701b 在 HEAD 血统中; 本条目为 fix_defect 补登（adjudicator_returned req-handoff-20261210-adj1）"
+  }
 }
