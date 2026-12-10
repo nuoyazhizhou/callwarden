@@ -1562,6 +1562,42 @@
       "root_cause": "UNREVIEWED"
     },
     {
+      "site_id": "tests/test_mcp_alwaysload_meta.py:29:14:pytest.importorskip",
+      "file": "tests/test_mcp_alwaysload_meta.py",
+      "line": 29,
+      "column": 14,
+      "mechanism": "pytest.importorskip",
+      "reason_literal": null,
+      "reason_expression": null,
+      "condition_or_module": "'asyncio'",
+      "file_sha256": "32ff7ad7ab122709843dcf55fba17ebbbbcd7be0f4785f0b1bc3d4580da7f60c",
+      "root_cause": "UNREVIEWED"
+    },
+    {
+      "site_id": "tests/test_mcp_alwaysload_meta.py:30:14:pytest.importorskip",
+      "file": "tests/test_mcp_alwaysload_meta.py",
+      "line": 30,
+      "column": 14,
+      "mechanism": "pytest.importorskip",
+      "reason_literal": null,
+      "reason_expression": null,
+      "condition_or_module": "'mcp.server.fastmcp'",
+      "file_sha256": "32ff7ad7ab122709843dcf55fba17ebbbbcd7be0f4785f0b1bc3d4580da7f60c",
+      "root_cause": "UNREVIEWED"
+    },
+    {
+      "site_id": "tests/test_mcp_alwaysload_meta.py:31:16:pytest.importorskip",
+      "file": "tests/test_mcp_alwaysload_meta.py",
+      "line": 31,
+      "column": 16,
+      "mechanism": "pytest.importorskip",
+      "reason_literal": null,
+      "reason_expression": null,
+      "condition_or_module": "'callwarden.server.tools'",
+      "file_sha256": "32ff7ad7ab122709843dcf55fba17ebbbbcd7be0f4785f0b1bc3d4580da7f60c",
+      "root_cause": "UNREVIEWED"
+    },
+    {
       "site_id": "tests/test_mcp_compat_tools_security_http_rpc.py:197:9:pytest.importorskip",
       "file": "tests/test_mcp_compat_tools_security_http_rpc.py",
       "line": 197,

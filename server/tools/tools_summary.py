@@ -218,7 +218,7 @@ def register(mcp: FastMCP) -> None:
         """
         return _route('guardrail.add_rule', {"category": category, "pattern": pattern, "severity": severity, "action": action, "description": description}, 'PROTECTED_MUTATION')
 
-    @mcp.tool()
+    @mcp.tool(meta={"anthropic/alwaysLoad": True})
     def blast_radius(symbol_hash: str, depth: int = 3) -> dict:
         """计算变更影响半径
 
