@@ -26,37 +26,37 @@
   "algorithm": "position_kind 由 AST 机械判定（见 kinds）；expected_nodeids 由 position_kind 对应规则计算。",
   "kinds": {
    "statement_in_test": {
-    "count": 155,
+    "count": 132,
     "rule": "跳过语句（pytest.skip / pytest.mark.skipif 条件体 / importorskip 语句）位于 `def test_*` 函数体内",
     "expected_nodeids": "单一 nodeid = 该 test 函数（含外层 Class 前缀）"
    },
    "statement_in_fixture": {
-    "count": 64,
+    "count": 84,
     "rule": "跳过语句位于非 test 函数（fixture / helper）体内",
     "expected_nodeids": "占位 `fixture:<函数名>`；真实 nodeid 集合 = 运行时请求该 fixture 的 test，只能由真实运行确认（fixture 依赖图非静态可见）"
    },
    "decorator": {
-    "count": 55,
+    "count": 32,
     "rule": "@pytest.mark.skipif 直接装饰 def test_*",
     "expected_nodeids": "单一 nodeid = 被装饰的 test 函数"
    },
    "decorator_class": {
-    "count": 116,
+    "count": 14,
     "rule": "@pytest.mark.skipif 装饰 class",
     "expected_nodeids": "该 class 内全部 test 函数的 nodeid 集合"
    },
    "module_pytestmark": {
-    "count": 36,
+    "count": 34,
     "rule": "`pytestmark = pytest.mark.skipif(...)` 或 `pytestmark = [ ... skipif ... ]` 模块级赋值（含列表组合形式）",
     "expected_nodeids": "该模块内全部 test 函数的 nodeid 集合"
    },
    "module_importorskip": {
-    "count": 15,
+    "count": 1,
     "rule": "模块级 `pytest.importorskip(...)`（importorskip 单列，属模块前置而非单点跳过）",
     "expected_nodeids": "该模块内全部 test 函数的 nodeid 集合；模块不可导入时整模块跳过"
    },
    "marker_variable": {
-    "count": 24,
+    "count": 20,
     "rule": "marker 赋值给变量（如 `requires_binaries = pytest.mark.skipif(...)`），该变量被本文件内 `@<var>` 装饰器引用",
     "expected_nodeids": "本文件内引用该 marker 变量的全部 def/class（class 引用展开为类内全部 test）；跨文件共享引用的完整集合只能由真实运行确认"
    },
@@ -76,13 +76,13 @@
  "runtime_reason": {
   "definition": "运行时跳过的真实原因文本，只能来自真实 pytest 运行的 skip 报告（reason 字段或等价报告字段）。",
   "not_triggered": "站点未触发时，记录 NOT_TRIGGERED 状态占位，不得填写任何 reason 文本。",
-  "static_reason_is_not_runtime_reason": "站点源码里的 reason_literal / reason_expression（282 字面量 / 167 表达式 / 19 缺省）是源码文本，属于静态语法分类，不是运行 reason。禁止把 reason 字面量当作运行根因或运行 reason。",
+  "static_reason_is_not_runtime_reason": "站点源码里的 reason_literal / reason_expression（212 字面量 / 96 表达式 / 12 缺省）是源码文本，属于静态语法分类，不是运行 reason。禁止把 reason 字面量当作运行根因或运行 reason。",
   "prohibition": "未触发捏造运行 reason = 拒绝（卡片负向）。"
  },
 
  "static_runtime_separation": {
-  "classic_sites": "447 classic 站点（skip+skipif）是源码机制出现点，不是运行 skip 结果。一个 classic 站点只有在真实运行中触发才成为运行 skip 记录，否则为 NOT_TRIGGERED。",
-  "importorskip_sites": "21 importorskip 站点单列为模块前置；模块可导入时整模块的 test 正常运行（站点 NOT_TRIGGERED），不可导入时整模块跳过。",
+  "classic_sites": "308 classic 站点（skip+skipif）是源码机制出现点，不是运行 skip 结果。一个 classic 站点只有在真实运行中触发才成为运行 skip 记录，否则为 NOT_TRIGGERED。",
+  "importorskip_sites": "12 importorskip 站点单列为模块前置；模块可导入时整模块的 test 正常运行（站点 NOT_TRIGGERED），不可导入时整模块跳过。",
   "static_root_cause_vs_runtime": "static_root_cause（Step 1）回答「这个跳过点的静态根因族/规则」；运行关联回答「真实运行中它是否触发、影响哪些 nodeid」。两者不可互相冒充。",
   "skip_sites_are_not_run_evidence": "本卡为静态规划，不运行产品；任何静态判定不得表述为运行通过。"
  },
@@ -95,7 +95,7 @@
  },
 
  "prohibitions": [
-  "把 447 classic 站点当作运行 skip 结果（它们是静态机制出现点）",
+  "把 308 classic 站点当作运行 skip 结果（它们是静态机制出现点）",
   "collection 虚构 nodeid（无真实运行证据的 collection 记录）",
   "未触发捏造运行 reason（NOT_TRIGGERED 不得填写 reason 文本）",
   "以 reason 字面量（literal/expression）冒充运行根因或运行 reason",

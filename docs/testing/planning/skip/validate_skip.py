@@ -92,11 +92,11 @@ def self_check(rep: Report) -> None:
     n = len(reviews)
     classic = sum(1 for r in reviews if r.get("mechanism") != "pytest.importorskip")
     impskip = sum(1 for r in reviews if r.get("mechanism") == "pytest.importorskip")
-    rep.check("count_total_468", n == 468, f"total={n}")
-    rep.check("count_classic_447", classic == 447, f"classic={classic}")
-    rep.check("count_importorskip_21", impskip == 21, f"importorskip={impskip}")
+    rep.check("count_total_320", n == 320, f"total={n}")
+    rep.check("count_classic_308", classic == 308, f"classic={classic}")
+    rep.check("count_importorskip_12", impskip == 12, f"importorskip={impskip}")
     files = {r.get("file") for r in reviews}
-    rep.check("count_files_146", len(files) == 146, f"files={len(files)}")
+    rep.check("count_files_106", len(files) == 106, f"files={len(files)}")
 
     # 3) SKIP_SITES 基线绑定
     if SKIP_SITES.is_file():
@@ -262,8 +262,8 @@ def verify_reviews(rep: Report) -> None:
     # 站点口径
     n = len(reviews)
     classic = sum(1 for r in reviews if r.get("mechanism") != "pytest.importorskip")
-    rep.check("verify_count_total_468", n == 468, f"total={n}")
-    rep.check("verify_count_classic_447", classic == 447, f"classic={classic}")
+    rep.check("verify_count_total_320", n == 320, f"total={n}")
+    rep.check("verify_count_classic_308", classic == 308, f"classic={classic}")
 
     # 人工复核状态（本卡为待复核，不宣称完成）
     hr = doc.get("human_review", {})
@@ -277,7 +277,7 @@ def verify_reviews(rep: Report) -> None:
     fake = [r["site_id"] for r in reviews if r.get("runtime_reason") not in (None, "")]
     rep.check("verify_no_fabricated_runtime_reason", not fake, f"{len(fake)} 条")
 
-    # 447 classic 不得当运行 skip：runtime_association 明确声明
+    # 308 classic 不得当运行 skip：runtime_association 明确声明
     ra = doc.get("runtime_association", {})
     note = ra.get("note", "")
     rep.check("classic_not_runtime_skip_declared",
@@ -353,7 +353,7 @@ def review_report(rep: Report) -> None:
     print("  - 无站点以 reason 字面量冒充根因（evidence_source 无 reason_literal）")
     print("  - 无未触发捏造运行 reason（runtime_reason 全空）")
     print("  - 无 collection 虚构 nodeid（expected_only，无 observed 记录）")
-    print("  - 447 classic 站点未当作运行 skip 结果")
+    print("  - 308 classic 站点未当作运行 skip 结果")
     print("  - dead marker（3 条）expected_nodeids 为空集，未虚构 nodeid")
 
 
