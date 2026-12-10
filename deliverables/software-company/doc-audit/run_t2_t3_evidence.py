@@ -41,18 +41,16 @@ for _p in (_REPO_ROOT, _TESTS, _CONV):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-# 解释器自检：callwarden_core 是 cp314 PyO3 扩展，只能被 Python 3.14 导入；
-# pytest/mcp 等在 3.14 用户级 site-packages（自动启用）。低版本 python 运行
-# 本脚本会给出明确提示而非晦涩的 ModuleNotFoundError。
+# 解释器自检：pytest/mcp 等安装在 3.14 用户级 site-packages（自动启用）。
+# 低版本 python 运行本脚本会给出明确提示而非晦涩的 ModuleNotFoundError。
+# 注：callwarden_core PyO3 扩展已随源码构建移除（d376a02d），不再作为依赖。
 try:
     import pytest  # noqa: F401
-    import callwarden_core  # noqa: F401
 except ImportError as _e:
     raise SystemExit(
         f"解释器不满足依赖（{type(_e).__name__}: {_e}）。\n"
-        "本脚本需要 Python 3.14（callwarden_core 为 cp314 PyO3 扩展，"
-        "pytest/mcp 在 3.14 用户级 site-packages）。请用 "
-        "C:/Python314/python.exe 运行。"
+        "本脚本需要 Python 3.14（pytest/mcp 在 3.14 用户级 site-packages）。"
+        "请用 C:/Python314/python.exe 运行。"
     )
 
 from test_http_daemon_release_acceptance import (  # noqa: E402

@@ -808,7 +808,9 @@ class DaemonClient:
     def _ensure_snapshot(self, db_path: str) -> bool:
         """确保 workspace 的 snapshot 已发布。
 
-        如果 snapshot 未发布且 Rust 后端可用，自动从 db_path 发布。
+        20.4 移除 PySnapshotCache 后 rust_available 恒 False，自动发布
+        分支已删除；ensure_workspace 在生产恒返回 False，本方法退化为
+        恒 False 的守门（查询统一走 SQL fallback）。
         """
         if self._workspace_instance_id is None:
             # 从 db_path 反推 workspace_instance_id
@@ -821,17 +823,6 @@ class DaemonClient:
 
         if self._svc.ensure_workspace(self._workspace_instance_id):
             return True
-
-        # 自动发布 snapshot
-        if self._svc.rust_available and os.path.exists(db_path):
-            try:
-                result = self._svc.publish_snapshot(
-                    self._workspace_instance_id, db_path
-                )
-                return result is not None
-            except Exception as e:
-                logger.warning("自动发布 snapshot 失败: %s", e)
-                return False
 
         return False
 
