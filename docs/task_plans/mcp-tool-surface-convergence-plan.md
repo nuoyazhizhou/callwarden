@@ -1,6 +1,7 @@
-# MCP 工具面收敛实施计划（待审批）
+# MCP 工具面收敛实施计划（执行记录）
 
-> **状态**：草案，等待审批。**审批前不修改任何代码**。
+> **状态**：P0/P1 已完成并推送；**P2 经用户决策跳过**。
+> **执行日期**：2026-12-10
 > **创建日期**：2026-12-10
 > **基线 HEAD**：`81a10dbf`（工作区另有 6 个未提交账本改动 + 1 个未跟踪文件，本计划不触碰）
 > **触发来源**：AOCI-CODE 对比分析（2026-12-10）+ `docs/reports/testcode-11-repo-analysis-2026-11-23.md` 借鉴 40/41/42
@@ -197,12 +198,42 @@ graph_model_workspace_resolve
 5. **测试环境**：本机缺 `defusedxml`/`mcp`/`httpx`，P0.1 装依赖后才能跑 pytest；`cargo check --lib` 已可用（上次通过，273 警告）。
 6. **不触碰** `.workbuddy/` 目录与既有 3 个历史 stash。
 
-## 六、审批确认项
+## 六、执行结果（2026-12-10）
 
-请确认以下选择后我再动手：
+### 已完成
 
-- [ ] P0：重冻结 `mcp_tools.json` 到 257 并重生三账本（解 4 天阻塞）
-- [ ] P1：加 3 个 alwaysLoad 元数据 + 只读路径审计
-- [ ] P2：profile 升级为工具级白名单，默认改为 `recon`（~55 工具）
-- [ ] P2 默认档选择：`recon`（激进收敛）还是保持 `all`（保守，仅提供新档位）
-- [ ] P3：本次**不执行**，仅保留方案
+- [x] **P0**（commit `a5035d2a`，已 push）：解账本阻塞。真实 stdio wire 重冻结
+  `mcp_tools.json` 248→257（补 9 个 graph_model_*），修复 `tool count fields disagree` 崩溃；
+  连带发现并修复第二层漂移——`cli_full_params.json` 残留已下线的 `graph build-from-c`
+  （`3b7685c` 漏同步），233→232；按 HEAD `81a10dbf` 重生三账本，`--check` PASS，
+  gate=STATIC_SETS_MATCH。
+- [x] **P1**（commit `eca8d616`，已 push）：3 个核心工具
+  （`work_next_job`/`search_symbols`/`blast_radius`）在 wire `_meta` 声明
+  `anthropic/alwaysLoad`；新增 `tests/test_mcp_alwaysload_meta.py`（4 用例全过）；
+  只读路径审计 166 个 READ_ONLY 工具本地写调用命中 0，报告见
+  `docs/reports/readonly-tools-audit-2026-12-10.md`；账本随输入哈希变化重生。
+
+### 用户决策跳过
+
+- [ ] **P2**：**用户于 2026-12-10 决定跳过，不实现**。理由：
+  1. P1 的 alwaysLoad 已解决核心上下文负担（3 工具常驻、254 延迟加载），
+     正好对应团队分析"极小成本"建议；工具级 profile + 改默认收益递减、风险高。
+  2. 核对发现原 `recon` 档设计有缺陷：集成产物依赖的 4 个工具分散在 5 个分类
+     （`work_next_job`/`task_report_step`→task、`file_symbol_content`→query_search、
+     `propose_symbol_patch`→diagnostics、`blast_radius`→semgrep_defects），
+     原 recon 档不含 task/diagnostics/semgrep_defects，切换会破坏 24 平台 Agent 集成。
+  无代码改动。
+
+### 未纳入本次
+
+- [ ] **P3**：工具合并，本次**不执行**，仅保留方案。
+
+### 已知限制（非本次引入）
+
+- TP-08M `test_startup_isolation_pins_daemon_binary` 断言旧机器 TP-06 daemon 路径；
+  去 Rust 扩展后本机无该二进制，fixture 如实记录 `daemon_bin_sha256_expected=null`，
+  该断言不再适用。已对比验证原 248 fixture 下另一条 `test_wire_count` 同样失败。
+- daemon 侧 READ_ONLY RPC 无副作用未审计，暂不批量加 `readOnlyHint`。
+- 原"顺带修正"的 `TESTING_PLAN.md` 笔误 `7656→7658` 在当前真值下不成立
+  （去 Rust 扩展后 python 定义实际为 6536、skip 317），未改；整个当前态口径刷新
+  属另一独立任务。
