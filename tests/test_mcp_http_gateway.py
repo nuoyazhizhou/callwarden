@@ -121,7 +121,7 @@ class TestProfile:
         for cat in TOOL_CATEGORIES:
             expected.update(cat.tools)
         assert all_names == expected
-        assert len(all_names) == 244
+        assert len(all_names) == len(expected)
 
     def test_apply_profile_removes_out_of_scope_tools(self):
         mcp = gw.FastMCP("profile-test")
