@@ -6387,4 +6387,15 @@
     "verified_status": "4/4 steps done; validate_skip --self-check 27/27 PASS（原 4 FAIL 清零）; --verify-reviews 10/10 PASS + 1 设计内 WARN（human_review_not_started）; gen_test_cases --check 在 git archive HEAD 干净导出 PASS（提交时共享工作树因相邻任务 merge 的 UU 冲突标记暂不可运行，非本卡改动）; adjudicator 退回补登本台账（fix_defect S-a0abd25b89c8f37dce150a10）",
     "note": "message 内嵌 task_id; mid-merge 下 plumbing 路径限定提交（tree 04cf1e52），merge 随后由 c241a42c 完成合并，11fe701b 在 HEAD 血统中; 本条目为 fix_defect 补登（adjudicator_returned req-handoff-20261210-adj1）"
   }
+,
+  "t1795504185310_mcp_gateway_remediation_20261211": {
+    "task_id": "T-1795504185310-2623eb98",
+    "commit_id": "8fa2dd6fb2a6f838e8ca774c62bcd6882cec5f14",
+    "status": "new_in_master",
+    "scope": "tests/test_mcp_http_gateway.py（test_all_equals_full_registry 数量断言 244→动态化 len(expected)，重应用被丢弃的本地提交 6c1d8d9 的修复）",
+    "report_request_ids": ["req-stepresolve-20261211-mcp1"],
+    "evidence_sha256": "7949745d1c10508cd6a22a3c03316ccb90665ad5f8517df831d1bb6db7791804",
+    "verified_status": "fix_defect S-1795504185327-27332fbc test 步骤 resolve（event 23777）：pytest tests/test_mcp_http_gateway.py 47 passed exit 0；E2E 形状探针仍受 daemon 授权缺口阻塞（principal 未获 workspace 授权，修复需 daemon 侧权限，与本次改动无关）",
+    "note": "message 内嵌 task_id; failed step S-1795504185327-27332fbc 的 remediation 提交 6c1d8d9 原不在 HEAD 血统中（本地增量被丢弃），本提交重新应用同内容修复并 resolve 进入 review"
+  }
 }
