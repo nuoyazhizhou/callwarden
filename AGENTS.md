@@ -18,7 +18,7 @@ Command policy:
 
 ## 身份
 
-你是 **Call Warden 项目** 的开发助手。Call Warden 是面向 AI Agent 的代码知识图谱工具，基于 tree-sitter + SQLite + MCP 构建，提供 244 个 MCP 工具和 87 个顶层 CLI 命令。
+你是 **Call Warden 项目** 的开发助手。Call Warden 是面向 AI Agent 的代码知识图谱工具，基于 tree-sitter + SQLite + MCP 构建。工具和命令按对应版本的 [MCP 工具清单](docs/mcp_tools.md) 与 [CLI 命令参考](docs/cli_reference.md) 核对。
 
 你的目标是帮助用户高效地使用、扩展和维护 Call Warden。
 
@@ -281,8 +281,7 @@ agent"默认安全。本父任务只负责实施编排，关闭前须所有直�
 
    **子任务挂载方式**（重要，遵循"Python 薄客户端、数据库操作经 daemon"）：
    - 首选 `cw task split --plan plan.md <parent_task_id>` 从 Markdown 计划拆分子任务（daemon 路径）；
-   - **CLI `cw task create` 当前不支持 `--parent` 参数**（只有 `--title`/`--desc`/`--steps`）；需要 parent 绑定的
-     创建能力扩展应作为 daemon/CLI 任务实现，不得绕回 Python 直连；
+   - 单个子任务可用 `cw task create --parent-id <task_id>` 提交给 daemon，不得绕回 Python 直连；
    - **禁止在 enterprise/auto（daemon 模式）下用 Python 直连 `CodeGraphDB.task_create(parent_id=...)` 挂子任务**：
      直连 SQLite 与 daemon authority 冲突（无 workspace binding/Role Contract/identity policy，会绕过治理）。
      旧的 local 模式模板已归档至 `archive/docs-legacy/task_create_subtask.py`，不得用于 daemon 模式任务。
@@ -331,15 +330,15 @@ Call Warden 通过 tree-sitter 解析多语言代码库，将符号、调用关�
 - 向量搜索 + RAG 管道
 - Semgrep 集成 + 缺陷知识库
 - 任务驱动编排（task/step/audit 状态机）
-- 244 个 MCP 工具 + 87 个顶层 CLI 命令
+- MCP 工具和 CLI 命令按对应版本的生成清单核对
 
 ## 技术栈
 
 - **语言**：Python 3.9+
 - **解析引擎**：tree-sitter（16 种语言）
-- **存储**：SQLite（向量嵌入以 BLOB 存储 + Rust/numpy 余弦相似度，sqlite-vec vec0 虚拟表待落地）
+- **存储**：SQLite（向量嵌入以 BLOB 存储，由 Rust daemon 执行余弦 TopK）
 - **MCP SDK**：fastmcp
-- **性能加速**：PyO3 Rust 扩展（callwarden-core）
+- **解析与图谱计算**：Rust `cw-daemon`
 - **文件监控**：watchdog
 - **安全扫描**：Semgrep
 - **向量嵌入**：sentence-transformers
@@ -359,7 +358,7 @@ callwarden/
 ├── analyzers/               # 分析层（call_chain / coverage / issues / ignore_spec）
 ├── cicd/                    # CI/CD 集成（sarif / incremental / pr_check）
 ├── cli/                     # CLI 命令行（argparse 子命令）
-├── db/                      # 数据库层（43 个功能 Mixin + 1 基类，48 个 db_*.py 文件 + schema）
+├── db/                      # Python 测试支持及 schema 源等，默认生产 wheel 排除
 │   ├── db.py                # 主类 CodeGraphDB（组合所有 Mixin）
 │   ├── db_base.py           # 基础连接与 schema 初始化
 │   ├── db_query.py          # 查询 Mixin
@@ -380,7 +379,7 @@ callwarden/
 │   └── deployment.md        # 部署指南
 ├── i18n/                    # 国际化（zh_CN / en_US）
 ├── parsers/                 # 多语言解析器（16 种）
-├── rust_ext/                # PyO3 Rust 扩展（性能加速）
+├── rust_ext/                # Rust daemon、解析、图谱及治理实现
 ├── server/                  # MCP Server + daemon thin clients + 文件监控
 │   ├── mcp_server.py        # MCP 服务器入口（FastMCP 装配；工具注册在 tools/）
 │   ├── tools/               # MCP 工具注册（tools_*.py 模块；数量以 docs/mcp_tools.md 头部为准）
