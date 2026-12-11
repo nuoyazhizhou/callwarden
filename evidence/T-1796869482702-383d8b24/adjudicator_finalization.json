@@ -1,0 +1,50 @@
+{
+  "schema_version": "adjudicator_finalization/v1",
+  "verdict": "ACCEPT",
+  "task_id": "T-1796869482702-383d8b24",
+  "task_title": "整改：P1 账本工具数漂移 + query_budget 旧 docstring + pyproject 陈旧 F401 豁免",
+  "adjudicated_at": "2026-12-11T15:12:59+08:00",
+  "identity": {
+    "agent_id": "cw-alm-adjudicator",
+    "agent_instance_id": "inst-20261211-adj1",
+    "session_id": "sess-20261211-alm-adjudication-r1",
+    "model_id": "glm-4.7",
+    "role": "adjudicator"
+  },
+  "independent_review": {
+    "task_projection": "lifecycle=review -> workflow=adjudication_pending, READY/ADJUDICATE, blocking_reasons=[]",
+    "steps": "4/4 done (#0 pyproject F401 清理, #1 query_budget docstring, #2 mcp_tools.json 257, #3 重生账本)",
+    "child_tasks": "none (叶子任务，无父任务关闭门禁)",
+    "verdict_ledger": "daemon 投影 passed, 最新 verdict=V-71d5f58f0b26bc7f85fc9474, findings_count=2",
+    "deliverable_1_ledger": "mcp_tools.json tool_count=257 且 entries=257，9 个 graph_model_* 工具在列，duplicate_names=[]，source_revision=81a10dbf",
+    "deliverable_1_test": "tests/convergence/test_m1_route_matrix.py 全部通过（7 passed）",
+    "deliverable_2_docstring": "server/query_budget.py 模块 docstring 已为纯 Python 当前态；剩余 5 处 PyO3 字样均为「已移除」历史说明，与实现一致",
+    "deliverable_3_pyproject": "7 条指向已删测试文件的 F401 豁免已清除；剩余 5 条 per-file-ignores 均指向真实存在且含 try/except 探测导入的文件（agent_watcher/daemon_mutex/metrics/main/db_lsp）",
+    "finding_1_adjacent_drift": "gen_test_cases.py --check 报 STATIC_AUDIT.json 漂移，精确 diff 仅 1 行：tests/test_mcp_http_gateway.py 输入 hash。该文件由相邻任务 T-1795504185310-2623eb98 的提交 8fa2dd6f（2026-12-11 11:07:55）修改，晚于本任务实现提交 b7ac92a8（2026-12-10 11:58:33）约 23 小时；本任务交付物 mcp_tools.json 的 hash 在 STATIC_AUDIT.json 中一致。属相邻任务事后引入的非阻断漂移，归相邻任务后续重生账本时收口",
+    "finding_2_commit_ledger": "本任务实现提交 b7ac92a8 未登记于 cw_task_commit_ledger.json（git grep 无匹配），属实；可补登，不改变交付物正确性，非阻断",
+    "completion_review_preset": "cw task completion-review 输出 Review decision: pass"
+  },
+  "finalization": {
+    "apply": {
+      "lease_id": "L-c2dfd254d119bac9",
+      "fencing_counter": 2,
+      "result": "applied",
+      "applied_at": 1796981158.9870515
+    },
+    "close": {
+      "lease_id": "L-0376aae260c454f8",
+      "fencing_counter": 3,
+      "result": "closed",
+      "closed_at": 1796981179.5023248
+    },
+    "next_action_query": {
+      "lifecycle_status": "closed",
+      "workflow_status": "completed",
+      "decision": "COMPLETE",
+      "action": "NONE",
+      "next_role": "complete"
+    },
+    "completion_status": "COMPLETE_CONFIRMED"
+  },
+  "notes": "raw lease token 依纪律不落盘；apply 与 close 各自在执行时刻持有有效 reviewer lease 与 fencing（close 前 apply 租约未跨 shell 持久，按 daemon 语义重新取租约 fencing=3，旧 token 因 fencing 递增自然失效）。"
+}
