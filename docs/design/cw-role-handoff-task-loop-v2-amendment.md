@@ -75,7 +75,7 @@ capability 投影为准；查询不到该 capability 时一律按未声明处理
 | 行为 | pre-cutover（当前） | post-cutover |
 |---|---|---|
 | 新任务规划 | Executor（复杂度预检由其自查）或用户手动拆分 | Planner 领取 `READY/PLAN` |
-| 计划/scope/Contract/架构缺陷 | **临时桥接**（§4）：Reviewer 用 `reviewer_blocked` 提交后由 daemon 追加 `fix_defect`，Executor 按 `owner_route=planner` 复查并以 `executor_blocked_to_user` 升级用户；Adjudicator 用 `adjudicator_returned` 提交后 daemon 亦同事务追加 `fix_defect`（与 reviewer_blocked 同路径），Executor 领取该 step 复查；若 CLI/MCP 显式入口缺口影响领取，重新查询并如实记录治理实现缺口，不得合成 Executor step | `replan` 路由 Planner（`replanning_pending`） |
+| 计划/scope/Contract/架构缺陷 | **临时桥接**（§4）：`reviewer_blocked` 与 `adjudicator_returned` 均由 daemon 同事务追加 `fix_defect` 并固定路由 Executor；Executor 按 `owner_route=planner` 复查，保留未完成的 step，将 finding_id 与 capability 缺口交 Planner/内部治理维护路径；CLI/MCP 显式入口缺口独立记录 | `replan` 路由 Planner（`replanning_pending`） |
 | 实现缺陷 | daemon 追加 `fix_defect` → Executor（现有行为） | 同左（不变） |
 | `decision_request` | 不落库（`decision_request_v1` 未声明）；文本升级 | daemon 落库并投影 `waiting_for_decision` |
 | Planner 模板 | **design-only**，不可作为现行派工入口 | 现行入口 |
@@ -89,8 +89,7 @@ capability 投影为准；查询不到该 capability 时一律按未声明处理
 3. `PLAN`/`replan` 投影：`planning_*`/`replanning_*`（含 `execution_ready`）workflow_status 的
    daemon 派生与 emit；
 4. 动态整改路由：verdict/退回按 finding 类别（实现 vs 计划）路由 Executor 或 Planner；补齐
-   `adjudicator_returned` 的原子 remediation 或正式 CLI/MCP 路由，并将 source handoff event、
-   verdict、findings 与 source step 绑定为可验证 provenance；
+   CLI/MCP 显式整改入口，使显式入口也能绑定 source handoff event、verdict、findings 与 source step；
 5. `planner_ready_for_execution`/`planner_replan_required`/`executor_replan_requested` 三种
    outcome 的 handoff 持久化（CLI 与 daemon `outcome_route` 同步扩展）；
 6. `decision_request` 落库与 `decision.respond` RPC（`decision_request_v1`）；
@@ -111,29 +110,27 @@ capability 投影为准；查询不到该 capability 时一律按未声明处理
 ```text
 实现缺陷（代码/测试/证据与冻结计划不符）
   → Reviewer BLOCKED：task.handoff reviewer_blocked
-    → daemon 在同一事务原子追加 provenance-bound fix_defect（当前已实现的唯一自动路径）
+    → daemon 在同一事务原子追加 provenance-bound fix_defect
     → remediation_pending → Executor 领取 → remediation_in_progress
   → Adjudicator 退回：task.handoff adjudicator_returned
     → daemon 在同一主任务原子追加 provenance-bound fix_defect（与 reviewer_blocked 同路径），
       任务回到 in_progress → remediation_pending → Executor 领取
     → daemon 自动路径完整可用；CLI/MCP 显式入口不完整（CLI 无命令、MCP findings 契约错配）
     → 重新查询同一 task；next_action 应返回 remediation_pending 的 fix_defect step；
-      若显式入口缺口影响领取，记录精确 task/verdict/handoff/source-step 治理缺口，
-      交后续 daemon/CLI/MCP 实现任务；不得使用通用 RPC、伪造 step 或自行声称 remediation_pending
+      若投影缺少可领取的整改 step，记录精确 task/verdict/handoff/source-step 治理缺口，
+      交后续实现任务；不得使用通用 RPC、伪造 step 或自行声称 remediation_pending
 
 scope/Contract/架构缺陷（计划边界、拆分方式、验收目标、依赖或架构选择错误）
   → post-cutover：replan → replanning_pending → Planner
   → pre-cutover（临时桥接，如实反映 daemon 固定路由）：
-      1. Reviewer 用 reviewer_blocked 提交；daemon 原子追加 fix_defect，finding.owner_route
-         必须写 planner；
-      2. Executor 领取该 fix_defect 后按 owner_route 复查：确认计划缺陷时不得实施代码、
-         不得完成该 step，立即改交 executor_blocked_to_user 升级用户
-         （next_role=user，reason 写明计划缺口与 finding_id）；
-      3. Adjudicator 用 adjudicator_returned 提交后重新查询同一 task；由于当前没有受支持的
-         remediation bridge，若仍为 READY/ADJUDICATE，记录治理实现缺口并等待后续
-         daemon/CLI/MCP 修复，不得伪造可领取的 Executor step。
-    该桥接是 pre-cutover 唯一合法升级路径——daemon 尚未提供 reviewer/adjudicator→user 路由，
-    Reviewer/Adjudicator 也不能冒用 executor_blocked_to_user（from_role 校验拒绝）。
+      1. Reviewer 用 reviewer_blocked、Adjudicator 用 adjudicator_returned 提交；daemon 同事务追加
+         fix_defect 并固定路由 Executor。计划缺陷的 finding.owner_route 必须写 planner；
+      2. 两种退回提交后均重新查询同一 task，核对 remediation_pending 与可领取的 Executor step。
+         CLI/MCP 显式入口缺口独立记录；投影缺失时记录精确治理缺口，不得合成 Executor step；
+      3. Executor 按 owner_route 复查确认计划缺陷后，不实施代码，不完成该 fix_defect，
+         将计划缺口、finding_id 与所需 capability 交 Planner/内部治理维护路径。
+    next_role=user 仅适用于实际业务决策、外部事实、验收或敏感授权；Reviewer 与 Adjudicator
+    均不得提交 executor_blocked_to_user（from_role 校验拒绝）。
 ```
 
 判定责任：Reviewer/Adjudicator 在 finding 中写明归属（实现缺陷 → Executor；计划缺陷 → Planner）；

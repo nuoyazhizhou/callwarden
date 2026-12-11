@@ -35,32 +35,56 @@
       "template_id": "cw.aprime.executor.startup.v4",
       "kind": "role",
       "role": "executor",
+      "routes": [],
+      "path": "current/executor_v4.md",
+      "content_sha256": "sha256:bdae65f57cc8d1a632bfcdb4be80f4b7574845c2cb01f1cfc762899f481e8155"
+    },
+    {
+      "template_id": "cw.aprime.executor.startup.v5",
+      "kind": "role",
+      "role": "executor",
       "routes": [
         "READY/CLAIM",
         "READY/REVISE"
       ],
-      "path": "current/executor_v4.md",
-      "content_sha256": "sha256:bdae65f57cc8d1a632bfcdb4be80f4b7574845c2cb01f1cfc762899f481e8155"
+      "path": "current/executor_v5.md",
+      "content_sha256": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed"
     },
     {
       "template_id": "cw.aprime.reviewer.startup.v4",
       "kind": "role",
       "role": "reviewer",
+      "routes": [],
+      "path": "current/reviewer_v4.md",
+      "content_sha256": "sha256:3adafdad4369812a02376ce09782bf57f2ab192e3455ee24d7c9f51b64d90814"
+    },
+    {
+      "template_id": "cw.aprime.reviewer.startup.v5",
+      "kind": "role",
+      "role": "reviewer",
       "routes": [
         "READY/REVIEW"
       ],
-      "path": "current/reviewer_v4.md",
-      "content_sha256": "sha256:3adafdad4369812a02376ce09782bf57f2ab192e3455ee24d7c9f51b64d90814"
+      "path": "current/reviewer_v5.md",
+      "content_sha256": "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3"
     },
     {
       "template_id": "cw.aprime.adjudicator.startup.v4",
       "kind": "role",
       "role": "adjudicator",
+      "routes": [],
+      "path": "current/adjudicator_v4.md",
+      "content_sha256": "sha256:9819b0383ff608a3b9a11115d712ddf8d02299e683f3b587cec169b70bb4ef5a"
+    },
+    {
+      "template_id": "cw.aprime.adjudicator.startup.v5",
+      "kind": "role",
+      "role": "adjudicator",
       "routes": [
         "READY/ADJUDICATE"
       ],
-      "path": "current/adjudicator_v4.md",
-      "content_sha256": "sha256:9819b0383ff608a3b9a11115d712ddf8d02299e683f3b587cec169b70bb4ef5a"
+      "path": "current/adjudicator_v5.md",
+      "content_sha256": "sha256:88ea86e22230c01cc1a25c185e352ba5eeb3149e01ba21235c24ccde869de288"
     },
     {
       "template_id": "cw.aprime.planner.startup.v1",

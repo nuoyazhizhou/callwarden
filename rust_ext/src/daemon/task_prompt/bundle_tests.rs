@@ -10,60 +10,61 @@ use serde_json::{json, Value};
 use crate::daemon::task_prompt::bundle::compile_bundle;
 use crate::daemon::task_prompt::canonical::canonical_json;
 use crate::daemon::task_prompt::render_tests::{
-    fixture_context, GOLDEN_GENERATED_AT, ADJ_V1_HASH, EXEC_V1_HASH, EXEC_V4_HASH, REV_V1_HASH,
+    fixture_context, ADJ_V1_HASH, ADJ_V4_HASH, ADJ_V5_HASH, EXEC_V1_HASH, EXEC_V4_HASH,
+    EXEC_V5_HASH, GOLDEN_GENERATED_AT, REV_V1_HASH, REV_V4_HASH, REV_V5_HASH,
 };
 use crate::daemon::task_prompt::route::ROLE_PROMPTS_MANIFEST_SHA256;
 
 /// Golden 冻结 hash（spec §11.2）。首次运行打印，随后冻结。
-/// 当前值 = 提示词三层整合（executor v4 漂移句修正 + 模板指针化）后的重冻结。
+/// v5 资产加入后重冻结已有七个 bundle shape。
 const GOLDEN_EXECUTOR_LEGACY: Option<(&str, &str, &str, &str, &str)> = Some((
     "sha256:663807e4ab7567fe44c39d96df38e45a698d08166409c3fbc52c2740e19a567d",
     "sha256:59a459f7786097c671d48fbeec6e361c12d7a95bdec4e3722169d68d5d6a73f6",
-    "sha256:ca00503fd550ad9d07b542140160bab32263e87e967296e1cdbd735f7a96740d",
+    "sha256:891ba0c5bf995961d13d3cb471bcae9300c0aec49cdc42aca21019dc4bde449b",
     "sha256:1af10505b9319819c6c44a867478622c1bf05cc93417610bd143d46cc6df2d95",
-    "sha256:1520099a81c94366635f07d3e207fc7252cf64ce233b131099620f2effde6a26",
+    "sha256:bc909bc5cc210b00d402b6decce4e9738ec053910b5fffcce727a1c34776800d",
 ));
 const GOLDEN_REVIEWER_LEGACY: Option<(&str, &str, &str, &str, &str)> = Some((
     "sha256:663807e4ab7567fe44c39d96df38e45a698d08166409c3fbc52c2740e19a567d",
     "sha256:6415033d8f134392de16fca130bfb762cb6c70d9f466c770ec18a20fc4ce139e",
-    "sha256:15e85a708af0c512689d8fa36ccb01e78d96e5c4e3d51a90053093cbe073681e",
+    "sha256:5816eb8a47a7a9737f1e60863e4c13b70fcbfb3bbd9c22f57206b2e28d6ccb45",
     "sha256:1eac28014ac0c1aa8fc14ab8e03898283a646c1ebfb3baf7e69a3646c02de857",
-    "sha256:15aff6c859a042c85adcca24a90fdadc4c097869437824a017d43f55dbff3bd2",
+    "sha256:71b0d7a763cc79c8aa0ea3d8c92c417eb09322245b96c8d87bd9b32b45619772",
 ));
 const GOLDEN_ADJUDICATOR_LEGACY: Option<(&str, &str, &str, &str, &str)> = Some((
     "sha256:663807e4ab7567fe44c39d96df38e45a698d08166409c3fbc52c2740e19a567d",
     "sha256:42a5f1defa81008b009058c1baf5d1a14b3ef4521e291b7b55c19bb473a77c3e",
-    "sha256:5c178fefeceae5f0966f52fc5e4a2411ac74c89df3854f7024edf45a76acff7d",
+    "sha256:c78d256b93c09aaf3ef96ab337a897ce06448f6ca9abeb273df57517f79c095d",
     "sha256:69c477c47acb68925c4f981e08553cb3f6856c6d2c926c4e141bd9d00f83ada6",
-    "sha256:b914fd89f5a1b4176c68fd5240437c7490e5e119e8e6a5593c2fd73f13f07374",
+    "sha256:90c5b5c7aabcec8fdb5996a752db4c21c799201859477e401207e005be9ecd7f",
 ));
 const GOLDEN_EXECUTOR_CURRENT: Option<(&str, &str, &str, &str, &str)> = Some((
     "sha256:663807e4ab7567fe44c39d96df38e45a698d08166409c3fbc52c2740e19a567d",
     "sha256:bdae65f57cc8d1a632bfcdb4be80f4b7574845c2cb01f1cfc762899f481e8155",
-    "sha256:90de9c81a452621bc2616d52614b91a165094888452a0568ea0b194a7d1f328d",
+    "sha256:46d40888ef2acda0cf7a5eb063e0cb672cedf4734beb8a5a190c7345cb0e803c",
     "sha256:d4b89b89a9846cd1f02095e9c762861b7838d3e9686f41a841a9312a2e2ffdb5",
-    "sha256:a056dcf9b8b68cc75444df04ff214d6043a014de68028116fc1aa754fa15f939",
+    "sha256:23d8ef0272360d149aebe5d5acb01ebe7c92abcebf6b295c366d6ae71c21b747",
 ));
 const GOLDEN_BLOCKED: Option<(&str, &str, &str, &str, &str)> = Some((
     "sha256:663807e4ab7567fe44c39d96df38e45a698d08166409c3fbc52c2740e19a567d",
     "sha256:80805d678832126ca1c5cad76cc474b0b896e9431182ffdea9f023078b9c3b85",
-    "sha256:608e56b56c1d6606759850d4500404cc4c4f2e9d688594d2ef3df916ede95e22",
+    "sha256:ae033eb0319c8dbe6085cf76f9d7f9df8700572c5d35758550b53cbfc94e8ac2",
     "sha256:b462a9eefbf8fa012a2ef9c9bed22465e6bd4fe2ec066b9ff8e279da19a1af6a",
-    "sha256:0f31825e8ec8f2e573ddb84887017f140f99099c8833ce51601c1a1a62412cef",
+    "sha256:2b74358dc3f389b2c0b2e123e2a5411eb9650effea7f5d833d06ded4466aae6e",
 ));
 const GOLDEN_WAITING: Option<(&str, &str, &str, &str, &str)> = Some((
     "sha256:663807e4ab7567fe44c39d96df38e45a698d08166409c3fbc52c2740e19a567d",
     "sha256:56874c7329c9c62bac92ddd4be9720a04417a585f904de1d484f8abc7653f56b",
-    "sha256:044fa14d4f588ee477f9477040c1e0d8a42fc467aba979d780617cbfab1dd2b3",
+    "sha256:d928a2e197921658a0c15eec2043a8403fdbe9941d281aa0a9d3d8c069079101",
     "sha256:64f19dfebb58fc43fb64235aebb34dc2a9d275937b5ff4d808e35920f7fc4b63",
-    "sha256:8d6c47f9621ea065753670137e2217bf6d4f0484832b113ceb64f6835301fea0",
+    "sha256:6447b2631991ee31ae1c08e08d4cd629942086b1d4c5a98a96fa8c41cd144464",
 ));
 const GOLDEN_TERMINAL: Option<(&str, &str, &str, &str, &str)> = Some((
     "sha256:663807e4ab7567fe44c39d96df38e45a698d08166409c3fbc52c2740e19a567d",
     "sha256:450a850620529dd9a2fa1b1f6e791a6a2f4de6cfcac2d1affbe4473142d6257a",
-    "sha256:d1f95cc4cced2e3de4cf754a71dabdeb7afb44af95f3d129a25a793b32edcbcb",
+    "sha256:ae0b1177388f1d57dc0e366a6d514da8e24d9d8ee71e09894a33fe33a8f5f3da",
     "sha256:6f030c61d770be7a6474a07db7b9586500b64d42e1d46af4d8c985ab980faa11",
-    "sha256:620362134e6a610e1fe8e9f3109310d2657aa5460bb315b27b5ab216b2fee698",
+    "sha256:f4186152bfcf45852d44acc488ac4389dce705f710a8a4d579e4d2d6f5bba09d",
 ));
 
 fn bundle_for(context: &Value) -> Value {
@@ -122,6 +123,43 @@ fn task_prompt_renderer_bundle_matches_role_prompt_bundle_v1_schema() {
     assert_eq!(bundle["authorization"]["mutation_recheck_required"], json!(true));
     // generated_at 只显示，不参与 hash（§9.7）。
     assert_eq!(bundle["generated_at"], json!(GOLDEN_GENERATED_AT));
+}
+
+#[test]
+fn task_prompt_renderer_bundle_compiles_v5_routes_and_exact_v4_pins() {
+    for (action, role, title, v4_hash, v5_hash, v5_text) in [
+        (
+            "CLAIM", "executor", "Executor", EXEC_V4_HASH, EXEC_V5_HASH,
+            "记录内部 capability/governance gap",
+        ),
+        (
+            "REVISE", "executor", "Executor", EXEC_V4_HASH, EXEC_V5_HASH,
+            "保留未完成的 step",
+        ),
+        (
+            "REVIEW", "reviewer", "Reviewer", REV_V4_HASH, REV_V5_HASH,
+            "block verdict 必须携带至少一个结构化 finding",
+        ),
+        (
+            "ADJUDICATE", "adjudicator", "Adjudicator", ADJ_V4_HASH, ADJ_V5_HASH,
+            "pass verdict 允许空 findings 数组",
+        ),
+    ] {
+        for (version, hash) in [(4, v4_hash), (5, v5_hash)] {
+            let id = format!("cw.aprime.{role}.startup.v{version}");
+            let context = fixture_context("READY", action, Some(role), Some((&id, hash)));
+            let bundle = bundle_for(&context);
+            assert_eq!(bundle["template"]["source"], json!("role_contract"));
+            assert_eq!(bundle["template"]["body_template_id"], json!(id));
+            assert_eq!(bundle["template"]["body_template_hash"], json!(hash));
+            assert_eq!(bundle["routing"]["action"], json!(action));
+            let text = bundle["prompt"]["text"].as_str().expect("compiled prompt text");
+            assert!(text.contains(&format!("{title} v{version}")), "{action} v{version}");
+            if version == 5 {
+                assert!(text.contains(v5_text), "missing v5 {action} instruction");
+            }
+        }
+    }
 }
 
 #[test]
@@ -198,9 +236,9 @@ fn task_prompt_renderer_bundle_hash_covers_minimal_closure_only() {
 // 守卫测试会以可操作提示先行失败。
 
 /// manifest_hash 冻结记录值（重冻结时与 ROLE_PROMPTS_MANIFEST_SHA256 同步更新）。
-/// 当前值 = 提示词三层整合（executor v4 content_sha256 更新）之后的 manifest 裸字节 hash。
+/// v5 资产加入并将 v4 保留为精确 pin 后的 manifest 裸字节 hash。
 const GOLDEN_MANIFEST_HASH_AT_FREEZE: &str =
-    "sha256:12cc8aa5b211af04baa28f3fcbc1e332de8713e163ddac1900aeabfb8d4a4a9c";
+    "sha256:1abfd3743913905fe35877350e22d9b06e2f60a8da074ce2976bb3cc0e53e9ae";
 
 fn assert_golden(
     name: &str,
@@ -281,6 +319,7 @@ fn task_prompt_renderer_same_snapshot_100x_byte_determinism() {
         assert_eq!(first.bundle["bundle_hash"], again.bundle["bundle_hash"]);
         assert_eq!(first.bundle["context_hash"], again.bundle["context_hash"]);
     }
+}
 
 /// TP-11G 2a-P0-B：manifest_hash 漂移守卫（无声漂移 → 可操作早期失败）。
 ///
@@ -299,5 +338,3 @@ fn task_prompt_golden_manifest_hash_drift_guard() {
          + GOLDEN_MANIFEST_HASH_AT_FREEZE"
     );
 }
-}
-

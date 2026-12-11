@@ -24,6 +24,17 @@ pub const ADJ_V1_HASH: &str =
 pub const EXEC_V4_HASH: &str =
     "sha256:bdae65f57cc8d1a632bfcdb4be80f4b7574845c2cb01f1cfc762899f481e8155";
 
+pub const REV_V4_HASH: &str =
+    "sha256:3adafdad4369812a02376ce09782bf57f2ab192e3455ee24d7c9f51b64d90814";
+pub const ADJ_V4_HASH: &str =
+    "sha256:9819b0383ff608a3b9a11115d712ddf8d02299e683f3b587cec169b70bb4ef5a";
+pub const EXEC_V5_HASH: &str =
+    "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed";
+pub const REV_V5_HASH: &str =
+    "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3";
+pub const ADJ_V5_HASH: &str =
+    "sha256:88ea86e22230c01cc1a25c185e352ba5eeb3149e01ba21235c24ccde869de288";
+
 pub const GOLDEN_GENERATED_AT: &str = "2026-09-06T12:00:00Z";
 pub const GOLDEN_WATERMARK: i64 = 123;
 

@@ -18,7 +18,7 @@ use role_prompt_validator::{
     LEGACY_EXCEPTION_TEMPLATE_ID,
 };
 use sha2::{Digest, Sha256};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -38,6 +38,25 @@ const FROZEN_LEGACY: [(&str, &str, &str); 3] = [
         "cw.aprime.adjudicator.startup.v1",
         "legacy/adjudicator_startup_v1.md",
         "42a5f1defa81008b009058c1baf5d1a14b3ef4521e291b7b55c19bb473a77c3e",
+    ),
+];
+
+// v4 bodies remain available for historical exact contract pins.
+const FROZEN_V4: [(&str, &str, &str); 3] = [
+    (
+        "cw.aprime.executor.startup.v4",
+        "current/executor_v4.md",
+        "bdae65f57cc8d1a632bfcdb4be80f4b7574845c2cb01f1cfc762899f481e8155",
+    ),
+    (
+        "cw.aprime.reviewer.startup.v4",
+        "current/reviewer_v4.md",
+        "3adafdad4369812a02376ce09782bf57f2ab192e3455ee24d7c9f51b64d90814",
+    ),
+    (
+        "cw.aprime.adjudicator.startup.v4",
+        "current/adjudicator_v4.md",
+        "9819b0383ff608a3b9a11115d712ddf8d02299e683f3b587cec169b70bb4ef5a",
     ),
 ];
 
@@ -66,28 +85,31 @@ fn walk_files(dir: &Path, out: &mut Vec<PathBuf>) {
 fn role_prompt_assets_prod_tree_validates_fail_closed() {
     let out = validate_assets_tree(&assets_root()).expect("production tree must validate");
     assert!(out.manifest_present, "manifest must be present post-RP-02");
-    assert_eq!(out.templates.len(), 10);
+    assert_eq!(out.templates.len(), 13);
 
     let roles = out.templates.iter().filter(|t| t.kind == "role").count();
     let systems = out.templates.iter().filter(|t| t.kind == "system").count();
-    assert_eq!(roles, 7);
+    assert_eq!(roles, 10);
     assert_eq!(systems, 3);
 
     // §11.1(4) route-coverage semantics (SR-02 Option B): exactly the 4
     // action-ready routes covered, each owned once.
-    let mut covered: BTreeSet<String> = BTreeSet::new();
+    let mut covered = BTreeMap::new();
     for t in &out.templates {
         for r in &t.routes {
-            assert!(covered.insert(r.clone()), "route {r:?} owned twice");
+            assert!(
+                covered.insert(r.as_str(), t.template_id.as_str()).is_none(),
+                "route {r:?} owned twice"
+            );
         }
     }
     assert_eq!(
         covered,
-        BTreeSet::from([
-            "READY/CLAIM".to_string(),
-            "READY/REVISE".to_string(),
-            "READY/REVIEW".to_string(),
-            "READY/ADJUDICATE".to_string(),
+        BTreeMap::from([
+            ("READY/CLAIM", "cw.aprime.executor.startup.v5"),
+            ("READY/REVISE", "cw.aprime.executor.startup.v5"),
+            ("READY/REVIEW", "cw.aprime.reviewer.startup.v5"),
+            ("READY/ADJUDICATE", "cw.aprime.adjudicator.startup.v5"),
         ])
     );
 
@@ -113,6 +135,18 @@ fn role_prompt_assets_legacy_bytes_match_frozen_spec() {
     for (id, rel, want) in FROZEN_LEGACY {
         let got = sha256_file(&root.join(rel));
         assert_eq!(got, want, "legacy asset {id} ({rel}) drifted from frozen §7.2 hash");
+    }
+}
+
+#[test]
+fn role_prompt_assets_v4_are_byte_frozen_exact_pins() {
+    let root = assets_root();
+    let out = validate_assets_tree(&root).expect("production tree must validate");
+    for (id, path, sha) in FROZEN_V4 {
+        let template = out.templates.iter().find(|entry| entry.template_id == id).expect(id);
+        assert_eq!(template.path, path);
+        assert!(template.routes.is_empty(), "{id} must be contract-pin-only");
+        assert_eq!(sha256_file(&root.join(path)), sha, "frozen v4 body for {id}");
     }
 }
 

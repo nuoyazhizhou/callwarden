@@ -65,7 +65,7 @@ pub struct TemplateEntry {
     pub routes: &'static [&'static str],
 }
 
-/// 编译期模板 registry（§7.3 生产资源全集，10 模板）。
+/// 编译期模板 registry（§7.3 生产资源全集）。
 pub static TEMPLATE_REGISTRY: &[TemplateEntry] = &[
     TemplateEntry {
         template_id: "cw.aprime.executor.startup.v1",
@@ -93,6 +93,13 @@ pub static TEMPLATE_REGISTRY: &[TemplateEntry] = &[
         path: "current/executor_v4.md",
         body: include_str!("../../../resources/role_prompts/v1/current/executor_v4.md"),
         kind: TemplateKind::Role("executor"),
+        routes: &[],
+    },
+    TemplateEntry {
+        template_id: "cw.aprime.executor.startup.v5",
+        path: "current/executor_v5.md",
+        body: include_str!("../../../resources/role_prompts/v1/current/executor_v5.md"),
+        kind: TemplateKind::Role("executor"),
         routes: &["READY/CLAIM", "READY/REVISE"],
     },
     TemplateEntry {
@@ -100,12 +107,26 @@ pub static TEMPLATE_REGISTRY: &[TemplateEntry] = &[
         path: "current/reviewer_v4.md",
         body: include_str!("../../../resources/role_prompts/v1/current/reviewer_v4.md"),
         kind: TemplateKind::Role("reviewer"),
+        routes: &[],
+    },
+    TemplateEntry {
+        template_id: "cw.aprime.reviewer.startup.v5",
+        path: "current/reviewer_v5.md",
+        body: include_str!("../../../resources/role_prompts/v1/current/reviewer_v5.md"),
+        kind: TemplateKind::Role("reviewer"),
         routes: &["READY/REVIEW"],
     },
     TemplateEntry {
         template_id: "cw.aprime.adjudicator.startup.v4",
         path: "current/adjudicator_v4.md",
         body: include_str!("../../../resources/role_prompts/v1/current/adjudicator_v4.md"),
+        kind: TemplateKind::Role("adjudicator"),
+        routes: &[],
+    },
+    TemplateEntry {
+        template_id: "cw.aprime.adjudicator.startup.v5",
+        path: "current/adjudicator_v5.md",
+        body: include_str!("../../../resources/role_prompts/v1/current/adjudicator_v5.md"),
         kind: TemplateKind::Role("adjudicator"),
         routes: &["READY/ADJUDICATE"],
     },

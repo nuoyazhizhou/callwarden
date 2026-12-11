@@ -7,7 +7,8 @@ use crate::daemon::task_prompt::route::{
     route_and_select, verify_registry_integrity, TemplateKind, E_TASK_PROMPT_UNSUPPORTED_ACTION,
 };
 use crate::daemon::task_prompt::render_tests::{
-    err_code, fixture_context, ADJ_V1_HASH, EXEC_V1_HASH, EXEC_V4_HASH, REV_V1_HASH,
+    err_code, fixture_context, ADJ_V1_HASH, EXEC_V1_HASH, EXEC_V4_HASH, EXEC_V5_HASH,
+    REV_V1_HASH,
 };
 
 fn route_ok(context: &Value) -> (String, String, String) {
@@ -33,9 +34,9 @@ fn task_prompt_renderer_registry_integrity_matches_generated_constants() {
 }
 
 #[test]
-fn task_prompt_renderer_registry_covers_all_ten_templates() {
+fn task_prompt_renderer_registry_covers_all_thirteen_templates() {
     use crate::daemon::task_prompt::route::TEMPLATE_REGISTRY;
-    assert_eq!(TEMPLATE_REGISTRY.len(), 10);
+    assert_eq!(TEMPLATE_REGISTRY.len(), 13);
     let system: Vec<_> = TEMPLATE_REGISTRY
         .iter()
         .filter(|t| matches!(t.kind, TemplateKind::System))
@@ -45,6 +46,20 @@ fn task_prompt_renderer_registry_covers_all_ten_templates() {
     for t in &system {
         assert!(t.routes.is_empty(), "system template {} must not route", t.template_id);
     }
+
+    let declared_routes: Vec<_> = TEMPLATE_REGISTRY
+        .iter()
+        .filter(|entry| !entry.routes.is_empty())
+        .map(|entry| (entry.template_id, entry.routes))
+        .collect();
+    assert_eq!(
+        declared_routes,
+        [
+            ("cw.aprime.executor.startup.v5", &["READY/CLAIM", "READY/REVISE"][..]),
+            ("cw.aprime.reviewer.startup.v5", &["READY/REVIEW"][..]),
+            ("cw.aprime.adjudicator.startup.v5", &["READY/ADJUDICATE"][..]),
+        ]
+    );
 }
 
 // ------------------------------------------------------------ state machine
@@ -81,9 +96,26 @@ fn task_prompt_renderer_route_maps_ready_revise_review_adjudicate() {
 
 #[test]
 fn task_prompt_renderer_route_selects_current_v4_contract_template() {
-    // current 模板带 action route：READY/CLAIM 命中 executor v4 routes。
+    // v4 没有 action route，仍可由 Role Contract 精确 pin。
     let context = fixture_context("READY", "CLAIM", Some("executor"), Some(("cw.aprime.executor.startup.v4", EXEC_V4_HASH)));
     assert_eq!(route_ok(&context).1, "cw.aprime.executor.startup.v4");
+}
+
+#[test]
+fn task_prompt_renderer_selection_requires_exact_v4_and_v5_pins() {
+    let v4_id = "cw.aprime.executor.startup.v4";
+    let v5_id = "cw.aprime.executor.startup.v5";
+    for (id, wrong_hash) in [(v4_id, EXEC_V5_HASH), (v5_id, EXEC_V4_HASH)] {
+        let context = fixture_context("READY", "CLAIM", Some("executor"), Some((id, wrong_hash)));
+        assert_eq!(route_err(&context), "E_TASK_PROMPT_TEMPLATE_HASH_MISMATCH");
+    }
+    let unknown = fixture_context(
+        "READY",
+        "CLAIM",
+        Some("executor"),
+        Some(("cw.aprime.executor.startup.v6", EXEC_V5_HASH)),
+    );
+    assert_eq!(route_err(&unknown), "E_TASK_PROMPT_TEMPLATE_NOT_FOUND");
 }
 
 #[test]
@@ -105,7 +137,15 @@ fn task_prompt_renderer_route_maps_system_kinds() {
 #[test]
 fn task_prompt_renderer_route_hard_errors_on_ready_plan_and_unknown_routes() {
     // READY/PLAN：v1 不合成 Planner 派工（planner_governance_v1 未声明）。
-    let plan = fixture_context("READY", "PLAN", Some("planner"), None);
+    let plan = fixture_context(
+        "READY",
+        "PLAN",
+        Some("planner"),
+        Some((
+            "cw.aprime.planner.startup.v1",
+            "sha256:73e74e2c615a6a6a7da1ae2a329bb6e0e18a0071ec51bf593d15308f75237539",
+        )),
+    );
     assert_eq!(route_err(&plan), E_TASK_PROMPT_UNSUPPORTED_ACTION);
     // 未知 decision / 未知 action。
     let unknown_decision = fixture_context("PENDING", "CLAIM", Some("executor"), None);
@@ -168,13 +208,13 @@ fn task_prompt_renderer_selection_rejects_role_and_route_mismatch() {
     // manifest role 与 next-action 不匹配（§7.1-6）。
     let role_mismatch = fixture_context("READY", "REVIEW", Some("reviewer"), Some(("cw.aprime.executor.startup.v4", EXEC_V4_HASH)));
     assert_eq!(route_err(&role_mismatch), "E_TASK_PROMPT_TEMPLATE_ROUTE_MISMATCH");
-    // current 模板 route 对不匹配：executor v4 不路由 READY/REVIEW。
-    let route_mismatch = fixture_context("READY", "REVIEW", Some("reviewer"), Some(("cw.aprime.reviewer.startup.v4", "sha256:0000000000000000000000000000000000000000000000000000000000000000")));
-    let err = route_err(&route_mismatch);
-    assert!(
-        err == "E_TASK_PROMPT_TEMPLATE_HASH_MISMATCH" || err == "E_TASK_PROMPT_TEMPLATE_ROUTE_MISMATCH",
-        "reviewer v4 on REVIEW must hash-check first; got {err}"
+    let v5_role_mismatch = fixture_context(
+        "READY",
+        "REVIEW",
+        Some("reviewer"),
+        Some(("cw.aprime.executor.startup.v5", EXEC_V5_HASH)),
     );
+    assert_eq!(route_err(&v5_role_mismatch), "E_TASK_PROMPT_TEMPLATE_ROUTE_MISMATCH");
 }
 
 #[test]
