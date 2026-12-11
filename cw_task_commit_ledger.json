@@ -6371,31 +6371,65 @@
     "commit_id": "b3d468b5b2064573e608df92cae102b8fbc37922",
     "status": "new_in_master",
     "scope": "#4 snapshot 死代码清理（daemon_client.py _ensure_snapshot 自动发布死分支删除 + snapshot_manager.py 5 个不可达方法退化）+ #5 run_t2_t3_evidence.py 自检块移除 callwarden_core 硬依赖",
-    "report_request_ids": ["req-d70744916c48", "req-04d08eb41fd9", "req-90dbcb4a1a1f"],
+    "report_request_ids": [
+      "req-d70744916c48",
+      "req-04d08eb41fd9",
+      "req-90dbcb4a1a1f"
+    ],
     "evidence_sha256": "85a3cd91ee54bbc18f3fc6a8e6445dad38a3778ceaa394ef05e7c00545612e1a",
     "verified_status": "3/3 steps done; 53 pinned tests passed; convergence（除 t4 环境性超时）exit 0; py_compile/ruff OK; capture-diff 因 daemon 缺 workspace_scan_runs 表失败（已知缺口，留痕）",
     "note": "message 内嵌 task_id; .trae-cn/evidence/ 下 3 个证据文件未纳入提交（与前轮一致）; test_t4_multi_workspace_agent daemon 连接超时为环境性既有问题"
-  }
-,
+  },
   "t1796882547146_skip_ledger_recalc_20261210": {
     "task_id": "T-1796882547146-05c056ac",
     "commit_id": "11fe701b9c0c6d4d4c0741692e0a486303b3ce31",
     "status": "new_in_master",
     "scope": "docs/testing/planning/skip/site_reviews.json（重算 320 站点账本）; docs/testing/planning/skip/AUDIT_CONTRACT.md（§3/§4/§5 口径 + §11 重算记录）; docs/testing/planning/skip/runtime_mapping.schema.json; docs/testing/planning/skip/validate_skip.py; docs/testing/registration/source_baseline.json（两 pin）",
-    "report_request_ids": ["req-614b5e5f4394", "req-312f2091f41e", "req-9a6c14fb599d"],
+    "report_request_ids": [
+      "req-614b5e5f4394",
+      "req-312f2091f41e",
+      "req-9a6c14fb599d"
+    ],
     "evidence_sha256": "236721a2f7e13a2f112611f9d460a4b273975528e91c4568ade40c321df2517d",
     "verified_status": "4/4 steps done; validate_skip --self-check 27/27 PASS（原 4 FAIL 清零）; --verify-reviews 10/10 PASS + 1 设计内 WARN（human_review_not_started）; gen_test_cases --check 在 git archive HEAD 干净导出 PASS（提交时共享工作树因相邻任务 merge 的 UU 冲突标记暂不可运行，非本卡改动）; adjudicator 退回补登本台账（fix_defect S-a0abd25b89c8f37dce150a10）",
     "note": "message 内嵌 task_id; mid-merge 下 plumbing 路径限定提交（tree 04cf1e52），merge 随后由 c241a42c 完成合并，11fe701b 在 HEAD 血统中; 本条目为 fix_defect 补登（adjudicator_returned req-handoff-20261210-adj1）"
-  }
-,
+  },
   "t1795504185310_mcp_gateway_remediation_20261211": {
     "task_id": "T-1795504185310-2623eb98",
     "commit_id": "8fa2dd6fb2a6f838e8ca774c62bcd6882cec5f14",
     "status": "new_in_master",
     "scope": "tests/test_mcp_http_gateway.py（test_all_equals_full_registry 数量断言 244→动态化 len(expected)，重应用被丢弃的本地提交 6c1d8d9 的修复）",
-    "report_request_ids": ["req-stepresolve-20261211-mcp1"],
+    "report_request_ids": [
+      "req-stepresolve-20261211-mcp1"
+    ],
     "evidence_sha256": "7949745d1c10508cd6a22a3c03316ccb90665ad5f8517df831d1bb6db7791804",
     "verified_status": "fix_defect S-1795504185327-27332fbc test 步骤 resolve（event 23777）：pytest tests/test_mcp_http_gateway.py 47 passed exit 0；E2E 形状探针仍受 daemon 授权缺口阻塞（principal 未获 workspace 授权，修复需 daemon 侧权限，与本次改动无关）",
     "note": "message 内嵌 task_id; failed step S-1795504185327-27332fbc 的 remediation 提交 6c1d8d9 原不在 HEAD 血统中（本地增量被丢弃），本提交重新应用同内容修复并 resolve 进入 review"
+  },
+  "t1796869482702_ledger_drift_remediation_20261210": {
+    "task_id": "T-1796869482702-383d8b24",
+    "commit_id": "b7ac92a8080b7efd6efb9c947089990ba17d2977",
+    "status": "new_in_master",
+    "scope": "P1 账本工具数漂移整改：docs/testing/manifests/mcp/mcp_tools.json 248→257（9 个 graph_model_* 工具入账）；server/query_budget.py 模块 docstring PyO3 旧表述→纯 Python 当前态；pyproject.toml 清理 7 条指向已删测试文件的陈旧 F401 豁免",
+    "report_request_ids": [],
+    "evidence_sha256": "bfdee0f9b1c4cbe962fc5a74f219e5fe444a4e7bddfad81f7f2c69184a5d4215",
+    "verified_status": "4/4 steps done；reviewer r2 PASS（V-71d5f58f0b26bc7f85fc9474，2 findings 均非阻断）；adjudicator 独立终审 ACCEPT；lifecycle=closed / workflow=completed",
+    "note": "补登：reviewer finding#2 指出原执行流未登台账，adjudicator 终审时随证据提交一并补登。相邻 STATIC_AUDIT.json 漂移仅 1 行（tests/test_mcp_http_gateway.py 输入 hash），由相邻任务 T-1795504185310-2623eb98 提交 8fa2dd6f（2026-12-11 11:07:55）晚于本提交约 23h 引入，归相邻任务后续重生账本时收口，不属本任务 scope",
+    "executor": "legacy SID executor（daemon 事件未含结构化 agent 身份）",
+    "updated_at": "2026-12-11"
+  },
+  "t1796869482702_adjudicator_finalization_20261211": {
+    "task_id": "T-1796869482702-383d8b24",
+    "commit_id": "48d6992f763452324f4ae3f9441c897e49ce29f8",
+    "status": "new_in_master",
+    "scope": "adjudicator finalization evidence manifest（独立复核 4 条 pass verdicts、2 findings 归因核验、apply/close/next_action 读取结果）",
+    "report_request_ids": [
+      "req-T-1796869482702-383d8b24-reviewer-pass-r2-s3"
+    ],
+    "evidence_sha256": "3668ea1aca81844ea49fe960109a35d6076c12369880813af76bc08caaea8dfe",
+    "verified_status": "lifecycle=closed / workflow=completed / next_action=COMPLETE / COMPLETE_CONFIRMED",
+    "note": "apply lease L-c2dfd254d119bac9 fencing=2；close lease L-0376aae260c454f8 fencing=3（apply 租约未跨 shell 持久，按 daemon 语义重取，旧 token 因 fencing 递增自然失效）；raw token 依纪律不落盘",
+    "executor": "cw-alm-adjudicator / inst-20261211-adj1 / sess-20261211-alm-adjudication-r1",
+    "updated_at": "2026-12-11"
   }
 }
