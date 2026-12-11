@@ -6431,5 +6431,21 @@
     "note": "apply lease L-c2dfd254d119bac9 fencing=2；close lease L-0376aae260c454f8 fencing=3（apply 租约未跨 shell 持久，按 daemon 语义重取，旧 token 因 fencing 递增自然失效）；raw token 依纪律不落盘",
     "executor": "cw-alm-adjudicator / inst-20261211-adj1 / sess-20261211-alm-adjudication-r1",
     "updated_at": "2026-12-11"
+  },
+  "t1796975257335_agents_factual_errata_20261211": {
+    "task_id": "T-1796975257335-cba83ca4",
+    "commit_id": "fe3156b4fdcc6f96d80fa71d05f65a88de03d658",
+    "integration_commit_id": "c64e6b065b516e219403b3515bd55b8ba45b124f",
+    "status": "new_in_master",
+    "scope": "AGENTS.md 事实勘误，7 增 8 删。工具和命令数量口径、--parent-id、Rust TopK、PyO3 退役、db/ 与 rust_ext/ 用途。锁策略、MCP 写路径、权威与角色规则逐字保留。",
+    "report_request_id": "req-facts-report-9076e8f7b0d1",
+    "evidence_sha256": "bca578e22180459122a07b6e1f79fe6c1c145c6658ac30a912250edb7eafa73e",
+    "review_verdict_id": "V-85960abfc71f87e6b2f8086f",
+    "adjudication_receipt_sha256": "5128ce83777df47279fbda6bd048dcd823f1dff9ebe913b8137a5dafbee4af65",
+    "apply_request_id": "req-facts-adjudicator-apply-1f7e1dc27e86",
+    "close_request_id": "req-facts-adjudicator-close-1f7e1dc27e86",
+    "verified_status": "closed/completed；Reviewer PASS，独立 Adjudicator 执行 apply 和 close，裁决租约 released。",
+    "note": "冻结补丁同内容提交经合并进入 master。CG-D3 停写观察期未启动生产全量刷新。",
+    "updated_at": "2026-12-11"
   }
 }
