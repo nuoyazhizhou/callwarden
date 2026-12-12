@@ -47,7 +47,7 @@ Handoff: <完成后交给哪个角色>
 | `planner`     | 分析需求、评估复杂度、拆分可执行任务和依赖；对自己创建的任务树治理缺口负责 | 形成/修订计划、创建有完整 Contract 的独立子任务、定义 scope/验收/证据、主动安排治理修复 | 写生产代码、领取 Executor 步骤、review/verdict、apply/close、直连数据库 | Executor（`planner_governance_v1` 未声明时原生派工仍 design-only，但不得把治理缺口转给用户）                                    |
 | `executor`    | 将已规划的原子任务落实为设计、代码、测试和证据                             | 执行冻结 scope、发现回归、提交整改或重规划请求、测试、归档并报告                        | apply/close、伪造证据、扩大已冻结 scope、跳过复杂度预检                 | Reviewer                                                                                                                        |
 | `reviewer`    | 独立审核执行者产物和变更影响半径                                           | 只读核验，记录 in-scope/adjacent/governance findings，且只输出 `PASS` 或 `BLOCKED`      | 修改计划/代码/证据/任务状态、创建整改步骤、apply/close                  | Adjudicator（PASS）、Executor（实现缺陷）；计划缺陷交 Planner/内部治理维护路径，post-cutover 才由 Planner 原生承接              |
-| `adjudicator` | 对 Reviewer 的 PASS 作独立最终复审，并核查完整影响半径                     | 核验全部门禁；接受后以真实 lease 执行 apply/close，或提交带 finding 的退回              | 制定整改计划、修改实现/证据、覆盖历史 verdict、静默忽略相邻缺陷         | 完成；`adjudicator_returned` 当前固定路由 Executor 但无可执行 remediation bridge；post-cutover 按 finding 路由 Executor/Planner |
+| `adjudicator` | 对 Reviewer 的 PASS 作独立最终复审，并核查完整影响半径                     | 核验全部门禁；接受后以真实 lease 执行 apply/close，或提交带 finding 的退回              | 制定整改计划、修改实现/证据、覆盖历史 verdict、静默忽略相邻缺陷         | 完成；`adjudicator_returned` 由 daemon 同事务追加 `fix_defect` 并固定路由 Executor（与 `reviewer_blocked` 同路径）；post-cutover 按 finding 路由 Executor/Planner |
 
 `implementer`、`tester`、`evidence` 是 `executor` 的 legacy 工作模式；`planner` 现在是独立治理角色，
 其 runtime 兼容值仍可由 daemon 映射，但不得退化为 Executor 的隐式规划模式；
@@ -64,6 +64,13 @@ Handoff: <完成后交给哪个角色>
 `planner_governance_v1` 前不可作为现行派工入口（daemon 不接受 planner 合同，也不产生 `READY/PLAN` 派工），
 仅作为目标角色模型的设计参考。旧 v1/v2/v3 文件仅在 `archive/role-loop/templates/legacy/` 以字节级原件
 追溯，不得用于新任务。
+
+版本口径：上述指南只承载过程纪律，文件名与标题中的版本号不代表任务实际使用的模板。实际模板由任务 Role Contract
+钉定的 `prompt_template_id`/`prompt_hash` 精确选择，以 daemon bundle 返回的 `contract.role_contract_prompt_template_id`、
+`template.body_template_id`、`template.body_template_hash` 与 `template.manifest_hash` 为准；不得从本文件、指南文件名或
+提交历史推断当前部署版本。基线默认绑定（`289dfa92`；默认值变更须同步本句）：CLI `cw task create` 与 daemon
+`task.split` 默认钉 legacy `cw.aprime.*.startup.v1`；MCP `task_create` 旧默认只写 `prompt` 字段、缺
+`prompt_template_id`/`prompt_hash`，不构成有效模板绑定，bundle 无法按 exact ID + hash 选模板而 fail closed。
 
 > **Production prompt 来源（RP-09 cutover）：** 各角色启动模板与 `$cw-task-loop` 的 production prompt
 > 唯一来源是 daemon 编译的 Role Prompt Bundle（RPC `task.prompt.compile`，capability
@@ -195,8 +202,8 @@ Planner、Executor、Reviewer 与 Adjudicator 的每一次面向用户、下游�
 路由固定：任务创建 → 规划（用户只提供产品目标/约束，Planner 负责技术规划；post-cutover 由 Planner 原生承接）；Planner 可执行计划 → Executor；Executor 的可审交付 → Reviewer；Reviewer
 `PASS` → Adjudicator；Reviewer `BLOCKED` 按缺陷类别双轨（实现缺陷 → Executor 的 `fix_defect`；
 scope/Contract/架构缺陷 → Planner，pre-cutover 桥接：daemon 先固定路由 Executor，Executor 复查后以
-内部治理路径）；Executor 发现范围问题 → Planner（pre-cutover 记录 capability/governance gap，不把技术问题交用户）；Adjudicator 接受 → `complete`；Adjudicator 退回当前只固定路由
-Executor，bridge 实现前按第 5 条记录治理缺口，post-cutover 才按 finding 归属双轨。`next_role: user` 只在
+内部治理路径）；Executor 发现范围问题 → Planner（pre-cutover 记录 capability/governance gap，不把技术问题交用户）；Adjudicator 接受 → `complete`；Adjudicator 退回由 daemon 同事务追加
+`fix_defect` 并固定路由 Executor（与 Reviewer `BLOCKED` 同路径；pre-cutover 计划缺陷同样由 Executor 复查后走内部治理路径），post-cutover 才按 finding 归属双轨。`next_role: user` 只在
 缺少产品决策、外部事实、验收或敏感授权时使用，且 `reason` 必须写明缺口；技术、数据、环境、Contract、binding 和 daemon 能力问题不得使用。
 Executor→Reviewer、Reviewer PASS→Adjudicator 为 `required`；Reviewer BLOCKED→Executor、
 Adjudicator return→Executor 为 `not_required`（pre-cutover 固定；post-cutover 计划缺陷类才路由 Planner）；accept→complete 及 Executor→user 为
