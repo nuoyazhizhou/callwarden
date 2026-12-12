@@ -6470,5 +6470,27 @@
     "verified_status": "114 项隔离回归通过。独立 Reviewer PASS，独立 Adjudicator apply 和 close，closed/completed/COMPLETE，裁决租约均 released。",
     "note": "CG-D3 停写观察期保持生产 daemon 和图谱索引状态，隔离候选验证后快进本地 master。独立 evidence/snapshot gate 无评估结果。两项非阻塞 finding 保留在 verdict。",
     "updated_at": "2026-12-12"
+  },
+  "t1797084686151_align_role_guides_a_20261212": {
+    "task_id": "T-1797084686151-2d5dab5c",
+    "step_id": "S-1797084686160-2de284bc",
+    "commit_id": "f29ad675b4d89099c942e179886502d237865fb9",
+    "status": "new_in_branch",
+    "branch": "codex/align-role-guides-a",
+    "scope": "A 三份治理文档。校准裁决退回、Planner 内部路由及实际版本读取说明。",
+    "report_request_id": "req-align-a-report-a043434ea236",
+    "evidence_sha256": "fcbee1c4c493d9bd0983323b8ce12351cd6f0b99f5ae99613da521e12bfd8ee1",
+    "review_verdict_id": "V-234c10b893f606336367749e",
+    "adjudication_receipt_sha256": "74681954e465f3737dad424d3094f758bfd73befd2a69071cfff073df03e4f3b",
+    "apply_request_id": "req-align-a-adjudicator-apply-0c02be8381e5",
+    "close_request_id": "req-align-a-adjudicator-close-0c02be8381e5",
+    "lifecycle_event_ids": {
+      "accepted": 23860,
+      "applied": 23862,
+      "closed": 23863
+    },
+    "verified_status": "Reviewer PASS 含一项非阻塞措辞告警；Adjudicator 受保护 apply/close；closed/completed/COMPLETE，租约均释放。合规检查、22 自测和 20 pytest 通过。",
+    "note": "候选在独立分支。本轮未更新主工作树、运行时、宿主、生产图谱或默认合同。独立 evidence/snapshot gate 无单列评价。",
+    "updated_at": "2026-12-12"
   }
 }
