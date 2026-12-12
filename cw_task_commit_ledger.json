@@ -6447,5 +6447,28 @@
     "verified_status": "closed/completed；Reviewer PASS，独立 Adjudicator 执行 apply 和 close，裁决租约 released。",
     "note": "冻结补丁同内容提交经合并进入 master。CG-D3 停写观察期未启动生产全量刷新。",
     "updated_at": "2026-12-11"
+  },
+  "t1796992563992_role_prompt_return_routing_20261212": {
+    "task_id": "T-1796992563992-50d203e8",
+    "commit_id": "6331f8fdbd641279c913d105dde07377997f21fd",
+    "integration_commit_id": "6331f8fdbd641279c913d105dde07377997f21fd",
+    "status": "new_in_master",
+    "scope": "生产提示词 v5 和共享治理协议对齐 Adjudicator 退回及 Planner 归属缺陷临时桥接。保留既有模板 pin，默认合同切换单列。",
+    "report_request_id": "req-prompt-report-1daef96361b9",
+    "evidence_sha256": "ba1f7d0515fa52c981459aadf04fb76a3606dd9e87ab067f91d4b4fce3fe524c",
+    "review_verdict_id": "V-810d4bc5d9828cd2d591a76e",
+    "adjudication_receipt_sha256": "8f744d05a3c4bb7764df9733bd67e738f45c8975c8d400e1316b959959ebd8a1",
+    "adjudication_event_readback_sha256": "b04f34e526c19c9c72c90045f38811244cb6ce386c7b7250a5509b4ad829f712",
+    "handoff_request_id": "req-prompt-adjudicator-handoff-37cda625ebec",
+    "apply_request_id": "req-prompt-adjudicator-apply-37cda625ebec",
+    "close_request_id": "req-prompt-adjudicator-close-37cda625ebec",
+    "lifecycle_event_ids": {
+      "accepted": 23830,
+      "applied": 23832,
+      "closed": 23833
+    },
+    "verified_status": "114 项隔离回归通过。独立 Reviewer PASS，独立 Adjudicator apply 和 close，closed/completed/COMPLETE，裁决租约均 released。",
+    "note": "CG-D3 停写观察期保持生产 daemon 和图谱索引状态，隔离候选验证后快进本地 master。独立 evidence/snapshot gate 无评估结果。两项非阻塞 finding 保留在 verdict。",
+    "updated_at": "2026-12-12"
   }
 }
