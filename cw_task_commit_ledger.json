@@ -6470,5 +6470,30 @@
     "verified_status": "114 项隔离回归通过。独立 Reviewer PASS，独立 Adjudicator apply 和 close，closed/completed/COMPLETE，裁决租约均 released。",
     "note": "CG-D3 停写观察期保持生产 daemon 和图谱索引状态，隔离候选验证后快进本地 master。独立 evidence/snapshot gate 无评估结果。两项非阻塞 finding 保留在 verdict。",
     "updated_at": "2026-12-12"
+  },
+  "t1797063018230_default_role_contract_v5_20261212": {
+    "task_id": "T-1797063018230-389e8194",
+    "step_id": "S-1797063018240-3935d7c4",
+    "commit_id": "acf331da6229d7b045778bc477cf851099490344",
+    "status": "new_in_branch",
+    "branch": "codex/default-contract-v5",
+    "scope": "三处新建合同默认绑定使用 v5 的模板 ID 和内容哈希。旧 v1/v4 固定绑定、显式合同和生产传输策略保持原行为。",
+    "report_request_id": "req-default-v5-report-4b2e21c97183",
+    "evidence_sha256": "96d0ef7e0db2f8bad1e32cb81f8836294e37062630715916eda2a85936af8bf8",
+    "rollback_plan_sha256": "76cc59d19526a8526a8b3587fb0ac15ee10ffa32a11ecbf14f54db8799a41f7d",
+    "review_verdict_id": "V-f527e00d98a60d169d0288d6",
+    "adjudication_receipt_sha256": "d4882fa609ca0e80afefa9fcfd63ebbe1ac56d732fabdd77a2df96aacfba794c",
+    "adjudication_checkpoints_sha256": "b25b59730cc55676269cc0a8da2e0cd70edeed3eb17c8e3bfc49eeaefe95e984",
+    "handoff_request_id": "req-default-v5-adjudicator-handoff-0fc390488926",
+    "apply_request_id": "req-default-v5-adjudicator-apply-0fc390488926",
+    "close_request_id": "req-default-v5-adjudicator-close-0fc390488926",
+    "lifecycle_event_ids": {
+      "accepted": 23845,
+      "applied": 23847,
+      "closed": 23848
+    },
+    "verified_status": "独立 Reviewer PASS（0 findings）。Adjudicator apply/close，closed/completed/COMPLETE，双租约 released。32 项 Python、103 项 Rust 和基线、候选、同库存储回滚三个隔离阶段通过。",
+    "note": "当前生产 MCP 使用主工作树，候选保留在隔离分支。CG-D3 在途，未发布、全量刷新或快进主工作树。回滚使用仍可识别 v5 的 289dfa92 基线，已存在的 v1/v4/v5 可继续编译，CLI/split 恢复 v1，MCP 恢复旧默认空 pin。独立 evidence/snapshot gate 无单列评估结果。",
+    "updated_at": "2026-12-12"
   }
 }
