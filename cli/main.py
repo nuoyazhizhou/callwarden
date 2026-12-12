@@ -15560,8 +15560,8 @@ def _build_role_contracts(override_json):
     规则（与冻结合同 A' 启动模板一致）：
     - 若 ``override_json`` 非空字符串，按 JSON 解析并校验（每项必须含 ``role``）；
       解析失败或缺 ``role`` 返回错误信息字符串（fail closed）。
-    - 否则返回 A' 标准三角色（executor / reviewer / adjudicator）legacy contract 模板，
-      确保新建任务始终可被 ``task.contract_bootstrap`` 派生 v1 治理投影。
+    - 否则返回 A' 标准三角色（executor / reviewer / adjudicator）合同，
+      提示词按 v5 manifest 的模板 ID 与内容 SHA-256 固定。
 
     Returns:
         list[dict]：角色合同数组；或 str：fail closed 错误信息。
@@ -15582,14 +15582,14 @@ def _build_role_contracts(override_json):
                         % item.get("role"))
         return parsed
 
-    # A' 标准三角色 legacy template（与冻结启动模板保持一致；hash 为对应 prompt 模板的稳定占位）。
+    # 与 MCP、Rust split 共用 v5 资产的精确 ID 和 hash。
     return [
         {
             "role": "executor",
             "skill_id": "none",
             "skill_version": "",
-            "prompt_template_id": "cw.aprime.executor.startup.v1",
-            "prompt_hash": "59A459F7786097C671D48FBEEC6E361C12D7A95BDEC4E3722169D68D5D6A73F6",
+            "prompt_template_id": "cw.aprime.executor.startup.v5",
+            "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
             "allowed_paths": "task-card scoped paths only",
             "forbidden_paths": "task.apply; task.close; task.supersede; out-of-scope production/schema changes",
             "commands": "task.next_action; task.claim; task.report; task.handoff",
@@ -15602,8 +15602,8 @@ def _build_role_contracts(override_json):
             "role": "reviewer",
             "skill_id": "none",
             "skill_version": "",
-            "prompt_template_id": "cw.aprime.reviewer.startup.v1",
-            "prompt_hash": "6415033D8F134392DE16FCA130BFB762CB6C70D9F466C770EC18A20FC4CE139E",
+            "prompt_template_id": "cw.aprime.reviewer.startup.v5",
+            "prompt_hash": "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3",
             "allowed_paths": "read-only review evidence and structured review handoff",
             "forbidden_paths": "production edits; task.apply; task.close; task.supersede",
             "commands": "task.next_action; task.contract.get; task.handoff",
@@ -15616,8 +15616,8 @@ def _build_role_contracts(override_json):
             "role": "adjudicator",
             "skill_id": "none",
             "skill_version": "",
-            "prompt_template_id": "cw.aprime.adjudicator.startup.v1",
-            "prompt_hash": "42A5F1DEFA81008B009058C1BAF5D1A14B3EF4521E291B7B55C19BB473A77C3E",
+            "prompt_template_id": "cw.aprime.adjudicator.startup.v5",
+            "prompt_hash": "sha256:88ea86e22230c01cc1a25c185e352ba5eeb3149e01ba21235c24ccde869de288",
             "allowed_paths": "final review and protected task finalization within daemon authority",
             "forbidden_paths": "production edits; local SQLite fallback; status forgery",
             "commands": "task.next_action; task.apply; task.close; task.handoff; task.supersede when separately authorized",

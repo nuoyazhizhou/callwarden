@@ -20,11 +20,15 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
+from pathlib import Path
 
 import pytest
 from mcp.server.fastmcp import FastMCP
 
 import callwarden.server.tools.tools_task as tools_task
+from callwarden.cli.main import _build_role_contracts
 from callwarden.server.daemon_client import DaemonUnavailableError
 
 TASK_ID = "T-1789552669940-fea7bacc"
@@ -144,9 +148,21 @@ def test_task_create_injects_default_role_contracts(captured_route, fixed_ctx):
     _, params, _ = captured_route[0]
     contracts = params["role_contracts"]
     assert [c["role"] for c in contracts] == ["executor", "reviewer", "adjudicator"]
-    assert contracts[0]["prompt"] == "cw.aprime.executor.startup.v1"
-    assert contracts[1]["prompt"] == "cw.aprime.reviewer.audit.v1"
-    assert contracts[2]["prompt"] == "cw.aprime.adjudicator.decision.v1"
+    root = Path(__file__).resolve().parents[1] / "rust_ext/resources/role_prompts/v1"
+    manifest = json.loads((root / "manifest.json").read_bytes())
+    entries = {asset["template_id"]: asset for asset in manifest["templates"]}
+    cli_contracts = _build_role_contracts(None)
+
+    for mcp_contract, cli_contract in zip(contracts, cli_contracts, strict=True):
+        role = mcp_contract["role"]
+        template_id = f"cw.aprime.{role}.startup.v5"
+        entry = entries[template_id]
+        content_hash = "sha256:" + hashlib.sha256((root / entry["path"]).read_bytes()).hexdigest()
+        assert entry["role"] == cli_contract["role"] == role
+        assert entry["content_sha256"] == content_hash
+        assert mcp_contract["prompt_template_id"] == cli_contract["prompt_template_id"] == template_id
+        assert mcp_contract["prompt_hash"] == cli_contract["prompt_hash"] == content_hash
+        assert "prompt" not in mcp_contract
     assert all(c.get("description") and c.get("instructions") for c in contracts)
     assert params["identity_policy"] == "legacy_identity_v1"
 

@@ -75,19 +75,18 @@ _TASK_CREATE_IDENTITY_POLICY = "legacy_identity_v1"
 
 def _default_task_role_contracts() -> list:
     """A' 三角色模板（executor/reviewer/adjudicator），与 daemon
-    default_trio_role_contracts / cli _build_role_contracts 保持一致。
+    default_trio_role_contracts / cli _build_role_contracts 一样固定 v5 manifest 的 ID/hash。
 
     task.create 只有 role_contracts 非空才会写 Task Contract 投影；裸建
     （空 role_contracts）会落成 governance_blocked 的空投影任务，定时运行器
     永远取不到（next_action 判"Task Contract 缺失"）。MCP 面与 CLI 对齐，
     缺省注入三角色模板。
     """
-    base = "cw.aprime"
-    v1 = ".executor.startup.v1"
     return [
         {
             "role": "executor",
-            "prompt": f"{base}{v1}",
+            "prompt_template_id": "cw.aprime.executor.startup.v5",
+            "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
             "description": "Execute steps under the frozen contract; stop and report on failure.",
             "instructions": (
                 "Read the contract and steps before acting. Execute within the "
@@ -97,7 +96,8 @@ def _default_task_role_contracts() -> list:
         },
         {
             "role": "reviewer",
-            "prompt": f"{base}.reviewer.audit.v1",
+            "prompt_template_id": "cw.aprime.reviewer.startup.v5",
+            "prompt_hash": "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3",
             "description": "Verify step evidence against acceptance criteria; request changes when unmet.",
             "instructions": (
                 "Audit the evidence only; do not rewrite the implementation. "
@@ -107,7 +107,8 @@ def _default_task_role_contracts() -> list:
         },
         {
             "role": "adjudicator",
-            "prompt": f"{base}.adjudicator.decision.v1",
+            "prompt_template_id": "cw.aprime.adjudicator.startup.v5",
+            "prompt_hash": "sha256:88ea86e22230c01cc1a25c185e352ba5eeb3149e01ba21235c24ccde869de288",
             "description": "Adjudicate escalation and completion decisions from reviewer evidence.",
             "instructions": (
                 "Decide on the reviewer's evidence. Allowed decisions: "
