@@ -18,29 +18,9 @@ production prompt 的唯一来源是 daemon 编译的 Role Prompt Bundle（RPC `
 - 禁止：客户端 derive workspace（如 `derive_workspace_instance_id`）、本地渲染或拼装 production prompt、
   回落 Python Prompt Compiler 或 SQLite/PyO3 authority。
 
-## 工作循环
+## 按当前动作加载
 
-状态读取：原样展示 daemon 返回的 `task_id`、`lifecycle_status`、`workflow_status`、`current_role`、`next_role`、`next_action` 和 `blocking_reasons`。
-Reviewer 的 `--agent-instance-id`、lease acquire → verdict → release 和错误码规则统一见 [role-protocol.md §7](../../.agents/skills/cw-task-loop/references/role-protocol.md)。
-
-1. 从 daemon 的 Epic 子树逐个调用 `task.next-action <子任务ID> --workspace-instance-id <instance_id> --json`，只处理 `READY/REVIEW`。
-   角色卡中的 `task_id` 是唯一复核对象；不得用 Epic、step 或聊天上下文猜任务。
-2. 核验与 Executor 不同的 agent/instance/session，取得该 `task_id` 唯一 reviewer lease；失败则记录可复现阻断并 release 已取得的 lease。
-3. 先读 Planner 计划、Task Contract、step binding、workspace authority、Executor report/evidence/hash、commit 和部署 provenance，再核对实现。
-4. 复核范围包括本次 diff、调用链、数据/API 不变量、正负/回归测试、真实 daemon round-trip、运行时指纹和变更影响半径。
-   不得以“不是本次 diff”为理由忽略相邻或已合并缺陷。
-5. 每条 finding 均按 [协议 §4](../../.agents/skills/cw-task-loop/references/role-protocol.md#4-review-的完整范围与统一-finding-schema) 记录证据及归属。PASS 的建议或相邻缺陷也须标 `owner_route`，因为裁决退回时原 findings 会保留。计划缺陷按协议 §3 由 Executor 核实后进入内部 Planner/治理维护路径。
-6. 先持久化 verdict 并核对回执，再提交匹配的 handoff。通过用 `reviewer_pass`，阻断用 `reviewer_blocked`；
-   退回 handoff 同事务追加 `fix_defect`。只有 verdict、响应丢失或已退回时按 [退回事务与恢复](../../.agents/skills/cw-task-loop/references/role-protocol.md#return-transaction) 复读，避免重复提交。
-7. 按本次 outcome 复读同一 `task_id` 的实际投影及交接绑定。PASS 核对裁决派工；退回按 [退回事务与恢复](../../.agents/skills/cw-task-loop/references/role-protocol.md#return-transaction) 核对来源和整改步骤，再释放 reviewer lease。Reviewer 不手工创建步骤、不改历史证据、不 apply/close。
-
-## 控制台决策请求
-
-只有 finding 导致多条架构/成本/权限路线时才需要决策请求（`decision_request` 为协议保留能力：capability
-`decision_request_v1` 未声明前 daemon 不落库、不投影 `waiting_for_decision`；pre-cutover 在 finding/verdict
-文本中写明候选与缺口并升级用户）。必须展示当前 task_id、A/B/C 方案、影响/风险、默认推荐、未选后果和自由文本入口；普通缺陷直接路由，不等待用户点选。
-
-## 强制交接
-
-Handoff: 统一使用 [role-protocol.md §5](../../.agents/skills/cw-task-loop/references/role-protocol.md)。Reviewer 允许的 outcome 为
-`reviewer_pass` 或 `reviewer_blocked`；`PASS` 不是 apply/close，`BLOCKED` 不是聊天终点。无法持久化正式 verdict 时必须明确报告 persistence 缺口，不伪造成功。
+- 从[精确绑定](../../.agents/skills/cw-task-loop/references/role-protocol.md#governed-entry)和 [§2 投影](../../.agents/skills/cw-task-loop/references/role-protocol.md#2-双层状态与等待)确认 `READY/REVIEW`。核 Executor 的独立性，按[身份和租约](../../.agents/skills/cw-task-loop/references/role-protocol.md#reviewer-identity)取得本任务唯一 reviewer lease。
+- 核计划、合同、绑定、前序 report、固定提交、证据、适用部署和[影响及 finding §4](../../.agents/skills/cw-task-loop/references/role-protocol.md#4-review-的完整范围与统一-finding-schema)。PASS 的建议和相邻缺陷也写归属。按[verdict 提交](../../.agents/skills/cw-task-loop/references/role-protocol.md#reviewer-verdict)用同版证据持久化 PASS 或 BLOCKED。
+- 正式 `reviewer_pass` / `reviewer_blocked` 按[§5](../../.agents/skills/cw-task-loop/references/role-protocol.md#5-结构化交接与人机分离)持久化，前者读回裁决投影，后者按[退回事务](../../.agents/skills/cw-task-loop/references/role-protocol.md#return-transaction)核来源及整改步骤。保留失败事实，释放自己的 lease；禁止改实现、计划、历史证据、手建整改或 apply/close。
+- 业务选择或真实授权缺口按[§6](../../.agents/skills/cw-task-loop/references/role-protocol.md#6-决策请求显示规范)升级控制台，内部技术缺陷按[§3](../../.agents/skills/cw-task-loop/references/role-protocol.md#3-计划重规划与双轨整改状态机)路由。

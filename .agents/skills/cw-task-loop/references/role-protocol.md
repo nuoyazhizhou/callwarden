@@ -36,7 +36,22 @@
 | Adjudicator | 独立核验 Reviewer PASS 及最终门禁；接受后 apply/close，或退回   | complete；退回同事务追加 fix_defect（与 reviewer_blocked 同路径）；显式入口缺口见 §4 | 已实现                                        |
 
 `cw-task-loop` 不是治理角色，只读调用 `task.next_action` 并原样渲染角色卡。`g0-experiment` 是独立的 G0
-盲审流程，不并入普通 loop。
+盲审流程，不并入普通 loop。兼容 RuntimeRole 如 `implementer/tester/evidence` 不继承新的治理权限，
+acting role、lease scope 与独立性要求取当前任务投影。
+
+
+<a id="governed-entry"></a>
+### 进入治理前的分流
+
+| 场景 | 允许动作 |
+|---|---|
+| 未绑定任务的只读咨询 | 可解释规则、引用可核验来源、说明当前缺少的事实。只有经 daemon 确认的精确任务才能生成角色卡；咨询输出不创建任务、身份、租约或正式交接。 |
+| 未冻结的内部设计或设计态规划 | 可分析架构、scope、依赖与验收，或对自己的任务树形成内部修复计划。按 design-only 可用范围开展，写入新合同、创建任务和变更绑定必须另走当次授权的建单流程。 |
+| 已派发的治理任务 | 从 daemon 精确读回 task、workspace instance、步骤、合同、capability 和当下合法动作。注册同一会话的真实身份，在要求时获取自己的 lease 与 fencing。未绑定或门禁缺失时，停止治理写入，报告精确缺口并按 §2/§3 走内部修复或授权。 |
+
+Epic 可用于发现候选，实际动作绑定单一精确 `task_id`。交接、verdict 或裁决才使用 [§5 完整 envelope](#5-结构化交接与人机分离)，字段缺少时只报告已知事实及缺口，不宣告成功。只读咨询、普通状态更新和内部设计说明直接呈现已知事实。
+
+仓库内只打开当班指南和与当前动作相关的共享章。使用可移植 `callwarden-alm` 时，只读当前角色文件和包内共享 `dispatch-protocol.md`；原生子代理、宿主身份与 Call Warden 注册身份各自核实。Req 15 历史、早期启动稿与冻结 v1 仅在追溯需求时加载。
 
 ## 2. 双层状态与等待
 
@@ -299,6 +314,7 @@ Executor）；不得交 User，也不得跳过 Executor 直达 complete。需要
 本仓库在 Windows 主机统一使用 Python 3.14（`C:\Python314\python.exe`，AGENTS.md 规则 42），命令一律为
 PowerShell 语法，禁止 Bash 的 `$(...)`、`$VAR` 和未限定的 `python`/`python3`/`py`。
 
+<a id="executor-delivery"></a>
 ### Executor 交付与 VCS provenance
 
 `task.report` 成功后，按以下顺序执行：
@@ -308,46 +324,45 @@ PowerShell 语法，禁止 Bash 的 `$(...)`、`$VAR` 和未限定的 `python`/`
 3. `$COMMIT = git rev-parse HEAD` 取得真实 commit id；
 4. 将 `{task_id, commit_id: COMMIT, status: new_in_master, scope, note: "message 内嵌 task_id"}` 追加到
    `cw_task_commit_ledger.json`，再单独提交台账；
-5. commit 之后才尝试 `& C:\Python314\python.exe C:/git_work/callwarden/cw.py refresh --all`（或项目规定的
-   等价命令）。若 daemon 返回 `method_not_found: 未知方法: build_full_graph`，必须记录“刷新未完成”，
+5. commit 之后才在已获准刷新的环境尝试 `cw refresh --all` 或项目规定的等价命令；暂缓须留痕。
+   若 daemon 返回 `method_not_found: 未知方法: build_full_graph`，必须记录“刷新未完成”，
    不可用 SQLite/旧 CLI 旁路伪造成功。
 
-**`.agents/` 曾长期被 gitignore 排除（历史陷阱，2026-08-28 已修复入库）**：旧版 `.gitignore`
-（约 201 行）含 `.agents/` 规则，导致本目录 10 个文件（role-protocol.md、四个 Skill 及 g0 引用）
-**从未入库**——尽管旧文本声称“已 tracked”，实际 `git ls-files .agents` 为 0，任何 clone 仓库的
-agent 都拿不到治理协议。2026-08-28 已从 `.gitignore` 移除该规则并强制入库。现纪律：
+新增 `.agents/` 文件须按白名单显式暂存，用 `git ls-files .agents` 或 `git show --stat <commit>`
+核实已跟踪及入库。禁止用忽略规则排除 `.agents/`。2026-08-28 的跟踪恢复见
+`git show 58787776:.agents/skills/cw-task-loop/references/role-protocol.md` 原 §7。
 
-- **新增文件必须显式核对**：在 `.agents/` 下新建 reference/skill 时，若 `git add` 静默跳过或 commit
-  成功后文件不在提交内（旧规则残留或新忽略规则），必须用 `git ls-files .agents` 或
-  `git show --stat <commit>` 确认该文件确实在提交内，不得只看 commit 成功。
-- **禁止重新把 `.agents/` 加入 `.gitignore`**：本目录是四角色共享协议的权威源，AGENTS.md 多处引用，
-  必须随仓库入库；任何新增忽略规则都不得覆盖 `.agents/`。
-
+<a id="reviewer-identity"></a>
 ### Reviewer identity 与 lease
 
-Reviewer 必须使用注册的五字段 identity。注册机制、五字段构造、会话对齐与 instance 语义见
-`skills/_shared/cw-gates.md` G2（唯一正文），本节只讲已注册身份的 lease 使用纪律。当前已登记实例的命令示例为：
+Reviewer 必须使用自己的五字段注册 identity。注册、会话对齐和 instance 语义见 cw-alm 共享源
+`kernel/cw-gates.md` 的 **G2 · 身份注册（不会自动注入）**。已安装的 `requirements-cw` 或
+`code-review-cw` 可在该包的 `references/cw-gates.md` 查 G2；若当前角色包没有分发此文件，从
+已验证的 cw-alm 源库读同一节。五字段为 `agent_id`、`agent_instance_id`、`session_id`、`model_id`
+和 `role`，必须和 daemon 登记及当前会话一致。拿不到登记或可信引用时停止受保护写入并报告缺口。
+
+在任务的 canonical 工作区用已核对的 CLI 与真实注册字段执行：
 
 ```powershell
-& C:\Python314\python.exe C:/git_work/callwarden/cw.py task next-action <task_id> --workspace-instance-id <instance_id> --json
-& C:\Python314\python.exe C:/git_work/callwarden/cw.py lease acquire <task_id> --role reviewer `
+cw task next-action <task_id> --workspace-instance-id <instance_id> --json
+cw lease acquire <task_id> --role reviewer `
   --agent-id <registered-reviewer-agent> --agent-instance-id <registered-reviewer-instance> `
-  --session-id "$env:CW_AGENT_SESSION_ID" --model-id workbuddy
+  --session-id <registered-session-id> --model-id <registered-model-id>
 ```
 
-若使用已注册的 `reviewer-wb-186loop`，必须透传 `--agent-instance-id inst-reviewer-wb-186loop`，否则会得到
-`E_IDENTITY_INSTANCE_MISMATCH`。lease 的 acquire → 使用 → release 必须完整；token 只在进程内使用，不能写入日志、
+实例字段不符时返回 `E_IDENTITY_INSTANCE_MISMATCH`。lease 的 acquire → 使用 → release 必须完整；token 只在进程内使用，不能写入日志、
 evidence、ledger 或模板。使用完必须执行（`--token` 必填，identity 与 acquire 时完全一致）：
 
 ```powershell
-& C:\Python314\python.exe C:/git_work/callwarden/cw.py lease release <task_id> --role reviewer `
+cw lease release <task_id> --role reviewer `
   --token <acquire 返回的真实 token> `
   --agent-id <registered-reviewer-agent> --agent-instance-id <registered-reviewer-instance> `
-  --session-id "$env:CW_AGENT_SESSION_ID" --model-id workbuddy
+  --session-id <registered-session-id> --model-id <registered-model-id>
 ```
 
 无法取得唯一 reviewer lease 时 fail-closed，不借用其他角色身份。
 
+<a id="reviewer-verdict"></a>
 ### Reviewer verdict 提交（task-bound provenance）
 
 `cw collab verdict` 经统一权威路由 `route_rpc(..., 'GOVERNANCE_WRITE')`（HTTP authority face，
@@ -355,7 +370,7 @@ evidence、ledger 或模板。使用完必须执行（`--token` 必填，identit
 daemon fail-closed；`--view-manifest-hash` 虽在 CLI 为可选，但 daemon 强制非空（缺失/空白在写入前拒绝）：
 
 ```powershell
-& C:\Python314\python.exe C:/git_work/callwarden/cw.py collab verdict `
+cw collab verdict `
   --task-id <task_id> --step-id <step_id> `
   --contract-id <id> --contract-hash <hash> --contract-revision <n> `
   --role-contract-id <id> --role-contract-hash <hash> --role-contract-revision <n> `
@@ -363,7 +378,7 @@ daemon fail-closed；`--view-manifest-hash` 虽在 CLI 为可选，但 daemon �
   --phase blind_first_pass --overall <pass|block> `
   --attestation "<attestation text>" `
   --agent-id <registered-reviewer-agent> --agent-instance-id <registered-reviewer-instance> `
-  --session-id "$env:CW_AGENT_SESSION_ID" --model-id workbuddy --role reviewer `
+  --session-id <registered-session-id> --model-id <registered-model-id> --role reviewer `
   --lease-token <reviewer lease token> --fencing-counter <n>
 ```
 
@@ -378,6 +393,7 @@ Structured_Reason 并以非零 RC 退出（无本地 SQLite 回退、无静默�
 
 无步骤的任务仍要用客观交付与验收证据核实。父任务逐个核查所有子任务均为 `closed`。独立 Adjudicator 复核有效 PASS、证据、角色及租约/fencing，通过受保护的 apply/close 入口；以 daemon 最终投影 `closed/completed` 确认为准。禁止直接操作 SQL、跳过门禁或批量改状态。
 
+<a id="adjudicator-finish"></a>
 ### Adjudicator 的受保护收尾
 
 Adjudicator 的 `apply`/`close` 使用** reviewer lease（不是 adjudicator lease）**，并携带真实
@@ -397,31 +413,31 @@ release` 顺序执行）：
 
 ```powershell
 # 1. 取得 reviewer 作用域 lease（--role 是 reviewer，identity 全填 Adjudicator 自己的注册身份）
-& C:\Python314\python.exe C:/git_work/callwarden/cw.py lease acquire <task_id> --role reviewer `
+cw lease acquire <task_id> --role reviewer `
   --agent-id <registered-adjudicator-agent> --agent-instance-id <registered-adjudicator-instance> `
-  --session-id "$env:CW_AGENT_SESSION_ID" --model-id workbuddy
+  --session-id <registered-session-id> --model-id <registered-model-id>
 # 记住返回的 raw token（只出现一次）与 fencing counter
 
 # 2. apply（identity 的 --role 仍是 adjudicator，lease token 是上一步取得的 reviewer lease）
-& C:\Python314\python.exe C:/git_work/callwarden/cw.py task apply <task_id> `
+cw task apply <task_id> `
   --agent-id <registered-adjudicator-agent> --agent-instance-id <registered-adjudicator-instance> `
-  --session-id "$env:CW_AGENT_SESSION_ID" --model-id workbuddy --role adjudicator `
+  --session-id <registered-session-id> --model-id <registered-model-id> --role adjudicator `
   --lease-token <reviewer lease token> --fencing-counter <n>
 
-& C:\Python314\python.exe C:/git_work/callwarden/cw.py task next-action <task_id> --workspace-instance-id <instance_id> --json
+cw task next-action <task_id> --workspace-instance-id <instance_id> --json
 # 确认 workflow_status=applied_pending_close 后：
 
-& C:\Python314\python.exe C:/git_work/callwarden/cw.py task close <task_id> `
+cw task close <task_id> `
   --agent-id <registered-adjudicator-agent> --agent-instance-id <registered-adjudicator-instance> `
-  --session-id "$env:CW_AGENT_SESSION_ID" --model-id workbuddy --role adjudicator `
+  --session-id <registered-session-id> --model-id <registered-model-id> --role adjudicator `
   --lease-token <reviewer lease token> --fencing-counter <n>
 
 # 3. release（--role 是 reviewer，identity 仍用 Adjudicator 自己的注册身份——
 #    daemon 逐字段比对 acquire 时落库的 holder identity，用 reviewer 身份会 E_LEASE_HOLDER_MISMATCH）
-& C:\Python314\python.exe C:/git_work/callwarden/cw.py lease release <task_id> --role reviewer `
+cw lease release <task_id> --role reviewer `
   --token <reviewer lease token> `
   --agent-id <registered-adjudicator-agent> --agent-instance-id <registered-adjudicator-instance> `
-  --session-id "$env:CW_AGENT_SESSION_ID" --model-id workbuddy
+  --session-id <registered-session-id> --model-id <registered-model-id>
 ```
 
 成功后立即 release reviewer lease，再重新查询同一 task_id。

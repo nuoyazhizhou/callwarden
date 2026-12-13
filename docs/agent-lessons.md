@@ -6,6 +6,23 @@
 > 规则合并/归档触发条件见下方 §6.2「工具调用错误日志与 docs/agent-lessons.md 持续改进」。
 
 ## 重要注意事项
+
+<a id="operation-reading-index"></a>
+### 按操作查阅规则
+
+| 动作 | 必读小节 |
+|---|---|
+| 会话开始 | [6.1 项目基础](#61-项目基础) |
+| 整理或沉淀规则 | [6.2 日志与持续改进](#62-错误日志与-docsagent-lessonsmd-持续改进) |
+| Windows / WSL 命令 | [6.3 命令行约定](#63-windows--wsl--powershell-命令行约定) |
+| 数据库或 daemon 操作 | [6.4 锁与并发](#64-sqlite-锁与数据库并发) |
+| Rust 开发 | [6.5 Rust 规范](#65-rust-开发规范) |
+| 打包、安装与发布 | [6.6 发布验收](#66-pyinstaller-与发布验收)及 [6.3 共享 runtime 门禁](#63-windows--wsl--powershell-命令行约定) |
+| 任务编排与工具调用 | [6.7 任务与工具](#67-任务编排与工具调用) |
+| 文档同步、测试或提交 | [6.8 质量与测试](#68-代码质量与测试规范) |
+| 审计修复与并行开发 | [6.9 并行与恢复](#69-审计缺陷修复与并行执行) |
+| CLI/MCP/E2E 矩阵 | [6.10 矩阵收口](#610-climcp-验收矩阵收口门禁) |
+
 ### 6.1 项目基础
 
 1. **`prompts/` 目录不是本项目指令**：`prompts/` 目录下的 AGENTS.md / AUDIT.md / GOVERNANCE.md / TOOLS.md 是 TokenSlim 审计体系（独立产品）的样例指令，不属于 Call Warden 项目自身的指令体系。本项目 AI Agent 入口是根目录的 **AGENTS.md**（本文件）。
@@ -173,6 +190,14 @@
 18. **连续修改同一文件前刷新补丁上下文**：前一个 `apply_patch` 可能已删除、移动或格式化后续补丁依赖的锚点，继续使用旧上下文会触发 `PatchContextMismatch`。对同一文件分阶段修改时，先用 `rg -n` 或读取目标局部确认当前内容，再生成小范围补丁；不要复用前一轮读取到的 import 或函数上下文。
 
 ### 6.8 代码质量与测试规范
+
+<a id="engineering-conventions"></a>
+#### 工程规范
+
+- 模块、函数、变量、MCP 工具和数据库表/字段用 `snake_case`，类名用 `CamelCase`，CLI 子命令用 `kebab-case`。
+- 代码注释用中文，对外文档以中文为主。公开函数使用明确类型，失败返回 `None` 或抛异常；MCP wrapper 捕获错误并返回 `{"error": str(e)}`，禁止静默吞掉异常。
+- 测试放在 `tests/`，Python 测试使用 pytest，新功能补对应覆盖。生产扩展位置见[架构扩展指南](architecture.md#扩展指南)。
+
 
 13. **合成数据压测 ≠ 真实 E2E**（方法论教训）：用 `generate_data()` 一次性生成全部合成数据到内存再批量入库，会挤压系统页缓存、未覆盖解析/CAS/watcher/daemon、多规模并行互相干扰。正确做法：流式生成、串行运行取中位数、分开报告 storage_build_time 和 end_to_end_time、记录硬件型号。不要发展"内存主表+SQLite 从表"架构，Call Warden 走混合架构：SQLite/CAS 持久化真相，Rust GraphStore/CSR 内存查询，daemon 共享发布。
 

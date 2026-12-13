@@ -1,60 +1,27 @@
 # 架构设计
 
-本文档说明 Call Warden 的整体架构、数据库 Schema、Mixin 多继承设计、安全机制、性能优化和扩展指南。
+先读现行生产路径。历次 schema、Python Mixin 和 PyO3 的设计记录按所需章节追溯。
 
 ## 整体架构
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                         AI Agent / CLI                          │
-└──────────────┬───────────────────────────────┬──────────────────┘
-               │                               │
-               ▼                               ▼
-┌──────────────────────────┐     ┌──────────────────────────────┐
-│      CLI (cli/main.py)   │     │   MCP Server (FastMCP)       │
-│  subcommand 风格         │     │   245 个 @mcp.tool() 工具    │
-│  87 个顶层命令           │     │   stdio / SSE 传输           │
-└────────────┬─────────────┘     └──────────────┬───────────────┘
-             │                                  │
-             └──────────────┬───────────────────┘
-                            ▼
-┌───────────────────────────────────────────────────────────────┐
-│                  CodeGraphDB (db.py)                          │
-│         43 个功能 Mixin + 1 基类多继承组装的统一数据库类      │
-│  CodeGraphBase + BuildMixin + QueryMixin + ... + CheckGateMixin│
-└────────────────────────────┬──────────────────────────────────┘
-                             │
-         ┌───────────────────┼───────────────────┐
-         ▼                   ▼                   ▼
-┌─────────────────┐ ┌─────────────────┐ ┌─────────────────┐
-│  Parsers        │ │  Analyzers      │ │  Rust Ext (PyO3)│
-│  tree-sitter    │ │  call_chain     │ │  性能加速       │
-│  16 种语言      │ │  coverage       │ │  lib.rs         │
-└─────────────────┘ └─────────────────┘ └─────────────────┘
-                             │
-                             ▼
-┌───────────────────────────────────────────────────────────────┐
-│              SQLite 数据库（用户级单库）                       │
-│   $HOME/.callwarden/callwarden.db                              │
-│   Schema v46 / WAL 模式 / 40+ 表 / 43 个功能 Mixin + 1 基类    │
-│   多 workspace 通过 workspace_id 逻辑隔离                      │
-└───────────────────────────────────────────────────────────────┘
+```text
+AI Agent → CLI / MCP adapter → Rust cw-daemon → SQLite、Git 与图谱
 ```
 
 ### 分层说明
 
-| 层     | 职责                                          | 关键文件                              |
-| ------ | --------------------------------------------- | ------------------------------------- |
-| 接入层 | CLI 命令解析、MCP 协议处理                    | `cli/main.py`、`server/mcp_server.py` |
-| 业务层 | 43 个功能 Mixin + 1 基类（含 analyzers 3 个） | `db.py` + `db_*.py`（48 个文件）      |
-| 解析层 | tree-sitter 多语言解析、调用关系提取          | `parsers/`（18 个文件）               |
-| 分析层 | 调用链、覆盖率、缺陷检测                      | `analyzers/`（6 个文件）              |
-| 加速层 | PyO3 Rust 扩展（可选）                        | `rust_ext/`                           |
-| 存储层 | SQLite 项目级数据库                           | `schema.py`                           |
+| 层 | 职责和入口 |
+|---|---|
+| 客户端 | [CLI](../cli/main.py) 提供命令解析。[FastMCP](../server/mcp_server.py) 组装 [工具 adapter](../server/tools)。工具和命令以当版 [CLI](cli_reference.md) 和 [MCP](mcp_tools.md) 清单为准。 |
+| 核心 | [Rust daemon](../rust_ext/src/daemon) 负责解析、图谱、治理和数据写入。[daemon 架构](#daemon-架构d0-跨平台-daemon-化)记录服务设计。 |
+| 数据 | 连接到 daemon 后按[工作区及数据源](agent-lessons.md#workspace-source-readback)分别读回活动图谱、治理库、工具链库与注册表。 |
+| 兼容和测试 | [Python db/](../db)保留 schema 源及测试支持，默认生产 wheel 排除。旧客户端直连、Mixin 与 PyO3 架构可用 `git show 58787776:docs/architecture.md` 追溯。 |
 
 ## 数据库架构
 
 ### 用户级单库 + workspace 逻辑隔离
+
+以下小节记录旧 Python 存储拓扑。现行数据源按[工作区及数据源](agent-lessons.md#workspace-source-readback)读回。
 
 每个用户使用一个统一的 SQLite 数据库，路径格式：
 
@@ -806,42 +773,16 @@ if pending_count == 0:
 - 部分子任务未完成时不会自动 close
 - 叶子任务不受影响
 
+<a id="task-reopen-paths"></a>
 ### 8. 任务 reopen 机制（T-1783413215675-3aae）
 
-任务状态机支持 `review`/`applied`/`closed` → `in_progress` 的回退（reopen），
-用于 code review 发现已 applied/closed 的任务有问题需要修复，
-或向已 closed 的父任务挂入新子任务。
+| 入口 | 核对范围 |
+|---|---|
+| `cw task reopen <task_id>` / daemon `task.reopen` | [RPC handler](../rust_ext/src/daemon/task_collab_lifecycle_ops.rs)读取指定任务旧状态，更新该卡为 `in_progress` 并追加 reopen 事件。此 handler 不沿祖先链更新，也不清除该卡的 apply/close 时间戳。 |
+| `cw task create --parent-id` / daemon `task.create`，以及 `task.split` / `task.create_subtask` | [建单](../rust_ext/src/daemon/task_collab.rs)和[计划入口](../rust_ext/src/daemon/task_collab_planning.rs)各自核对绑定及执行其事务。挂载成功只证明子任务创建成功，按父任务及每个相关祖先的精确 ID 回读实际状态和事件。 |
+| Rust task service | [服务实现](../rust_ext/src/daemon/services/task.rs)维护另一条 reopen 路径。创建子项时首先检查兄弟任务状态；显式 service reopen 要求指定卡处于 `review`、`applied` 或 `closed`，祖先检查不受兄弟状态限制。仅沿处于 `review`、`applied` 或 `closed` 的父链续开，遇到首个不匹配的父任务即停止，并清除该路径上被 reopen 任务的 apply/close 时间戳。 |
 
-**状态转换**：
-- `review`/`applied`/`closed` → `in_progress`（清理 `applied_at`/`closed_at` 时间戳）
-- `open`/`in_progress` → 不变（无需 reopen）
-- 在 `audit_chain` 中记录 reopen 事件（fail-soft，签名失败不阻断）
-
-**两种触发方式**：
-
-1. **自动触发**（`task_create(parent_id=closed_task)`）：
-   向已 `closed`/`applied`/`review` 的父任务挂入新子任务时，`_reopen_parent_chain_if_needed`
-   检查父任务状态和兄弟子任务状态：
-   - 父任务 `open`/`in_progress` → 直接挂，不改状态
-   - 父任务 `closed`/`applied`/`review` + **检查兄弟子任务状态**（`check_siblings=True`）：
-     - 所有兄弟子任务都是 `closed`（或无兄弟）→ reopen 父任务为 `in_progress`
-     - 有兄弟子任务非 `closed`（如 `open`/`in_progress`）→ 直接挂，不 reopen
-       （父任务下还有工作在进行中，不需要重新激活）
-   - 父任务被 reopen 后，递归向上检查祖父任务（`check_siblings=False`，无条件 reopen），
-     确保整条链回到工作状态
-
-2. **手动触发**（`cw task reopen <task_id>`）：
-   用户主动 reopen 一个任务，**不检查兄弟子任务状态**，直接 reopen 整条祖先链。
-   递归向上时同样用 `check_siblings=False`（无条件 reopen）。
-
-**设计理由**：挂新子任务时需要同时考虑父任务状态和兄弟子任务状态。若父任务已
-`closed` 但还有 `open` 的兄弟子任务（数据不一致或误操作），直接挂新子任务即可，
-不自动改父任务状态；若所有兄弟都已 `closed`，说明之前的工作完成，新子任务表示新
-需求来了，应 reopen 父任务。手动 reopen 是用户明确操作，直接 reopen 整条链。
-
-**CLI 命令**：`cw task reopen <task_id> [--reviewer <identity>] [--reason "<原因>"]`
-**MCP 工具**：`task_reopen(task_id, reviewer, reason)`
-**实现**：`db/db_tasks.py` 的 `_reopen_parent_chain_if_needed()` 和 `task_reopen()` 方法
+旧历史设计中的级联 reopen 只在对应服务路径核验。受保护复开、退回和原任务的 `fix_defect` 各有其授权与事件，参见[计划和整改协议](../.agents/skills/cw-task-loop/references/role-protocol.md#3-计划重规划与双轨整改状态机)。
 
 ## 性能优化
 
@@ -930,84 +871,19 @@ Call Warden 同时维护两套查询路径：**Rust GraphStore（CSR 内存索�
 
 ## 扩展指南
 
-### 添加新 Mixin
-
-1. 创建 `db_<feature>.py`，定义 Mixin 类：
-
-```python
-# db_feature.py
-class FeatureMixin:
-    """新功能 Mixin"""
-
-    def feature_method(self, param: str) -> dict:
-        """功能方法"""
-        # 通过 self.cursor 访问数据库
-        self.cursor.execute("SELECT ...")
-        return {"result": ...}
-```
-
-2. 在 `schema.py` 中添加新表（更新 `SCHEMA_SQL` 和 `SCHEMA_VERSION`）：
-
-```python
-CREATE TABLE IF NOT EXISTS feature_data (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    ...
-);
-```
-
-3. 在 `db_base.py` 的迁移逻辑中添加版本升级（如 v13 → v14）。
-
-4. 在 `db.py` 的 `CodeGraphDB` 类继承列表中添加 `FeatureMixin`。
-
-5. （可选）在 `server/mcp_server.py` 中注册 MCP 工具：
-
-```python
-@mcp.tool()
-def feature_tool(param: str) -> dict:
-    """新功能工具"""
-    db = get_db()
-    return db.feature_method(param)
-```
-
-6. （可选）在 `cli/main.py` 中添加 CLI 命令（子命令或 --flag）。
+从现有 daemon handler 或语言配置核对接口、错误和验收边界。Python 包最低版本以 [pyproject.toml](../pyproject.toml) 的 `requires-python` 为准，Windows 项目命令环境见 [§6.3](agent-lessons.md#63-windows--wsl--powershell-命令行约定)。
 
 ### 添加新 MCP 工具
 
-在 `server/mcp_server.py` 的 `create_mcp_server()` 函数内添加：
-
-```python
-@mcp.tool()
-def new_tool(param: str) -> dict:
-    """工具描述（会暴露给 AI Agent）"""
-    try:
-        db = get_db()
-        return db.some_method(param)
-    except Exception as e:
-        return {"error": str(e)}
-```
-
-> 建议所有工具用 `try/except` 包裹，返回 `{"error": str(e)}` 而非抛异常，避免 MCP 协议错误。
+在拥有该领域的 [daemon handler 与 RPC dispatch](../rust_ext/src/daemon/dispatch.rs) 实现或复用业务方法。在 [server/tools](../server/tools) 对应模块注册 FastMCP adapter，保持参数校验、daemon 路由、guard 与输出形状。[server/tools/__init__.py](../server/tools/__init__.py) 负责聚合，[server/mcp_server.py](../server/mcp_server.py) 负责装配。按 [MCP 参考](mcp_tools.md)及现有测试验证路由、结果和错误。
 
 ### 添加新 CLI 命令
 
-**子命令风格**（适合复杂功能）：
-
-1. 在 `cli/main.py` 的 `_SUBCOMMANDS` 集合添加命令名
-2. 在 `_SUBCOMMAND_HELP` 添加帮助文本
-3. 在 `_dispatch_subcommand` 添加调度分支
-4. 实现 `_handle_<command>(args, db)` 函数
-
-**--flag 风格**（适合简单查询）：
-
-1. 在 `create_parser()` 中 `parser.add_argument("--my-flag", ...)`
-2. 在 `main()` 中添加 `elif args.my_flag:` 分支
+在 [CLI parser/dispatch](../cli/main.py) 沿已有命令拓展参数、分发和稳定输出，复用领域 adapter 的 daemon 接口与权限边界。更新 [CLI 参考](cli_reference.md)并覆盖现有入口和新参数的正负行为。
 
 ### 添加新语言解析器
 
-1. 在 `parsers/` 创建 `<lang>_parser.py`，继承 `base.py`
-2. 在 `config.py:LANGUAGE_CONFIG` 添加语言配置（扩展名、注释符、入口文件）
-3. 在 `parsers/__init__.py` 注册解析器
-4. 安装对应的 tree-sitter 语法包
+将生产 grammar 接入 [Rust 依赖](../rust_ext/Cargo.toml)及[语言注册表](../rust_ext/src/languages/mod.rs)，按 [LangConfig 及通用解析](../rust_ext/src/multi_lang.rs) 配置符号、调用和引用提取。按 [daemon 文件语言识别](../rust_ext/src/daemon/replicator.rs)核对扩展名，验证分析结果及解析错误。Python parser 与 `db/` 的 Mixin 记载可供历史兼容和测试追溯，生产扩展走 Rust 路径。
 
 ## 命令风格统一规范（C8）
 

@@ -17,39 +17,8 @@ production prompt 的唯一来源是 daemon 编译的 Role Prompt Bundle（RPC `
 - 禁止：客户端 derive workspace（如 `derive_workspace_instance_id`）、本地渲染或拼装 production prompt、
   回落 Python Prompt Compiler 或 SQLite/PyO3 authority。
 
-## 开场身份卡
+## 按当前动作加载
 
-```text
-Role: executor
-RuntimeRole: implementer
-Task: <必须来自 daemon next-action 的精确 task_id>
-Skill: cw-executor-senior-engineer
-Allowed: <当前 step Contract 的 allowed_paths>
-Forbidden: excluded_paths、未授权 scope、review/verdict、apply、close、手改数据库
-Handoff: Reviewer；复杂度/边界不成立时按 pre-cutover / post-cutover 分流：post-cutover 交 Planner，pre-cutover 记录内部 capability/governance gap 交 Planner/治理维护路径修订；多路线决策或缺外部授权/事实时升级用户
-```
-
-> 回退骨架：上卡字段必须逐字取自 daemon 响应或 bundle，缺失标 `—`；capability `role_prompt_compiler_v1`
-> 声明后一律以 daemon bundle 为准，本卡不得本地渲染或补造。
-
-## 工作循环（唯一正文在 SKILL.md，本模板不复制）
-
-Executor 的过程纪律——开工前预检、复杂度重评估与重规划、frozen allowed paths、`fix_defect` owner_route
-复查、`adjacent_defect` 记录、测试/证据/交付与交接——**唯一正文**在
-[`.agents/skills/cw-executor-senior-engineer/SKILL.md`](../../.agents/skills/cw-executor-senior-engineer/SKILL.md)；
-命令、VCS 台账、refresh 顺序、lease/verdict 纪律和已知错误码的唯一正文在
-[role-protocol.md](../../.agents/skills/cw-task-loop/references/role-protocol.md) §2/§3/§5/§7。
-启动时只取三条硬约束：
-
-1. 只接受 daemon 投影的 execution 族或 remediation 族精确 `task_id`（`execution_ready` 为协议保留值，
-   见 role-protocol.md §2）；开工前先读 SKILL.md「开工前预检」，复杂度超限时按该节发起重规划请求，
-   pre-cutover 不得把技术计划缺陷交给用户。
-2. 实施与整改全程按 SKILL.md「实施原则」。[退回读回](../../.agents/skills/cw-task-loop/references/role-protocol.md#return-transaction) 以实际动作和来源绑定确定可领步骤。按 [裁决退回追溯](../../.agents/skills/cw-task-loop/references/role-protocol.md#adjudicator-return-provenance) 分开核对继承 finding 与裁决新发现的归属和证据。计划缺陷留在原步骤并交内部治理维护路径。
-3. 按 SKILL.md「交付」完成测试、证据与 report，提交 `executor_ready_for_review` 后重新查询同一
-   `task_id`，只有 daemon 投影为 `review_pending` 才交 Reviewer。
-
-## 强制交接
-
-Handoff: 统一使用 [role-protocol.md §5](../../.agents/skills/cw-task-loop/references/role-protocol.md)；允许的 outcome、
-Handoff 字段与 `task_id` 精确性要求以协议为准。无法取得完整 provenance 时 fail-closed。
-当前 task 交棒后才重新执行 next-action 发现循环。
+- 以[进入治理](../../.agents/skills/cw-task-loop/references/role-protocol.md#governed-entry)和 [§2 实际投影](../../.agents/skills/cw-task-loop/references/role-protocol.md#2-双层状态与等待)核绑定和领取资格。按[执行 skill 的预检、实施及交付](../../.agents/skills/cw-executor-senior-engineer/SKILL.md)做规模重核、白名单改动和证据。`implementer/tester/evidence` 只是兼容 RuntimeRole。
+- 若是 `fix_defect`，读[事务读回](../../.agents/skills/cw-task-loop/references/role-protocol.md#return-transaction)与[裁决来源](../../.agents/skills/cw-task-loop/references/role-protocol.md#adjudicator-return-provenance)分别核继承 finding、新发现证据和合法动作。计划缺陷按[§3](../../.agents/skills/cw-task-loop/references/role-protocol.md#3-计划重规划与双轨整改状态机)留在原步骤并交内部 Planner/治理维护路径。
+- 按[交付 §7](../../.agents/skills/cw-task-loop/references/role-protocol.md#executor-delivery)完成验证、report 与提交。实际 `executor_ready_for_review` 按[§5](../../.agents/skills/cw-task-loop/references/role-protocol.md#5-结构化交接与人机分离)持久化并读回匹配路由，再交独立 Reviewer。禁止自审及 apply/close。
