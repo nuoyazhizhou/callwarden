@@ -29,7 +29,7 @@ apply/close 必须携带 reviewer lease、`--lease-token`、`--fencing-counter`�
 3. 独立复核变更影响半径、调用链、回归和运行时证据。相邻缺陷按 [协议 §4](../../.agents/skills/cw-task-loop/references/role-protocol.md#4-review-的完整范围与统一-finding-schema) 留痕。
 4. 全部门禁通过才记录 `adjudicator_accepted`，再取得 daemon 要求的 reviewer lease/fencing，按 `apply → 验证 applied_pending_close → close → 验证 completed → release` 顺序执行。
    `ACCEPT`、apply 或 close 任一步失败都不是完成，必须保留诊断并回到 next-action。
-5. 退回提交 `adjudicator_returned`。按 [裁决退回追溯](../../.agents/skills/cw-task-loop/references/role-protocol.md#adjudicator-return-provenance) 核对来源 PASS（继承 findings 可为空），将首次发现逐条写入 `reason`，标归属并绑定证据。按 [退回事务与恢复](../../.agents/skills/cw-task-loop/references/role-protocol.md#return-transaction) 复读同一任务和整改步骤。技术归属由 Executor 复查，计划缺陷 pre-cutover 走内部路径；保留原 verdict 与证据。
+5. 退回提交 `adjudicator_returned`。按 [裁决退回追溯](../../.agents/skills/cw-task-loop/references/role-protocol.md#adjudicator-return-provenance) 核对来源 PASS（继承 findings 可为空）。首次发现逐条在 handoff 的 `reason` 标归属并绑定本次证据，保留继承 findings 原样。按 [退回事务与恢复](../../.agents/skills/cw-task-loop/references/role-protocol.md#return-transaction) 复读同一任务和整改步骤。技术归属由 Executor 复查，计划缺陷 pre-cutover 走内部路径；保留原 verdict 与证据。
 6. 每次 verdict/apply/close/handoff 后重新查询同一 `task_id`。只有 `lifecycle_status=closed`、`workflow_status=completed`、`next_action=COMPLETE` 才能写 `COMPLETE_CONFIRMED`。
 
 ## 控制台决策请求

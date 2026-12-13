@@ -44,7 +44,7 @@ Executor 的过程纪律——开工前预检、复杂度重评估与重规划�
 1. 只接受 daemon 投影的 execution 族或 remediation 族精确 `task_id`（`execution_ready` 为协议保留值，
    见 role-protocol.md §2）；开工前先读 SKILL.md「开工前预检」，复杂度超限时按该节发起重规划请求，
    pre-cutover 不得把技术计划缺陷交给用户。
-2. 实施与整改全程按 SKILL.md「实施原则」。领取整改后按 [裁决退回追溯](../../.agents/skills/cw-task-loop/references/role-protocol.md#adjudicator-return-provenance) 读回来源 verdict、真实 handoff、证据与归属；继承 findings 允许为空。计划缺陷按协议 §3 留在原步骤并交内部治理维护路径。
+2. 实施与整改全程按 SKILL.md「实施原则」。[退回读回](../../.agents/skills/cw-task-loop/references/role-protocol.md#return-transaction) 以实际动作和来源绑定确定可领步骤。按 [裁决退回追溯](../../.agents/skills/cw-task-loop/references/role-protocol.md#adjudicator-return-provenance) 分开核对继承 finding 与裁决新发现的归属和证据。计划缺陷留在原步骤并交内部治理维护路径。
 3. 按 SKILL.md「交付」完成测试、证据与 report，提交 `executor_ready_for_review` 后重新查询同一
    `task_id`，只有 daemon 投影为 `review_pending` 才交 Reviewer。
 
