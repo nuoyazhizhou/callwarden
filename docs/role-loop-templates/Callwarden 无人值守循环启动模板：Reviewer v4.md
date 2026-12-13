@@ -35,10 +35,9 @@ Reviewer 的 `--agent-instance-id`、lease acquire → verdict → release 和�
    post-cutover 交 Planner，**pre-cutover 按协议 §3 临时桥接**：Reviewer 仍提交 `reviewer_blocked`（daemon 固定
    路由 Executor 并追加 fix_defect step），由 Executor 复查 owner_route 后交 Planner/内部治理维护路径，Reviewer 不把计划缺陷
    伪装成实现缺陷；不阻断的相邻缺陷也要追加关联记录。
-6. 全部独立证据通过才提交 `reviewer_pass`；任何阻断项提交 `reviewer_blocked`。实现缺陷由 daemon 原子追加 provenance-bound
-   `fix_defect` 并投影 `remediation_pending`；计划缺陷 post-cutover 投影 `replanning_pending` 交 Planner（pre-cutover
-   桥接同上，由 Executor 交内部治理维护路径）。Reviewer 不手工创建 step、不改历史证据、不 apply/close。
-7. verdict/handoff 后重新查询同一 `task_id`；确认 `adjudication_pending` 或 `remediation_pending`，立即 release reviewer lease，再结束本轮。
+6. 先持久化 verdict 并核对回执，再提交匹配的 handoff。通过用 `reviewer_pass`，阻断用 `reviewer_blocked`；
+   退回 handoff 同事务追加 `fix_defect`。只有 verdict、响应丢失或已退回时按 [退回事务与恢复](../../.agents/skills/cw-task-loop/references/role-protocol.md#return-transaction) 复读，避免重复提交。
+7. 核对同一 `task_id` 的 `adjudication_pending` 或 `remediation_pending`，再释放 reviewer lease。Reviewer 不手工创建步骤、不改历史证据、不 apply/close。
 
 ## 控制台决策请求
 

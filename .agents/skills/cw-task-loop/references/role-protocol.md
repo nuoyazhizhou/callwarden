@@ -12,7 +12,7 @@
 > - **`adjacent_relation_v1`（未声明）**：`adjacent_defect → related_to` 自动关联。
 > - **当前已实现（无 capability 门禁）**：`reviewer_blocked` 与 `adjudicator_returned` 两种退回均触发
 >   daemon 在同一主任务原子追加 provenance-bound `fix_defect`（`task_collab_lifecycle.rs` 现有
->   verdict 流程行为），任务回到 `in_progress` → `remediation_pending` → Executor 领取。两种退回
+>   handoff 事务；verdict 另行提交），任务回到 `in_progress` → `remediation_pending` → Executor 领取。两种退回
 >   唯一刻意的行为差异是 findings 契约：`reviewer_blocked` 的 block verdict 必须非空，
 >   `adjudicator_returned` 的 pass verdict 允许空数组。daemon 自动路径完整可用；但 CLI 无对应命令、
 >   MCP adapter 把 `source_findings` 作为字符串透传而 daemon 要求 JSON array，显式入口尚不完整。
@@ -103,9 +103,8 @@ Executor 开工前必须重复复杂度预检。发现原 scope 过大、Contrac
 
 ```text
 实现缺陷（代码/测试/证据与冻结计划不符）
-  → Reviewer BLOCKED：task.handoff reviewer_blocked
-    → daemon 在同一事务原子追加 provenance-bound fix_defect
-      （task_collab_lifecycle.rs verdict 流程）
+  → Reviewer 持久化 BLOCKED verdict → 核对 verdict → task.handoff reviewer_blocked
+    → daemon 在 handoff 事务内追加 provenance-bound fix_defect
     → remediation_pending → Executor 领取 → remediation_in_progress
   → Adjudicator 退回：task.handoff adjudicator_returned
     → daemon 在同一主任务原子追加 provenance-bound fix_defect（与 reviewer_blocked 同路径），
@@ -127,6 +126,20 @@ scope/Contract/架构缺陷（计划边界、拆分方式、验收目标、依�
     该桥接是 pre-cutover 的临时内部修复路径——Reviewer/Adjudicator 不能冒用
     executor_blocked_to_user（from_role 校验拒绝）；`next_role: user` 仅用于真正的业务决策、外部事实、验收或敏感授权。
 ```
+
+<a id="return-transaction"></a>
+### 核对退回事务与恢复
+
+`verdict.submit` 持久化 verdict。匹配同一任务及来源 verdict 的 `task.handoff` 持久化退回，并在该 handoff 事务中追加同一任务的 `fix_defect` 及来源关系。Adjudicator 退回引用已存在的 Reviewer PASS，无需另造 verdict。
+
+| 只读回查结果 | 恢复动作 |
+|---|---|
+| 仅有 block verdict | 先核对 verdict、来源 step 和角色权限。若没有匹配退回且投影允许，原角色只补交 `reviewer_blocked`。 |
+| 退回已入账 | 按原 `task_id` 核对事件、来源 verdict、来源 step、整改 `step_id` 和当前投影，再接续 daemon 派工。 |
+| 响应丢失 | 先读同一任务的 verdict、handoff 及步骤。若已入账直接接续；确认未落库、角色租约和投影仍允许后，使用原请求 ID 与原参数按受支持入口恢复。 |
+| 退回已入账但投影或步骤不一致 | 保留真实 task、verdict、handoff 与 source-step 回执，交内部治理排障。 |
+
+任何分支均保留历史 verdict、handoff 和步骤。不得重复退回、手建 `fix_defect` 或合成 `remediation_pending`。
 
 **Parked remediation step（pre-cutover 无退出路径，如实披露）**：桥接第 3 步中，Executor 确认计划
 缺陷后不完成该 fix_defect step，也不得把技术问题改交客户；该 step 将**保持未完成，且协议当前
@@ -347,7 +360,7 @@ daemon fail-closed；`--view-manifest-hash` 虽在 CLI 为可选，但 daemon �
   --lease-token <reviewer lease token> --fencing-counter <n>
 ```
 
-`--request-id` 必须在同任务内唯一（幂等键，重复提交同一 id 视为覆盖）；`--findings` /
+`--request-id` 必须在同任务内唯一（幂等键，恢复须保留原请求参数及 ID）；`--findings` /
 `--clause-results` 为 JSON 数组字符串。daemon 不可达时输出 `E_GOVERNANCE_WRITE_DEGRADED`
 Structured_Reason 并以非零 RC 退出（无本地 SQLite 回退、无静默降级）。
 

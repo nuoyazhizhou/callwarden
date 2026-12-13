@@ -219,7 +219,7 @@ pre-cutover 按协议 §3 临时内部桥接（daemon 固定路由 Executor，Ex
 不实施未冻结代码），post-cutover 交 Planner。实现缺陷由
 daemon 在同一主任务内追加 provenance-bound `fix_defect`；Executor 为该 step 冻结 allowed/excluded paths、
 验收命令和隔离 capture/commit 方案。
-Reviewer 与 Adjudicator 都不得手工创建整改步骤；daemon 必须在正式 BLOCKED verdict 同事务追加带 provenance 的 `fix_defect`。
+Reviewer 与 Adjudicator 都不得手工创建整改步骤。verdict 单独入账；匹配的退回 handoff 同事务追加带 provenance 的 `fix_defect`。只有 verdict 或响应丢失时按 [退回事务与恢复](.agents/skills/cw-task-loop/references/role-protocol.md#return-transaction) 查验，禁止重复退回。
 历史 failed step、evidence、verdict 和 handoff 只追加、不得覆盖。共享工作树存在无关 dirty/untracked 文件时，
 Executor 必须在独立 worktree、冻结基线或逐路径 whitelist 中 capture，不得吸入未归属变更。
 
