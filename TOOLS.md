@@ -114,21 +114,16 @@
 | 全量刷新               | `cw refresh --all`                                        | 增量刷新代码图谱                                                                       |
 | 强制全量刷新           | `cw refresh --all --force`                                | 重新解析所有文件                                                                       |
 
-## 9. 阶段收口与共享 Runtime 刷新（Windows）
+<a id="shared-runtime-release"></a>
+## 9. 候选验收与共享 Runtime 发布（Windows）
 
-阶段代码和测试通过后，使用 `scripts/refresh_shared_runtime.ps1` 统一切换
-Windows daemon/CLI 二进制，避免测试或 Reviewer 继续连接旧的 `cw-daemon.exe`。
+- **只备候选**。记录固定提交、构建和产物 SHA-256、隔离回放、回滚及适用的负向用例。Reviewer 使用这些证据；将共享 runtime 状态标为待发布或未验证。此阶段保持共享进程、数据路由和索引状态。
+- **获准发布**。只有明确授权、维护窗口就绪且回滚可用时，才运行 `scripts/refresh_shared_runtime.ps1`。记录旧运行进程、版本与实际数据路由，核对守卫；切换后复核构建、安装和运行中的二进制哈希，检查 PID、健康、数据路由和守卫回执，确保可恢复旧版本。授权若仅覆盖 daemon，则按其范围执行；`-RestartMcp` 和 `-StartBridge` 也需要获准。
+
+示例仅用于授权窗口，参数默认值不构成授权：
 
 ```powershell
-# 单参数即可：默认 release + 维护窗口授权 + 冒烟测试
-pwsh -File .\scripts\refresh_shared_runtime.ps1 -TaskId T-...
-
-# 同时停止仓库内 Call Warden MCP Server；MCP 不由脚本启动，交给 IDE supervisor 重连
-pwsh -File .\scripts\refresh_shared_runtime.ps1 -TaskId T-... -RestartMcp
-
-# 显式关闭维护窗口授权（存在健康 daemon 时脚本会拒绝替换）或关闭冒烟
-pwsh -File .\scripts\refresh_shared_runtime.ps1 -TaskId T-... -MaintenanceWindow:$false
-pwsh -File .\scripts\refresh_shared_runtime.ps1 -TaskId T-... -RunSmokeTests:$false
+pwsh -File .\scripts\refresh_shared_runtime.ps1 -TaskId T-... -MaintenanceWindow:$true -RunSmokeTests
 ```
 
 脚本边界：
@@ -144,9 +139,6 @@ pwsh -File .\scripts\refresh_shared_runtime.ps1 -TaskId T-... -RunSmokeTests:$fa
 - ping 后还会核验运行 PID 的 executable path 和 SHA-256 均等于
   `%USERPROFILE%\.callwarden\runtime\current\cw-daemon.exe`。仅构建
   `rust_ext\target\debug`、仅重建 `target\release`、或仅修改源码，均不构成部署成功。
-- 修改 Rust daemon/CLI/bridge 后，必须运行该脚本完成“release build → runtime/current
-  install → 精确停止旧 runtime daemon → restart → hash/PID/ping/health evidence”闭环，
-  再允许 Implementer 报告 `review` 或 Reviewer 采用 runtime 结果。
 - `-StartBridge` 会探测 WSL 默认网关，启动受 token 保护的 `cw-bridge`，固定写入
   `%USERPROFILE%\.callwarden\bridge.manifest.json`、`bridge.token` 和
   `bridge.wsl.env`；WSL 侧使用 `source /mnt/c/Users/<user>/.callwarden/bridge.wsl.env`
@@ -158,7 +150,7 @@ pwsh -File .\scripts\refresh_shared_runtime.ps1 -TaskId T-... -RunSmokeTests:$fa
 - 脚本不会启动 stdio MCP Server；IDE 负责重连 MCP。若 IDE 不自动重连，只需重启 MCP Server，不需要重启 Agent 会话。
 - 失败时 fail-closed 并尝试恢复上一版本；禁止删除 `callwarden.db`、WAL/SHM 或直接写 SQLite。
 
-这一步是运行时切换，不等于任务 `apply/close`。实现 Agent 只能报告到 `review`，正式收口仍由 Coordinator 和 Independent Reviewer 完成。
+共享 runtime 切换与任务治理是不同动作。Executor 提交候选报告，Reviewer 独立复核，Adjudicator 按真实租约和 daemon 门禁执行 `apply/close`。
 
 ## 可以用自带工具的场景
 

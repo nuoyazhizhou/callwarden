@@ -82,25 +82,9 @@
 
     WSL/Linux 是独立环境：使用 Linux 自己的 `python3`/venv 和 WSL 本地 `CARGO_TARGET_DIR`，不得把 Windows 的 `PYO3_PYTHON`、`.pyd`、Cargo target 或 Python 依赖带入 WSL；Windows Python 与 WSL Python 的测试、构建和证据必须分别记录。
 
-43. **Windows daemon 修改后的“编译”不等于“已部署”**：Windows autostart 读取的是 `%USERPROFILE%\.callwarden\runtime\current\cw-daemon.exe`（或显式 `CW_DAEMON_BIN`），不是开发者刚刚编译的 `rust_ext\target\debug` 或 `rust_ext\target\release`。因此修改任何会影响 daemon/CLI/bridge 行为的 Rust 或 PyO3 代码后，必须在同一 Python 3.14 PowerShell 会话运行：
+43. **区分候选验收与共享 Runtime 发布**。开发和 Reviewer 复核先固定源码、候选产物、隔离测试与回滚证据；共享状态应标记为尚未发布或未验证。只有明确授权并进入维护窗口，才安装或重新启动共享 daemon、MCP 或 bridge。部署前后的运行进程、哈希、依赖、数据路由和守卫核验，统一按 [TOOLS.md 的共享 Runtime 发布](../TOOLS.md#shared-runtime-release)。
 
-    ```powershell
-    pwsh -File .\scripts\refresh_shared_runtime.ps1 `
-      -TaskId <真实任务 ID> `
-      -RestartMcp `
-      -RunSmokeTests
-    ```
-
-    该脚本必须完成 release 构建、安装到 `runtime\current`、精确停止仓库/runtime 范围内的旧 daemon、启动新 daemon，并验证：构建 hash = `runtime\current` hash = 运行 PID executable hash；运行路径确实在 `runtime\current`；`dumpbin /dependents` 若导入 Python DLL 则只能是 `python314.dll`（纯 Rust/Python-free daemon 允许无 Python DLL，但必须记录）；`cw daemon ping/health` 成功。对于 PyO3 `callwarden_core`，还必须构建 `--lib` 并发现同一 Python 3.14 的已安装 `cw.exe` 实际 import 的 extension；仓库根 source-path Pyd 与该 site-packages Pyd 都存在时必须原子部署、逐个核对 hash/依赖，并以已安装 `cw.exe lease status <TaskId> --role implementer` 不出现 migration checksum mismatch 为最终 gate。仅 `python cw.py ...` 成功不构成 authority recovery。任一项未满足均为 `UNVERIFIED`，不得把源码测试、debug binary、旧 release binary 或仅 ping 成功当作当前修复已部署。脚本失败时保留旧 runtime 回滚，不得删除数据库/WAL/SHM 或杀无关 Agent/MCP。
-
-    **项目范围限定**：上述 runtime deployment gate 默认只对 workspace 的
-    `runtime_policy=self_bootstrap` 生效（CallWarden 自举工作区）。普通项目的
-    daemon/CLI 变更默认只要求构建与测试；只有任务合同显式声明
-    `runtime_deployment_required`、`deployment:required` 或 `deploy_runtime=true`
-    时才启用同一部署门禁。任务引擎必须在 self-bootstrap 模式下自动追加并优先
-    领取 runtime deployment 步骤；缺少有效 runtime evidence 时返回
-    `E_RUNTIME_DEPLOYMENT_REQUIRED`，不得进入 review。Agent 不得通过临时修改
-    workspace policy 绕过该门禁。
+    若任务合同明确要求 runtime 部署，或 daemon 的 self-bootstrap 门禁返回 `E_RUNTIME_DEPLOYMENT_REQUIRED`，保持该门禁并记录缺口；候选复核仍可按证据进行，生产验收须进入独立的授权发布环节。不得临时改 workspace policy 绕过门禁。
 
 44. **schema checksum mismatch 是 authority 阻断，不是可重试的 lease 错误**：若 `cw lease status/acquire` 返回 `MIGRATION_FAILED: schema checksum mismatch for v<N>`，必须立即停止所有 lease、claim、task report/apply/close 和任何依赖 daemon authority 的写入；保留 stored/binary checksum、实际 `runtime\current` binary hash、运行 PID executable hash 与 migration 记录，按第 43 条通过受控 runtime/schema recovery 协调后再重试。禁止改写 migration checksum、直写 SQLite 或用本地 CLI fallback 取得/伪造 lease。
 
