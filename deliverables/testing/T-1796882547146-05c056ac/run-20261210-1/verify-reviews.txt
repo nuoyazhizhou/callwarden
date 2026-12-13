@@ -1,0 +1,15 @@
+== validate_skip.py --verify-reviews ==
+[PASS] every_site_has_owner
+[PASS] every_classified_has_evidence_source
+[PASS] every_classified_has_rule_note
+[PASS] all_classified_or_blocked
+[PASS] no_reason_literal_as_root_cause
+[PASS] verify_count_total_320
+[PASS] verify_count_classic_308
+[PASS] human_review_state_pending
+[PASS] verify_no_fabricated_runtime_reason
+[PASS] classic_not_runtime_skip_declared
+[WARN] human_review_not_started: human_confirmed_count=0；静态分类待人工逐条复核，本卡不宣称审查完成
+--
+verify-reviews: 10 pass / 0 fail / 1 warn
+RESULT: PASS

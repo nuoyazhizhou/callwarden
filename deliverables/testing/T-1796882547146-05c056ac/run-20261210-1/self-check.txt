@@ -1,0 +1,31 @@
+== validate_skip.py --self-check ==
+[PASS] reviews_nonempty
+[PASS] site_ids_unique
+[PASS] site_ids_present
+[PASS] count_total_320
+[PASS] count_classic_308
+[PASS] count_importorskip_12
+[PASS] count_files_106
+[PASS] skip_sites_id_set_equal
+[PASS] skip_sites_hash_baseline
+[PASS] generator_hash_baseline
+[PASS] file_sha256_disk_match
+[PASS] root_cause_family_valid
+[PASS] taxonomy_subfamilies_declared
+[PASS] no_unreviewed
+[PASS] review_complete_false_if_unconfirmed
+[PASS] review_complete_false_before_human
+[PASS] runtime_mapping_kind_valid
+[PASS] runtime_mapping_count_consistent
+[PASS] schema_version_runtime_mapping_v1
+[PASS] schema_declares_rules_only
+[PASS] ledger_schema_counts_equal
+[PASS] position_kinds_match_schema
+[PASS] no_fabricated_runtime_reason
+[PASS] runtime_association_expected_only
+[PASS] runtime_association_not_declared
+[PASS] dead_markers_have_no_nodeids
+[PASS] ledger_kind_step1_plus_step2
+--
+self-check: 27 pass / 0 fail / 0 warn
+RESULT: PASS

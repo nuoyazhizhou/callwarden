@@ -6492,5 +6492,80 @@
     "verified_status": "Reviewer PASS 含一项非阻塞措辞告警；Adjudicator 受保护 apply/close；closed/completed/COMPLETE，租约均释放。合规检查、22 自测和 20 pytest 通过。",
     "note": "候选在独立分支。本轮未更新主工作树、运行时、宿主、生产图谱或默认合同。独立 evidence/snapshot gate 无单列评价。",
     "updated_at": "2026-12-12"
+  },
+  "t1797084686151_align_role_guides_a_integration": {
+    "task_id": "T-1797084686151-2d5dab5c",
+    "commit_id": "f29ad675b4d89099c942e179886502d237865fb9",
+    "status": "new_in_master",
+    "scope": "A 三份治理文档。校准裁决退回、Planner 内部路由及实际版本读取说明。",
+    "note": "Fast-forward to 456278faceca6224c7eb0c911503d63a8a0525b5 including the original closure ledger entry."
+  },
+  "t1797128503307_agents_p1_governance": {
+    "task_id": "T-1797128503307-27593918",
+    "commit_id": "320a62627afe406af4b553daa6e045f536035ded",
+    "base": "456278faceca6224c7eb0c911503d63a8a0525b5",
+    "status": "new_in_master",
+    "scope": "REQ-15 P1 governance guidance, five checks and one same-task correction, seven documents.",
+    "steps": [
+      {
+        "step_id": "S-1797128503313-27bf48d4",
+        "commit_id": "bdee26822e41dc85a81cdf316a9d24254483b7dd",
+        "report_request_id": "req-p1-report-1-bbc4a51506b0",
+        "evidence_sha256": "c117dd569d2d00e6fa72c7b963d3f27876a1dc498a44b642ba54612e453f05af"
+      },
+      {
+        "step_id": "S-1797128503313-27c018a4",
+        "commit_id": "0dbcf703b3333f34669bfb7aa041301c79dd86c5",
+        "report_request_id": "req-p1-report-2-bbc4a51506b0",
+        "evidence_sha256": "bbcfca88e03bde82f2a17dbf5636e1beb84f2dc294eb4c9f1f34d2026371cf52"
+      },
+      {
+        "step_id": "S-1797128503313-27c05c9c",
+        "commit_id": "65bd0927518c1a13fe5bc9cc0f5b4233bd70ac6c",
+        "report_request_id": "req-p1-report-3-bbc4a51506b0",
+        "evidence_sha256": "f78d64f6823ea9e81297ff454d1ed525b491ef12fe20b5d2c0c4c9db13ab40b1"
+      },
+      {
+        "step_id": "S-1797128503313-27c08f64",
+        "commit_id": "29c8ebf0ee7c9c24dcf88c043b17432a92182556",
+        "report_request_id": "req-p1-report-4-bbc4a51506b0",
+        "evidence_sha256": "8f40ee784a6a3be6b734b8891921144b39058c676f719a92f08d6423f77a28d5"
+      },
+      {
+        "step_id": "S-1797128503313-27c0b930",
+        "commit_id": "d53127fb6a939dfbbbecb71c1221a668573a14d4",
+        "report_request_id": "req-p1-report-5-bbc4a51506b0",
+        "evidence_sha256": "a0095efead5c8331d365c13687691728e1c92b5ddd1d7ae98f3e3681457e8f89"
+      },
+      {
+        "step_id": "S-6ec37856fb0255969ac618f7",
+        "commit_id": "320a62627afe406af4b553daa6e045f536035ded",
+        "report_request_id": "req-p1-r2-report-8dbe17430e6a",
+        "evidence_sha256": "16f9cd48bfbed1ad04397ccdd6496886dfe5278d40cf198e9440f0dda0944e28"
+      }
+    ],
+    "prior_verdict_id": "V-626d65ef4b04ff4f95b59111",
+    "review_verdict_id": "V-f8010a7b4a7d44a3ad7648e2",
+    "review_receipt_sha256": "77c849fb3fca8f4385e8bf256c8809147c2ec636b6a67cad07ad52b2c01a3bc6",
+    "delivery_sha256": "9612f4f4f6b6257f80ab3a444c54ab62b891ea716dfe47dca54385f349801451",
+    "context_estimate": {
+      "encoding": "o200k_base",
+      "AGENTS_before": 13141,
+      "AGENTS_after": 8461,
+      "role_documents_before": 42231,
+      "role_documents_after": 38204
+    },
+    "updated_at": "2026-12-12",
+    "adjudication_receipt_sha256": "814cd7cbd854fc01551f24e940abc797bca278544aaf82db6021d79c9d731002",
+    "handoff_request_id": "req-p1-r2-adjudicator-handoff-db9080a293d1",
+    "apply_request_id": "req-p1-r2-adjudicator-apply-db9080a293d1",
+    "close_request_id": "req-p1-r2-adjudicator-close-db9080a293d1",
+    "lifecycle_event_ids": {
+      "accepted": 23981,
+      "applied": 23983,
+      "closed": 23984
+    },
+    "verified_status": "R2 Reviewer PASS, Adjudicator accepted, applied and closed. Completed. Leases released. Validator self-test 22/22, role prompt pytest 20/20.",
+    "note": "Task ID in each commit. Preserved prior BLOCKED and remediation. No separate gate decision recorded. No production deployment or shared index refresh."
   }
 }

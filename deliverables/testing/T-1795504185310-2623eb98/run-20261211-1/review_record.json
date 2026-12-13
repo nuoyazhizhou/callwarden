@@ -1,0 +1,66 @@
+{
+  "task_id": "T-1795504185310-2623eb98",
+  "reviewed_step_id": "T-1795635583195-9a72bd00",
+  "verdict": "pass",
+  "phase": "blind_first_pass",
+  "reviewed_at": "2026-12-11",
+  "reviewer_identity": {
+    "agent_id": "cw-alm-reviewer",
+    "agent_instance_id": "cw-alm-reviewer-inst-20261211",
+    "session_id": "sess-20261211-alm-review-r1",
+    "model_id": "trae-default",
+    "role": "reviewer"
+  },
+  "review_object": {
+    "implementation_commit": "9add67d",
+    "remediation_commit": "8fa2dd6f",
+    "ledger_commit": "45ac151a",
+    "task_contract": "TC-T-1795504185310-2623eb98 rev1 sha256:ebbf1ef0e04a7c00d64d69a5d7bfdf37e3aaf9e96e0ee4571a009764e5eb8b75",
+    "role_contract": "rcl-T-1795504185310-2623eb98-reviewer rev1 sha256:3e8debc9adca99d95e5e7cb25b53ff50e41fdf18a89a3f943dd353bcfef34f0b"
+  },
+  "checks": [
+    {
+      "item": "scope",
+      "result": "pass",
+      "fact": "9add67d(+233/-0 server/mcp_http_gateway.py, +321/-0 tests/test_mcp_http_gateway.py) 与 8fa2dd6f(tests/test_mcp_http_gateway.py 单行) 仅触及任务白名单文件；未触及 rust_ext/、server/daemon_client.py、认证与签名语义"
+    },
+    {
+      "item": "diff",
+      "result": "pass",
+      "fact": "8fa2dd6f 将 test_all_equals_full_registry 的硬编码 assert len(all_names) == 244 动态化为 len(expected)，与当前 runtime 257 一致，消除重应用丢失修复导致的断言漂移"
+    },
+    {
+      "item": "tests",
+      "result": "pass",
+      "fact": "独立重跑 pytest tests/test_mcp_http_gateway.py：47 passed，exit code 0（无失败/跳过）"
+    },
+    {
+      "item": "evidence",
+      "result": "pass",
+      "fact": "deliverables/testing/T-1795504185310-2623eb98/run-20261211-1/pytest.txt sha256=7949745d1c10508cd6a22a3c03316ccb90665ad5f8517df831d1bb6db7791804 与 handoff evidence_hash 一致；45ac151a 台账条目含同一哈希与测试摘要"
+    },
+    {
+      "item": "e2e_probe",
+      "result": "pass",
+      "fact": "独立复跑 tests/acceptance/mcp/mcp_http_gateway_evidence.py：EVIDENCE_OK，exit 0，tool_count=257；此前 executor 上报的 daemon principal 授权阻塞已解除（外部 daemon 侧变化，非本任务改动），探针证据已重新生成（tests/acceptance/mcp/evidence/mcp_http_gateway_evidence.json sha256=c4b4a3ad8686407a068fa7827635878b82a59a55780603e343aa76bd18c20c04）"
+    },
+    {
+      "item": "semantics",
+      "result": "pass",
+      "fact": "当前 server/mcp_http_gateway.py 已落位四项语义：SessionBudgetTracker（sha256 token key + threading.Lock 懒清理）、per-token 累计预算、CALLWARDEN_MCP_SESSION_TOTAL_BUDGET_BYTES 配置（默认 2097152，0 禁用，与 per-call 预算共存）、iterencode 流式序列化、预算超限 fail-closed budget_exhausted（含 used/limit 字段）"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "low",
+      "subject": "E2E 形状探针授权阻塞已解除（相邻事实记录，不阻断）",
+      "fact": "executor 在 test 步骤 result 中记录第 3 项探针被 daemon principal-workspace 授权缺口阻塞（与本次改动无关）。Reviewer 于 2026-12-11 独立复跑探针通过（EVIDENCE_OK，tool_count 257），该相邻阻塞已由 daemon 侧外部变化解除；本 finding 仅作台账留痕，owner_route=planner（daemon 授权能力维护），不构成本任务实现缺陷"
+    }
+  ],
+  "independence": {
+    "executor_identity": "cw-alm-executor / cw-alm-executor-inst-20261210 / sess-20261210-alm-fix",
+    "reviewer_identity": "cw-alm-reviewer / cw-alm-reviewer-inst-20261211 / sess-20261211-alm-review-r1",
+    "different_agent_instance": true,
+    "different_session": true
+  }
+}

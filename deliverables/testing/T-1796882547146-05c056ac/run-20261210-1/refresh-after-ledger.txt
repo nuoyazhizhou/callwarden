@@ -1,0 +1,8 @@
+Building code graph (incremental)...
+[Auto Sync] AGENTS.md synced, 3 rules applied (actor: mcp_server_startup)
+
+=== refresh meta ===
+command: cw refresh --all
+exit_code: 0
+ledger_commit: 93b465538fa17f89e9a3055df72840ec9fb201bd
+timestamp: 2026-12-11 00:07:48

@@ -1,16 +1,16 @@
 {
-  "generated_at": "2026-11-24T07:32:17+0800",
+  "generated_at": "2026-12-11T12:05:32+0800",
   "gateway": {
     "transport": "streamable-http",
     "host": "127.0.0.1",
-    "port": 9624,
+    "port": 12635,
     "profile": "all",
     "response_budget_bytes": 262144
   },
   "loopforge_mcps_server_definition": {
     "name": "callwarden",
     "transport": "http",
-    "url": "http://127.0.0.1:9624/mcp",
+    "url": "http://127.0.0.1:12635/mcp",
     "headers": {
       "Authorization": "Bearer ***"
     },
@@ -20,7 +20,7 @@
     "server_name": "callwarden-gateway",
     "protocol_version": "2025-11-25"
   },
-  "tool_count": 244,
+  "tool_count": 257,
   "tools_head": [
     "append_evidence",
     "ask_codebase",
@@ -68,5 +68,5 @@
       "tracked_lines": 0
     }
   },
-  "sha256": "fd5c0dba1b0081e72f0abca0045dd2a765510d8c4d0af6ad5cc60c6879657797"
+  "sha256": "1873ad9d57cde9b8bb3c725c0f4b25f65124913197ba4f0a145c20971e8412bd"
 }
