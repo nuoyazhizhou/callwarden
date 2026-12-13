@@ -409,10 +409,7 @@ CLI 命令速查、cw task 子命令参数、MCP 工具分组、只读/写命令
 - 禁止静默吞掉异常
 
 ### 数据库模式
-- 所有表定义在 `db/schema.py` 中
-- 使用 Mixin 模式组织功能（每个 Mixin 一类功能）
-- `CodeGraphDB` 主类组合所有 Mixin
-- 数据库路径：`$HOME/.callwarden/callwarden.db`（用户级单库，多 workspace 通过 `workspace_id` 逻辑隔离）
+从 daemon 分别确认活动图谱、治理库、工具链库和注册表，并复核任务绑定的 canonical workspace 配对。旧 SQLite 文件保留原样。诊断步骤见 [数据源与工作区读回](docs/agent-lessons.md#workspace-source-readback)。
 
 ### 测试规范
 - 测试文件在 `tests/` 目录下

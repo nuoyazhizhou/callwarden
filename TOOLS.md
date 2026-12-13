@@ -240,12 +240,12 @@ cw gc archive          # 归档被 ignore 命中的文件
 ## cw task 子命令参数参考（权威，与代码同步）
 
 > 以下参数清单通过 `cw task <subcommand> --help` 校验，是**唯一权威参数源**。
-> CLI 与 MCP 的 task_create/task_next_step 等方法名不同：CLI 是 `cw task create`，Python API 是 `db.task_create()`。
+> CLI `cw task create` 与 MCP `task_create` 的入口名不同，任务写入由 daemon 处理。
 
 ### 写命令（需 workspace 激活，可能撞锁）
 
 ```bash
-# 创建根任务（不支持 --parent，要挂子任务见下方 Python API）
+# 创建根任务（子任务参数见对应版本 CLI 参考）
 cw task create --title "任务标题" [--desc "描述"] [--steps '[{"action":"annotate","target_file":"a.py"}]']
 
 # 认领当前 pending step
@@ -291,35 +291,9 @@ cw task status-tree <task_id>           # task show 的 tree 模式别名
 cw task findings <task_id> [--status <S>] [--severity <S>]
 ```
 
-### Python API（用于脚本批量操作或挂载子任务）
+### 工作区路由与历史数据
 
-```python
-from callwarden.db.db import CodeGraphDB
-db = CodeGraphDB()
-
-# 创建根任务
-task_id = db.task_create(title="任务标题", description="描述", steps=[...])
-
-# 创建子任务（CLI 不支持 --parent，必须用 Python API）
-subtask_id = db.task_create(
-    title="子任务标题",
-    description="描述",
-    parent_id="<父任务 task_id>",   # ← 挂载到父任务
-    steps=[],
-)
-
-# 无 steps 的任务直接用 SQL 更新状态到 closed
-# （task_apply/task_close 要求先走 task_next_step 流程）
-import time
-now = time.time()
-db.conn.execute(
-    "UPDATE tasks SET status = ?, applied_at = ?, closed_at = ? WHERE id = ?",
-    ("closed", now, now, task_id),
-)
-db.conn.commit()
-```
-
-**脚本模板**：[archive/docs-legacy/task_create_subtask.py](archive/docs-legacy/task_create_subtask.py) — 挂载子任务的 legacy 脚本模板（2026-08-28 归档；daemon 模式请用 `cw task split`）
+按 [数据源与工作区读回](docs/agent-lessons.md#workspace-source-readback) 核对 daemon 路由、规范项目根及 task DB workspace 配对。挂子任务使用受支持的 daemon/CLI 入口，确切参数以对应版本的 [CLI 命令参考](docs/cli_reference.md) 为准。旧 Python 直写示例仅在 [归档脚本](archive/docs-legacy/task_create_subtask.py) 保留供历史追溯，当前任务写入走 daemon。无步骤和有失败步骤的任务均按 [常规关单门禁](.agents/skills/cw-task-loop/references/role-protocol.md#normal-close-gates) 核对，勿直接写 SQLite。
 
 ## 只读/写命令分类
 

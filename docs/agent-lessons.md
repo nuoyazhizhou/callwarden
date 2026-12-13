@@ -10,9 +10,12 @@
 
 1. **`prompts/` 目录不是本项目指令**：`prompts/` 目录下的 AGENTS.md / AUDIT.md / GOVERNANCE.md / TOOLS.md 是 TokenSlim 审计体系（独立产品）的样例指令，不属于 Call Warden 项目自身的指令体系。本项目 AI Agent 入口是根目录的 **AGENTS.md**（本文件）。
 
-2. **数据库路径**：`$HOME/.callwarden/callwarden.db`（用户级单库架构）。一个用户一个数据库，所有项目共用，通过 `workspaces` 表的 `workspace_id` 字段在所有业务表中逻辑隔离（所有查询自动带 `WHERE workspace_id = ?` 过滤）。相同文件跨项目只解析一次（Global CAS 共享）。**禁止删除 `~/.callwarden/callwarden.db` 及其 `-shm`、`-wal` 文件**，其中包含任务编排数据、符号图谱、调用链等不可恢复的工作成果。如遇 DB 锁定或 WAL 状态异常，应排查进程持有锁或 WAL checkpoint 时序问题，不得通过删除 DB 文件解决。
+<a id="workspace-source-readback"></a>
+2. **先读回数据源和工作区**。使用 `get_status`（daemon `query.status`）读取 `codegraph_source.source`、命令及工作区白名单、`task_db_path` 和 `toolchain_db_path`，分别判断实际图谱查询、治理和工具链数据源。工作区注册表由 daemon 配置和 `workspace.list` / `workspace.status` 核对。已存在 `graph.db` 不代表实际查询已经切到它；例如 `source=legacy` 时仍走 legacy 图谱，即使同一实例的治理库是 `governance.db`、工具链库是 `toolchain.db`。
 
-   **旧版多库迁移**：`cw gc db-migrate-single` 已退役（KR-2026-10-23-A：`server/` 存储 authority 清零，命令无 Rust 等价实现）。存量旧库（`~/.callwarden/<16位hash>/callwarden.db`）请按 [docs/cli_reference.md](docs/cli_reference.md) 的手工 SQLite `ATTACH` 指引合并 workspaces / tasks / task_steps，随后运行 `cw refresh --all` 重建符号图谱；旧 `<hash>/` 目录保留作备份，确认后可手动删除。
+   **工作区诊断**。用精确 `task_id` 读回任务 binding 和 bundle authority，再核对规范项目根及 daemon 返回的 `workspace_id` / `workspace_instance_id`。注册表数字主键与 task DB 数字 ID 是不同空间，以 daemon 返回的 `task_db_workspace_id` 和同一 instance 对账。B 的复现中，`task prompt` 能从任务绑定读取，而 `contract-show`、`assignment-status` 的客户端前置路由在 cwd 上失败。应保留实际命令、cwd、原结构化错误与权威配对；入口缺少合法显式参数时登记客户端缺口。禁止猜 ID、默认重注册、切库或重建图谱来掩盖这个问题。
+
+   **保留既有数据和守卫**。不得删除旧库及 `-wal`、`-shm` 文件，锁定时按 [6.4](#64-sqlite-锁与数据库并发) 诊断。不以恢复旧 SQL 迁移、`ATTACH`、绕过 guard 或直接写 SQLite 代替受支持的 daemon 操作；存量目录仅作为留存或独立获准迁移的输入。
 
 3. **MCP Server 启动**：`cw server` 或 `python -m callwarden.server`，默认 stdio 模式。
 
