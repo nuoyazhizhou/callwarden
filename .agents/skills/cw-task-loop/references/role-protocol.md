@@ -364,6 +364,13 @@ daemon fail-closed；`--view-manifest-hash` 虽在 CLI 为可选，但 daemon �
 `--clause-results` 为 JSON 数组字符串。daemon 不可达时输出 `E_GOVERNANCE_WRITE_DEGRADED`
 Structured_Reason 并以非零 RC 退出（无本地 SQLite 回退、无静默降级）。
 
+<a id="normal-close-gates"></a>
+### 常规关单门禁
+
+关单前按精确 `task_id` 核对 daemon 的状态投影、步骤和关联证据。叶子任务的 `pending`、`blocked` 和未解决 `failed` 触发未完成步骤门禁。失败历史保留；整改完成后，通过 `cw task step-resolve` 核验源失败步骤、已完成的整改步骤和 evidence，再读回同任务、同源步骤的有效 `step_resolved` 事件。`result` 自由文本、口头说明和仅有修复提交无法替代该事件。即使 daemon 读回已解决，仍须核其他步骤与门禁。
+
+无步骤的任务仍要用客观交付与验收证据核实。父任务逐个核查所有子任务均为 `closed`。独立 Adjudicator 复核有效 PASS、证据、角色及租约/fencing，通过受保护的 apply/close 入口；以 daemon 最终投影 `closed/completed` 确认为准。禁止直接操作 SQL、跳过门禁或批量改状态。
+
 ### Adjudicator 的受保护收尾
 
 Adjudicator 的 `apply`/`close` 使用** reviewer lease（不是 adjudicator lease）**，并携带真实

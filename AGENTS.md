@@ -302,19 +302,7 @@ agent"默认安全。本父任务只负责实施编排，关闭前须所有直�
    - **busy_timeout=5000**：写命令遇到锁时最多等 5 秒（非 30 秒），超时后抛 `sqlite3.OperationalError`，由上层捕获并打印 `errors.db_locked` 友好提示（"数据库正忙，请几秒后重试"），exit code 2。
    - **只读/写命令分类**：详见 [TOOLS.md](TOOLS.md) 的"只读/写命令分类"小节。
 
-7. **任务关闭必须基于实际核实**（强制）：关闭任务前必须核实实际完成情况，禁止仅凭标题/描述或批量操作关闭任务。核实依据按优先级：
-
-   - **步骤状态核实**（首要依据）：查询 `task_steps` 表，所有步骤必须为 `done`/`skipped`；存在 `failed` 或 `pending` 步骤的任务**禁止关闭**（除非步骤 `result` 明确记录该失败为预期且已通过其他方式解决）。
-   - **客观证据核实**：对于无步骤记录的任务，必须基于客观证据关闭——代码实现（对照 [docs/design/migration-manifest.md](docs/design/migration-manifest.md) 状态表、测试通过记录、CI 结果、`result` 字段中的提交 hash 等），不得仅凭"看起来完成了"的主观判断。
-   - **父任务核实**：关闭父任务前必须确认所有子任务均已 `closed`；若仍有 `open`/`in_progress`/`review`/`applied` 状态的子任务，父任务**禁止关闭**。
-   - **禁止批量关闭**：禁止通过脚本/SQL 批量 UPDATE 任务状态为 closed 而不逐个核实。批量关闭必须伴随逐个任务的核实证据清单。
-
-   **反模式**（已发生过的错误）：
-   - 仅因"迁移 Phase 大部分完成"就批量关闭全部 Phase 任务，未检查 manifest 状态表中仍标记为 🔴/🟡 的项。
-   - 仅因"发布流程跑过一遍"就关闭发布任务，未检查 CI verify 步骤为 `failed` 且 `fix_defect` 步骤为 `pending`。
-   - 父任务有未完成子任务却关闭父任务。
-
-   **正确做法**：先查 `task_steps.status` + `result`，再对照 manifest/测试/CI 等客观证据，逐个确认后才关闭；存疑时保持 open 并向用户说明。
+7. **任务关闭必须基于实际核实**（强制）。按 [常规关单门禁](.agents/skills/cw-task-loop/references/role-protocol.md#normal-close-gates) 逐卡读回 daemon：`pending`、`blocked` 和没有有效 `step_resolved` 的失败步骤阻塞常规关单，步骤的 `result` 说明不能解除阻塞。无步骤的任务仍须核验客观交付证据；父任务须确认子任务均已 `closed`。只有独立 Adjudicator 可凭真实身份、有效 verdict、证据、租约和 fencing 完成正式 `apply/close`。禁止直接用 SQL 或脚本改状态。
 
 ## 真相源优先级
 
