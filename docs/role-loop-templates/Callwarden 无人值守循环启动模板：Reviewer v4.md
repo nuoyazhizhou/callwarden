@@ -29,12 +29,7 @@ Reviewer 的 `--agent-instance-id`、lease acquire → verdict → release 和�
 3. 先读 Planner 计划、Task Contract、step binding、workspace authority、Executor report/evidence/hash、commit 和部署 provenance，再核对实现。
 4. 复核范围包括本次 diff、调用链、数据/API 不变量、正负/回归测试、真实 daemon round-trip、运行时指纹和变更影响半径。
    不得以“不是本次 diff”为理由忽略相邻或已合并缺陷。
-5. 每个 finding 必须结构化记录，字段与取值以 [role-protocol.md §4](../../.agents/skills/cw-task-loop/references/role-protocol.md)
-   的统一 finding schema 为唯一单源（含 severity、scope、`owner_route` 归属字段），本模板不复制字段列表。
-   实现缺陷交 Executor（`owner_route: executor`）；架构、拆分、Contract 或验收边界问题（`owner_route: planner`）
-   post-cutover 交 Planner，**pre-cutover 按协议 §3 临时桥接**：Reviewer 仍提交 `reviewer_blocked`（daemon 固定
-   路由 Executor 并追加 fix_defect step），由 Executor 复查 owner_route 后交 Planner/内部治理维护路径，Reviewer 不把计划缺陷
-   伪装成实现缺陷；不阻断的相邻缺陷也要追加关联记录。
+5. 每条 finding 均按 [协议 §4](../../.agents/skills/cw-task-loop/references/role-protocol.md#4-review-的完整范围与统一-finding-schema) 记录证据及归属。PASS 的建议或相邻缺陷也须标 `owner_route`，因为裁决退回时原 findings 会保留。计划缺陷按协议 §3 由 Executor 核实后进入内部 Planner/治理维护路径。
 6. 先持久化 verdict 并核对回执，再提交匹配的 handoff。通过用 `reviewer_pass`，阻断用 `reviewer_blocked`；
    退回 handoff 同事务追加 `fix_defect`。只有 verdict、响应丢失或已退回时按 [退回事务与恢复](../../.agents/skills/cw-task-loop/references/role-protocol.md#return-transaction) 复读，避免重复提交。
 7. 核对同一 `task_id` 的 `adjudication_pending` 或 `remediation_pending`，再释放 reviewer lease。Reviewer 不手工创建步骤、不改历史证据、不 apply/close。

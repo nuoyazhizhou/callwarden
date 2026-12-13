@@ -118,11 +118,11 @@ scope/Contract/架构缺陷（计划边界、拆分方式、验收目标、依�
   → post-cutover：replan → replanning_pending → Planner
   → pre-cutover（临时桥接，如实反映 daemon 固定路由）：
       1. Reviewer 用 reviewer_blocked、Adjudicator 用 adjudicator_returned 提交；daemon 原子追加
-         fix_defect 并固定路由 Executor。计划缺陷的 finding.owner_route 必须写 planner；
+         fix_defect 并固定路由 Executor。继承 finding 与裁决新发现分别标明 owner_route=planner，载体见 §4；
       2. 两种退回提交后均重新查询同一 task，核对 remediation_pending 与可领取的 Executor step。
          CLI/MCP 显式入口缺口独立记录；投影缺失时记录精确治理缺口，不得合成 Executor step；
       3. Executor 领取该 fix_defect 后按 owner_route 复查：确认计划缺陷时不得实施代码、
-         不得完成该 step，也不得把技术问题升级给用户；应将精确计划缺口、finding_id 和所需 capability 交 Planner/内部治理维护路径。
+         不得完成该 step，也不得把技术问题升级给用户；携计划缺口、§4 的追溯键及所需 capability 交 Planner/内部治理维护路径。
     该桥接是 pre-cutover 的临时内部修复路径——Reviewer/Adjudicator 不能冒用
     executor_blocked_to_user（from_role 校验拒绝）；`next_role: user` 仅用于真正的业务决策、外部事实、验收或敏感授权。
 ```
@@ -146,12 +146,11 @@ scope/Contract/架构缺陷（计划边界、拆分方式、验收目标、依�
 不提供退出路径**——`workflow_status_for()` 对 `in_progress` + `revise_current_step` 仍投影
 `remediation_in_progress`（可派工），`waiting_for_input` 是协议保留值（`decision_request_v1` 未声明，
 daemon 不 emit），`step-resolve` 又要求 remediation step 已 done。因此该 step 保持未完成属**预期状态**：
-**重复派工不构成新授权**；Executor 重复领取时应直接引用既有计划缺口事件与 finding_id，继续走内部 capability 修复，
+**重复派工不构成新授权**；Executor 重复领取时应引用既有计划缺口事件和 §4 追溯键，继续走内部 capability 修复，
 不得重做、不得把技术问题重新升级给用户、不得实施未冻结代码。parked step 的 daemon 终止/取消语义列入
 v2 amendment §3.3 未实施清单。
 
-判定责任在 Reviewer/Adjudicator 的 finding 归属字段（见 §4）。两种退回都由 Executor 复查归属，
-确认计划缺陷后保留未完成的整改 step 并交内部治理维护路径。目标双轨只追加（fix_defect step、计划 revision、decision event），不改写历史。
+Reviewer 为原 finding 标归属，Adjudicator 为裁决新发现标归属。Executor 按 [§4 追溯键](#adjudicator-return-provenance) 复查两类证据。两条轨道保留原有步骤与证据，计划修订和决策均追加入账。
 
 ## 4. Review 的完整范围与统一 finding schema
 
@@ -189,7 +188,14 @@ Reviewer 和 Adjudicator 不只看本次 diff。除任务 scope 外，还要检�
 > 不会被拒绝，因此**提交不含可解析 `owner_route` 的 finding 本身即为 Reviewer/Adjudicator 的交付
 > 缺陷**，不是可接受的默认状态。每条 finding 必须在 `subject` 中携带显式归属标记。
 >
-> **fail-closed 规则（例外分支，不是常态路径）**：若 Executor 收到的 finding 缺失 `owner_route`
+<a id="adjudicator-return-provenance"></a>
+### 裁决退回的来源与去重
+
+- **继承的 finding**。Reviewer 为每条 finding 标明 `owner_route=executor|planner`，包括 PASS 中的建议或相邻缺陷；当前 daemon 三字段载荷以 `subject` 携带归属。两类退回都继承来源 verdict 的原 findings。BLOCKED 的数组必须非空；`adjudicator_returned` 绑定最近的 Reviewer PASS，`source_findings` 可为 `[]`。
+- **裁决新发现**。Adjudicator 逐条写入本次 `adjudicator_returned` 的 `reason`，每条标 owner_route，用本次 `evidence_path`、`evidence_hash` 绑定可复核依据。它们不进入继承的 `source_findings`；保留旧 verdict 和原 ID，禁止补造 finding_id。
+- **Executor 核验**。先读原 task 和 daemon 加入的整改 step，按 `source_handoff_event_id` 复读真实 handoff、reason 和证据。追溯及去重键为 `task_id`、整改 `step_id`、`source_handoff_event_id`；有 `finding_id` 时再带上。空数组本身允许。如退回只涉及证据缺口，按实际理由与证据核验。理由、证据或归属无法核实才登记内部治理缺口，禁止默认当实现缺陷。确认 planner 归属后按 §3 保持整改步骤未完成并走内部治理维护路径；重复领取引用既有记录。
+
+> **fail-closed 规则（例外分支，不是常态路径）**：若继承 finding 或裁决新发现缺失 `owner_route`
 > 或无法从 `subject`/`fact` 解析出 `executor`/`planner` 归属，必须按内部治理缺陷处理并记录上游交付缺陷；不得把协议缺陷升级给客户，
 > 也不得使用 `executor_blocked_to_user` 伪装成客户阻塞。若当前 daemon 无法持久化内部路由，必须登记 capability gap 供后续实现；
 > 不得默认为实现缺陷硬修，也不得自行推断归属。该分支应当罕见——若频繁触发，说明上游角色未遵守
@@ -201,7 +207,7 @@ Reviewer 和 Adjudicator 不只看本次 diff。除任务 scope 外，还要检�
 （Reviewer BLOCKED 与 Adjudicator returned 均由 Executor 复查后进入 Planner/内部治理维护路径，保留未完成的整改 step）。
 
 BLOCKED 不是终点。Reviewer 提交 `reviewer_blocked` 与 Adjudicator 提交 `adjudicator_returned` 后，
-daemon 均在同一主任务原子追加带 `source_verdict_id`、`finding_id`、`remediation_of_step_id` 的
+daemon 均在同一主任务原子追加带来源 verdict、来源 handoff 与原步骤溯源的
 `fix_defect` 并投影为 `remediation_pending`（**已实现的自动 remediation，无 capability 门禁**；
 `task_collab_lifecycle.rs` 自动整改分支匹配两种 outcome）。两种退回唯一刻意的行为差异是 findings
 契约：`reviewer_blocked` 的 block verdict 必须非空，`adjudicator_returned` 的 pass verdict 允许空

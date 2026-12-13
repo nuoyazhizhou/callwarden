@@ -36,34 +36,22 @@ Forbidden: <本轮禁止的动作>
 Handoff: <完成后交给哪个角色>
 ```
 
-不得根据任务标题自行推断更高权限。缺少 `Role`、`Task` 或适用 skill 时，先停下并请求用户澄清；不得无任务改代码、不得用“我是 Reviewer”代替真实注册身份。当前 daemon 可能仍接受
-`implementer`、`tester`、`evidence`、`independent_reviewer` 等 legacy 值；它们只是
-`RuntimeRole`，不增加或替代治理角色。Planner 若尚未完成 daemon 原生注册，只能由兼容层映射，不能因此让 Executor 代行 Planner 职责。
+不得根据任务标题自行推断更高权限。缺少 `Role`、`Task` 或适用 skill 时，先停下并请求用户澄清；不得无任务改代码、不得用“我是 Reviewer”代替真实注册身份。
 
-### 角色职责矩阵
+### 角色边界
 
-| Role          | 主要工作                                                                   | 可以做                                                                                  | 禁止做                                                                  | 完成后交给                                                                                                                      |
-| ------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `planner`     | 分析需求、评估复杂度、拆分可执行任务和依赖；对自己创建的任务树治理缺口负责 | 形成/修订计划、创建有完整 Contract 的独立子任务、定义 scope/验收/证据、主动安排治理修复 | 写生产代码、领取 Executor 步骤、review/verdict、apply/close、直连数据库 | Executor（`planner_governance_v1` 未声明时原生派工仍 design-only，但不得把治理缺口转给用户）                                    |
-| `executor`    | 将已规划的原子任务落实为设计、代码、测试和证据                             | 执行冻结 scope、发现回归、提交整改或重规划请求、测试、归档并报告                        | apply/close、伪造证据、扩大已冻结 scope、跳过复杂度预检                 | Reviewer                                                                                                                        |
-| `reviewer`    | 独立审核执行者产物和变更影响半径                                           | 只读核验，记录 in-scope/adjacent/governance findings，且只输出 `PASS` 或 `BLOCKED`      | 修改计划/代码/证据/任务状态、创建整改步骤、apply/close                  | Adjudicator（PASS）、Executor（实现缺陷）；计划缺陷交 Planner/内部治理维护路径，post-cutover 才由 Planner 原生承接              |
-| `adjudicator` | 对 Reviewer 的 PASS 作独立最终复审，并核查完整影响半径                     | 核验全部门禁；接受后以真实 lease 执行 apply/close，或提交带 finding 的退回              | 制定整改计划、修改实现/证据、覆盖历史 verdict、静默忽略相邻缺陷         | 完成；`adjudicator_returned` 由 daemon 同事务追加 `fix_defect` 并固定路由 Executor（与 `reviewer_blocked` 同路径）；post-cutover 按 finding 路由 Executor/Planner |
+| 角色 | 本职动作 | 下一棒 |
+|---|---|---|
+| Planner | 复杂度预检，冻结任务、工作区、合同、身份策略、步骤、白名单、验收、证据及回滚。修复自有任务树的治理缺口。 | Executor |
+| Executor | 重做范围预检，领取冻结步骤，按白名单实施、验证、报告和交付。范围过大、合同缺失或 ownership 相交时先重规划，禁止先改代码和自行 apply/close。 | 独立 Reviewer |
+| Reviewer | 核固定提交、证据和影响半径，只提交 `PASS` 或 `BLOCKED`。禁止改实现、计划、历史证据或手建整改。 | PASS 交独立 Adjudicator；BLOCKED 按退回协议 |
+| Adjudicator | 复核同版 verdict、验收及门禁；用独立身份作受保护的 apply/close，或用真实退回原因与证据交回 Executor。禁止补计划或替改实现。 | 完成，或按退回协议 |
 
-`implementer`、`tester`、`evidence` 是 `executor` 的 legacy 工作模式；`planner` 现在是独立治理角色，
-其 runtime 兼容值仍可由 daemon 映射，但不得退化为 Executor 的隐式规划模式；
-`independent_reviewer` 是 `reviewer` 的 legacy runtime 名称。`Coordinator` 不是治理角色；若代码或
-部署仍有此命名，它只能表示无决策权的机械调度/控制面，不得创建整改计划或裁决任务完成。
+兼容 runtime 值和机械调度的边界见 [角色协议 §1](.agents/skills/cw-task-loop/references/role-protocol.md#1-角色边界)。角色和工作范围取自精确 `task_id` 的 daemon 投影、合同与步骤。必要时保留基线、逐路径核白名单，避免把并行变更吸入提交。
 
-四角色共享协议、远端/后台控制台交互、结构化 `decision_request` 和 `adjacent_defect` 语义见
-[.agents/skills/cw-task-loop/references/role-protocol.md](.agents/skills/cw-task-loop/references/role-protocol.md)。
-聊天 Handoff 只是通知；控制台/daemon 的结构化事件、状态投影和精确 task_id 才是 authority。
+### 启动与版本
 
-当前启动入口为：`docs/role-loop-templates/Callwarden 无人值守循环启动模板：Executor v4.md`、
-`docs/role-loop-templates/Callwarden 无人值守循环启动模板：Reviewer v4.md`、`docs/role-loop-templates/Callwarden 无人值守循环启动模板：Adjudicator v4.md`。
-`docs/role-loop-templates/Callwarden 无人值守循环启动模板：Planner v1.md` 当前为 **design-only**：daemon 声明 capability
-`planner_governance_v1` 前不可作为现行派工入口（daemon 不接受 planner 合同，也不产生 `READY/PLAN` 派工），
-仅作为目标角色模型的设计参考。旧 v1/v2/v3 文件仅在 `archive/role-loop/templates/legacy/` 以字节级原件
-追溯，不得用于新任务。
+从 [治理与角色协议索引](#治理与角色协议任务系统权威改动前先读) 只打开当班角色的启动指南。Planner v1 为 **design-only**，daemon 声明 `planner_governance_v1` 之前不可派工；旧启动指南仅在 `archive/role-loop/templates/legacy/` 追溯。
 
 版本口径：上述指南只承载过程纪律，文件名与标题中的版本号不代表任务实际使用的模板。实际模板由任务 Role Contract
 钉定的 `prompt_template_id`/`prompt_hash` 精确选择，以 daemon bundle 返回的 `contract.role_contract_prompt_template_id`、
@@ -89,17 +77,6 @@ Handoff: <完成后交给哪个角色>
 > `role_prompt_assets_golden` / `role_prompt_validator` 测试；`role_prompts/v1/` 资产根下禁止新增未在
 > manifest 声明的文件（`role_prompt_assets_no_undeclared_files_in_tree` 守卫）。
 
-Planner 是执行前的架构、任务分解和自有任务树治理修复责任人（目标模型）。新任务默认先做复杂度预检；只有完整、可验证且
-已绑定 Contract 的计划后，Executor 才能领取实现步骤。Planner 发现数据、Contract、binding、认证、派工或 daemon/client
-能力缺口时，必须主动形成修复路径；“没有现成 RPC”应转化为最小 daemon/client 实现任务，而不是让用户手工改库或反复重试。
-只有小型、单一 ownership 的 `atomic_hotfix` 可以经过
-复杂度预检直接进入 Executor，但不得用该标记绕过 workspace binding、Role Contract、identity policy 或证据门禁。
-`atomic_hotfix` 为 **design-only（目标模型）**：当前 daemon/CLI/server/db 无任何字段、参数或校验识别该
-标记，仅作计划侧分类语义，不构成新的派工或门禁路径，也不得作为绕过复杂度预检/Contract 绑定的依据。
-Planner 不写生产代码、不替 Reviewer 审查、不执行 apply/close，也不因此获得绕过 daemon 的超级管理员权限；Executor 发现任务复杂度或边界超出计划时，必须
-在改代码前发起重规划请求——pre-cutover 即使 `executor_replan_requested` 无法持久化，也必须把计划缺陷登记为内部
-capability/governance gap，交 Planner/治理维护路径修订，不得把技术修复交给用户；post-cutover 交 Planner 修订原计划或拆出独立子任务，历史计划只追加保留。
-
 ### Skill 选择规则
 
 | 工作类型                                                         | 必选 skill / 入口                                                                                       |
@@ -114,155 +91,20 @@ skill 只能补充流程，不能覆盖本文件、代码和任务系统的权�
 只是兼容命名；当涉及普通任务的 `apply/close` 时，仍必须由裁决者遵守真实 identity、reviewer lease
 和父子任务门禁。
 
-### 统一任务生命周期与治理进度模型
+### 治理操作索引
 
-任务对外同时提供两层状态，所有 CLI、MCP、Skill 和 Agent 必须使用 daemon 返回的投影，禁止在客户端
-按 verdict、lease 或标题自行推算：
+| 当前动作 | 必读原节 |
+|---|---|
+| 回读生命周期、治理投影或等待条件 | [双层状态与等待](.agents/skills/cw-task-loop/references/role-protocol.md#2-双层状态与等待)。`READY` 只表示动作可执行；状态和是否已执行均取 daemon 成功回执及读回。 |
+| 规划、重规划及内部转派 | [计划与双轨整改](.agents/skills/cw-task-loop/references/role-protocol.md#3-计划重规划与双轨整改状态机)。`atomic_hotfix` 为 design-only，不绕过复杂度、合同、绑定或证据门禁。 |
+| 评审范围、finding 及归属 | [Review 与 finding](.agents/skills/cw-task-loop/references/role-protocol.md#4-review-的完整范围与统一-finding-schema)。 |
+| 实际交接与审批升级 | [结构化 Handoff §5](.agents/skills/cw-task-loop/references/role-protocol.md#5-结构化交接与人机分离) 与 [决策请求 §6](.agents/skills/cw-task-loop/references/role-protocol.md#6-决策请求显示规范)。面向用户或下游的角色交接、verdict 与裁决输出均须附完整 envelope，字段顺序和路由以原节为准；`task.report` 独立上报。聊天只是通知，不能替代精确 `task_id`、来源事件或 daemon 回执。仅业务决策、外部事实、验收和敏感授权升级用户。 |
+| verdict 后的退回、丢失响应和裁决新发现 | [退回事务与恢复](.agents/skills/cw-task-loop/references/role-protocol.md#return-transaction) 与 [裁决退回追溯](.agents/skills/cw-task-loop/references/role-protocol.md#adjudicator-return-provenance)。只有匹配的退回 handoff 同事务追加整改；pre-cutover 计划缺陷经 Executor 核对后交内部 Planner/治理维护路径，保持整改步骤未完成。 |
+| 角色命令、证据、租约和关单 | [命令与已知坑 §7](.agents/skills/cw-task-loop/references/role-protocol.md#7-命令与已知坑windowspowershell) 及 [常规关单门禁](.agents/skills/cw-task-loop/references/role-protocol.md#normal-close-gates)。历史 verdict、证据和步骤只追加保留。 |
 
-- `lifecycle_status`：`tasks.status` 的原始生命周期，仍是写入门禁：
-  `open → in_progress → review → applied → closed`，必要时可 `reverted`。Reviewer 的 PASS/BLOCKED
-  不直接伪造 `applied`/`closed`。
-- `workflow_status`：daemon 根据 lifecycle、active lease、有效 Verdict Ledger 和当前派工只读派生，
-  用于回答“现在到哪里、谁负责、下一步是什么”。唯一枚举和“已实现/规划中”标记见
-  [.agents/skills/cw-task-loop/references/role-protocol.md §2](.agents/skills/cw-task-loop/references/role-protocol.md)。
+### Req 15 历史追溯
 
-统一投影字段至少包括：`task_id`、`lifecycle_status`、`workflow_status`、`current_role`、`next_role`、
-`next_action`、`review.state`、可用时的 `review.verdict_id`/`review.findings_count`，以及
-`blocking_reasons`（旧 `blocking_conditions` 仅作兼容字段）。
-
-`workflow_status` 的**唯一枚举、各值含义与“已实现/协议保留”分层标记**只在共享协议维护：
-[role-protocol.md §2](.agents/skills/cw-task-loop/references/role-protocol.md)。本文件与任何模板/Skill
-不再复制状态枚举表；需要解释某个状态时一律引用该节。协议保留值（`execution_ready`、`planning_*`/
-`replanning_*`、`waiting_for_decision`/`waiting_for_input`）在对应 capability（见
-[cw-role-handoff-task-loop-v2-amendment.md](docs/design/cw-role-handoff-task-loop-v2-amendment.md) §3 分层：
-`planner_governance_v1`/`decision_request_v1`）声明前 daemon 不会 emit，客户端不得自行合成。
-
-`READY/CLAIM`、`READY/REVIEW`、`READY/ADJUDICATE` 只表示“当前动作合法且可领取/执行”，不表示动作已经
-发生；只有 `task next`/lease/report/verdict/apply/close 的 daemon 成功响应才表示对应事件已发生。Reviewer
-PASS 后 raw status 通常仍为 `review`，但治理状态应为 `adjudication_pending`；Reviewer BLOCKED 后按双轨整改
-路由（见下），实现缺陷由 daemon 追加 provenance-bound `fix_defect`，raw status 回到 `in_progress`，治理状态先为
-`remediation_pending`，Executor 领取后为 `remediation_in_progress`。任何 handoff 必须明确携带精确
-`task_id`，不能只写“当前任务”或用 Epic/step/request ID 代替。
-
-### 状态推进和交接
-
-1. Planner 必须先完成复杂度预检；未通过预检并冻结 Contract 的任务不得派给 Executor（`execution_ready`
-   为协议保留投影，capability `planner_governance_v1` 声明前 daemon 不 emit，`open` 任务投影为
-   `queued`）。Planner 的计划必须
-   按 ownership 拆分，写明依赖、allowed/excluded paths、验收命令、证据和回滚条件，并在 daemon 中原子绑定
-   task、workspace、Role Contract、identity policy 和 steps。
-2. Executor 只能通过 daemon/CLI 写入自己 scope 内的实现、测试和证据结果并推进到 `review`。领取后必须再次
-   验证计划边界；涉及多个独立 domain、schema 与 transport/CLI 混合、超过五个实现步骤或存在多个独立验收
-   目标时，改代码前发起重规划请求。`executor_replan_requested` outcome 依赖 capability
-   `planner_governance_v1`（当前未声明，无法持久化）；pre-cutover 进入内部 Planner/治理修复路径并写明计划缺口；只有业务决策、外部事实、验收或敏感授权才升级用户，不得先写代码。
-3. Reviewer 只输出 `PASS` 或 `BLOCKED`；PASS 不等于已 `applied` 或 `closed`，BLOCKED 不改变历史证据。
-4. Reviewer `BLOCKED` 按缺陷类别双轨路由（见 [cw-role-handoff-task-loop-v2-amendment.md](docs/design/cw-role-handoff-task-loop-v2-amendment.md) §4）：
-   **实现缺陷**交回 Executor，并在**同一主任务**追加一条带 source verdict/finding 与
-   `remediation_of_step_id` provenance 的 `fix_defect` step，任务回到 `in_progress`；**scope/Contract/
-   架构缺陷**——post-cutover 交 Planner（`replanning_pending`），pre-cutover（当前）走**临时桥接**：
-   Reviewer 仍用 `reviewer_blocked` 提交（daemon 固定路由 Executor 并追加 fix_defect step），finding
-   的 `owner_route` 必须写 `planner`；Executor 领取后复查确认是计划缺陷时不得实施代码、不得完成该
-   step，立即改交内部 Planner/治理维护路径并写明缺口与 finding_id（daemon 尚无
-   reviewer→user 路由，Reviewer 不能冒用 Executor 的 outcome）。普通整改不得创建 remediation child。只有能证明独立 ownership、
-   独立 scope 且可并行验收的工作才允许创建子任务。
-5. Reviewer `PASS` 后才交给不同 instance/session 的 Adjudicator。Adjudicator 独立复核后只能接受完成，
-   或带具体缺口退回 Executor；不得自己补计划或修改实现。Adjudicator 退回用 `adjudicator_returned`：
-   daemon 在同一主任务原子追加一条 provenance-bound `fix_defect`（与 `reviewer_blocked` 同路径），
-   任务回到 `in_progress` → `remediation_pending` → Executor 领取。两种退回唯一刻意的行为差异是
-   findings 契约：`reviewer_blocked` 的 block verdict 必须携带至少一个结构化 finding（非空数组），
-   `adjudicator_returned` 的 pass verdict 允许空 findings 数组（裁决退回可只指向证据缺口）。
-   CLI/MCP 的显式 remediation 入口当前不完整（CLI 无 `cw task remediation` 子命令；MCP
-   `task_remediation_create` 的 `source_findings: str` 与 daemon 要求的 JSON array 契约不一致），
-   但 daemon 内部自动路径完整可用。退回后必须重新查询同一 `task_id`；
-   若仍为 `READY/ADJUDICATE`，应记录精确 task/verdict/handoff/source-step 治理缺口，交后续 daemon/CLI/MCP
-   实现任务。不得改用通用 RPC、伪造整改 step 或自行声称 `remediation_pending`。
-6. 只有接受完成的 Adjudicator 才可先用 `cw lease status <task_id> --role reviewer` 查看租约，并以真实
-   identity 取得 reviewer lease 后调用 `cw task apply`、`cw task close`。这些命令必须提供真实
-   `agent_id`、`session_id`、`model_id`、`role`；正确租约入口是 `cw lease status`。
-7. 关闭父任务前，Adjudicator 必须逐个核验所有子任务已 `closed`；任何 `open`/`in_progress`/`review`/
-   `applied` 子任务都会阻止父任务关闭。
-
-### 强制下一棒交接 envelope
-
-Planner、Executor、Reviewer 与 Adjudicator 的每一次面向用户、下游角色、已提交 `task.handoff` 的响应、verdict/
-裁决输出都必须包含完整结构化 Handoff；`task_id` 是交接的首要绑定键，必须来自当前 daemon 任务卡，不能由聊天
-上下文、Epic 父任务或 `request_id` 推断或替代。`task.report` 不是交接输出，且交接字段绝不得出现在其请求中。
-
-**完整 Handoff 结构（字段、固定顺序、outcome 路由三元组与已实现/design-only 分层）的唯一单源是
-[role-protocol.md §5](.agents/skills/cw-task-loop/references/role-protocol.md)。** 本文件与任何模板/Skill
-不再内联字段块，也不复制 outcome 枚举列表；引用时不得改写字段顺序或删减 provenance 字段。pre-cutover
-仅可发送该节标记为已实现的 outcome；design-only outcome 不得伪造持久化，技术缺口应登记为内部 capability/governance gap，
-只有业务决策、外部事实、验收或敏感授权才允许使用 `executor_blocked_to_user` 升级用户。
-
-`task_id` 与 `step_id` 必须在交接正文和结构化事件中保持一致；下游 Reviewer/Adjudicator 必须先用该精确
-`task_id` 查询任务、合同、步骤、workspace binding 和前序事件，再开始复核。`request_id`、
-`report_request_id`、`evidence_path`/`evidence_hash` 与完整 `identity` 是 provenance 补充字段，不能替代
-`task_id`。各角色对应模板还要求的这些字段必须一并保留；不得只发送没有任务标识的自然语言“通过”或“已交接”。
-
-路由固定：任务创建 → 规划（用户只提供产品目标/约束，Planner 负责技术规划；post-cutover 由 Planner 原生承接）；Planner 可执行计划 → Executor；Executor 的可审交付 → Reviewer；Reviewer
-`PASS` → Adjudicator；Reviewer `BLOCKED` 按缺陷类别双轨（实现缺陷 → Executor 的 `fix_defect`；
-scope/Contract/架构缺陷 → Planner，pre-cutover 桥接：daemon 先固定路由 Executor，Executor 复查后以
-内部治理路径）；Executor 发现范围问题 → Planner（pre-cutover 记录 capability/governance gap，不把技术问题交用户）；Adjudicator 接受 → `complete`；Adjudicator 退回由 daemon 同事务追加
-`fix_defect` 并固定路由 Executor（与 Reviewer `BLOCKED` 同路径；pre-cutover 计划缺陷同样由 Executor 复查后走内部治理路径），post-cutover 才按 finding 归属双轨。`next_role: user` 只在
-缺少产品决策、外部事实、验收或敏感授权时使用，且 `reason` 必须写明缺口；技术、数据、环境、Contract、binding 和 daemon 能力问题不得使用。
-Executor→Reviewer、Reviewer PASS→Adjudicator 为 `required`；Reviewer BLOCKED→Executor、
-Adjudicator return→Executor 为 `not_required`（pre-cutover 固定；post-cutover 计划缺陷类才路由 Planner）；accept→complete 及 Executor→user 为
-`not_applicable`。不得省略下一棒、猜测角色，或把 Reviewer/Adjudicator 的 finding 扩写为 Executor 才有权
-制定的新 scope、验收或 capture 方案。
-
-### `BLOCKED` 缺陷整改升级（强制，双轨）
-
-`BLOCKED` 是对当前证据/实现的真实结论，不得修改旧 verdict、旧证据或历史步骤来“补绿”。Reviewer
-只列出可复核 finding（统一 schema 见 [role-protocol.md §4](.agents/skills/cw-task-loop/references/role-protocol.md)，
-含 `owner_route` 归属字段），随后按缺陷类别 handoff：实现缺陷给 Executor；scope/Contract/架构缺陷
-pre-cutover 按协议 §3 临时内部桥接（daemon 固定路由 Executor，Executor 复查 `owner_route=planner` 后交 Planner/治理维护路径，
-不实施未冻结代码），post-cutover 交 Planner。实现缺陷由
-daemon 在同一主任务内追加 provenance-bound `fix_defect`；Executor 为该 step 冻结 allowed/excluded paths、
-验收命令和隔离 capture/commit 方案。
-Reviewer 与 Adjudicator 都不得手工创建整改步骤。verdict 单独入账；匹配的退回 handoff 同事务追加带 provenance 的 `fix_defect`。只有 verdict 或响应丢失时按 [退回事务与恢复](.agents/skills/cw-task-loop/references/role-protocol.md#return-transaction) 查验，禁止重复退回。
-历史 failed step、evidence、verdict 和 handoff 只追加、不得覆盖。共享工作树存在无关 dirty/untracked 文件时，
-Executor 必须在独立 worktree、冻结基线或逐路径 whitelist 中 capture，不得吸入未归属变更。
-
-只有 authority/identity/lease 不可验证、用户尚未授权的外部副作用，或没有足以限定安全路径的事实时，
-才可以保持 `BLOCKED`；必须说明具体根因、复现证据、影响和下一责任角色，不能用"没有 pending step"代替计划修订。
-
-### Req 15（原三角色基线）治理实施任务树（父任务 `T-1786983366974-8811ccec`）
-
-> **状态：已冻结的 v1（三角色）历史基线，非现行模型。** 父任务 `T-1786983366974-8811ccec`（标题「三角色治理实施」）已于 08-20 `closed`，27 个直接子任务全部 `closed`，是 `docs/design/cw-role-handoff-task-loop.md`（v1，blob `34668462…`）的 freeze_design 锚点。本任务树只承载 v1 三角色实施路线图，**不描述四角色模型**。四角色（新增 Planner 为第四治理角色）的现行权威在 `docs/design/cw-role-handoff-task-loop-v2-amendment.md`（修订任务 `T-1787888909289-881595e0`，当前 `review` 中）与四角色共享协议 `.agents/skills/cw-task-loop/references/role-protocol.md`；客户端不得把本树当作四角色现行依据。
-
-需求基线 `docs/design/requirements.md#Requirement 15`，设计基线
-`docs/design/cw-role-handoff-task-loop.md` 已冻结为实施基线（freeze_design）；其四角色模型修订（含
-`planner_governance_v1` cutover 与双轨整改）以追加的
-`docs/design/cw-role-handoff-task-loop-v2-amendment.md` 为现行依据，v1 正文不再直接修改。以下子任务树是
-非重叠实施路线图，按设计文档 §7 分期交付组织：每项任务都是独立任务，各有 Role Contract、非重叠
-白名单、验收命令和独立 Reviewer handoff；**不得**由同一任务同时实现 Skill、daemon RPC、CLI adapter
-和测试，也**不得**把失败步骤 remediation 吸收进别的任务（失败步骤同归父任务
-`T-1786986333084-baf7e552` 及其实施子任务）。
-
-分期与所有权主线（各任务的白名单上限，见设计 §7）：
-
-- **0A** `T-1786988146-812072e0` Capability Authority 修订与前置规划：只改冻结三件套
-  （`requirements.md`、`multi-llm-contract-driven-collaboration-design.md`、`tasks.md`），不写生产代码；
-- **1D0** `T-1786988149-e2eb5430` task-loop foundation 与 fail-closed stubs：`canonicalization_rule_sets`、
-  `rust_ext/src/daemon/task_loop/*`、`dispatch.rs` disabled shim、`capability_control.rs` 等；
-- **0B** `T-1786988149-d14ed38d` existing authority 与 gate 接入；**0C** `T-1786988149-9c91949d` 独立验收；
-- **1D1** `T-1786988149-5f0669ef` operation ledger；**1D2** `T-1786988149-5796e718` strict transport parser；
-- **1A** `T-1786988151-35d039b8` workspace authority binding；**1B** `T-1786988151-08cf49cf` Role Contract lineage/c14n；
-  **1C** `T-1786988151-19b8a8ee` step binding；**1E** `T-1786988151-85daa06e` verdict/Gate schema；
-  **1F** `T-1786988151-cf364813` lifecycle/lease wrapper；
-- **2** `T-1786988152-fa79cd09` 原生 `task.handoff`/`task.report` fail-closed；**3** `T-1786988152-293a4048`
-  原生 `verdict.submit` 与 Evidence Gate；**4** `T-1786988152-7b00caa5` MCP/CLI/client 路由与旧路径拒绝；
-- **5** `T-1786988152-469ef1fd` `task.next_action` 交付父任务，其子任务 5A `T-1786988152-4101a212`、
-  5B `T-1786988153-6920f685`、5C `T-1786988153-36cce253`、5D `T-1786988153-b9ad0e62` 分别创建、领取与复审；
-- 其余权威一致/生命周期/证据子任务：`T-1786987073956-bb1b5ff9`（worktree authority）、
-  `T-1787005526041-ccc9fcbb`（结构化 handoff ledger）、`T-1787021151791-0e734579`（self-bootstrap runtime gate，
-  已 closed）、`T-1787046023643-ec89dbe4` 及 `sub-1`/`sub-2`/`sub-3`（租约清理/受保护恢复/回归）。
-
-实施前先核对该任务清单是否覆盖需求，避免重叠创建；发现 ownership 相交时拆分或串行，不得因"不同
-agent"默认安全。本父任务只负责实施编排，关闭前须所有直接子任务独立 review PASS、证据/Evidence Gate 通过，
-并由 Adjudicator（四角色模型下的 apply/close 权威，接受后以真实 lease 执行；Coordinator 仅为非治理的机械
-调度/控制面，不裁决完成）机械 apply/close。注：本句描述的是 v1 三角色时期的历史闭环方式；现行四角色模型
-以 Adjudicator 为 apply/close 权威（见 role-protocol.md §1 与 v2-amendment）。
+v1 三角色实施树（父任务 `T-1786983366974-8811ccec`）及完整分期清单见 `git show 456278faceca6224c7eb0c911503d63a8a0525b5:AGENTS.md` 中原「Req 15（原三角色基线）治理实施任务树」，以及 [冻结 v1 设计 §7](docs/design/cw-role-handoff-task-loop.md#7-分期交付) 和 [任务基线](docs/design/tasks.md)。现行四角色模型见 [v2 修订](docs/design/cw-role-handoff-task-loop-v2-amendment.md) 与共享协议。
 
 ## 默认工作规则（强制遵守）
 
