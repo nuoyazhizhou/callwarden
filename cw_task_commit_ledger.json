@@ -6567,5 +6567,44 @@
     },
     "verified_status": "R2 Reviewer PASS, Adjudicator accepted, applied and closed. Completed. Leases released. Validator self-test 22/22, role prompt pytest 20/20.",
     "note": "Task ID in each commit. Preserved prior BLOCKED and remediation. No separate gate decision recorded. No production deployment or shared index refresh."
+  },
+  "t1797167459343_p2_context_20261213": {
+    "task_id": "T-1797167459343-50156bc4",
+    "commit_id": "54f1e50534d58f97f9fea348366e788ba88a9609",
+    "status": "new_in_master",
+    "scope": "P2 project entry, four role guides, task loop, role protocol, development and reopen guidance",
+    "commits": [
+      {
+        "step_id": "S-1797167459352-509d4328",
+        "commit_id": "6118595af83f55bbfbf3588aa28c2a30406be584",
+        "report_request_id": "req-p2-report-572655de69f6",
+        "evidence_sha256": "b42a5c7c213bc73528362684ff0dbd10be6f00b8d103476f2a2ce227b787d897"
+      },
+      {
+        "step_id": "S-0cd8e3a0ad068dae2f58bad2",
+        "commit_id": "54f1e50534d58f97f9fea348366e788ba88a9609",
+        "report_request_id": "req-p2-r2-report-572655de69f6",
+        "evidence_sha256": "b45a70dc3c654b11a69ffe31643a44555f5074ea0353b2ae886daf01a57d3610"
+      }
+    ],
+    "prior_verdict_id": "V-139be98a1cac57c15041adc2",
+    "review_verdict_id": "V-c7789f5cfcc327fd0e7cfe13",
+    "review_receipt_sha256": "4a6a4708f453955bf51d9184d4522810312baa565d391a68ffbc2e82f969a8ac",
+    "adjudication_receipt_sha256": "4bf7747495f71c6e4520fb5bdfd2b44236e98f624f400e3826471b6c653762fe",
+    "context_estimate": {
+      "encoding": "o200k_base",
+      "AGENTS_before": 8461,
+      "AGENTS_after": 4758,
+      "role_documents_before": 38204,
+      "role_documents_after": 25946
+    },
+    "updated_at": "2026-12-13",
+    "lifecycle_event_ids": [
+      24093,
+      24095,
+      24096
+    ],
+    "verified_status": "Reviewer PASS, Adjudicator accepted, applied and closed. Leases released. Validator self-test 22/22 and role prompt pytest 20/20.",
+    "note": "Task ID in both commits. Prior BLOCKED and remediation retained. Context estimate includes companion cw-alm cd619ad7. No deployment or shared index refresh."
   }
 }
