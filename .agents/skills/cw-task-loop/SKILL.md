@@ -21,15 +21,13 @@ production prompt，也不得把客户端模板正文当作 prompt 来源。
    - MCP：`task_get_role_prompt(task_id)`（不接受 role、format、workspace、credential 或 lease 参数）
 2. **原样输出**：逐字输出 `prompt.text`；结构化摘要只允许逐字投影 bundle 字段（`routing`、
    `authority`、`template`、`contract`、`hashes`），缺失标 `—`，不得补造或本地重算。
-3. **受保护回退**：capability `role_prompt_compiler_v1` 未声明或未启用时，只有在**已取得 daemon 返回的
-   exact workspace instance ID** 的前提下才回落到既有只读 `cw task next-action <task-id>
-   --workspace-instance-id <instance-id> --json` role card；否则显示 capability/authority
-   unavailable 并 fail closed。
-4. **禁止**：触发 `derive_workspace_instance_id` 之类的客户端 derive fallback；本地渲染 production
-   prompt；回落 Python Prompt Compiler 或 SQLite/PyO3 authority（冻结规范 §18）。
-
-`cw task prompt` 或 MCP 返回 `E_DAEMON_UNAVAILABLE`、capability 未启用或 authority 不匹配时一律
-fail closed：只报告不可用事实与精确 `task_id`，不输出虚构决策，也不输出任何本地生成的角色提示词。
+3. **受保护回退**：daemon 可达且已确认 capability `role_prompt_compiler_v1` 未声明或未启用时，
+   只在已取得与该任务一致的 **daemon 返回的 exact workspace instance ID** 后，使用只读
+   `cw task next-action <task-id> --workspace-instance-id <instance-id> --json` 呈现 role card。
+   `E_DAEMON_UNAVAILABLE`、authority 不匹配、绑定未知或无法确认 capability 时均 fail closed。
+   只报告实际错误与精确 `task_id`，不生成角色提示词或虚构决策。
+4. **禁止**：触发 `derive_workspace_instance_id` 之类的客户端 derive fallback，或本地渲染 production
+   prompt，或回落 Python Prompt Compiler 或 SQLite/PyO3 authority（冻结规范 §18）。
 
 ## Governance Status Projection
 

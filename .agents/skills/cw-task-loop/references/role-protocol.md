@@ -396,50 +396,76 @@ Structured_Reason 并以非零 RC 退出（无本地 SQLite 回退、无静默�
 <a id="adjudicator-finish"></a>
 ### Adjudicator 的受保护收尾
 
-Adjudicator 的 `apply`/`close` 使用** reviewer lease（不是 adjudicator lease）**，并携带真实
-`--lease-token <token> --fencing-counter <n>` 以及完整 identity。
+先核精确任务、同版 Reviewer PASS、裁决证据及独立性。本人五字段注册身份的 `identity.role` 始终为
+`adjudicator`。租约作用域按动作选择。
 
-> **角色二分（易错点）**：identity 的 `role` 字段标 `adjudicator`（acting role，你是谁），
-> 但受保护写校验的是 **reviewer 作用域** lease（lease role，daemon 要什么）。daemon 已在
-> `task next-action --json` 响应的 `authorization.lease_role` 字段里投影出正确值（adjudication
-> 阶段为 `reviewer`）。这是四角色中唯一一条 lease role 与 acting role 不同的命令。
->
-> **CLI 已内置该解析**：`cw lease acquire/renew/release` 省略 `--role` 时自动取投影的
-> `authorization.lease_role`（adjudicator→reviewer、executor→implementer），故下面的示例
-> 可以不传 `--role`；显式传 `--role` 仍优先于投影（人工覆盖权）。
+| 动作 | 本人 lease 作用域 | 凭据 |
+|---|---|---|
+| `task.handoff` 提交 `adjudicator_accepted` 或 `adjudicator_returned` | `adjudicator` | Handoff 作用域的 token 和 fencing |
+| `task.apply`、`task.close` | `reviewer` | 另行领取的 reviewer 作用域 token 和 fencing |
 
-完整命令序列（按 `acquire → apply → 验证 applied_pending_close → close → 验证 completed →
-release` 顺序执行）：
+`task.next_action.authorization.lease_role` 在裁决阶段投影 `reviewer`，供 apply/close 使用。Handoff
+按发起人的 acting role 校验。分开领取并释放两种作用域，凭据留在本进程，禁止把 raw token 放入聊天、日志或证据。
+
+<a id="adjudicator-handoff-lease"></a>
+#### 先持久化裁决交接
+
+显式领取 `adjudicator` 作用域。按 [§5 路由](#5-结构化交接与人机分离)使用本人注册五字段、精确任务/步骤、
+稳定请求 ID、report 及证据来源。已接受时参数取 `adjudicator_accepted / complete / not_applicable`；
+退回时取 `adjudicator_returned / executor / not_required`，同时按[退回追溯](#adjudicator-return-provenance)核对来源 PASS 和新发现。
 
 ```powershell
-# 1. 取得 reviewer 作用域 lease（--role 是 reviewer，identity 全填 Adjudicator 自己的注册身份）
-cw lease acquire <task_id> --role reviewer `
+cw lease acquire <task_id> --role adjudicator `
   --agent-id <registered-adjudicator-agent> --agent-instance-id <registered-adjudicator-instance> `
   --session-id <registered-session-id> --model-id <registered-model-id>
-# 记住返回的 raw token（只出现一次）与 fencing counter
 
-# 2. apply（identity 的 --role 仍是 adjudicator，lease token 是上一步取得的 reviewer lease）
+cw task handoff <task_id> --from-role adjudicator --outcome <outcome> --next-role <next_role> `
+  --next-action "<current task action>" --reason "<verified reason>" --independence-requirement <requirement> `
+  --step-id <source_step_id_or_null_when_stepless> --request-id <stable_request_id> `
+  --report-request-id <source_report_request_id> --evidence-path <evidence_path> --evidence-hash <sha256> `
+  --agent-id <registered-adjudicator-agent> --agent-instance-id <registered-adjudicator-instance> `
+  --session-id <registered-session-id> --model-id <registered-model-id> --role adjudicator `
+  --lease-token <adjudicator lease token> --fencing-counter <adjudicator counter>
+
+cw task next-action <task_id> --workspace-instance-id <instance_id> --json
+# 校验已持久化的同一 task_id、request_id、outcome 和来源绑定后释放。
+cw lease release <task_id> --role adjudicator --token <adjudicator lease token> `
+  --agent-id <registered-adjudicator-agent> --agent-instance-id <registered-adjudicator-instance> `
+  --session-id <registered-session-id> --model-id <registered-model-id>
+cw task next-action <task_id> --workspace-instance-id <instance_id> --json
+```
+
+响应丢失时先复读同一任务与 handoff 事件。只有完全匹配的已持久化事件可视为完成，仍需释放自己的 lease。
+未找到事件时按入口的幂等规则恢复，使用相同请求 ID 和原信封。无法确认来源或租约归属时停止并留痕，禁止重复退回或改旧事件。
+退回成功后按[实际整改投影](#return-transaction)读回 provenance-bound `fix_defect` 并交 Executor，由此结束本次裁决。
+只有验收交接已持久化且原作用域已释放，才进入下面的收尾。验收交接本身不改变任务的 apply/close 状态。
+
+<a id="adjudicator-apply-close-lease"></a>
+#### 验收后的 apply 与 close
+
+按[关单门禁](#normal-close-gates)复读状态。用受支持的治理入口向 daemon `lease.acquire` 传入精确
+`task_id`、外层 `role=reviewer` 和本人的注册 `identity`（其中 `role=adjudicator`）。完成后给
+`lease.release` 传入同样的作用域和 identity，加本次 reviewer lease 的 `token`。CLI 的通用 lease
+封装会以 `--role` 同时填充 `identity.role`，做不到分别传入时使用支持二者分离的受保护写入口。
+身份、作用域、凭据校验均保持开启。
+
+```powershell
 cw task apply <task_id> `
   --agent-id <registered-adjudicator-agent> --agent-instance-id <registered-adjudicator-instance> `
   --session-id <registered-session-id> --model-id <registered-model-id> --role adjudicator `
-  --lease-token <reviewer lease token> --fencing-counter <n>
-
+  --lease-token <reviewer lease token> --fencing-counter <reviewer counter>
 cw task next-action <task_id> --workspace-instance-id <instance_id> --json
-# 确认 workflow_status=applied_pending_close 后：
+# 确认 applied/applied_pending_close 后，使用同一 reviewer 作用域执行 close。
 
 cw task close <task_id> `
   --agent-id <registered-adjudicator-agent> --agent-instance-id <registered-adjudicator-instance> `
   --session-id <registered-session-id> --model-id <registered-model-id> --role adjudicator `
-  --lease-token <reviewer lease token> --fencing-counter <n>
-
-# 3. release（--role 是 reviewer，identity 仍用 Adjudicator 自己的注册身份——
-#    daemon 逐字段比对 acquire 时落库的 holder identity，用 reviewer 身份会 E_LEASE_HOLDER_MISMATCH）
-cw lease release <task_id> --role reviewer `
-  --token <reviewer lease token> `
-  --agent-id <registered-adjudicator-agent> --agent-instance-id <registered-adjudicator-instance> `
-  --session-id <registered-session-id> --model-id <registered-model-id>
+  --lease-token <reviewer lease token> --fencing-counter <reviewer counter>
+cw task next-action <task_id> --workspace-instance-id <instance_id> --json
+# 核验 closed/completed，释放本人 reviewer lease 并再读回终态。
 ```
 
-成功后立即 release reviewer lease，再重新查询同一 task_id。
-任何 `E_LEASE_REQUIRED`、`E_LEASE_NOT_FOUND`、`E_LEASE_TOKEN_MISMATCH`、`E_LEASE_HOLDER_MISMATCH`、
-`E_LEASE_EXPIRED` 或 `E_LEASE_FENCING_STALE` 都不是完成，不能绕过。
+恢复时遵循当前读回：`applied_pending_close` 只续 close，`closed/completed` 只核验终态与释放。
+任一步失败或出现 `E_LEASE_REQUIRED`、`E_LEASE_NOT_FOUND`、`E_LEASE_TOKEN_MISMATCH`、
+`E_LEASE_HOLDER_MISMATCH`、`E_LEASE_EXPIRED`、`E_LEASE_FENCING_STALE` 时保留原始错误，先复读动作与
+对应作用域的 lease，厘清未完成的唯一动作再恢复。禁止跨作用域复用凭据、借用 Reviewer 身份或越过门禁。
