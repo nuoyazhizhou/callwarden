@@ -6684,5 +6684,54 @@
     "note": "message 内嵌 task_id；独立 worktree cw-httpdebt01-t1797347833858 detached HEAD @ 7844b4a5，隔离候选，未合并/推送/安装/重启/部署；共享刷新暂缓（留痕）；候选 diff 仅 docs/reports/REQ-15-http-server-decomposition.md。",
     "recorded_by": "wb-httpdebt01-executor-20261215 / wb-httpdebt01-exec-inst-20261215 / sess-wb-httpdebt01-exec-20261215-01",
     "recorded_at": "2026-12-15"
+  },
+  "t1797332943376_p1vg_verdict_gate_20261215": {
+    "task_id": "T-1797332943376-110eb96c",
+    "baseline": "42d09f394e306e482e7add1ed1e3f7fd1851c859",
+    "candidate_commit": "37ca609c9e6f17234c9b32c62d3b583e445d4a52",
+    "candidate_chain": [
+      "ca5afc97cebf3adeb21f1d9386e99846070c3efd",
+      "bfcaf014941297875adfbd24fab8a02e672a7e1d",
+      "37ca609c9e6f17234c9b32c62d3b583e445d4a52"
+    ],
+    "candidate_tree": "C:/git_work/cw-p1vg-t1797332943376",
+    "integration_mode": "same_patch_recreated_on_master（非 merge；主线由原 lead 会话 2026-12-15 03:43-04:14 PST 以同补丁提交重建）",
+    "master_commits": [
+      {
+        "step": "S1",
+        "candidate": "ca5afc97cebf3adeb21f1d9386e99846070c3efd",
+        "master": "cc30e0a891cab4b99396b57c9aece43cb51f1831",
+        "patch_id_stable": "5e49116b9a1e6b6cab2d10a36eda07b45dea09c1"
+      },
+      {
+        "step": "S2",
+        "candidate": "bfcaf014941297875adfbd24fab8a02e672a7e1d",
+        "master": "70e20a6161f7113cc32d05362b1156e8e853ae5e",
+        "patch_id_stable": "3a837fca5ea5f8da8e4ed75e30995493c00c3f9a"
+      },
+      {
+        "step": "S3",
+        "candidate": "37ca609c9e6f17234c9b32c62d3b583e445d4a52",
+        "master": "07db18353f88205d0bc5d46e48f5de550810727c",
+        "patch_id_stable": "9325330056b5c8b273c252dfceb1d975a0b33dfb"
+      }
+    ],
+    "candidate_parent": "42d09f394e306e482e7add1ed1e3f7fd1851c859",
+    "files": [
+      "rust_ext/src/daemon/task_loop/next_action.rs",
+      "rust_ext/src/daemon/task_collab_lifecycle_apply.rs",
+      "rust_ext/src/daemon/task_collab_tests_verdict_gate.rs"
+    ],
+    "files_sha256": {
+      "rust_ext/src/daemon/task_loop/next_action.rs": "53dde34b134202b2abee230e1dc05de3899428bdfe7fbd25f0db8aa9d594988e",
+      "rust_ext/src/daemon/task_collab_lifecycle_apply.rs": "6b7a851988ad924d7a4a813c043b477539a3f51715baccff5b19a8495088e695",
+      "rust_ext/src/daemon/task_collab_tests_verdict_gate.rs": "2e9f9678e8605df346553e023818d3af552a4d48ee04ef2f7a638807d0a2159e"
+    },
+    "reviewer_verdict_id": "V-986b0e4b2eed4b7560d3f240",
+    "task_status": "closed / workflow completed / decision COMPLETE（apply @1797354304.60 / close @1797354370.86）",
+    "dedup_check": "追加前扫描主线台账 343 个顶层键：无 T-1797332943376-110eb96c / cc30e0a8 / 70e20a61 / 07db1835 等价记录，本条目为唯一追加；旧记录字节原样保留",
+    "verified_status": "主线 HEAD c0524fb3 已含同补丁三提交（cc30e0a8/70e20a61/07db1835），三白名单文件与候选 37ca609c 逐字节一致（git diff 为空且 git hash-object==HEAD blob）；三套件在 c0524fb3 全绿（verdict_gate 13/13、next_action_test 64/64、task_loop 294/294）；Reviewer PASS V-986b0e4b2eed4b7560d3f240 + Tester 同版复验 PASS + Adjudicator 裁决 COMPLETE",
+    "recorded_by": "wb-p1vg-adjudicator-20261215 / wb-p1vg-adjudicator-inst-20261215 / sess-wb-p1vg-adjudicator-20261215-c4e8a71d",
+    "recorded_at": "2026-12-15"
   }
 }
