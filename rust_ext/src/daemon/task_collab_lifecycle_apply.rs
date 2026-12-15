@@ -6,15 +6,21 @@ use super::*;
 /// S4: verdict ledger 门禁（T-1790563271814-14566fa4）——「独立复审 = 关闭门禁」。
 ///
 /// review 态直接 apply/close（未经 apply 的 review→closed 跳变）必须满足其一：
-/// 1. `task_verdict_events` 存在该任务的 `overall='pass'` verdict 入账；
+/// 1. `task_verdict_events` 存在该任务的 `overall='pass'` verdict 入账，且该
+///    verdict **未被已完成整改闭环消费**（T-1797332943376-110eb96c：逐条复用
+///    next_action::pass_verdict_has_completed_remediation 的来源链判定——
+///    source_outcome=adjudicator_returned 的 done fix_defect step + 关联
+///    reported + executor_ready_for_review handoff 才算消费该 PASS。多轮退回
+///    全部消费后必须有独立新一轮 PASS 才放行；整改历史不得被时间、记录总数、
+///    最近一条或仅 overall 过滤「复活」）；
 /// 2. 请求携带显式豁免 `verdict_waiver.reason`（非空），豁免由调用方写入
 ///    task_events（reason_code='verdict_waiver'）供审计，绝不静默放行。
 /// 两者皆无 → `E_VERDICT_REQUIRED` fail-closed（在任何写入前拒绝）。
 ///
 /// 刻意只拦 `current_status == "review"`：applied→closed 的 close 已在 apply
 /// 阶段把过关；cascade_close 的聚合收尾属系统路径（本就不查 verdict，见其文档）。
-/// 返回 Ok(Some(reason)) = 显式豁免生效（调用方需落账）；Ok(None) = verdict 已入账
-/// 或不在门禁范围。
+/// 返回 Ok(Some(reason)) = 显式豁免生效（调用方需落账）；Ok(None) = 存在有效
+/// （未被消费的）pass verdict 或不在门禁范围。
 fn require_verdict_or_waiver(
     tx: &rusqlite::Transaction<'_>,
     task_id: &str,
@@ -24,19 +30,38 @@ fn require_verdict_or_waiver(
     if current_status != "review" {
         return Ok(None);
     }
-    let pass_verdicts: i64 = tx
-        .query_row(
-            "SELECT COUNT(*) FROM task_verdict_events \
+    // 逐条核验 pass verdict：只有「未被已完成整改闭环消费」的 PASS 才构成
+    // 「独立复审通过」凭据（同任务旧 PASS 被 adjudicator_returned 整改闭环
+    // 消费后不得继续放行 apply/close）。核验在本事务内完成；判定复用
+    // next_action 的 pass_verdict_has_completed_remediation（与 next_action
+    // PASS 臂同一来源链语义），查询失败按协议 fail-closed 上抛，不静默放行。
+    let mut stmt = tx
+        .prepare(
+            "SELECT verdict_id FROM task_verdict_events \
              WHERE task_id = ?1 AND overall = 'pass'",
-            params![task_id],
-            |r| r.get(0),
         )
         .map_err(|e| {
             DaemonRpcError::internal_error(format!("verdict 门禁查询失败: {}", e))
         })?;
-    if pass_verdicts > 0 {
-        return Ok(None);
+    let verdict_ids = stmt
+        .query_map(params![task_id], |r| r.get::<_, String>(0))
+        .map_err(|e| {
+            DaemonRpcError::internal_error(format!("verdict 门禁查询失败: {}", e))
+        })?;
+    for verdict_id in verdict_ids {
+        let verdict_id = verdict_id.map_err(|e| {
+            DaemonRpcError::internal_error(format!("verdict 门禁读取失败: {}", e))
+        })?;
+        let consumed =
+            crate::daemon::task_loop::next_action::pass_verdict_has_completed_remediation(
+                tx, task_id, &verdict_id,
+            )?;
+        if !consumed {
+            // 存在未被消费的有效 PASS → 凭据成立，无需豁免
+            return Ok(None);
+        }
     }
+    // 无 PASS，或全部 PASS 均已被整改闭环消费 → 仅显式非空豁免可放行
     let waiver_reason = params
         .get("verdict_waiver")
         .and_then(|v| v.get("reason"))
@@ -49,8 +74,9 @@ fn require_verdict_or_waiver(
         None => Err(DaemonRpcError::new(
             "E_VERDICT_REQUIRED",
             format!(
-                "任务 {} 处于 review 态且无 reviewer pass verdict 入账，禁止 apply/close；\
-                 如确需豁免请携带 verdict_waiver.reason（将写入 task_events 供审计）",
+                "任务 {} 处于 review 态且无有效（未被整改闭环消费的）reviewer pass \
+                 verdict 入账，禁止 apply/close；如确需豁免请携带 verdict_waiver.reason\
+                 （将写入 task_events 供审计）",
                 task_id
             ),
         )),
