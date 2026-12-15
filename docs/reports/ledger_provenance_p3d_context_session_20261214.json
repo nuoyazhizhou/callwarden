@@ -1,0 +1,21 @@
+{
+  "task_id": "T-1797319853748-666ccba4",
+  "step_id": "S-1797319853759-671b6e48",
+  "assignment_id": "A-27b8503af04913bf21ecfc8d",
+  "baseline": "902e040c5ca385e3917d1ba1c3f006dc8fd66399",
+  "commit": "4547a7fb4e1f0d4a4eb329d20db0bac76acd7b94",
+  "worktree": "C:/Users/wanpi/.codex/worktrees/p3_d_context_session/callwarden",
+  "files": [
+    "scripts/cw_context_session.py",
+    "tests/test_cw_context_session.py",
+    "docs/roles/context-usage.md"
+  ],
+  "files_sha256": {
+    "scripts/cw_context_session.py": "c55921a59f2ed7c7d9b5ec702e4fc001ca97882f1c8033b49d578b6e503a3ecd",
+    "tests/test_cw_context_session.py": "75a5ff6141d234524fd4f57de8f9a4a6cf683a9e9b2aed8755e9dab5b67cbc17",
+    "docs/roles/context-usage.md": "4db8d2491c31cb415d37f205e164ff5160496801a6f10fdaf9f4073e6dbd257d"
+  },
+  "gates": "pytest 56/56 (JUnit), tool self-test 21/21, template compliance PASS, template self-test 32/32, git diff --check clean, P3-B isolated regression 31/31, composition smoke PASS",
+  "verified_status": "Executor self-verified pending independent Reviewer. Evidence at P3-D dispatch dir evidence/T-1797319853748-666ccba4/.",
+  "note": "Isolated candidate; no deployment, no push, no shared refresh. AC4 measured read-layer only; model-layer scenario judgment not measured and not claimed."
+}
