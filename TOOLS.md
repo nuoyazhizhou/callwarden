@@ -394,8 +394,8 @@ CLI 模式的"慢"是 Python 解释器启动 + 模块导入的固定成本，与
   - 10 函数 × 5 场景 × N 次重复，取中位数
   - 内置 Grep 误匹配采样分析（按 .py/.md 分类）
   - 用法：`python tests/_bench_cw_vs_grep.py --runs 5`
-- **最新报告**：[tests/_bench_cw_vs_grep_report.md](tests/_bench_cw_vs_grep_report.md)
-- **原始数据**：[tests/_bench_cw_vs_grep_report_raw.json](tests/_bench_cw_vs_grep_report_raw.json)
+- **原始数据**：[tests/_bench_cw_vs_grep_report_raw.json](tests/_bench_cw_vs_grep_report_raw.json) —— 受版本跟踪，干净检出即可复核的基准数据
+- **可选本地报告**：运行上面的脚本会在本地生成 `tests/_bench_cw_vs_grep_report.md`；该 Markdown 报告被 `.gitignore` 排除，不作为公共最新报告引用
 
 ---
 

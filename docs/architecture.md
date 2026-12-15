@@ -1088,9 +1088,12 @@ PID/process start、binary hash、Git、schema、profile、protocol 与 `/health
 authority mismatch 都 fail closed。compatibility worker frame 不含 DB path，由 daemon 注入并
 验证 workspace context，worker 不得自行选择 active workspace。
 
-**实现**：传输抽象位于 [rust_ext/src/daemon/transport.rs](../rust_ext/src/daemon/transport.rs)，
-平台无关的 listen/accept/request 循环由 `Transport` trait 抽象，各平台实现 `UnixTransport`
-与 `NamedPipeTransport`。daemon 主循环见 [rust_ext/src/daemon/server.rs](../rust_ext/src/daemon/server.rs)。
+**实现**：当前唯一传输实现是单轨 HTTPS + mTLS（ADR-002，security profile `https_mtls_v1`）：
+[rust_ext/src/daemon/http_server.rs](../rust_ext/src/daemon/http_server.rs) 的 `run_http_transport`
+在独立线程 + tokio runtime 中驱动 `serve`，对端身份由 mTLS 客户端证书解析；启动器见
+[rust_ext/src/daemon/server.rs](../rust_ext/src/daemon/server.rs) 的 `spawn_http_transport` 与
+`spawn_http_transport_prebound`（后者接管 `bind_http` 预绑定 listener）。UDS / Windows 命名管道
+已不再是主通路，模块说明见 `server.rs` 顶部。
 
 ### 串行化点与请求队列
 
