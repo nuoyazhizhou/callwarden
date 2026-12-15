@@ -6632,5 +6632,18 @@
     "note": "message 内嵌 task_id；独立 worktree obs002_1797329736846 detached HEAD @ 基线，隔离候选，未合并/推送/安装/重启/部署。",
     "recorded_by": "workbuddy-obs002-executor-20261215 / workbuddy-obs002-executor-inst-20261215 / sess-20261215-obs002-executor-01",
     "recorded_at": "2026-12-15"
+  },
+  "t1797329736846_obs002_20261215_step2": {
+    "task_id": "T-1797329736846-7cfd4500",
+    "commit_id": "24a997032496c3f2f1d6871fa8a01c46277e196a",
+    "status": "isolated_candidate_not_in_master",
+    "scope": "OBS-002 step2 (S-1797329736862-7df548cc): rust_ext/src/daemon/http_server.rs run_http_transport doc comment F2 修正（仅注释，零净增）",
+    "report_request_id": "req-1cc17ee83603",
+    "evidence_path": "C:/Users/wanpi/.codex/visualizations/2026/12/09/01a25a3e-2bb8-7f72-8c0d-c1d197dc56c8/P3-C/lead-followup/parallel-160c2c0b/OBS-002/evidence/T-1797329736846-7cfd4500/executor-r1/evidence-manifest-step2.json",
+    "evidence_sha256": "14a7b7386b588c39751a220997f008252ab4e83f2d4b6df30550e4246d1ac7b8",
+    "base_commit": "160c2c0b8a82d7bd3c74dbf0672dd36eb0e8b9e0",
+    "note": "message 内嵌 task_id；独立 worktree obs002_1797329736846 detached HEAD @ 基线，隔离候选，未合并/推送/安装/重启/部署；注释豁免零净增（7964 行守恒）。",
+    "recorded_by": "workbuddy-obs002-executor-20261215 / workbuddy-obs002-executor-inst-20261215 / sess-20261215-obs002-executor-01",
+    "recorded_at": "2026-12-15"
   }
 }
