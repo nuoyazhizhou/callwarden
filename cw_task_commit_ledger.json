@@ -6624,23 +6624,6 @@
     "verified_status": "Reviewer PASS, Adjudicator accepted, applied and closed. Leases released. Validator self-test 22/22 and role prompt pytest 20/20.",
     "note": "Task ID in both commits. Prior BLOCKED and remediation retained. Context estimate includes companion cw-alm cd619ad7. No deployment or shared index refresh."
   },
-  "t1797319853748_p3d_context_session_20261215": {
-    "task_id": "T-1797319853748-666ccba4",
-    "step_id": "S-1797319853759-671b6e48",
-    "assignment_id": "A-27b8503af04913bf21ecfc8d",
-    "baseline": "902e040c5ca385e3917d1ba1c3f006dc8fd66399",
-    "candidate_commit": "4547a7fb4e1f0d4a4eb329d20db0bac76acd7b94",
-    "merge_commit": "160c2c0b8a82d7bd3c74dbf0672dd36eb0e8b9e0",
-    "merge_parents": ["ba0405fd3e0c3c6a57ca2fbaaed33eb06260f009", "4547a7fb4e1f0d4a4eb329d20db0bac76acd7b94"],
-    "candidate_parent": "902e040c5ca385e3917d1ba1c3f006dc8fd66399",
-    "files": ["scripts/cw_context_session.py", "tests/test_cw_context_session.py", "docs/roles/context-usage.md"],
-    "files_sha256": {"scripts/cw_context_session.py": "c55921a59f2ed7c7d9b5ec702e4fc001ca97882f1c8033b49d578b6e503a3ecd", "tests/test_cw_context_session.py": "75a5ff6141d234524fd4f57de8f9a4a6cf683a9e9b2aed8755e9dab5b67cbc17", "docs/roles/context-usage.md": "4db8d2491c31cb415d37f205e164ff5160496801a6f10fdaf9f4073e6dbd257d"},
-    "source_ledger_entry": "t1797319853748_p3d_context_session_20261214 @C:/Users/wanpi/.codex/worktrees/p3_d_context_session/callwarden/cw_task_commit_ledger.json",
-    "dedup_check": "追加前扫描主线台账 339 个顶层键：无 T-1797319853748-666ccba4 / 4547a7fb / 160c2c0b 等价记录，本条目为唯一追加；旧记录字节原样保留",
-    "verified_status": "候选 4547a7fb 已由合并提交 160c2c0b 合入主线（父链 ba0405fd 主线 + 4547a7fb 候选）；三文件 SHA256 与候选一致；历史集成记录由 P3-D-FIX 卡 T-1797329738115-c8985fa4 追加，不复制原条目的过时未合入状态",
-    "recorded_by": "workbuddy-p3dfix-executor-20261215 / workbuddy-p3dfix-executor-inst-7c3a91e2 / workbuddy-p3dfix-executor-sess-7c3a91e2",
-    "recorded_at": "2026-12-15"
-  },
   "t1797319854579_obs001_20261214": {
     "task_id": "T-1797319854579-97f1d64c",
     "commit_id": "2d7367d7078ebf7f28cafb629652b7c31a5ace62",
