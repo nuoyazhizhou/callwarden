@@ -2714,6 +2714,15 @@
       "scope": "i18n/zh_CN.json; i18n/en_US.json; docs/evidence/T-1795466678317-5f23dbcc-step2-evidence.json; db/db_tasks.py",
       "note": "fix_defect step S-0d21409aa12e0c6e6323e474（复评 V-b86fd196b276e15a3d84e775 F1/F2）：F1 i18n 双 catalog 补 cli.messages.migration_v62 key（en 与 db_base.py:5013 default 一致，zh 按先例意译），test_i18n_key_existence.py 13 全绿；F2 evidence disclosed_deviations 补披露 104fc14 触碰 task_collab_lifecycle.rs 117 行（纯 attempt/重试作用域、0 处 handoff 触碰、设计 §2.2/§4.2/§5 要求、第三方残留已被 3ca07c9 吸收）。全披露：db/db_tasks.py task_gate_reject 限流计数对象 row→target_row（与 8878bec ledger 声称、Rust 权威路径、递增对象三方对齐，超出 F1/F2 字面范围的行为修正，交复评裁定）；test_db_task_gate_model 13 passed + 回归抽跑 103 passed / 4 errors 均既有 E_TEST_CLIENT_ON_PRODUCTION 欠账。db_tasks.py 4352 行灾难线既有超线，本次仅 6 行对齐修正未拆分（独立技术债另立任务）；i18n 纯数据文件豁免。",
       "recorded_by": "executor-loopforge-r3 / executor-loopforge-r3 / sess-executor-loopforge-r3-20261203"
+    },
+    {
+        "task_id": "T-1797329714013-2c0b266c",
+        "commit_id": "888d376bc5140061cc68941b4302ced4c8670edb",
+        "status": "isolated_worktree_candidate",
+        "source": "p3e_codex_context_ab_report_20261215",
+        "scope": "docs/reports/P3-E-codex-context-ab.md",
+        "note": "step#0 test：P3-E 真实 Codex 四角色上下文 A/B 实测报告（8 份独立 codex exec 会话，基线 160c2c0b，隔离工作树 C:/git_work/cw-p3e-ab detached HEAD；白名单单文件新增 145 行；不合并/不推送/不部署，交原主理人复核集成）",
+        "recorded_by": "wb-p3e-executor-20261215 / wb-p3e-executor-sess-20261215-7f3a2c91"
     }
   ],
   "known_commits": {
