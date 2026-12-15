@@ -1,0 +1,418 @@
+# -*- coding: utf-8 -*-
+"""P3-D scripts/cw_context_session.py 的正负测试。
+
+覆盖 AC3：重复、变更、空值、同名标题、指纹失效、跨会话、路径逃逸、敏感字段
+与回退均有正负测试；零变更不得误报（无漏报、无误报）。
+
+运行（隔离 Python 3.14）：
+    py -3.14 -m pytest tests/test_cw_context_session.py --junitxml=<path>
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+TOOL = REPO_ROOT / "scripts" / "cw_context_session.py"
+
+SPEC = importlib.util.spec_from_file_location("cw_context_session", TOOL)
+assert SPEC is not None and SPEC.loader is not None
+cwctx = importlib.util.module_from_spec(SPEC)
+sys.modules["cw_context_session"] = cwctx
+SPEC.loader.exec_module(cwctx)
+
+ROLES = cwctx.ROLES
+
+
+def make_args(role="executor", action="claim", session="s", prior=None,
+              root=None, max_bytes=None, re_read=False, task_id=None,
+              step_id=None, workspace_id=None, workspace_instance_id=None,
+              mode="json"):
+    return argparse_namespace(
+        role=role, action=action, session=session, prior=prior, re_read=re_read,
+        mode=mode, max_bytes=max_bytes, root=str(root), workspace_id=workspace_id,
+        workspace_instance_id=workspace_instance_id, task_id=task_id, step_id=step_id,
+    )
+
+
+def argparse_namespace(**kw):
+    import argparse
+    return argparse.Namespace(**kw)
+
+
+@pytest.fixture()
+def iso_root(tmp_path):
+    """白名单全量拷贝的隔离 root。"""
+    for rel in cwctx.WHITELIST:
+        target = tmp_path / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes((REPO_ROOT / rel).read_bytes())
+    return tmp_path
+
+
+def run_cli(*args, enable=True, root=None):
+    env = {"SYSTEMROOT": __import__("os").environ.get("SYSTEMROOT", ""),
+           "PATH": __import__("os").environ.get("PATH", "")}
+    if enable:
+        env["CW_CONTEXT_SESSION_ENABLE"] = "1"
+    if root is not None:
+        env["CW_CONTEXT_ROOT"] = str(root)
+    proc = subprocess.run(
+        [sys.executable, str(TOOL), *args],
+        capture_output=True, env=env, cwd=str(REPO_ROOT),
+    )
+    return proc
+
+
+def parse(proc):
+    return json.loads(proc.stdout.decode("utf-8"))
+
+
+# ---------------------------------------------------------------- 启用门 ---
+
+
+def test_disabled_cli_refuses():
+    proc = run_cli("read", "--role", "executor", "--action", "claim",
+                   "--session", "s", enable=False)
+    assert proc.returncode == 3
+    assert b"not enabled" in proc.stderr.lower()
+
+
+def test_enabled_flag_works():
+    proc = run_cli("--enable", "read", "--role", "executor", "--action", "claim",
+                   "--session", "s")
+    assert proc.returncode == 0
+    assert parse(proc)["kind"] == "read"
+
+
+def test_self_test_cli_passes():
+    proc = run_cli("--self-test")
+    assert proc.returncode == 0
+    assert "0 失败" in proc.stdout.decode("utf-8")
+
+
+# ---------------------------------------------------------------- AC1 读取 ---
+
+
+def test_first_read_returns_full_text_with_provenance(iso_root):
+    out = cwctx.read_once(make_args(role="executor", action="fix_defect", root=iso_root))
+    assert out["state"] == "fresh"
+    assert out["authority"] is False
+    paths = {s["path"] for s in out["sections"]}
+    assert "docs/roles/executor.md" in paths
+    assert cwctx.PROTOCOL_PATH in paths
+    for s in out["sections"]:
+        assert s["body"], "首次读取必须返回原文"
+        assert s["doc_sha256"] and s["body_sha256"]
+        assert s["start_line"] >= 1 and s["end_line"] >= s["start_line"]
+        assert s["byte_range"][1] > s["byte_range"][0]
+    headings = {s["heading"] for s in out["sections"]}
+    assert {"按当前动作加载", "核对退回事务与恢复", "裁决退回的来源与去重"} <= headings
+
+
+def test_dedup_same_scope_returns_short_receipt(iso_root):
+    first = cwctx.read_once(make_args(session="A", root=iso_root))
+    again = cwctx.read_once(make_args(session="A", prior=first["receipt"], root=iso_root))
+    assert again["state"] == "unchanged"
+    assert again["receipt"] == first["receipt"]
+    assert all("body" not in s for s in again["sections"])
+    assert again["body_omitted_bytes"] == sum(s["body_bytes"] for s in first["sections"])
+
+
+def test_zero_change_no_false_alarm(iso_root):
+    first = cwctx.read_once(make_args(session="A", root=iso_root))
+    # 明确重复三次：零变更必须始终 unchanged，不得误报 changed
+    prior = first["receipt"]
+    for _ in range(3):
+        again = cwctx.read_once(make_args(session="A", prior=prior, root=iso_root))
+        assert again["state"] == "unchanged"
+        prior = again["receipt"]
+
+
+def test_content_change_resends(iso_root):
+    first = cwctx.read_once(make_args(session="A", root=iso_root))
+    guide = iso_root / "docs" / "roles" / "executor.md"
+    original = guide.read_bytes()
+    guide.write_bytes(original + b"\n<!-- changed -->\n")
+    second = cwctx.read_once(make_args(session="A", prior=first["receipt"], root=iso_root))
+    assert second["state"] == "changed"
+    assert second["receipt"] != first["receipt"]
+    assert all("body" in s for s in second["sections"])
+    assert second["sections"][0]["doc_sha256"] != first["sections"][0]["doc_sha256"]
+
+
+def test_cross_session_never_suppresses(iso_root):
+    first = cwctx.read_once(make_args(session="A", root=iso_root))
+    other = cwctx.read_once(make_args(session="B", prior=first["receipt"], root=iso_root))
+    assert other["state"] == "changed"
+    assert all("body" in s for s in other["sections"])
+
+
+def test_fingerprint_invalidation_on_restore(iso_root):
+    """内容寻址语义：改回原样后回执与首次一致（零变更不误报）；
+    但任何字节差异都必须更换回执并重发（见 test_content_change_resends）。"""
+    first = cwctx.read_once(make_args(session="A", root=iso_root))
+    guide = iso_root / "docs" / "roles" / "executor.md"
+    original = guide.read_bytes()
+    guide.write_bytes(original + b"\n<!-- x -->\n")
+    changed = cwctx.read_once(make_args(session="A", prior=first["receipt"], root=iso_root))
+    assert changed["state"] == "changed"
+    assert changed["receipt"] != first["receipt"]
+    guide.write_bytes(original)
+    restored = cwctx.read_once(make_args(session="A", prior=first["receipt"], root=iso_root))
+    assert restored["state"] == "unchanged"
+    assert restored["receipt"] == first["receipt"]
+
+
+def test_scope_keys_change_receipt(iso_root):
+    base = cwctx.read_once(make_args(session="A", task_id="T-1", step_id="S-1",
+                                     workspace_id=1, workspace_instance_id="4baea3ff12c2ea5c",
+                                     root=iso_root))
+    variants = [
+        dict(session="B"),
+        dict(task_id="T-2"),
+        dict(step_id="S-2"),
+        dict(workspace_id=2),
+        dict(workspace_instance_id="ffffffffffffffff"),
+        dict(action="entry"),
+        dict(role="reviewer", action="review"),
+    ]
+    for variant in variants:
+        kwargs = dict(session="A", task_id="T-1", step_id="S-1",
+                      workspace_id=1, workspace_instance_id="4baea3ff12c2ea5c",
+                      root=iso_root)
+        kwargs.update(variant)
+        out = cwctx.read_once(make_args(**kwargs))
+        assert out["receipt"] != base["receipt"], f"作用域变化必须更换回执: {variant}"
+
+
+def test_reread_fallback_returns_full_text(iso_root):
+    first = cwctx.read_once(make_args(session="A", root=iso_root))
+    again = cwctx.read_once(make_args(session="A", prior=first["receipt"],
+                                      re_read=True, root=iso_root))
+    assert again["state"] == "re-read"
+    assert all("body" in s for s in again["sections"])
+
+
+# ---------------------------------------------------------------- 拒绝路径 ---
+
+
+def test_duplicate_heading_rejected(iso_root):
+    (iso_root / "docs" / "roles" / "planner.md").write_text(
+        "# P\n\n## 按当前动作加载\n\nguide\n", encoding="utf-8")
+    (iso_root / cwctx.PROTOCOL_PATH).write_text(
+        "# P\n\n## 1. 角色边界\n\na\n\n## Dup\n\none\n\n## Dup\n\ntwo\n",
+        encoding="utf-8")
+    lines, headings = cwctx.scan_headings(
+        (iso_root / cwctx.PROTOCOL_PATH).read_text(encoding="utf-8"))
+    with pytest.raises(cwctx.ContextError) as ei:
+        cwctx.select_by_title(headings, "Dup")
+    assert ei.value.code == "E_AMBIGUOUS_HEADING"
+
+
+def test_missing_heading_rejected(iso_root):
+    (iso_root / "docs" / "roles" / "planner.md").write_text(
+        "# P\n\n## Other\n\ntext\n", encoding="utf-8")
+    with pytest.raises(cwctx.ContextError) as ei:
+        cwctx.read_once(make_args(role="planner", action="entry", root=iso_root))
+    assert ei.value.code == "E_MISSING_HEADING"
+
+
+def test_missing_anchor_rejected(iso_root):
+    lines, headings = cwctx.scan_headings("# P\n\n## S\n\ntext\n")
+    with pytest.raises(cwctx.ContextError) as ei:
+        cwctx.select_by_anchor(lines, headings, "no-such-anchor")
+    assert ei.value.code == "E_MISSING_ANCHOR"
+
+
+def test_unknown_action_and_role_rejected(iso_root):
+    with pytest.raises(cwctx.ContextError) as ei:
+        cwctx.read_once(make_args(action="nope", root=iso_root))
+    assert ei.value.code == "E_UNKNOWN_ACTION"
+    with pytest.raises(cwctx.ContextError) as ei:
+        cwctx.read_once(make_args(role="nope", root=iso_root))
+    assert ei.value.code == "E_UNKNOWN_ROLE"
+
+
+def test_path_escape_rejected(iso_root):
+    for bad in ("../secrets.md", "docs/roles/../../AGENTS.md", "AGENTS.md",
+                "docs/roles/history.md", ".agents/skills/cw-task-loop/SKILL.md"):
+        with pytest.raises(cwctx.ContextError) as ei:
+            cwctx.open_whitelist_doc(iso_root, bad)
+        assert ei.value.code == "E_OUT_OF_WHITELIST", bad
+
+
+def test_hardlink_rejected(iso_root):
+    target = iso_root / "docs" / "roles" / "executor.md"
+    link = iso_root / "docs" / "roles" / "reviewer.md"
+    link.unlink()
+    try:
+        os.link(target, link)
+    except OSError:
+        pytest.skip("平台不支持硬链接")
+    with pytest.raises(cwctx.ContextError) as ei:
+        cwctx.open_whitelist_doc(iso_root, "docs/roles/reviewer.md")
+    assert ei.value.code == "E_LINKED_FILE"
+
+
+def test_oversize_rejected(iso_root):
+    (iso_root / "docs" / "roles" / "reviewer.md").write_text(
+        "x" * (cwctx.FILE_LIMIT + 1), encoding="utf-8")
+    with pytest.raises(cwctx.ContextError) as ei:
+        cwctx.read_once(make_args(role="reviewer", action="entry", root=iso_root))
+    assert ei.value.code == "E_OVERSIZE"
+
+
+def test_sensitive_session_rejected():
+    for bad in ("bearer abc", "my-token", "private_key=x", "password1"):
+        with pytest.raises(cwctx.ContextError) as ei:
+            cwctx.validate_session(bad)
+        assert ei.value.code == "E_SENSITIVE_SESSION"
+    with pytest.raises(cwctx.ContextError):
+        cwctx.validate_session("   ")
+
+
+# ---------------------------------------------------------------- 空值/截断 ---
+
+
+def test_empty_section_stable_receipt(iso_root):
+    (iso_root / "docs" / "roles" / "reviewer.md").write_text(
+        "# R\n\n## 按当前动作加载\n\n## Tail\n\nafter\n", encoding="utf-8")
+    first = cwctx.read_once(make_args(role="reviewer", action="entry", session="A",
+                                      root=iso_root))
+    empty = [s for s in first["sections"] if s["heading"] == cwctx.GUIDE_HEADING]
+    assert empty and empty[0]["body"].strip() == "## " + cwctx.GUIDE_HEADING
+    again = cwctx.read_once(make_args(role="reviewer", action="entry", session="A",
+                                      prior=first["receipt"], root=iso_root))
+    assert again["state"] == "unchanged"
+
+
+def test_truncation_reported_and_scoped(iso_root):
+    (iso_root / "docs" / "roles" / "reviewer.md").write_text(
+        "# R\n\n## 按当前动作加载\n\n" + "长" * 500 + "\n", encoding="utf-8")
+    full = cwctx.read_once(make_args(role="reviewer", action="entry", root=iso_root))
+    cut32 = cwctx.read_once(make_args(role="reviewer", action="entry",
+                                      root=iso_root, max_bytes=32))
+    cut64 = cwctx.read_once(make_args(role="reviewer", action="entry",
+                                      root=iso_root, max_bytes=64))
+    assert cut32["sections"][0]["truncated"] is True
+    assert len(cut32["sections"][0]["body"].encode("utf-8")) <= 32
+    assert len(cut64["sections"][0]["body"].encode("utf-8")) > 32
+    assert len({full["receipt"], cut32["receipt"], cut64["receipt"]}) == 3
+
+
+# ---------------------------------------------------------------- 映射完备性 ---
+
+
+@pytest.mark.parametrize("role,action", sorted(
+    (role, action) for role in ROLES for action in cwctx.ACTIONS[role]))
+def test_real_repo_all_valid_role_action_pairs(role, action):
+    sections, _ = cwctx.build_sections(cwctx.REPO_ROOT, role, action, None)
+    assert sections
+    assert all(s["body"] for s in sections)
+
+
+def test_all_mapped_headings_and_anchors_exist():
+    """映射表中的每个标题/锚点必须真实存在（防漂移）。"""
+    protocol_text = (REPO_ROOT / cwctx.PROTOCOL_PATH).read_text(encoding="utf-8")
+    lines, headings = cwctx.scan_headings(protocol_text)
+    titles = {h[2] for h in headings}
+    anchors = set()
+    for line in lines:
+        m = cwctx.ANCHOR_RE.match(line)
+        if m:
+            anchors.add(m[1])
+    for role in ROLES:
+        guide_text = (REPO_ROOT / "docs/roles" / f"{role}.md").read_text(encoding="utf-8")
+        gtitles = {h[2] for h in cwctx.scan_headings(guide_text)[1]}
+        assert cwctx.GUIDE_HEADING in gtitles
+        for action, specs in cwctx.ACTIONS[role].items():
+            for doc, heading, anchor in specs:
+                if doc == "protocol":
+                    assert heading in titles, f"{role}/{action} 协议标题缺失: {heading}"
+                    if anchor:
+                        assert anchor in anchors, f"{role}/{action} 锚点缺失: {anchor}"
+
+
+def test_actions_command_lists_all(iso_root):
+    out = cwctx.cmd_actions(make_args(role="adjudicator", action="x", root=iso_root))
+    assert set(out["actions"]) == set(cwctx.ACTIONS["adjudicator"])
+
+
+# ---------------------------------------------------------------- 只读保证 ---
+
+
+def test_tool_never_writes(iso_root):
+    def snapshot(root):
+        return {p.relative_to(root): (p.stat().st_mtime_ns, p.read_bytes())
+                for p in sorted(root.rglob("*")) if p.is_file()}
+
+    before = snapshot(iso_root)
+    first = cwctx.read_once(make_args(session="A", root=iso_root))
+    cwctx.read_once(make_args(session="A", prior=first["receipt"], root=iso_root))
+    cwctx.cmd_actions(make_args(role="planner", action="x", root=iso_root))
+    cwctx.cmd_reset(make_args(role="executor", action="claim", root=iso_root))
+    cwctx.cmd_bench(make_args(session="bench", role="executor", action="claim", root=iso_root))
+    assert snapshot(iso_root) == before
+
+
+# ---------------------------------------------------------------- bench ---
+
+
+def test_bench_real_repo_metrics():
+    out = cwctx.cmd_bench(make_args(session="bench-real", role="executor",
+                                    action="claim", root=cwctx.REPO_ROOT))
+    assert len(out["calls"]) == 24
+    states = {c["state"] for c in out["calls"]}
+    assert "fresh" in states and "unchanged" in states
+    totals = out["totals"]
+    assert totals["naive_bytes"] > totals["warm_bytes"] > 0
+    assert totals["warm_vs_naive_saved_bytes"] > 0
+    assert out["first_input"] and out["last_input"]
+    assert out["first_input"]["cycle"] == 1 and out["last_input"]["cycle"] == 2
+    assert totals["truncated_sections"] == 0
+    assert len(totals["load_scope_sorted"]) == 12
+    # 每个角色 warm 轮全部为 unchanged（同会话同内容零变更不漏报）
+    warm = [c for c in out["calls"] if c["cycle"] == 2]
+    assert all(c["state"] == "unchanged" for c in warm)
+    assert all(c["prior_used"] for c in warm)
+
+
+# ---------------------------------------------------------------- CLI 端到端 ---
+
+
+def test_cli_read_dedup_roundtrip():
+    first = parse(run_cli("--enable", "read", "--role", "executor",
+                          "--action", "claim", "--session", "cli-1"))
+    assert first["state"] == "fresh"
+    second = parse(run_cli("--enable", "read", "--role", "executor",
+                           "--action", "claim", "--session", "cli-1",
+                           "--prior", first["receipt"]))
+    assert second["state"] == "unchanged"
+    assert all("body" not in s for s in second["sections"])
+
+
+def test_cli_error_exit_code():
+    proc = run_cli("--enable", "read", "--role", "executor", "--action", "nope",
+                   "--session", "s")
+    assert proc.returncode == 2
+    assert parse(proc)["code"] == "E_UNKNOWN_ACTION"
+
+
+def test_cli_root_isolation(tmp_path):
+    for rel in cwctx.WHITELIST:
+        target = tmp_path / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes((REPO_ROOT / rel).read_bytes())
+    out = parse(run_cli("--enable", "--root", str(tmp_path), "read",
+                        "--role", "planner", "--action", "plan", "--session", "iso"))
+    assert out["state"] == "fresh"
+    assert {s["path"] for s in out["sections"]} == {cwctx.PROTOCOL_PATH,
+                                                    "docs/roles/planner.md"}
