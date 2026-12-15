@@ -2705,6 +2705,14 @@
       "scope": "docs/architecture.md",
       "note": "[T-1797347832876-cc6ef220] docs(architecture): OBS-003 步骤1 对齐 v62 与测试支持层 Mixin 清单（当前 Schema v61->v62、v62 SOP 变更摘要、正文 35->43 Mixin、表格按 db/db.py 类声明顺序重写 44 行、退役/未继承项独立小节、组装示例完整 44 基类、BootstrapMixin 序号第25->第31、引用链接核验）；commit message 内嵌 task_id",
       "recorded_by": "workbuddy-obs003-executor-20261215 / workbuddy-obs003-executor-inst-20261215 / sess-20261215-obs003-executor-01"
+    },
+    {
+      "task_id": "T-1797347832876-cc6ef220",
+      "commit_id": "61249162b3d15331afe4ccc845577aa8da830102",
+      "status": "new_in_master",
+      "scope": "tests/test_architecture_doc.py",
+      "note": "[T-1797347832876-cc6ef220] tests(architecture_doc): OBS-003 步骤2 移除静默跳过恢复严格文档验收（test_doc_lists_all_mixins 重写为 AST 静态门禁、新增 6 个负向样例、更新过时用例说明、原 12 nodeid 全保留、候选 18 项全过 rc=0）；commit message 内嵌 task_id",
+      "recorded_by": "workbuddy-obs003-executor-20261215 / workbuddy-obs003-executor-inst-20261215 / sess-20261215-obs003-executor-01"
     }
   ],
   "known_commits": {
