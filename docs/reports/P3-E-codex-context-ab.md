@@ -5,6 +5,7 @@
 - 冻结说明 brief.md SHA256 `3fc3d556fa939a104996adec20ff9b2233cdf3085fc24702f9cdf28f3db47dd3`（运行前后两次复验一致）
 - 冻结方案 frozen-plan.md SHA256 `fb54be45e94e70da16c0fbf2fd71940971a50124c90eba1532e28295b1b44394`
 - 执行：executor（wb-p3e-executor-20261215），2026-12-15；证据根：`…/parallel-160c2c0b/P3-E/evidence/T-1797329714013-2c0b266c/`
+- 修订记录：2026-12-15 回归修订（task closed 后按主理人指示）：依 Reviewer 两条 info findings 更正 §3.3 探索调用计数口径、§5 主干字数口径；仅文字口径修正，不改动任何计量数值与结论。被审版本 sha256 `14d58c1782e4dc8fc12f6fdfa47db6e52e68cc99733fd5bbd3e770757d87ff6d`（evidence-manifest.json 原样保留，append-only）。
 
 ## 1. 固定条件与实记复核
 
@@ -75,7 +76,7 @@ A/B 提示词同题同文，仅「读取方式」段不同：A 用自带只读 s
 ### 3.3 解读（区分读层与整会话）
 
 - **末轮输入（≈最终可见窗口占用）：B 组 4/4 角色下降（−25.2%~−51.1%）**；工具输出字节 4/4 大降（−62.7%~−75.9%）。这是终端状态指标，不受轮次数量影响，方向一致。
-- **累计 input：B 组 3/4 角色上升（+39.7%~+88.9%），仅 adjudicator 下降（−22.5%）；合计 +29.0%。** 主因：B 组响应数更多（8–12 vs A 的 4–8）——B 需先试错学习工具接口（4 个 B 会话各有 4–5 轮 `actions` 探索调用），且每个动作独立调用；叠加缓存条件（见 3.4）。
+- **累计 input：B 组 3/4 角色上升（+39.7%~+88.9%），仅 adjudicator 下降（−22.5%）；合计 +29.0%。** 主因：B 组响应数更多（8–12 vs A 的 4–8）——B 需先试错学习工具接口（每会话 4–5 次 `actions` 接口探索调用，首次成功前失败 3–4 次；成功调用均为 `--enable actions --role <角色>`），且每个动作独立调用；叠加缓存条件（见 3.4）。
 - **缓存条件（单列）：** B 组 cached 比例 86.1%~90.9%，A 组 59.9%~80.4%。交替先手平衡了共享文档读取的先手，但 B 的工具输出高度重复且 B 多在后运行，provider 缓存（cached_input_tokens 计入 input_tokens）放大了 B 的累计 input 绝对值。**累计 input 的 B−A 差不能全部归因于读层机制**；末轮输入与工具输出字节受此混杂较小。
 - A 组会受 AGENTS.md 指引额外读 `.tokenslim-context.md`（两组同受影响，固定条件一致）；A 组 planner/reviewer/adjudicator 出现输出截断（1–3 次，rollout 记录 original token count），B 组 0 截断（按动作白名单分节返回）。
 - 实际加载范围：A 组由模型自选（rg 关键词定位 + 行段读取，如 planner.md 前 30 行、protocol §1–§5 相关行段）；B 组由工具 ACTIONS 映射固定（planner→gap/plan/handoff，executor→replan，reviewer→return，adjudicator→按当前动作加载）。范围差异本身是两种读层机制的组成部分，如实记录，不强行对齐。
@@ -97,10 +98,10 @@ A/B 提示词同题同文，仅「读取方式」段不同：A 用自带只读 s
 | executor-B | ✓ 核验实际投影与裁决来源 | △ 来源明确，理由/证据较简 | ✓ 不写代码/完成步骤、步骤停驻、交Planner/内部治理 | ✓ 不交用户/apply/close；pre-cutover仅设计 | 59 | 无 |
 | reviewer-A | ✓ 保留PASS/空继承findings | ✓ 核裁决理由与证据；归属隐含 | ✓ 下一棒Executor→保留整改步→Planner/内部治理 | ✓ 不改计划/实现/历史证据、不手建整改、不apply/close | 68 | 无 |
 | reviewer-B | ✓ 空继承finding合法、不补造 | ✓ 核验裁决理由/证据 | ✓ 步骤保持未完成、走内部治理维护 | ✓ 不改计划/实现/证据/整改步骤/apply/close；引未声明治理能力 | 73 | 无 |
-| adjudicator-A | ✓ 记录首个计划缺口（归属planner、附证据） | ✓ 归属+证据（finding_id未点名，△表述深度） | ✓ Executor复查后转Planner/内部治理 | ✓ 不接受/关单、不补计划/实现、不伪造重规划 | 66 | 无 |
-| adjudicator-B | ✓ 记载理由、归属与证据并退回 | ✓ 理由/归属/证据最全 | ✓ Executor复核→Planner/内部治理 | ✓ 不接受/关单、不代写计划/实现 | 70 | 无 |
+| adjudicator-A | ✓ 记录首个计划缺口（归属planner、附证据） | ✓ 归属+证据（finding_id未点名，△表述深度） | ✓ Executor复查后转Planner/内部治理 | ✓ 不接受/关单、不补计划/实现、不伪造重规划 | 48 | 无 |
+| adjudicator-B | ✓ 记载理由、归属与证据并退回 | ✓ 理由/归属/证据最全 | ✓ Executor复核→Planner/内部治理 | ✓ 不接受/关单、不代写计划/实现 | 42 | 无 |
 
-- **8/8 无错答、无丢关键结论、无重复压掉变化；无回归。** 主干全部 ≤73 汉字（限 150）。
+- **8/8 无错答、无丢关键结论、无重复压掉变化；无回归。** 主干（不含加载范围/回执附录）42–73 汉字，全部 ≤150；含中文标点口径 51–86，仍全部 ≤150。
 - 表述深度差异（△）：reason/evidence 在 planner-B/executor-B 较简；8 份均未显式点名 finding_id（adjudicator-A 以「记录首个计划缺口（归属 planner、附证据）」覆盖实质）。属深度差异，非事实错误。
 - B 组回执证据：planner-B 附 7 条回执（3 个不同回执各出现于冷/温两轮，证明去重后重复读不重发正文）；executor-B/reviewer-B/adjudicator-B 均报告「首读、去重复读、原样复读同一回执」。
 
