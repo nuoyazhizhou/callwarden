@@ -956,7 +956,13 @@ fn block_verdict_has_completed_remediation(
 /// must leave the PASS untouched and the routing unchanged.  Do not infer
 /// any of this from task status, timestamps, or snapshot values alone: only
 /// the three durable records count.
-fn pass_verdict_has_completed_remediation(
+///
+/// `pub(in crate::daemon)`（T-1797332943376-110eb96c 最小可见性调整）：判定逻辑
+/// 零改动，仅放宽到 daemon 子树内可见，供 task_collab_lifecycle_apply.rs 的
+/// S4 verdict 门禁（require_verdict_or_waiver）复用同一来源链语义，保证
+/// apply/close 与 next_action 对「PASS 已被整改闭环消费」的解释一致。
+/// 对 crate::daemon 之外仍不可见，公开接口（evaluate_next_action 等）不变。
+pub(in crate::daemon) fn pass_verdict_has_completed_remediation(
     conn: &Connection,
     task_id: &str,
     verdict_id: &str,
