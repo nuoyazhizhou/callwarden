@@ -563,6 +563,31 @@ def _bench_call(root: Path, role: str, action: str, session: str, prior: str | N
     return result, out_bytes, elapsed_ms
 
 
+def bench_metrics(naive_bytes: int, cold_bytes: int, warm_bytes: int) -> dict:
+    """AC1 计量纯计算：全程与节省指标。
+
+    全程比率 = (cold+warm)/naive；节省字节 = naive-cold-warm；
+    节省比率 = 节省字节/naive。零分母返回 None；负收益如实返回，不截断。
+    """
+    full_journey_bytes = cold_bytes + warm_bytes
+    saved_bytes = naive_bytes - full_journey_bytes
+
+    def _ratio(numerator: int) -> float | None:
+        if naive_bytes <= 0:
+            return None
+        return round(numerator / naive_bytes, 4)
+
+    return {
+        "naive_bytes": naive_bytes,
+        "cold_bytes": cold_bytes,
+        "warm_bytes": warm_bytes,
+        "full_journey_bytes": full_journey_bytes,
+        "full_journey_ratio": _ratio(full_journey_bytes),
+        "saved_bytes": saved_bytes,
+        "saved_ratio": _ratio(saved_bytes),
+    }
+
+
 def cmd_bench(args) -> dict:
     """AC4 四角色对照：同一固定读取序列，基线（每轮重读）与去重（回执）对比。
 
@@ -620,8 +645,7 @@ def cmd_bench(args) -> dict:
                               "prior_used": prior is not None}
                 calls.append(entry)
 
-    saved = totals["naive_bytes"] - totals["warm_bytes"]
-    ratio = round(totals["warm_bytes"] / totals["naive_bytes"], 4) if totals["naive_bytes"] else None
+    metrics = bench_metrics(totals["naive_bytes"], totals["cold_bytes"], totals["warm_bytes"])
     return {
         "tool": TOOL_VERSION,
         "kind": "bench",
@@ -629,15 +653,27 @@ def cmd_bench(args) -> dict:
         "sequence": BENCH_SEQUENCE,
         "calls": calls,
         "totals": {
-            **totals,
-            "warm_vs_naive_saved_bytes": saved,
-            "warm_to_naive_ratio": ratio,
+            **metrics,
+            "naive_ms": totals["naive_ms"],
+            "cold_ms": totals["cold_ms"],
+            "warm_ms": totals["warm_ms"],
             "truncated_sections": truncated_count,
             "load_scope_sorted": sorted(load_scope),
         },
         "first_input": first_input,
         "last_input": last_input,
         "authority": False,
+        "compat": {
+            "deprecated_fields": ["warm_to_naive_ratio", "warm_vs_naive_saved_bytes"],
+            "note": (
+                "P3-D-FIX 弃用说明：原 warm_to_naive_ratio（=warm/naive）与 "
+                "warm_vs_naive_saved_bytes（=naive-warm）为非对等指标——只对比 warm 轮、"
+                "忽略 cold 轮，不代表全程。已从输出移除；正确口径为 "
+                "full_journey_ratio=(cold+warm)/naive、saved_bytes=naive-cold-warm、"
+                "saved_ratio=saved_bytes/naive。零分母时比率为 null；"
+                "负收益（saved_bytes<0）如实返回，不截断。"
+            ),
+        },
         "notice": (
             "本计量只覆盖读取层（字节、状态、耗时、加载范围、截断）；"
             "模型层情景判断与节省不在本卡实测范围，未实测不得宣称节省。"
