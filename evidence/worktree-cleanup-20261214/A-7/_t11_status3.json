@@ -1,0 +1,130 @@
+{
+ "task_id": "T-1795837031464-eef45a20",
+ "title": "rust_ext/src/daemon/task_loop/next_action_test.rs:prerequisite_projection_edges implement 投影测试补强（closed 终态/多依赖/无 binding）",
+ "description": "REQ-PREQ-01 | must\n投影测试补强（test-only，评审 findings T2-01/T2-02/T3-01，闭合批次1验收缺口）：\n① closed/reverted 终态投影 prerequisites==[]（实现硬编码 json!([]) 但无测试锁定）——场景摘自落选支 b950e36，落点 next_action_test.rs\n② 多条 unmet 依赖投影（len>1 无断言）——落点 next_action_test.rs\n③ 无 binding 时 fail-closed（沿 Err E_WORKSPACE_AUTHORITY_UNAVAILABLE，不静默置 []）——落点 task_collab_tests_projection.rs（T3 既有测试文件，复用 tree_governance_setup_hard_dependency helper）\n基线：run/preq-t6-integration @ 78d7ddc（含 T1–T7 完整交付）。\n时序：先于 T8 执行（同一条 preq 线串行，避免工作树争用）。\n零生产逻辑改动，仅测试文件。",
+ "parent_id": "",
+ "status": "in_progress",
+ "lifecycle_status": "in_progress",
+ "workflow_status": "execution_in_progress",
+ "review": {
+  "state": "not_in_review"
+ },
+ "blocking_reasons": [],
+ "governance": {
+  "task_id": "T-1795837031464-eef45a20",
+  "lifecycle_status": "in_progress",
+  "workflow_status": "execution_in_progress",
+  "current_role": "executor",
+  "next_role": "executor",
+  "next_action": "claim_current_step",
+  "review": {
+   "state": "not_in_review"
+  },
+  "decision": "READY",
+  "action": "CLAIM",
+  "required_role": "executor",
+  "step_id": "S-1795837031479-efd46b10",
+  "task_contract": {
+   "id": "TC-T-1795837031464-eef45a20",
+   "revision": 1,
+   "hash": "sha256:20cbbba6726b6df90251cb35ede5f3dbacfcf5ce2da13af322eabea3bf071aeb"
+  },
+  "role_contract": {
+   "id": "rcl-T-1795837031464-eef45a20-executor",
+   "revision_id": "rcr-T-1795837031464-eef45a20-executor-r1",
+   "revision": 1,
+   "hash": "sha256:4dfdf3e67beb83776ea666a34d570a544358e9a872ac2be9265334e5817ba432",
+   "canonicalization_version": "role-contract-c14n/v1",
+   "canonicalization_rules_hash": "sha256:59ad755be8740794624c927294f95515d2b17790ffc21b58f6d9cf7155ff188d",
+   "skill_id": "",
+   "skill_version": "",
+   "prompt_template_id": "",
+   "handoff_to": ""
+  },
+  "authorization": {
+   "acting_role": "executor",
+   "lease_role": "implementer",
+   "lease_required": true,
+   "fencing_required": true,
+   "different_agent_instance_from": [],
+   "different_session_from": []
+  },
+  "allowed_paths": [],
+  "forbidden_paths": [],
+  "eligibility": {
+   "verdict": "not_required_for_claim",
+   "evidence_gate": "not_evaluated",
+   "snapshot": "not_evaluated",
+   "mutation_recheck_required": true
+  },
+  "blocking_conditions": [],
+  "blocking_reasons": [],
+  "revision_hint": null,
+  "routing": {
+   "origin_kind": "system_evaluator",
+   "next_role": "executor",
+   "next_action": "claim_current_step",
+   "reason": [
+    "当前步骤 S-1795837031479-efd46b10 可领取（唯一 verified Role Contract binding）"
+   ]
+  },
+  "next_session": {
+   "role": "executor",
+   "task_id": "T-1795837031464-eef45a20",
+   "step_id": "S-1795837031479-efd46b10",
+   "must_be_new_session": false
+  },
+  "source": {
+   "task_status": "in_progress",
+   "task_contract_hash": "sha256:20cbbba6726b6df90251cb35ede5f3dbacfcf5ce2da13af322eabea3bf071aeb",
+   "role_contract_hash": "sha256:4dfdf3e67beb83776ea666a34d570a544358e9a872ac2be9265334e5817ba432",
+   "evaluated_at": "1795875538.858288"
+  },
+  "inbound_handoff": {
+   "diagnosis": "no_handoff"
+  },
+  "work_order": {
+   "objective": "implement",
+   "task_title": "rust_ext/src/daemon/task_loop/next_action_test.rs:prerequisite_projection_edges implement 投影测试补强（closed 终态/多依赖/无 binding）",
+   "allowed_paths": [],
+   "excluded_paths": [],
+   "acceptance_checks": [],
+   "required_evidence": [],
+   "commands": [],
+   "prior_attempts": [],
+   "prior_handoffs": []
+  },
+  "identity_policy": "legacy_identity_v1",
+  "identity_policy_status": "declared"
+ },
+ "steps": [
+  {
+   "step_id": "S-1795837031479-efd46b10",
+   "step_index": 0,
+   "action": "implement",
+   "target_file": "rust_ext/src/daemon/task_loop/next_action_test.rs",
+   "target_symbol": "prerequisite_projection_edges",
+   "check_items": "1) Given provider closed/reverted 终态 → next_action 投影 prerequisites==[]（锁定 json!([]) 分支，场景对齐 b950e36 落选支）\n2) Given 多条 unmet 硬依赖 → prerequisites 数组 len>1 且逐元素 provider_task_id/unmet_reason 正确\n3) Given 无 binding → 沿 Err E_WORKSPACE_AUTHORITY_UNAVAILABLE fail-closed（不静默置 []），落点 task_collab_tests_projection.rs 复用 tree_governance helper\n4) test-only：零生产逻辑改动；git diff 仅测试文件\n5) 构建/测试: cd rust_ext; cargo test next_action && cargo test tree_governance",
+   "status": "in_progress",
+   "result": "",
+   "created_at": 1795837031.4648547,
+   "completed_at": null
+  }
+ ],
+ "progress": {
+  "total": 1,
+  "done": 0,
+  "progress": 0.0,
+  "ratio": 0.0,
+  "percent": 0.0
+ },
+ "creator": "S-1-5-21-1583625257-826939952-3615027596-1001",
+ "claimed_by": "sess-t11-exec-3c052497",
+ "created_at": 1795837031.4648547,
+ "updated_at": 1795837236.493444,
+ "workspace_id": 1,
+ "workspace_binding_id": "tb-T-1795837031464-eef45a20-4baea3ff12c2ea5c",
+ "workspace_capture_id": "wc-4baea3ff12c2ea5c-4023291464",
+ "workspace_instance_id": "4baea3ff12c2ea5c",
+ "assignment_id": "A-0cd5b5a6164baae91d989c1a"
+}

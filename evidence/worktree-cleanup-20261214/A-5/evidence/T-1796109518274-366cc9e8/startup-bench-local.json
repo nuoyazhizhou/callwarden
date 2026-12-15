@@ -1,0 +1,40 @@
+{
+  "passed": true,
+  "failures": [],
+  "summary": {
+    "small": {
+      "db_mb": 1,
+      "startup_ms": 0.5754999999999999,
+      "fingerprint_ms": 0.6069
+    },
+    "large": {
+      "db_mb": 8,
+      "startup_ms": 0.5759,
+      "fingerprint_ms": 0.6121
+    },
+    "startup_ratio": 1.0007,
+    "threshold_ratio": 2.0,
+    "max_fingerprint_ms": 1000.0,
+    "require_large_mb": 0.0,
+    "measurements": [
+      {
+        "db_mb": 1,
+        "bytes": 8413184,
+        "fingerprint_ms": 0.6069,
+        "startup_ms": 0.5754999999999999,
+        "iterations": 5,
+        "profile": "debug",
+        "os": "windows"
+      },
+      {
+        "db_mb": 8,
+        "bytes": 8413184,
+        "fingerprint_ms": 0.6121,
+        "startup_ms": 0.5759,
+        "iterations": 5,
+        "profile": "debug",
+        "os": "windows"
+      }
+    ]
+  }
+}

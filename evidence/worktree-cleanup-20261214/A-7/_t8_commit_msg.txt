@@ -1,0 +1,19 @@
+feat(daemon): work_next 派工过滤——hard_unmet 非空卡不派工 + 引擎失败 fail-closed（REQ-PREQ-05 / T8）
+
+- task_collab_lease.rs handle_task_work_next：候选卡（存在可派 step）必经
+  前置条件判定引擎——查不可变 task_workspace_bindings 拿 workspace_id
+  （无 binding → E_WORKSPACE_AUTHORITY_UNAVAILABLE 整体报错，与 next_action
+  同构），调 evaluate_task_prerequisites；hard_unmet 非空 → 卡不出现在派工
+  结果（next_step_id 置 null、next_action 置 blocked、prerequisites 数组
+  显式暴露，与 next_action 投影同构；steps 信息保留）。
+- 引擎 DB 失败经 ? 向上抛，work_next 整体报错，不降级为「无卡可派」
+  （异常矩阵 #5）。
+- 回归不变：无可派 step（全部完成）时不判定引擎；无硬依赖卡照常派工
+  （next_step_id / next_action=work / steps / assignment 与存量一致）。
+- provider 推荐与排序 deferred（brief O4 排序规则 open，不纳入本单验收）。
+- 测试：task_collab_tests_lease.rs +4（filters / unbound fails_closed /
+  engine_db_failure fails_closed / no_dependency_unchanged）。
+- 红→绿验证：红轮 3 FAILED（过滤块短路 mutation）RC=101；绿轮 4 passed
+  RC=0；全量 skip snapshot_state（T10-01 病灶，单线程）2110 passed /
+  0 failed / 62 filtered out RC=0。
+- 任务：T-1795837037942-710955b4 / step S-1795837037949-7177df5c

@@ -1,0 +1,43 @@
+{
+ "task_id": "T-1795837031464-eef45a20",
+ "view_type": "executor",
+ "view_version": "1.0",
+ "stage": "blind",
+ "view_manifest_hash": "efe8a4e53d7a0379f2df754a314dc1bfa38da370f2b7c69b4713a41fa55c815e",
+ "contract_hash": "20cbbba6726b6df90251cb35ede5f3dbacfcf5ce2da13af322eabea3bf071aeb",
+ "content": {
+  "allowed_edit_scope": {
+   "files": [
+    "rust_ext/src/daemon/task_loop/next_action_test.rs"
+   ],
+   "generated_from": "task steps",
+   "symbols": []
+  },
+  "contract_id": "TC-T-1795837031464-eef45a20",
+  "profile": "code_change"
+ },
+ "allowed_fields": [
+  "allowed_edit_scope",
+  "blocking_clauses",
+  "clauses",
+  "contract_id",
+  "description",
+  "profile",
+  "requirements",
+  "target_file",
+  "target_symbol",
+  "title"
+ ],
+ "excluded_fields": [
+  "acceptance_clauses",
+  "dependencies",
+  "handoff",
+  "identity_policy",
+  "interfaces",
+  "objective",
+  "revision",
+  "risks",
+  "rollback",
+  "source"
+ ]
+}

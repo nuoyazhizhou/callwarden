@@ -1,0 +1,130 @@
+{
+ "task_id": "T-1795837037942-710955b4",
+ "title": "rust_ext/src/daemon/task_collab_lease.rs:handle_task_work_next implement work_next 派工过滤 hard_unmet 非空卡",
+ "description": "REQ-PREQ-05 | should\nwork_next 派工过滤（preq 卡6，批次2注入）：handle_task_work_next（:929）候选卡筛选处调用判定引擎，过滤 hard_unmet 非空的卡——被过滤卡不出现在派工结果。\n引擎失败 → 整体报错 fail-closed，不降级为「无卡可派」（异常矩阵 #5）。\n无硬依赖卡 → 行为与存量一致（回归零破坏）。\nprovider 推荐与排序：**deferred，不纳入本单验收**（brief O4 排序规则 open；按 brief §4.4「不定则仅缺推荐不阻塞」）。\n基线：run/preq-t6-integration @ 78d7ddc（含 T1–T7 完整交付）。\n依赖符号：卡1 引擎 evaluate_task_prerequisites；task_collab_lease.rs:929。\n时序：T11 之后执行（同一条 preq 线串行，避免工作树争用）。blocked-by: T-1795837031464-eef45a20",
+ "parent_id": "",
+ "status": "open",
+ "lifecycle_status": "open",
+ "workflow_status": "queued",
+ "review": {
+  "state": "not_in_review"
+ },
+ "blocking_reasons": [],
+ "governance": {
+  "task_id": "T-1795837037942-710955b4",
+  "lifecycle_status": "open",
+  "workflow_status": "queued",
+  "current_role": "executor",
+  "next_role": "executor",
+  "next_action": "claim_current_step",
+  "review": {
+   "state": "not_in_review"
+  },
+  "decision": "READY",
+  "action": "CLAIM",
+  "required_role": "executor",
+  "step_id": "S-1795837037949-7177df5c",
+  "task_contract": {
+   "id": "TC-T-1795837037942-710955b4",
+   "revision": 1,
+   "hash": "sha256:6c3f977d45a52e39697669bcaf4a63e57fda0534e430d7f8c65a1f41080892c1"
+  },
+  "role_contract": {
+   "id": "rcl-T-1795837037942-710955b4-executor",
+   "revision_id": "rcr-T-1795837037942-710955b4-executor-r1",
+   "revision": 1,
+   "hash": "sha256:4dfdf3e67beb83776ea666a34d570a544358e9a872ac2be9265334e5817ba432",
+   "canonicalization_version": "role-contract-c14n/v1",
+   "canonicalization_rules_hash": "sha256:59ad755be8740794624c927294f95515d2b17790ffc21b58f6d9cf7155ff188d",
+   "skill_id": "",
+   "skill_version": "",
+   "prompt_template_id": "",
+   "handoff_to": ""
+  },
+  "authorization": {
+   "acting_role": "executor",
+   "lease_role": "implementer",
+   "lease_required": true,
+   "fencing_required": true,
+   "different_agent_instance_from": [],
+   "different_session_from": []
+  },
+  "allowed_paths": [],
+  "forbidden_paths": [],
+  "eligibility": {
+   "verdict": "not_required_for_claim",
+   "evidence_gate": "not_evaluated",
+   "snapshot": "not_evaluated",
+   "mutation_recheck_required": true
+  },
+  "blocking_conditions": [],
+  "blocking_reasons": [],
+  "revision_hint": null,
+  "routing": {
+   "origin_kind": "system_evaluator",
+   "next_role": "executor",
+   "next_action": "claim_current_step",
+   "reason": [
+    "当前步骤 S-1795837037949-7177df5c 可领取（唯一 verified Role Contract binding）"
+   ]
+  },
+  "next_session": {
+   "role": "executor",
+   "task_id": "T-1795837037942-710955b4",
+   "step_id": "S-1795837037949-7177df5c",
+   "must_be_new_session": false
+  },
+  "source": {
+   "task_status": "open",
+   "task_contract_hash": "sha256:6c3f977d45a52e39697669bcaf4a63e57fda0534e430d7f8c65a1f41080892c1",
+   "role_contract_hash": "sha256:4dfdf3e67beb83776ea666a34d570a544358e9a872ac2be9265334e5817ba432",
+   "evaluated_at": "1795884325.251912"
+  },
+  "inbound_handoff": {
+   "diagnosis": "no_handoff"
+  },
+  "work_order": {
+   "objective": "implement",
+   "task_title": "rust_ext/src/daemon/task_collab_lease.rs:handle_task_work_next implement work_next 派工过滤 hard_unmet 非空卡",
+   "allowed_paths": [],
+   "excluded_paths": [],
+   "acceptance_checks": [],
+   "required_evidence": [],
+   "commands": [],
+   "prior_attempts": [],
+   "prior_handoffs": []
+  },
+  "identity_policy": "legacy_identity_v1",
+  "identity_policy_status": "declared"
+ },
+ "steps": [
+  {
+   "step_id": "S-1795837037949-7177df5c",
+   "step_index": 0,
+   "action": "implement",
+   "target_file": "rust_ext/src/daemon/task_collab_lease.rs",
+   "target_symbol": "task_collab_lease::handle_task_work_next",
+   "check_items": "1) Given 池中有 hard_unmet 非空的卡 → 不出现在 work_next 派工结果\n2) Given 判定引擎查询失败 → work_next 整体报错（fail-closed），不降级为「无卡可派」\n3) Given 无硬依赖卡 → 行为与存量一致（回归分支）\n4) provider 推荐与排序 deferred：不在本单实现、不纳入验收（卡内标注防 scope 蔓延）\n5) 构建/测试: cd rust_ext; cargo test task_collab_lease（或 work_next 相关定向）",
+   "status": "pending",
+   "result": "",
+   "created_at": 1795837037.9422345,
+   "completed_at": null
+  }
+ ],
+ "progress": {
+  "total": 1,
+  "done": 0,
+  "progress": 0.0,
+  "ratio": 0.0,
+  "percent": 0.0
+ },
+ "creator": "S-1-5-21-1583625257-826939952-3615027596-1001",
+ "claimed_by": "",
+ "created_at": 1795837037.9422345,
+ "updated_at": 1795837037.9422345,
+ "workspace_id": 1,
+ "workspace_binding_id": "tb-T-1795837037942-710955b4-4baea3ff12c2ea5c",
+ "workspace_capture_id": "wc-4baea3ff12c2ea5c-1903013372",
+ "workspace_instance_id": "4baea3ff12c2ea5c",
+ "assignment_id": "A-513511f28d64100f00a485ef"
+}

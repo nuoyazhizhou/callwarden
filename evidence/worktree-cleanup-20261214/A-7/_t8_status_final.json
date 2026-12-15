@@ -1,0 +1,147 @@
+CREATE_BREAKAWAY_FROM_JOB 不被允许(winerror=5)，降级原 flags 重试
+{
+ "task_id": "T-1795837037942-710955b4",
+ "title": "rust_ext/src/daemon/task_collab_lease.rs:handle_task_work_next implement work_next 派工过滤 hard_unmet 非空卡",
+ "description": "REQ-PREQ-05 | should\nwork_next 派工过滤（preq 卡6，批次2注入）：handle_task_work_next（:929）候选卡筛选处调用判定引擎，过滤 hard_unmet 非空的卡——被过滤卡不出现在派工结果。\n引擎失败 → 整体报错 fail-closed，不降级为「无卡可派」（异常矩阵 #5）。\n无硬依赖卡 → 行为与存量一致（回归零破坏）。\nprovider 推荐与排序：**deferred，不纳入本单验收**（brief O4 排序规则 open；按 brief §4.4「不定则仅缺推荐不阻塞」）。\n基线：run/preq-t6-integration @ 78d7ddc（含 T1–T7 完整交付）。\n依赖符号：卡1 引擎 evaluate_task_prerequisites；task_collab_lease.rs:929。\n时序：T11 之后执行（同一条 preq 线串行，避免工作树争用）。blocked-by: T-1795837031464-eef45a20",
+ "parent_id": "",
+ "status": "review",
+ "lifecycle_status": "review",
+ "workflow_status": "review_pending",
+ "review": {
+  "state": "pending"
+ },
+ "blocking_reasons": [],
+ "governance": {
+  "task_id": "T-1795837037942-710955b4",
+  "lifecycle_status": "review",
+  "workflow_status": "review_pending",
+  "current_role": "reviewer",
+  "next_role": "reviewer",
+  "next_action": "review_current_step",
+  "review": {
+   "state": "pending"
+  },
+  "decision": "READY",
+  "action": "REVIEW",
+  "required_role": "reviewer",
+  "step_id": null,
+  "task_contract": {
+   "id": "TC-T-1795837037942-710955b4",
+   "revision": 1,
+   "hash": "sha256:6c3f977d45a52e39697669bcaf4a63e57fda0534e430d7f8c65a1f41080892c1"
+  },
+  "role_contract": {
+   "id": "rcl-T-1795837037942-710955b4-reviewer",
+   "revision_id": "rcr-T-1795837037942-710955b4-reviewer-r1",
+   "revision": 1,
+   "hash": "sha256:12957928b78275abdd0e0f0f35e68c5c994791dc0c31d44138fae5bde6f5b361",
+   "canonicalization_version": "role-contract-c14n/v1",
+   "canonicalization_rules_hash": "sha256:59ad755be8740794624c927294f95515d2b17790ffc21b58f6d9cf7155ff188d",
+   "skill_id": "",
+   "skill_version": "",
+   "prompt_template_id": "",
+   "handoff_to": ""
+  },
+  "authorization": {
+   "acting_role": "reviewer",
+   "lease_role": "reviewer",
+   "lease_required": true,
+   "fencing_required": true,
+   "different_agent_instance_from": [],
+   "different_session_from": []
+  },
+  "allowed_paths": [],
+  "forbidden_paths": [],
+  "eligibility": {
+   "verdict": "pending_review",
+   "evidence_gate": "not_evaluated",
+   "snapshot": "not_evaluated",
+   "mutation_recheck_required": true
+  },
+  "blocking_conditions": [],
+  "blocking_reasons": [],
+  "revision_hint": null,
+  "routing": {
+   "origin_kind": "system_evaluator",
+   "next_role": "reviewer",
+   "next_action": "review_current_step",
+   "reason": [
+    "任务在 review 且尚无有效持久化 verdict"
+   ]
+  },
+  "next_session": {
+   "role": "reviewer",
+   "task_id": "T-1795837037942-710955b4",
+   "step_id": null,
+   "must_be_new_session": true
+  },
+  "source": {
+   "task_status": "review",
+   "task_contract_hash": "sha256:6c3f977d45a52e39697669bcaf4a63e57fda0534e430d7f8c65a1f41080892c1",
+   "role_contract_hash": "sha256:12957928b78275abdd0e0f0f35e68c5c994791dc0c31d44138fae5bde6f5b361",
+   "evaluated_at": "1795893414.172137"
+  },
+  "inbound_handoff": {
+   "handoff_event_id": "he-d8626870ce8c40850fc9ee84",
+   "from_role": "executor",
+   "target_role": "reviewer",
+   "outcome": "executor_ready_for_review",
+   "reason": "T8 work_next 派工过滤完成（hard_unmet 非空卡不派工 + 引擎失败 fail-closed + 无依赖卡回归不变），红→绿验证闭环（绿轮 4 passed RC=0，全量 2110 passed RC=0），提交 99cc716，转 review",
+   "request_id": "req-t8-handoff-23a2dc43ed68",
+   "step_id": "S-1795837037949-7177df5c",
+   "monotonic_seq": 1786265412882,
+   "authoritative_timestamp": 1795893384.3380914,
+   "matches_current_routing": true
+  },
+  "work_order": {
+   "objective": "review_current_step",
+   "task_title": "rust_ext/src/daemon/task_collab_lease.rs:handle_task_work_next implement work_next 派工过滤 hard_unmet 非空卡",
+   "allowed_paths": [],
+   "excluded_paths": [],
+   "acceptance_checks": [],
+   "required_evidence": [],
+   "commands": [],
+   "prior_attempts": [],
+   "prior_handoffs": [
+    {
+     "handoff_event_id": "he-d8626870ce8c40850fc9ee84",
+     "outcome": "executor_ready_for_review",
+     "reason": "T8 work_next 派工过滤完成（hard_unmet 非空卡不派工 + 引擎失败 fail-closed + 无依赖卡回归不变），红→绿验证闭环（绿轮 4 passed RC=0，全量 2110 passed RC=0），提交 99cc716，转 review",
+     "monotonic_seq": 1786265412882
+    }
+   ]
+  },
+  "identity_policy": "legacy_identity_v1",
+  "identity_policy_status": "declared"
+ },
+ "steps": [
+  {
+   "step_id": "S-1795837037949-7177df5c",
+   "step_index": 0,
+   "action": "implement",
+   "target_file": "rust_ext/src/daemon/task_collab_lease.rs",
+   "target_symbol": "task_collab_lease::handle_task_work_next",
+   "check_items": "1) Given 池中有 hard_unmet 非空的卡 → 不出现在 work_next 派工结果\n2) Given 判定引擎查询失败 → work_next 整体报错（fail-closed），不降级为「无卡可派」\n3) Given 无硬依赖卡 → 行为与存量一致（回归分支）\n4) provider 推荐与排序 deferred：不在本单实现、不纳入验收（卡内标注防 scope 蔓延）\n5) 构建/测试: cd rust_ext; cargo test task_collab_lease（或 work_next 相关定向）",
+   "status": "done",
+   "result": "T8 work_next 派工过滤完成：task_collab_lease.rs handle_task_work_next 候选卡必经判定引擎（无 binding → E_WORKSPACE_AUTHORITY_UNAVAILABLE 整体报错；hard_unmet 非空 → next_step_id=null + next_action=blocked + prerequisites 显式暴露；引擎 DB 失败整体报错不降级；无硬依赖卡回归不变）。红→绿：红轮 3 FAILED（过滤块短路 mutation）RC=101 / 绿轮 4 passed RC=0。全量 skip snapshot_state（T10-01 病灶，单线程）2110 passed / 0 failed / 62 filtered out RC=0。提交 99cc716。",
+   "created_at": 1795837037.9422345,
+   "completed_at": 1795893368.6766038
+  }
+ ],
+ "progress": {
+  "total": 1,
+  "done": 1,
+  "progress": 1.0,
+  "ratio": 1.0,
+  "percent": 100.0
+ },
+ "creator": "S-1-5-21-1583625257-826939952-3615027596-1001",
+ "claimed_by": "sess-t8-exec-7e41a2c9",
+ "created_at": 1795837037.9422345,
+ "updated_at": 1795893368.6766038,
+ "workspace_id": 1,
+ "workspace_binding_id": "tb-T-1795837037942-710955b4-4baea3ff12c2ea5c",
+ "workspace_capture_id": "wc-4baea3ff12c2ea5c-1903013372",
+ "workspace_instance_id": "4baea3ff12c2ea5c",
+ "assignment_id": "A-513511f28d64100f00a485ef"
+}

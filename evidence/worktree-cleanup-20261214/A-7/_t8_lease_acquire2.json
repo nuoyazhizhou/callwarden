@@ -1,0 +1,30 @@
+Traceback (most recent call last):
+  File "C:\git_work\callwarden-worker\runs\preq-t6-integration\_t8_gov.py", line 78, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "C:\git_work\callwarden-worker\runs\preq-t6-integration\_t8_gov.py", line 51, in main
+    res = client.call("lease.acquire", {
+        "task_id": TASK_ID,
+    ...<2 lines>...
+        "ttl_seconds": 3600,
+    })
+  File "C:\git_work\callwarden\server\daemon_client.py", line 1822, in call
+    endpoint = self.discover()
+  File "C:\git_work\callwarden\server\daemon_client.py", line 1509, in discover
+    endpoint, manifest = resolve_http_endpoint_and_manifest(
+                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        explicit_endpoint=self._explicit_endpoint,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        validate=self._validate_manifest,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\git_work\callwarden\server\daemon_autostart.py", line 1157, in resolve_http_endpoint_and_manifest
+    validate_http_manifest(manifest, authority_id)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\git_work\callwarden\server\daemon_autostart.py", line 1030, in validate_http_manifest
+    raise DaemonRemoteError(
+    ...<2 lines>...
+    )
+callwarden.server.daemon_protocol.DaemonRemoteError: E_HTTP_MANIFEST_STALE: manifest PID 34208 已不存活（stale manifest）

@@ -1,0 +1,216 @@
+{
+  "covered": 4,
+  "total": 23,
+  "min_iterations": 100,
+  "failing": [
+    "CP-04",
+    "CP-05",
+    "CP-06",
+    "CP-07",
+    "CP-08",
+    "CP-09",
+    "CP-10",
+    "CP-11",
+    "CP-12",
+    "CP-13",
+    "CP-14",
+    "CP-15",
+    "CP-16",
+    "CP-17",
+    "CP-18",
+    "CP-20",
+    "CP-21",
+    "CP-22",
+    "CP-23"
+  ],
+  "matrix": [
+    {
+      "cp": "CP-01",
+      "status": "ok",
+      "reason": "ok",
+      "files": [
+        "C:\\git_work\\callwarden-worker\\runs\\adr-s1-task1\\rust_ext\\tests\\path_canon_props.rs",
+        "C:\\git_work\\callwarden-worker\\runs\\adr-s1-task1\\rust_ext\\src\\daemon\\dispatch.rs",
+        "C:\\git_work\\callwarden-worker\\runs\\adr-s1-task1\\rust_ext\\src\\daemon\\http_server.rs",
+        "C:\\git_work\\callwarden-worker\\runs\\adr-s1-task1\\rust_ext\\src\\daemon\\route_matrix.rs",
+        "C:\\git_work\\callwarden-worker\\runs\\adr-s1-task1\\rust_ext\\src\\daemon\\task_collab_identity.rs",
+        "C:\\git_work\\callwarden-worker\\runs\\adr-s1-task1\\rust_ext\\src\\daemon\\identity\\path_canon.rs"
+      ],
+      "max_iterations": 128
+    },
+    {
+      "cp": "CP-02",
+      "status": "ok",
+      "reason": "ok",
+      "files": [
+        "C:\\git_work\\callwarden-worker\\runs\\adr-s1-task1\\rust_ext\\tests\\path_canon_props.rs",
+        "C:\\git_work\\callwarden-worker\\runs\\adr-s1-task1\\rust_ext\\src\\daemon\\identity\\path_canon.rs"
+      ],
+      "max_iterations": 128
+    },
+    {
+      "cp": "CP-03",
+      "status": "ok",
+      "reason": "ok",
+      "files": [
+        "C:\\git_work\\callwarden-worker\\runs\\adr-s1-task1\\rust_ext\\tests\\rel_path_props.rs"
+      ],
+      "max_iterations": 128
+    },
+    {
+      "cp": "CP-04",
+      "status": "fail",
+      "reason": "迭代次数 16 < 100",
+      "files": [
+        "C:\\git_work\\callwarden-worker\\runs\\adr-s1-task1\\rust_ext\\tests\\register_integration.rs"
+      ],
+      "max_iterations": 16
+    },
+    {
+      "cp": "CP-05",
+      "status": "fail",
+      "reason": "迭代次数 16 < 100",
+      "files": [
+        "C:\\git_work\\callwarden-worker\\runs\\adr-s1-task1\\rust_ext\\tests\\register_integration.rs"
+      ],
+      "max_iterations": 16
+    },
+    {
+      "cp": "CP-06",
+      "status": "fail",
+      "reason": "迭代次数 16 < 100",
+      "files": [
+        "C:\\git_work\\callwarden-worker\\runs\\adr-s1-task1\\rust_ext\\tests\\register_integration.rs"
+      ],
+      "max_iterations": 16
+    },
+    {
+      "cp": "CP-07",
+      "status": "fail",
+      "reason": "迭代次数 16 < 100",
+      "files": [
+        "C:\\git_work\\callwarden-worker\\runs\\adr-s1-task1\\rust_ext\\tests\\register_integration.rs",
+        "C:\\git_work\\callwarden-worker\\runs\\adr-s1-task1\\rust_ext\\src\\daemon\\task_read_handlers.rs"
+      ],
+      "max_iterations": 16
+    },
+    {
+      "cp": "CP-08",
+      "status": "fail",
+      "reason": "缺少属性测试",
+      "files": [],
+      "max_iterations": 0
+    },
+    {
+      "cp": "CP-09",
+      "status": "fail",
+      "reason": "缺少属性测试",
+      "files": [],
+      "max_iterations": 0
+    },
+    {
+      "cp": "CP-10",
+      "status": "fail",
+      "reason": "缺少属性测试",
+      "files": [],
+      "max_iterations": 0
+    },
+    {
+      "cp": "CP-11",
+      "status": "fail",
+      "reason": "缺少属性测试",
+      "files": [],
+      "max_iterations": 0
+    },
+    {
+      "cp": "CP-12",
+      "status": "fail",
+      "reason": "缺少属性测试",
+      "files": [],
+      "max_iterations": 0
+    },
+    {
+      "cp": "CP-13",
+      "status": "fail",
+      "reason": "缺少属性测试",
+      "files": [],
+      "max_iterations": 0
+    },
+    {
+      "cp": "CP-14",
+      "status": "fail",
+      "reason": "迭代次数 0 < 100",
+      "files": [
+        "C:\\git_work\\callwarden-worker\\runs\\adr-s1-task1\\rust_ext\\tests\\baseline_backup.rs",
+        "C:\\git_work\\callwarden-worker\\runs\\adr-s1-task1\\rust_ext\\tests\\digest_props.rs",
+        "C:\\git_work\\callwarden-worker\\runs\\adr-s1-task1\\rust_ext\\src\\daemon\\migration\\digest.rs"
+      ],
+      "max_iterations": 0
+    },
+    {
+      "cp": "CP-15",
+      "status": "fail",
+      "reason": "缺少属性测试",
+      "files": [],
+      "max_iterations": 0
+    },
+    {
+      "cp": "CP-16",
+      "status": "fail",
+      "reason": "缺少属性测试",
+      "files": [],
+      "max_iterations": 0
+    },
+    {
+      "cp": "CP-17",
+      "status": "fail",
+      "reason": "缺少属性测试",
+      "files": [],
+      "max_iterations": 0
+    },
+    {
+      "cp": "CP-18",
+      "status": "fail",
+      "reason": "缺少属性测试",
+      "files": [],
+      "max_iterations": 0
+    },
+    {
+      "cp": "CP-19",
+      "status": "ok",
+      "reason": "ok",
+      "files": [
+        "C:\\git_work\\callwarden-worker\\runs\\adr-s1-task1\\rust_ext\\tests\\data_root_guard.rs"
+      ],
+      "max_iterations": 128
+    },
+    {
+      "cp": "CP-20",
+      "status": "fail",
+      "reason": "缺少属性测试",
+      "files": [],
+      "max_iterations": 0
+    },
+    {
+      "cp": "CP-21",
+      "status": "fail",
+      "reason": "缺少属性测试",
+      "files": [],
+      "max_iterations": 0
+    },
+    {
+      "cp": "CP-22",
+      "status": "fail",
+      "reason": "缺少属性测试",
+      "files": [],
+      "max_iterations": 0
+    },
+    {
+      "cp": "CP-23",
+      "status": "fail",
+      "reason": "缺少属性测试",
+      "files": [],
+      "max_iterations": 0
+    }
+  ]
+}

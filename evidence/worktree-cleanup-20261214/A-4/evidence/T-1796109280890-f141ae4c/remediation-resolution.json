@@ -1,0 +1,50 @@
+{
+  "task_id": "T-1796109280890-f141ae4c",
+  "step_id": "S-0406ab8562b3e6ce50ef2f52",
+  "action": "fix_defect",
+  "resolution": "reviewer_blocked verdict V-8410f0d9def0d406707cfb4f 的两项 finding 均已按 pre-cutover 桥接交内部 Planner/治理路径，拆分为独立修复任务并以完整 Contract 实施、评审、裁决关闭；修复分支已按用户批准合并回阶段分支",
+  "blocked_verdict": {
+    "verdict_id": "V-8410f0d9def0d406707cfb4f",
+    "source_step_id": "S-1796109280931-f3b70988",
+    "finding1": "F-2 冻结门禁在 CI 未接线（owner_route=planner）",
+    "finding2": "F-1 verify_integrity FTS5 只读误判（owner_route=planner，相邻缺陷）"
+  },
+  "remediation_tasks": [
+    {
+      "task_id": "T-1796184267022-0300b0fc",
+      "finding": "F-1 verify_integrity 读写连接修复",
+      "status": "closed",
+      "fix_commit": "2874d5274e69fd27e9e6134eb415d565bb1a5250",
+      "ledger_commit": "8aa3c61",
+      "pass_verdict": "V-62e9387be2205b342d35043e"
+    },
+    {
+      "task_id": "T-1796184256035-7423bebc",
+      "finding": "F-2 ci.yml migration-freeze-gate job 接线",
+      "status": "closed",
+      "fix_commit": "fd1ea09d27b38947d8c1bc6506b1906f553d6c0f",
+      "ledger_commit": "dc57b15",
+      "pass_verdict": "V-65b44b22f6ccd55cab3b947d"
+    }
+  ],
+  "merge_commits": {
+    "run_adr_s0_task1": "c2fef7c (merge run/adr-fix-f2; run/adr-fix-f1 已 fast-forward 至 8aa3c61)",
+    "run_adr_s1_task1": "9b2464a (merge run/adr-s0-task1，ledger 保留双方条目，JSON 校验 163 entries OK)"
+  },
+  "remediation_commits": {
+    "evidence_doc": "5276161bdb162b0a4887b4ae1d3bbe5bdcfc3adf（证据文档 §9 整改闭环，§9 见 stage0-checkpoint-task2.md）",
+    "ledger": "aca9607（cp2_remediation_closure_20261202 登记 5276161）"
+  },
+  "verification": [
+    {
+      "check": "python scripts/ci/check_migration_freeze.py --mode no-new",
+      "result": "exit 0（s0 worktree，PYTHONUTF8=1）"
+    },
+    {
+      "check": "cargo test --manifest-path rust_ext/Cargo.toml --no-default-features --features sqlite-bundled --test baseline_backup",
+      "result": "7 passed; 0 failed（含 fts5_database_backup_and_integrity_ok 回归用例）"
+    }
+  ],
+  "executor": "executor-adr-s1 / executor-adr-s1-inst1 / executor-adr-s1-20261202",
+  "created_at": "2026-12-02"
+}

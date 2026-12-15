@@ -1,0 +1,6 @@
+lease_id=L-1a96f16aaaf6165e
+task_id=T-1795837031464-eef45a20
+fencing_counter=2
+token=a25bb173e4ae7e5716c8b2546d30be7a0ea9919350a0b937a26f6d5833180458
+acquired_at=1795850480.0
+expires_at=1795854080.0

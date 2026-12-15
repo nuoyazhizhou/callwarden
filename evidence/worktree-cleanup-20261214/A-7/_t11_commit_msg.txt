@@ -1,0 +1,17 @@
+test(daemon): 投影边界测试补强——closed/reverted 终态[]/多依赖/无 binding fail-closed（REQ-PREQ-01 / T11）
+
+- next_action_test.rs +117：consumer 终态短路先于依赖评估（prerequisites==[]，
+  场景对齐 b950e36 落选支，O-1 裁决归档保留作测试素材）；3 个 unmet 硬依赖
+  len==3 逐元素断言（按 provider_task_id 查找，不依赖引擎返回顺序）。
+- task_collab_tests_projection.rs +72：无 binding 两层 fail-closed——
+  handle_task_status 入口 E_TASK_BINDING_MISSING 拒绝读取；
+  tree_governance_projection 沿引擎 Err 转 BLOCKED 投影（prerequisites==[]
+  不误报 unmet，blocking_reasons 显式暴露 binding 缺失，不静默放行）。
+- 红→绿验证：红轮1 4 FAILED（终态短路×2 + hard_unmet break mutation）RC=101；
+  红轮2 1 FAILED（无 binding 分支 decision BLOCKED→COMPLETE 静默放行 mutation，
+  COMPLETE != BLOCKED）RC=101；绿轮 10 passed / 0 failed RC=0。
+- 全量回归 skip snapshot_state（T10-01 病灶 T-1795847624350-48202e98，
+  62 filtered out）：2105 passed / 1 failed（decompress bomb 资源压力型假失败，
+  单独重跑 ok RC=0）。
+- 任务：T-1795837031464-eef45a20 / step S-1795837031479-efd46b10
+  （闭合评审批次 1 验收缺口：T2-01/T2-02/T3-01）。
