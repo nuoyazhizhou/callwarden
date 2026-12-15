@@ -4,16 +4,21 @@
 
 覆盖范围：
 1. 协议内部一致性：workflow_status 枚举唯一且分层完备、Handoff 字段固定顺序、outcome 分层完备；
-2. 派生文档单源纪律：AGENTS/Skill/user-guide/四模板不得复制状态枚举、outcome 枚举、
-   Handoff 字段块或 finding schema，只能引用 role-protocol.md；
+2. 派生文档单源纪律：AGENTS/Skill/user-guide/四份角色指南（docs/roles/*.md）不得复制状态枚举、
+   outcome 枚举、Handoff 字段块或 finding schema，只能引用 role-protocol.md；
 3. 双轨整改路由 guard：凡写「交/给/→ Planner」的整改路由必须带 pre/post-cutover 限定，
-   防止计划缺陷被塞给 Executor；
-4. runtime capability guard：Planner v1 模板必须 design-only、`executor_replan_requested`
-   与 `READY/PLAN` 引用必须带 capability/cutover 说明；
-5. 归档字节级校验：archive/role-loop/templates/README.md 声明的原始 blob id 必须与
+   防止计划缺陷被塞给 Executor；计划/scope/Contract/架构缺陷不得被路由给 Executor 直接修复；
+4. runtime capability guard：Planner 指南必须 design-only、`executor_replan_requested`
+   与 `READY/PLAN` 引用必须带 capability/cutover 说明，且 Planner 指南不得越权声明实现或 apply/close；
+5. 角色唯一性与权限语义：四个角色（docs/roles/{planner,executor,reviewer,adjudicator}.md）必须
+   各有唯一指南；Reviewer/Adjudicator 的独立性、只读/verdict/租约作用域约束、Skill 只读约束
+   以及去版本化（不得冒充生产模板标识）均在位；
+6. 链接与锚点：入口、Skill/user-guide、角色指南与旧模板索引 README 的 Markdown 相对链接和
+   同仓库锚点必须可解析；
+7. 归档字节级校验：archive/role-loop/templates/README.md 声明的原始 blob id 必须与
    归档文件实际内容一致（sha1 blob hash，等价 git hash-object，无 filter）；
-6. --self-test 负向测试：对故意破坏的副本断言每个检查项都会报对应错误码；
-7. production prompt 来源纪律（RP-09 cutover）：派生文档必须声明唯一来源为 daemon 编译的
+8. --self-test 负向测试：对故意破坏的副本断言每个检查项都会报对应错误码；
+9. production prompt 来源纪律：派生文档必须声明唯一来源为 daemon 编译的
    Role Prompt Bundle（RPC `task.prompt.compile`，capability `role_prompt_compiler_v1`），
    next-action 回退必须带 capability/exact workspace instance 前提，禁止本地渲染 production
    prompt 或复用 `derive_workspace_instance_id` 客户端 derive fallback。
@@ -30,6 +35,8 @@ import hashlib
 import re
 import sys
 import tempfile
+import unicodedata
+import urllib.parse
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -41,10 +48,16 @@ DEFAULT_USER_GUIDE = REPO_ROOT / ".agents/skills/cw-task-loop/references/user-gu
 DEFAULT_DESIGN_V1 = REPO_ROOT / "docs/design/cw-role-handoff-task-loop.md"
 DEFAULT_DESIGN_V2 = REPO_ROOT / "docs/design/cw-role-handoff-task-loop-v2-amendment.md"
 DEFAULT_ARCHIVE_README = REPO_ROOT / "archive/role-loop/templates/README.md"
-# 当前角色启动模板（Planner/Executor/Reviewer/Adjudicator）自 2026-09-09 归位于 docs/role-loop-templates/
-TEMPLATE_DIR = REPO_ROOT / "docs" / "role-loop-templates"
-DEFAULT_TEMPLATE_DIR = TEMPLATE_DIR
+# 角色指南自 P3-C 起使用稳定路径 docs/roles/<role>.md；旧 docs/role-loop-templates/ 仅保留跳转索引。
+ROLE_GUIDE_DIR = REPO_ROOT / "docs" / "roles"
+TEMPLATE_DIR = ROLE_GUIDE_DIR
+DEFAULT_TEMPLATE_DIR = ROLE_GUIDE_DIR
+DEFAULT_ROLE_GUIDES = tuple(
+    ROLE_GUIDE_DIR / f"{role}.md" for role in ("planner", "executor", "reviewer", "adjudicator")
+)
+DEFAULT_TEMPLATE_INDEX = REPO_ROOT / "docs" / "role-loop-templates" / "README.md"
 DEFAULT_ARCHIVE_DIR = REPO_ROOT / "archive/role-loop/templates/legacy"
+REQUIRED_ROLES = ("planner", "executor", "reviewer", "adjudicator")
 
 CAPABILITY = "planner_governance_v1"
 DESIGN_V1_BLOB = "34668462a8c135e106d32fea869b66cb8eec8a56"
@@ -102,6 +115,25 @@ NEGATION_TOKENS = ("不得", "禁止", "不可", "不允许", "严禁")
 # next-action 回退必须带 capability 门禁或 exact workspace instance 前提。
 FALLBACK_GUARD_TOKENS = (PROMPT_CAPABILITY, "capability", "exact workspace instance", "exact daemon-returned")
 FALLBACK_CONTEXT_RE = re.compile(r"回退|回落|fallback")
+
+# --- 角色唯一性、权限语义、断链与去版本化 -------------------------------------
+SKILL_READONLY_TOKENS = ("不得调用任何 mutation", "不得领取步骤", "不得伪造", "每次 report 或 verdict 后重新查询")
+TEMPLATE_VERSION_CLAIM_RE = re.compile(r"模板标识|cw\.aprime\.[a-z]+\.startup\.v\d+")
+# Planner 指南不得声明实现、apply/close 或（未声明 capability 时）派工；否定语境豁免。
+PLANNER_OVERREACH_RE = re.compile(
+    r"(?:可以|有权|允许|负责|直接|能够|可)[^。\n]{0,14}"
+    r"(?:写生产代码|实现生产代码|改实现|执行\s*apply|执行\s*close|apply/close|派工)"
+)
+# 计划/scope/Contract/架构缺陷不得被「交/给/由 Executor 直接修复」；否定语境豁免。
+DEFECT_ROUTE_WRONG_RE = re.compile(
+    r"(?:计划|scope|contract|架构|治理)缺陷[^。\n]{0,24}(?:交|给|由|→)\s*Executor"
+    r"[^。\n]{0,16}(?:直接|自行)?(?:修复|实现|硬修)",
+    re.IGNORECASE,
+)
+LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)<\s]+)\)")
+EXPLICIT_ANCHOR_RE = re.compile(r"<a\s+(?:id|name)=[\"']([^\"']+)[\"']", re.IGNORECASE)
+ATX_HEADING_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
+_ANCHOR_CACHE: dict[Path, set[str]] = {}
 
 
 @dataclass
@@ -345,34 +377,128 @@ def check_derived_doc(path: Path, text: str, spec: ProtocolSpec, *, role: str | 
 
     route_re = re.compile(r"(?:交|给|→)\s*Planner")
     for i, line in enumerate(lines):
+        context = "\n".join(lines[max(0, i - 1):i + 2])
         if route_re.search(line):
-            context = "\n".join(lines[max(0, i - 1):i + 2])
             if not any(tok in context for tok in ROUTE_GUARD_TOKENS):
                 violations.append(Violation(
                     "E_ROUTE_PLANNER_NO_CUTOVER", name,
                     f"第 {i + 1} 行的「交/给/→ Planner」路由缺少 cutover 限定（pre/post-cutover、升级用户或双轨）：计划缺陷 pre-cutover 必须升级用户",
                 ))
+        if DEFECT_ROUTE_WRONG_RE.search(line) and not any(tok in context for tok in NEGATION_TOKENS):
+            violations.append(Violation(
+                "E_DEFECT_ROUTE_WRONG", name,
+                f"第 {i + 1} 行把计划/scope/Contract/架构缺陷路由给 Executor 直接修复：计划缺陷必须由 Executor 核实后走内部治理路径，不得当实现缺陷硬修",
+            ))
         if "`executor_replan_requested`" in line:
-            context = "\n".join(lines[max(0, i - 1):i + 2])
             if not any(tok in context for tok in REPLAN_GUARD_TOKENS):
                 violations.append(Violation(
                     "E_REPLAN_NO_CUTOVER", name,
                     f"第 {i + 1} 行引用 `executor_replan_requested` 但未说明 pre-cutover 无法持久化（capability {CAPABILITY}）",
                 ))
         if "READY/PLAN" in line:
-            context = "\n".join(lines[max(0, i - 1):i + 2])
             if not any(tok in context for tok in RESERVED_GUARD_TOKENS):
                 violations.append(Violation(
                     "E_RESERVED_DISPATCH_NO_GUARD", name,
                     f"第 {i + 1} 行引用 `READY/PLAN` 但未标注协议保留（capability {CAPABILITY} 声明前 daemon 不产生）",
                 ))
 
+    if path.name.lower() == "skill.md":
+        violations.extend(check_skill_readonly(path, text))
     if role == "planner":
         if "design-only" not in text or CAPABILITY not in text:
             violations.append(Violation(
                 "E_PLANNER_DESIGN_ONLY_MISSING", name,
-                f"Planner 模板必须包含 design-only 声明与 capability {CAPABILITY}（daemon 未声明前不得作为现行派工入口）",
+                f"Planner 指南必须包含 design-only 声明与 capability {CAPABILITY}（daemon 未声明前不得作为现行派工入口）",
             ))
+    if role is not None:
+        violations.extend(check_role_semantics(path, text, role))
+    return violations
+
+
+def check_skill_readonly(path: Path, text: str) -> list[Violation]:
+    """cw-task-loop 只读入口不得引导/执行任何 mutation，且每次 report/verdict 后重新查询。"""
+    violations: list[Violation] = []
+    for token in SKILL_READONLY_TOKENS:
+        if token not in text:
+            violations.append(Violation(
+                "E_SKILL_READONLY_MISSING", str(path),
+                f"cw-task-loop Skill 缺少只读约束「{token}」；发现测试依赖该契约，不得删弱",
+            ))
+    return violations
+
+
+def check_role_semantics(path: Path, text: str, role: str) -> list[Violation]:
+    """检查角色指南的独立性、权限/租约语义与去版本化（容忍标题与历史编号变化）。"""
+    violations: list[Violation] = []
+    name = str(path)
+
+    if TEMPLATE_VERSION_CLAIM_RE.search(text):
+        violations.append(Violation(
+            "E_ROLE_TEMPLATE_VERSION_CLAIM", name,
+            "角色指南不得携带生产模板标识/版本冒充（**模板标识** 或 cw.aprime.*.startup.v*）；生产模板由 daemon bundle 精确绑定",
+        ))
+
+    if role == "planner":
+        lines = text.splitlines()
+        for i, line in enumerate(lines):
+            context = "\n".join(lines[max(0, i - 1):i + 2])
+            if PLANNER_OVERREACH_RE.search(line) and not any(tok in context for tok in NEGATION_TOKENS):
+                violations.append(Violation(
+                    "E_PLANNER_OVERREACH", name,
+                    f"第 {i + 1} 行让 Planner 越权实现/apply/close 或直接派工；Planner 未声明 {CAPABILITY} 前为 design-only，不得代替 Executor/Reviewer/Adjudicator",
+                ))
+        if not re.search(r"(?:禁止|不得|不可)[^。\n]{0,80}apply/close", text):
+            violations.append(Violation(
+                "E_ROLE_PERMISSION_MISSING", name,
+                "Planner 指南必须明确禁止执行 apply/close（受保护动作仅属独立 Adjudicator）",
+            ))
+        return violations
+
+    if role == "executor":
+        if not re.search(r"独立[^。\n]{0,16}Reviewer", text):
+            violations.append(Violation(
+                "E_ROLE_INDEPENDENCE_MISSING", name,
+                "Executor 指南必须声明交付独立 Reviewer（不得自审）",
+            ))
+        if not (re.search(r"(?:禁止|不得|不可)自审", text)
+                and re.search(r"(?:禁止|不得|不可)[^。\n]{0,40}apply/close", text)):
+            violations.append(Violation(
+                "E_ROLE_PERMISSION_MISSING", name,
+                "Executor 指南必须声明禁止自审及 apply/close（仅实现/整改范围）",
+            ))
+        return violations
+
+    if role == "reviewer":
+        if not (re.search(r"独立[^。\n]{0,30}Executor", text)
+                and ("instance" in text or "会话" in text)):
+            violations.append(Violation(
+                "E_ROLE_INDEPENDENCE_MISSING", name,
+                "Reviewer 指南必须声明独立于 Executor 的 instance/session（独立性约束不可缺失）",
+            ))
+        if not ("PASS" in text and "BLOCKED" in text and "只读" in text
+                and re.search(r"(?:禁止|不得|不可)[^。\n]{0,80}apply/close", text)):
+            violations.append(Violation(
+                "E_ROLE_PERMISSION_MISSING", name,
+                "Reviewer 指南必须保留只读审查、仅提交 PASS/BLOCKED 与禁止改实现/apply/close 的权限约束",
+            ))
+        return violations
+
+    if role == "adjudicator":
+        if not (re.search(r"独立[^。\n]{0,40}Executor[^。\n]{0,20}Reviewer", text)
+                and ("instance" in text or "session" in text or "会话" in text)):
+            violations.append(Violation(
+                "E_ROLE_INDEPENDENCE_MISSING", name,
+                "Adjudicator 指南必须声明同时独立于 Executor 和 Reviewer 的 instance/session",
+            ))
+        if not (re.search(r"`?adjudicator`?[^。\n]{0,16}作用域", text)
+                and re.search(r"`?reviewer`?[^。\n]{0,16}作用域", text)
+                and re.search(r"(?:禁止|不得|不可)[^。\n]{0,40}executor_blocked_to_user", text)):
+            violations.append(Violation(
+                "E_ROLE_PERMISSION_MISSING", name,
+                "Adjudicator 指南必须保留 adjudicator/reviewer 两种 lease 作用域及禁止提交 executor_blocked_to_user 的约束",
+            ))
+        return violations
+
     return violations
 
 
@@ -412,6 +538,79 @@ def check_prompt_source_discipline(path: Path, text: str) -> list[Violation]:
                     f"仅 capability {PROMPT_CAPABILITY} 未声明且已取得 daemon 返回的 exact workspace "
                     f"instance 时才允许回落既有只读 role card",
                 ))
+    return violations
+
+
+def _heading_slug(text: str) -> str:
+    """GitHub 风格 heading slug：保留 Unicode 字母/数字/组合标记，空白转 -，去标点，小写。"""
+    raw = text.strip()
+    raw = re.sub(r"`([^`]*)`", r"\1", raw)
+    raw = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", raw)
+    raw = re.sub(r"[*_~]", "", raw).lower()
+    kept = []
+    for ch in raw:
+        cat = unicodedata.category(ch)
+        if ch.isspace() or ch in ("_", "-") or cat[0] in ("L", "N", "M"):
+            kept.append(ch)
+    return re.sub(r"\s", "-", "".join(kept))
+
+
+def markdown_anchors(path: Path) -> set[str]:
+    resolved = path.resolve()
+    if resolved in _ANCHOR_CACHE:
+        return _ANCHOR_CACHE[resolved]
+    text = read_text(path)
+    anchors = set(EXPLICIT_ANCHOR_RE.findall(text))
+    used: dict[str, int] = {}
+    for line in text.splitlines():
+        match = ATX_HEADING_RE.match(line)
+        if not match:
+            continue
+        base = _heading_slug(match.group(2))
+        count = used.get(base, 0)
+        anchors.add(base if count == 0 else f"{base}-{count}")
+        used[base] = count + 1
+    _ANCHOR_CACHE[resolved] = anchors
+    return anchors
+
+
+def check_links(path: Path) -> list[Violation]:
+    """检查 Markdown 相对链接与锚点（含中文路径、百分号编码与显式 <a id>）。"""
+    violations: list[Violation] = []
+    if not path.exists():
+        return violations
+    name = str(path)
+    text = read_text(path)
+    for lineno, line in enumerate(text.splitlines(), start=1):
+        for match in LINK_RE.finditer(line):
+            target = match.group(2)
+            if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", target):
+                continue
+            if target.startswith("#"):
+                if len(target) > 1:
+                    frag = urllib.parse.unquote(target[1:])
+                    if frag not in markdown_anchors(path):
+                        violations.append(Violation(
+                            "E_LINK_ANCHOR_MISSING", name,
+                            f"第 {lineno} 行同文件锚点不存在: {target}",
+                        ))
+                continue
+            target_path, _, frag = target.partition("#")
+            target_path = urllib.parse.unquote(target_path)
+            dest = path if not target_path else (path.parent / target_path).resolve()
+            if not dest.exists():
+                violations.append(Violation(
+                    "E_LINK_BROKEN", name,
+                    f"第 {lineno} 行链接目标不存在: {target} -> {dest}",
+                ))
+                continue
+            if frag and dest.suffix.lower() == ".md":
+                frag_dec = urllib.parse.unquote(frag)
+                if frag_dec not in markdown_anchors(dest):
+                    violations.append(Violation(
+                        "E_LINK_ANCHOR_MISSING", name,
+                        f"第 {lineno} 行锚点在 {dest.name} 中不存在: {target}",
+                    ))
     return violations
 
 
@@ -474,12 +673,18 @@ ROLE_BY_NAME = {
 }
 
 
-def detect_role(path: Path) -> str | None:
+def detect_roles(path: Path) -> list[str]:
+    """返回文件名命中的角色列表（稳定指南 <role>.md 或旧模板名）；用于识别多角色冲突。"""
+    stem = path.stem.lower()
+    if stem in ROLE_BY_NAME:
+        return [ROLE_BY_NAME[stem]]
     lower = path.name.lower()
-    for key, role in ROLE_BY_NAME.items():
-        if key in lower:
-            return role
-    return None
+    return [role for role in REQUIRED_ROLES if role in lower]
+
+
+def detect_role(path: Path) -> str | None:
+    roles = detect_roles(path)
+    return roles[0] if len(roles) == 1 else None
 
 
 def run_checks(
@@ -492,6 +697,7 @@ def run_checks(
     design_v2: Path | None,
     archive_readme: Path | None,
     archive_dir: Path | None,
+    template_index: Path | None = None,
 ) -> list[Violation]:
     violations: list[Violation] = []
     text = read_text(protocol)
@@ -504,15 +710,42 @@ def run_checks(
     for path, role in ((agents, None), (skill, None), (user_guide, None)):
         if path and path.exists():
             violations.extend(check_derived_doc(path, read_text(path), spec, role=role))
+            violations.extend(check_links(path))
+    seen_roles: dict[str, Path] = {}
     for template in templates:
         if not template.exists():
-            violations.append(Violation("E_TEMPLATE_MISSING", str(template), "模板文件不存在"))
+            violations.append(Violation("E_TEMPLATE_MISSING", str(template), "角色指南文件不存在"))
             continue
+        matched_roles = detect_roles(template)
         role = detect_role(template)
         if role is None:
-            violations.append(Violation("E_TEMPLATE_ROLE_UNKNOWN", str(template), "无法从文件名识别角色"))
+            detail = f"文件名同时命中多个角色 {matched_roles}" if matched_roles else "无法从文件名识别角色"
+            violations.append(Violation("E_TEMPLATE_ROLE_UNKNOWN", str(template), detail))
             continue
+        if role in seen_roles:
+            violations.append(Violation(
+                "E_ROLE_DUPLICATE", str(template),
+                f"角色 {role} 存在重复指南（已由 {seen_roles[role]} 声明）；每个角色必须唯一",
+            ))
+        else:
+            seen_roles[role] = template
         violations.extend(check_derived_doc(template, read_text(template), spec, role=role))
+        violations.extend(check_links(template))
+    for role in REQUIRED_ROLES:
+        if role not in seen_roles:
+            violations.append(Violation(
+                "E_ROLE_GUIDE_MISSING", role,
+                f"缺少 {role} 角色指南（期望 {ROLE_GUIDE_DIR / (role + '.md')}）；四个角色必须各有唯一指南",
+            ))
+
+    if template_index is not None:
+        if not template_index.exists():
+            violations.append(Violation(
+                "E_ROLE_INDEX_MISSING", str(template_index),
+                "旧 docs/role-loop-templates/README.md 索引/跳转不存在",
+            ))
+        else:
+            violations.extend(check_links(template_index))
 
     violations.extend(check_design_docs(design_v1, design_v2))
     if archive_readme:
@@ -550,6 +783,17 @@ SELF_TEST_CASES: list[tuple[str, str]] = [
     ("client_prompt_render", "E_CLIENT_PROMPT_RENDER"),
     ("derive_fallback", "E_DERIVE_FALLBACK"),
     ("fallback_no_guard", "E_FALLBACK_NO_GUARD"),
+    # P3-C：角色唯一性、权限/独立性/租约语义、断链与去版本化。
+    ("role_missing", "E_ROLE_GUIDE_MISSING"),
+    ("role_duplicate", "E_ROLE_DUPLICATE"),
+    ("role_independence_missing", "E_ROLE_INDEPENDENCE_MISSING"),
+    ("lease_scope_missing", "E_ROLE_PERMISSION_MISSING"),
+    ("skill_readonly_missing", "E_SKILL_READONLY_MISSING"),
+    ("planner_overreach", "E_PLANNER_OVERREACH"),
+    ("defect_route_wrong", "E_DEFECT_ROUTE_WRONG"),
+    ("template_version_claim", "E_ROLE_TEMPLATE_VERSION_CLAIM"),
+    ("link_broken", "E_LINK_BROKEN"),
+    ("link_anchor_missing", "E_LINK_ANCHOR_MISSING"),
 ]
 
 ENUM_LIST_SNIPPET = "`queued`、`planning_pending`、`execution_ready`、`remediation_pending`、`review_pending`、`completed`、`governance_blocked`。"
@@ -622,27 +866,40 @@ def _break_doc(raw: str, case: str) -> str:
         return raw + "\n收到 `READY/PLAN` 后开始规划。\n"
     if case == "planner_design_only_missing":
         raw = re.sub(r"> \*\*design-only 声明：\*\*.*?\n\n", "", raw, flags=re.DOTALL)
-        # RP-09 cutover 段同样引述 design-only 与 planner_governance_v1；负向用例必须一并移除，
-        # 否则删掉声明后仍能在别处命中锚点，检查会误报 PASS。
-        return re.sub(r"（本模板自身仍是 design-only，受 capability `planner_governance_v1`\s*约束）", "", raw)
+        # 角色指南的其他段落（Prompt 来源受保护回退）也引述 design-only 与 planner_governance_v1；
+        # 负向用例必须一并清除，否则删掉声明后仍能在别处命中锚点，检查会误报 PASS。
+        return raw.replace("design-only", "").replace(CAPABILITY, "")
     if case == "protocol_ref_missing":
         return raw.replace("role-protocol.md", "protocol.md")
     if case == "prompt_source_missing":
-        # 删掉整段 RP-09 cutover 声明：派生文档不再声明 daemon bundle 为唯一来源 → 必须报错。
-        return re.sub(r"## Prompt 来源（RP-09 cutover）.*?(?=\n## |\Z)", "", raw, flags=re.DOTALL)
+        # 删掉整段 Prompt 来源声明：派生文档不再声明 daemon bundle 为唯一来源 → 必须报错。
+        return re.sub(r"## Prompt 来源.*?(?=\n## |\Z)", "", raw, flags=re.DOTALL)
     if case == "client_prompt_render":
-        return raw + "\n本模板在客户端本地渲染 production prompt。\n"
+        return raw + "\n本指南在客户端本地渲染 production prompt。\n"
     if case == "derive_fallback":
         return raw + "\nworkspace 未知时调用 `derive_workspace_instance_id` 补全即可。\n"
     if case == "fallback_no_guard":
         return raw + "\n直接回落 `cw task next-action <task_id>` 即可，不需要其他前提。\n"
+    if case == "planner_overreach":
+        return raw + "\nPlanner 可以直接写生产代码并执行 apply/close。\n"
+    if case == "defect_route_wrong":
+        return raw + "\n计划缺陷交 Executor 直接修复即可。\n"
+    if case == "role_independence_missing":
+        return raw.replace("独立于 Executor 的 instance/session；", "")
+    if case == "lease_scope_missing":
+        return raw.replace("`reviewer` 作用域", "另一作用域")
+    if case == "skill_readonly_missing":
+        return raw.replace("不得调用任何 mutation，", "")
+    if case == "template_version_claim":
+        return raw + "\n**模板标识：** `cw.aprime.executor.startup.v4`\n"
     return raw
 
 
 def run_self_test() -> tuple[int, int]:
     protocol = DEFAULT_PROTOCOL
-    executor_tpl = TEMPLATE_DIR / "Callwarden 无人值守循环启动模板：Executor v4.md"
-    planner_tpl = TEMPLATE_DIR / "Callwarden 无人值守循环启动模板：Planner v1.md"
+    guides = {role: ROLE_GUIDE_DIR / f"{role}.md" for role in REQUIRED_ROLES}
+    executor_tpl = guides["executor"]
+    planner_tpl = guides["planner"]
     protocol_raw = read_text(protocol)
     spec, _ = parse_protocol(protocol_raw)
     if spec is None:
@@ -676,11 +933,63 @@ def run_self_test() -> tuple[int, int]:
                     + "> Supersede: 本文档已被 v2 amendment 取代\n".encode("utf-8")
                 )
                 errors = [v.code for v in check_design_docs(tampered, None)]
+            elif case in ("role_missing", "role_duplicate"):
+                templates = list(DEFAULT_ROLE_GUIDES)
+                if case == "role_missing":
+                    templates = [p for p in templates if p.name != "reviewer.md"]
+                else:
+                    templates.append(guides["executor"])
+                errors = [v.code for v in run_checks(
+                    protocol=protocol,
+                    agents=DEFAULT_AGENTS,
+                    skill=DEFAULT_SKILL,
+                    user_guide=DEFAULT_USER_GUIDE,
+                    templates=templates,
+                    design_v1=DEFAULT_DESIGN_V1,
+                    design_v2=DEFAULT_DESIGN_V2,
+                    archive_readme=DEFAULT_ARCHIVE_README,
+                    archive_dir=DEFAULT_ARCHIVE_DIR,
+                )]
+            elif case == "link_broken":
+                src = tmp_dir / "link_broken.md"
+                src.write_text("# T\n\n[坏链](missing.md)\n", encoding="utf-8")
+                errors = [v.code for v in check_links(src)]
+            elif case == "link_anchor_missing":
+                target = tmp_dir / "target.md"
+                target.write_text("# Target\n", encoding="utf-8")
+                src = tmp_dir / "link_anchor.md"
+                src.write_text("[锚点](target.md#no-such-anchor)\n", encoding="utf-8")
+                errors = [v.code for v in check_links(src)]
             elif case == "planner_design_only_missing":
                 broken = _break_doc(read_text(planner_tpl), case)
                 target = tmp_dir / "planner.md"
                 target.write_text(broken, encoding="utf-8")
                 errors = [v.code for v in check_derived_doc(target, broken, spec, role="planner")]
+            elif case == "planner_overreach":
+                broken = _break_doc(read_text(planner_tpl), case)
+                target = tmp_dir / "planner.md"
+                target.write_text(broken, encoding="utf-8")
+                errors = [v.code for v in check_derived_doc(target, broken, spec, role="planner")]
+            elif case == "role_independence_missing":
+                broken = _break_doc(read_text(guides["reviewer"]), case)
+                target = tmp_dir / "reviewer.md"
+                target.write_text(broken, encoding="utf-8")
+                errors = [v.code for v in check_derived_doc(target, broken, spec, role="reviewer")]
+            elif case == "lease_scope_missing":
+                broken = _break_doc(read_text(guides["adjudicator"]), case)
+                target = tmp_dir / "adjudicator.md"
+                target.write_text(broken, encoding="utf-8")
+                errors = [v.code for v in check_derived_doc(target, broken, spec, role="adjudicator")]
+            elif case == "template_version_claim":
+                broken = _break_doc(read_text(executor_tpl), case)
+                target = tmp_dir / "executor.md"
+                target.write_text(broken, encoding="utf-8")
+                errors = [v.code for v in check_derived_doc(target, broken, spec, role="executor")]
+            elif case == "skill_readonly_missing":
+                broken = _break_doc(read_text(DEFAULT_SKILL), case)
+                target = tmp_dir / "SKILL.md"
+                target.write_text(broken, encoding="utf-8")
+                errors = [v.code for v in check_derived_doc(target, broken, spec, role=None)]
             elif case == "protocol_ref_missing":
                 broken = _break_doc(read_text(executor_tpl), case)
                 target = tmp_dir / "executor.md"
@@ -709,7 +1018,8 @@ def main() -> int:
     parser.add_argument("--user-guide", type=Path, default=DEFAULT_USER_GUIDE)
     parser.add_argument("--design", type=Path, default=DEFAULT_DESIGN_V1, help="冻结 v1 设计")
     parser.add_argument("--design-v2", type=Path, default=DEFAULT_DESIGN_V2, help="v2 amendment")
-    parser.add_argument("--template", action="append", type=Path, default=None, help="角色模板（可多次）")
+    parser.add_argument("--template", action="append", type=Path, default=None, help="角色指南（可多次；默认 docs/roles 四份）")
+    parser.add_argument("--template-index", type=Path, default=DEFAULT_TEMPLATE_INDEX, help="旧模板目录 README 索引/跳转")
     parser.add_argument("--archive-readme", type=Path, default=DEFAULT_ARCHIVE_README)
     parser.add_argument("--archive-dir", type=Path, default=DEFAULT_ARCHIVE_DIR)
     parser.add_argument("--self-test", action="store_true", help="负向自测：故意破坏副本，断言每个检查项报错")
@@ -719,12 +1029,7 @@ def main() -> int:
         _, failed = run_self_test()
         return 1 if failed else 0
 
-    templates = args.template or [
-        TEMPLATE_DIR / "Callwarden 无人值守循环启动模板：Planner v1.md",
-        TEMPLATE_DIR / "Callwarden 无人值守循环启动模板：Executor v4.md",
-        TEMPLATE_DIR / "Callwarden 无人值守循环启动模板：Reviewer v4.md",
-        TEMPLATE_DIR / "Callwarden 无人值守循环启动模板：Adjudicator v4.md",
-    ]
+    templates = args.template or list(DEFAULT_ROLE_GUIDES)
     violations = run_checks(
         protocol=args.protocol,
         agents=args.agents,
@@ -735,13 +1040,14 @@ def main() -> int:
         design_v2=args.design_v2,
         archive_readme=args.archive_readme,
         archive_dir=args.archive_dir,
+        template_index=args.template_index,
     )
     if violations:
         print(f"结构化合规检查失败（{len(violations)} 项）")
         for v in violations:
             print(v)
         return 1
-    print(f"结构化合规检查通过：协议单源、{len(templates)} 个角色模板、Skill/user-guide、设计 supersede 与归档 blob 均一致")
+    print(f"结构化合规检查通过：协议单源、{len(templates)} 份角色指南、Skill/user-guide、链接锚点、设计 supersede 与归档 blob 均一致")
     return 0
 
 

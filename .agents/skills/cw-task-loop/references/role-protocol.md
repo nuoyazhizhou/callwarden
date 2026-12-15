@@ -2,6 +2,7 @@
 
 本文是 Planner、Executor、Reviewer、Adjudicator 和 `cw-task-loop` 共用的协议索引。
 它只定义交接、状态和发现的语义；权限、合同和状态写入仍以 daemon 为唯一 authority。
+本文单独维护状态、正式 Handoff 信封、统一 finding schema、退回去重与追溯、租约流程；各角色指南与 Skill 只引用对应原节，不复制字段块或枚举。
 
 > **实现状态与 capability 分层声明（与 daemon 源码对齐）：**
 > - **`planner_governance_v1`（未声明）**：Planner 原生派工（`READY/PLAN`、`planning_*`/
@@ -51,7 +52,7 @@ acting role、lease scope 与独立性要求取当前任务投影。
 
 Epic 可用于发现候选，实际动作绑定单一精确 `task_id`。交接、verdict 或裁决才使用 [§5 完整 envelope](#5-结构化交接与人机分离)，字段缺少时只报告已知事实及缺口，不宣告成功。只读咨询、普通状态更新和内部设计说明直接呈现已知事实。
 
-仓库内只打开当班指南和与当前动作相关的共享章。使用可移植 `callwarden-alm` 时，只读当前角色文件和包内共享 `dispatch-protocol.md`；原生子代理、宿主身份与 Call Warden 注册身份各自核实。Req 15 历史、早期启动稿与冻结 v1 仅在追溯需求时加载。
+仓库内当班指南位于 `docs/roles/{planner,executor,reviewer,adjudicator}.md`；只打开当班指南和与当前动作相关的共享章。使用可移植 `callwarden-alm` 时，只读当前角色文件和包内共享 `dispatch-protocol.md`；原生子代理、宿主身份与 Call Warden 注册身份各自核实。Req 15 历史、旧路径与冻结 v1 见 `docs/roles/history.md`，早期启动稿仅在追溯需求时加载。
 
 ## 2. 双层状态与等待
 
@@ -137,7 +138,7 @@ scope/Contract/架构缺陷（计划边界、拆分方式、验收目标、依�
       3. Executor 领取该 fix_defect 后按 owner_route 复查：确认计划缺陷时不得实施代码、
          不得完成该 step，也不得把技术问题升级给用户；携计划缺口、§4 的追溯键及所需 capability 交 Planner/内部治理维护路径。
     该桥接是 pre-cutover 的临时内部修复路径——Reviewer/Adjudicator 不能冒用
-    executor_blocked_to_user（from_role 校验拒绝）；`next_role: user` 仅用于真正的业务决策、外部事实、验收或敏感授权。
+    executor_blocked_to_user（from_role 校验拒绝）；`next_role: user` 仅用于真实业务选择、外部事实、验收或敏感授权，不得把技术问题升级用户。
 ```
 
 <a id="return-transaction"></a>
