@@ -242,7 +242,7 @@
   },
   "schema_version": 1,
   "description": "Call Warden task_id <-> commit_id 恢复台账（新纪律）。每次完成一个任务即追加/刷新 entry，损失隔离到单任务；不做整批 200+ 重做。",
-  "updated_at": "2026-12-08T15:20:00+08:00",
+  "updated_at": "2026-12-15",
   "discipline": {
     "rule": "完成一次刷新一次：git commit 后立即把 task_id 与 commit_id 关联写入本台账（并可选同步到 cw 库 task_evidence_events）",
     "loss_isolation": "即便后续 git prune/重建，也能按台账逐任务恢复或重做，而非全部重来"
@@ -2697,6 +2697,14 @@
       "scope": "i18n/zh_CN.json; i18n/en_US.json; docs/evidence/T-1795466678317-5f23dbcc-step2-evidence.json; db/db_tasks.py",
       "note": "fix_defect step S-0d21409aa12e0c6e6323e474（复评 V-b86fd196b276e15a3d84e775 F1/F2）：F1 i18n 双 catalog 补 cli.messages.migration_v62 key（en 与 db_base.py:5013 default 一致，zh 按先例意译），test_i18n_key_existence.py 13 全绿；F2 evidence disclosed_deviations 补披露 104fc14 触碰 task_collab_lifecycle.rs 117 行（纯 attempt/重试作用域、0 处 handoff 触碰、设计 §2.2/§4.2/§5 要求、第三方残留已被 3ca07c9 吸收）。全披露：db/db_tasks.py task_gate_reject 限流计数对象 row→target_row（与 8878bec ledger 声称、Rust 权威路径、递增对象三方对齐，超出 F1/F2 字面范围的行为修正，交复评裁定）；test_db_task_gate_model 13 passed + 回归抽跑 103 passed / 4 errors 均既有 E_TEST_CLIENT_ON_PRODUCTION 欠账。db_tasks.py 4352 行灾难线既有超线，本次仅 6 行对齐修正未拆分（独立技术债另立任务）；i18n 纯数据文件豁免。",
       "recorded_by": "executor-loopforge-r3 / executor-loopforge-r3 / sess-executor-loopforge-r3-20261203"
+    },
+    {
+      "task_id": "T-1797347832876-cc6ef220",
+      "commit_id": "f43f1a29de8091d0f158b621a257451585032080",
+      "status": "new_in_master",
+      "scope": "docs/architecture.md",
+      "note": "[T-1797347832876-cc6ef220] docs(architecture): OBS-003 步骤1 对齐 v62 与测试支持层 Mixin 清单（当前 Schema v61->v62、v62 SOP 变更摘要、正文 35->43 Mixin、表格按 db/db.py 类声明顺序重写 44 行、退役/未继承项独立小节、组装示例完整 44 基类、BootstrapMixin 序号第25->第31、引用链接核验）；commit message 内嵌 task_id",
+      "recorded_by": "workbuddy-obs003-executor-20261215 / workbuddy-obs003-executor-inst-20261215 / sess-20261215-obs003-executor-01"
     }
   ],
   "known_commits": {
