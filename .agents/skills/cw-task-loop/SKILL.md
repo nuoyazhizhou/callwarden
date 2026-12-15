@@ -9,7 +9,7 @@ description: Chat entrypoint for the cw task loop. Use when the user or an agent
 无任务绑定的咨询和未冻结的内部设计按[§1 分流](references/role-protocol.md#governed-entry)处理。
 本入口保持只读，不能替代 claim、身份、lease 或真实接棒。它也不是任务合同内的 `role_contract.skill_id`。
 
-## Prompt Source and Capability Gate（RP-09 cutover）
+## Prompt Source and Capability Gate
 
 production prompt 的唯一来源是 daemon 编译的 Role Prompt Bundle：RPC `task.prompt.compile`
 （capability `role_prompt_compiler_v1`，冻结规范 §11.3）。本入口不得本地渲染、拼装或缓存
@@ -35,10 +35,10 @@ production prompt，也不得把客户端模板正文当作 prompt 来源。
 `current_role`、`next_role`、`next_action`、`review.state`、可用时的 `review.verdict_id/findings_count`、
 `blocking_reasons`（缺失时才展示 `blocking_conditions`）。按[投影 §2](references/role-protocol.md#2-双层状态与等待)解释，不从标题、verdict、租约或上一次输出推算。
 
-## 按动作打开下一入口
+## Fixed Procedure（按动作打开下一入口）
 
 先读 [AGENTS.md](../../../AGENTS.md)，取回 bundle 或合规的只读角色卡，然后只交可确认的动作和当班小节。
-历史 v1 与 v2 修订可从 [Req 15 追溯](../../../AGENTS.md#req-15-历史追溯)按需打开。可移植角色包按[加载路径](references/role-protocol.md#governed-entry)取当前角色及共享派工规程。
+当班角色只读对应指南：[Planner](../../../docs/roles/planner.md)、[Executor](../../../docs/roles/executor.md)、[Reviewer](../../../docs/roles/reviewer.md)、[Adjudicator](../../../docs/roles/adjudicator.md)。历史 v1/v2 修订、Req 15 与旧路径出处从 [docs/roles/history.md](../../../docs/roles/history.md)按需打开。可移植角色包按[加载路径](references/role-protocol.md#governed-entry)取当前角色及共享派工规程。
 
 | daemon 响应 | 指引 |
 |---|---|
@@ -49,7 +49,11 @@ production prompt，也不得把客户端模板正文当作 prompt 来源。
 | `READY/PLAN` | 协议保留，daemon 声明 `planner_governance_v1` 前不能派工。见[计划 §3](references/role-protocol.md#3-计划重规划与双轨整改状态机)。 |
 | `WAITING` / `BLOCKED` / `COMPLETE` | 展示返回的原因和状态，不写入；若返回有效决策请求才用[§6](references/role-protocol.md#6-决策请求显示规范)，`decision_request_v1` 未声明前只解释真实升级缺口。 |
 
-`READY` 仅表示可执行。收到实际动作的 daemon 回执后重新查询该 `task_id`。
+`READY` 仅表示可执行。每次 report 或 verdict 后重新查询同一 `task_id`，收到 handoff 等其他动作的 daemon 回执后也须复查。
+
+## Forbidden Shortcuts
+
+本入口不得调用任何 mutation，不得领取步骤，不得伪造身份、证据或交接回执。角色切换、claim、lease、report、verdict 和 apply/close 均由获准且独立的治理会话执行。
 
 ## Role Card Rendering（只读回退）
 
@@ -70,6 +74,6 @@ production prompt，也不得把客户端模板正文当作 prompt 来源。
 
 ## Handoff Output Contract
 
-角色卡的路由预览不是正式交接。实际 Handoff、verdict 或裁决输出按[§5](references/role-protocol.md#5-结构化交接与人机分离)核对完整 envelope 和持久化回执，以 `task_id` 开头；字段缺少时只报告事实与缺口，不声称已交接。普通状态回答引用真实投影即可；角色切换、report、verdict、claim、lease、apply/close 均由获准且独立的治理会话执行。
+角色卡的路由预览不是正式交接。实际 Handoff、verdict 或裁决输出按[§5](references/role-protocol.md#5-结构化交接与人机分离)核对完整 envelope 和持久化回执，以 `task_id` 开头；字段缺少时只报告事实与缺口，不声称已交接。普通状态回答引用真实投影即可。
 
 使用示例见 [用户指南](references/user-guide.md)；bundle 字段见[编译契约](../../../docs/design/cw-role-prompt-compiler-v1-frozen-spec.md)。

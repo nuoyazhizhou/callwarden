@@ -42,7 +42,7 @@ Call Warden 是面向 AI Agent 的代码知识图谱工具，基于 tree-sitter 
 
 | 操作类型                            | MCP 未激活（开发期）                                                         | MCP 激活后                                                                              |
 | ----------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| 任务编排（task create/next/report） | **CLI** `cw task ...`                                                        | **CLI**（保持，写操作避免与 MCP 长连接撞锁）                                            |
+| 任务编排（task create/next/report） | **CLI** `cw task ...`                                                        | **CLI**（保持，写操作统一走 CLI）                                                       |
 | 刷新数据库（refresh/refresh-all）   | **CLI** `cw refresh ...`                                                     | **CLI**（保持，写操作）                                                                 |
 | 读文件内容 / 搜索代码 / 浏览目录    | **CLI** `cw file <PATH>` / `cw search <Q>`；IDE 内置 Read/Grep/Glob 作为降级 | **MCP** `file_read` / `file_grep` / `file_list`（只读）                                 |
 | 符号内容 / 符号查询                 | **CLI** `cw symbol <QN>` / `cw callers` / `cw callees`                       | **MCP** `file_symbol_content` / `get_symbol` / `get_callers` / `get_callees`（只读）    |
@@ -52,9 +52,8 @@ Call Warden 是面向 AI Agent 的代码知识图谱工具，基于 tree-sitter 
 | 带符号上下文的文本搜索              | **CLI** `cw grep <pattern...>`                                               | **CLI 保持**（依赖 rg 二进制 + `find_symbols_at_lines` 组合）                           |
 | 规则匹配查询                        | **CLI** `cw rule applicable`                                                 | **MCP** `get_applicable_rules`（只读）                                                  |
 
-**背景**：MCP Server 是 stdio 长连接，与 CLI 新进程并发时会触发 SQLite `database is locked`。
-已通过 `PRAGMA journal_mode=WAL` + `busy_timeout=5000` 缓解，但**写操作仍有 5% 撞锁概率**，
-故写操作永久走 CLI；只读操作在 MCP 激活后走 MCP。
+**背景**：客户端经 daemon 访问生产数据；并发下仍可能出现锁竞争、等待或超时（不宣称零锁冲突），
+WAL 与 `busy_timeout=5000` 仅为缓解。现行政策不变：写操作统一走 CLI；只读操作在 MCP 激活后走 MCP，未激活走 CLI。
 
 **MCP 激活状态判断**：会话开始时若无法调用 `file_grep` 等 MCP 工具，则视为 MCP 未激活，全部走 CLI。
 
@@ -83,10 +82,11 @@ Call Warden 提供任务/步骤/审计状态机，用于编排复杂工作：
 3. **报告步骤**：`cw task report <step_id> --status done --summary "..."`
 4. **大任务拆分**：涉及 3+ 文件或 5+ 步骤时，用 `cw task split` 拆为父子任务树
 
-### 角色提示词由 daemon 编译（RP-09 cutover）
+### 角色提示词由 daemon 编译
 
 角色提示词（production prompt）的唯一来源是 daemon 编译的 Role Prompt Bundle：RPC `task.prompt.compile`，
-capability `role_prompt_compiler_v1`。客户端模板正文不再是 production prompt 来源。
+capability `role_prompt_compiler_v1`。客户端模板与指南正文不再是 production prompt 来源。
+当班角色指南（稳定路径）见 `docs/roles/{planner,executor,reviewer,adjudicator}.md`；旧 `docs/role-loop-templates/` 仅保留跳转索引，历史见 `docs/roles/history.md`。
 
 - **CLI**：`cw task prompt <task_id> --format llm|card|json`（默认 `llm`；`--format` 只改变本地展示，
   不发送给 daemon、不进入任何 hash）。

@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""RP-09 Skill and documentation cutover 契约测试。
+"""P3-C 角色指南与 RP-09 Skill/documentation cutover 契约测试。
 
 覆盖：
 1. 仓库实跑：scripts/validate_template_compliance.py（含 --self-test）退出码 0；
-2. SKILL/四模板/AGENTS/user-guide 声明 production prompt 唯一来源为 daemon 编译的
+2. SKILL/四份 docs/roles 指南/AGENTS/user-guide 声明 production prompt 唯一来源为 daemon 编译的
    Role Prompt Bundle（RPC `task.prompt.compile`，capability `role_prompt_compiler_v1`）；
 3. 受保护回退：capability 未声明时才允许回落只读 next-action，且必须要求 daemon 返回的
    exact workspace instance；
@@ -29,10 +29,10 @@ USER_GUIDE = REPO_ROOT / ".agents" / "skills" / "cw-task-loop" / "references" / 
 AGENTS = REPO_ROOT / "AGENTS.md"
 AGENT_USAGE = REPO_ROOT / "docs" / "agent-usage-guide.md"
 TEMPLATES = [
-    REPO_ROOT / "docs" / "role-loop-templates" / "Callwarden 无人值守循环启动模板：Planner v1.md",
-    REPO_ROOT / "docs" / "role-loop-templates" / "Callwarden 无人值守循环启动模板：Executor v4.md",
-    REPO_ROOT / "docs" / "role-loop-templates" / "Callwarden 无人值守循环启动模板：Reviewer v4.md",
-    REPO_ROOT / "docs" / "role-loop-templates" / "Callwarden 无人值守循环启动模板：Adjudicator v4.md",
+    REPO_ROOT / "docs" / "roles" / "planner.md",
+    REPO_ROOT / "docs" / "roles" / "executor.md",
+    REPO_ROOT / "docs" / "roles" / "reviewer.md",
+    REPO_ROOT / "docs" / "roles" / "adjudicator.md",
 ]
 
 PROMPT_METHOD = "task.prompt.compile"
@@ -118,8 +118,8 @@ def _violations_for_broken(path: Path, broken: str):
 
 
 def test_detects_missing_prompt_source():
-    raw = (REPO_ROOT / "docs" / "role-loop-templates" / "Callwarden 无人值守循环启动模板：Executor v4.md").read_text(encoding="utf-8")
-    broken = re.sub(r"## Prompt 来源（RP-09 cutover）.*?(?=\n## |\Z)", "", raw, flags=re.DOTALL)
+    raw = (REPO_ROOT / "docs" / "roles" / "executor.md").read_text(encoding="utf-8")
+    broken = re.sub(r"## Prompt 来源.*?(?=\n## |\Z)", "", raw, flags=re.DOTALL)
     assert "E_PROMPT_SOURCE_MISSING" in _violations_for_broken(Path("executor.md"), broken)
 
 

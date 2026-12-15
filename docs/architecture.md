@@ -1006,12 +1006,12 @@ Call Warden 把 87 个顶层 CLI 命令和 243 个 MCP 工具按功能聚合为 
 
 | 命令类型               | MCP 未激活                   | MCP 激活                                  |
 | ---------------------- | ---------------------------- | ----------------------------------------- |
-| subcommand（推荐）     | ✅ CLI 执行                   | ✅ CLI 执行（写操作避免与 MCP 撞锁）       |
+| subcommand（推荐）     | ✅ CLI 执行                   | ✅ CLI 执行（写操作统一走 CLI）            |
 | `--flag`（deprecated） | ✅ CLI 执行 + deprecated 警告 | ✅ CLI 执行 + deprecated 警告              |
-| MCP 工具（只读）       | ❌ 不可用                     | ✅ MCP 执行（WAL 模式下与 CLI 写并发安全） |
-| MCP 工具（写操作）     | ❌ 不可用                     | ⚠️ 5% 撞锁概率，建议用 CLI subcommand 替代 |
+| MCP 工具（只读）       | ❌ 不可用                     | ✅ MCP 执行（只读，与 CLI 写并发安全）     |
+| MCP 工具（写操作）     | ❌ 不可用                     | ⚠️ 写操作走 CLI；客户端经 daemon 访问生产数据，并发风险仍在，不宣称零锁冲突 |
 
-> 数据库锁策略详见 [AGENTS.md - 代码读取工具按场景分工](../AGENTS.md)。
+> 数据库锁与只读/写入纪律详见 [AGENTS.md - 代码读取工具按场景分工](../AGENTS.md#默认工作规则强制遵守)。
 
 ## Daemon 架构（D0 跨平台 daemon 化）
 

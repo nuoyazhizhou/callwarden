@@ -242,7 +242,7 @@ cw gc archive          # 归档被 ignore 命中的文件
 > 以下参数清单通过 `cw task <subcommand> --help` 校验，是**唯一权威参数源**。
 > CLI `cw task create` 与 MCP `task_create` 的入口名不同，任务写入由 daemon 处理。
 
-### 写命令（需 workspace 激活，可能撞锁）
+### 写命令（需 workspace 激活，经 daemon 写入；并发仍有锁竞争/超时风险）
 
 ```bash
 # 创建根任务（子任务参数见对应版本 CLI 参考）
@@ -282,7 +282,7 @@ cw task resolve-finding <finding_id> [--resolution <解决方案>]
 cw task completion-review <task_id>
 ```
 
-### 只读命令（跳过 workspace 激活，不撞锁）
+### 只读命令（跳过 workspace 激活，不写库；并发仍可能等锁）
 
 ```bash
 cw task list [--blocked] [--status <S>] [--limit <N>] [--flat]
@@ -297,12 +297,12 @@ cw task findings <task_id> [--status <S>] [--severity <S>]
 
 ## 只读/写命令分类
 
-### 只读命令（跳过 workspace 激活，不撞锁）
+### 只读命令（跳过 workspace 激活，不写库；并发仍可能等锁）
 
 - **任务/规则/诊断类**：`task list/show/findings/status-tree`、`rule list/candidate/applicable/extract`、`doctor`、`check-gate`、`test-impact`、`hotspot`、`churn`、`evolution`、`impact`、`review`、`vuln-blast`、`symbol-history`、`guardrail scan/rules`、`defect stats/list/show`、`gc list/inspect`、`issues`、`tests`
 - **查询/分析类**：`search`、`symbol`、`call-chain`、`callers`、`callees`、`topo`、`file`、`diff`、`changes`、`comment-coverage`、`stats`、`status`、`query`、`top-callers`、`orphan-symbols`、`deepest`、`module-calls`、`detect-cycles`、`export-module-graph`、`call-heatmap`、`uncommented`、`who`、`ownership-map`
 
-### 写命令（需激活 workspace，可能撞锁）
+### 写命令（需激活 workspace，经 daemon 写入；并发仍有锁竞争/超时风险）
 
 - **任务/规则/维护类**：`task create/next/report/apply/close/rollback/reopen/capture-diff/resolve-finding/completion-review/split`、`rule sync/insert-block`、`defect learn/build`、`gc archive/import`、`identity revoke`、`setup`
 - **构建/工作区/恢复类**：`refresh --all`、`refresh <paths>`、`watch`、`workspace register/set/delete`、`restore-comment`、`restore-all-comments`、`coverage import`

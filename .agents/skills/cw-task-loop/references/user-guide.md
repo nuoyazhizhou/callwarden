@@ -7,7 +7,7 @@
 - 只读：本入口从不写任务状态。
 - 权威：一切以 `cw task next-action <task-id> --json` 的响应为准，不猜测、不补造。
 
-## 0. Production prompt 来源（RP-09 cutover）
+## 0. Production prompt 来源
 
 production prompt 的唯一来源是 daemon 编译的 Role Prompt Bundle（RPC `task.prompt.compile`，capability
 `role_prompt_compiler_v1`）：`cw task prompt <task-id> --format llm`（本地展示格式可选 `llm|card|json`，
@@ -68,9 +68,11 @@ $cw-task-loop <task-id>
 Reviewer/Adjudicator。建议聊天窗口标题包含 `task_id + role + session_id`。
 角色提示词（production prompt）由 daemon 编译并逐字输出，Task Envelope / Role Contract 始终优先。
 
+当班指南（稳定路径，只读对应角色与所需协议原节）：[Planner](../../../../docs/roles/planner.md)（design-only）、[Executor](../../../../docs/roles/executor.md)、[Reviewer](../../../../docs/roles/reviewer.md)、[Adjudicator](../../../../docs/roles/adjudicator.md)。历史与旧路径见 [docs/roles/history.md](../../../../docs/roles/history.md)，旧模板目录仅留跳转索引。
+
 ## 4. 各决策行为指引
 
-- **READY/CLAIM**：只有目标角色（executor）的**新会话**才能执行领取；需提供真实
+- **READY/CLAIM**：只有目标角色（executor）的有效会话才能执行领取（`must_be_new_session=false` 时新会话或既有 Executor 会话均可）；需提供真实
   identity（agent_id / session_id / model_id / role）。skill 只给指引，不代领。
 - **READY/PLAN**（协议保留：`planner_governance_v1` 声明前 daemon 不产生）：只有目标角色（planner）执行复杂度预检和计划；若存在多条安全路线，创建带 A/B/C 和自由文本入口的
   `decision_request`。
@@ -79,10 +81,10 @@ Reviewer/Adjudicator。建议聊天窗口标题包含 `task_id + role + session_
   reviewer lease。
 - **READY/REVISE**：skill 逐字呈现 revision card（来源 verdict、finding、proposed
   action、allowed/excluded paths、acceptance、capture_isolation），交回 Executor
-  （仅实现缺陷的 `fix_defect` 整改；`owner_route=planner` 的 scope/Contract/架构缺陷按
-  role-protocol §3 双轨：pre-cutover 由 Executor 复查后登记内部 capability/governance gap
-  并交 Planner/治理维护路径，不硬修、不升级客户，post-cutover 交 Planner）；Executor 自行修订计划，skill 与
-  Reviewer/Adjudicator 不得代劳。
+  （仅实现缺陷的 `fix_defect` 整改）。`owner_route=planner` 的 scope/Contract/架构缺陷按
+  role-protocol §3 双轨：Executor 复查核实后保留整改步骤未完成，登记内部 capability/governance gap
+  并交 Planner/治理维护路径（pre-cutover）；post-cutover 交 Planner。不得硬修、不得把技术问题升级用户，
+  skill 与 Reviewer/Adjudicator 不得代劳。
 - **WAITING/WAIT**：有 active 未过期 lease；等待持有角色释放，不写操作。
 - **BLOCKED/NONE**：缺 Role Contract、hash 不匹配或 binding 不可验证等；只读解释
   `blocking_conditions`，禁止 claim。
