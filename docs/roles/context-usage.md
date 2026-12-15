@@ -75,6 +75,44 @@ python scripts/cw_context_session.py --enable <子命令> ...
 `bench` 对四角色各执行固定序列（entry → 主动作 → handoff）两轮：第一轮冷读
 （无 prior），第二轮带 prior；同时计量「每轮都全量重读」的基线。输出仅含最小
 脱敏计量：每调用字节数/状态/耗时/加载节数/截断标志、合计、首末输入、加载范围。
+
+**全部计量单位是字节（UTF-8 输出字节数），不是 token。** token 数取决于模型
+tokenizer，本工具不测量、不估算、不推断模型层情景判断；任何「节省了多少
+token/上下文」的说法都超出本计量范围，未实测不得宣称。
+
+### 字段与公式（P3-D-FIX 修正口径）
+
+| 字段 | 公式 | 含义 |
+|---|---|---|
+| `naive_bytes` | 每调用全量重读输出字节之和 | 基线：不去重的全程合计 |
+| `cold_bytes` / `warm_bytes` | 第一轮 / 第二轮实际输出字节之和 | 单轮另列，冷/热分开 |
+| `full_journey_bytes` | `cold_bytes + warm_bytes` | 全程实际消耗字节 |
+| `full_journey_ratio` | `(cold_bytes + warm_bytes) / naive_bytes` | 全程比率：实际消耗占基线比例 |
+| `saved_bytes` | `naive_bytes - cold_bytes - warm_bytes` | 节省字节（全程口径） |
+| `saved_ratio` | `saved_bytes / naive_bytes` | 节省比率 |
+
+边界行为：`naive_bytes` 为 0（零分母）时两个比率返回 `null`；负收益
+（`saved_bytes < 0`，即去重反而更贵）如实返回，不截断、不clamp。
+
+**弃用字段（P3-D-FIX）**：原 `warm_to_naive_ratio`（= `warm/naive`）与
+`warm_vs_naive_saved_bytes`（= `naive - warm`）为非对等指标——只对比 warm 轮、
+忽略 cold 轮，不代表全程，已从输出移除。消费方按上表新口径解析；输出中的
+`compat.deprecated_fields` 与 `compat.note` 记录该变更。
+
+### 可复算示例
+
+```bash
+python scripts/cw_context_session.py --enable bench --session demo > bench.json
+python -c "import json; t=json.load(open('bench.json'))['totals']; \
+print(t['full_journey_bytes'], t['saved_bytes'], \
+round(t['saved_ratio']*100, 2), '%')"
+```
+
+回算自检：`saved_bytes == naive_bytes - cold_bytes - warm_bytes`；
+`full_journey_ratio == (cold_bytes + warm_bytes) / naive_bytes`；已知样本
+`naive=191056, cold=95360, warm=15971` 应回算 `full_journey_bytes=111331`、
+`saved_bytes=79725`、`saved_ratio≈41.73%`（无需重跑，字节数按公式复算即可）。
+
 **该计量只覆盖读取层**；模型层情景判断与节省不在本工具实测范围，未实测不得
 宣称节省。实测原件存于本任务 evidence 目录。
 
