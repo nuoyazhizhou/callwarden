@@ -6671,5 +6671,18 @@
     "note": "message 内嵌 task_id；独立 worktree obs002_1797329736846 detached HEAD @ 基线，隔离候选，未合并/推送/安装/重启/部署；注释豁免零净增（7964 行守恒）。",
     "recorded_by": "workbuddy-obs002-executor-20261215 / workbuddy-obs002-executor-inst-20261215 / sess-20261215-obs002-executor-01",
     "recorded_at": "2026-12-15"
+  },
+  "t1797347833858_httpdebt01_20261215_step0": {
+    "task_id": "T-1797347833858-06f4528c",
+    "commit_id": "0bd5890150d5c3694658662a4c1c3c1cf3c92fad",
+    "status": "isolated_candidate_not_in_master",
+    "scope": "HTTP-DEBT-01 step0 (S-1797347833869-0798ab98): 新增 docs/reports/REQ-15-http-server-decomposition.md 拆分设计报告（设计验收，无代码改动，候选仅此一份报告）",
+    "report_request_id": "req-4beb9404f20d",
+    "evidence_path": "C:/Users/wanpi/.codex/visualizations/2026/12/09/01a25a3e-2bb8-7f72-8c0d-c1d197dc56c8/P3-C/lead-followup/obs002-followup-7844b4a5/HTTP-DEBT-01/evidence/T-1797347833858-06f4528c/evidence-manifest.json",
+    "evidence_sha256": "a8854779560cb1070a186db2c3693246e0d2a608a52f6af8f759b3d61f39e46a",
+    "base_commit": "7844b4a5da336abcc97d3c0fed2bd9ffd23211cd",
+    "note": "message 内嵌 task_id；独立 worktree cw-httpdebt01-t1797347833858 detached HEAD @ 7844b4a5，隔离候选，未合并/推送/安装/重启/部署；共享刷新暂缓（留痕）；候选 diff 仅 docs/reports/REQ-15-http-server-decomposition.md。",
+    "recorded_by": "wb-httpdebt01-executor-20261215 / wb-httpdebt01-exec-inst-20261215 / sess-wb-httpdebt01-exec-20261215-01",
+    "recorded_at": "2026-12-15"
   }
 }
