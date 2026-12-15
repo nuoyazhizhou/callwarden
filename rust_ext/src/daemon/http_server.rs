@@ -1051,10 +1051,10 @@ async fn accept_loop(
     }
 }
 
-/// 在独立 OS 线程 + tokio runtime 中启动 HTTP transport，与现有 UDS/Named Pipe transport 并行运行。
+/// 在独立 OS 线程 + tokio runtime 中启动 HTTPS + mTLS transport（ADR-002 单轨）。
 ///
 /// `serve` 绑定并阻塞服务（直到 server 停止）；本函数在独立线程中运行 runtime 并 block_on，
-/// 失败仅打印日志，不影响主 transport。供 `server.rs::start_server` 在 opt-in 时调用。
+/// 失败仅打印日志并返回。UDS/Named Pipe transport 已按 ADR-002 全部移除；当前仓库内无调用方，生产启动走 `server.rs::spawn_http_transport_prebound`。
 pub fn run_http_transport<S>(
     state: Arc<TokioMutex<S>>,
     sp: Arc<SerializationPoint>,

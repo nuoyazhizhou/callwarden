@@ -1040,6 +1040,14 @@ daemon 提供四个不可替代的能力，这些能力是 P1 Protected_Mutation
 
 ### 跨平台端点设计
 
+> **历史边界**：下表与「Windows 端点决策」是 D0 阶段的设计记录，仅作历史出处保留。
+> ADR-002（2026-11-04 裁决，见 [design/mtls-remote-plane.md](design/mtls-remote-plane.md)）
+> 已将传输收敛为单轨 HTTPS + mTLS：UDS / Windows 命名管道端点及其 `SO_PEERCRED` /
+> `ImpersonateNamedPipeClient` 凭证路径已全部移除，不再是任何平台的可用端点。
+> 现行有效限制：默认仅绑定 loopback，非 loopback 必须显式 `allow_remote`（否则
+> fail-closed `E_HTTP_BIND_REMOTE_NOT_ALLOWED`）；对端身份只来自 mTLS 客户端证书。
+> 现行端点、认证与启动路径以 `http_server.rs` 模块说明、本节末「实现」及该 ADR 为准。
+
 | 平台    | 端点类型      | 传输协议                         | Peer_Credential 来源                     | 自动唤起方式         |
 | ------- | ------------- | -------------------------------- | ---------------------------------------- | -------------------- |
 | Linux   | Unix 域套接字 | UDS (`SO_PEERCRED`)              | UID + GID + PID                          | systemd user service |
@@ -1050,29 +1058,33 @@ daemon 提供四个不可替代的能力，这些能力是 P1 Protected_Mutation
 > malformed 撕裂面，无修法）。证据：docs/testing/ci_malformed_bisect_evidence.md
 > 十三/十四节。
 
-**Windows 端点决策**（Requirements 14.2, 14.18–14.21）：
+**Windows 端点决策（D0 历史记录，已被 ADR-002 取代）**（Requirements 14.2, 14.18–14.21）：
 
-- 选用命名管道，排除 AF_UNIX / 监听 TCP / 本机 HTTPS —— 后三者 OS 不提供 Peer_Credential，
-  无法满足 Requirement 14.5 的对端身份派生
+- 当时选用命名管道，排除 AF_UNIX / 监听 TCP / 本机 HTTPS —— 后三者 OS 不提供
+  Peer_Credential，无法满足 Requirement 14.5 的对端身份派生（该约束随后由 ADR-002
+  以证书 SAN `principal_id` 方案解决，「排除本机 HTTPS」的决策一并被取代）
 - 管道名按 owner SID 派生，每用户独立端点
 - SDDL 仅授权 owner SID，等强度于 Unix socket owner + mode 0660（Requirement 14.3）
 - 预创建 spare pipe instance 消除 accept 竞态（Requirement 14.19）
 - 多实例保活：daemon 退出时由 watcher 重启，单实例互斥防止重复启动
 
-**HTTP MVP Transport Profile v1（开发 overlay）**：默认/发布/企业端点继续遵守上表；
-仅在显式选择 `dev_loopback_unauthenticated` 时，Rust daemon 增加动态 IP loopback
-HTTP/1.1 JSON-RPC listener。该 listener 不产生 OS Peer_Credential，因而不提供跨用户 ACL、
-Attestation issuer、Independent Reviewer 身份证明或远程安全。它必须拒绝 wildcard、LAN、
-remote、proxy/container publish；选择 HTTP 后 client 对所有 operation class 禁止 SQLite、
-Named Pipe 或 UDS fallback。manifest、protocol、worker IPC 和 capability registry 的冻结合同见
-[HTTP Daemon MVP Compatibility Contract](design/http-daemon-mvp-compatibility-contract.md)。
+**HTTP MVP Transport Profile v1（历史冻结语义，安全面已被 ADR-002 取代）**：该 profile 曾规定
+默认/发布/企业端点继续遵守上表，并允许显式选择 `dev_loopback_unauthenticated` 时由 Rust
+daemon 增加动态 IP loopback 明文 HTTP/1.1 JSON-RPC listener。该 listener 不产生 OS
+Peer_Credential，因而不提供跨用户 ACL、Attestation issuer、Independent Reviewer 身份证明
+或远程安全；曾要求拒绝 wildcard、LAN、remote、proxy/container publish。ADR-002 裁决后，
+明文 listener 与 `dev_loopback_unauthenticated` profile 均已不存在（后者视为非法配置，
+启动即 fail-closed），现行安全面为单轨 HTTPS + mTLS（`security_profile = https_mtls_v1`）。
+manifest、protocol、worker IPC 和 capability registry 的冻结合同见
+[HTTP Daemon MVP Compatibility Contract](design/http-daemon-mvp-compatibility-contract.md)，
+其安全面以 [design/mtls-remote-plane.md](design/mtls-remote-plane.md)（ADR-002）为现行单源。
 
 ```text
 MCP / CLI / Agent
         |
-        | explicit dev_loopback_unauthenticated (HTTP/JSON-RPC v1)
+        | HTTPS + mTLS（HTTP/1.1 JSON-RPC v1，ADR-002 单轨，默认 loopback）
         v
-Rust cw-daemon: loopback listener -> existing dispatch / job registry
+Rust cw-daemon: TLS listener -> existing dispatch / job registry
         |                              |
         | rust_native                  +-> daemon serialization point
         v
