@@ -922,6 +922,532 @@ fn stepless_task_with_forged_step_id_verdict_stays_governance_blocked() {
 }
 
 // ---------------------------------------------------------------------------
+// REQ-15：adjudicator_returned 消费旧 PASS 后不得遮蔽新 Reviewer 派工
+// （事件链 24169 PASS → 24172 裁决退回 → 24180 整改上报 → 24182 Reviewer 入队
+//   → 24183 正式交接；next_action 必须投影 READY/REVIEW 而非 ADJUDICATE）
+// ---------------------------------------------------------------------------
+
+/// 按 task_collab_lifecycle.rs 治理退回的真实 metadata 形状插入 fix_defect step。
+fn insert_remediation_step(
+    conn: &Connection,
+    task_id: &str,
+    step_id: &str,
+    step_index: i64,
+    status: &str,
+    metadata: serde_json::Value,
+) {
+    conn.execute(
+        "INSERT INTO task_steps \
+         (id, task_id, step_index, action, target_file, status, result, created_at, completed_at) \
+         VALUES (?1, ?2, ?3, 'fix_defect', 'src/', ?4, ?5, 10.0, ?6)",
+        rusqlite::params![
+            step_id,
+            task_id,
+            step_index,
+            status,
+            metadata.to_string(),
+            if status == "done" { Some(10.0) } else { None },
+        ],
+    )
+    .unwrap();
+}
+
+/// 插入 'reported' 事件（executor 完成 remediation 后上报）。
+fn insert_reported_event(
+    conn: &Connection,
+    task_id: &str,
+    step_id: &str,
+    request_id: &str,
+    ts: f64,
+    seq: i64,
+) {
+    conn.execute(
+        "INSERT INTO task_events \
+         (task_id, from_status, to_status, reason_code, reason, actor_identity, \
+          agent_session_id, role, monotonic_seq, authoritative_timestamp, request_id, step_id) \
+         VALUES (?1, 'in_progress', 'review', 'reported', 'remediation complete', \
+                 'executor-1', 'executor-session-1', 'implementer', ?2, ?3, ?4, ?5)",
+        rusqlite::params![task_id, seq, ts, request_id, step_id],
+    )
+    .unwrap();
+}
+
+/// 插入 'handoff_structured' 事件（executor → reviewer 正式交接）。
+fn insert_handoff_event(
+    conn: &Connection,
+    task_id: &str,
+    envelope: serde_json::Value,
+    ts: f64,
+    seq: i64,
+) {
+    conn.execute(
+        "INSERT INTO task_events \
+         (task_id, from_status, to_status, reason_code, reason, actor_identity, \
+          agent_session_id, role, monotonic_seq, authoritative_timestamp) \
+         VALUES (?1, 'review', 'review', 'handoff_structured', ?2, \
+                 'executor-1', 'executor-session-1', 'executor', ?3, ?4)",
+        rusqlite::params![task_id, envelope.to_string(), seq, ts],
+    )
+    .unwrap();
+}
+
+/// 完整 adjudicator_returned 整改闭环：done 的 fix_defect step（metadata 以
+/// source_outcome=adjudicator_returned 绑定来源 verdict）+ 'reported' 事件 +
+/// 'handoff_structured' 事件（executor_ready_for_review 回 reviewer）。
+fn insert_completed_adjudicator_returned_chain(
+    conn: &Connection,
+    verdict_id: &str,
+    step_id: &str,
+    step_index: i64,
+) {
+    insert_remediation_step(
+        conn,
+        "t-1",
+        step_id,
+        step_index,
+        "done",
+        serde_json::json!({
+            "remediation_of_step_id": "1",
+            "source_outcome": "adjudicator_returned",
+            "source_verdict_id": verdict_id,
+            "source_findings": [],
+            "source_handoff_event_id": format!("he-{step_id}"),
+            "source_handoff_request_id": format!("req-return-{step_id}"),
+        }),
+    );
+    insert_reported_event(conn, "t-1", step_id, &format!("report-{step_id}"), 20.0, 20);
+    insert_handoff_event(
+        conn,
+        "t-1",
+        serde_json::json!({
+            "from_role": "executor",
+            "outcome": "executor_ready_for_review",
+            "next_role": "reviewer",
+            "step_id": step_id,
+            "report_request_id": format!("report-{step_id}"),
+        }),
+        21.0,
+        21,
+    );
+}
+
+/// 直接入账一条后续轮次 verdict（聚焦评估器投影；provenance 字段齐全：
+/// step_id 指向真实 step、snapshot/manifest 非空、workspace 一致、identity 完整）。
+fn insert_round_verdict(
+    conn: &Connection,
+    verdict_id: &str,
+    overall: &str,
+    snapshot_id: &str,
+    submitted_at: f64,
+) {
+    let norm_hash = seeded_norm_hash(conn);
+    conn.execute(
+        "INSERT INTO task_verdict_events \
+         (verdict_id, task_id, contract_id, contract_revision, contract_hash, phase, \
+          view_manifest_hash, snapshot_id, reviewer_identity, clause_results, findings, \
+          overall, attestation, amendment_ref, submitted_at, workspace_id, step_id, \
+          canonicalization_version, canonicalization_rules_hash, \
+          normalization_version, normalization_rules_hash) \
+         VALUES (?1, 't-1', 'tc-t-1', 1, 'sha256:task-1', 'blind_first_pass', \
+                 'manifest-1', ?2, ?3, '[]', '[]', ?4, 'later round', '', ?5, 1, '1', \
+                 'role-contract-c14n/v1', 'sha256:rc', 'verdict-normalization/v1', ?6)",
+        rusqlite::params![
+            verdict_id,
+            snapshot_id,
+            serde_json::json!({
+                "agent_id": "agent-1",
+                "session_id": "sess-1",
+                "model_id": "model-1",
+                "role": "independent_reviewer",
+            })
+            .to_string(),
+            overall,
+            submitted_at,
+            norm_hash,
+        ],
+    )
+    .unwrap();
+}
+
+/// 核心修复用例（AC1/AC2）：原 PASS 已被 adjudicator_returned 整改闭环完整消费
+/// （done step + reported + handoff_structured 回 reviewer）时，next_action 必须
+/// 投影 READY/REVIEW（新 Reviewer 派工），不得继续投影 ADJUDICATE 遮蔽评审轮。
+#[test]
+fn adjudicator_returned_pass_with_completed_remediation_returns_to_reviewer() {
+    let mut conn = fresh_db();
+    let base = setup_review_base(&mut conn);
+    let verdict_id = enter_review_with_verdict(&mut conn, &base, "pass");
+
+    // 24172 裁决退回 → 24180 整改上报 → 24183 正式交接（同型隔离重放，
+    // source_findings 为空数组、整改/上报/交接事件与来源 verdict 真实关联）。
+    insert_completed_adjudicator_returned_chain(&conn, &verdict_id, "S-remediation-1", 2);
+
+    let resp = evaluate_next_action(&conn, "ws-inst-1", "t-1").expect("evaluate 应成功");
+
+    assert_eq!(resp["decision"], serde_json::json!("READY"));
+    assert_eq!(resp["action"], serde_json::json!("REVIEW"));
+    assert_eq!(resp["required_role"], serde_json::json!("reviewer"));
+    assert_eq!(resp["workflow_status"], serde_json::json!("review_pending"));
+    assert_eq!(resp["review"]["state"], serde_json::json!("pending"));
+    assert_eq!(resp["routing"]["next_role"], serde_json::json!("reviewer"));
+    let ns = &resp["next_session"];
+    assert_eq!(ns["role"], serde_json::json!("reviewer"));
+
+    // AC2：重复读投影稳定且无写入（原 PASS 留作历史，ledger 不增行）。
+    let verdicts_before = count(&conn, "task_verdict_events");
+    let events_before = count(&conn, "task_events");
+    let resp2 = evaluate_next_action(&conn, "ws-inst-1", "t-1").expect("重复 evaluate 应成功");
+    assert_eq!(resp2["action"], serde_json::json!("REVIEW"));
+    assert_eq!(count(&conn, "task_verdict_events"), verdicts_before);
+    assert_eq!(count(&conn, "task_events"), events_before);
+}
+
+/// AC2/AC3：新独立 PASS（与旧 PASS 相同 snapshot 值）无对应整改闭环 → 仍投影
+/// ADJUDICATE。检测必须按 verdict 逐条判定，禁止按 snapshot 值判定。
+#[test]
+fn new_independent_pass_with_same_snapshot_projects_adjudicate() {
+    let mut conn = fresh_db();
+    let base = setup_review_base(&mut conn);
+    let verdict_id = enter_review_with_verdict(&mut conn, &base, "pass");
+    insert_completed_adjudicator_returned_chain(&conn, &verdict_id, "S-remediation-1", 2);
+
+    insert_round_verdict(&conn, "V-round-2", "pass", "snap-1", 30.0);
+
+    let resp = evaluate_next_action(&conn, "ws-inst-1", "t-1").expect("evaluate 应成功");
+
+    assert_eq!(resp["decision"], serde_json::json!("READY"));
+    assert_eq!(resp["action"], serde_json::json!("ADJUDICATE"));
+    assert_eq!(resp["required_role"], serde_json::json!("adjudicator"));
+    assert_eq!(resp["workflow_status"], serde_json::json!("adjudication_pending"));
+    assert_eq!(resp["review"]["verdict_id"], serde_json::json!("V-round-2"));
+}
+
+/// AC1/AC3：新独立 PASS（不同 snapshot 值）同样投影 ADJUDICATE——snapshot 异同
+/// 不参与消费判定。
+#[test]
+fn new_independent_pass_with_different_snapshot_projects_adjudicate() {
+    let mut conn = fresh_db();
+    let base = setup_review_base(&mut conn);
+    let verdict_id = enter_review_with_verdict(&mut conn, &base, "pass");
+    insert_completed_adjudicator_returned_chain(&conn, &verdict_id, "S-remediation-1", 2);
+
+    insert_round_verdict(&conn, "V-round-2", "pass", "snap-2", 30.0);
+
+    let resp = evaluate_next_action(&conn, "ws-inst-1", "t-1").expect("evaluate 应成功");
+
+    assert_eq!(resp["action"], serde_json::json!("ADJUDICATE"));
+    assert_eq!(resp["review"]["verdict_id"], serde_json::json!("V-round-2"));
+}
+
+/// AC3 二次退回：第二轮新 PASS 再次被 adjudicator_returned 消费且整改闭环完整
+/// → 再次投影 READY/REVIEW（各轮只由真实关联的 verdict/整改/上报/交接区分）。
+#[test]
+fn second_adjudicator_return_consumes_new_pass_and_returns_to_reviewer() {
+    let mut conn = fresh_db();
+    let base = setup_review_base(&mut conn);
+    let verdict_id = enter_review_with_verdict(&mut conn, &base, "pass");
+    insert_completed_adjudicator_returned_chain(&conn, &verdict_id, "S-remediation-1", 2);
+
+    insert_round_verdict(&conn, "V-round-2", "pass", "snap-1", 30.0);
+    insert_completed_adjudicator_returned_chain(&conn, "V-round-2", "S-remediation-2", 3);
+
+    let resp = evaluate_next_action(&conn, "ws-inst-1", "t-1").expect("evaluate 应成功");
+
+    assert_eq!(resp["decision"], serde_json::json!("READY"));
+    assert_eq!(resp["action"], serde_json::json!("REVIEW"));
+    assert_eq!(resp["required_role"], serde_json::json!("reviewer"));
+    assert_eq!(resp["workflow_status"], serde_json::json!("review_pending"));
+}
+
+/// AC3 来源缺失错绑：remediation metadata 绑定的是另一个（不存在的）verdict，
+/// 有效 PASS 未被消费 → 保持 ADJUDICATE，不得误开评审轮。
+#[test]
+fn remediation_bound_to_other_verdict_does_not_consume_pass() {
+    let mut conn = fresh_db();
+    let base = setup_review_base(&mut conn);
+    let verdict_id = enter_review_with_verdict(&mut conn, &base, "pass");
+    insert_completed_adjudicator_returned_chain(&conn, "V-other-task-verdict", "S-remediation-1", 2);
+
+    let resp = evaluate_next_action(&conn, "ws-inst-1", "t-1").expect("evaluate 应成功");
+
+    assert_eq!(resp["action"], serde_json::json!("ADJUDICATE"));
+    // 旧 PASS 未被消费，仍是驱动 ADJUDICATE 的有效 verdict。
+    assert_eq!(resp["review"]["verdict_id"], serde_json::json!(verdict_id));
+}
+
+/// AC3 错绑：remediation metadata 的 source_outcome 是 reviewer_blocked（BLOCK
+/// verdict 的退回语义）却指向 PASS verdict——reviewer_blocked 不消费 PASS →
+/// 保持 ADJUDICATE。
+#[test]
+fn reviewer_blocked_outcome_remediation_does_not_consume_pass() {
+    let mut conn = fresh_db();
+    let base = setup_review_base(&mut conn);
+    let verdict_id = enter_review_with_verdict(&mut conn, &base, "pass");
+
+    insert_remediation_step(
+        &conn,
+        "t-1",
+        "S-remediation-1",
+        2,
+        "done",
+        serde_json::json!({
+            "remediation_of_step_id": "1",
+            "source_outcome": "reviewer_blocked",
+            "source_verdict_id": verdict_id,
+            "source_findings": [],
+            "source_handoff_event_id": "he-1",
+            "source_handoff_request_id": "req-return-1",
+        }),
+    );
+    insert_reported_event(&conn, "t-1", "S-remediation-1", "report-remediation-1", 20.0, 20);
+    insert_handoff_event(
+        &conn,
+        "t-1",
+        serde_json::json!({
+            "from_role": "executor",
+            "outcome": "executor_ready_for_review",
+            "next_role": "reviewer",
+            "step_id": "S-remediation-1",
+            "report_request_id": "report-remediation-1",
+        }),
+        21.0,
+        21,
+    );
+
+    let resp = evaluate_next_action(&conn, "ws-inst-1", "t-1").expect("evaluate 应成功");
+
+    assert_eq!(resp["action"], serde_json::json!("ADJUDICATE"));
+}
+
+/// AC3 未完成步骤：remediation step 尚未 done（证据链不完整）→ 旧 PASS 不被
+/// 消费，保持 ADJUDICATE（fail closed，不凭半截证据重开评审轮）。
+#[test]
+fn incomplete_remediation_step_does_not_consume_pass() {
+    let mut conn = fresh_db();
+    let base = setup_review_base(&mut conn);
+    let verdict_id = enter_review_with_verdict(&mut conn, &base, "pass");
+
+    insert_remediation_step(
+        &conn,
+        "t-1",
+        "S-remediation-1",
+        2,
+        "pending",
+        serde_json::json!({
+            "remediation_of_step_id": "1",
+            "source_outcome": "adjudicator_returned",
+            "source_verdict_id": verdict_id,
+            "source_findings": [],
+            "source_handoff_event_id": "he-1",
+            "source_handoff_request_id": "req-return-1",
+        }),
+    );
+    insert_reported_event(&conn, "t-1", "S-remediation-1", "report-remediation-1", 20.0, 20);
+    insert_handoff_event(
+        &conn,
+        "t-1",
+        serde_json::json!({
+            "from_role": "executor",
+            "outcome": "executor_ready_for_review",
+            "next_role": "reviewer",
+            "step_id": "S-remediation-1",
+            "report_request_id": "report-remediation-1",
+        }),
+        21.0,
+        21,
+    );
+
+    let resp = evaluate_next_action(&conn, "ws-inst-1", "t-1").expect("evaluate 应成功");
+
+    assert_eq!(resp["action"], serde_json::json!("ADJUDICATE"));
+}
+
+/// AC3：只有 reported 没有 handoff_structured（上报未正式交接）→ 不消费旧 PASS。
+#[test]
+fn report_without_handoff_does_not_consume_pass() {
+    let mut conn = fresh_db();
+    let base = setup_review_base(&mut conn);
+    let verdict_id = enter_review_with_verdict(&mut conn, &base, "pass");
+
+    insert_remediation_step(
+        &conn,
+        "t-1",
+        "S-remediation-1",
+        2,
+        "done",
+        serde_json::json!({
+            "remediation_of_step_id": "1",
+            "source_outcome": "adjudicator_returned",
+            "source_verdict_id": verdict_id,
+            "source_findings": [],
+            "source_handoff_event_id": "he-1",
+            "source_handoff_request_id": "req-return-1",
+        }),
+    );
+    insert_reported_event(&conn, "t-1", "S-remediation-1", "report-remediation-1", 20.0, 20);
+
+    let resp = evaluate_next_action(&conn, "ws-inst-1", "t-1").expect("evaluate 应成功");
+
+    assert_eq!(resp["action"], serde_json::json!("ADJUDICATE"));
+}
+
+/// AC3：handoff_structured 指向另一次 report（report_request_id 错配）→ 不消费。
+#[test]
+fn handoff_for_another_report_does_not_consume_pass() {
+    let mut conn = fresh_db();
+    let base = setup_review_base(&mut conn);
+    let verdict_id = enter_review_with_verdict(&mut conn, &base, "pass");
+
+    insert_remediation_step(
+        &conn,
+        "t-1",
+        "S-remediation-1",
+        2,
+        "done",
+        serde_json::json!({
+            "remediation_of_step_id": "1",
+            "source_outcome": "adjudicator_returned",
+            "source_verdict_id": verdict_id,
+            "source_findings": [],
+            "source_handoff_event_id": "he-1",
+            "source_handoff_request_id": "req-return-1",
+        }),
+    );
+    insert_reported_event(&conn, "t-1", "S-remediation-1", "report-remediation-1", 20.0, 20);
+    insert_handoff_event(
+        &conn,
+        "t-1",
+        serde_json::json!({
+            "from_role": "executor",
+            "outcome": "executor_ready_for_review",
+            "next_role": "reviewer",
+            "step_id": "S-remediation-1",
+            "report_request_id": "report-other",
+        }),
+        21.0,
+        21,
+    );
+
+    let resp = evaluate_next_action(&conn, "ws-inst-1", "t-1").expect("evaluate 应成功");
+
+    assert_eq!(resp["action"], serde_json::json!("ADJUDICATE"));
+}
+
+/// AC3 活动租约：规则 6 优先于 verdict 路由——即便旧 PASS 整改闭环完整，非
+/// reviewer 的 active lease 仍投影 WAITING（新检测不得绕过租约门禁）。
+#[test]
+fn active_non_reviewer_lease_still_waits_despite_consumed_pass() {
+    let mut conn = fresh_db();
+    let base = setup_review_base(&mut conn);
+    let verdict_id = enter_review_with_verdict(&mut conn, &base, "pass");
+    insert_completed_adjudicator_returned_chain(&conn, &verdict_id, "S-remediation-1", 2);
+    setup_lease(&conn, "L-2", "executor", "token-2", 2, "agent-2", "sess-2", "model-2", 1e18);
+
+    let resp = evaluate_next_action(&conn, "ws-inst-1", "t-1").expect("evaluate 应成功");
+
+    assert_eq!(resp["decision"], serde_json::json!("WAITING"));
+    assert_eq!(resp["action"], serde_json::json!("WAIT"));
+    assert_eq!(
+        resp["routing"]["next_action"],
+        serde_json::json!("wait_for_current_lease")
+    );
+    assert_eq!(resp["workflow_status"], serde_json::json!("review_pending"));
+}
+
+/// AC3 无关任务：其他任务的整改闭环（即使 metadata 伪造指向本任务 verdict），
+/// 不得跨任务消费本任务的 PASS。
+#[test]
+fn unrelated_task_remediation_does_not_consume_pass() {
+    let mut conn = fresh_db();
+    let base = setup_review_base(&mut conn);
+    let verdict_id = enter_review_with_verdict(&mut conn, &base, "pass");
+
+    // t-2 自身的完整闭环，metadata 越界指向 t-1 的 verdict。
+    setup_task(&mut conn, "t-2");
+    insert_remediation_step(
+        &conn,
+        "t-2",
+        "S-remediation-t2",
+        1,
+        "done",
+        serde_json::json!({
+            "remediation_of_step_id": "1",
+            "source_outcome": "adjudicator_returned",
+            "source_verdict_id": verdict_id,
+            "source_findings": [],
+            "source_handoff_event_id": "he-t2",
+            "source_handoff_request_id": "req-return-t2",
+        }),
+    );
+    insert_reported_event(&conn, "t-2", "S-remediation-t2", "report-t2", 20.0, 20);
+    insert_handoff_event(
+        &conn,
+        "t-2",
+        serde_json::json!({
+            "from_role": "executor",
+            "outcome": "executor_ready_for_review",
+            "next_role": "reviewer",
+            "step_id": "S-remediation-t2",
+            "report_request_id": "report-t2",
+        }),
+        21.0,
+        21,
+    );
+
+    let resp = evaluate_next_action(&conn, "ws-inst-1", "t-1").expect("evaluate 应成功");
+
+    assert_eq!(resp["action"], serde_json::json!("ADJUDICATE"));
+}
+
+/// 混合轮次（AC3）：reviewer_blocked 整改闭环（BLOCK 侧既有语义）之后的新独立
+/// PASS 不被该闭环消费 → 投影 ADJUDICATE（source_outcome 区分两种退回来源）。
+#[test]
+fn reviewer_blocked_remediation_does_not_shadow_later_pass_adjudicate() {
+    let mut conn = fresh_db();
+    let base = setup_review_base(&mut conn);
+    let block_verdict_id = enter_review_with_verdict(&mut conn, &base, "block");
+
+    // BLOCK 侧闭环（reviewer_blocked 来源）。
+    insert_remediation_step(
+        &conn,
+        "t-1",
+        "S-remediation-1",
+        2,
+        "done",
+        serde_json::json!({
+            "remediation_of_step_id": "1",
+            "source_outcome": "reviewer_blocked",
+            "source_verdict_id": block_verdict_id,
+            "source_findings": [],
+            "source_handoff_event_id": "he-1",
+            "source_handoff_request_id": "req-return-1",
+        }),
+    );
+    insert_reported_event(&conn, "t-1", "S-remediation-1", "report-remediation-1", 20.0, 20);
+    insert_handoff_event(
+        &conn,
+        "t-1",
+        serde_json::json!({
+            "from_role": "executor",
+            "outcome": "executor_ready_for_review",
+            "next_role": "reviewer",
+            "step_id": "S-remediation-1",
+            "report_request_id": "report-remediation-1",
+        }),
+        21.0,
+        21,
+    );
+
+    // 整改后的新独立评审 PASS：无 adjudicator_returned 闭环 → ADJUDICATE。
+    insert_round_verdict(&conn, "V-round-2", "pass", "snap-1", 30.0);
+
+    let resp = evaluate_next_action(&conn, "ws-inst-1", "t-1").expect("evaluate 应成功");
+
+    assert_eq!(resp["action"], serde_json::json!("ADJUDICATE"));
+    assert_eq!(resp["review"]["verdict_id"], serde_json::json!("V-round-2"));
+}
+
+// ---------------------------------------------------------------------------
 // 终态 / fail-closed / remediation
 // ---------------------------------------------------------------------------
 

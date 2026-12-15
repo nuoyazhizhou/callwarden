@@ -943,6 +943,97 @@ fn block_verdict_has_completed_remediation(
     Ok(false)
 }
 
+/// A reviewer PASS verdict that an adjudicator has already returned for
+/// remediation must not keep driving ADJUDICATE once that exact,
+/// provenance-bound remediation has been completed, reported, and handed
+/// back for a fresh review round (REQ-15 event chain: PASS →
+/// adjudicator_returned → reported → handoff_structured back to reviewer).
+/// Mirror of `block_verdict_has_completed_remediation`, with one stricter
+/// condition: the remediation metadata must name `adjudicator_returned` as
+/// its source outcome — only an adjudicator return consumes a PASS, so a
+/// reviewer_blocked-bound step, a step bound to another verdict, a step that
+/// is not done, a report without handoff, or a handoff for another report
+/// must leave the PASS untouched and the routing unchanged.  Do not infer
+/// any of this from task status, timestamps, or snapshot values alone: only
+/// the three durable records count.
+fn pass_verdict_has_completed_remediation(
+    conn: &Connection,
+    task_id: &str,
+    verdict_id: &str,
+) -> Result<bool, DaemonRpcError> {
+    let mut steps = conn
+        .prepare(
+            "SELECT id, result FROM task_steps
+             WHERE task_id = ?1 AND action = 'fix_defect' AND status = 'done'
+             ORDER BY step_index DESC",
+        )
+        .map_err(|e| infra_error(&format!("remediation steps 读取失败: {e}")))?;
+    let candidates = steps
+        .query_map(rusqlite::params![task_id], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+        })
+        .map_err(|e| infra_error(&format!("remediation steps 查询失败: {e}")))?;
+
+    for candidate in candidates {
+        let (step_id, metadata_raw) = candidate
+            .map_err(|e| infra_error(&format!("remediation step 读取失败: {e}")))?;
+        let metadata = serde_json::from_str::<Value>(&metadata_raw).unwrap_or(Value::Null);
+        if metadata.get("source_outcome").and_then(Value::as_str) != Some("adjudicator_returned")
+            || metadata
+                .get("source_verdict_id")
+                .and_then(Value::as_str)
+                != Some(verdict_id)
+        {
+            continue;
+        }
+
+        let mut reports = conn
+            .prepare(
+                "SELECT request_id, authoritative_timestamp FROM task_events
+                 WHERE task_id = ?1 AND step_id = ?2 AND reason_code = 'reported'
+                 ORDER BY event_id DESC",
+            )
+            .map_err(|e| infra_error(&format!("remediation report 读取失败: {e}")))?;
+        let report_rows = reports
+            .query_map(rusqlite::params![task_id, &step_id], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, f64>(1)?))
+            })
+            .map_err(|e| infra_error(&format!("remediation report 查询失败: {e}")))?;
+
+        for report in report_rows {
+            let (report_request_id, report_ts) = report
+                .map_err(|e| infra_error(&format!("remediation report 读取失败: {e}")))?;
+            let mut handoffs = conn
+                .prepare(
+                    "SELECT reason FROM task_events
+                     WHERE task_id = ?1 AND reason_code = 'handoff_structured'
+                       AND authoritative_timestamp >= ?2
+                     ORDER BY event_id DESC",
+                )
+                .map_err(|e| infra_error(&format!("remediation handoff 读取失败: {e}")))?;
+            let handoff_rows = handoffs
+                .query_map(rusqlite::params![task_id, report_ts], |row| row.get::<_, String>(0))
+                .map_err(|e| infra_error(&format!("remediation handoff 查询失败: {e}")))?;
+            for handoff in handoff_rows {
+                let raw = handoff
+                    .map_err(|e| infra_error(&format!("remediation handoff 读取失败: {e}")))?;
+                let envelope = serde_json::from_str::<Value>(&raw).unwrap_or(Value::Null);
+                if envelope.get("from_role").and_then(Value::as_str) == Some("executor")
+                    && envelope.get("outcome").and_then(Value::as_str)
+                        == Some("executor_ready_for_review")
+                    && envelope.get("next_role").and_then(Value::as_str) == Some("reviewer")
+                    && envelope.get("step_id").and_then(Value::as_str) == Some(step_id.as_str())
+                    && envelope.get("report_request_id").and_then(Value::as_str)
+                        == Some(report_request_id.as_str())
+                {
+                    return Ok(true);
+                }
+            }
+        }
+    }
+    Ok(false)
+}
+
 /// 读取 verdict 的结构化 finding 数量；投影只返回数量，不泄露 finding 原文。
 fn verdict_findings_count(
     conn: &Connection,
@@ -1882,6 +1973,26 @@ fn evaluate_next_action_inner(
                 );
             }
             Some(v) => {
+                // 原 PASS 已被 adjudicator_returned 整改闭环完整消费（done 的
+                // fix_defect step + reported + handoff_structured 回 reviewer）
+                // 时，旧 PASS 只留作历史，本轮重新开放评审：READY/REVIEW，而非
+                // 继续投影 ADJUDICATE 遮蔽新 Reviewer 派工（REQ-15 事件链
+                // 24169→24172→24180→24182→24183）。新独立 PASS（无对应整改闭环）
+                // 仍走下方 ADJUDICATE 原路径。
+                if pass_verdict_has_completed_remediation(conn, task_id, &v.verdict_id)? {
+                    let rc = match resolve_lineage_role_contract(conn, workspace_id, task_id, "reviewer")? {
+                        Some(rc) => rc,
+                        None => {
+                            return blocked(
+                                task_id,
+                                &task_status,
+                                "原 PASS 整改闭环已完成但缺少 reviewer Role Contract lineage（合同缺失）".to_string(),
+                                prerequisites,
+                            )
+                        }
+                    };
+                    return review_outcome(task_id, &task_status, tc, rc, prerequisites);
+                }
                 // 有效 verdict 为 PASS → READY/ADJUDICATE（新独立 instance/session）。
                 let rc = match resolve_lineage_role_contract(conn, workspace_id, task_id, "adjudicator")? {
                     Some(rc) => rc,
