@@ -374,7 +374,16 @@ def test_bench_real_repo_metrics():
     assert "fresh" in states and "unchanged" in states
     totals = out["totals"]
     assert totals["naive_bytes"] > totals["warm_bytes"] > 0
-    assert totals["warm_vs_naive_saved_bytes"] > 0
+    # AC1 新口径：全程=冷+暖；节省=naive-全程；比率=节省/naive
+    assert totals["full_journey_bytes"] == totals["cold_bytes"] + totals["warm_bytes"]
+    assert totals["saved_bytes"] == totals["naive_bytes"] - totals["full_journey_bytes"]
+    assert totals["saved_ratio"] == round(totals["saved_bytes"] / totals["naive_bytes"], 4)
+    assert totals["saved_bytes"] > 0
+    # 弃用字段必须缺席
+    assert "warm_to_naive_ratio" not in totals
+    assert "warm_vs_naive_saved_bytes" not in totals
+    assert out["compat"]["deprecated_fields"] == [
+        "warm_to_naive_ratio", "warm_vs_naive_saved_bytes"]
     assert out["first_input"] and out["last_input"]
     assert out["first_input"]["cycle"] == 1 and out["last_input"]["cycle"] == 2
     assert totals["truncated_sections"] == 0
@@ -383,6 +392,119 @@ def test_bench_real_repo_metrics():
     warm = [c for c in out["calls"] if c["cycle"] == 2]
     assert all(c["state"] == "unchanged" for c in warm)
     assert all(c["prior_used"] for c in warm)
+
+
+# ---------------------------------------------------------------- AC1 公式回归 ---
+
+
+def test_bench_metrics_formula_regression():
+    """AC1 公式回归：全程/节省字节与比率按定义成立。"""
+    m = cwctx.bench_metrics(naive_bytes=1000, cold_bytes=600, warm_bytes=300)
+    assert m["full_journey_bytes"] == 900          # cold+warm
+    assert m["saved_bytes"] == 100                 # naive-cold-warm
+    assert m["full_journey_ratio"] == 0.9
+    assert m["saved_ratio"] == 0.1
+
+
+def test_bench_metrics_asymmetric_cycles():
+    """cold 与 warm 不对称（第二轮去重后更少）时指标仍按公式成立。"""
+    m = cwctx.bench_metrics(naive_bytes=2000, cold_bytes=1200, warm_bytes=400)
+    assert m["cold_bytes"] != m["warm_bytes"]
+    assert m["full_journey_bytes"] == 1600
+    assert m["saved_bytes"] == 400
+    assert m["full_journey_ratio"] == 0.8
+    assert m["saved_ratio"] == 0.2
+
+
+def test_bench_metrics_known_sample():
+    """AC1 已知样本：191056/95360/15971 → 111331 / 79725 / ~41.73%。"""
+    m = cwctx.bench_metrics(191056, 95360, 15971)
+    assert m["full_journey_bytes"] == 111331
+    assert m["saved_bytes"] == 79725
+    assert m["saved_ratio"] == round(79725 / 191056, 4)
+    assert abs(m["saved_ratio"] - 0.4173) < 1e-9
+
+
+def test_bench_metrics_zero_denominator_is_none():
+    """零分母（naive=0）比率返回 None，不抛异常、不以 0 冒充。"""
+    m = cwctx.bench_metrics(0, 0, 0)
+    assert m["full_journey_ratio"] is None
+    assert m["saved_ratio"] is None
+    assert m["saved_bytes"] == 0
+
+
+def test_bench_metrics_negative_savings_not_truncated():
+    """负收益如实返回（去重反而更贵），不截断为 0 或正数。"""
+    m = cwctx.bench_metrics(100, 80, 40)
+    assert m["full_journey_bytes"] == 120
+    assert m["saved_bytes"] == -20
+    assert m["saved_ratio"] == -0.2
+    assert m["full_journey_ratio"] == 1.2
+
+
+# ---------------------------------------------------------------- AC2 链接拒绝 ---
+
+
+def _make_reparse_link(target: Path, link: Path) -> str:
+    """构造真实 reparse point；返回链接类型标签。
+
+    能力链：原生 os.symlink（真 symlink）→ junction（mklink /J，真实 NTFS
+    reparse point，无需特权）→ 两者皆不可用时大声失败（pytest.skip 不得
+    充当通过，AC2 明确要求）。
+    """
+    try:
+        os.symlink(target, link)
+        return "symlink"
+    except OSError:
+        pass
+    proc = subprocess.run(
+        ["cmd", "/c", "mklink", "/J", str(link), str(target)],
+        capture_output=True,
+    )
+    if proc.returncode == 0 and link.exists():
+        return "junction"
+    raise AssertionError(
+        "无法构造任何真实 reparse point：本机既无符号链接权限，junction "
+        f"也失败（rc={proc.returncode}, "
+        f"stderr={proc.stderr.decode('utf-8', 'replace')!r}）。"
+        "AC2 要求真实链接拒绝测试，不得跳过。"
+    )
+
+
+def test_reparse_point_escape_rejected(iso_root, tmp_path):
+    """真实 reparse point（symlink 或 junction）指向界外必须被拒绝。"""
+    link = iso_root / "docs" / "roles" / "planner.md"
+    original = link.read_bytes()
+    outside = tmp_path.parent / "outside_target_dir"
+    outside.mkdir()
+    (outside / "target.md").write_bytes(b"outside content")
+    link.unlink()
+    try:
+        kind = _make_reparse_link(outside, link)
+        with pytest.raises(cwctx.ContextError) as ei:
+            cwctx.open_whitelist_doc(iso_root, "docs/roles/planner.md")
+        assert ei.value.code == "E_PATH_ESCAPE", (
+            f"真实 {kind} 指向界外必须 E_PATH_ESCAPE，实际 {ei.value.code}"
+        )
+    finally:
+        link.unlink()
+        link.write_bytes(original)
+
+
+def test_regular_file_readable_control(iso_root):
+    """合法普通文件对照：白名单路径上普通文件必须可读且指纹正确。"""
+    path = iso_root / "docs" / "roles" / "planner.md"
+    original = path.read_bytes()
+    payload = "# P\n\n## 按当前动作加载\n\nplain control\n".encode("utf-8")
+    path.write_bytes(payload)
+    try:
+        raw, text, digest = cwctx.open_whitelist_doc(
+            iso_root, "docs/roles/planner.md")
+        assert raw == payload
+        assert text == payload.decode("utf-8-sig")
+        assert digest == cwctx.sha256_hex(payload)
+    finally:
+        path.write_bytes(original)
 
 
 # ---------------------------------------------------------------- CLI 端到端 ---
