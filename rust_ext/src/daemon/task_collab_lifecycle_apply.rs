@@ -943,6 +943,13 @@ impl TaskCollabStore {
             }
         }
 
+        // R1（AC-R1-3）：applied→closed 复核 apply 留存的同一链验收依据——
+        // 「applied_pending_close 只续 close 并复核同一链」；存量 applied
+        // 依据不足暂停（OBS-001 型 fail-closed，不扩大历史入口权限）。
+        if current_status == "applied" {
+            require_applied_chain_recheck(self, &tx, task_id)?;
+        }
+
         // S4: verdict ledger 门禁（T-1790563271814-14566fa4）——review 态直接 close
         // （绕过 apply）必须有 pass verdict 入账或显式豁免；豁免先落账再跳变。
         // 刻意排在 S1/S2 之后：结构门禁（子任务/步骤）先行，verdict 凭据最后把关。
