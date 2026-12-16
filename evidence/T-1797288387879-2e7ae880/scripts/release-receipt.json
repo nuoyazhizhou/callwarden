@@ -1,0 +1,235 @@
+{
+  "task_id": "T-1797288387879-2e7ae880",
+  "lease_release": {
+    "lease_id": "L-06e988fbc9659023",
+    "task_id": "T-1797288387879-2e7ae880",
+    "role": "executor",
+    "fencing_counter": 1,
+    "released_at": 1797324691.0,
+    "status": "released"
+  },
+  "final_task_status": {
+    "task_id": "T-1797288387879-2e7ae880",
+    "title": "rust_ext/src/daemon/task_loop/next_action.rs:evaluate_next_action_inner fix 裁决退回整改后旧 PASS 遮蔽新 Reviewer 派工",
+    "description": "REQ-15 | P1 | blocks T-1797237477509-aff9d8ac\n事件 24169 PASS V-85d84ce6956f7007a1c3c993 针对 8dce59a4，24172 裁决退回，24180 上报，24182 Reviewer 入队，24183 正式交接 1b3be8b2。next_action 仍 ADJUDICATE，matches_current_routing=false。根任务保持原状。独立治理修复，不授权部署、共享刷新或处理原单。Base 499d19cdcabf8f5929d6db39b62f2ed3e9376a8b。回滚仅撤销本单候选，保留原证据和事件。",
+    "parent_id": "",
+    "status": "review",
+    "lifecycle_status": "review",
+    "workflow_status": "review_pending",
+    "review": {
+      "state": "pending"
+    },
+    "blocking_reasons": [],
+    "prerequisites": [],
+    "governance": {
+      "task_id": "T-1797288387879-2e7ae880",
+      "lifecycle_status": "review",
+      "workflow_status": "review_pending",
+      "current_role": "reviewer",
+      "next_role": "reviewer",
+      "next_action": "review_current_step",
+      "review": {
+        "state": "pending"
+      },
+      "decision": "READY",
+      "action": "REVIEW",
+      "required_role": "reviewer",
+      "step_id": null,
+      "task_contract": {
+        "id": "TC-T-1797288387879-2e7ae880",
+        "revision": 1,
+        "hash": "sha256:4ddfd30fe2f5b275d3388c676a62ed6a59243e3b781d8dba836acb2f5dc919e1"
+      },
+      "role_contract": {
+        "id": "rcl-T-1797288387879-2e7ae880-reviewer",
+        "revision_id": "rcr-T-1797288387879-2e7ae880-reviewer-r1",
+        "revision": 1,
+        "hash": "sha256:dd59ec664d4a668c8030e708e2545703e19e240f8d169f3642df8ef3d961efe0",
+        "canonicalization_version": "role-contract-c14n/v1",
+        "canonicalization_rules_hash": "sha256:59ad755be8740794624c927294f95515d2b17790ffc21b58f6d9cf7155ff188d",
+        "skill_id": "none",
+        "skill_version": "",
+        "prompt_template_id": "cw.aprime.reviewer.startup.v4",
+        "handoff_to": "adjudicator"
+      },
+      "authorization": {
+        "acting_role": "reviewer",
+        "lease_role": "reviewer",
+        "lease_required": true,
+        "fencing_required": true,
+        "different_agent_instance_from": [],
+        "different_session_from": []
+      },
+      "allowed_paths": [],
+      "forbidden_paths": [
+        "Outside whitelist, lock or authority changes, MCP writes, direct SQL, original task mutations, production assets, shared refresh, deployment or restart."
+      ],
+      "eligibility": {
+        "verdict": "pending_review",
+        "evidence_gate": "not_evaluated",
+        "snapshot": "not_evaluated",
+        "mutation_recheck_required": true
+      },
+      "blocking_conditions": [],
+      "blocking_reasons": [],
+      "prerequisites": [],
+      "revision_hint": null,
+      "routing": {
+        "origin_kind": "system_evaluator",
+        "next_role": "reviewer",
+        "next_action": "review_current_step",
+        "reason": [
+          "任务在 review 且尚无有效持久化 verdict"
+        ]
+      },
+      "next_session": {
+        "role": "reviewer",
+        "task_id": "T-1797288387879-2e7ae880",
+        "step_id": null,
+        "must_be_new_session": true
+      },
+      "source": {
+        "task_status": "review",
+        "task_contract_hash": "sha256:4ddfd30fe2f5b275d3388c676a62ed6a59243e3b781d8dba836acb2f5dc919e1",
+        "role_contract_hash": "sha256:dd59ec664d4a668c8030e708e2545703e19e240f8d169f3642df8ef3d961efe0",
+        "evaluated_at": "1797324691.783894"
+      },
+      "inbound_handoff": {
+        "handoff_event_id": "he-d6e040f552dd1a8a0301f836",
+        "from_role": "executor",
+        "target_role": "reviewer",
+        "outcome": "executor_ready_for_review",
+        "reason": "T-1797288387879-2e7ae880 executor 完成：evaluate_next_action_inner 旧 PASS 被 adjudicator_returned 整改闭环消费后改投 READY/REVIEW，不再遮蔽新 Reviewer 派工。next_action.rs 新增 pass_verdict_has_completed_remediation（三段持久化事件链 + source_outcome=adjudicator_returned 加严）；next_action_test.rs 新增 12 用例覆盖 AC1-AC3。隔离验证 next_action_test 64 passed 0 failed、task_loop 294 passed 0 failed，白名单提交 42d09f394e306e482e7add1ed1e3f7fd1851c859（基线 499d19cd）。AC4 阻断项：task_collab_lifecycle_apply.rs require_verdict_or_waiver（18-58 行，调用点 183/388）仍会依据已被裁决退回的旧 PASS 放行 review 态 apply/close；该文件不在白名单，证据见 ac4-apply-close-old-pass-risk.md，请 Reviewer/Adjudicator 裁定并单独重规划。",
+        "request_id": "handoff-t1797288387879-2e7ae880-r1",
+        "step_id": "S-1797288387893-2f573434",
+        "monotonic_seq": 1786265417715,
+        "authoritative_timestamp": 1797324611.631596,
+        "matches_current_routing": true
+      },
+      "work_order": {
+        "objective": "review_current_step",
+        "task_title": "rust_ext/src/daemon/task_loop/next_action.rs:evaluate_next_action_inner fix 裁决退回整改后旧 PASS 遮蔽新 Reviewer 派工",
+        "allowed_paths": [],
+        "excluded_paths": [
+          "Outside whitelist, lock or authority changes, MCP writes, direct SQL, original task mutations, production assets, shared refresh, deployment or restart."
+        ],
+        "acceptance_checks": [
+          "AC1 建立 24169→24172→24180→24182→24183 同型隔离用例，含空 source_findings、相同及不同 snapshot；以真实关联的整改、上报和 verdict 事件区分前后轮。\nAC2 原 PASS 留作历史。完整来源整改已重新上报且无本轮有效 verdict 时 READY/REVIEW，核对 Reviewer 合同、assignment、bundle 和 handoff 一致。新独立 PASS 后才允许投影 ADJUDICATE，重复读无写入。\nAC3 覆盖二次退回、来源缺失错绑、未完成步骤、活动租约、常规 PASS、Reviewer BLOCK、无步骤及无关任务，异常沿用 fail closed。禁止按时间或快照值单独判定。\nAC4 在隔离环境核对接受与 apply/close 不会依据旧 PASS 放行。若需改动其他门禁，保留证据、阻断并单独重规划。禁止在原单试写、重复退回或改变角色授权。"
+        ],
+        "required_evidence": [
+          "Pinned commit, isolated regression evidence for AC1-4, event chronology, independent Reviewer and Adjudicator."
+        ],
+        "commands": [
+          "Read-only inspections and isolated Rust next_action and task-loop regression tests using a private CARGO_TARGET_DIR. No production activity."
+        ],
+        "prior_attempts": [],
+        "prior_handoffs": [
+          {
+            "handoff_event_id": "he-d6e040f552dd1a8a0301f836",
+            "outcome": "executor_ready_for_review",
+            "reason": "T-1797288387879-2e7ae880 executor 完成：evaluate_next_action_inner 旧 PASS 被 adjudicator_returned 整改闭环消费后改投 READY/REVIEW，不再遮蔽新 Reviewer 派工。next_action.rs 新增 pass_verdict_has_completed_remediation（三段持久化事件链 + source_outcome=adjudicator_returned 加严）；next_action_test.rs 新增 12 用例覆盖 AC1-AC3。隔离验证 next_action_test 64 passed 0 failed、task_loop 294 passed 0 failed，白名单提交 42d09f394e306e482e7add1ed1e3f7fd1851c859（基线 499d19cd）。AC4 阻断项：task_collab_lifecycle_apply.rs require_verdict_or_waiver（18-58 行，调用点 183/388）仍会依据已被裁决退回的旧 PASS 放行 review 态 apply/close；该文件不在白名单，证据见 ac4-apply-close-old-pass-risk.md，请 Reviewer/Adjudicator 裁定并单独重规划。",
+            "monotonic_seq": 1786265417715
+          }
+        ]
+      },
+      "identity_policy": "legacy_identity_v1",
+      "identity_policy_status": "declared"
+    },
+    "steps": [
+      {
+        "step_id": "S-1797288387893-2f573434",
+        "step_index": 0,
+        "action": "fix",
+        "target_file": "rust_ext/src/daemon/task_loop/next_action.rs",
+        "target_symbol": "evaluate_next_action_inner",
+        "check_items": "AC1 建立 24169→24172→24180→24182→24183 同型隔离用例，含空 source_findings、相同及不同 snapshot；以真实关联的整改、上报和 verdict 事件区分前后轮。\nAC2 原 PASS 留作历史。完整来源整改已重新上报且无本轮有效 verdict 时 READY/REVIEW，核对 Reviewer 合同、assignment、bundle 和 handoff 一致。新独立 PASS 后才允许投影 ADJUDICATE，重复读无写入。\nAC3 覆盖二次退回、来源缺失错绑、未完成步骤、活动租约、常规 PASS、Reviewer BLOCK、无步骤及无关任务，异常沿用 fail closed。禁止按时间或快照值单独判定。\nAC4 在隔离环境核对接受与 apply/close 不会依据旧 PASS 放行。若需改动其他门禁，保留证据、阻断并单独重规划。禁止在原单试写、重复退回或改变角色授权。\nWhitelist: rust_ext/src/daemon/task_loop/next_action.rs;rust_ext/src/daemon/task_loop/next_action_test.rs",
+        "status": "done",
+        "result": "evaluate_next_action_inner 旧 PASS 消费修复：新增 pass_verdict_has_completed_remediation（镜像 BLOCK 侧三段持久化事件链检测 + source_outcome=adjudicator_returned 加严），PASS 臂在投影 ADJUDICATE 前检测旧 PASS 是否已被裁决退回整改闭环完整消费，闭环完整改投 READY/REVIEW，新独立 PASS 保持 ADJUDICATE。next_action_test.rs 新增 12 用例（AC1 事件链同型重放/空 source_findings/相同与不同 snapshot/二次退回/来源缺失错绑/未完成步骤/上报无交接/交接错配/活动租约/无关任务/混合轮次），next_action_test 64 passed 0 failed（52 既有零回归），task_loop 模块 294 passed 0 failed。另改 next_action_test.rs（白名单第二文件，change_audit 受 step target_file 限制仅登记主文件）。AC4：task_collab_lifecycle_apply.rs require_verdict_or_waiver 旧 PASS 放行风险已核实并落证据（ac4-apply-close-old-pass-risk.md），该文件不在白名单，按卡阻断并单独重规划。",
+        "created_at": 1797288387.8793058,
+        "completed_at": 1797324524.9898927
+      }
+    ],
+    "progress": {
+      "total": 1,
+      "done": 1,
+      "progress": 1.0,
+      "ratio": 1.0,
+      "percent": 100.0
+    },
+    "creator": "S-1-5-21-1583625257-826939952-3615027596-1001",
+    "claimed_by": "sess-wb-executor-t1797288-2e7a-20261214",
+    "created_at": 1797288387.8793058,
+    "updated_at": 1797324524.9898927,
+    "workspace_id": 1,
+    "workspace_binding_id": "tb-T-1797288387879-2e7ae880-4baea3ff12c2ea5c",
+    "workspace_capture_id": "wc-4baea3ff12c2ea5c-793057648",
+    "workspace_instance_id": "4baea3ff12c2ea5c",
+    "assignment_id": "A-ea1d89562da35357c6ee5908"
+  },
+  "recent_events": [
+    {
+      "event_id": 24244,
+      "reason_code": "created",
+      "from_status": "none",
+      "to_status": "open",
+      "request_id": null,
+      "step_id": null
+    },
+    {
+      "event_id": 24245,
+      "reason_code": "assignment_queued",
+      "from_status": "assignment",
+      "to_status": "assignment",
+      "request_id": null,
+      "step_id": null
+    },
+    {
+      "event_id": 24275,
+      "reason_code": "claimed",
+      "from_status": "open",
+      "to_status": "in_progress",
+      "request_id": null,
+      "step_id": null
+    },
+    {
+      "event_id": 24276,
+      "reason_code": "assignment_claimed",
+      "from_status": "assignment",
+      "to_status": "assignment",
+      "request_id": null,
+      "step_id": null
+    },
+    {
+      "event_id": 24281,
+      "reason_code": "reported",
+      "from_status": "in_progress",
+      "to_status": "review",
+      "request_id": null,
+      "step_id": null
+    },
+    {
+      "event_id": 24282,
+      "reason_code": "assignment_completed",
+      "from_status": "assignment",
+      "to_status": "assignment",
+      "request_id": null,
+      "step_id": null
+    },
+    {
+      "event_id": 24283,
+      "reason_code": "assignment_queued",
+      "from_status": "assignment",
+      "to_status": "assignment",
+      "request_id": null,
+      "step_id": null
+    },
+    {
+      "event_id": 24284,
+      "reason_code": "handoff_structured",
+      "from_status": "review",
+      "to_status": "review",
+      "request_id": null,
+      "step_id": null
+    }
+  ]
+}

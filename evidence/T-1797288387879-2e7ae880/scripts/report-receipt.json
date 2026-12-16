@@ -1,0 +1,23 @@
+{
+  "task_id": "T-1797288387879-2e7ae880",
+  "step_id": "S-1797288387893-2f573434",
+  "snapshot_id": "0112b5ba221694a1",
+  "evidence_path": "evidence/T-1797288387879-2e7ae880",
+  "evidence_hash": "sha256:d5aa7243f07f7e8ab71eaff8132fd07648acb00ecbea30daffa25ddb775bd748",
+  "report_request_id": "report-t1797288387879-2e7ae880-r1",
+  "report_response": {
+    "task_id": "T-1797288387879-2e7ae880",
+    "status": "review",
+    "request_id": "report-t1797288387879-2e7ae880-r1",
+    "snapshot_id": "0112b5ba221694a1",
+    "step_id": "S-1797288387893-2f573434",
+    "change_ids": [
+      "CA-fd7c1e84b1888f514658051e"
+    ],
+    "completed_assignment_ids": [
+      "A-ea1d89562da35357c6ee5908"
+    ],
+    "assignment_id": "A-2693655f50de1b31da6b1ad3",
+    "remediation_step_id": null
+  }
+}

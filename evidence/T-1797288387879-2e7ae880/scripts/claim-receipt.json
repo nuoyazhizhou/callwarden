@@ -1,0 +1,53 @@
+{
+  "task_id": "T-1797288387879-2e7ae880",
+  "step_id": "S-1797288387893-2f573434",
+  "register": {
+    "agent_id": "wb-executor-t1797288-2e7a",
+    "status": "registered",
+    "agent_instance_id": "inst-wb-executor-t1797288-2e7a-20261214",
+    "session_id": "sess-wb-executor-t1797288-2e7a-20261214",
+    "role": "executor"
+  },
+  "lease": {
+    "lease_id": "L-06e988fbc9659023",
+    "fencing_counter": 1,
+    "acquired_at": 1797321707.0,
+    "expires_at": 1797328907.0,
+    "role": "executor",
+    "task_id": "T-1797288387879-2e7ae880"
+  },
+  "claim": {
+    "task_id": "T-1797288387879-2e7ae880",
+    "status": "in_progress",
+    "claimed_by": "sess-wb-executor-t1797288-2e7a-20261214",
+    "claim_recovered": false,
+    "assignment_id": "A-ea1d89562da35357c6ee5908",
+    "step_id": "S-1797288387893-2f573434",
+    "step_index": 0,
+    "action": "fix",
+    "target_file": "rust_ext/src/daemon/task_loop/next_action.rs",
+    "target_symbol": "evaluate_next_action_inner",
+    "check_items": "AC1 建立 24169→24172→24180→24182→24183 同型隔离用例，含空 source_findings、相同及不同 snapshot；以真实关联的整改、上报和 verdict 事件区分前后轮。\nAC2 原 PASS 留作历史。完整来源整改已重新上报且无本轮有效 verdict 时 READY/REVIEW，核对 Reviewer 合同、assignment、bundle 和 handoff 一致。新独立 PASS 后才允许投影 ADJUDICATE，重复读无写入。\nAC3 覆盖二次退回、来源缺失错绑、未完成步骤、活动租约、常规 PASS、Reviewer BLOCK、无步骤及无关任务，异常沿用 fail closed。禁止按时间或快照值单独判定。\nAC4 在隔离环境核对接受与 apply/close 不会依据旧 PASS 放行。若需改动其他门禁，保留证据、阻断并单独重规划。禁止在原单试写、重复退回或改变角色授权。\nWhitelist: rust_ext/src/daemon/task_loop/next_action.rs;rust_ext/src/daemon/task_loop/next_action_test.rs",
+    "step_status": "in_progress",
+    "task_title": "rust_ext/src/daemon/task_loop/next_action.rs:evaluate_next_action_inner fix 裁决退回整改后旧 PASS 遮蔽新 Reviewer 派工",
+    "role_contract": {
+      "contract_id": "RC-T-1797288387879-2e7ae880-executor-0",
+      "task_id": "T-1797288387879-2e7ae880",
+      "role": "executor",
+      "skill_id": "none",
+      "skill_version": "",
+      "prompt_template_id": "cw.aprime.executor.startup.v4",
+      "prompt_hash": "sha256:bdae65f57cc8d1a632bfcdb4be80f4b7574845c2cb01f1cfc762899f481e8155",
+      "allowed_paths": "rust_ext/src/daemon/task_loop/next_action.rs;rust_ext/src/daemon/task_loop/next_action_test.rs",
+      "forbidden_paths": "Outside whitelist, lock or authority changes, MCP writes, direct SQL, original task mutations, production assets, shared refresh, deployment or restart.",
+      "commands": "Read-only inspections and isolated Rust next_action and task-loop regression tests using a private CARGO_TARGET_DIR. No production activity.",
+      "acceptance_checks": "AC1 建立 24169→24172→24180→24182→24183 同型隔离用例，含空 source_findings、相同及不同 snapshot；以真实关联的整改、上报和 verdict 事件区分前后轮。\nAC2 原 PASS 留作历史。完整来源整改已重新上报且无本轮有效 verdict 时 READY/REVIEW，核对 Reviewer 合同、assignment、bundle 和 handoff 一致。新独立 PASS 后才允许投影 ADJUDICATE，重复读无写入。\nAC3 覆盖二次退回、来源缺失错绑、未完成步骤、活动租约、常规 PASS、Reviewer BLOCK、无步骤及无关任务，异常沿用 fail closed。禁止按时间或快照值单独判定。\nAC4 在隔离环境核对接受与 apply/close 不会依据旧 PASS 放行。若需改动其他门禁，保留证据、阻断并单独重规划。禁止在原单试写、重复退回或改变角色授权。",
+      "required_evidence": "Pinned commit, isolated regression evidence for AC1-4, event chronology, independent Reviewer and Adjudicator.",
+      "handoff_to": "reviewer",
+      "independence": "required",
+      "revision": 1,
+      "created_by": "S-1-5-21-1583625257-826939952-3615027596-1001"
+    }
+  },
+  "role_session_handle": "wb-executor-t1797288-2e7a"
+}

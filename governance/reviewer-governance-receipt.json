@@ -1,0 +1,66 @@
+{
+  "task_id": "T-1797288387879-2e7ae880",
+  "step_id": "S-1797288387893-2f573434",
+  "dispatch_id": "DISP-T-1797288387879-2e7ae880-review-r1",
+  "reviewer_identity": {
+    "agent_id": "wb-reviewer-t1797288-2e7a",
+    "agent_instance_id": "inst-wb-reviewer-t1797288-2e7a-20261215",
+    "session_id": "sess-wb-reviewer-t1797288-2e7a-20261215",
+    "model_id": "sage-2.1-flash",
+    "role": "reviewer",
+    "independence": "与 executor（wb-executor-t1797288-2e7a / inst-wb-executor-t1797288-2e7a-20261214 / sess-wb-executor-t1797288-2e7a-20261214）五字段完全不同"
+  },
+  "code_revision": "42d09f394e306e482e7add1ed1e3f7fd1851c859",
+  "baseline_revision": "499d19cdcabf8f5929d6db39b62f2ed3e9376a8b",
+  "contracts": {
+    "task_contract": "TC-T-1797288387879-2e7ae880 rev1 sha256:4ddfd30fe2f5b275d3388c676a62ed6a59243e3b781d8dba836acb2f5dc919e1（复算 MATCH）",
+    "role_contract": "rcr-T-1797288387879-2e7ae880-reviewer-r1 rev1 sha256:dd59ec664d4a668c8030e708e2545703e19e240f8d169f3642df8ef3d961efe0（复算 MATCH）",
+    "prompt_hash": "sha256:3adafdad4369812a02376ce09782bf57f2ab192e3455ee24d7c9f51b64d90814（daemon 读回一致）"
+  },
+  "verdict": {
+    "rpc": "verdict.submit",
+    "request_id": "verdict-t1797288387879-2e7ae880-r1",
+    "verdict_id": "V-40f56c9a8b4770fe1322157c",
+    "event_id": 1352,
+    "phase": "blind_first_pass",
+    "overall": "pass",
+    "snapshot_id": "0112b5ba221694a1",
+    "view_manifest_hash": "sha256:1abfd3743913905fe35877350e22d9b06e2f60a8da074ce2976bb3cc0e53e9ae",
+    "findings_count": 1,
+    "findings": "1 条 🟡 suggestion（owner_route=planner）：task_collab_lifecycle_apply.rs require_verdict_or_waiver 旧 PASS 放行风险，pre-existing，按 work order AC4 预设分支转独立重规划"
+  },
+  "handoff": {
+    "rpc": "task.handoff",
+    "request_id": "handoff-t1797288387879-2e7ae880-reviewer-r1",
+    "event_id": 24295,
+    "outcome": "reviewer_pass",
+    "from_role": "reviewer",
+    "next_role": "adjudicator",
+    "next_action": "adjudicate_current_verdict",
+    "independence_requirement": "required",
+    "replayed": false
+  },
+  "lease": {
+    "acquire": "L-dcc65fa44471a507 fencing_counter=2（首把 L-d8a2aea8ebee9e9b fencing=1 因脚本异常未使用，经 daemon stale 回收机制原子回收）",
+    "release": "status=released fencing_counter=2 released_at=1797328779.0"
+  },
+  "final_projection": {
+    "lifecycle_status": "review",
+    "workflow_status": "adjudication_pending",
+    "decision": "READY",
+    "action": "ADJUDICATE",
+    "required_role": "adjudicator",
+    "next_role": "adjudicator",
+    "next_action": "adjudicate_current_verdict",
+    "review_state": "passed",
+    "verdict_id": "V-40f56c9a8b4770fe1322157c"
+  },
+  "isolated_verification": {
+    "worktree": "C:/git_work/cw-review-t1797288387879（detached @42d09f39，自建）",
+    "cargo_target_dir": "私有 target-review",
+    "next_action_test": "64 passed / 0 failed",
+    "task_loop": "294 passed / 0 failed",
+    "evidence_hash_recompute": "report 时刻承诺 sha256:d5aa7243... 精确复算 MATCH（report 后 handoff/release 产物导致的漂移已解释）",
+    "req15_chain_verified": "24169 PASS V-85d84ce6956f7007a1c3c993 / 24172 adjudicator_returned / 24180 reported req-p3b-r3-report-01a2752f / 24182 reviewer 入队 / 24183 handoff_structured envelope 五字段与检测逻辑同型匹配；remediation step S-4d42b28575ddb869257677d8 status=done metadata source_outcome=adjudicator_returned source_verdict_id=V-85d84ce6956f7007a1c3c993"
+  }
+}

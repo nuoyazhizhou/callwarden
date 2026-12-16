@@ -1,0 +1,22 @@
+{
+ "batchA_unique": 64,
+ "batchB_unique": 294,
+ "batchB_next_action_subset": 64,
+ "batchA_equals_batchB_subset": true,
+ "new12_all_ok": true,
+ "new12_bad": [],
+ "new12_statuses": {
+  "daemon::task_loop::next_action_test::adjudicator_returned_pass_with_completed_remediation_returns_to_reviewer": "ok",
+  "daemon::task_loop::next_action_test::new_independent_pass_with_same_snapshot_projects_adjudicate": "ok",
+  "daemon::task_loop::next_action_test::new_independent_pass_with_different_snapshot_projects_adjudicate": "ok",
+  "daemon::task_loop::next_action_test::second_adjudicator_return_consumes_new_pass_and_returns_to_reviewer": "ok",
+  "daemon::task_loop::next_action_test::remediation_bound_to_other_verdict_does_not_consume_pass": "ok",
+  "daemon::task_loop::next_action_test::reviewer_blocked_outcome_remediation_does_not_consume_pass": "ok",
+  "daemon::task_loop::next_action_test::incomplete_remediation_step_does_not_consume_pass": "ok",
+  "daemon::task_loop::next_action_test::report_without_handoff_does_not_consume_pass": "ok",
+  "daemon::task_loop::next_action_test::handoff_for_another_report_does_not_consume_pass": "ok",
+  "daemon::task_loop::next_action_test::active_non_reviewer_lease_still_waits_despite_consumed_pass": "ok",
+  "daemon::task_loop::next_action_test::unrelated_task_remediation_does_not_consume_pass": "ok",
+  "daemon::task_loop::next_action_test::reviewer_blocked_remediation_does_not_shadow_later_pass_adjudicate": "ok"
+ }
+}
