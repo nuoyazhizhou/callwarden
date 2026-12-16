@@ -1,0 +1,55 @@
+{
+  "ok": true,
+  "result": {
+    "task_id": "T-1797319854579-97f1d64c",
+    "contract_id": "TC-T-1797319854579-97f1d64c",
+    "revision": 1,
+    "contract_hash": "sha256:e862f944935db77113acdf95c6fdb94dc1a814853891c5af8a0c7c4f678d0e33",
+    "created_by": "S-1-5-21-1583625257-826939952-3615027596-1001",
+    "created_at": 1797319854.6388721,
+    "envelope": {
+      "acceptance_clauses": [
+        "AC1 TOOLS.md 的基准报告在干净检出可用。链接已跟踪的原始数据和生成脚本，说明可选本地生成物，不能依赖 gitignored 的报告文件。\nAC2 docs/architecture.md 改用实际 HTTPS+mTLS 传输实现和启动器路径，核对源码符号。清掉该段中已移除的 transport.rs 和 UDS/NamedPipe 主通路描述。\nAC3 在无忽略文件的干净导出核验两处路径、符号与 Markdown 链接，复查治理文档与模板测试。其余基线差异另记，禁止放宽校验器或改测试。\nWhitelist: TOOLS.md;docs/architecture.md\nC:/Users/wanpi/.codex/visualizations/2026/12/09/01a25a3e-2bb8-7f72-8c0d-c1d197dc56c8/P3-C/lead-followup/OBS-001/brief.md SHA256 8f7c0686fbda8169b1d4320e79c4af8cb5a65b3accb85245653c1ff6cd62f6b3"
+      ],
+      "allowed_edit_scope": {
+        "files": [
+          "TOOLS.md"
+        ],
+        "generated_from": "task steps",
+        "symbols": []
+      },
+      "contract_id": "TC-T-1797319854579-97f1d64c",
+      "dependencies": [],
+      "handoff": {
+        "from": "executor",
+        "independence_requirement": "required",
+        "to": "reviewer"
+      },
+      "identity_policy": "legacy_identity_v1",
+      "interfaces": {
+        "rpc": "task.create",
+        "task_id": "T-1797319854579-97f1d64c"
+      },
+      "objective": {
+        "description": "REQ-15 | OBS-001 | 来源 T-1797300807963-f52d2118\nP3-C 观察项 F-P3C-OBS-001。仅修复两个当前入口的基线断链及必要的相邻事实说明。不得改生成工具、测试、治理规则或运行时。\n基线 902e040c5ca385e3917d1ba1c3f006dc8fd66399。冻结说明 C:/Users/wanpi/.codex/visualizations/2026/12/09/01a25a3e-2bb8-7f72-8c0d-c1d197dc56c8/P3-C/lead-followup/OBS-001/brief.md SHA256 sha256:8f7c0686fbda8169b1d4320e79c4af8cb5a65b3accb85245653c1ff6cd62f6b3。独立实施和评审，未授权部署。",
+        "source": "task.create",
+        "statement": "TOOLS.md:脚本与报告 fix F-P3C-OBS-001 修正基准报告及传输实现两处旧引用"
+      },
+      "profile": "code_change",
+      "revision": 1,
+      "risks": [
+        {
+          "id": "governance",
+          "statement": "partial projection is forbidden"
+        }
+      ],
+      "rollback": {
+        "strategy": "append-only historical records; failed transaction rolls back"
+      },
+      "source": {
+        "kind": "task.create",
+        "task_id": "T-1797319854579-97f1d64c"
+      }
+    }
+  }
+}

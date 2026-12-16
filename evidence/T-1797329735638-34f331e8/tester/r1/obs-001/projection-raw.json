@@ -1,0 +1,80 @@
+{
+  "ok": true,
+  "method": "task.governance_projection.get",
+  "params": {
+    "task_id": "T-1797319854579-97f1d64c"
+  },
+  "result": {
+    "task_id": "T-1797319854579-97f1d64c",
+    "status": "closed",
+    "lifecycle_status": "closed",
+    "workflow_status": "completed",
+    "current_role": null,
+    "next_role": "complete",
+    "next_action": "finalize",
+    "review": {
+      "state": "not_in_review"
+    },
+    "blocking_reasons": [],
+    "decision": "COMPLETE",
+    "action": "NONE",
+    "governance": {
+      "task_id": "T-1797319854579-97f1d64c",
+      "lifecycle_status": "closed",
+      "workflow_status": "completed",
+      "current_role": null,
+      "next_role": "complete",
+      "next_action": "finalize",
+      "review": {
+        "state": "not_in_review"
+      },
+      "blocking_reasons": [],
+      "prerequisites": [],
+      "decision": "COMPLETE",
+      "action": "NONE"
+    },
+    "task_contract": {
+      "contract_id": "TC-T-1797319854579-97f1d64c",
+      "revision": 1,
+      "hash": "sha256:e862f944935db77113acdf95c6fdb94dc1a814853891c5af8a0c7c4f678d0e33",
+      "normalization_version": "verdict-normalization/v1",
+      "normalization_rules_hash": "sha256:b41cbdb3f2882b3efc0fbbbddfb4fd5b40e23549cdbeb49af2dec798184b0e8d",
+      "created_by": "S-1-5-21-1583625257-826939952-3615027596-1001",
+      "created_at": 1797319854.6388721
+    },
+    "current_step": {
+      "diagnosis": "no_steps"
+    },
+    "reviewer_role_contract": {
+      "contract_id": "RC-T-1797319854579-97f1d64c-reviewer-1",
+      "revision": 1,
+      "prompt_template_id": "cw.aprime.reviewer.startup.v5",
+      "prompt_hash": "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3",
+      "independence": "required",
+      "role_contract_hash": "sha256:054e1d926c7f22a8ee2ddea48ebfa3d07cb7fba15366e2189c98bb0b21a4246b",
+      "role_contract_revision": 1,
+      "role_contract_revision_id": "rcr-T-1797319854579-97f1d64c-reviewer-r1",
+      "role_contract_lineage_id": "rcl-T-1797319854579-97f1d64c-reviewer"
+    },
+    "normalization_rules": {
+      "rule_set_id": "verdict-normalization/v1",
+      "version": "verdict-normalization/v1",
+      "rules_hash": "sha256:b41cbdb3f2882b3efc0fbbbddfb4fd5b40e23549cdbeb49af2dec798184b0e8d",
+      "created_at": "2026-08-20T06:03:29.856Z",
+      "revoked": false
+    },
+    "verdicts": [
+      {
+        "verdict_id": "V-76700c4a07956b2f281bfb68",
+        "overall": "pass",
+        "normalized_state": "verdict-normalization/v1",
+        "submitted_at": 1797325311.0
+      }
+    ],
+    "review_input_snapshot": {
+      "snapshot_id": "0112b5ba221694a1",
+      "evidence_path": "C:/Users/wanpi/WorkBuddy/Worktrees/callwarden/master-aa37a096/evidence/T-1797319854579-97f1d64c/evidence-summary.md"
+    },
+    "lease_raw_token_omitted": true
+  }
+}

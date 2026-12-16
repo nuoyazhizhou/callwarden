@@ -1,0 +1,31 @@
+{
+  "ok": true,
+  "channel": "CLI: python cw.py lease release（cwd=C:/git_work/callwarden，与 acquire 同通道）",
+  "cli_attempts": [
+    {
+      "note": "首次尝试在错误 cwd（WorkBuddy worktree master-06e1bb83）下运行，报 workspace 绑定错误 E_PRINCIPAL_WORKSPACE_FORBIDDEN（principal pr_3a44c53b7e68ebee1e2cd1fe41829604 未获 workspace 60 / instance 7bb82b585eba3851 授权）；属 CLI workspace 解析问题，未产生任何治理副作用",
+      "exit_code": 2
+    },
+    {
+      "note": "改在 C:/git_work/callwarden cwd 下运行（与 acquire 相同通道），释放成功",
+      "exit_code": 0
+    }
+  ],
+  "result": {
+    "ok": true,
+    "lease_id": "L-36c8df9758d1a865",
+    "task_id": "T-1797389700468-db582ca4",
+    "role": "executor",
+    "fencing_counter": 2,
+    "released_at": 1797403942.0,
+    "status": "released"
+  },
+  "note_c24_normalization": "release 回执 role=executor 为 daemon C-24 归一化（tester→executor 治理作用域）后的落库角色；请求 role=tester",
+  "identity": {
+    "agent_id": "workbuddy-r3-tester-20261215",
+    "agent_instance_id": "workbuddy-r3-tester-inst-20261215",
+    "session_id": "sess-r3-tester-20261215-01",
+    "model_id": "Sage-S2.1-Flash",
+    "role": "tester"
+  }
+}

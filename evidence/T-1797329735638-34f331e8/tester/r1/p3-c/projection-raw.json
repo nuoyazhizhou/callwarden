@@ -1,0 +1,80 @@
+{
+  "ok": true,
+  "method": "task.governance_projection.get",
+  "params": {
+    "task_id": "T-1797300807963-f52d2118"
+  },
+  "result": {
+    "task_id": "T-1797300807963-f52d2118",
+    "status": "closed",
+    "lifecycle_status": "closed",
+    "workflow_status": "completed",
+    "current_role": null,
+    "next_role": "complete",
+    "next_action": "finalize",
+    "review": {
+      "state": "not_in_review"
+    },
+    "blocking_reasons": [],
+    "decision": "COMPLETE",
+    "action": "NONE",
+    "governance": {
+      "task_id": "T-1797300807963-f52d2118",
+      "lifecycle_status": "closed",
+      "workflow_status": "completed",
+      "current_role": null,
+      "next_role": "complete",
+      "next_action": "finalize",
+      "review": {
+        "state": "not_in_review"
+      },
+      "blocking_reasons": [],
+      "prerequisites": [],
+      "decision": "COMPLETE",
+      "action": "NONE"
+    },
+    "task_contract": {
+      "contract_id": "TC-T-1797300807963-f52d2118",
+      "revision": 1,
+      "hash": "sha256:49e11e9e4a595d60d87a910ae75fa060bf034178530a7528016d500654393b99",
+      "normalization_version": "verdict-normalization/v1",
+      "normalization_rules_hash": "sha256:b41cbdb3f2882b3efc0fbbbddfb4fd5b40e23549cdbeb49af2dec798184b0e8d",
+      "created_by": "S-1-5-21-1583625257-826939952-3615027596-1001",
+      "created_at": 1797300808.0831223
+    },
+    "current_step": {
+      "diagnosis": "no_steps"
+    },
+    "reviewer_role_contract": {
+      "contract_id": "RC-T-1797300807963-f52d2118-reviewer-1",
+      "revision": 1,
+      "prompt_template_id": "cw.aprime.reviewer.startup.v5",
+      "prompt_hash": "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3",
+      "independence": "required",
+      "role_contract_hash": "sha256:4b5316af41260320b141d64d8ae8e2df48e173542e17a48fa2444bdc13e03e81",
+      "role_contract_revision": 1,
+      "role_contract_revision_id": "rcr-T-1797300807963-f52d2118-reviewer-r1",
+      "role_contract_lineage_id": "rcl-T-1797300807963-f52d2118-reviewer"
+    },
+    "normalization_rules": {
+      "rule_set_id": "verdict-normalization/v1",
+      "version": "verdict-normalization/v1",
+      "rules_hash": "sha256:b41cbdb3f2882b3efc0fbbbddfb4fd5b40e23549cdbeb49af2dec798184b0e8d",
+      "created_at": "2026-08-20T06:03:29.856Z",
+      "revoked": false
+    },
+    "verdicts": [
+      {
+        "verdict_id": "V-a73e0926e0ca3535281d6f82",
+        "overall": "pass",
+        "normalized_state": "verdict-normalization/v1",
+        "submitted_at": 1797312054.0
+      }
+    ],
+    "review_input_snapshot": {
+      "snapshot_id": "8d84a30f7c40d5d4",
+      "evidence_path": "C:\\Users\\wanpi\\.codex\\visualizations\\2026\\12\\09\\01a25a3e-2bb8-7f72-8c0d-c1d197dc56c8\\P3-C\\evidence\\T-1797300807963-f52d2118\\evidence-manifest.json"
+    },
+    "lease_raw_token_omitted": true
+  }
+}

@@ -1,0 +1,139 @@
+{
+  "ok": true,
+  "method": "lease.list_events",
+  "params": {
+    "task_id": "T-1797300807963-f52d2118"
+  },
+  "result": [
+    {
+      "event_id": "EVT-b206989220dc3c1a",
+      "lease_id": "L-45ffb19bf4f21af7",
+      "task_id": "T-1797300807963-f52d2118",
+      "role": "executor",
+      "event_type": "acquire",
+      "fencing_counter": 1,
+      "event_at": 1797302083.0,
+      "actor_agent_id": "workbuddy-p3c-executor-20261214",
+      "actor_session_id": "workbuddy-p3c-executor-sess-20261214",
+      "actor_model_id": "DeepSeek-V4.1-Flash",
+      "detail": "acquired, expires_at=1797302983.0"
+    },
+    {
+      "event_id": "EVT-28c552a6e8c93d12",
+      "lease_id": "L-45ffb19bf4f21af7",
+      "task_id": "T-1797300807963-f52d2118",
+      "role": "executor",
+      "event_type": "release",
+      "fencing_counter": 1,
+      "event_at": 1797302084.0,
+      "actor_agent_id": "workbuddy-p3c-executor-20261214",
+      "actor_session_id": "workbuddy-p3c-executor-sess-20261214",
+      "actor_model_id": "DeepSeek-V4.1-Flash",
+      "detail": "released at 1797302084.0"
+    },
+    {
+      "event_id": "EVT-910b2e330870a7d9",
+      "lease_id": "L-79a69a6c03ce97e3",
+      "task_id": "T-1797300807963-f52d2118",
+      "role": "executor",
+      "event_type": "acquire",
+      "fencing_counter": 2,
+      "event_at": 1797307986.0,
+      "actor_agent_id": "workbuddy-p3c-executor-20261214",
+      "actor_session_id": "workbuddy-p3c-executor-sess-20261214",
+      "actor_model_id": "DeepSeek-V4.1-Flash",
+      "detail": "acquired, expires_at=1797308886.0"
+    },
+    {
+      "event_id": "EVT-5d8ba8cdd83e4f52",
+      "lease_id": "L-79a69a6c03ce97e3",
+      "task_id": "T-1797300807963-f52d2118",
+      "role": "executor",
+      "event_type": "release",
+      "fencing_counter": 2,
+      "event_at": 1797307988.0,
+      "actor_agent_id": "workbuddy-p3c-executor-20261214",
+      "actor_session_id": "workbuddy-p3c-executor-sess-20261214",
+      "actor_model_id": "DeepSeek-V4.1-Flash",
+      "detail": "released at 1797307988.0"
+    },
+    {
+      "event_id": "EVT-1b75c6eac4681048",
+      "lease_id": "L-e4476951327c3d86",
+      "task_id": "T-1797300807963-f52d2118",
+      "role": "reviewer",
+      "event_type": "acquire",
+      "fencing_counter": 1,
+      "event_at": 1797310178.0,
+      "actor_agent_id": "workbuddy-p3c-reviewer-20261214",
+      "actor_session_id": "sess-20261214-reviewer-01",
+      "actor_model_id": "sage-2.1-flash",
+      "detail": "acquired, expires_at=1797313778.0"
+    },
+    {
+      "event_id": "EVT-60602e2c597a59bb",
+      "lease_id": "L-e4476951327c3d86",
+      "task_id": "T-1797300807963-f52d2118",
+      "role": "reviewer",
+      "event_type": "release",
+      "fencing_counter": 1,
+      "event_at": 1797313036.0,
+      "actor_agent_id": "workbuddy-p3c-reviewer-20261214",
+      "actor_session_id": "sess-20261214-reviewer-01",
+      "actor_model_id": "sage-2.1-flash",
+      "detail": "released at 1797313036.0"
+    },
+    {
+      "event_id": "EVT-8941c9d10364a2c0",
+      "lease_id": "L-eb0877c1c46efe33",
+      "task_id": "T-1797300807963-f52d2118",
+      "role": "adjudicator",
+      "event_type": "acquire",
+      "fencing_counter": 1,
+      "event_at": 1797316699.0,
+      "actor_agent_id": "workbuddy-p3c-adjudicator-20261214",
+      "actor_session_id": "sess-20261214-adjudicator-01",
+      "actor_model_id": "sage-2.1-flash",
+      "detail": "acquired, expires_at=1797317599.0"
+    },
+    {
+      "event_id": "EVT-f0c3aec325f3a0d3",
+      "lease_id": "L-eb0877c1c46efe33",
+      "task_id": "T-1797300807963-f52d2118",
+      "role": "adjudicator",
+      "event_type": "release",
+      "fencing_counter": 1,
+      "event_at": 1797316701.0,
+      "actor_agent_id": "workbuddy-p3c-adjudicator-20261214",
+      "actor_session_id": "sess-20261214-adjudicator-01",
+      "actor_model_id": "sage-2.1-flash",
+      "detail": "released at 1797316701.0"
+    },
+    {
+      "event_id": "EVT-977545352146702a",
+      "lease_id": "L-d644896487caeebf",
+      "task_id": "T-1797300807963-f52d2118",
+      "role": "reviewer",
+      "event_type": "acquire",
+      "fencing_counter": 2,
+      "event_at": 1797316752.0,
+      "actor_agent_id": "workbuddy-p3c-adjudicator-20261214",
+      "actor_session_id": "sess-20261214-adjudicator-01",
+      "actor_model_id": "sage-2.1-flash",
+      "detail": "acquired, expires_at=1797317652.0"
+    },
+    {
+      "event_id": "EVT-2a66028c2413c5b5",
+      "lease_id": "L-d644896487caeebf",
+      "task_id": "T-1797300807963-f52d2118",
+      "role": "reviewer",
+      "event_type": "release",
+      "fencing_counter": 2,
+      "event_at": 1797316756.0,
+      "actor_agent_id": "workbuddy-p3c-adjudicator-20261214",
+      "actor_session_id": "sess-20261214-adjudicator-01",
+      "actor_model_id": "sage-2.1-flash",
+      "detail": "released at 1797316756.0"
+    }
+  ]
+}

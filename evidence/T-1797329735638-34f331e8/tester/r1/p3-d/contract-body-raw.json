@@ -1,0 +1,55 @@
+{
+  "ok": true,
+  "result": {
+    "task_id": "T-1797319853748-666ccba4",
+    "contract_id": "TC-T-1797319853748-666ccba4",
+    "revision": 1,
+    "contract_hash": "sha256:70d7b7d93e903b930d46bdb901969b1cdac14df3c9e126045875c012a1b25391",
+    "created_by": "S-1-5-21-1583625257-826939952-3615027596-1001",
+    "created_at": 1797319853.8125553,
+    "envelope": {
+      "acceptance_clauses": [
+        "AC1 按动作定位当前指南和共享协议原节，使用已有标题/锚点，来源可追溯；首次返回必要原文，同会话相同范围和内容仅返回短回执，变化重发。缺失、歧义和越界拒绝或安全重读。\nAC2 仅显式启用且调用方可重置。工作区、会话、任务/步骤、角色、版本、命令/参数、内容变化或压缩后旧回执不得压掉新信息。只留必要元数据，不缓存秘密，不改历史。不能替代正式提示、原始证据或授权。\nAC3 主线独立可用，状态投影额外对接 P3-B 时仅在隔离副本组合验证。重复、变更、空值、同名标题、指纹失效、跨会话、路径逃逸、敏感字段与回退均有正负测试，零变更漏报。不得复制或提前合并 P3-B。\nAC4 同题四角色前后独立实测和重复读取对照，报告原文/摘要/去重及调用开销、首末输入、行为、加载范围、截断。出现缺测或结果变差如实标注。\nWhitelist: scripts/cw_context_session.py;tests/test_cw_context_session.py;docs/roles/context-usage.md\nC:/Users/wanpi/.codex/visualizations/2026/12/09/01a25a3e-2bb8-7f72-8c0d-c1d197dc56c8/P3-C/lead-followup/P3-D/brief.md SHA256 22867cb5f9b09ef540164dfaa40a81caad5428e5472bf088a0e6ad5dde9cfcad"
+      ],
+      "allowed_edit_scope": {
+        "files": [
+          "scripts/cw_context_session.py"
+        ],
+        "generated_from": "task steps",
+        "symbols": []
+      },
+      "contract_id": "TC-T-1797319853748-666ccba4",
+      "dependencies": [],
+      "handoff": {
+        "from": "executor",
+        "independence_requirement": "required",
+        "to": "reviewer"
+      },
+      "identity_policy": "legacy_identity_v1",
+      "interfaces": {
+        "rpc": "task.create",
+        "task_id": "T-1797319853748-666ccba4"
+      },
+      "objective": {
+        "description": "REQ-15 | P3-D | 来源 T-1797300807963-f52d2118\nP3-C 后续。交付显式启用的本地只读会话工具和隔离对照实验，为调用方减少重复返回。新文件独立实施，不能接管 P3-B，运行时接入和发布另议。\n基线 902e040c5ca385e3917d1ba1c3f006dc8fd66399。冻结说明 C:/Users/wanpi/.codex/visualizations/2026/12/09/01a25a3e-2bb8-7f72-8c0d-c1d197dc56c8/P3-C/lead-followup/P3-D/brief.md SHA256 sha256:22867cb5f9b09ef540164dfaa40a81caad5428e5472bf088a0e6ad5dde9cfcad。独立实施和评审，未授权部署。",
+        "source": "task.create",
+        "statement": "scripts/cw_context_session.py:新增 implement P3-D 按动作读取、会话内去重及同题对照"
+      },
+      "profile": "code_change",
+      "revision": 1,
+      "risks": [
+        {
+          "id": "governance",
+          "statement": "partial projection is forbidden"
+        }
+      ],
+      "rollback": {
+        "strategy": "append-only historical records; failed transaction rolls back"
+      },
+      "source": {
+        "kind": "task.create",
+        "task_id": "T-1797319853748-666ccba4"
+      }
+    }
+  }
+}

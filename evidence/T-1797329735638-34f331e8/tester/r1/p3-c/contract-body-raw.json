@@ -1,0 +1,55 @@
+{
+  "ok": true,
+  "result": {
+    "task_id": "T-1797300807963-f52d2118",
+    "contract_id": "TC-T-1797300807963-f52d2118",
+    "revision": 1,
+    "contract_hash": "sha256:49e11e9e4a595d60d87a910ae75fa060bf034178530a7528016d500654393b99",
+    "created_by": "S-1-5-21-1583625257-826939952-3615027596-1001",
+    "created_at": 1797300808.0831223,
+    "envelope": {
+      "acceptance_clauses": [
+        "AC1 常驻 AGENTS 目标 2000–2500 tokens，清理旧版本/阶段快照与现行 5% 断言，Req 15 可追溯。保留锁策略、CLI/MCP 边界、权威顺序、自动区及治理义务。未达实报。\nAC2 四份 docs/roles 稳定路径，按需引用单源；cw-task-loop、协议、手册、校验器和测试同步。保留 Planner 能力门槛、原始 bundle、精确回退、独立性、退回来源、只读发现。反例、断链及 P3-B 合成兼容验证。\nAC3 cw-alm 角色/派工/技能去重仅交隔离补丁，核对固定源 SHA、补丁 SHA、干净副本正反向应用、全套测试和临时 Codex 投影，不触宿主。\nAC4 四角色同题前后实测，分静态与真实首末输入、工具重复量和行为。交同版 JUnit、测试计划、负例、补丁与哈希清单。独立 Reviewer、Tester、Adjudicator 完成回读，原主理人复核前不集成。\n冻结说明 C:/Users/wanpi/.codex/visualizations/2026/12/09/01a25a3e-2bb8-7f72-8c0d-c1d197dc56c8/P3-C/brief.md sha256:0effae956708dcb25798c111a3f2213620a0cffe300cb7245166ac1e3f13e0fd\nWhitelist: AGENTS.md;TOOLS.md;docs/agent-lessons.md;docs/agent-usage-guide.md;docs/architecture.md;docs/role-loop-templates/README.md;docs/roles/history.md;docs/role-loop-templates/Callwarden 无人值守循环启动模板：Planner v1.md;docs/role-loop-templates/Callwarden 无人值守循环启动模板：Executor v4.md;docs/role-loop-templates/Callwarden 无人值守循环启动模板：Reviewer v4.md;docs/role-loop-templates/Callwarden 无人值守循环启动模板：Adjudicator v4.md;docs/roles/planner.md;docs/roles/executor.md;docs/roles/reviewer.md;docs/roles/adjudicator.md;.agents/skills/cw-task-loop/SKILL.md;.agents/skills/cw-task-loop/references/role-protocol.md;.agents/skills/cw-task-loop/references/user-guide.md;scripts/validate_template_compliance.py;tests/test_role_prompt_skill.py;tests/test_p3c_governance_docs.py"
+      ],
+      "allowed_edit_scope": {
+        "files": [
+          "AGENTS.md"
+        ],
+        "generated_from": "task steps",
+        "symbols": []
+      },
+      "contract_id": "TC-T-1797300807963-f52d2118",
+      "dependencies": [],
+      "handoff": {
+        "from": "executor",
+        "independence_requirement": "required",
+        "to": "reviewer"
+      },
+      "identity_policy": "legacy_identity_v1",
+      "interfaces": {
+        "rpc": "task.create",
+        "task_id": "T-1797300807963-f52d2118"
+      },
+      "objective": {
+        "description": "REQ-15 | P3-C | 用户指定单卡，外部 Executor 接手；无发布授权。\n冻结说明 C:/Users/wanpi/.codex/visualizations/2026/12/09/01a25a3e-2bb8-7f72-8c0d-c1d197dc56c8/P3-C/brief.md SHA256 sha256:0effae956708dcb25798c111a3f2213620a0cffe300cb7245166ac1e3f13e0fd。先核全文。\n主仓 499d19cdcabf8f5929d6db39b62f2ed3e9376a8b 建隔离候选，勿碰主树已有修改。cw-alm 3c93d93d0f71d4d845e2bcac3942e961053533cb 只读导出，提交经隔离验证的 cw-alm.patch 作验收附件，禁止以本单跨库写入。原单 P3-B T-1797237477509-aff9d8ac 未合并，保留其兼容性，禁止沿用旧 PASS 或代办原单。闭环后交原主理人另行复核，禁止推送/合并/安装/部署/重启。",
+        "source": "task.create",
+        "statement": "AGENTS.md:治理与角色协议 fix P3-C 精简常驻入口、统一四角色指南与 cw-alm 派工、校验器及同题复测"
+      },
+      "profile": "code_change",
+      "revision": 1,
+      "risks": [
+        {
+          "id": "governance",
+          "statement": "partial projection is forbidden"
+        }
+      ],
+      "rollback": {
+        "strategy": "append-only historical records; failed transaction rolls back"
+      },
+      "source": {
+        "kind": "task.create",
+        "task_id": "T-1797300807963-f52d2118"
+      }
+    }
+  }
+}

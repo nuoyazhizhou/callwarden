@@ -1,0 +1,87 @@
+{
+  "ok": true,
+  "method": "lease.list_events",
+  "params": {
+    "task_id": "T-1797319854579-97f1d64c"
+  },
+  "result": [
+    {
+      "event_id": "EVT-5d6ea740f5a5a2cd",
+      "lease_id": "L-4f7d34138b878442",
+      "task_id": "T-1797319854579-97f1d64c",
+      "role": "executor",
+      "event_type": "acquire",
+      "fencing_counter": 1,
+      "event_at": 1797320883.0,
+      "actor_agent_id": "workbuddy-obs001-executor-20261214",
+      "actor_session_id": "sess-20261214-obs001-executor-01",
+      "actor_model_id": "tencent-hunyuan-hy",
+      "detail": "acquired, expires_at=1797328083.0"
+    },
+    {
+      "event_id": "EVT-587d59688803ec55",
+      "lease_id": "L-4f7d34138b878442",
+      "task_id": "T-1797319854579-97f1d64c",
+      "role": "executor",
+      "event_type": "release",
+      "fencing_counter": 1,
+      "event_at": 1797321607.0,
+      "actor_agent_id": "workbuddy-obs001-executor-20261214",
+      "actor_session_id": "sess-20261214-obs001-executor-01",
+      "actor_model_id": "tencent-hunyuan-hy",
+      "detail": "released at 1797321607.0"
+    },
+    {
+      "event_id": "EVT-c5b1f55432a0af2f",
+      "lease_id": "L-e54a16ee4fbfd33a",
+      "task_id": "T-1797319854579-97f1d64c",
+      "role": "reviewer",
+      "event_type": "acquire",
+      "fencing_counter": 1,
+      "event_at": 1797324973.0,
+      "actor_agent_id": "callwarden-alm-reviewer",
+      "actor_session_id": "sess-obs001-reviewer-independent",
+      "actor_model_id": "tencent-hunyuan-hy",
+      "detail": "acquired, expires_at=1797328573.0"
+    },
+    {
+      "event_id": "EVT-9ba5302dbc7d9eaa",
+      "lease_id": "L-e54a16ee4fbfd33a",
+      "task_id": "T-1797319854579-97f1d64c",
+      "role": "reviewer",
+      "event_type": "release",
+      "fencing_counter": 1,
+      "event_at": 1797325410.0,
+      "actor_agent_id": "callwarden-alm-reviewer",
+      "actor_session_id": "sess-obs001-reviewer-independent",
+      "actor_model_id": "tencent-hunyuan-hy",
+      "detail": "released at 1797325410.0"
+    },
+    {
+      "event_id": "EVT-4e5408c5690f4239",
+      "lease_id": "L-a8786b04a3956dcf",
+      "task_id": "T-1797319854579-97f1d64c",
+      "role": "reviewer",
+      "event_type": "acquire",
+      "fencing_counter": 2,
+      "event_at": 1797327138.0,
+      "actor_agent_id": "callwarden-alm-adjudicator",
+      "actor_session_id": "sess-obs001-adjudicator-independent-1797325500",
+      "actor_model_id": "tencent-hunyuan-hy",
+      "detail": "acquired, expires_at=1797330738.0"
+    },
+    {
+      "event_id": "EVT-a674097f6df9f2b0",
+      "lease_id": "L-a8786b04a3956dcf",
+      "task_id": "T-1797319854579-97f1d64c",
+      "role": "reviewer",
+      "event_type": "release",
+      "fencing_counter": 2,
+      "event_at": 1797327267.0,
+      "actor_agent_id": "callwarden-alm-adjudicator",
+      "actor_session_id": "sess-obs001-adjudicator-independent-1797325500",
+      "actor_model_id": "tencent-hunyuan-hy",
+      "detail": "released at 1797327267.0"
+    }
+  ]
+}

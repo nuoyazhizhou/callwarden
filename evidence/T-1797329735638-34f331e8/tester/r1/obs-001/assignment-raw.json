@@ -1,0 +1,45 @@
+{
+  "ok": true,
+  "method": "task.assignment.status",
+  "params": {
+    "task_id": "T-1797319854579-97f1d64c"
+  },
+  "result": {
+    "task_id": "T-1797319854579-97f1d64c",
+    "assignments": [
+      {
+        "assignment_id": "A-6d4b63617f8050699576951a",
+        "task_id": "T-1797319854579-97f1d64c",
+        "step_id": "S-1797319854589-98961ef0",
+        "role": "executor",
+        "status": "completed",
+        "holder_agent_id": "S-1-5-21-1583625257-826939952-3615027596-1001",
+        "holder_session_id": "sess-20261214-obs001-executor-01",
+        "holder_model_id": "tencent-hunyuan-hy",
+        "queued_at": 1797319854.5791135,
+        "claimed_at": 1797320889.9353347,
+        "last_heartbeat_at": 1797320889.9353347,
+        "source_request_id": "task.create:T-1797319854579-97f1d64c",
+        "source_event_id": null,
+        "last_event_id": 24272
+      },
+      {
+        "assignment_id": "A-ffea942f28f39c65a673847a",
+        "task_id": "T-1797319854579-97f1d64c",
+        "step_id": "S-1797319854589-98961ef0",
+        "role": "reviewer",
+        "status": "completed",
+        "holder_agent_id": "",
+        "holder_session_id": "",
+        "holder_model_id": "",
+        "queued_at": 1797321428.579794,
+        "claimed_at": null,
+        "last_heartbeat_at": null,
+        "source_request_id": "req-23ddcccddf64",
+        "source_event_id": null,
+        "last_event_id": 24292
+      }
+    ],
+    "current_assignment": null
+  }
+}
