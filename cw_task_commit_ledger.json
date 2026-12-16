@@ -6863,5 +6863,31 @@
     "verified_status": "独立 Reviewer PASS（0 findings）。Adjudicator apply/close，closed/completed/COMPLETE，双租约 released。32 项 Python、103 项 Rust 和基线、候选、同库存储回滚三个隔离阶段通过。",
     "note": "当前生产 MCP 使用主工作树，候选保留在隔离分支。CG-D3 在途，未发布、全量刷新或快进主工作树。回滚使用仍可识别 v5 的 289dfa92 基线，已存在的 v1/v4/v5 可继续编译，CLI/split 恢复 v1，MCP 恢复旧默认空 pin。独立 evidence/snapshot gate 无单列评估结果。",
     "updated_at": "2026-12-12"
+  },
+  "t1797063018230_default_role_contract_v5_integration_20261215": {
+    "task_id": "T-1797063018230-389e8194",
+    "baseline": "289dfa920b0202fd398db1ecf56baf24510b5272",
+    "candidate_commit": "acf331da6229d7b045778bc477cf851099490344",
+    "ledger_closure_commit": "51d5d91a1a8d4f65409bd22f7b28bba8ffd0a749",
+    "merge_commit": "161527ee778fe1d9c82d14ae8d663a0ff81db045",
+    "merge_parents": [
+      "25dbe2b91a80f923c5a80ea7ea0ac9a79885c33e",
+      "51d5d91a1a8d4f65409bd22f7b28bba8ffd0a749"
+    ],
+    "candidate_parent": "289dfa920b0202fd398db1ecf56baf24510b5272",
+    "branch": "codex/default-contract-v5",
+    "files": [
+      "cli/main.py",
+      "rust_ext/src/daemon/task_collab_planning.rs",
+      "server/tools/tools_task.py",
+      "tests/test_tools_task_create_workspace_params.py",
+      "cw_task_commit_ledger.json"
+    ],
+    "reviewer_verdict_id": "V-f527e00d98a60d169d0288d6",
+    "task_status": "closed / workflow completed / COMPLETE（分支内治理闭环 2026-12-12；本条目补记集成）",
+    "dedup_check": "追加前扫描主线台账 348 个顶层键：无 T-1797063018230 集成等价记录（仅有分支内 new_in_branch 条目，随合并 union 带入）；本条目为唯一追加；旧记录字节原样保留",
+    "verified_status": "合并 161527ee 干净合入（唯一冲突 cw_task_commit_ledger.json 以 union 解决，25 行纯新增）；三面（cli/main.py:15591、task_collab_planning.rs:20、tools_task.py:88）均已绑定 cw.aprime.executor.startup.v5；v5 hash 705520c2… 与 master manifest 一致；tests/test_tools_task_create_workspace_params.py 12/12 通过；Rust 侧为模板 ID/哈希字符串替换，编译验证留待下次获准部署构建",
+    "recorded_by": "wb-p1vg-adjudicator-20261215 / wb-p1vg-adjudicator-inst-20261215 / sess-wb-p1vg-adjudicator-20261215-c4e8a71d",
+    "recorded_at": "2026-12-15"
   }
 }
