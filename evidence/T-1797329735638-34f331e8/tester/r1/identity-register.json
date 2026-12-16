@@ -1,0 +1,21 @@
+{
+  "ok": true,
+  "identity": {
+    "agent_id": "workbuddy-r3-tester-20261215",
+    "agent_instance_id": "workbuddy-r3-tester-inst-20261215",
+    "session_id": "sess-r3-tester-20261215-01",
+    "model_id": "Sage-S2.1-Flash",
+    "role": "tester"
+  },
+  "result": {
+    "agent_id": "workbuddy-r3-tester-20261215",
+    "status": "registered",
+    "owner_key": "S-1-5-21-1583625257-826939952-3615027596-1001",
+    "agent_instance_id": "workbuddy-r3-tester-inst-20261215",
+    "client_id": "",
+    "provider": "",
+    "model_id": "Sage-S2.1-Flash",
+    "session_id": "sess-r3-tester-20261215-01",
+    "role": "tester"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "ok": true,
+  "channel": "CLI: python cw.py lease acquire (cwd C:/git_work/callwarden)",
+  "requested_role": "tester",
+  "note_c24_normalization": "daemon 按 C-24 将 tester 归一化为 executor 治理作用域（回执 role 字段=executor），已知行为",
+  "result": {
+    "ok": true,
+    "lease_id": "L-36c8df9758d1a865",
+    "task_id": "T-1797389700468-db582ca4",
+    "role": "executor",
+    "token": "[REDACTED]",
+    "fencing_counter": 2,
+    "acquired_at": 1797401205.0,
+    "expires_at": 1797404805.0,
+    "lease_token": "[REDACTED]"
+  },
+  "duplicate_acquire_check": {
+    "ok": false,
+    "reason": {
+      "code": "E_LEASE_ACTIVE_EXISTS",
+      "message": "task=T-1797389700468-db582ca4 role=executor 已有未过期 lease (L-36c8df9758d1a865, expires_at=1797404805.0)"
+    },
+    "interpretation": "重复 acquire 被拒绝，证明本 tester 租约在daemon 侧真实活跃"
+  },
+  "identity": {
+    "agent_id": "workbuddy-r3-tester-20261215",
+    "agent_instance_id": "workbuddy-r3-tester-inst-20261215",
+    "session_id": "sess-r3-tester-20261215-01",
+    "model_id": "Sage-S2.1-Flash",
+    "role": "tester"
+  }
+}

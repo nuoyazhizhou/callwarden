@@ -1,0 +1,61 @@
+{
+  "ok": true,
+  "method": "task.assignment.status",
+  "params": {
+    "task_id": "T-1797319853748-666ccba4"
+  },
+  "result": {
+    "task_id": "T-1797319853748-666ccba4",
+    "assignments": [
+      {
+        "assignment_id": "A-27b8503af04913bf21ecfc8d",
+        "task_id": "T-1797319853748-666ccba4",
+        "step_id": "S-1797319853759-671b6e48",
+        "role": "executor",
+        "status": "completed",
+        "holder_agent_id": "S-1-5-21-1583625257-826939952-3615027596-1001",
+        "holder_session_id": "workbuddy-p3d-executor-sess-39b9f6e290c2",
+        "holder_model_id": "sage-2.1-flash",
+        "queued_at": 1797319853.7483113,
+        "claimed_at": 1797320765.5698678,
+        "last_heartbeat_at": 1797320765.5698678,
+        "source_request_id": "task.create:T-1797319853748-666ccba4",
+        "source_event_id": null,
+        "last_event_id": 24278
+      },
+      {
+        "assignment_id": "A-683d4a90cb49bb31da9897e3",
+        "task_id": "T-1797319853748-666ccba4",
+        "step_id": "S-1797319853759-671b6e48",
+        "role": "reviewer",
+        "status": "completed",
+        "holder_agent_id": "",
+        "holder_session_id": "",
+        "holder_model_id": "",
+        "queued_at": 1797323858.613464,
+        "claimed_at": null,
+        "last_heartbeat_at": null,
+        "source_request_id": "req-bb0399b80b3b",
+        "source_event_id": null,
+        "last_event_id": 24286
+      },
+      {
+        "assignment_id": "A-e5f6fddda76f26b84e412451",
+        "task_id": "T-1797319853748-666ccba4",
+        "step_id": "S-1797319853759-671b6e48",
+        "role": "adjudicator",
+        "status": "completed",
+        "holder_agent_id": "",
+        "holder_session_id": "",
+        "holder_model_id": "",
+        "queued_at": 1797325764.0466073,
+        "claimed_at": null,
+        "last_heartbeat_at": null,
+        "source_request_id": "req-p3d-review-r1-handoff-20261214-01",
+        "source_event_id": 24285,
+        "last_event_id": 24289
+      }
+    ],
+    "current_assignment": null
+  }
+}
