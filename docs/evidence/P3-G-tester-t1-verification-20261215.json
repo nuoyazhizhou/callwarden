@@ -1,0 +1,68 @@
+{
+  "task_id": "T-1797374249793-775fb0e8",
+  "dispatch_id": "REQ15-5995cee3-P3-G-T1",
+  "evidence_id": "P3-G-tester-t1-verification-20261215",
+  "verifier": {
+    "role": "tester (独立验收取证工程师 纪有据)",
+    "agent_id": "p3g-tester-t1",
+    "agent_instance_id": "p3g-tester-t1-inst-20261215",
+    "session_id": "p3g-tester-t1-sess-20261215-r1",
+    "model_id": "unverified-model-self-declared",
+    "independence": "与 executor (wb-p3g-executor-sess-20261215-a3f81c72) 和 reviewer (p3g-reviewer-r1) 会话/实例均不同；独立会话、独立 worktree 进程执行"
+  },
+  "code_revision": "0551f3a20dac4b1f41e222e79fa563a3e9293fa3",
+  "baseline_commit": "5995cee33c7eab9a5469db4bb022daeadc372302",
+  "contract": {
+    "id": "TC-T-1797374249793-775fb0e8",
+    "revision": 1,
+    "hash": "sha256:771ec149cecfb0646983b0b953f33f618aadfc11131b92bb77fdb1da39729f8b"
+  },
+  "environment": {
+    "os": "Windows (Git Bash host)",
+    "python": "3.14.3 (C:/Python314/python.exe)",
+    "pytest": "9.0.2",
+    "worktree": "C:/git_work/cw_p3g_t1797374249793",
+    "worktree_clean": true
+  },
+  "ac_verdicts": {
+    "AC1": "PASS",
+    "AC2": "PASS",
+    "AC3": "PASS",
+    "AC4": "PASS"
+  },
+  "six_conditions": {
+    "run_revision_equals_head": true,
+    "required_all_passed": true,
+    "failures_errors_collection_errors_zero": true,
+    "required_skipped_xfail_zero": true,
+    "deselected_intersect_required_empty": true,
+    "rc0_collected_equals_required": true,
+    "collected": 82,
+    "required": 82,
+    "passed": 82
+  },
+  "evidence_files": {
+    "root": "C:/Users/wanpi/.codex/visualizations/2026/12/09/01a25a3e-2bb8-7f72-8c0d-c1d197dc56c8/P3-C/lead-followup/context-followup-5995cee3/P3-G/evidence/T-1797374249793-775fb0e8/tester-verification-T1",
+    "sha256": {
+      "junit-tester-t1.xml": "5c459209111b577e7b61848f20b9c4b9db6dafc192351affc1c25dad9075e2c1",
+      "pytest-tester-t1.log": "3f94b46e7601069f62ab007ce28a3ed1cd70cd2bed8435966d626e4d7e993d7b",
+      "self-test-tester-t1.log": "0a38fb75cbaaee57e692ea8378a76b409c192c934a58e9bdf99a9ed93966be06",
+      "bench-tester-t1.json": "cd0d4c109f999b6c812aa48464f48afc838383e98248fd2c5af5a968dd1cb5de",
+      "required-frozen-list-tester-t1.json": "95c9fadac5278841eac29f4d1dd5a7b5981c864177d9ea384797474255ce1118",
+      "tester-t1-cli-verification.py": "cb50db20410e593a0ffac3b1cfa321a3fbad1238b6c60eec2e5478ba11277745",
+      "ac1-ac4-cli-verification.json": "79914b160a6a94025b8ab6c56214f7621cbf6527730f64889b8db90fcb6c954e",
+      "cli-transcript.txt": "aae4db9108cfe373eb3ba34cfd659a4b6397c90a78e5940ceef5fbab4d3173a9",
+      "junit-analysis-tester-t1.json": "7c550df75637b3e6b014504cbd41235a12266bd16ad6ef088bb9ec35bb30e544",
+      "nodeid-completion-table-tester-t1.md": "7e493dfbd74c4a4ae8533d55c258f480b315ba31801baf5130ccd88b4aa6067f",
+      "parse-junit-tester-t1.py": "93e23cf01eeedbad286b8dd7a880c5da85c77c2ac70a9cbefcdd59e21a2cb34b"
+    }
+  },
+  "notes": [
+    "独立 Tester 自行执行 pytest/self-test/bench/CLI 对照，未复用 executor 或 reviewer 的运行结果；executor 8 证据文件 sha256sum -c 全部 OK（只读核对）。",
+    "harness 首轮 1 项 FAIL（text_mode_unchanged）经取证为 harness 自身设计缺陷（mode 参与 receipt 范围，prior 取自 JSON 模式导致正确判定 changed），修正后 32/32 PASS；非工具缺陷，两轮记录均保留。",
+    "本机创建原生 symlink 无权限，路径逃逸实测使用 junction（真实 NTFS reparse point），E_PATH_ESCAPE 拒绝；如实记录 link_kind=junction。",
+    "lease_acquire 请求 role=tester，daemon 实际授予 role=executor（lease L-7137840e0ca8385c, fencing_counter=5）；身份五元组与 executor/reviewer 不同，如实记录。",
+    "reviewer 3 条 findings 均不改变本验收判定；🟡 mode 字段省略与 AC2 要求的保留字段清单不冲突（receipt 已含全部范围要素，互操作有实测覆盖）。",
+    "环境风险：本宿主 Bash 每次调用从 canonical 工作区启动（cwd 不持久），曾两次误在 canonical 旧文件上执行（63 errors/63 collected），均已识别并删除无效产物、在候选 worktree 内重跑；最终所有证据均产自 HEAD=0551f3a2 的候选 worktree。"
+  ]
+}
