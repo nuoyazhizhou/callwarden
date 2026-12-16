@@ -1,0 +1,41 @@
+{
+  "change_id": "CR-20261216-01",
+  "scope": "REQ-15 R1 R2 contract revision, not implementation or acceptance",
+  "workspace": {
+    "workspace_id": 1,
+    "workspace_instance_id": "4baea3ff12c2ea5c"
+  },
+  "source_commit": "a65abb47435a4f8f3b72eeb0fe5b1cdaf233ead7",
+  "previous": [
+    {
+      "task_id": "T-1797389495976-3eb50af4",
+      "contract_hash": "sha256:e8850ca8a0066e0cb5f4f03e63e8a34553e9c506b75d03474e17efe192dbfbb1",
+      "steps": [
+        "S-1797389496050-43200954",
+        "S-1797389496051-43274fd4",
+        "S-1797389496051-4327f704"
+      ]
+    },
+    {
+      "task_id": "T-1797389569363-54e74f60",
+      "contract_hash": "sha256:7a82c8a079ecabb15b0374e53ee7876376d93790251b5cdb22fcea1df70db9ca",
+      "steps": [
+        "S-1797389569377-55bcbb50",
+        "S-1797389569377-55be1310",
+        "S-1797389569377-55be8fac"
+      ]
+    }
+  ],
+  "files": {
+    "ac-map.md": "e0c3d57629cfadefbf77aaa5d48173db13f50c103a537a73f36d02ef4295772a",
+    "change-log.md": "0a63c34fc91b2798defcd1be3b18e792ab7f913d4cd7fd1ba7f04e70526f889f",
+    "contracts.md": "51de87a5163ad804a8aede757eb8c8747f3f3a8bb4043546131333d898967d85",
+    "flowchart.md": "8b6d8369406d96d8e1851cb327618a8dbc37a21d6e9bbd996e707bba1464b584",
+    "R1-envelope.json": "09d388a81b13f262c0ef6cb423419a639f97e0da9277e1c37e970ddcedee436e",
+    "R2-envelope.json": "8819cbf445824eec54172128de1a59939e8a09d30d53c0fdeb1108ab8e5fd078",
+    "requirements-brief.md": "005ff80859870b28454a3188cc6119c3951b1a1090789e9172432848cce75c99",
+    "symbol-anchor.md": "068ddc999a6967db33f59ad35a61b052259ba2a4a4719784c1fe575731e2bfbb",
+    "task-map.md": "f3916aaf5e5aacfe7be6ac66be2ad2de04f5a0c9c7fa77b051d2ee95b69f9234",
+    "test-plan.md": "43de326ba931dedff97060ab61228ccdd9b9d0a1f08bba759e87bb9200a8fe16"
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "contract_id": "TC-T-1797389569363-54e74f60",
+  "revision": 2,
+  "supersedes_revision": 1,
+  "supersedes_contract_hash": "sha256:7a82c8a079ecabb15b0374e53ee7876376d93790251b5cdb22fcea1df70db9ca",
+  "profile": "code_change",
+  "identity_policy": "legacy_identity_v1",
+  "objective": "REQ-15 Must · 证据先冻结后交接，统一 report 与 handoff 的持久引用、字节复核和显式改版。沿用 R1 实现的 apply/close 校验，使工作树回收后证据仍可验证。",
+  "source_provenance": "REQ-15 / CR-20261216-01 / T-1797389569363-54e74f60 / T-1797329735638-34f331e8 / base a65abb47435a4f8f3b72eeb0fe5b1cdaf233ead7 / .design/govhandoff-remediation/rev2 / user-approved architecture review sha256:490c9c35ad5dd20e80fbc4ce4696c3e44ff7ac3272091ffd3e31f94ecbe588d3",
+  "interfaces": [
+    "task.report / handle_task_report 与 task.handoff / handle_task_handoff，沿用既有 RPC 和 evidence_path、evidence_hash、report_request_id；受控归档版由 daemon 校验和绑定。",
+    "接 R1 的消费端。用稳定对象、受信根和追加式版本记录，不改生产路由、MCP 或客户端协议。"
+  ],
+  "allowed_edit_scope": [
+    "rust_ext/src/daemon/task_collab_lifecycle.rs",
+    "rust_ext/src/daemon/task_collab_tests_core.rs"
+  ],
+  "acceptance_clauses": [
+    "AC-R2-1 在 report 及 handoff 的首次写入前，对必需证据采用一致校验。已授权的持久归档根在候选树外，绑定 workspace、任务、角色、轮次与版本。拒绝裸相对名、越界、跨工作区、无法验证的链接或重解析点。保持 Executor 的 report_request_id、step_id、路径及哈希对应，不给不同角色强加相同哈希。",
+    "AC-R2-2 复算实际字节并固定受控、不可覆盖的归档版本与 SHA256。不可用、原件缺失、声明与实物不符、同版本异哈希、路径别名及核验期间替换均结构化拒绝，禁止仅告警。不得引入对任意客户端路径的特权读取或在写事务内进行无界 I/O。",
+    "AC-R2-3 改版只能显式追加新对象，保留旧版、前版引用、原因、操作者、哈希与审计。沿用已有传输字段和可核验的版本清单；同名覆盖或只改声明无效。评审输入变化须重新冻结和独立复审，追加回执另存。",
+    "AC-R2-4 同 request_id、同载荷精确重放返回原回执，不重复写。异载荷拒绝。旧事件和已 closed 合同只读重放，不把历史相对路径当作新证据，不覆盖已有整改来源。",
+    "AC-R2-5 对接 R1 的 apply 与恢复 close。复演 P3-D 24285/24288 相对名、哈希漂移和同哈希换字节；最后一次交接至 apply、apply 至 close 期间替换均拒绝。失败不得推进状态或完成 assignment。隔离移除候选副本后仍可解析及复算，旧版缺口不得补造。",
+    "AC-R2-6 必须跑 R1+R2 同版隔离组合验证。P3-C 正例及恢复、OBS-001 负例、显式改版、重复交接、并发换件、归档故障、旧合同重放及三个入口绑定均有可核回执。",
+    "AC-G1 按原 step_id 串行。变更只限本步骤 target_file，每步先报告再按白名单提交带 task_id 的 hunk。保留既有门禁语义覆盖，禁删测试刷绿、改生产模板或治理写通道。超线文件记录行数和拆分计划，新增跨文件需求先内部重规划。",
+    "AC-G2 先冻结同域测试名和负例，再在隔离候选实跑 Rust 测试、构建 cw-daemon，核候选提交、实际进程二进制 SHA256、标记字符串与 RPC 正负例回执。要求计划集逐例通过，零漏收、失败、跳过，基线差异单列，不以字符串命中代替行为。原件、脱敏输出、清单、回执分版保存。",
+    "AC-G3 新 cw-alm 单卡单候选。正式 executor_ready_for_review、独立 Reviewer 同版 PASS 与 reviewer_pass、独立 Tester 同版额外复验、独立 Adjudicator 的 adjudicator_accepted、apply、close 均须可回读。正式路由没有 Tester 时不得造站。禁止单方合并、回收、推送、重启及部署，交原主理人串行处理。"
+  ],
+  "risks": [
+    "绝对路径随树消失、声明哈希与实际内容不一致、重放破坏或归档竞态。",
+    "依赖 R1 真实校验实现。与 R4/R5 共用源或测试文件，须串行。"
+  ],
+  "rollback": [
+    "隔离候选失败即停止，保留前版与证据，不改历史；合同纠错另追加 revision。",
+    "生产另行排期。回滚需先证实旧二进制可重放新旧合同、事件及证据，保留 v5 资产、原件和守卫，禁止数据库回写或抹除事件。"
+  ],
+  "dependencies": [
+    "blocked-by: T-1797389495976-3eb50af4。原主理人书面放行前不得 claim 或建树。须 R1 已 closed/completed、已核验及串行合入，以原主理人确认且包含 R1 的主线 SHA 建候选。"
+  ],
+  "step_mapping": [
+    "S-1797389569377-55bcbb50 · rust_ext/src/daemon/task_collab_lifecycle.rs · handle_task_handoff · AC-R2-1/2 · 在原目标文件中统一 report 和 handoff 证据输入及持久对象。",
+    "S-1797389569377-55be1310 · rust_ext/src/daemon/task_collab_lifecycle.rs · handle_task_handoff · AC-R2-2/3/4 · 改版、审计、漂移拒绝、幂等重放和 R1 消费端接线。",
+    "S-1797389569377-55be8fac · rust_ext/src/daemon/task_collab_tests_core.rs · test_handoff_evidence_drift_rejected · AC-R2-1 至 6 · 补充同域测试、实际组合复演及隔离回收验证。"
+  ],
+  "handoff": {
+    "from": "executor",
+    "independence_requirement": "required",
+    "to": "reviewer"
+  }
+}
