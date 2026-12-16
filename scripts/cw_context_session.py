@@ -16,6 +16,12 @@
 - 本工具不替代 daemon 编译的 Role Prompt Bundle、原始证据或任何授权；
   输出中恒有 ``authority: false`` 提示。
 
+--compact（P3-G，可选，默认关闭）：``actions --compact`` 返回短动作清单与
+可执行命令范式；``read --compact`` 仅在 unchanged 且无截断时返回短回执
+（保留 state/receipt/authority/必要范围与恢复指引，省略逐节元数据）。
+回执计算不含 compact 标志：默认与精简模式对同一范围得到同一 receipt，
+可互相去重，无新旧模式失配。非 unchanged 或截断时输出与默认完全一致。
+
 退出码：0 成功；2 输入无效或不安全（拒绝）；3 未显式启用。
 """
 
@@ -490,6 +496,30 @@ def read_once(args) -> dict:
 
     if state == "unchanged":
         omitted = sum(s["body_bytes"] for s in sections)
+        # P3-G：--compact 仅在 unchanged 且无截断时返回短回执；回执计算不含
+        # compact 标志，默认与精简模式对同一范围得到同一 receipt，可互相去重。
+        if getattr(args, "compact", False) and not any(s["truncated"] for s in sections):
+            return {
+                "tool": TOOL_VERSION,
+                "kind": "read",
+                "state": state,
+                "receipt": receipt,
+                "role": args.role,
+                "action": args.action,
+                "session": args.session,
+                "workspace_id": getattr(args, "workspace_id", None),
+                "workspace_instance_id": getattr(args, "workspace_instance_id", None),
+                "task_id": getattr(args, "task_id", None),
+                "step_id": getattr(args, "step_id", None),
+                "authority": False,
+                "compact": True,
+                "section_count": len(sections),
+                "body_omitted_bytes": omitted,
+                "notice": (
+                    "同会话相同范围与内容：--compact 短回执。需要原文时用 "
+                    "--re-read、去掉 --compact 或改变范围。"
+                ),
+            }
         meta["body_omitted_bytes"] = omitted
         meta["notice"] = (
             "同会话相同范围与内容：仅返回回执。需要原文时用 --re-read 或改变范围。"
@@ -513,6 +543,19 @@ def cmd_read(args) -> dict:
     return read_once(args)
 
 
+def _compact_examples(role: str) -> list[str]:
+    """从现行 ACTIONS 枚举生成可执行命令范式（P3-G）。
+
+    只拼接静态枚举中的 role/action 与固定占位 <session>，不含文档正文、
+    密钥或任何用户文本，不存在把用户文本当作命令执行的路径。
+    """
+    prefix = "python scripts/cw_context_session.py --enable"
+    return [
+        f"{prefix} read --role {role} --action {action} --session <session>"
+        for action in ACTIONS[role]
+    ]
+
+
 def cmd_actions(args) -> dict:
     require(args.role in ROLES, "E_UNKNOWN_ROLE", f"未知角色: {args.role}")
     root = resolve_root(getattr(args, "root", None))
@@ -526,6 +569,20 @@ def cmd_actions(args) -> dict:
     # 校验白名单文档在当前 root 可读且节可解析（缺失即拒绝，不静默降级）。
     for action in ACTIONS[args.role]:
         build_sections(root, args.role, action, None)
+    if getattr(args, "compact", False):
+        # P3-G：短动作清单 + 可执行命令范式；不返回任何节来源正文。
+        return {
+            "tool": TOOL_VERSION,
+            "kind": "actions_compact",
+            "role": args.role,
+            "actions": list(ACTIONS[args.role]),
+            "examples": _compact_examples(args.role),
+            "authority": False,
+            "notice": (
+                "动作清单（--compact）；正文读取用 read 子命令。示例中 "
+                "<session> 替换为本会话标签。本工具不替代正式提示、证据或授权。"
+            ),
+        }
     return {
         "tool": TOOL_VERSION,
         "kind": "actions",
@@ -717,11 +774,12 @@ def self_test() -> tuple[int, int]:
         return path
 
     def make_args(session="s", prior=None, role="executor", action="claim",
-                  root=None, max_bytes=None, re_read=False, mode="json"):
+                  root=None, max_bytes=None, re_read=False, mode="json",
+                  compact=False):
         return argparse.Namespace(
             role=role, action=action, session=session, prior=prior, re_read=re_read,
             mode=mode, max_bytes=max_bytes, root=str(root), workspace_id=None,
-            workspace_instance_id=None, task_id=None, step_id=None,
+            workspace_instance_id=None, task_id=None, step_id=None, compact=compact,
         )
 
     # 1) 回执稳定性与作用域
@@ -868,6 +926,66 @@ def self_test() -> tuple[int, int]:
         if saved is not None:
             os.environ["CW_CONTEXT_SESSION_ENABLE"] = saved
 
+    # 16) --compact unchanged：短回执，receipt 与默认一致，字节数更少
+    u_default = read_once(make_args(session="A", prior=a["receipt"], root=root1))
+    u_compact = read_once(make_args(session="A", prior=a["receipt"], root=root1,
+                                    compact=True))
+    check("compact-unchanged-short",
+          u_compact["state"] == "unchanged" and u_compact.get("compact") is True
+          and "sections" not in u_compact and u_compact["authority"] is False
+          and u_compact["notice"])
+    check("compact-receipt-matches-default",
+          u_compact["receipt"] == u_default["receipt"] == a["receipt"])
+    check("compact-unchanged-shorter",
+          len(canonical_json(u_compact)) < len(canonical_json(u_default)))
+
+    # 17) --compact 非 unchanged：与默认输出逐字节一致（原文、标志、溯源保持）
+    for label, kw in (("fresh", {}), ("re-read", {"re_read": True})):
+        d = read_once(make_args(session="C", root=root1, **kw))
+        c = read_once(make_args(session="C", root=root1, compact=True, **kw))
+        check(f"compact-{label}-identical", canonical_json(d) == canonical_json(c))
+    guide = root1 / "docs" / "roles" / "executor.md"
+    original = guide.read_bytes()
+    guide.write_bytes(original + b"\n<!-- compact change -->\n")
+    d = read_once(make_args(session="A", prior=a["receipt"], root=root1))
+    c = read_once(make_args(session="A", prior=a["receipt"], root=root1, compact=True))
+    check("compact-changed-identical", canonical_json(d) == canonical_json(c))
+    guide.write_bytes(original)
+
+    # 18) --compact 截断：不得短回执（与默认一致）
+    make_doc(root1, "docs/roles/reviewer.md",
+             "# R\n\n## 按当前动作加载\n\n" + "长" * 500 + "\n")
+    t1 = read_once(make_args(session="T", role="reviewer", action="entry",
+                             root=root1, max_bytes=32))
+    require(t1["sections"][0]["truncated"] is True, "E_SELFTEST", "截断样本未截断")
+    t2 = read_once(make_args(session="T", role="reviewer", action="entry",
+                             root=root1, prior=t1["receipt"], max_bytes=32))
+    t3 = read_once(make_args(session="T", role="reviewer", action="entry",
+                             root=root1, prior=t1["receipt"], max_bytes=32,
+                             compact=True))
+    check("compact-truncated-not-short",
+          t2["state"] == "unchanged" and canonical_json(t2) == canonical_json(t3))
+
+    # 19) actions --compact：枚举全部合法动作、可执行范式、无正文泄漏、更短
+    ac_default = cmd_actions(make_args(role="executor", action="x", root=root1))
+    ac_compact = cmd_actions(make_args(role="executor", action="x", root=root1,
+                                       compact=True))
+    check("actions-compact-lists-all",
+          ac_compact["actions"] == list(ACTIONS["executor"])
+          and set(ac_compact["actions"]) == set(ac_default["actions"]))
+    check("actions-compact-examples-executable",
+          all(ex.startswith("python scripts/cw_context_session.py --enable read "
+              "--role executor --action ")
+              and ex.endswith("--session <session>")
+              for ex in ac_compact["examples"])
+          and len(ac_compact["examples"]) == len(ACTIONS["executor"]))
+    leaked = [rel for rel in WHITELIST
+              if (root1 / rel).read_text(encoding="utf-8")[:200]
+              in canonical_json(ac_compact).decode("utf-8")]
+    check("actions-compact-no-body-leak", not leaked, str(leaked))
+    check("actions-compact-shorter",
+          len(canonical_json(ac_compact)) < len(canonical_json(ac_default)))
+
     _emit(f"self-test: {passed} 通过, {failed} 失败（共 {passed + failed} 用例）")
     return passed, failed
 
@@ -902,9 +1020,18 @@ def _main_with_argv(argv: list[str]) -> int:
     read.add_argument("--workspace-instance-id", default=None)
     read.add_argument("--task-id", default=None)
     read.add_argument("--step-id", default=None)
+    read.add_argument(
+        "--compact", action="store_true",
+        help="仅在 unchanged 且无截断时返回短回执（P3-G，默认关闭；"
+             "其余状态输出与默认一致）",
+    )
 
     actions = sub.add_parser("actions", allow_abbrev=False, help="列出角色可用动作及节来源")
     actions.add_argument("--role", required=True, choices=ROLES)
+    actions.add_argument(
+        "--compact", action="store_true",
+        help="返回短动作清单与可执行命令范式（P3-G，默认关闭）",
+    )
 
     sub.add_parser("reset", allow_abbrev=False, help="重置会话（返回新 session 标签）")
 
