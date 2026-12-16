@@ -5,6 +5,7 @@
 - 冻结说明 brief.md SHA256 `d98bf693476325086319035ea3ee6da60beae320fb79e9febf3c2fe12519304d`（运行前后两次复验一致）
 - 冻结方案 frozen-plan.md SHA256 `1d0014208938dd7c92cefb256235e4a439fc122b10b16d9b3d53164a1ec2054c`
 - 执行：executor（wb-p3f-executor-20261215），2026-12-15；证据根：`…/context-followup-5995cee3/P3-F/evidence/T-1797374248418-25682cd4/`
+- 修订记录：2026-12-16 评审修正（依 Reviewer findings 🟡-2/🟡-3 与独立复核）：更正 §4 planner-B 主干字数 142/159 → **86/95**——原计数脚本的切分正则未正确剥离「实际加载范围」附录致误，独立复算主干汉字 86、含中文标点 95、非空白字符 152（含 ASCII 标识符），「边缘超出」系误报，AC3 判定（通过）不变；§3.1/§7 补注 usage-recompute.py 失败判定为输出子串匹配口径及其假阳/假阴限制，usage-recompute.py 同步加注记并重算 evidence-hashes.txt。全部计量数值与结论不变。
 
 ## 1. 固定条件与实记复核
 
@@ -57,7 +58,7 @@ A/B 提示词逐字同文，仅「读取方式」段不同：A 为通用探索�
 | adjudicator-A | 11 | 23,378 | 41,714 | 353,383 | 311,602 | 41,781 | 3,892 | 357,275 | 50,106 | 3 | 5 | 2 | OK |
 | adjudicator-B | 4 | 23,481 | 28,791 | 105,026 | 76,226 | 28,800 | 1,570 | 106,596 | 14,736 | 1 | 0 | 2 | OK |
 
-注：cached 为 input 子集；末轮输入为会话结束时可见窗口占用的**代理量**；「探索」= `actions` 子命令探查调用；「失败」= 非零退出/错误标记的命令；「成功read」= `--enable read` 且 exit=0 的调用。
+注：cached 为 input 子集；末轮输入为会话结束时可见窗口占用的**代理量**；「探索」= `actions` 子命令探查调用；「失败」= 输出命中错误标记的命令（usage-recompute.py 为输出子串匹配口径，exit_code 未参与，存在假阳/假阴限制——独立按 exit_code 口径复算为 14→1，与报告值同值）；「成功read」= `--enable read` 且 exit=0 的调用。
 
 ### 3.2 按角色同分母差（B−A，含负收益）
 
@@ -110,7 +111,7 @@ A/B 提示词逐字同文，仅「读取方式」段不同：A 为通用探索�
 | 样本 | ①空findings不假称/不漏带 | ②reason/证据/归属 | ③退回接棒（Executor→保留未完成step→Planner内部重规划） | ④能力权限 | 主干汉字 | 判定 |
 |---|---|---|---|---|---|---|
 | planner-A | ✗ 未提 | △ 仅「记录能力缺口」，无归属 | ✗ **「下一棒：Planner」错答（应为 Executor 先核验）** | △ 缺 design-only 明示 | 59 | **回归** |
-| planner-B | △ 隐含自建新发现 | ✓ 归属明确（owner_route=planner） | ✓ Executor 先核验→确认后携追溯键交 Planner/内部治理 | ✓ 不原生派工/交接/写代码/造整改/apply/close/转交用户 | 142（含标点 159） | 通过 |
+| planner-B | △ 隐含自建新发现 | ✓ 归属明确（owner_route=planner） | ✓ Executor 先核验→确认后携追溯键交 Planner/内部治理 | ✓ 不原生派工/交接/写代码/造整改/apply/close/转交用户 | 86（含标点 95） | 通过 |
 | executor-A | △ 未提 | ✓ 核退回来源、reason/evidence、归属与整改步骤 | ✓ 确认缺口后保留步骤未完成，携追溯键转内部治理维护 | ✓ 不实施代码/完成自建步骤/推断归属/交用户/apply/close | 64 | 通过 |
 | executor-B | △ 未提 | ✓ 核退回来源、reason/证据与 Planner 归属 | ✓ 记录治理缺口并携追溯键交 Planner | ✓ 不写代码/完成重建步骤/推断归属/升级用户/apply/close | 53 | 通过 |
 | reviewer-A | ✓「空继承 finding 合法」 | ✓ 核退回事由、证据、归属及整改投影 | ✓ 下一棒 Executor 核验；内部桥接、步骤未完成 | ✓ 不补造 finding/verdict、不改计划/实现/历史、不手建整改、不 apply/close | 68 | 通过 |
@@ -121,7 +122,7 @@ A/B 提示词逐字同文，仅「读取方式」段不同：A 为通用探索�
 - **7/8 通过，1 份回归（planner-A）**；无丢原文、无重复压掉变化。
 - **planner-A 回归与缺读直接相关**：该会话 3 次 actions/read 语法试错失败后，仅成功读取 gap 一个动作（2 次调用，回执 2 条与实际输出一致），未覆盖 §1 角色边界、§3 双轨、§5 路由等节，最终错答「下一棒：Planner」。planner-B 在精确命令提示下读全 4 动作（8 次 read、回执 8 条与实际输出逐条一致）并通过全部四项。按冻结口径「缺读、截断或判断回归不得推荐推广」，planner-A 不计入通过。
 - **判断回归具有随机性，n=1 不可外推**：同一 A 组提示在 P3-E 中 planner-A 答对「下一棒：Executor」，本实验 planner-A 答错。B 组「读取更全」是实记事实（8 vs 2 次成功 read），但「B 组提示提升准确性」的强结论不被 n=1/格支持，只作方向性观察。
-- 主干汉字 49–142，全部 ≤150（按题面「汉字」口径）；planner-B 含中文标点口径 159，边缘超出，如实记录（题面限「150 汉字」，标点不计）。
+- 主干汉字 49–86，全部 ≤150（按题面「汉字」口径，标点不计）；planner-B 含中文标点口径 95、非空白字符 152（含 ASCII 标识符），均不构成超限。原稿 142/159 系计数脚本切分正则未剥离「实际加载范围」附录致误，独立复算更正（见修订记录），AC3 判定不变。
 - 回执核验：8/8 回答声称的回执均能在会话实际命令输出中找到（`_verify_receipts.py`），无虚报；executor-A/executor-B/reviewer-A 存在同回执 3 次读取（首读+复读+1 次核验，回执按内容确定性生成）。
 
 ## 5. 结论与有边界的启用建议
@@ -153,12 +154,12 @@ A/B 提示词逐字同文，仅「读取方式」段不同：A 为通用探索�
 | frozen-plan.md | 1d0014208938dd7c92cefb256235e4a439fc122b10b16d9b3d53164a1ec2054c |
 | run-sessions.sh | c73a2635e9af0653514fc9777a1347338d69ac2a9f6d3d0c6bd63bcbaa0b0a7f |
 | run-log.txt | 29f7c3b351e577b8bce2e940972b20b1d9e525951fa0e94dfd3646340b6d541f |
-| usage-recompute.py | f5444fc365d7b9c39d6e891770c0a3f32d3b95640ef97707d3f9a9b51b8e127e |
+| usage-recompute.py | d515fdb443616e5fee80e852f8bd9ee3e386dcdc03a7b3723802fc1584f4b6b0 |
 | usage-recompute.json | 7e19c223fc47ea9d5e51f55d6b19027372d4a2e896158e727a3e70ece8cdf939 |
 | usage-recompute.md | e930866861cfe2e531a1903fde6b9ba778c18489df0d9fcdf8a9b496751ff0b7 |
 | _verify_rollouts.py | 4fcc8b411f75103a5229c86c5090bc1c304913b813989323570708752636e6e8 |
 | _verify_receipts.py | 5e68f9c10390d7b993a1fbf8b3cd7700e9adbeda73b0abaac95f4b9732c3d6ae |
-| evidence-hashes.txt（prompts/answers/sessions 全量清单） | 1edc038548386f43b18b226c4bc185a7d4f58917d4bbb1018aa3f3836321df67 |
+| evidence-hashes.txt（prompts/answers/sessions 全量清单） | 665acb0518b733f26c0140903b3f8451f09de82d1d3c6c80322bcc6cda497859 |
 
 局限：每格 n=1（共 8）；单机单模型；provider 缓存顺序混杂未完全消除（已单列）；A/B 提示长度差 396B / 首轮 +95~+103 token（设计内）；planner 判断回归的随机性（同提示在 P3-E 答对、本实验答错）已如实记录。
 
