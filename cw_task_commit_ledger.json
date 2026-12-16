@@ -6889,5 +6889,22 @@
     "verified_status": "合并 161527ee 干净合入（唯一冲突 cw_task_commit_ledger.json 以 union 解决，25 行纯新增）；三面（cli/main.py:15591、task_collab_planning.rs:20、tools_task.py:88）均已绑定 cw.aprime.executor.startup.v5；v5 hash 705520c2… 与 master manifest 一致；tests/test_tools_task_create_workspace_params.py 12/12 通过；Rust 侧为模板 ID/哈希字符串替换，编译验证留待下次获准部署构建",
     "recorded_by": "wb-p1vg-adjudicator-20261215 / wb-p1vg-adjudicator-inst-20261215 / sess-wb-p1vg-adjudicator-20261215-c4e8a71d",
     "recorded_at": "2026-12-15"
+  },
+  "t1797374249793_p3g_20261215": {
+    "task_id": "T-1797374249793-775fb0e8",
+    "commit_id": "0551f3a20dac4b1f41e222e79fa563a3e9293fa3",
+    "status": "isolated_candidate_not_in_master",
+    "scope": "P3-G 全三步（S-1797374249808-783d9ca0 脚本 / S-1797374249808-7846b7e0 测试 / S-1797374249808-7847b9b0 文档）：scripts/cw_context_session.py 为 actions 与 read 提供显式 --compact（默认关闭）——read 仅 state==unchanged 且无截断时短回执，保留 authority=false/state/receipt/范围字段与恢复指引，fresh/changed/re-read/截断与默认逐字节一致；receipt 计算不含 compact 标志，精简与默认互操作；actions --compact 短清单+_compact_examples 可执行命令范式（静态枚举不泄露正文）；self-test 32 项。tests/test_cw_context_session.py 540→800 行共 82 项（collected=required=passed=82，零失败/跳过/xfail），含默认输出与 git show 5995cee3 基线逐字节一致。docs/roles/context-usage.md 四角色无猜测示例与逐项实测（actions 1447/2359/2288/2228→853/1223/1211/1145 B；read unchanged 1179/1161/1191/1588→483/486/487/498 B；changed/re-read/截断/范围变化不短回执，负例零漏报，只报工具层字节不推断会话 token 收益）。",
+    "report_request_ids": [
+      "req-9811c3c3365b",
+      "req-a51d1ec1fa75",
+      "req-c73495f0c918"
+    ],
+    "evidence_path": "C:/Users/wanpi/.codex/visualizations/2026/12/09/01a25a3e-2bb8-7f72-8c0d-c1d197dc56c8/P3-C/lead-followup/context-followup-5995cee3/P3-G/evidence/T-1797374249793-775fb0e8/SHA256SUMS.txt",
+    "evidence_sha256": "d68b58f87220731abc30d7e7b6f32c14f66c9d2293ee0b77b8eeae618b379ab6",
+    "base_commit": "5995cee33c7eab9a5469db4bb022daeadc372302",
+    "note": "message 内嵌 task_id；独立 worktree cw_p3g_t1797374249793 detached HEAD @ 5995cee3（下划线命名满足 pytest 9 根包导入），隔离候选，未合并/推送/安装/重启/部署；共享刷新暂缓（留痕）；候选 diff 仅三个白名单文件 scripts/cw_context_session.py、tests/test_cw_context_session.py、docs/roles/context-usage.md；三步 task.report 后任务 lifecycle=review/review_pending，待独立 Reviewer 复核；JUnit/全量日志/自检日志/bench/AC3 对照/AC4 示例执行/冻结清单共 8 个证据文件由 SHA256SUMS.txt 覆盖并全量校验 OK。",
+    "recorded_by": "wb-p3g-executor-20261215 / wb-p3g-executor-inst-20261215 / wb-p3g-executor-sess-20261215-a3f81c72",
+    "recorded_at": "2026-12-15"
   }
 }
