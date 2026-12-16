@@ -1,0 +1,2163 @@
+   Compiling cfg-if v1.0.4
+   Compiling windows-link v0.2.1
+   Compiling shlex v2.0.1
+   Compiling memchr v2.8.3
+   Compiling find-msvc-tools v0.1.9
+   Compiling regex-syntax v0.8.11
+   Compiling version_check v0.9.5
+   Compiling proc-macro2 v1.0.106
+   Compiling unicode-ident v1.0.24
+   Compiling quote v1.0.46
+   Compiling smallvec v1.15.2
+   Compiling scopeguard v1.2.0
+   Compiling parking_lot_core v0.9.12
+   Compiling once_cell v1.21.4
+   Compiling getrandom v0.4.3
+   Compiling tinyvec_macros v0.1.1
+   Compiling itoa v1.0.18
+   Compiling fastrand v2.4.1
+   Compiling autocfg v1.5.1
+   Compiling equivalent v1.0.2
+   Compiling tree-sitter-language v0.1.7
+   Compiling typenum v1.20.1
+   Compiling windows-sys v0.61.2
+   Compiling lock_api v0.4.14
+   Compiling tinyvec v1.12.0
+   Compiling gix-trace v0.3.2
+   Compiling crossbeam-utils v0.8.22
+   Compiling zerocopy v0.8.54
+   Compiling allocator-api2 v0.2.22
+   Compiling foldhash v0.2.0
+   Compiling heapless v0.8.0
+   Compiling gix-parallel v0.50.2
+   Compiling hybrid-array v0.4.15
+   Compiling byteorder v1.5.1
+   Compiling stable_deref_trait v1.2.1
+   Compiling cpufeatures v0.3.1
+   Compiling ahash v0.8.12
+   Compiling sha1dc v0.1.5
+   Compiling jiff-tzdb v0.1.10
+   Compiling cc v1.2.66
+   Compiling unicode-normalization v0.1.25
+   Compiling faster-hex v0.10.1
+   Compiling aho-corasick v1.1.4
+   Compiling hashbrown v0.17.1
+   Compiling bitflags v2.13.0
+   Compiling jiff-core v0.1.8
+   Compiling memmap2 v0.9.11
+   Compiling hash32 v0.3.1
+   Compiling jiff-tzdb-platform v0.1.3
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling rustversion v1.0.23
+   Compiling regex-automata v0.4.14
+   Compiling generic-array v0.14.7
+   Compiling nonempty v0.12.0
+   Compiling serde_core v1.0.228
+   Compiling pin-project-lite v0.2.17
+   Compiling unicode-bom v2.0.3
+   Compiling bytes v1.12.1
+   Compiling winreg v0.56.0
+   Compiling winapi-util v0.1.11
+   Compiling tempfile v3.27.0
+   Compiling zmij v1.0.21
+   Compiling ring v0.17.14
+   Compiling jiff v0.2.46
+   Compiling digest v0.11.3
+   Compiling syn v3.0.10
+   Compiling sha2 v0.11.3
+   Compiling syn v2.0.118
+   Compiling num-traits v0.2.19
+   Compiling same-file v1.0.6
+   Compiling futures-core v0.3.34
+   Compiling parking_lot v0.12.5
+   Compiling percent-encoding v2.3.2
+   Compiling time-core v0.1.9
+   Compiling num-conv v0.2.2
+   Compiling serde v1.0.228
+   Compiling http v1.5.0
+   Compiling prodash v31.0.1
+   Compiling walkdir v2.5.0
+   Compiling filetime v0.2.29
+   Compiling log v0.4.33
+   Compiling time-macros v0.2.32
+   Compiling bstr v1.14.0
+   Compiling deranged v0.5.9
+   Compiling minimal-lexical v0.2.1
+   Compiling simdutf8 v0.1.5
+   Compiling encoding_rs v0.8.41
+   Compiling powerfmt v0.2.1
+   Compiling faster-hex v2.1.0
+   Compiling multiversion_no_op v1.0.0
+   Compiling gix-error v0.5.3
+   Compiling serde_json v1.0.150
+   Compiling core_detect v1.0.0
+   Compiling thiserror v2.0.21
+   Compiling synstructure v0.13.2
+   Compiling nom v7.1.3
+   Compiling socket2 v0.6.5
+   Compiling serde_derive v1.0.228
+   Compiling mio v1.2.1
+   Compiling time v0.3.55
+   Compiling getrandom v0.2.17
+   Compiling gix-utils v0.5.3
+   Compiling gix-validate v0.13.2
+   Compiling gix-date v0.18.1
+   Compiling hashbrown v0.14.5
+   Compiling gix-chunk v0.10.2
+   Compiling multiversion-macros v0.9.0
+   Compiling thiserror-impl v2.0.21
+   Compiling indexmap v2.14.0
+   Compiling tokio-macros v2.7.2
+   Compiling gix-bitmap v0.6.2
+   Compiling gix-packetline v0.24.2
+   Compiling httparse v1.10.1
+   Compiling untrusted v0.9.0
+   Compiling windows_x86_64_msvc v0.52.6
+   Compiling gix-path v0.14.2
+   Compiling crc32fast v1.5.2
+   Compiling fnv v1.0.7
+   Compiling gix-quote v0.10.2
+   Compiling gix-hash v0.28.1
+   Compiling gix-actor v0.44.1
+   Compiling dashmap v6.2.1
+   Compiling rusticata-macros v4.1.0
+   Compiling asn1-rs-derive v0.6.0
+   Compiling displaydoc v0.2.7
+   Compiling tokio v1.53.1
+   Compiling asn1-rs-impl v0.2.0
+   Compiling gix-fs v0.24.1
+   Compiling gix-sec v0.16.1
+   Compiling gix-config-value v0.21.2
+   Compiling multiversion v0.9.0
+   Compiling gix-command v0.12.2
+   Compiling http-body v1.1.0
+   Compiling gix-hashtable v0.18.1
+   Compiling gix-commitgraph v0.42.0
+   Compiling gix-tempfile v26.0.1
+   Compiling gix-glob v0.29.1
+   Compiling hashbrown v0.16.1
+   Compiling subtle v2.6.1
+   Compiling zeroize v1.9.1
+   Compiling crossbeam-epoch v0.9.20
+   Compiling gix-url v0.40.1
+   Compiling num-integer v0.1.46
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling asn1-rs v0.7.2
+   Compiling tracing-core v0.1.36
+   Compiling slab v0.4.12
+   Compiling rustls-pki-types v1.15.1
+   Compiling gix-object v0.66.1
+   Compiling gix-lock v26.0.1
+   Compiling gix-attributes v0.37.1
+   Compiling gix-ignore v0.24.1
+   Compiling once_cell_polyfill v1.70.2
+   Compiling futures-task v0.3.34
+   Compiling pkg-config v0.3.33
+   Compiling zlib-rs v0.6.8
+   Compiling vcpkg v0.2.15
+   Compiling utf8parse v0.2.2
+   Compiling cpufeatures v0.2.17
+   Compiling tower-service v0.3.3
+   Compiling oid-registry v0.8.1
+   Compiling crossbeam-deque v0.8.7
+   Compiling anstyle v1.0.14
+   Compiling dunce v1.0.5
+   Compiling num-bigint v0.4.8
+   Compiling tree-sitter v0.26.10
+   Compiling gix-pathspec v0.22.1
+   Compiling tracing v0.1.44
+   Compiling futures-util v0.3.34
+   Compiling digest v0.10.7
+   Compiling gix-revwalk v0.38.0
+   Compiling gix-ref v0.69.1
+   Compiling anstyle-parse v1.0.0
+   Compiling gix-filter v0.36.1
+   Compiling anstyle-wincon v3.0.11
+   Compiling windows-targets v0.52.6
+   Compiling clru v0.6.3
+   Compiling gix-traverse v0.64.0
+   Compiling gix-imara-diff v0.3.4
+   Compiling futures-channel v0.3.34
+   Compiling anstyle-query v1.1.5
+   Compiling multer v3.1.0
+   Compiling colorchoice v1.0.5
+   Compiling tower-layer v0.3.3
+   Compiling gix-index v0.58.0
+   Compiling atomic-waker v1.1.2
+   Compiling winapi v0.3.9
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling rustls v0.23.46
+   Compiling httpdate v1.0.3
+   Compiling rayon-core v1.13.0
+   Compiling sync_wrapper v1.0.2
+   Compiling libc v0.2.191
+   Compiling libsqlite3-sys v0.28.0
+   Compiling mime v0.3.17
+   Compiling gix-discover v0.57.1
+   Compiling gix-config v0.62.2
+   Compiling gix-worktree v0.59.0
+   Compiling der-parser v10.0.0
+   Compiling anstream v1.0.0
+   Compiling hyper v1.11.0
+   Compiling gix-zlib v0.4.1
+   Compiling sha2 v0.10.9
+   Compiling gix-shallow v0.15.1
+   Compiling rustls-webpki v0.103.16
+   Compiling gix-transport v0.62.0
+   Compiling http-body-util v0.1.5
+   Compiling toml_datetime v0.6.11
+   Compiling serde_spanned v0.6.9
+   Compiling gix-refspec v0.47.1
+   Compiling gix-dir v0.32.0
+   Compiling gix-diff v0.70.0
+   Compiling gix-pack v0.77.0
+   Compiling gix-macros v0.2.2
+   Compiling arc-swap v1.9.2
+   Compiling form_urlencoded v1.2.2
+   Compiling tree-sitter-ruby v0.23.1
+   Compiling tree-sitter-hcl v1.1.0
+   Compiling tree-sitter-c-sharp v0.23.5
+   Compiling tree-sitter-c v0.24.2
+   Compiling tree-sitter-python v0.25.0
+   Compiling tree-sitter-java v0.23.5
+   Compiling tree-sitter-php v0.23.11
+   Compiling tree-sitter-swift v0.7.3
+   Compiling tree-sitter-elixir v0.3.5
+   Compiling tree-sitter-cpp v0.23.4
+   Compiling tree-sitter-go v0.25.0
+   Compiling tree-sitter-rust v0.24.2
+   Compiling tree-sitter-kotlin-ng v1.1.0
+   Compiling tree-sitter-scala v0.23.4
+   Compiling tree-sitter-typescript v0.23.2
+   Compiling instant v0.1.13
+   Compiling clap_lex v1.1.0
+   Compiling heck v0.5.0
+   Compiling thiserror v1.0.69
+   Compiling strsim v0.11.1
+   Compiling adler2 v2.0.1
+   Compiling winnow v0.7.15
+   Compiling data-encoding v2.11.1
+   Compiling simd-adler32 v0.3.10
+   Compiling lazy_static v1.5.1
+   Compiling toml_write v0.1.2
+   Compiling getrandom v0.3.4
+   Compiling base64 v0.23.1
+   Compiling ryu v1.0.23
+   Compiling hex v0.4.3
+   Compiling spin v0.9.9
+   Compiling miniz_oxide v0.9.1
+   Compiling clap_builder v4.6.2
+   Compiling callwarden-core v0.3.23 (C:\git_work\cw-test-t1797288387879\rust_ext)
+   Compiling serde_urlencoded v0.7.1
+   Compiling x509-parser v0.18.1
+   Compiling pem v4.0.0
+   Compiling gix-status v0.37.0
+   Compiling gix-protocol v0.68.0
+   Compiling toml_edit v0.22.27
+   Compiling clap_derive v4.6.1
+   Compiling gix-submodule v0.36.1
+   Compiling gix-odb v0.87.0
+   Compiling notify-types v1.0.1
+   Compiling axum-core v0.5.6
+   Compiling hyper-util v0.1.20
+   Compiling tower v0.5.3
+   Compiling gix-revision v0.52.0
+   Compiling windows-sys v0.52.0
+   Compiling yasna v0.6.0
+   Compiling serde_path_to_error v0.1.20
+   Compiling hashlink v0.9.1
+   Compiling bytemuck_derive v1.11.0
+   Compiling thiserror-impl v1.0.69
+   Compiling regex v1.12.4
+   Compiling either v1.16.0
+   Compiling fallible-iterator v0.3.0
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling matchit v0.8.4
+   Compiling streaming-iterator v0.1.9
+   Compiling rusqlite v0.31.0
+   Compiling clap v4.6.2
+   Compiling rayon v1.12.0
+   Compiling toml v0.8.23
+   Compiling rcgen v0.14.10
+   Compiling flate2 v1.1.10
+   Compiling gix v0.90.0
+   Compiling hmac v0.12.1
+   Compiling notify v7.0.0
+   Compiling windows-sys v0.59.0
+   Compiling fs2 v0.4.3
+   Compiling crossbeam-channel v0.5.16
+   Compiling axum v0.8.9
+   Compiling quick-xml v0.41.0
+   Compiling base64 v0.22.1
+   Compiling rustc-hash v2.1.3
+   Compiling bytemuck v1.25.1
+   Compiling tokio-rustls v0.26.6
+warning: unused import: `std::sync::Arc`
+  --> src\lib.rs:14:5
+   |
+14 | use std::sync::Arc;
+   |     ^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `rusqlite::Connection`
+  --> src\daemon\task_collab_tests_parent_create.rs:15:5
+   |
+15 | use rusqlite::Connection;
+   |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::sync::Arc`
+  --> src\daemon\task_supersede.rs:34:5
+   |
+34 | use std::sync::Arc;
+   |     ^^^^^^^^^^^^^^
+
+warning: unused import: `ParseOutcome`
+  --> src\daemon\graph_store\overlay.rs:40:36
+   |
+40 | use super::blob_store::{BlobStore, ParseOutcome};
+   |                                    ^^^^^^^^^^^^
+
+warning: unused import: `PathBuf`
+  --> src\daemon\graph_store\snapshot_plain.rs:25:23
+   |
+25 | use std::path::{Path, PathBuf};
+   |                       ^^^^^^^
+
+warning: unused import: `Connection`
+  --> src\daemon\graph_store\snapshot_plain.rs:28:24
+   |
+28 | use rusqlite::{params, Connection};
+   |                        ^^^^^^^^^^
+
+warning: unused import: `super::super::schema::ensure_graph_schema`
+   --> src\daemon\graph_store\snapshot_plain.rs:315:9
+    |
+315 |     use super::super::schema::ensure_graph_schema;
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `BTreeSet`
+  --> src\daemon\graph_store\view_api.rs:31:34
+   |
+31 | use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+   |                                  ^^^^^^^^
+
+warning: unused imports: `RENAME_LIMIT`, `RENAME_THRESHOLD`, and `line_similarity`
+  --> src\daemon\git_repo_history.rs:31:5
+   |
+31 |     RENAME_LIMIT, RENAME_THRESHOLD, blob_bytes, line_similarity, looks_binary,
+   |     ^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^              ^^^^^^^^^^^^^^^
+
+warning: unused import: `Command`
+  --> src\daemon\compat_adapter.rs:25:52
+   |
+25 | use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+   |                                                    ^^^^^^^
+
+warning: unused import: `std::time::Duration`
+   --> src\daemon\compat_adapter.rs:614:9
+    |
+614 |     use std::time::Duration;
+    |         ^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::process::Command`
+  --> src\daemon\diagnostics\workspace_distribution.rs:47:5
+   |
+47 | use std::process::Command;
+   |     ^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `rusqlite::params`
+   --> src\daemon\migration\table_classification.rs:424:9
+    |
+424 |     use rusqlite::params;
+    |         ^^^^^^^^^^^^^^^^
+
+warning: unused import: `json`
+  --> src\daemon\_mcp_common_handlers.rs:20:18
+   |
+20 | use serde_json::{json, Map, Value};
+   |                  ^^^^
+
+warning: unused import: `PathBuf`
+  --> src\daemon\audit_log_handlers.rs:15:23
+   |
+15 | use std::path::{Path, PathBuf};
+   |                       ^^^^^^^
+
+warning: unused import: `get_int_param_or`
+  --> src\daemon\cli_handle_tests_handlers.rs:13:23
+   |
+13 | use super::dispatch::{get_int_param_or, get_str_param_or, DaemonRpcError};
+   |                       ^^^^^^^^^^^^^^^^
+
+warning: unused import: `Map`
+  --> src\daemon\admin_handlers.rs:16:24
+   |
+16 | use serde_json::{json, Map, Value};
+   |                        ^^^
+
+warning: unused import: `Map`
+  --> src\daemon\edit_handlers.rs:17:24
+   |
+17 | use serde_json::{json, Map, Value};
+   |                        ^^^
+
+warning: unused import: `require_str_param`
+  --> src\daemon\semgrep_handlers.rs:15:41
+   |
+15 |     get_int_param_or, get_str_param_or, require_str_param, DaemonRpcError,
+   |                                         ^^^^^^^^^^^^^^^^^
+
+warning: unused import: `HashMap`
+  --> src\frontier.rs:14:24
+   |
+14 | use std::collections::{HashMap, HashSet, VecDeque};
+   |                        ^^^^^^^
+
+warning: unused import: `std::path::Path`
+ --> src\sqlite_query.rs:9:5
+  |
+9 | use std::path::Path;
+  |     ^^^^^^^^^^^^^^^
+
+warning: unused import: `OpenFlags`
+  --> src\sqlite_query.rs:12:28
+   |
+12 | use rusqlite::{Connection, OpenFlags, OptionalExtension};
+   |                            ^^^^^^^^^
+
+warning: unused import: `crate::diff`
+  --> src\snapshot.rs:11:5
+   |
+11 | use crate::diff;
+   |     ^^^^^^^^^^^
+
+warning: unused import: `EventHandler`
+  --> src\watcher.rs:17:20
+   |
+17 |     Config, Event, EventHandler, RecommendedWatcher, RecursiveMode, Watcher,
+   |                    ^^^^^^^^^^^^
+
+warning: unused import: `std::thread`
+  --> src\watcher.rs:23:5
+   |
+23 | use std::thread;
+   |     ^^^^^^^^^^^
+
+warning: unused import: `serde_json::Value`
+  --> src\daemon_query.rs:24:5
+   |
+24 | use serde_json::Value;
+   |     ^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::daemon::dispatch::ADMIN_ONLY_METHODS`
+  --> src\daemon_query.rs:26:5
+   |
+26 | use crate::daemon::dispatch::ADMIN_ONLY_METHODS;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `DEFAULT_MAX_MESSAGE_BYTES` and `HEADER_SIZE`
+  --> src\daemon_query.rs:27:31
+   |
+27 | use crate::daemon::protocol::{DEFAULT_MAX_MESSAGE_BYTES, HEADER_SIZE};
+   |                               ^^^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^
+
+warning: unused import: `crate::daemon::dispatch::current_daemon_uid`
+   --> src\daemon_query.rs:421:5
+    |
+421 | use crate::daemon::dispatch::current_daemon_uid;
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::daemon::workspace::validate_owned_path as rust_validate_owned_path`
+   --> src\daemon_query.rs:422:5
+    |
+422 | use crate::daemon::workspace::validate_owned_path as rust_validate_owned_path;
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::collections::HashMap`
+  --> src\cli\output.rs:13:5
+   |
+13 | use std::collections::HashMap;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: use of deprecated method `gix::repository::location::<impl gix::Repository>::work_dir`: Use `workdir()` instead
+   --> src\daemon\graph_store\overlay.rs:125:13
+    |
+125 |     if repo.work_dir().is_none() {
+    |             ^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: use of deprecated method `gix::repository::location::<impl gix::Repository>::work_dir`: Use `workdir()` instead
+   --> src\daemon\git_repo.rs:183:40
+    |
+183 |     let (shape, toplevel) = match repo.work_dir() {
+    |                                        ^^^^^^^^
+
+warning: unused import: `rayon::prelude`
+  --> src\lib.rs:13:5
+   |
+13 | use rayon::prelude::*;
+   |     ^^^^^^^^^^^^^^
+
+warning: unused import: `rayon::prelude`
+  --> src\clone_detection.rs:21:5
+   |
+21 | use rayon::prelude::*;
+   |     ^^^^^^^^^^^^^^
+
+warning: unused import: `rayon::prelude`
+  --> src\multi_lang.rs:20:5
+   |
+20 | use rayon::prelude::*;
+   |     ^^^^^^^^^^^^^^
+
+warning: variable does not need to be mutable
+   --> src\daemon\assignment_queue.rs:770:13
+    |
+770 |         let mut conn = conn();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> src\daemon\assignment_queue.rs:843:13
+    |
+843 |         let mut conn = conn();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\assignment_queue.rs:908:13
+    |
+908 |         let mut conn = conn();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\assignment_queue.rs:986:13
+    |
+986 |         let mut conn = conn();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\assignment_queue.rs:1041:13
+     |
+1041 |         let mut conn = conn();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+  --> src\daemon\task_collab_contract.rs:75:13
+   |
+75 |         let mut conn = self.conn.lock().unwrap();
+   |             ----^^^^
+   |             |
+   |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_contract.rs:433:13
+    |
+433 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_contract.rs:695:13
+    |
+695 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_contract.rs:862:13
+    |
+862 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab_contract.rs:1106:13
+     |
+1106 |         let mut conn = self.conn.lock().unwrap();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab_contract.rs:1827:13
+     |
+1827 |         let mut conn = self.conn.lock().unwrap();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab_contract.rs:1950:13
+     |
+1950 |         let mut conn = self.conn.lock().unwrap();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unused variable: `owner_key`
+    --> src\daemon\task_collab_contract.rs:1948:13
+     |
+1948 |         let owner_key = peer.owner_key();
+     |             ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_owner_key`
+     |
+     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_gate.rs:182:13
+    |
+182 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_gate.rs:336:13
+    |
+336 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_gate.rs:587:13
+    |
+587 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab_governance.rs:1049:13
+     |
+1049 |         let mut stmt = conn
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unused variable: `version`
+    --> src\daemon\task_collab_governance.rs:1047:9
+     |
+1047 |         version: &str,
+     |         ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_version`
+
+warning: variable does not need to be mutable
+  --> src\daemon\task_collab_lease.rs:89:13
+   |
+89 |         let mut conn = self.conn.lock().unwrap();
+   |             ----^^^^
+   |             |
+   |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_lease.rs:883:13
+    |
+883 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab_lease.rs:1487:13
+     |
+1487 |         let mut conn = self.conn.lock().unwrap();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab_lease.rs:1668:13
+     |
+1668 |         let mut conn = self.conn.lock().unwrap();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unused variable: `last_heartbeat`
+    --> src\daemon\task_collab_lease.rs:1730:35
+     |
+1730 |                     Some((status, last_heartbeat)) if status != "active" => {
+     |                                   ^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_last_heartbeat`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab_lease.rs:1944:13
+     |
+1944 |         let mut conn = self.conn.lock().unwrap();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab_lease.rs:2144:13
+     |
+2144 |         let mut conn = self.conn.lock().unwrap();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_lifecycle.rs:200:13
+    |
+200 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_lifecycle.rs:782:13
+    |
+782 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unused variable: `step_id`
+   --> src\daemon\task_collab_lifecycle.rs:984:18
+    |
+984 |             let (step_id, status, result) = row.map_err(|e| {
+    |                  ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_step_id`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab_lifecycle.rs:1168:13
+     |
+1168 |         let mut conn = self.conn.lock().unwrap();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab_lifecycle.rs:1436:13
+     |
+1436 |         let mut conn = self.conn.lock().unwrap();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_lifecycle_apply.rs:115:13
+    |
+115 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_lifecycle_apply.rs:257:13
+    |
+257 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_lifecycle_apply.rs:547:13
+    |
+547 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+  --> src\daemon\task_collab_lifecycle_ops.rs:26:13
+   |
+26 |         let mut conn = self.conn.lock().unwrap();
+   |             ----^^^^
+   |             |
+   |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+  --> src\daemon\task_collab_lifecycle_ops.rs:92:13
+   |
+92 |         let mut conn = self.conn.lock().unwrap();
+   |             ----^^^^
+   |             |
+   |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_planning.rs:241:13
+    |
+241 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_planning.rs:467:13
+    |
+467 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unused variable: `peer`
+   --> src\daemon\task_collab_planning.rs:598:9
+    |
+598 |         peer: PeerCredential,
+    |         ^^^^ help: if this is intentional, prefix it with an underscore: `_peer`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_planning.rs:667:13
+    |
+667 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_query.rs:251:13
+    |
+251 |         let mut conn = self
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: value assigned to `final_status` is never read
+   --> src\daemon\task_collab_query.rs:548:32
+    |
+548 |         let mut final_status = String::new();
+    |                                ^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+559 |                     final_status = st.clone();
+    |                     ------------ `final_status` is overwritten here before the previous value is read
+    |
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `status_val` is never read
+   --> src\daemon\task_collab_query.rs:610:30
+    |
+610 |         let mut status_val = String::new();
+    |                              ^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+617 |                 status_val = st.to_string();
+    |                 ---------- `status_val` is overwritten here before the previous value is read
+
+warning: value assigned to `parent_val` is never read
+   --> src\daemon\task_collab_query.rs:611:30
+    |
+611 |         let mut parent_val = String::new();
+    |                              ^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+623 |             parent_val = pid.to_string();
+    |             ---------- `parent_val` is overwritten here before the previous value is read
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_verdict.rs:129:13
+    |
+129 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab.rs:1017:13
+     |
+1017 |         let mut conn = self.conn.lock().unwrap();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab.rs:2765:13
+     |
+2765 |         let mut conn = self.conn.lock().unwrap();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab.rs:3374:13
+     |
+3374 |         let mut conn = self.conn.lock().unwrap();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab.rs:3693:13
+     |
+3693 |         let mut conn = self.conn.lock().unwrap();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unused variable: `peer`
+    --> src\daemon\task_collab.rs:3619:9
+     |
+3619 |         peer: PeerCredential,
+     |         ^^^^ help: if this is intentional, prefix it with an underscore: `_peer`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab.rs:3873:13
+     |
+3873 |         let mut conn = self.conn.lock().unwrap();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unused variable: `peer`
+    --> src\daemon\task_collab.rs:3812:9
+     |
+3812 |         peer: PeerCredential,
+     |         ^^^^ help: if this is intentional, prefix it with an underscore: `_peer`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_collab_tests_core.rs:833:17
+    |
+833 |             let mut conn = store.conn.lock().unwrap();
+    |                 ----^^^^
+    |                 |
+    |                 help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_collab_tests_lease.rs:2207:13
+     |
+2207 |         let mut conn = store.conn.lock().unwrap();
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unused variable: `remediation_step_id`
+    --> src\daemon\task_collab_tests_governance.rs:2749:9
+     |
+2749 |     let remediation_step_id = blocked["remediation_step_id"]
+     |         ^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_remediation_step_id`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_supersede.rs:389:13
+    |
+389 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_supersede.rs:706:13
+    |
+706 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_supersede.rs:1309:17
+     |
+1309 |             let mut conn = store.conn.lock().unwrap();
+     |                 ----^^^^
+     |                 |
+     |                 help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_supersede.rs:1720:13
+     |
+1720 |         let mut p = base_params("OLD", "OLD");
+     |             ----^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\task_supersede.rs:1725:13
+     |
+1725 |         let mut p = base_params("OLD", "NOPE");
+     |             ----^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+  --> src\daemon\task_loop\executor.rs:74:13
+   |
+74 |         let mut tx = conn
+   |             ----^^
+   |             |
+   |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_loop\promotion.rs:231:9
+    |
+231 |     let mut tx = conn
+    |         ----^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_loop\role_worker.rs:558:13
+    |
+558 |         let mut conn = self.conn.lock().unwrap();
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_loop\report_handoff_test.rs:727:9
+    |
+727 |     let mut conn = fresh_db();
+    |         ----^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: unused variable: `conn`
+   --> src\daemon\task_loop\report_handoff_test.rs:727:9
+    |
+727 |     let mut conn = fresh_db();
+    |         ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_conn`
+
+warning: variable does not need to be mutable
+   --> src\daemon\task_prompt\render.rs:278:26
+    |
+278 |     let (untrusted_json, mut omissions) = build_untrusted_block(untrusted)?;
+    |                          ----^^^^^^^^^
+    |                          |
+    |                          help: remove this `mut`
+
+warning: unused variable: `selection`
+   --> src\daemon\task_prompt\render_tests.rs:185:10
+    |
+185 |     let (selection, out) = render_for(&context);
+    |          ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_selection`
+
+warning: unused variable: `peer`
+    --> src\daemon\workspace.rs:8410:13
+     |
+8410 |         let peer = make_owner_peer();
+     |             ^^^^ help: if this is intentional, prefix it with an underscore: `_peer`
+
+warning: unused variable: `input`
+    --> src\daemon\cas.rs:1674:13
+     |
+1674 |         let input = make_input();
+     |             ^^^^^ help: if this is intentional, prefix it with an underscore: `_input`
+
+warning: unused variable: `stats`
+    --> src\daemon\cas.rs:1861:13
+     |
+1861 |         let stats = store.gc(&live, 7.0).unwrap();
+     |             ^^^^^ help: if this is intentional, prefix it with an underscore: `_stats`
+
+warning: value assigned to `in_tx` is never read
+   --> src\daemon\graph_store\batch_writer.rs:169:13
+    |
+169 |             in_tx = false;
+    |             ^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: value assigned to `in_tx` is never read
+   --> src\daemon\graph_store\batch_writer.rs:148:17
+    |
+148 |                 in_tx = false;
+    |                 ^^^^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: variable does not need to be mutable
+   --> src\daemon\graph_store\blob_store.rs:205:29
+    |
+205 |     pub fn open_with_schema(mut conn: Connection) -> Result<Self, super::schema::GraphSchemaError> {
+    |                             ----^^^^
+    |                             |
+    |                             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\graph_store\blob_store.rs:244:13
+    |
+244 |         let mut conn = self.conn.lock().expect("blob store 连接锁");
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\graph_store\blob_store.rs:577:13
+    |
+577 |         let mut conn = self.conn.lock().expect("blob store 连接锁");
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\graph_store\overlay.rs:361:13
+    |
+361 |         let mut conn = store.conn().lock().expect("blob store 连接锁");
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\graph_store\snapshot_git.rs:354:13
+    |
+354 |         let mut conn = store.conn().lock().expect("blob store 连接锁");
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\daemon\graph_store\snapshot_plain.rs:152:13
+    |
+152 |         let mut conn = store.conn().lock().expect("blob store 连接锁");
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: value assigned to `inserted` is never read
+   --> src\daemon\graph_store\snapshot_plain.rs:150:24
+    |
+150 |     let mut inserted = false;
+    |                        ^^^^^ this value is reassigned later and never used
+...
+179 |                 inserted = true;
+    |                 --------------- `inserted` is overwritten here before the previous value is read
+
+warning: unused variable: `dir`
+   --> src\daemon\graph_store\workspace_view.rs:362:14
+    |
+362 |         let (dir, store) = temp_store();
+    |              ^^^ help: if this is intentional, prefix it with an underscore: `_dir`
+
+warning: unused variable: `dir`
+   --> src\daemon\graph_store\workspace_view.rs:370:14
+    |
+370 |         let (dir, store) = temp_store();
+    |              ^^^ help: if this is intentional, prefix it with an underscore: `_dir`
+
+warning: unused variable: `bind`
+   --> src\daemon\pki_api.rs:925:5
+    |
+925 |     bind: &SocketAddr,
+    |     ^^^^ help: if this is intentional, prefix it with an underscore: `_bind`
+
+warning: unused variable: `bind`
+    --> src\daemon\pki_api.rs:1545:13
+     |
+1545 |         let bind: SocketAddr = "127.0.0.1:8457".parse().unwrap();
+     |             ^^^^ help: if this is intentional, prefix it with an underscore: `_bind`
+
+warning: unused variable: `cfg1`
+    --> src\daemon\pki_api.rs:1623:14
+     |
+1623 |         let (cfg1, ca1, prev1, server1) = load_tls_config_from_disk(root.path(), &bind).unwrap();
+     |              ^^^^ help: if this is intentional, prefix it with an underscore: `_cfg1`
+
+warning: unused variable: `cfg2`
+    --> src\daemon\pki_api.rs:1624:14
+     |
+1624 |         let (cfg2, ca2, prev2, server2) = load_tls_config_from_disk(root.path(), &bind).unwrap();
+     |              ^^^^ help: if this is intentional, prefix it with an underscore: `_cfg2`
+
+warning: unused variable: `env`
+    --> src\daemon\config.rs:1325:13
+     |
+1325 |         let env = IsolatedDaemonEnv::new(); // 已清理 USERPROFILE/HOME
+     |             ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+
+warning: unused variable: `env`
+    --> src\daemon\config.rs:1451:13
+     |
+1451 |         let env = IsolatedDaemonEnv::new();
+     |             ^^^ help: if this is intentional, prefix it with an underscore: `_env`
+
+warning: variable does not need to be mutable
+    --> src\daemon\config.rs:1856:13
+     |
+1856 |         let mut cfg = cfg_for_stage2(tmp.path());
+     |             ----^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unnecessary `unsafe` block
+   --> src\daemon\resources.rs:610:13
+    |
+565 |     unsafe {
+    |     ------ because it's nested under this `unsafe` block
+...
+610 |             unsafe { std::ptr::read_unaligned(buf.as_ptr() as *const STORAGE_DEVICE_DESCRIPTOR) };
+    |             ^^^^^^ unnecessary `unsafe` block
+    |
+    = note: `#[warn(unused_unsafe)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> src\daemon\resources.rs:582:13
+    |
+582 |         let mut query = STORAGE_PROPERTY_QUERY {
+    |             ----^^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: value assigned to `core_version` is never read
+   --> src\daemon\parser_metrics.rs:286:32
+    |
+286 |         let mut core_version = String::new();
+    |                                ^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+307 |         core_version = env!("CARGO_PKG_VERSION").to_string();
+    |         ------------ `core_version` is overwritten here before the previous value is read
+
+warning: unused variable: `row`
+   --> src\daemon\migration\workspace_merge.rs:424:13
+    |
+424 |         let row = &rows[item.row_index];
+    |             ^^^ help: if this is intentional, prefix it with an underscore: `_row`
+
+warning: unused variable: `params`
+  --> src\daemon\metrics_handlers.rs:77:5
+   |
+77 |     params: &Value,
+   |     ^^^^^^ help: if this is intentional, prefix it with an underscore: `_params`
+
+warning: variable does not need to be mutable
+   --> src\daemon\query_compat_handlers.rs:369:21
+    |
+369 |                 let mut bk = Map::new();
+    |                     ----^^
+    |                     |
+    |                     help: remove this `mut`
+
+warning: unused variable: `v`
+    --> src\daemon\query_compat_handlers.rs:3185:56
+     |
+3185 |                     let version = parts.get(2).filter(|v| parts.len() > 3).unwrap_or(&"");
+     |                                                        ^ help: if this is intentional, prefix it with an underscore: `_v`
+
+warning: variable does not need to be mutable
+    --> src\daemon\query_compat_handlers.rs:4316:13
+     |
+4316 |         let mut pairs: Vec<(i64, String, String, String)> = syms
+     |             ----^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\daemon\query_compat_handlers.rs:5251:9
+     |
+5251 |     let mut rows = if module_filter.is_empty() {
+     |         ----^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: unused variable: `workspace_id`
+    --> src\daemon\query_compat_handlers.rs:8168:5
+     |
+8168 |     workspace_id: i64,
+     |     ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_workspace_id`
+
+warning: variable does not need to be mutable
+   --> src\daemon\job_runner.rs:493:9
+    |
+493 |     let mut conn = open_db(ctx)?;
+    |         ----^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: unused variable: `scan_id`
+   --> src\daemon\job_runner.rs:524:9
+    |
+524 |     let scan_id = conn
+    |         ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_scan_id`
+
+warning: unused variable: `now`
+   --> src\daemon\job_runner.rs:759:9
+    |
+759 |     let now = now_ts();
+    |         ^^^ help: if this is intentional, prefix it with an underscore: `_now`
+
+warning: unused variable: `workspace_id`
+   --> src\daemon\edit_handlers.rs:252:5
+    |
+252 |     workspace_id: i64,
+    |     ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_workspace_id`
+
+warning: unused variable: `workspace_id`
+   --> src\daemon\edit_handlers.rs:459:5
+    |
+459 |     workspace_id: i64,
+    |     ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_workspace_id`
+
+warning: unused variable: `workspace_id`
+   --> src\daemon\edit_handlers.rs:501:5
+    |
+501 |     workspace_id: i64,
+    |     ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_workspace_id`
+
+warning: unused variable: `timeout`
+   --> src\daemon\semgrep_handlers.rs:129:5
+    |
+129 |     timeout: i64,
+    |     ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_timeout`
+
+warning: unused variable: `scan_id`
+   --> src\daemon\semgrep_handlers.rs:260:9
+    |
+260 |     let scan_id = conn
+    |         ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_scan_id`
+
+warning: unused variable: `name`
+    --> src\multi_lang.rs:1265:66
+     |
+1265 | fn extract_visibility(node: &Node, source: &[u8], lang_id: &str, name: &str, kind: &str) -> String {
+     |                                                                  ^^^^ help: if this is intentional, prefix it with an underscore: `_name`
+
+warning: type `http_server::DedupStore` is more private than the item `http_server::AppState::dedup`
+   --> src\daemon\http_server.rs:482:5
+    |
+482 |     pub dedup: Arc<DedupStore>,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^ field `http_server::AppState::dedup` is reachable at visibility `pub`
+    |
+note: but type `http_server::DedupStore` is only usable at visibility `pub(self)`
+   --> src\daemon\http_server.rs:243:1
+    |
+243 | struct DedupStore {
+    | ^^^^^^^^^^^^^^^^^
+    = note: `#[warn(private_interfaces)]` on by default
+
+warning: type `JobRecord` is more private than the item `http_server::AppState::jobs`
+   --> src\daemon\http_server.rs:483:5
+    |
+483 |     pub jobs: Arc<StdMutex<HashMap<String, JobRecord>>>,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ field `http_server::AppState::jobs` is reachable at visibility `pub`
+    |
+note: but type `JobRecord` is only usable at visibility `pub(self)`
+   --> src\daemon\http_server.rs:466:1
+    |
+466 | struct JobRecord {
+    | ^^^^^^^^^^^^^^^^
+
+warning: constant `WORKSPACE_ID_UNFILTERED` is never used
+  --> src\abi_contract.rs:48:11
+   |
+48 | pub const WORKSPACE_ID_UNFILTERED: i64 = 0;
+   |           ^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `baseline_commit`, `current_commit`, and `fixed_gaps` are never read
+   --> src\differential_baseline.rs:304:9
+    |
+303 | pub struct BaselineVerification {
+    |            -------------------- fields in this struct
+304 |     pub baseline_commit: String,
+    |         ^^^^^^^^^^^^^^^
+305 |     pub current_commit: String,
+    |         ^^^^^^^^^^^^^^
+...
+310 |     pub fixed_gaps: Vec<String>,
+    |         ^^^^^^^^^^
+    |
+    = note: `BaselineVerification` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: method `add_fixed_gap` is never used
+   --> src\differential_baseline.rs:342:12
+    |
+313 | impl BaselineVerification {
+    | ------------------------- method in this implementation
+...
+342 |     pub fn add_fixed_gap(&mut self, gap: String) {
+    |            ^^^^^^^^^^^^^
+
+warning: fields `generated_at`, `platform`, `language_capability`, and `performance_baseline` are never read
+   --> src\differential_baseline.rs:389:9
+    |
+388 | pub struct BaselineSnapshot {
+    |            ---------------- fields in this struct
+389 |     pub generated_at: String,
+    |         ^^^^^^^^^^^^
+390 |     pub commit_sha: String,
+391 |     pub platform: HashMap<String, String>,
+    |         ^^^^^^^^
+392 |     pub language_capability: HashMap<String, LanguageCapability>,
+    |         ^^^^^^^^^^^^^^^^^^^
+393 |     pub phase0_completion_gates: HashMap<String, bool>,
+394 |     pub performance_baseline: PerformanceBaseline,
+    |         ^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `BaselineSnapshot` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: method `get_capability` is never used
+   --> src\differential_baseline.rs:421:12
+    |
+397 | impl BaselineSnapshot {
+    | --------------------- method in this implementation
+...
+421 |     pub fn get_capability(&self, lang: &str) -> Option<&LanguageCapability> {
+    |            ^^^^^^^^^^^^^^
+
+warning: fields `provider`, `model_mode`, `system_fingerprint`, and `runtime_hash` are never read
+  --> src\daemon\task_collab_types.rs:47:16
+   |
+43 | pub(crate) struct ActionIdentity {
+   |                   -------------- fields in this struct
+...
+47 |     pub(crate) provider: String,
+   |                ^^^^^^^^
+48 |     pub(crate) model_id: String,
+49 |     pub(crate) model_mode: String,
+   |                ^^^^^^^^^^
+50 |     pub(crate) system_fingerprint: String,
+   |                ^^^^^^^^^^^^^^^^^^
+...
+53 |     pub(crate) runtime_hash: String,
+   |                ^^^^^^^^^^^^
+   |
+   = note: `ActionIdentity` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: constant `FRESHNESS_STALE` is never used
+   --> src\daemon\task_collab_identity.rs:437:15
+    |
+437 |         const FRESHNESS_STALE: &str = "stale";
+    |               ^^^^^^^^^^^^^^^
+
+warning: function `p0l_task_exists` is never used
+   --> src\daemon\task_collab_test_support.rs:283:19
+    |
+283 |     pub(crate) fn p0l_task_exists(store: &TaskCollabStore, task_id: &str) -> bool {
+    |                   ^^^^^^^^^^^^^^^
+
+warning: function `p0l_seed_governance_task` is never used
+   --> src\daemon\task_collab_test_support.rs:335:19
+    |
+335 |     pub(crate) fn p0l_seed_governance_task(
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `p0l_role_worker_envelope` is never used
+   --> src\daemon\task_collab_test_support.rs:396:19
+    |
+396 |     pub(crate) fn p0l_role_worker_envelope(task_id: &str) -> serde_json::Value {
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: field `message` is never read
+   --> src\daemon\task_loop\create.rs:187:35
+    |
+187 |     Deterministic { code: String, message: String },
+    |     -------------                 ^^^^^^^
+    |     |
+    |     field in this variant
+
+warning: field `message` is never read
+   --> src\daemon\task_loop\contract_set.rs:298:35
+    |
+298 |     Deterministic { code: String, message: String },
+    |     -------------                 ^^^^^^^
+    |     |
+    |     field in this variant
+
+warning: associated function `infra` is never used
+   --> src\daemon\task_loop\lifecycle_lease.rs:296:8
+    |
+292 | impl LifecycleDomainError {
+    | ------------------------- associated function in this implementation
+...
+296 |     fn infra(e: DaemonRpcError) -> Self {
+    |        ^^^^^
+
+warning: field `message` is never read
+   --> src\daemon\task_loop\report_handoff.rs:279:35
+    |
+279 |     Deterministic { code: String, message: String },
+    |     -------------                 ^^^^^^^
+    |     |
+    |     field in this variant
+
+warning: associated function `fields_required` is never used
+   --> src\daemon\task_loop\report_handoff.rs:285:8
+    |
+284 | impl HandoffDomainError {
+    | ----------------------- associated function in this implementation
+285 |     fn fields_required(message: String) -> Self {
+    |        ^^^^^^^^^^^^^^^
+
+warning: field `message` is never read
+   --> src\daemon\task_loop\verdict_evidence_gate.rs:259:35
+    |
+259 |     Deterministic { code: String, message: String },
+    |     -------------                 ^^^^^^^
+    |     |
+    |     field in this variant
+
+warning: function `setup_task_contract_no_norm` is never used
+   --> src\daemon\task_loop\verdict_evidence_gate_test.rs:144:4
+    |
+144 | fn setup_task_contract_no_norm(conn: &Connection, task_id: &str, contract_id: &str) {
+    |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `sha256_hex` is never used
+  --> src\daemon\task_prompt\context_tests.rs:48:4
+   |
+48 | fn sha256_hex(bytes: &[u8]) -> String {
+   |    ^^^^^^^^^^
+
+warning: function `sha256_hex` is never used
+  --> src\daemon\task_prompt\rpc_tests.rs:65:4
+   |
+65 | fn sha256_hex(bytes: &[u8]) -> String {
+   |    ^^^^^^^^^^
+
+warning: field `0` is never read
+    --> src\daemon\workspace.rs:5072:20
+     |
+5072 |         GroupOwned(String),
+     |         ---------- ^^^^^^
+     |         |
+     |         field in this variant
+     |
+     = note: `TestPathOwnership` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+     |
+5072 -         GroupOwned(String),
+5072 +         GroupOwned(()),
+     |
+
+warning: field `0` is never read
+    --> src\daemon\workspace.rs:5073:15
+     |
+5073 |         Alien(String),
+     |         ----- ^^^^^^
+     |         |
+     |         field in this variant
+     |
+     = note: `TestPathOwnership` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+     |
+5073 -         Alien(String),
+5073 +         Alien(()),
+     |
+
+warning: function `placeholders` is never used
+   --> src\daemon\workspace_migration.rs:219:4
+    |
+219 | fn placeholders(n: usize) -> String {
+    |    ^^^^^^^^^^^^
+
+warning: associated function `ensure_file_generations_table` is never used
+    --> src\daemon\cas.rs:1093:19
+     |
+ 388 | impl CasStore {
+     | ------------- associated function in this implementation
+...
+1093 |     pub(crate) fn ensure_file_generations_table(conn: &Connection) -> Result<(), CasPublishError> {
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `run_git` is never used
+   --> src\daemon\graph_store\snapshot_git.rs:530:15
+    |
+530 | pub(crate) fn run_git(repo_root: &Path, args: &[&str]) -> Result<String, SnapshotGitError> {
+    |               ^^^^^^^
+
+warning: fields `file_path`, `content_hash`, and `language` are never read
+    --> src\daemon\replicator.rs:1208:5
+     |
+1207 | struct MergedFile {
+     |        ---------- fields in this struct
+1208 |     file_path: String,
+     |     ^^^^^^^^^
+1209 |     content_hash: String,
+     |     ^^^^^^^^^^^^
+1210 |     language: String,
+     |     ^^^^^^^^
+     |
+     = note: `MergedFile` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+
+warning: method `precedence` is never used
+  --> src\daemon\stage_toggle.rs:96:8
+   |
+85 | impl ToggleScope {
+   | ---------------- method in this implementation
+...
+96 |     fn precedence(&self) -> u8 {
+   |        ^^^^^^^^^^
+
+warning: field `params` is never read
+   --> src\daemon\http_server.rs:469:5
+    |
+466 | struct JobRecord {
+    |        --------- field in this struct
+...
+469 |     params: Value,
+    |     ^^^^^^
+    |
+    = note: `JobRecord` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: method `ca_dir` is never used
+   --> src\daemon\pki_api.rs:390:8
+    |
+389 | impl LocalCa {
+    | ------------ method in this implementation
+390 |     fn ca_dir(&self) -> PathBuf {
+    |        ^^^^^^
+
+warning: constant `DEFAULT_DEADLINE_MS` is never used
+  --> src\daemon\compat_adapter.rs:41:7
+   |
+41 | const DEFAULT_DEADLINE_MS: u64 = 30_000;
+   |       ^^^^^^^^^^^^^^^^^^^
+
+warning: field `metrics` is never read
+   --> src\daemon\parser_metrics.rs:265:5
+    |
+263 | pub struct ParserDoctor {
+    |            ------------ field in this struct
+264 |     /// 内部 metrics（可选，用于在报告中附加 metrics 摘要）
+265 |     metrics: Option<std::sync::Arc<ParserMetrics>>,
+    |     ^^^^^^^
+
+warning: field `dir` is never read
+    --> src\daemon\migration\delta_import.rs:1173:9
+     |
+1172 |     struct StandardEnv {
+     |            ----------- field in this struct
+1173 |         dir: tempfile::TempDir,
+     |         ^^^
+
+warning: field `started_at` is never read
+  --> src\daemon\job_runner.rs:72:5
+   |
+63 | struct JobEntry {
+   |        -------- field in this struct
+...
+72 |     started_at: Option<f64>,
+   |     ^^^^^^^^^^
+
+warning: method `as_str` is never used
+  --> src\delta.rs:59:12
+   |
+58 | impl SymbolDeltaKind {
+   | -------------------- method in this implementation
+59 |     pub fn as_str(&self) -> &'static str {
+   |            ^^^^^^
+
+warning: multiple fields are never read
+  --> src\delta.rs:71:9
+   |
+70 | pub struct SymbolDeltaEntry {
+   |            ---------------- fields in this struct
+71 |     pub kind: SymbolDeltaKind,
+   |         ^^^^
+72 |     pub qualified_name: String,
+73 |     pub name: String,
+   |         ^^^^
+74 |     pub symbol_kind: String,
+   |         ^^^^^^^^^^^
+75 |     pub start_line: u32,
+   |         ^^^^^^^^^^
+76 |     pub end_line: u32,
+   |         ^^^^^^^^
+77 |     /// 变更前 start_line（Removed/Changed 时有值）
+78 |     pub prev_start_line: Option<u32>,
+   |         ^^^^^^^^^^^^^^^
+79 |     /// 变更前 end_line（Removed/Changed 时有值）
+80 |     pub prev_end_line: Option<u32>,
+   |         ^^^^^^^^^^^^^
+   |
+   = note: `SymbolDeltaEntry` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: methods `total_edges` and `is_empty` are never used
+   --> src\delta.rs:202:12
+    |
+201 | impl ResolveDelta {
+    | ----------------- methods in this implementation
+202 |     pub fn total_edges(&self) -> usize {
+    |            ^^^^^^^^^^^
+...
+206 |     pub fn is_empty(&self) -> bool {
+    |            ^^^^^^^^
+
+warning: enum `SymbolChangeKind` is never used
+  --> src\diff.rs:25:10
+   |
+25 | pub enum SymbolChangeKind {
+   |          ^^^^^^^^^^^^^^^^
+
+warning: method `as_str` is never used
+  --> src\diff.rs:46:12
+   |
+44 | impl SymbolChangeKind {
+   | --------------------- method in this implementation
+45 |     /// 转为字符串表示（用于 Python 侧序列化）
+46 |     pub fn as_str(&self) -> &'static str {
+   |            ^^^^^^
+
+warning: struct `SignatureDiff` is never constructed
+  --> src\diff.rs:66:12
+   |
+66 | pub struct SignatureDiff {
+   |            ^^^^^^^^^^^^^
+
+warning: struct `EdgeDeltaSummary` is never constructed
+  --> src\diff.rs:82:12
+   |
+82 | pub struct EdgeDeltaSummary {
+   |            ^^^^^^^^^^^^^^^^
+
+warning: methods `has_changes` and `total_delta` are never used
+   --> src\diff.rs:94:12
+    |
+ 93 | impl EdgeDeltaSummary {
+    | --------------------- methods in this implementation
+ 94 |     pub fn has_changes(&self) -> bool {
+    |            ^^^^^^^^^^^
+...
+101 |     pub fn total_delta(&self) -> usize {
+    |            ^^^^^^^^^^^
+
+warning: struct `SymbolDiffRecord` is never constructed
+   --> src\diff.rs:111:12
+    |
+111 | pub struct SymbolDiffRecord {
+    |            ^^^^^^^^^^^^^^^^
+
+warning: function `diff_signature` is never used
+   --> src\diff.rs:126:8
+    |
+126 | pub fn diff_signature(
+    |        ^^^^^^^^^^^^^^
+
+warning: function `diff_edges` is never used
+   --> src\diff.rs:158:8
+    |
+158 | pub fn diff_edges(
+    |        ^^^^^^^^^^
+
+warning: function `diff_callers` is never used
+   --> src\diff.rs:187:8
+    |
+187 | pub fn diff_callers(
+    |        ^^^^^^^^^^^^
+
+warning: function `diff_callees` is never used
+   --> src\diff.rs:209:8
+    |
+209 | pub fn diff_callees(
+    |        ^^^^^^^^^^^^
+
+warning: function `compute_edge_delta` is never used
+   --> src\diff.rs:224:4
+    |
+224 | fn compute_edge_delta(
+    |    ^^^^^^^^^^^^^^^^^^
+
+warning: function `diff_symbol` is never used
+   --> src\diff.rs:270:8
+    |
+270 | pub fn diff_symbol(
+    |        ^^^^^^^^^^^
+
+warning: enum `ScopeFilter` is never used
+   --> src\diff.rs:354:10
+    |
+354 | pub enum ScopeFilter {
+    |          ^^^^^^^^^^^
+
+warning: method `to_filters` is never used
+   --> src\diff.rs:367:8
+    |
+363 | impl ScopeFilter {
+    | ---------------- method in this implementation
+...
+367 |     fn to_filters(&self) -> (Option<&str>, Option<&str>) {
+    |        ^^^^^^^^^^
+
+warning: function `count_symbols_in_scope` is never used
+   --> src\diff.rs:380:8
+    |
+380 | pub fn count_symbols_in_scope(left: &GraphStore, right: &GraphStore, scope: &ScopeFilter) -> usize {
+    |        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `compare_snapshots` is never used
+   --> src\diff.rs:403:8
+    |
+403 | pub fn compare_snapshots(
+    |        ^^^^^^^^^^^^^^^^^
+
+warning: struct `CallerResult` is never constructed
+   --> src\graph.rs:367:8
+    |
+367 | struct CallerResult {
+    |        ^^^^^^^^^^^^
+
+warning: methods `fork_shared` and `edge_call_line` are never used
+    --> src\graph.rs:687:19
+     |
+ 385 | impl GraphStore {
+     | --------------- methods in this implementation
+...
+ 687 |     pub(crate) fn fork_shared(&self) -> Self {
+     |                   ^^^^^^^^^^^
+...
+1457 |     pub(crate) fn edge_call_line(&self, edge: &CallEdge) -> u32 {
+     |                   ^^^^^^^^^^^^^^
+
+warning: function `build_callee_name_index_public` is never used
+    --> src\graph.rs:1469:8
+     |
+1469 | pub fn build_callee_name_index_public(
+     |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `build_csr_public` is never used
+    --> src\graph.rs:1659:8
+     |
+1659 | pub fn build_csr_public(
+     |        ^^^^^^^^^^^^^^^^
+
+warning: function `contains_ascii_ci` is never used
+    --> src\graph.rs:1734:4
+     |
+1734 | fn contains_ascii_ci(haystack: &[u8], needle: &[u8]) -> bool {
+     |    ^^^^^^^^^^^^^^^^^
+
+warning: constant `SNAPSHOT_MAGIC` is never used
+    --> src\graph.rs:1792:7
+     |
+1792 | const SNAPSHOT_MAGIC: u32 = 0x4357534E;
+     |       ^^^^^^^^^^^^^^
+
+warning: constant `SNAPSHOT_VERSION` is never used
+    --> src\graph.rs:1794:7
+     |
+1794 | const SNAPSHOT_VERSION: u32 = 2;
+     |       ^^^^^^^^^^^^^^^^
+
+warning: constant `SEC_BY_ID` is never used
+    --> src\graph.rs:1799:7
+     |
+1799 | const SEC_BY_ID: usize = 0; // Vec<GraphSymbol>
+     |       ^^^^^^^^^
+
+warning: constant `SEC_NAME_POOL` is never used
+    --> src\graph.rs:1800:7
+     |
+1800 | const SEC_NAME_POOL: usize = 1; // String bytes (name_pool)
+     |       ^^^^^^^^^^^^^
+
+warning: constant `SEC_QNAME_POOL` is never used
+    --> src\graph.rs:1801:7
+     |
+1801 | const SEC_QNAME_POOL: usize = 2; // String bytes (qname_pool)
+     |       ^^^^^^^^^^^^^^
+
+warning: constant `SEC_MODULE_POOL` is never used
+    --> src\graph.rs:1802:7
+     |
+1802 | const SEC_MODULE_POOL: usize = 3; // String bytes (module_pool)
+     |       ^^^^^^^^^^^^^^^
+
+warning: constant `SEC_FORWARD_EDGES` is never used
+    --> src\graph.rs:1803:7
+     |
+1803 | const SEC_FORWARD_EDGES: usize = 4; // Vec<CallEdge>
+     |       ^^^^^^^^^^^^^^^^^
+
+warning: constant `SEC_BACKWARD_POSITIONS` is never used
+    --> src\graph.rs:1804:7
+     |
+1804 | const SEC_BACKWARD_POSITIONS: usize = 5; // Vec<u32>
+     |       ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `SEC_FWD_OFFSETS` is never used
+    --> src\graph.rs:1805:7
+     |
+1805 | const SEC_FWD_OFFSETS: usize = 6; // Vec<usize>
+     |       ^^^^^^^^^^^^^^^
+
+warning: constant `SEC_BWD_OFFSETS` is never used
+    --> src\graph.rs:1806:7
+     |
+1806 | const SEC_BWD_OFFSETS: usize = 7; // Vec<usize>
+     |       ^^^^^^^^^^^^^^^
+
+warning: constant `SEC_CALLEE_NAMES_POOL` is never used
+    --> src\graph.rs:1807:7
+     |
+1807 | const SEC_CALLEE_NAMES_POOL: usize = 8; // String bytes (callee_names_pool)
+     |       ^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `SEC_CALLEE_NAMES_OFFSETS` is never used
+    --> src\graph.rs:1808:7
+     |
+1808 | const SEC_CALLEE_NAMES_OFFSETS: usize = 9; // Vec<u32>
+     |       ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `SEC_FILE_PATHS_POOL` is never used
+    --> src\graph.rs:1809:7
+     |
+1809 | const SEC_FILE_PATHS_POOL: usize = 10; // String bytes (扁平化 file_paths)
+     |       ^^^^^^^^^^^^^^^^^^^
+
+warning: constant `SEC_FILE_PATHS_OFFSETS` is never used
+    --> src\graph.rs:1810:7
+     |
+1810 | const SEC_FILE_PATHS_OFFSETS: usize = 11; // Vec<u32>
+     |       ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `HEADER_SIZE` is never used
+    --> src\graph.rs:1836:7
+     |
+1836 | const HEADER_SIZE: usize = std::mem::size_of::<SnapshotHeader>();
+     |       ^^^^^^^^^^^
+
+warning: field `qualified_name` is never read
+  --> src\metrics.rs:27:9
+   |
+26 | pub struct DepthChange {
+   |            ----------- field in this struct
+27 |     pub qualified_name: String,
+   |         ^^^^^^^^^^^^^^
+   |
+   = note: `DepthChange` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: variant `Removed` is never constructed
+  --> src\metrics.rs:48:5
+   |
+44 | pub enum CycleChangeKind {
+   |          --------------- variant in this enum
+...
+48 |     Removed,
+   |     ^^^^^^^
+   |
+   = note: `CycleChangeKind` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: method `as_str` is never used
+  --> src\metrics.rs:52:12
+   |
+51 | impl CycleChangeKind {
+   | -------------------- method in this implementation
+52 |     pub fn as_str(&self) -> &'static str {
+   |            ^^^^^^
+
+warning: fields `kind` and `cycle` are never read
+  --> src\metrics.rs:63:9
+   |
+62 | pub struct CycleChange {
+   |            ----------- fields in this struct
+63 |     pub kind: CycleChangeKind,
+   |         ^^^^
+64 |     /// 环上的符号列表（按环路顺序）
+65 |     pub cycle: Vec<String>,
+   |         ^^^^^
+   |
+   = note: `CycleChange` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: fields `source`, `affected_downstream`, `affected_upstream`, and `depth` are never read
+  --> src\metrics.rs:76:9
+   |
+74 | pub struct ImpactChange {
+   |            ------------ fields in this struct
+75 |     /// 触发变更的符号
+76 |     pub source: String,
+   |         ^^^^^^
+77 |     /// 受影响的下游符号列表（blast radius）
+78 |     pub affected_downstream: Vec<String>,
+   |         ^^^^^^^^^^^^^^^^^^^
+79 |     /// 受影响的上游符号列表
+80 |     pub affected_upstream: Vec<String>,
+   |         ^^^^^^^^^^^^^^^^^
+81 |     /// 影响深度
+82 |     pub depth: u32,
+   |         ^^^^^
+   |
+   = note: `ImpactChange` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: methods `total_changes` and `summary` are never used
+   --> src\metrics.rs:104:12
+    |
+ 97 | impl LocalMetricsUpdate {
+    | ----------------------- methods in this implementation
+...
+104 |     pub fn total_changes(&self) -> usize {
+    |            ^^^^^^^^^^^^^
+...
+108 |     pub fn summary(&self) -> String {
+    |            ^^^^^^^
+
+warning: enum `StepKind` is never used
+  --> src\migration_manifest.rs:52:10
+   |
+52 | pub enum StepKind {
+   |          ^^^^^^^^
+
+warning: method `as_str` is never used
+  --> src\migration_manifest.rs:63:12
+   |
+62 | impl StepKind {
+   | ------------- method in this implementation
+63 |     pub fn as_str(self) -> &'static str {
+   |            ^^^^^^
+
+warning: fields `phase` and `task_id` are never read
+  --> src\migration_manifest.rs:79:9
+   |
+78 | pub struct MigrationItem {
+   |            ------------- fields in this struct
+79 |     pub phase: u8,
+   |         ^^^^^
+80 |     pub feature: String,
+81 |     pub task_id: String,
+   |         ^^^^^^^
+   |
+   = note: `MigrationItem` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: methods `get` and `items_in_phase` are never used
+   --> src\migration_manifest.rs:131:12
+    |
+117 | impl MigrationManifest {
+    | ---------------------- methods in this implementation
+...
+131 |     pub fn get(&self, feature: &str) -> Option<&MigrationItem> {
+    |            ^^^
+...
+136 |     pub fn items_in_phase(&self, phase: u8) -> Vec<&MigrationItem> {
+    |            ^^^^^^^^^^^^^^
+
+warning: function `parse_diagnostics_from_result` is never used
+    --> src\multi_lang.rs:1591:8
+     |
+1591 | pub fn parse_diagnostics_from_result(result: &ParseResult) -> ParseDiagnostics {
+     |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: field `source_db_file` is never read
+  --> src\snapshot.rs:55:5
+   |
+47 | pub struct GraphSnapshot {
+   |            ------------- field in this struct
+...
+55 |     source_db_file: Option<File>,
+   |     ^^^^^^^^^^^^^^
+
+warning: fields `name`, `module_path`, `visibility`, `kind`, and `file_path` are never read
+   --> src\impact.rs:124:9
+    |
+122 | pub struct CodeLayerEntry {
+    |            -------------- fields in this struct
+123 |     pub qualified_name: String,
+124 |     pub name: String,
+    |         ^^^^
+125 |     pub module_path: String,
+    |         ^^^^^^^^^^^
+126 |     pub visibility: String,
+    |         ^^^^^^^^^^
+127 |     pub kind: String,
+    |         ^^^^
+128 |     pub file_path: String,
+    |         ^^^^^^^^^
+    |
+    = note: `CodeLayerEntry` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: fields `symbol` and `name` are never read
+   --> src\impact.rs:141:9
+    |
+140 | pub struct ApiLayerEntry {
+    |            ------------- fields in this struct
+141 |     pub symbol: String,
+    |         ^^^^^^
+142 |     pub name: String,
+    |         ^^^^
+    |
+    = note: `ApiLayerEntry` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: field `source` is never read
+   --> src\impact.rs:150:9
+    |
+148 | pub struct ConfigLayerEntry {
+    |            ---------------- field in this struct
+149 |     pub config_key: String,
+150 |     pub source: String,
+    |         ^^^^^^
+    |
+    = note: `ConfigLayerEntry` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: fields `rule_name`, `severity`, `start_line`, `end_line`, `scanned_at`, and `message` are never read
+   --> src\impact.rs:189:9
+    |
+186 | pub struct FindingInfo {
+    |            ----------- fields in this struct
+...
+189 |     pub rule_name: String,
+    |         ^^^^^^^^^
+190 |     pub severity: String,
+    |         ^^^^^^^^
+191 |     pub start_line: i64,
+    |         ^^^^^^^^^^
+192 |     pub end_line: i64,
+    |         ^^^^^^^^
+193 |     pub scanned_at: f64,
+    |         ^^^^^^^^^^
+194 |     pub message: String,
+    |         ^^^^^^^
+    |
+    = note: `FindingInfo` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: constant `DEFAULT_MAX_FDS` is never used
+  --> src\daemon_query.rs:31:7
+   |
+31 | const DEFAULT_MAX_FDS: usize = 1;
+   |       ^^^^^^^^^^^^^^^
+
+warning: struct `MethodInfo` is never constructed
+  --> src\daemon_query.rs:65:8
+   |
+65 | struct MethodInfo {
+   |        ^^^^^^^^^^
+
+warning: constant `METHODS` is never used
+  --> src\daemon_query.rs:75:7
+   |
+75 | const METHODS: &[MethodInfo] = &[
+   |       ^^^^^^^
+
+warning: struct `ErrorCodeInfo` is never constructed
+   --> src\daemon_query.rs:370:8
+    |
+370 | struct ErrorCodeInfo {
+    |        ^^^^^^^^^^^^^
+
+warning: constant `ERROR_CODES` is never used
+   --> src\daemon_query.rs:375:7
+    |
+375 | const ERROR_CODES: &[ErrorCodeInfo] = &[
+    |       ^^^^^^^^^^^
+
+warning: function `sort_json_keys` is never used
+   --> src\daemon_query.rs:471:4
+    |
+471 | fn sort_json_keys(value: serde_json::Value) -> serde_json::Value {
+    |    ^^^^^^^^^^^^^^
+
+warning: unused `Result` that must be used
+   --> src\daemon\cli_admin_handlers.rs:399:9
+    |
+399 |         conn.close();
+    |         ^^^^^^^^^^^^
+    |
+    = note: this `Result` may be an `Err` variant, which should be handled
+    = note: `#[warn(unused_must_use)]` (part of `#[warn(unused)]`) on by default
+help: use `let _ = ...` to ignore the resulting value
+    |
+399 |         let _ = conn.close();
+    |         +++++++
+
+warning: unused `Result` that must be used
+   --> src\daemon\cli_admin_handlers.rs:500:9
+    |
+500 |         conn.close();
+    |         ^^^^^^^^^^^^
+    |
+    = note: this `Result` may be an `Err` variant, which should be handled
+help: use `let _ = ...` to ignore the resulting value
+    |
+500 |         let _ = conn.close();
+    |         +++++++
+
+warning: `callwarden-core` (lib test) generated 239 warnings (run `cargo fix --lib -p callwarden-core --tests` to apply 129 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4m 59s
+  Executable unittests src\lib.rs (C:/git_work/cw-test-t1797288387879/target-cw-test\debug\deps\callwarden_core-d82d90e00d62cc76.exe)
