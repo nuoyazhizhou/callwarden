@@ -1,0 +1,30 @@
+{
+  "junit-governance.xml": {
+    "label": "冻结治理文档测试",
+    "expected_count": 69,
+    "actual_count": 69,
+    "outcomes": {
+      "passed": 69,
+      "failed": 0,
+      "error": 0,
+      "skipped": 0
+    },
+    "unexpected_prefix": [],
+    "non_passed": [],
+    "ok": true
+  },
+  "junit-smoke.xml": {
+    "label": "冻结冒烟集 (smoke.txt r2, 6 files)",
+    "expected_count": 167,
+    "actual_count": 167,
+    "outcomes": {
+      "passed": 167,
+      "failed": 0,
+      "error": 0,
+      "skipped": 0
+    },
+    "unexpected_prefix": [],
+    "non_passed": [],
+    "ok": true
+  }
+}

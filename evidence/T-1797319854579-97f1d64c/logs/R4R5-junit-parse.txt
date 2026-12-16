@@ -1,0 +1,2 @@
+junit-governance.xml: {'passed': 69, 'failed': 0, 'error': 0, 'skipped': 0} expected=69 ok=True
+junit-smoke.xml: {'passed': 167, 'failed': 0, 'error': 0, 'skipped': 0} expected=167 ok=True

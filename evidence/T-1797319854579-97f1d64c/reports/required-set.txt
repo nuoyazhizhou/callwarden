@@ -1,0 +1,38 @@
+# OBS-001 冻结 required 集（执行前冻结，不得为变绿增删）
+task_id=T-1797319854579-97f1d64c
+step_id=S-1797319854589-98961ef0
+base=902e040c5ca385e3917d1ba1c3f006dc8fd66399
+brief_sha256=8f7c0686fbda8169b1d4320e79c4af8cb5a65b3accb85245653c1ff6cd62f6b3
+worktree=C:/Users/wanpi/WorkBuddy/Worktrees/callwarden/obs-001-1797319854579
+exports=<evidence>/exports/{baseline,candidate}  （仅 git ls-files 跟踪文件，无忽略文件）
+
+R1 跟踪文件/gitignore：
+  git ls-files --error-unmatch TOOLS.md docs/architecture.md tests/_bench_cw_vs_grep.py tests/_bench_cw_vs_grep_report_raw.json rust_ext/src/daemon/http_server.rs rust_ext/src/daemon/server.rs scripts/validate_template_compliance.py
+  git check-ignore -v tests/_bench_cw_vs_grep_report.md
+  test ! -e rust_ext/src/daemon/transport.rs
+
+R2 链接校验（baseline 与 candidate 两棵干净导出分别运行，比较 delta）：
+  python -c "import scripts.validate_template_compliance as v; print(v.check_links(Path('TOOLS.md'))); print(v.check_links(Path('docs/architecture.md')))"
+
+R3 校验器主跑与自测：
+  /c/Python314/python.exe scripts/validate_template_compliance.py
+  /c/Python314/python.exe scripts/validate_template_compliance.py --self-test
+
+R4 冻结治理文档测试：
+  /c/Python314/python.exe -m pytest tests/test_p3c_governance_docs.py tests/test_role_prompt_skill.py --junitxml=<evidence>/reports/junit-governance.xml
+
+R5 冻结冒烟集（test-cw/references/smoke.txt r2，6 文件 / 167 例，只读）：
+  tests/test_abi_contract.py
+  tests/test_i18n_key_existence.py
+  tests/test_i18n_placeholder_consistency.py
+  tests/test_cli_reference_sections.py
+  tests/test_external_import_scope.py
+  tests/convergence/test_db_retire_prod_purity.py
+  运行：/c/Python314/python.exe -m pytest <上述 6 文件> --junitxml=<evidence>/reports/junit-smoke.xml
+
+R6 补丁卫生：
+  git diff --check
+  git status --short（只允许 TOOLS.md 与 docs/architecture.md）
+
+判定：R1–R6 全过且 R2 无新增链接违规；JUnit 逐 nodeid 核对 passed，无 skip / 无漏选 / 无重跑刷绿。
+任何失败保留原始输出，不以放宽校验器或修改测试放行。

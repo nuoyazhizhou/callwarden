@@ -1,0 +1,31 @@
+# OBS-001 evidence manifest
+task_id=T-1797319854579-97f1d64c step_id=S-1797319854589-98961ef0
+base=902e040c5ca385e3917d1ba1c3f006dc8fd66399
+brief_sha256=8f7c0686fbda8169b1d4320e79c4af8cb5a65b3accb85245653c1ff6cd62f6b3
+workspace_snapshot_id=0112b5ba221694a1
+
+## candidate artifacts
+4bd20683b9af5c12086806e914daf9e85ffb51abb3a4ac60509edcc5be63a279 */c/Users/wanpi/WorkBuddy/Worktrees/callwarden/master-aa37a096/evidence/T-1797319854579-97f1d64c/reports/required-set.txt
+a5969423592941159f2ca5c4dc83fed2f2463287567840cb0d442ea93e2ca6a0 */c/Users/wanpi/WorkBuddy/Worktrees/callwarden/master-aa37a096/evidence/T-1797319854579-97f1d64c/reports/candidate.patch
+bfe6b52a9574ee747ffb6c4c427f45e30482079cb413dfdc7d8314a1c542f478 */c/Users/wanpi/WorkBuddy/Worktrees/callwarden/master-aa37a096/evidence/T-1797319854579-97f1d64c/reports/junit-governance.xml
+63dbe843cb555e127cb2717c6c1ccd67390b2b6809dcb36821df3fdb692e09b7 */c/Users/wanpi/WorkBuddy/Worktrees/callwarden/master-aa37a096/evidence/T-1797319854579-97f1d64c/reports/junit-smoke.xml
+cbefac10600037f21d2ed5bc11434add80ad43ba214db6502431d514a9ab0d6a */c/Users/wanpi/WorkBuddy/Worktrees/callwarden/master-aa37a096/evidence/T-1797319854579-97f1d64c/reports/junit-summary.json
+90996a0299c5b12c330bf16ae00bc0af792169348c6ffc96c0816886422cfad5 */c/Users/wanpi/WorkBuddy/Worktrees/callwarden/master-aa37a096/evidence/T-1797319854579-97f1d64c/reports/junit-governance-nodeids.md
+be3e3cf46e63725bb6576ac7570616aa9eeb3acdb25a15bd1224d1e739830ac8 */c/Users/wanpi/WorkBuddy/Worktrees/callwarden/master-aa37a096/evidence/T-1797319854579-97f1d64c/reports/junit-smoke-nodeids.md
+fa1c30dfb8dcb885d9bb13cdc1fa97caa42dd4336d74ab10f67f6a73df30f9d5 */c/Users/wanpi/WorkBuddy/Worktrees/callwarden/master-aa37a096/evidence/T-1797319854579-97f1d64c/logs/R1-tracked-ignore.txt
+9577f8c17e4f7fec6a73cd4a6c708964801f783792047e07b92e1d8408176f18 */c/Users/wanpi/WorkBuddy/Worktrees/callwarden/master-aa37a096/evidence/T-1797319854579-97f1d64c/logs/R2-links.txt
+e337c2b0b31dc633605d944d9a196373b59cc3bd88e311b4eba89e2a4943b90b */c/Users/wanpi/WorkBuddy/Worktrees/callwarden/master-aa37a096/evidence/T-1797319854579-97f1d64c/logs/R3-validator-main.txt
+727d8af1147542a340aaf208b71d1d144b138b199814b9d905590e9c14e3d02e */c/Users/wanpi/WorkBuddy/Worktrees/callwarden/master-aa37a096/evidence/T-1797319854579-97f1d64c/logs/R3-validator-selftest.txt
+45b43b560649ae9c425f389d34473812e319984629aaff201aae7df6838e0ce5 */c/Users/wanpi/WorkBuddy/Worktrees/callwarden/master-aa37a096/evidence/T-1797319854579-97f1d64c/logs/R4-governance-pytest.txt
+ceaa73b74c44ede2957da2e6b11a7ca74a83d286e2dbf4ae9fbebb4c58fc3804 */c/Users/wanpi/WorkBuddy/Worktrees/callwarden/master-aa37a096/evidence/T-1797319854579-97f1d64c/logs/R4R5-junit-parse.txt
+076f60e389efc1f47af8733f4acd41673f1730459272d493ccdb605187286394 */c/Users/wanpi/WorkBuddy/Worktrees/callwarden/master-aa37a096/evidence/T-1797319854579-97f1d64c/logs/R5-smoke-pytest.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 */c/Users/wanpi/WorkBuddy/Worktrees/callwarden/master-aa37a096/evidence/T-1797319854579-97f1d64c/logs/R6-diff-check.txt
+12899026184a777a0deecee4249e981da3d20af56496dea59b2d904d60d31fd8 */c/Users/wanpi/WorkBuddy/Worktrees/callwarden/master-aa37a096/evidence/T-1797319854579-97f1d64c/logs/R6-status.txt
+
+## candidate file hashes
+08bc1319db35c386735f3da5fb2962049ed130db1e96babcb0f94b2b1c1d8f35 *C:/Users/wanpi/WorkBuddy/Worktrees/callwarden/obs-001-1797319854579/TOOLS.md
+1d788214a97d0b2735570eacc6fb928b0b292d6c7d24065687f9f9a3dc8e0d17 *C:/Users/wanpi/WorkBuddy/Worktrees/callwarden/obs-001-1797319854579/docs/architecture.md
+
+## baseline file hashes
+693e70cef2e9007aaa7a0b69b204b6708e019be5abac44cea7fddd371f73a83c */c/Users/wanpi/WorkBuddy/Worktrees/callwarden/master-aa37a096/evidence/T-1797319854579-97f1d64c/exports/baseline/TOOLS.md
+eaf8fe9e9d20aac68366ec4207a05ede5f1d89010ba08f64358ede384c46fbfa */c/Users/wanpi/WorkBuddy/Worktrees/callwarden/master-aa37a096/evidence/T-1797319854579-97f1d64c/exports/baseline/docs/architecture.md

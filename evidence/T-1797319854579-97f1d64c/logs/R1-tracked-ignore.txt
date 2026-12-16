@@ -1,0 +1,12 @@
+=== R1 tracked files ===
+TOOLS.md
+docs/architecture.md
+rust_ext/src/daemon/http_server.rs
+rust_ext/src/daemon/server.rs
+scripts/validate_template_compliance.py
+tests/_bench_cw_vs_grep.py
+tests/_bench_cw_vs_grep_report_raw.json
+=== R1 gitignore report ===
+.gitignore:169:tests/_bench_*_report.md	tests/_bench_cw_vs_grep_report.md
+=== R1 transport.rs absence ===
+ABSENT OK

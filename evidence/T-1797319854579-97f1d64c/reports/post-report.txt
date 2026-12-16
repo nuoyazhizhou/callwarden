@@ -1,0 +1,9 @@
+OBS-001 post-report provenance
+task_id=T-1797319854579-97f1d64c
+report_request_id=req-23ddcccddf64
+report_snapshot_id=0112b5ba221694a1
+source_commit=2d7367d7078ebf7f28cafb629652b7c31a5ace62
+ledger_commit=ba0405fd3e0c3c6a57ca2fbaaed33eb06260f009
+source_commit_hashes=TOOLS.md 08bc1319db35c386735f3da5fb2962049ed130db1e96babcb0f94b2b1c1d8f35;docs/architecture.md 1d788214a97d0b2735570eacc6fb928b0b292d6c7d24065687f9f9a3dc8e0d17
+refresh=DEFERRED: 隔离候选，禁止共享刷新；未执行 cw refresh --all / workspace 注册刷新；不伪造成功回执。
+deployment=NONE: 未安装/重启/部署/推送/合并。

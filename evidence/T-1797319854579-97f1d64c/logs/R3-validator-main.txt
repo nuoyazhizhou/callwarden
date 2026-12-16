@@ -1,0 +1,1 @@
+结构化合规检查通过：协议单源、4 份角色指南、Skill/user-guide、链接锚点、设计 supersede 与归档 blob 均一致

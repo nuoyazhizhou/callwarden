@@ -1,0 +1,6 @@
+-- baseline --
+TOOLS: [Violation(code='E_LINK_BROKEN', path='TOOLS.md', message='第 397 行链接目标不存在: tests/_bench_cw_vs_grep_report.md -> C:\\Users\\wanpi\\WorkBuddy\\Worktrees\\callwarden\\master-aa37a096\\evidence\\T-1797319854579-97f1d64c\\exports\\baseline\\tests\\_bench_cw_vs_grep_report.md')]
+ARCH: [Violation(code='E_LINK_BROKEN', path='docs\\architecture.md', message='第 1091 行链接目标不存在: ../rust_ext/src/daemon/transport.rs -> C:\\Users\\wanpi\\WorkBuddy\\Worktrees\\callwarden\\master-aa37a096\\evidence\\T-1797319854579-97f1d64c\\exports\\baseline\\rust_ext\\src\\daemon\\transport.rs')]
+-- candidate --
+TOOLS: []
+ARCH: []

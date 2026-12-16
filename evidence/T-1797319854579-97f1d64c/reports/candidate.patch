@@ -1,0 +1,35 @@
+diff --git a/TOOLS.md b/TOOLS.md
+index 4eda0f6b..1dde092c 100644
+--- a/TOOLS.md
++++ b/TOOLS.md
+@@ -394,8 +394,8 @@ CLI 模式的"慢"是 Python 解释器启动 + 模块导入的固定成本，与
+   - 10 函数 × 5 场景 × N 次重复，取中位数
+   - 内置 Grep 误匹配采样分析（按 .py/.md 分类）
+   - 用法：`python tests/_bench_cw_vs_grep.py --runs 5`
+-- **最新报告**：[tests/_bench_cw_vs_grep_report.md](tests/_bench_cw_vs_grep_report.md)
+-- **原始数据**：[tests/_bench_cw_vs_grep_report_raw.json](tests/_bench_cw_vs_grep_report_raw.json)
++- **原始数据**：[tests/_bench_cw_vs_grep_report_raw.json](tests/_bench_cw_vs_grep_report_raw.json) —— 受版本跟踪，干净检出即可复核的基准数据
++- **可选本地报告**：运行上面的脚本会在本地生成 `tests/_bench_cw_vs_grep_report.md`；该 Markdown 报告被 `.gitignore` 排除，不作为公共最新报告引用
+ 
+ ---
+ 
+diff --git a/docs/architecture.md b/docs/architecture.md
+index 68c5ba0e..bf55b14c 100644
+--- a/docs/architecture.md
++++ b/docs/architecture.md
+@@ -1088,9 +1088,12 @@ PID/process start、binary hash、Git、schema、profile、protocol 与 `/health
+ authority mismatch 都 fail closed。compatibility worker frame 不含 DB path，由 daemon 注入并
+ 验证 workspace context，worker 不得自行选择 active workspace。
+ 
+-**实现**：传输抽象位于 [rust_ext/src/daemon/transport.rs](../rust_ext/src/daemon/transport.rs)，
+-平台无关的 listen/accept/request 循环由 `Transport` trait 抽象，各平台实现 `UnixTransport`
+-与 `NamedPipeTransport`。daemon 主循环见 [rust_ext/src/daemon/server.rs](../rust_ext/src/daemon/server.rs)。
++**实现**：当前唯一传输实现是单轨 HTTPS + mTLS（ADR-002，security profile `https_mtls_v1`）：
++[rust_ext/src/daemon/http_server.rs](../rust_ext/src/daemon/http_server.rs) 的 `run_http_transport`
++在独立线程 + tokio runtime 中驱动 `serve`，对端身份由 mTLS 客户端证书解析；启动器见
++[rust_ext/src/daemon/server.rs](../rust_ext/src/daemon/server.rs) 的 `spawn_http_transport` 与
++`spawn_http_transport_prebound`（后者接管 `bind_http` 预绑定 listener）。UDS / Windows 命名管道
++已不再是主通路，模块说明见 `server.rs` 顶部。
+ 
+ ### 串行化点与请求队列
+ 

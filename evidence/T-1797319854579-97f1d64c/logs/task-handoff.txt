@@ -1,0 +1,13 @@
+{
+  "request_id": "hdo-obs001-exec-ad30c3658d",
+  "response": {
+    "task_id": "T-1797319854579-97f1d64c",
+    "status": "review",
+    "event_id": 24274,
+    "request_id": "hdo-obs001-exec-ad30c3658d",
+    "remediation_step_id": null,
+    "replayed": false,
+    "completed_assignment_ids": [],
+    "assignment_id": "A-ffea942f28f39c65a673847a"
+  }
+}
