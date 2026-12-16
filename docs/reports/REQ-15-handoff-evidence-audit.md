@@ -24,7 +24,7 @@
 |---|---|---|---|---|---|---|
 | 24265 | 07:30:54 | none→open created | — | — | — | ✓ |
 | 24266 | 07:30:54 | assignment_queued executor `A-6d4b63617f8050699576951a` | executor | — | — | ✓ |
-| 24269 | 07:21:29 | open→in_progress claimed | executor | `sess-20261214-obs001-executor-01` | — | ✓ |
+| 24269 | 07:48:09 | open→in_progress claimed | executor | `sess-20261214-obs001-executor-01` | — | ✓ |
 | 24270 | 07:21:29 | assignment_claimed | executor | 同上 | — | ✓ |
 | 24271 | 07:57:08 | in_progress→review reported | executor | 同上 | `C:/Users/wanpi/WorkBuddy/Worktrees/callwarden/master-aa37a096/evidence/T-1797319854579-97f1d64c/evidence-summary.md` / `sha256:008346a3290b13cdd0ac7319bcff9c11b425e6aabc92f9567ef2cf3a29283e1b` | 原件复算一致 ✓ |
 | 24272 | 07:57:08 | assignment_completed executor | executor | 同上 | — | ✓ |
