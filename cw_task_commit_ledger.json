@@ -6919,5 +6919,17 @@
     "note": "message 内嵌 task_id；独立 worktree cw-p3f-t1797374248418 detached HEAD（步骤0 勘误 5b4aa326 之上），隔离候选；2026-12-16 用户指示收尾，已合并回 master（merge 779e91a71d5e9b9561ce57abd585badcabc64ed8，Reviewer PASS V-74f9bf5c06b652e5faef49d4），worktree 已回收；共享刷新按隔离候选先例暂缓（留痕）；候选 diff 仅 docs/reports/P3-F-codex-command-ab.md。",
     "recorded_by": "wb-p3f-executor-20261215 / wb-p3f-executor-inst-20261215 / wb-p3f-executor-sess-20261215-7c41d9a2（补登：主理人收尾）",
     "recorded_at": "2026-12-16"
+  },
+  "t1797374248418_p3f_20261215_fix1": {
+    "task_id": "T-1797374248418-25682cd4",
+    "commit_id": "0f4e3d8abbf6219a61e41d4abd03b59a9597c758",
+    "status": "integrated",
+    "scope": "P3-F 评审修正（post-review remediation，依 Reviewer PASS V-74f9bf5c06b652e5faef49d4 findings 🟡-2/🟡-3）：docs/reports/P3-F-codex-command-ab.md 更正 §4 planner-B 主干字数 142/159→86/95（计数脚本未剥离「实际加载范围」附录致误，AC3 判定不变）；§3.1 注明 usage-recompute.py 失败判定为输出子串匹配口径及假阳/假阴限制（独立按 exit_code 复算 14→1 与报告同值）；同步 usage-recompute.py 注记与 evidence-hashes.txt 重算。全部计量数值与结论不变。",
+    "review_verdict_id": "V-74f9bf5c06b652e5faef49d4",
+    "evidence_path": "C:/Users/wanpi/.codex/visualizations/2026/12/09/01a25a3e-2bb8-7f72-8c0d-c1d197dc56c8/P3-C/lead-followup/context-followup-5995cee3/P3-F/evidence/T-1797374248418-25682cd4/evidence-hashes.txt",
+    "base_commit": "5995cee33c7eab9a5469db4bb022daeadc372302",
+    "note": "message 内嵌 task_id；并行会话 2026-12-16 02:18 提交（本会话之外、无 daemon 上报），主理人收尾合并进 master（merge 3bceca04）并补登；status isolated_candidate -> integrated。",
+    "recorded_by": "lead-wrapup-20261216（补登）",
+    "recorded_at": "2026-12-16"
   }
 }
