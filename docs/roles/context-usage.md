@@ -29,11 +29,11 @@ python scripts/cw_context_session.py --enable <子命令> ...
 
 | 命令 | 用途 |
 |---|---|
-| `read --role R --action A --session S [--prior 回执]` | 按动作读取指南与协议原节 |
-| `actions --role R` | 列出该角色可用动作及节来源（标题/锚点/路径） |
+| `read --role R --action A --session S [--prior 回执] [--compact]` | 按动作读取指南与协议原节 |
+| `actions --role R [--compact]` | 列出该角色可用动作（默认含节来源；精简含命令范式） |
 | `reset` | 重置会话：返回新 session 标签；丢弃旧回执即完成重置 |
 | `bench --session S` | 四角色读取层对照计量（AC4，最小脱敏输出） |
-| `--self-test` | 内置负向自检（拒绝路径、去重语义、作用域） |
+| `--self-test` | 内置负向自检（拒绝路径、去重语义、作用域、compact 行为） |
 
 `read` 的动作映射（只使用文档中已存在的标题/锚点）：
 
@@ -55,6 +55,64 @@ python scripts/cw_context_session.py --enable <子命令> ...
 - 回执覆盖的作用域：工具版本、命令、session、工作区（id/instance）、任务/步骤、
   角色、动作、输出模式、截断上限、每节的路径/标题/锚点/文档哈希/正文哈希/行号。
   任一变化都会更换回执并重发，旧回执不得压掉新信息。
+
+## 精简输出（--compact，P3-G，可选，默认关闭）
+
+`--compact` 只做两件事，且**必须显式传入**，任何默认路径都不受影响：
+
+- `actions --role R --compact`：返回短动作清单（`kind: "actions_compact"`），
+  从现行 ACTIONS 枚举实际合法动作，并附每动作一条**可执行命令范式**
+  （`<session>` 为占位，替换为本会话标签即可执行）。不返回任何节来源正文、
+  不含密钥、不把用户文本当作命令。
+- `read --compact`：**仅在**同会话同范围同内容且无截断的 `unchanged` 时返回
+  短回执（省略逐节元数据），保留 `state`、`receipt`、`authority: false`、
+  必要范围字段（role/action/session/workspace/task/step）与恢复指引。
+  首读、变更、强制重读、截断时输出与默认**逐字节一致**（保持原文、标志与溯源）。
+
+**回执互操作**：receipt 计算不含 `--compact` 标志——默认与精简模式对同一范围
+得到同一 receipt，可互相去重，无新旧模式失配；禁止跨范围混用回执的约束不变。
+
+**四角色无猜测示例**（`<session>` 必须由调用方提供实际值，工具不猜测、不推导
+生产身份或授权）：
+
+```text
+python scripts/cw_context_session.py --enable actions --role planner --compact
+python scripts/cw_context_session.py --enable read --role planner --action plan --session <session> --compact
+python scripts/cw_context_session.py --enable actions --role executor --compact
+python scripts/cw_context_session.py --enable read --role executor --action claim --session <session> --compact
+python scripts/cw_context_session.py --enable actions --role reviewer --compact
+python scripts/cw_context_session.py --enable read --role reviewer --action review --session <session> --compact
+python scripts/cw_context_session.py --enable actions --role adjudicator --compact
+python scripts/cw_context_session.py --enable read --role adjudicator --action adjudicate --session <session> --compact
+```
+
+**复读、强制重读、失效与回退**：
+
+- 复读：同会话同范围重复 `read`，带 `--prior <回执>` 命中 `unchanged`；
+  `--compact` 下为短回执，不带 `--compact` 为默认回执（含节元数据）。
+- 强制重读：`--re-read` 跳过去重重发完整原文（`--compact` 下同样保持原文，
+  与默认逐字节一致）。
+- 失效：更换工作区、角色、任务、步骤、会话、版本、参数（含 `--max-bytes`）
+  或文档内容任一项都会更换 receipt 并重发原文，短回执不得误省。
+- 回退：`reset` 返回新 session 标签；旧回执不得跨会话复用。需要原文时
+  `--re-read`、去掉 `--compact` 或改变范围均可恢复。
+
+**逐项实测**（AC3，隔离树实际执行，UTF-8 输出字节数；原件见证据目录
+`ac3-four-role-comparison.json` 与 `ac3-negative-and-states.json`）：
+
+| 角色 | actions 默认 | actions --compact | read fresh（默认=精简） | read unchanged 默认 | read unchanged --compact |
+|---|---|---|---|---|---|
+| planner | 1447 | 853 | 9740 | 1179 | 483 |
+| executor | 2359 | 1223 | 5350 | 1161 | 486 |
+| reviewer | 2288 | 1211 | 10855 | 1191 | 487 |
+| adjudicator | 2228 | 1145 | 12493 | 1588 | 498 |
+
+同场景补充实测：`changed`（executor/fix_defect）18095 字节、`re-read` 18080
+字节时精简与默认逐字节一致；截断 unchanged（reviewer/entry/max-bytes=64）
+1528 字节且不进入短回执；换 task_id 后 `changed` 重发正文（18096 字节）；
+错误角色（nope/user/root）与错误动作全部退出码 2 明确拒绝，零漏报。
+动作清单与未变化回执分别有实测减少；fresh/changed/re-read 完整正文一致。
+**以上均为工具层字节数，不代表整会话 token 收益。**
 
 ## 扫描范围与拒绝路径
 

@@ -34,11 +34,12 @@ ROLES = cwctx.ROLES
 def make_args(role="executor", action="claim", session="s", prior=None,
               root=None, max_bytes=None, re_read=False, task_id=None,
               step_id=None, workspace_id=None, workspace_instance_id=None,
-              mode="json"):
+              mode="json", compact=False):
     return argparse_namespace(
         role=role, action=action, session=session, prior=prior, re_read=re_read,
         mode=mode, max_bytes=max_bytes, root=str(root), workspace_id=workspace_id,
         workspace_instance_id=workspace_instance_id, task_id=task_id, step_id=step_id,
+        compact=compact,
     )
 
 
@@ -538,3 +539,260 @@ def test_cli_root_isolation(tmp_path):
     assert out["state"] == "fresh"
     assert {s["path"] for s in out["sections"]} == {cwctx.PROTOCOL_PATH,
                                                     "docs/roles/planner.md"}
+
+
+# ---------------------------------------------------------------- P3-G compact ---
+
+BASELINE_COMMIT = "5995cee33c7eab9a5469db4bb022daeadc372302"
+
+
+def test_read_compact_unchanged_short_receipt(iso_root):
+    """AC2：unchanged 且无截断时 --compact 返回短回执，保留状态/回执/授权/范围/指引。"""
+    first = cwctx.read_once(make_args(session="A", root=iso_root))
+    default = cwctx.read_once(make_args(session="A", prior=first["receipt"],
+                                        root=iso_root))
+    compact = cwctx.read_once(make_args(session="A", prior=first["receipt"],
+                                        root=iso_root, compact=True))
+    assert compact["state"] == "unchanged"
+    assert compact["compact"] is True
+    assert compact["authority"] is False
+    assert compact["receipt"] == first["receipt"] == default["receipt"]
+    assert "sections" not in compact
+    assert compact["section_count"] == len(first["sections"])
+    assert compact["body_omitted_bytes"] == default["body_omitted_bytes"]
+    assert compact["notice"]
+    # 必要范围字段必须保留，范围变化不得误省
+    for key in ("tool", "role", "action", "session", "workspace_id",
+                "workspace_instance_id", "task_id", "step_id"):
+        assert key in compact, key
+
+
+def test_read_compact_receipt_interops_with_default(iso_root):
+    """AC2：回执计算不含 compact 标志——默认与精简模式互相可去重，无新旧模式失配。"""
+    first = cwctx.read_once(make_args(session="A", root=iso_root))
+    via_compact = cwctx.read_once(make_args(session="A", prior=first["receipt"],
+                                            root=iso_root, compact=True))
+    assert via_compact["state"] == "unchanged"
+    second = cwctx.read_once(make_args(session="A", root=iso_root, compact=True))
+    via_default = cwctx.read_once(make_args(session="A", prior=second["receipt"],
+                                            root=iso_root))
+    assert via_default["state"] == "unchanged"
+    assert via_compact["receipt"] == via_default["receipt"] == first["receipt"]
+
+
+def test_read_compact_fresh_identical_to_default(iso_root):
+    """AC2：首读时 --compact 与默认输出逐字节一致（保持原文、标志、溯源）。"""
+    d = cwctx.read_once(make_args(session="CF", root=iso_root))
+    c = cwctx.read_once(make_args(session="CF", root=iso_root, compact=True))
+    assert d["state"] == "fresh"
+    assert cwctx.canonical_json(d) == cwctx.canonical_json(c)
+
+
+def test_read_compact_reread_identical_to_default(iso_root):
+    """AC2：强制重读时 --compact 与默认输出逐字节一致。"""
+    d = cwctx.read_once(make_args(session="CR", root=iso_root, re_read=True))
+    c = cwctx.read_once(make_args(session="CR", root=iso_root, re_read=True,
+                                  compact=True))
+    assert d["state"] == "re-read"
+    assert cwctx.canonical_json(d) == cwctx.canonical_json(c)
+
+
+def test_read_compact_changed_identical_to_default(iso_root):
+    """AC2：内容变化时 --compact 与默认输出逐字节一致（重发原文）。"""
+    first = cwctx.read_once(make_args(session="A", root=iso_root))
+    guide = iso_root / "docs" / "roles" / "executor.md"
+    original = guide.read_bytes()
+    guide.write_bytes(original + b"\n<!-- compact changed -->\n")
+    try:
+        d = cwctx.read_once(make_args(session="A", prior=first["receipt"],
+                                      root=iso_root))
+        c = cwctx.read_once(make_args(session="A", prior=first["receipt"],
+                                      root=iso_root, compact=True))
+        assert d["state"] == "changed"
+        assert cwctx.canonical_json(d) == cwctx.canonical_json(c)
+    finally:
+        guide.write_bytes(original)
+
+
+def test_read_compact_truncated_unchanged_not_short(iso_root):
+    """AC2：截断时即使 unchanged 也不得短回执（与默认一致）。"""
+    (iso_root / "docs" / "roles" / "reviewer.md").write_text(
+        "# R\n\n## 按当前动作加载\n\n" + "长" * 500 + "\n", encoding="utf-8")
+    first = cwctx.read_once(make_args(role="reviewer", action="entry", session="CT",
+                                      root=iso_root, max_bytes=32))
+    assert first["sections"][0]["truncated"] is True
+    d = cwctx.read_once(make_args(role="reviewer", action="entry", session="CT",
+                                  root=iso_root, prior=first["receipt"],
+                                  max_bytes=32))
+    c = cwctx.read_once(make_args(role="reviewer", action="entry", session="CT",
+                                  root=iso_root, prior=first["receipt"],
+                                  max_bytes=32, compact=True))
+    assert d["state"] == "unchanged"
+    assert cwctx.canonical_json(d) == cwctx.canonical_json(c)
+
+
+def test_read_compact_shorter_than_default_unchanged(iso_root):
+    """AC3：未变化回执须有实测字节减少。"""
+    first = cwctx.read_once(make_args(session="A", root=iso_root))
+    d = cwctx.read_once(make_args(session="A", prior=first["receipt"], root=iso_root))
+    c = cwctx.read_once(make_args(session="A", prior=first["receipt"], root=iso_root,
+                                  compact=True))
+    assert len(cwctx.canonical_json(c)) < len(cwctx.canonical_json(d))
+
+
+def test_read_compact_scope_change_not_suppressed(iso_root):
+    """AC2：短回执后更换任务/会话等范围必须重发正文，不得误省。"""
+    first = cwctx.read_once(make_args(session="A", task_id="T-1", root=iso_root,
+                                      compact=True))
+    same = cwctx.read_once(make_args(session="A", task_id="T-1",
+                                     prior=first["receipt"], root=iso_root,
+                                     compact=True))
+    assert same["state"] == "unchanged"
+    changed = cwctx.read_once(make_args(session="A", task_id="T-2",
+                                        prior=first["receipt"], root=iso_root,
+                                        compact=True))
+    assert changed["state"] == "changed"
+    assert all("body" in s for s in changed["sections"])
+    cross = cwctx.read_once(make_args(session="B", task_id="T-1",
+                                      prior=first["receipt"], root=iso_root,
+                                      compact=True))
+    assert cross["state"] == "changed"
+    assert all("body" in s for s in cross["sections"])
+
+
+def test_read_compact_no_long_term_cache(iso_root):
+    """AC2：工具不保存状态——短回执后再次无 prior 读取仍返回完整原文。"""
+    first = cwctx.read_once(make_args(session="A", root=iso_root, compact=True))
+    assert first["state"] == "fresh"
+    assert all("body" in s for s in first["sections"])
+    again = cwctx.read_once(make_args(session="A", root=iso_root, compact=True))
+    assert again["state"] == "fresh"
+    assert all("body" in s for s in again["sections"])
+
+
+def test_actions_compact_lists_all_and_examples(iso_root):
+    """AC1：--compact 从现行 ACTIONS 枚举全部合法动作并给出可执行范式。"""
+    default = cwctx.cmd_actions(make_args(role="executor", action="x", root=iso_root))
+    compact = cwctx.cmd_actions(make_args(role="executor", action="x", root=iso_root,
+                                          compact=True))
+    assert compact["kind"] == "actions_compact"
+    assert compact["actions"] == list(cwctx.ACTIONS["executor"])
+    assert set(compact["actions"]) == set(default["actions"])
+    assert compact["authority"] is False
+    assert len(compact["examples"]) == len(cwctx.ACTIONS["executor"])
+    for action, example in zip(compact["actions"], compact["examples"]):
+        assert example == (
+            "python scripts/cw_context_session.py --enable read "
+            f"--role executor --action {action} --session <session>"
+        ), example
+
+
+def test_actions_compact_shorter_and_no_body_leak(iso_root):
+    """AC1/AC3：动作清单须有实测字节减少且不泄露文档正文。"""
+    default = cwctx.cmd_actions(make_args(role="adjudicator", action="x", root=iso_root))
+    compact = cwctx.cmd_actions(make_args(role="adjudicator", action="x", root=iso_root,
+                                          compact=True))
+    assert len(cwctx.canonical_json(compact)) < len(cwctx.canonical_json(default))
+    blob = cwctx.canonical_json(compact).decode("utf-8")
+    for rel in cwctx.WHITELIST:
+        text = (iso_root / rel).read_text(encoding="utf-8")
+        assert text[:200] not in blob, rel
+
+
+def test_cli_actions_compact_lists_all():
+    out = parse(run_cli("--enable", "actions", "--role", "adjudicator", "--compact"))
+    assert out["kind"] == "actions_compact"
+    assert out["actions"] == list(cwctx.ACTIONS["adjudicator"])
+    assert all("--role adjudicator" in ex and "--action " in ex
+               for ex in out["examples"])
+
+
+def test_cli_actions_compact_examples_executable():
+    """AC1：示例范式替换 <session> 后必须真实可执行。"""
+    out = parse(run_cli("--enable", "actions", "--role", "reviewer", "--compact"))
+    env = {k: v for k, v in os.environ.items() if k != "CW_CONTEXT_ROOT"}
+    env["PYTHONUTF8"] = "1"
+    for example in out["examples"]:
+        argv = example.replace("<session>", "exec-test").split()
+        assert argv[0] == "python"
+        argv[0] = sys.executable
+        proc = subprocess.run(argv, capture_output=True, cwd=str(REPO_ROOT), env=env)
+        assert proc.returncode == 0, example
+        payload = json.loads(proc.stdout.decode("utf-8"))
+        assert payload["kind"] == "read"
+        assert payload["state"] == "fresh"
+        assert payload["authority"] is False
+
+
+def test_cli_actions_compact_shorter_than_default():
+    c = run_cli("--enable", "actions", "--role", "executor", "--compact")
+    d = run_cli("--enable", "actions", "--role", "executor")
+    assert len(c.stdout) < len(d.stdout)
+
+
+def test_cli_actions_bad_role_rejected():
+    """AC1：错误角色须明确拒绝（argparse choices，退出码 2）。"""
+    proc = run_cli("--enable", "actions", "--role", "nope")
+    assert proc.returncode == 2
+
+
+def test_cli_read_compact_unchanged_short_receipt():
+    first = parse(run_cli("--enable", "read", "--role", "executor",
+                          "--action", "claim", "--session", "cli-c"))
+    second = parse(run_cli("--enable", "read", "--role", "executor",
+                           "--action", "claim", "--session", "cli-c", "--compact",
+                           "--prior", first["receipt"]))
+    assert second["state"] == "unchanged"
+    assert second["compact"] is True
+    assert "sections" not in second
+    assert second["receipt"] == first["receipt"]
+    assert second["authority"] is False
+
+
+def test_cli_read_compact_fresh_identical_to_default():
+    a = run_cli("--enable", "read", "--role", "reviewer", "--action", "entry",
+                "--session", "cli-f1")
+    b = run_cli("--enable", "read", "--role", "reviewer", "--action", "entry",
+                "--session", "cli-f1", "--compact")
+    assert a.stdout == b.stdout
+
+
+def test_cli_default_flag_off_output_unchanged():
+    """AC1：不带 --compact 时输出保持默认形态（无 compact 键、unchanged 仍有节元数据）。"""
+    first = parse(run_cli("--enable", "read", "--role", "executor",
+                          "--action", "claim", "--session", "cli-d"))
+    second = parse(run_cli("--enable", "read", "--role", "executor",
+                           "--action", "claim", "--session", "cli-d",
+                           "--prior", first["receipt"]))
+    assert "compact" not in second
+    assert second["sections"]
+    assert all("body" not in s for s in second["sections"])
+    assert second["body_omitted_bytes"] > 0
+
+
+def test_cli_default_output_matches_baseline(tmp_path):
+    """AC1：默认输出（不带 --compact）与冻结基线 5995cee3 逐字节一致。"""
+    proc = subprocess.run(
+        ["git", "show", f"{BASELINE_COMMIT}:scripts/cw_context_session.py"],
+        capture_output=True, cwd=str(REPO_ROOT))
+    assert proc.returncode == 0
+    baseline = tmp_path / "cw_context_session_baseline.py"
+    baseline.write_bytes(proc.stdout)
+    env = {k: v for k, v in os.environ.items() if k != "CW_CONTEXT_ROOT"}
+    env["CW_CONTEXT_SESSION_ENABLE"] = "1"
+    env["PYTHONUTF8"] = "1"
+    scenarios = [
+        ("read", "--role", "executor", "--action", "claim", "--session", "base-1"),
+        ("read", "--role", "executor", "--action", "claim", "--session", "base-1",
+         "--mode", "text"),
+        ("actions", "--role", "executor"),
+    ]
+    for scenario in scenarios:
+        new = subprocess.run([sys.executable, str(TOOL), "--root", str(REPO_ROOT),
+                              *scenario],
+                             capture_output=True, cwd=str(REPO_ROOT), env=env)
+        old = subprocess.run([sys.executable, str(baseline), "--root", str(REPO_ROOT),
+                              *scenario],
+                             capture_output=True, cwd=str(REPO_ROOT), env=env)
+        assert new.returncode == old.returncode, scenario
+        assert new.stdout == old.stdout, scenario
