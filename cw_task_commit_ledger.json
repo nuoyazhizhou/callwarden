@@ -6800,13 +6800,13 @@
   "t1797374248418_p3f_20261215_step0": {
     "task_id": "T-1797374248418-25682cd4",
     "commit_id": "5b4aa32655e035400256ff1033a01389d03ccb7c",
-    "status": "isolated_candidate_not_in_master",
+    "status": "integrated",
     "scope": "P3-F step0 (S-1797374248433-2656f3c8): docs/reports/P3-E-codex-context-ab.md 读层口径勘误——温读 8.36%/−91.6% 跨轮误用更正为全程同分母（冷读 95,372B + 温读 15,983B = 111,355B vs 朴素基线 191,080B，省 79,725B −41.72%）；§3.3 明确末轮输入为代理量、cached 为 input 子集、缓存顺序与样本量限制因果解释；修复悬空引用「见 3.4」。原测量数值与 P3-E 证据原件/manifest/原提交均不动。",
     "report_request_id": "req-24383c2df924",
     "evidence_path": "C:/Users/wanpi/.codex/visualizations/2026/12/09/01a25a3e-2bb8-7f72-8c0d-c1d197dc56c8/P3-C/lead-followup/parallel-160c2c0b/P3-E/evidence/T-1797329714013-2c0b266c/usage-recompute.json",
     "evidence_sha256": "89cf78223d62042c95d7c915214e1b5f21c55d5f61002d5b1929b4707b6b5050",
     "base_commit": "5995cee33c7eab9a5469db4bb022daeadc372302",
-    "note": "message 内嵌 task_id；独立 worktree cw-p3f-t1797374248418 detached HEAD @ 5995cee3，隔离候选，未合并/推送/安装/重启/部署；共享刷新暂缓（留痕）；候选 diff 仅 docs/reports/P3-E-codex-context-ab.md。",
+    "note": "message 内嵌 task_id；独立 worktree cw-p3f-t1797374248418 detached HEAD @ 5995cee3，隔离候选，未合并/推送/安装/重启/部署；共享刷新暂缓（留痕）；候选 diff 仅 docs/reports/P3-E-codex-context-ab.md。；2026-12-16 用户指示收尾，已合并回 master（merge 779e91a71d5e9b9561ce57abd585badcabc64ed8，Reviewer PASS V-74f9bf5c06b652e5faef49d4），状态 isolated_candidate_not_in_master -> integrated。",
     "recorded_by": "wb-p3f-executor-20261215 / wb-p3f-executor-inst-20261215 / wb-p3f-executor-sess-20261215-7c41d9a2",
     "recorded_at": "2026-12-15"
   },
@@ -6906,5 +6906,18 @@
     "note": "message 内嵌 task_id；独立 worktree cw_p3g_t1797374249793 detached HEAD @ 5995cee3（下划线命名满足 pytest 9 根包导入），隔离候选，未合并/推送/安装/重启/部署；共享刷新暂缓（留痕）；候选 diff 仅三个白名单文件 scripts/cw_context_session.py、tests/test_cw_context_session.py、docs/roles/context-usage.md；三步 task.report 后任务 lifecycle=review/review_pending，待独立 Reviewer 复核；JUnit/全量日志/自检日志/bench/AC3 对照/AC4 示例执行/冻结清单共 8 个证据文件由 SHA256SUMS.txt 覆盖并全量校验 OK。",
     "recorded_by": "wb-p3g-executor-20261215 / wb-p3g-executor-inst-20261215 / wb-p3g-executor-sess-20261215-a3f81c72",
     "recorded_at": "2026-12-15"
+  },
+  "t1797374248418_p3f_20261215_step1": {
+    "task_id": "T-1797374248418-25682cd4",
+    "commit_id": "3f0ed4fa7c3b767a854215ee2376482da948b80c",
+    "status": "integrated",
+    "scope": "P3-F step1 (S-1797374248434-26588558): docs/reports/P3-F-codex-command-ab.md 新增——同基线四角色受控实验（8 份全新 Codex 只读会话，A/B 交替先手，gpt-5.6-terra/high/258400/read-only/never 实记 8/8 一致，提示词逐字落地 8/8）：主指标累计 input 合计 −23.7%（adjudicator −70.3% / reviewer −33.5% / executor −22.3% / planner +84.1% 负收益如实交付）；未缓存量 −0.1%（节省主要来自缓存与轮数：响应 35→26）；失败调用 14→1（−92.9%）、actions 探索 12→4（−66.7%）；末轮输入 −0.1%（代理量）。AC3 评分 7/8 通过（唯一回归 planner-A「下一棒：Planner」错答+仅读 gap 一个动作）；回执核验 8/8 无虚报；报告含有边界启用建议与缓存/n=1 限制声明，不换算实付金额。",
+    "report_request_id": "req-a40411e53405",
+    "evidence_path": "C:/Users/wanpi/.codex/visualizations/2026/12/09/01a25a3e-2bb8-7f72-8c0d-c1d197dc56c8/P3-C/lead-followup/context-followup-5995cee3/P3-F/evidence/T-1797374248418-25682cd4/usage-recompute.json",
+    "evidence_sha256": "7e19c223fc47ea9d5e51f55d6b19027372d4a2e896158e727a3e70ece8cdf939",
+    "base_commit": "5995cee33c7eab9a5469db4bb022daeadc372302",
+    "note": "message 内嵌 task_id；独立 worktree cw-p3f-t1797374248418 detached HEAD（步骤0 勘误 5b4aa326 之上），隔离候选；2026-12-16 用户指示收尾，已合并回 master（merge 779e91a71d5e9b9561ce57abd585badcabc64ed8，Reviewer PASS V-74f9bf5c06b652e5faef49d4），worktree 已回收；共享刷新按隔离候选先例暂缓（留痕）；候选 diff 仅 docs/reports/P3-F-codex-command-ab.md。",
+    "recorded_by": "wb-p3f-executor-20261215 / wb-p3f-executor-inst-20261215 / wb-p3f-executor-sess-20261215-7c41d9a2（补登：主理人收尾）",
+    "recorded_at": "2026-12-16"
   }
 }
