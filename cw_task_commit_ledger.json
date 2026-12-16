@@ -2750,6 +2750,16 @@
       "scope": "tests/test_architecture_doc.py",
       "note": "[T-1797347832876-cc6ef220] tests(architecture_doc): OBS-003 步骤2 移除静默跳过恢复严格文档验收（test_doc_lists_all_mixins 重写为 AST 静态门禁、新增 6 个负向样例、更新过时用例说明、原 12 nodeid 全保留、候选 18 项全过 rc=0）；commit message 内嵌 task_id",
       "recorded_by": "workbuddy-obs003-executor-20261215 / workbuddy-obs003-executor-inst-20261215 / sess-20261215-obs003-executor-01"
+    },
+    {
+      "task_id": "T-1797329735638-34f331e8",
+      "commit_id": "e981f14d5d61c0a4c7d20720ddd9111ff85da8a3",
+      "status": "new_in_master",
+      "source": "REQ15-160c2c0b-GOV-HANDOFF",
+      "scope": "docs/reports/REQ-15-handoff-evidence-audit.md",
+      "note": "step S-1797329735649-35a24c78：GOV-HANDOFF 交接缺失、证据版本与 Tester 路由审计报告（230 行，仅白名单文件）。工作树 C:/git_work/cw-govhandoff-t1797329735638（基线 160c2c0b detached）。报告 SHA256 f20f741c13fa6c74c7eb67483a758e0a01ee5a8d97ec6b1d1eafad5480b3771e。git diff --check rc=0。回归 master：merge 536bbc1c（2026-12-15，candidate e981f14d reintegrated），status 由 isolated_candidate_not_in_master 更新为 new_in_master；Reviewer PASS V-5df5136bcc938edb7f0b54d1 + Tester 同版复验 9/9 SUPPORTED + Adjudicator COMPLETE_CONFIRMED。",
+      "recorded_by": "workbuddy-govhandoff-executor-20261215（披露原件）/ 主理人回归收口 20261215",
+      "recorded_at": "2026-12-15"
     }
   ],
   "known_commits": {
@@ -6759,6 +6769,74 @@
     "dedup_check": "追加前扫描主线台账 343 个顶层键：无 T-1797332943376-110eb96c / cc30e0a8 / 70e20a61 / 07db1835 等价记录，本条目为唯一追加；旧记录字节原样保留",
     "verified_status": "主线 HEAD c0524fb3 已含同补丁三提交（cc30e0a8/70e20a61/07db1835），三白名单文件与候选 37ca609c 逐字节一致（git diff 为空且 git hash-object==HEAD blob）；三套件在 c0524fb3 全绿（verdict_gate 13/13、next_action_test 64/64、task_loop 294/294）；Reviewer PASS V-986b0e4b2eed4b7560d3f240 + Tester 同版复验 PASS + Adjudicator 裁决 COMPLETE",
     "recorded_by": "wb-p1vg-adjudicator-20261215 / wb-p1vg-adjudicator-inst-20261215 / sess-wb-p1vg-adjudicator-20261215-c4e8a71d",
+    "recorded_at": "2026-12-15"
+  },
+  "t1797329735638_govhandoff_audit_integration_20261215": {
+    "task_id": "T-1797329735638-34f331e8",
+    "step_id": "S-1797329735649-35a24c78",
+    "dispatch_id": "REQ15-160c2c0b-GOV-HANDOFF",
+    "baseline": "160c2c0b8a82d7bd3c74dbf0672dd36eb0e8b9e0",
+    "candidate_commit": "e981f14d5d61c0a4c7d20720ddd9111ff85da8a3",
+    "merge_commit": "536bbc1c69123731a329688e8951274951a3fd73",
+    "merge_parents": [
+      "28cfc0ae8385956570b408185c79c71b3c17d4d1",
+      "e981f14d5d61c0a4c7d20720ddd9111ff85da8a3"
+    ],
+    "candidate_parent": "160c2c0b8a82d7bd3c74dbf0672dd36eb0e8b9e0",
+    "files": [
+      "docs/reports/REQ-15-handoff-evidence-audit.md"
+    ],
+    "files_sha256": {
+      "docs/reports/REQ-15-handoff-evidence-audit.md": "f20f741c13fa6c74c7eb67483a758e0a01ee5a8d97ec6b1d1eafad5480b3771e"
+    },
+    "reviewer_verdict_id": "V-5df5136bcc938edb7f0b54d1",
+    "task_status": "closed / workflow completed / decision COMPLETE（daemon 复读 next_action=finalize、无 blocking_reasons、4 assignment 全收口）",
+    "source_ledger_entry": "worktree 隔离候选条目（status=isolated_candidate_not_in_master，commit e981f14d，含 git diff --check rc=0、共享刷新暂缓披露）@C:/git_work/cw-govhandoff-t1797329735638/cw_task_commit_ledger.json；worktree 回收后以本条目为准",
+    "dedup_check": "追加前扫描主线台账 344 个顶层键：无 T-1797329735638-34f331e8 / e981f14d / 536bbc1c 等价记录，本条目为唯一追加；旧记录字节原样保留",
+    "verified_status": "候选 e981f14d 已由合并提交 536bbc1c 合入主线（父链 28cfc0ae 主线 + e981f14d 候选）；报告 SHA256 复算与候选一致（f20f741c…，230 行）；Reviewer PASS（V-5df5136bcc938edb7f0b54d1，blind_first_pass）+ Tester 同版复验 9/9 SUPPORTED + Adjudicator COMPLETE_CONFIRMED；未跟踪辅助脚本 cw-canonical.sh 另行提交带回",
+    "recorded_by": "workbuddy-govhandoff-reviewer-20261215 / workbuddy-govhandoff-reviewer-inst-20261215 / sess-govhandoff-reviewer-20261215-01（主理人钟守一授权集成回归）",
+    "recorded_at": "2026-12-15"
+  },
+  "t1797374248418_p3f_20261215_step0": {
+    "task_id": "T-1797374248418-25682cd4",
+    "commit_id": "5b4aa32655e035400256ff1033a01389d03ccb7c",
+    "status": "isolated_candidate_not_in_master",
+    "scope": "P3-F step0 (S-1797374248433-2656f3c8): docs/reports/P3-E-codex-context-ab.md 读层口径勘误——温读 8.36%/−91.6% 跨轮误用更正为全程同分母（冷读 95,372B + 温读 15,983B = 111,355B vs 朴素基线 191,080B，省 79,725B −41.72%）；§3.3 明确末轮输入为代理量、cached 为 input 子集、缓存顺序与样本量限制因果解释；修复悬空引用「见 3.4」。原测量数值与 P3-E 证据原件/manifest/原提交均不动。",
+    "report_request_id": "req-24383c2df924",
+    "evidence_path": "C:/Users/wanpi/.codex/visualizations/2026/12/09/01a25a3e-2bb8-7f72-8c0d-c1d197dc56c8/P3-C/lead-followup/parallel-160c2c0b/P3-E/evidence/T-1797329714013-2c0b266c/usage-recompute.json",
+    "evidence_sha256": "89cf78223d62042c95d7c915214e1b5f21c55d5f61002d5b1929b4707b6b5050",
+    "base_commit": "5995cee33c7eab9a5469db4bb022daeadc372302",
+    "note": "message 内嵌 task_id；独立 worktree cw-p3f-t1797374248418 detached HEAD @ 5995cee3，隔离候选，未合并/推送/安装/重启/部署；共享刷新暂缓（留痕）；候选 diff 仅 docs/reports/P3-E-codex-context-ab.md。",
+    "recorded_by": "wb-p3f-executor-20261215 / wb-p3f-executor-inst-20261215 / wb-p3f-executor-sess-20261215-7c41d9a2",
+    "recorded_at": "2026-12-15"
+  },
+  "t1797329735638_govhandoff_integration_20261215": {
+    "task_id": "T-1797329735638-34f331e8",
+    "baseline": "160c2c0b8a82d7bd3c74dbf0672dd36eb0e8b9e0",
+    "candidate_commit": "e981f14d5d61c0a4c7d20720ddd9111ff85da8a3",
+    "candidate_tree": "C:/git_work/cw-govhandoff-t1797329735638",
+    "integration_mode": "merge（e981f14d 经 merge commit 536bbc1c 回归 master；本会话主理人核验并补齐 ledger 条目与未跟踪脚本 cw-canonical.sh）",
+    "master_commits": [
+      {
+        "step": "S-1797329735649-35a24c78",
+        "candidate": "e981f14d5d61c0a4c7d20720ddd9111ff85da8a3",
+        "master_merge": "536bbc1c"
+      }
+    ],
+    "files": [
+      "docs/reports/REQ-15-handoff-evidence-audit.md",
+      "cw-canonical.sh"
+    ],
+    "files_sha256": {
+      "docs/reports/REQ-15-handoff-evidence-audit.md": "f20f741c13fa6c74c7eb67483a758e0a01ee5a8d97ec6b1d1eafad5480b3771e",
+      "cw-canonical.sh": "c5bc7cd68751765a589623cc03af74d5e012a19c1e79945568b1aa40a1373ea0"
+    },
+    "reviewer_verdict_id": "V-5df5136bcc938edb7f0b54d1",
+    "task_status": "closed / workflow completed / decision COMPLETE（apply @1797375435.6 / close @1797375464.4）",
+    "tester_recheck": "同版独立复验 9/9 SUPPORTED、0 REFUTED、0 UNVERIFIABLE（tester/r1/verification-report.md SHA256 79359d7c18219eb7483dd98aa590ca9d6025922a49270c17a1753c9ae7e25cbb）；Tester 身份 workbuddy-govhandoff-tester-20261215，租约 L-61824d6ecff9e275 已释放",
+    "dedup_check": "追加前扫描主线台账 task_commit_entries 238 条 + 顶层 344 键：无 T-1797329735638-34f331e8 / e981f14d 等价记录，本次数组与顶层各唯一追加一条",
+    "verified_status": "主线 HEAD 691bd838 已含 merge 536bbc1c（candidate e981f14d），报告文件 SHA256 f20f741c…771e 复算一致；Reviewer PASS V-5df5136bcc938edb7f0b54d1（event 1357）+ Tester 9/9 + Adjudicator COMPLETE_CONFIRMED（apply @1797375435.6 / close @1797375464.4）",
+    "recorded_by": "workbuddy-team-lead 主理人钟守一 / master-c8a06f7d / sess-lead-govhandoff-close-20261215",
     "recorded_at": "2026-12-15"
   }
 }
