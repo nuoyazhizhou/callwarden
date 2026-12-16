@@ -82,7 +82,8 @@ fn test_task_apply_from_review_requires_verdict_or_waiver() {
 
 #[test]
 fn test_task_apply_with_pass_verdict_skips_gate() {
-    // 存在 overall='pass' verdict 入账 → 无需豁免直接放行（正常 A′ 环路径）。
+    // 存在 overall='pass' verdict 入账 + 完整正式交接链 → 无需豁免直接放行
+    // （正常 A′ 环路径）；链凭据固化为 review_chain_basis 事件（AC-R1-3）。
     let (_dir, db_path) = temp_db();
     let store = TaskCollabStore::new(&db_path)
         .unwrap()
@@ -95,12 +96,19 @@ fn test_task_apply_with_pass_verdict_skips_gate() {
         conn.execute(
             "INSERT INTO task_verdict_events
              (verdict_id, task_id, contract_id, contract_revision, contract_hash,
-              phase, reviewer_identity, clause_results, findings, overall, attestation, submitted_at)
+              phase, reviewer_identity, clause_results, findings, overall, attestation, submitted_at,
+              normalization_version, normalization_rules_hash)
              VALUES ('V-VG-PASS', 'T-VG-PASS', 'TC-VG', 1, 'sha256:tc',
-                     'blind_first_pass', '{}', '[]', '[]', 'pass', 'attested', 1700000000.0)",
+                     'blind_first_pass', '{}', '[]', '[]', 'pass', 'attested', 1700000000.0,
+                     'verdict-normalization/v1', 'sha256:vg-norm')",
             [],
         )
         .unwrap();
+        // R1 正式交接链：reviewer_pass → adjudicator_accepted
+        insert_reviewer_pass_handoff(
+            &conn, "T-VG-PASS", "V-VG-PASS", "he-vgp-1", "req-vgp-1", 1700000100.0, 100,
+        );
+        insert_adjudicator_accepted_handoff(&conn, "T-VG-PASS", "he-vgp-2", "req-vgp-2", 1700000200.0, 200);
     }
 
     let res = store
@@ -114,6 +122,8 @@ fn test_task_apply_with_pass_verdict_skips_gate() {
         res.get("verdict_waived").is_none(),
         "verdict 入账路径不得带豁免标记"
     );
+    // R1：apply 同事务留存链验收依据（AC-R1-3）
+    assert_chain_basis(&store, "T-VG-PASS", "V-VG-PASS", "applied");
 }
 
 #[test]
@@ -128,13 +138,15 @@ fn test_task_close_from_review_requires_verdict_or_waiver() {
     seed_reviewer_lease(&store, "T-VG-C", "tok-vgc", 1, "agent-r", "sess-r", "model-r");
     {
         let conn = store.conn.lock().unwrap();
-        // block verdict 不构成「独立复审通过」
+        // block verdict 不构成「独立复审通过」（带 binding：block 归一化后仍非 pass）
         conn.execute(
             "INSERT INTO task_verdict_events
              (verdict_id, task_id, contract_id, contract_revision, contract_hash,
-              phase, reviewer_identity, clause_results, findings, overall, attestation, submitted_at)
+              phase, reviewer_identity, clause_results, findings, overall, attestation, submitted_at,
+              normalization_version, normalization_rules_hash)
              VALUES ('V-VG-C-BLOCK', 'T-VG-C', 'TC-VG-C', 1, 'sha256:tc',
-                     'blind_first_pass', '{}', '[]', '[]', 'block', 'attested', 1700000000.0)",
+                     'blind_first_pass', '{}', '[]', '[]', 'block', 'attested', 1700000000.0,
+                     'verdict-normalization/v1', 'sha256:vg-norm')",
             [],
         )
         .unwrap();
@@ -196,13 +208,18 @@ fn test_task_close_from_applied_skips_verdict_gate() {
 // ---------------------------------------------------------------------------
 
 /// 入账一条 verdict（与既有门禁测试同形状；overall = pass/block）。
+/// R1 补正：携带现行 normalization binding（schema v57 已 seed
+/// verdict-normalization/v1 规则 row）——无 binding 的 verdict 在有效投影中为
+/// UNVERIFIED，不构成 pass 凭据，无法驱动本文件既有用例的真实语义。
 fn insert_gate_verdict(conn: &Connection, verdict_id: &str, task_id: &str, overall: &str) {
     conn.execute(
         "INSERT INTO task_verdict_events \
          (verdict_id, task_id, contract_id, contract_revision, contract_hash, \
-          phase, reviewer_identity, clause_results, findings, overall, attestation, submitted_at) \
+          phase, reviewer_identity, clause_results, findings, overall, attestation, submitted_at, \
+          normalization_version, normalization_rules_hash) \
          VALUES (?1, ?2, ?3, 1, 'sha256:tc', \
-                 'blind_first_pass', '{}', '[]', '[]', ?4, 'attested', 1700000000.0)",
+                 'blind_first_pass', '{}', '[]', '[]', ?4, 'attested', 1700000000.0, \
+                 'verdict-normalization/v1', 'sha256:vg-norm')",
         params![verdict_id, task_id, format!("TC-{task_id}"), overall],
     )
     .unwrap();
@@ -270,6 +287,172 @@ fn insert_handoff_event(
         params![task_id, envelope.to_string(), seq, ts],
     )
     .unwrap();
+}
+
+/// 插入指定 role 的 handoff_structured 事件（R1 正式交接链夹具）。
+/// role 列与 envelope.from_role 必须一致（verify_reviewer_pass_chain 校验）。
+fn insert_role_handoff_event(
+    conn: &Connection,
+    task_id: &str,
+    role: &str,
+    envelope: serde_json::Value,
+    ts: f64,
+    seq: i64,
+) {
+    conn.execute(
+        "INSERT INTO task_events \
+         (task_id, from_status, to_status, reason_code, reason, actor_identity, \
+          agent_session_id, role, monotonic_seq, authoritative_timestamp) \
+         VALUES (?1, 'review', 'review', 'handoff_structured', ?2, \
+                 ?3, ?4, ?5, ?6, ?7)",
+        params![
+            task_id,
+            envelope.to_string(),
+            format!("{role}-1"),
+            format!("{role}-session-1"),
+            role,
+            seq,
+            ts,
+        ],
+    )
+    .unwrap();
+}
+
+/// R1 正式交接链：reviewer_pass handoff——envelope.source_verdict_id 精确绑定
+/// verdict，携带完整 provenance（snapshot_id / view_manifest_hash /
+/// handoff_event_id），路由 reviewer→adjudicator，stepless（step_id 双 null 合法）。
+fn insert_reviewer_pass_handoff(
+    conn: &Connection,
+    task_id: &str,
+    verdict_id: &str,
+    handoff_event_id: &str,
+    request_id: &str,
+    ts: f64,
+    seq: i64,
+) {
+    insert_role_handoff_event(
+        conn,
+        task_id,
+        "reviewer",
+        serde_json::json!({
+            "task_id": task_id,
+            "from_role": "reviewer",
+            "outcome": "reviewer_pass",
+            "next_role": "adjudicator",
+            "next_action": "adjudicate",
+            "reason": "reviewer pass handoff",
+            "request_id": request_id,
+            "step_id": null,
+            "report_request_id": request_id,
+            "evidence_path": "evidence/test",
+            "evidence_hash": "sha256:test",
+            "fencing_counter": 1,
+            "source_role": "reviewer",
+            "handoff_event_id": handoff_event_id,
+            "source_verdict_id": verdict_id,
+            "snapshot_id": "snap-test",
+            "view_manifest_hash": "sha256:view",
+        }),
+        ts,
+        seq,
+    );
+}
+
+/// R1 正式交接链：紧随 reviewer_pass 的 adjudicator_accepted handoff
+/// （路由 adjudicator→complete，step_id 与 reviewer_pass 一致）。
+fn insert_adjudicator_accepted_handoff(
+    conn: &Connection,
+    task_id: &str,
+    handoff_event_id: &str,
+    request_id: &str,
+    ts: f64,
+    seq: i64,
+) {
+    insert_role_handoff_event(
+        conn,
+        task_id,
+        "adjudicator",
+        serde_json::json!({
+            "task_id": task_id,
+            "from_role": "adjudicator",
+            "outcome": "adjudicator_accepted",
+            "next_role": "complete",
+            "next_action": "complete_task",
+            "reason": "adjudicator accepted",
+            "request_id": request_id,
+            "step_id": null,
+            "report_request_id": request_id,
+            "evidence_path": "evidence/test",
+            "evidence_hash": "sha256:test",
+            "fencing_counter": 1,
+            "source_role": "adjudicator",
+            "handoff_event_id": handoff_event_id,
+        }),
+        ts,
+        seq,
+    );
+}
+
+/// 插入 reopen 事件（reason_code='reopened' 且 to_status='in_progress'——轮次边界）。
+fn insert_reopen_event(conn: &Connection, task_id: &str, ts: f64, seq: i64) {
+    conn.execute(
+        "INSERT INTO task_events \
+         (task_id, from_status, to_status, reason_code, reason, actor_identity, \
+          agent_session_id, role, monotonic_seq, authoritative_timestamp) \
+         VALUES (?1, 'review', 'in_progress', 'reopened', 'reopened for remediation', \
+                 'adjudicator-1', 'adjudicator-session-1', 'adjudicator', ?2, ?3)",
+        params![task_id, seq, ts],
+    )
+    .unwrap();
+}
+
+/// 插入 applied 事件（构造无 basis 的存量 applied：以 applied 事件为时点锚）。
+fn insert_applied_event(conn: &Connection, task_id: &str, ts: f64, seq: i64) {
+    conn.execute(
+        "INSERT INTO task_events \
+         (task_id, from_status, to_status, reason_code, reason, actor_identity, \
+          agent_session_id, role, monotonic_seq, authoritative_timestamp) \
+         VALUES (?1, 'review', 'applied', 'applied', 'task applied', \
+                 'reviewer-1', 'reviewer-session-1', 'reviewer', ?2, ?3)",
+        params![task_id, seq, ts],
+    )
+    .unwrap();
+}
+
+/// 断言最新 review_chain_basis 事件：mode=verdict_chain、链引用非空、
+/// to_status 与迁移目标一致（AC-R1-3 留存可恢复验收依据）。
+fn assert_chain_basis(store: &TaskCollabStore, task_id: &str, verdict_id: &str, target_status: &str) {
+    let conn = store.conn.lock().unwrap();
+    let raw: String = conn
+        .query_row(
+            "SELECT reason FROM task_events \
+             WHERE task_id = ?1 AND reason_code = 'review_chain_basis' \
+             ORDER BY event_id DESC LIMIT 1",
+            params![task_id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let basis: serde_json::Value = serde_json::from_str(&raw).unwrap();
+    assert_eq!(basis["mode"], "verdict_chain", "basis mode 必须是 verdict_chain");
+    assert_eq!(basis["verdict_id"], verdict_id, "basis 必须绑定本轮 verdict");
+    assert!(
+        !basis["reviewer_pass_handoff_event_id"].as_str().unwrap_or("").is_empty(),
+        "basis 必须留存 reviewer_pass handoff 引用"
+    );
+    assert!(
+        !basis["adjudicator_accepted_handoff_event_id"].as_str().unwrap_or("").is_empty(),
+        "basis 必须留存 adjudicator_accepted handoff 引用"
+    );
+    let to_status: String = conn
+        .query_row(
+            "SELECT to_status FROM task_events \
+             WHERE task_id = ?1 AND reason_code = 'review_chain_basis' \
+             ORDER BY event_id DESC LIMIT 1",
+            params![task_id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(to_status, target_status, "basis to_status 必须与迁移目标一致");
 }
 
 /// 完整 adjudicator_returned 整改闭环：done 的 fix_defect step（metadata 以
@@ -435,8 +618,13 @@ fn test_task_apply_allows_fresh_unconsumed_pass() {
             "S-VG-OLD2-FIX",
             1,
         );
-        // 新一轮独立 PASS：无任何 fix_defect 绑定该 verdict_id
+        // 新一轮独立 PASS：无任何 fix_defect 绑定该 verdict_id，
+        // 并具备完整正式交接链（R1：有效 PASS 须 reviewer_pass → adjudicator_accepted）
         insert_gate_verdict(&conn, "V-VG-NEW", "T-VG-NEWPASS", "pass");
+        insert_reviewer_pass_handoff(
+            &conn, "T-VG-NEWPASS", "V-VG-NEW", "he-vgnew-1", "req-vgnew-1", 1700000100.0, 100,
+        );
+        insert_adjudicator_accepted_handoff(&conn, "T-VG-NEWPASS", "he-vgnew-2", "req-vgnew-2", 1700000200.0, 200);
     }
 
     let res = store
@@ -452,6 +640,7 @@ fn test_task_apply_allows_fresh_unconsumed_pass() {
         res.get("verdict_waived").is_none(),
         "有效新 PASS 路径不得带豁免标记"
     );
+    assert_chain_basis(&store, "T-VG-NEWPASS", "V-VG-NEW", "applied");
     {
         let conn = store.conn.lock().unwrap();
         let waiver_events: i64 = conn
@@ -588,10 +777,18 @@ fn test_task_gate_no_cross_task_or_cross_verdict_crosstalk() {
         insert_completed_adjudicator_returned_chain(&conn, "T-VG-XA", "V-VG-XA", "S-VG-XA-FIX", 1);
         // B：本任务 PASS V-B；另任务 A 的闭环（绑定 V-A）不得跨任务消费 V-B
         insert_gate_verdict(&conn, "V-VG-XB", "T-VG-XB", "pass");
+        insert_reviewer_pass_handoff(
+            &conn, "T-VG-XB", "V-VG-XB", "he-vgxb-1", "req-vgxb-1", 1700000100.0, 100,
+        );
+        insert_adjudicator_accepted_handoff(&conn, "T-VG-XB", "he-vgxb-2", "req-vgxb-2", 1700000200.0, 200);
         // C：本任务 PASS V-C + 仅绑定到其他 verdict_id（V-VG-XA，不存在于本任务）
         //    的闭环 → V-C 未被消费 → 放行
         insert_gate_verdict(&conn, "V-VG-XC", "T-VG-XC", "pass");
         insert_completed_adjudicator_returned_chain(&conn, "T-VG-XC", "V-VG-XA", "S-VG-XC-FIX", 1);
+        insert_reviewer_pass_handoff(
+            &conn, "T-VG-XC", "V-VG-XC", "he-vgxc-1", "req-vgxc-1", 1700000100.0, 110,
+        );
+        insert_adjudicator_accepted_handoff(&conn, "T-VG-XC", "he-vgxc-2", "req-vgxc-2", 1700000200.0, 210);
     }
 
     // a) A 被拒（本任务本 verdict 闭环消费）
@@ -722,4 +919,558 @@ fn test_task_gate_lease_error_not_bypassed_by_pass_or_waiver() {
         err.code, "E_LEASE_TOKEN_MISMATCH",
         "错误 lease token 时有效 PASS 不得放行 close"
     );
+}
+
+// ---------------------------------------------------------------------------
+// R1（REQ15-GOVHANDOFF-R1 · T-1797389495976-3eb50af4）：review 态 apply/close
+// 前置校验同 task 的 reviewer_pass → adjudicator_accepted 正式交接链。
+// OBS-001：缺正式交接仍完成 apply/close 的放行路径在本节全部 fail-closed。
+// ---------------------------------------------------------------------------
+
+#[test]
+fn test_task_apply_requires_reviewer_pass_handoff() {
+    // AC-R1-1（OBS-001 核心负例）：有效未消费 PASS 在账但无 reviewer_pass
+    // handoff_structured 事件 → E_REVIEWER_PASS_HANDOFF_REQUIRED，任何写入前拒绝。
+    let (_dir, db_path) = temp_db();
+    let store = TaskCollabStore::new(&db_path)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    seed_task(&store, "T-VG-R1A", "", "review", true);
+    seed_reviewer_lease(&store, "T-VG-R1A", "tok-r1a", 1, "agent-r", "sess-r", "model-r");
+    {
+        let conn = store.conn.lock().unwrap();
+        insert_gate_verdict(&conn, "V-VG-R1A", "T-VG-R1A", "pass");
+        // 无任何 handoff_structured 事件（OBS-001 缺正式交接）
+    }
+
+    let err = store
+        .handle_task_apply(
+            peer,
+            &serde_json::json!({
+                "task_id": "T-VG-R1A", "lease_token": "tok-r1a", "fencing_counter": 1
+            }),
+        )
+        .unwrap_err();
+    assert_eq!(
+        err.code, "E_REVIEWER_PASS_HANDOFF_REQUIRED",
+        "缺 reviewer_pass 正式交接不得放行 apply（OBS-001）"
+    );
+    assert_no_gate_writes(&store, "T-VG-R1A");
+}
+
+#[test]
+fn test_task_apply_requires_adjudicator_accepted_handoff() {
+    // AC-R1-1：仅有 reviewer_pass、缺紧随的 adjudicator_accepted →
+    // E_ADJUDICATOR_ACCEPTED_HANDOFF_REQUIRED（链不完整即拒）。
+    let (_dir, db_path) = temp_db();
+    let store = TaskCollabStore::new(&db_path)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    seed_task(&store, "T-VG-R1B", "", "review", true);
+    seed_reviewer_lease(&store, "T-VG-R1B", "tok-r1b", 1, "agent-r", "sess-r", "model-r");
+    {
+        let conn = store.conn.lock().unwrap();
+        insert_gate_verdict(&conn, "V-VG-R1B", "T-VG-R1B", "pass");
+        insert_reviewer_pass_handoff(
+            &conn, "T-VG-R1B", "V-VG-R1B", "he-r1b-1", "req-r1b-1", 1700000100.0, 100,
+        );
+        // 无 adjudicator_accepted
+    }
+
+    let err = store
+        .handle_task_apply(
+            peer,
+            &serde_json::json!({
+                "task_id": "T-VG-R1B", "lease_token": "tok-r1b", "fencing_counter": 1
+            }),
+        )
+        .unwrap_err();
+    assert_eq!(
+        err.code, "E_ADJUDICATOR_ACCEPTED_HANDOFF_REQUIRED",
+        "缺 adjudicator_accepted 正式交接不得放行 apply"
+    );
+    assert_no_gate_writes(&store, "T-VG-R1B");
+}
+
+#[test]
+fn test_task_apply_rejects_wrong_verdict_reference() {
+    // AC-R1-2：reviewer_pass 的 source_verdict_id 指向不存在的 verdict（错引用）
+    // 不构成对本 verdict 的正式交接 → E_REVIEWER_PASS_HANDOFF_REQUIRED。
+    let (_dir, db_path) = temp_db();
+    let store = TaskCollabStore::new(&db_path)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    seed_task(&store, "T-VG-R1C", "", "review", true);
+    seed_reviewer_lease(&store, "T-VG-R1C", "tok-r1c", 1, "agent-r", "sess-r", "model-r");
+    {
+        let conn = store.conn.lock().unwrap();
+        insert_gate_verdict(&conn, "V-VG-R1C", "T-VG-R1C", "pass");
+        insert_reviewer_pass_handoff(
+            &conn, "T-VG-R1C", "V-NONEXISTENT", "he-r1c-1", "req-r1c-1", 1700000100.0, 100,
+        );
+        insert_adjudicator_accepted_handoff(&conn, "T-VG-R1C", "he-r1c-2", "req-r1c-2", 1700000200.0, 200);
+    }
+
+    let err = store
+        .handle_task_apply(
+            peer,
+            &serde_json::json!({
+                "task_id": "T-VG-R1C", "lease_token": "tok-r1c", "fencing_counter": 1
+            }),
+        )
+        .unwrap_err();
+    assert_eq!(
+        err.code, "E_REVIEWER_PASS_HANDOFF_REQUIRED",
+        "错引用的 reviewer_pass 不得充当本 verdict 的正式交接"
+    );
+    assert_no_gate_writes(&store, "T-VG-R1C");
+}
+
+#[test]
+fn test_task_apply_rejects_stale_chain_borrowing() {
+    // AC-R1-2：最新未消费 PASS 的链不完整时不得回退借用更旧轮次的链——
+    // 旧 PASS 的完整 reviewer_pass 链不能充当新 PASS 的凭据。
+    let (_dir, db_path) = temp_db();
+    let store = TaskCollabStore::new(&db_path)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    seed_task(&store, "T-VG-R1D", "", "review", true);
+    seed_reviewer_lease(&store, "T-VG-R1D", "tok-r1d", 1, "agent-r", "sess-r", "model-r");
+    {
+        let conn = store.conn.lock().unwrap();
+        // 旧 PASS：有完整链（但该轮未走整改闭环，仍属未消费）
+        insert_gate_verdict(&conn, "V-VG-R1D-OLD", "T-VG-R1D", "pass");
+        insert_reviewer_pass_handoff(
+            &conn, "T-VG-R1D", "V-VG-R1D-OLD", "he-r1d-1", "req-r1d-1", 1700000050.0, 50,
+        );
+        insert_adjudicator_accepted_handoff(&conn, "T-VG-R1D", "he-r1d-2", "req-r1d-2", 1700000060.0, 60);
+        // 新 PASS（最新未消费）：无任何链
+        insert_gate_verdict(&conn, "V-VG-R1D-NEW", "T-VG-R1D", "pass");
+    }
+
+    let err = store
+        .handle_task_apply(
+            peer,
+            &serde_json::json!({
+                "task_id": "T-VG-R1D", "lease_token": "tok-r1d", "fencing_counter": 1
+            }),
+        )
+        .unwrap_err();
+    assert_eq!(
+        err.code, "E_REVIEWER_PASS_HANDOFF_REQUIRED",
+        "最新 PASS 链不完整时不得借用旧 verdict 的链（AC-R1-2）"
+    );
+    assert_no_gate_writes(&store, "T-VG-R1D");
+}
+
+#[test]
+fn test_task_apply_rejects_waiver_when_chain_required() {
+    // AC-R1-4：有效 PASS 在场时 verdict_waiver 不代替正式交接——携带显式豁免
+    // 仍被链门禁拒绝，且不写任何豁免/状态事件。
+    let (_dir, db_path) = temp_db();
+    let store = TaskCollabStore::new(&db_path)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    seed_task(&store, "T-VG-R1E", "", "review", true);
+    seed_reviewer_lease(&store, "T-VG-R1E", "tok-r1e", 1, "agent-r", "sess-r", "model-r");
+    {
+        let conn = store.conn.lock().unwrap();
+        insert_gate_verdict(&conn, "V-VG-R1E", "T-VG-R1E", "pass");
+        // 无链
+    }
+
+    let err = store
+        .handle_task_apply(
+            peer,
+            &serde_json::json!({
+                "task_id": "T-VG-R1E", "lease_token": "tok-r1e", "fencing_counter": 1,
+                "verdict_waiver": {"reason": "unit-test: waiver must not replace handoff"},
+            }),
+        )
+        .unwrap_err();
+    assert_eq!(
+        err.code, "E_REVIEWER_PASS_HANDOFF_REQUIRED",
+        "verdict_waiver 不代替正式交接（AC-R1-4）"
+    );
+    assert_no_gate_writes(&store, "T-VG-R1E");
+}
+
+#[test]
+fn test_task_apply_rejects_ambiguous_reviewer_pass() {
+    // AC-R1-2：同一 verdict 存在多条 reviewer_pass 交接 → E_REVIEW_CHAIN_AMBIGUOUS
+    //（重试必须复用原 request_id 由 handoff 幂等去重，而不是重复追加）。
+    let (_dir, db_path) = temp_db();
+    let store = TaskCollabStore::new(&db_path)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    seed_task(&store, "T-VG-R1F", "", "review", true);
+    seed_reviewer_lease(&store, "T-VG-R1F", "tok-r1f", 1, "agent-r", "sess-r", "model-r");
+    {
+        let conn = store.conn.lock().unwrap();
+        insert_gate_verdict(&conn, "V-VG-R1F", "T-VG-R1F", "pass");
+        insert_reviewer_pass_handoff(
+            &conn, "T-VG-R1F", "V-VG-R1F", "he-r1f-1", "req-r1f-1a", 1700000100.0, 100,
+        );
+        insert_reviewer_pass_handoff(
+            &conn, "T-VG-R1F", "V-VG-R1F", "he-r1f-2", "req-r1f-1b", 1700000150.0, 150,
+        );
+        insert_adjudicator_accepted_handoff(&conn, "T-VG-R1F", "he-r1f-3", "req-r1f-2", 1700000200.0, 200);
+    }
+
+    let err = store
+        .handle_task_apply(
+            peer,
+            &serde_json::json!({
+                "task_id": "T-VG-R1F", "lease_token": "tok-r1f", "fencing_counter": 1
+            }),
+        )
+        .unwrap_err();
+    assert_eq!(
+        err.code, "E_REVIEW_CHAIN_AMBIGUOUS",
+        "多条 reviewer_pass 构成链歧义，必须拒绝"
+    );
+    assert_no_gate_writes(&store, "T-VG-R1F");
+}
+
+#[test]
+fn test_task_apply_rejects_broken_chain() {
+    // AC-R1-2：reviewer_pass 与 adjudicator_accepted 之间出现其他 handoff
+    // （如 adjudicator_returned 退回）即链断 → E_ADJUDICATOR_ACCEPTED_HANDOFF_REQUIRED。
+    let (_dir, db_path) = temp_db();
+    let store = TaskCollabStore::new(&db_path)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    seed_task(&store, "T-VG-R1G", "", "review", true);
+    seed_reviewer_lease(&store, "T-VG-R1G", "tok-r1g", 1, "agent-r", "sess-r", "model-r");
+    {
+        let conn = store.conn.lock().unwrap();
+        insert_gate_verdict(&conn, "V-VG-R1G", "T-VG-R1G", "pass");
+        insert_reviewer_pass_handoff(
+            &conn, "T-VG-R1G", "V-VG-R1G", "he-r1g-1", "req-r1g-1", 1700000100.0, 100,
+        );
+        // 中间插入其他 handoff（退回）→ 断链
+        insert_role_handoff_event(
+            &conn,
+            "T-VG-R1G",
+            "adjudicator",
+            serde_json::json!({
+                "from_role": "adjudicator",
+                "outcome": "adjudicator_returned",
+                "next_role": "implementer",
+                "handoff_event_id": "he-r1g-x",
+                "request_id": "req-r1g-x",
+                "step_id": null,
+            }),
+            1700000150.0,
+            150,
+        );
+        insert_adjudicator_accepted_handoff(&conn, "T-VG-R1G", "he-r1g-2", "req-r1g-2", 1700000200.0, 200);
+    }
+
+    let err = store
+        .handle_task_apply(
+            peer,
+            &serde_json::json!({
+                "task_id": "T-VG-R1G", "lease_token": "tok-r1g", "fencing_counter": 1
+            }),
+        )
+        .unwrap_err();
+    assert_eq!(
+        err.code, "E_ADJUDICATOR_ACCEPTED_HANDOFF_REQUIRED",
+        "reviewer_pass 与 adjudicator_accepted 之间插入其他 handoff 即链断"
+    );
+    assert_no_gate_writes(&store, "T-VG-R1G");
+}
+
+#[test]
+fn test_task_apply_rejects_invalid_provenance() {
+    // AC-R1-2：reviewer_pass envelope 缺 snapshot_id / view_manifest_hash →
+    // E_REVIEW_CHAIN_PROVENANCE_INVALID（provenance 不完整不得放行）。
+    let (_dir, db_path) = temp_db();
+    let store = TaskCollabStore::new(&db_path)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    seed_task(&store, "T-VG-R1H", "", "review", true);
+    seed_reviewer_lease(&store, "T-VG-R1H", "tok-r1h", 1, "agent-r", "sess-r", "model-r");
+    {
+        let conn = store.conn.lock().unwrap();
+        insert_gate_verdict(&conn, "V-VG-R1H", "T-VG-R1H", "pass");
+        insert_role_handoff_event(
+            &conn,
+            "T-VG-R1H",
+            "reviewer",
+            serde_json::json!({
+                "from_role": "reviewer",
+                "outcome": "reviewer_pass",
+                "next_role": "adjudicator",
+                "handoff_event_id": "he-r1h-1",
+                "request_id": "req-r1h-1",
+                "source_verdict_id": "V-VG-R1H",
+                "step_id": null,
+                // 缺 snapshot_id / view_manifest_hash
+            }),
+            1700000100.0,
+            100,
+        );
+        insert_adjudicator_accepted_handoff(&conn, "T-VG-R1H", "he-r1h-2", "req-r1h-2", 1700000200.0, 200);
+    }
+
+    let err = store
+        .handle_task_apply(
+            peer,
+            &serde_json::json!({
+                "task_id": "T-VG-R1H", "lease_token": "tok-r1h", "fencing_counter": 1
+            }),
+        )
+        .unwrap_err();
+    assert_eq!(
+        err.code, "E_REVIEW_CHAIN_PROVENANCE_INVALID",
+        "reviewer_pass 缺 provenance 不得放行"
+    );
+    assert_no_gate_writes(&store, "T-VG-R1H");
+}
+
+#[test]
+fn test_task_apply_rejects_stale_chain_after_reopen() {
+    // AC-R1-1/4：整条链早于最近一次 reopen → E_REVIEW_CHAIN_STALE
+    //（重新开单后的旧轮链不得放行，须按新轮次重新评审与交接）。
+    let (_dir, db_path) = temp_db();
+    let store = TaskCollabStore::new(&db_path)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    seed_task(&store, "T-VG-R1I", "", "review", true);
+    seed_reviewer_lease(&store, "T-VG-R1I", "tok-r1i", 1, "agent-r", "sess-r", "model-r");
+    {
+        let conn = store.conn.lock().unwrap();
+        insert_gate_verdict(&conn, "V-VG-R1I", "T-VG-R1I", "pass");
+        insert_reviewer_pass_handoff(
+            &conn, "T-VG-R1I", "V-VG-R1I", "he-r1i-1", "req-r1i-1", 1700000100.0, 100,
+        );
+        insert_adjudicator_accepted_handoff(&conn, "T-VG-R1I", "he-r1i-2", "req-r1i-2", 1700000200.0, 200);
+        // 链完成之后 reopen（旧轮链整体陈旧）
+        insert_reopen_event(&conn, "T-VG-R1I", 1700000300.0, 300);
+    }
+
+    let err = store
+        .handle_task_apply(
+            peer,
+            &serde_json::json!({
+                "task_id": "T-VG-R1I", "lease_token": "tok-r1i", "fencing_counter": 1
+            }),
+        )
+        .unwrap_err();
+    assert_eq!(
+        err.code, "E_REVIEW_CHAIN_STALE",
+        "早于最近一次 reopen 的旧轮链不得放行"
+    );
+    assert_no_gate_writes(&store, "T-VG-R1I");
+}
+
+#[test]
+fn test_task_close_from_review_requires_full_chain() {
+    // AC-R1-3/4/5：review→closed 直达路径与 apply 同一门禁——缺
+    // adjudicator_accepted 拒 E_ADJUDICATOR_ACCEPTED_HANDOFF_REQUIRED；
+    // 完整链放行且 basis 事件落账（to_status='closed'）。
+    let (_dir, db_path) = temp_db();
+    let store = TaskCollabStore::new(&db_path)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+
+    // 负例：有 reviewer_pass 无 adjudicator_accepted
+    seed_task(&store, "T-VG-R1J", "", "review", true);
+    seed_reviewer_lease(&store, "T-VG-R1J", "tok-r1j", 1, "agent-r", "sess-r", "model-r");
+    {
+        let conn = store.conn.lock().unwrap();
+        insert_gate_verdict(&conn, "V-VG-R1J", "T-VG-R1J", "pass");
+        insert_reviewer_pass_handoff(
+            &conn, "T-VG-R1J", "V-VG-R1J", "he-r1j-1", "req-r1j-1", 1700000100.0, 100,
+        );
+    }
+    let err = store
+        .handle_task_close(
+            peer.clone(),
+            &serde_json::json!({
+                "task_id": "T-VG-R1J", "lease_token": "tok-r1j", "fencing_counter": 1
+            }),
+        )
+        .unwrap_err();
+    assert_eq!(
+        err.code, "E_ADJUDICATOR_ACCEPTED_HANDOFF_REQUIRED",
+        "review 态直接 close 同样要求完整正式交接链"
+    );
+    assert_no_gate_writes(&store, "T-VG-R1J");
+
+    // 正例：完整链 → closed + basis 落账
+    seed_task(&store, "T-VG-R1K", "", "review", true);
+    seed_reviewer_lease(&store, "T-VG-R1K", "tok-r1k", 1, "agent-r", "sess-r", "model-r");
+    {
+        let conn = store.conn.lock().unwrap();
+        insert_gate_verdict(&conn, "V-VG-R1K", "T-VG-R1K", "pass");
+        insert_reviewer_pass_handoff(
+            &conn, "T-VG-R1K", "V-VG-R1K", "he-r1k-1", "req-r1k-1", 1700000100.0, 100,
+        );
+        insert_adjudicator_accepted_handoff(&conn, "T-VG-R1K", "he-r1k-2", "req-r1k-2", 1700000200.0, 200);
+    }
+    let res = store
+        .handle_task_close(
+            peer,
+            &serde_json::json!({
+                "task_id": "T-VG-R1K", "lease_token": "tok-r1k", "fencing_counter": 1
+            }),
+        )
+        .unwrap();
+    assert_eq!(res["status"], "closed");
+    assert!(res.get("verdict_waived").is_none());
+    assert_chain_basis(&store, "T-VG-R1K", "V-VG-R1K", "closed");
+}
+
+#[test]
+fn test_task_close_from_applied_rechecks_chain_basis() {
+    // AC-R1-3：applied→closed 复核 apply 留存的同一链验收依据——
+    // 链事件在账则放行；链事件被删除（ledger 篡改）即拒 E_REVIEW_CHAIN_BASIS_MISSING。
+    let (_dir, db_path) = temp_db();
+    let store = TaskCollabStore::new(&db_path)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+
+    // 正例：apply（完整链）→ close 复核通过
+    seed_task(&store, "T-VG-R1L", "", "review", true);
+    seed_reviewer_lease(&store, "T-VG-R1L", "tok-r1l", 1, "agent-r", "sess-r", "model-r");
+    {
+        let conn = store.conn.lock().unwrap();
+        insert_gate_verdict(&conn, "V-VG-R1L", "T-VG-R1L", "pass");
+        insert_reviewer_pass_handoff(
+            &conn, "T-VG-R1L", "V-VG-R1L", "he-r1l-1", "req-r1l-1", 1700000100.0, 100,
+        );
+        insert_adjudicator_accepted_handoff(&conn, "T-VG-R1L", "he-r1l-2", "req-r1l-2", 1700000200.0, 200);
+    }
+    let res = store
+        .handle_task_apply(
+            peer.clone(),
+            &serde_json::json!({
+                "task_id": "T-VG-R1L", "lease_token": "tok-r1l", "fencing_counter": 1
+            }),
+        )
+        .unwrap();
+    assert_eq!(res["status"], "applied");
+    let res = store
+        .handle_task_close(
+            peer.clone(),
+            &serde_json::json!({
+                "task_id": "T-VG-R1L", "lease_token": "tok-r1l", "fencing_counter": 1
+            }),
+        )
+        .unwrap();
+    assert_eq!(res["status"], "closed", "basis 在账且链完整时 applied→close 放行");
+
+    // 负例：apply 后 adjudicator_accepted 事件被删除（模拟 ledger 篡改）
+    seed_task(&store, "T-VG-R1M", "", "review", true);
+    seed_reviewer_lease(&store, "T-VG-R1M", "tok-r1m", 1, "agent-r", "sess-r", "model-r");
+    {
+        let conn = store.conn.lock().unwrap();
+        insert_gate_verdict(&conn, "V-VG-R1M", "T-VG-R1M", "pass");
+        insert_reviewer_pass_handoff(
+            &conn, "T-VG-R1M", "V-VG-R1M", "he-r1m-1", "req-r1m-1", 1700000100.0, 100,
+        );
+        insert_adjudicator_accepted_handoff(&conn, "T-VG-R1M", "he-r1m-2", "req-r1m-2", 1700000200.0, 200);
+    }
+    let res = store
+        .handle_task_apply(
+            peer.clone(),
+            &serde_json::json!({
+                "task_id": "T-VG-R1M", "lease_token": "tok-r1m", "fencing_counter": 1
+            }),
+        )
+        .unwrap();
+    assert_eq!(res["status"], "applied");
+    {
+        let conn = store.conn.lock().unwrap();
+        conn.execute(
+            "DELETE FROM task_events WHERE task_id = 'T-VG-R1M' \
+             AND reason_code = 'handoff_structured' \
+             AND reason LIKE '%adjudicator_accepted%'",
+            [],
+        )
+        .unwrap();
+    }
+    let err = store
+        .handle_task_close(
+            peer,
+            &serde_json::json!({
+                "task_id": "T-VG-R1M", "lease_token": "tok-r1m", "fencing_counter": 1
+            }),
+        )
+        .unwrap_err();
+    assert_eq!(
+        err.code, "E_REVIEW_CHAIN_BASIS_MISSING",
+        "apply 留存的链依据被篡改（accepted 事件缺失）时 close 必须暂停"
+    );
+    {
+        let conn = store.conn.lock().unwrap();
+        let status: String = conn
+            .query_row("SELECT status FROM tasks WHERE id = 'T-VG-R1M'", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(status, "applied", "复核拒绝后状态不得变化");
+    }
+}
+
+#[test]
+fn test_task_close_from_applied_without_basis_replays_chain() {
+    // AC-R1-3：无 basis 的存量 applied 以最新 applied 事件为时点锚有界重放——
+    // a) verdict 在场而链不全 → 拒（OBS-001 型依据不足，不因存量而放行）；
+    // b) 完全无链痕迹 → 祖父放行（不扩大历史入口权限，兼容直接 seed 夹具）。
+    let (_dir, db_path) = temp_db();
+    let store = TaskCollabStore::new(&db_path)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+
+    // a) 存量 applied + applied 事件 + 未消费 pass verdict 无链 → 拒
+    seed_task(&store, "T-VG-R1N", "", "applied", true);
+    seed_reviewer_lease(&store, "T-VG-R1N", "tok-r1n", 1, "agent-r", "sess-r", "model-r");
+    {
+        let conn = store.conn.lock().unwrap();
+        insert_gate_verdict(&conn, "V-VG-R1N", "T-VG-R1N", "pass");
+        insert_applied_event(&conn, "T-VG-R1N", 1700000100.0, 100);
+    }
+    let err = store
+        .handle_task_close(
+            peer.clone(),
+            &serde_json::json!({
+                "task_id": "T-VG-R1N", "lease_token": "tok-r1n", "fencing_counter": 1
+            }),
+        )
+        .unwrap_err();
+    assert_eq!(
+        err.code, "E_REVIEWER_PASS_HANDOFF_REQUIRED",
+        "存量 applied 的 verdict 在场而链不全时 close 必须暂停"
+    );
+
+    // b) 存量 applied + applied 事件 + 完全无 verdict/链痕迹 → 祖父放行
+    seed_task(&store, "T-VG-R1O", "", "applied", true);
+    seed_reviewer_lease(&store, "T-VG-R1O", "tok-r1o", 1, "agent-r", "sess-r", "model-r");
+    {
+        let conn = store.conn.lock().unwrap();
+        insert_applied_event(&conn, "T-VG-R1O", 1700000100.0, 100);
+    }
+    let res = store
+        .handle_task_close(
+            peer,
+            &serde_json::json!({
+                "task_id": "T-VG-R1O", "lease_token": "tok-r1o", "fencing_counter": 1
+            }),
+        )
+        .unwrap();
+    assert_eq!(res["status"], "closed", "完全无链痕迹的存量 applied 祖父放行");
 }
