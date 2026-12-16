@@ -38,7 +38,7 @@ $HOME/.callwarden/callwarden.db
 
 ### Schema 版本
 
-当前 Schema 版本：**v61**
+当前 Schema 版本：**v62**
 
 ```
 v4  Git 集成表（git_commits / git_file_changes / git_symbol_changes）
@@ -86,6 +86,13 @@ v48 guardrail_findings workspace_id 归属（0 → 真实 workspace，避免 orp
 v49 复审 P0-1 修复（v48 陈旧二进制抢先打标缺列自愈 + storage.rs 列级校验短路）
 v50 Agent Identity + Role Contract（agent_registrations 扩展 identity 最小字段：agent_instance_id/client_id/provider/model_id/model_mode/system_fingerprint/runtime_hash/session_id/role；新增 role_contracts 冻结合同表：skill/prompt hash、allowed/forbidden paths、commands、acceptance_checks、required_evidence、handoff_to、independence、revision/is_current）
 ```
+
+### v62 变更摘要（SOP 节点模型扩展）
+
+v62（T-1795466678317-5f23dbcc，设计 `docs/design/sop-node-model-extension-design.md` §2）：
+`task_steps` 加列 `node_type/gate_prompt/sub_task_id/reject_to_step_id/max_reworks/max_attempts/retry_strategy/attempt/rework_count/feedback/gate_result`；`change_audit` 加列 `attempt`。旧行默认 `agent/0`，行为与 v61 完全一致（向后兼容）；迁移 `_migrate_v61_to_v62` 幂等可重跑。
+
+源码依据：`db/schema.py` 版本注释与 `SCHEMA_VERSION = 62`；`rust_ext/src/abi_contract.rs` `pub const SCHEMA_VERSION: u32 = 62`（Rust 侧镜像常量，真相源在 `db/schema.py`）；迁移函数见 `db/db_base.py:_migrate_v61_to_v62`。
 
 Schema 迁移在 `db_base.py` 中自动执行（启动时检测版本并增量 ALTER TABLE）。每个版本迁移函数命名为 `_migrate_v<N>_to_v<N+1>`，使用 `CREATE TABLE IF NOT EXISTS` + `ALTER TABLE ADD COLUMN` 保证幂等性。
 
@@ -288,18 +295,24 @@ UNIQUE 约束：`(workspace_id, rel_path)`
 | workspace_scan_runs | 工作区扫描基线记录（id / workspace_id / purpose / task_id / step_id / baseline_type / git_head / git_merge_base / git_status_hash / root_mtime / file_count / manifest_hash / changed_files_json / metadata_json / started_at / completed_at / status）。`purpose` 取值 `bootstrap`（启动时基线）/ `task_capture`（task_capture_diff 触发）；`status` 走 `running → completed/failed`；三个索引 `idx_workspace_scan_runs_workspace/task/git_head` |
 | clone_pairs         | 重复代码检测对（id / workspace_id / symbol_a_id / symbol_b_id / clone_type / similarity / token_hash / lines_a / lines_b / detected_at）。`clone_type` 取值 1=Type-1 完全相同 / 2=Type-2 重命名 / 3=Type-3 微调；`similarity` 0.0-1.0；五个索引 `idx_clone_pairs_workspace/symbol_a/symbol_b/type` + `idx_clone_pairs_unique`（UNIQUE）                                                                                                           |
 
-## Mixin 架构
+## Mixin 架构（测试支持层）
+
+### 定位：仅测试支持
+
+`db/` 包是**仅测试支持层（test-support only）**：业务/DB 逻辑已 100% 下沉 Rust daemon，生产侧（cli / server / cicd）零 `db` 导入，`import callwarden` 不加载任何 `callwarden.db.*` 模块（由 `tests/convergence/test_db_retire_prod_purity.py` 守卫锁定）。遗留类 `CodeGraphDB` 仍被 tests/ 直接使用来构造离线测试夹具；生产代码不得导入本包（`db/__init__.py` 明示）。本节清单描述的是**测试夹具的 Mixin 组装**，不代表生产查询或写入路径。
 
 ### 设计原理
 
-CodeGraphDB 通过 **35 个功能 Mixin 多继承**组装（不含 db_base.py 基类；其中 3 个来自 analyzers/），每个 Mixin 负责一个功能领域。这种设计：
+`CodeGraphDB` 通过 **43 个功能 Mixin + 1 个基类（CodeGraphBase）** 多继承组装，共 **44 个直接基类**（其中 CallChainMixin、IssueAnalyzerMixin 来自 `analyzers/`），每个 Mixin 负责一个功能领域。这种设计：
 
 - **单一职责**：每个 Mixin 只关心自己的表和查询
 - **按需组合**：主类只需声明继承即可获得功能
 - **易于扩展**：新增功能只需添加新 Mixin
-- **避免上帝类**：`db.py` 仅 92 行，职责在 40 个文件中分散
+- **避免上帝类**：`db.py` 仅 146 行，职责分散在 44 个直接基类模块中（42 个 `db/` 模块 + 2 个 `analyzers/` 模块）
 
 ### Mixin 列表（43 个功能 Mixin + 1 基类 = 44 项）
+
+下表按 `db/db.py` 中 `class CodeGraphDB` 基类声明顺序逐项对应（名称与来源文件以源码为权威，由 `tests/test_architecture_doc.py::test_doc_lists_all_mixins` 以 AST 静态核对）。
 
 | #   | Mixin                  | 文件                                   | 职责                                                                                                     |
 | --- | ---------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -315,7 +328,7 @@ CodeGraphDB 通过 **35 个功能 Mixin 多继承**组装（不含 db_base.py �
 | 10  | TaskMixin              | db_tasks.py                            | 任务驱动 MCP（任务/步骤/审计）                                                                           |
 | 11  | CallChainMixin         | analyzers/call_chain.py                | 调用链分析                                                                                               |
 | 12  | IssueAnalyzerMixin     | analyzers/issues.py                    | 缺陷检测                                                                                                 |
-| 13  | CoverageMixin          | analyzers/coverage.py + db_coverage.py | 覆盖率统计与智能分析                                                                                     |
+| 13  | CoverageMixin          | db_coverage.py                         | 覆盖率统计与智能分析（继承并包装 analyzers/coverage.py 的注释覆盖率启发式）                              |
 | 14  | GuardrailMixin         | db_guardrail.py                        | 生产安全护栏                                                                                             |
 | 15  | ImpactMixin            | db_impact.py                           | 变更影响智能（blast_radius、跨层）                                                                       |
 | 16  | EvolutionMixin         | db_evolution.py                        | 代码演化智能（频率、热点、churn）                                                                        |
@@ -326,35 +339,45 @@ CodeGraphDB 通过 **35 个功能 Mixin 多继承**组装（不含 db_base.py �
 | 21  | CrossRepoMixin         | db_cross_repo.py                       | 跨仓库分析                                                                                               |
 | 22  | LspMixin               | db_lsp.py                              | LSP 集成                                                                                                 |
 | 23  | CheckGateMixin         | db_check_gate.py                       | 检查门禁（F6）                                                                                           |
-| 24  | AgentRulesMixin        | db_agent_rules.py                      | Agent Rule Memory：候选规则审核、scope 匹配注入、AGENTS.md 同步                                          |
-| 25  | BootstrapMixin         | db_bootstrap.py                        | 自举闭环：扫描基线检测（workspace_scan_runs）、task_capture_diff 闭环入口、bootstrap_status 健康摘要     |
-| 26  | AuditChainMixin        | db_audit_chain.py                      | 审计签名链：关键审计表的签名记录与验证                                                                   |
-| 27  | CasMixin               | db_cas.py                              | Global CAS（Content-Addressable Storage）缓存池，相同文件跨工作区只解析一次                              |
-| 28  | CloneDetectionMixin    | db_clone_detection.py                  | 重复代码检测：基于 tree-sitter token 序列检测 Type-1/2/3 克隆                                            |
-| 29  | CloneGroupsMixin       | db_clone_groups.py                     | Clone Groups 存储：替代 clone_pairs 的分组存储                                                           |
-| 30  | DaemonMixin            | db_daemon.py                           | Enterprise daemon workspace registry：workspace 注册、查询、状态管理                                     |
-| 31  | ExternalMixin          | db_external.py                         | 第三方包解析（多语言通用版）：从已安装包提取函数/类/常量符号                                             |
-| 32  | GcMixin                | db_gc.py                               | 代码图谱 GC：分代回收机制（新生代/老年代）                                                               |
-| 33  | JobsMixin              | db_jobs.py                             | 后台任务系统：clone/vector/semgrep 等耗时操作异步执行                                                    |
-| 34  | ~~MigrateMixin~~      | ~~db_migrate.py~~（已退役）            | 旧版多库迁移已下线（KR-2026-10-23-A），手工 `sqlite3 ATTACH` 指引见 cli_reference.md                        |
-| 35  | StdlibMixin            | db_stdlib.py                           | 标准库符号表：管理 Python 标准库符号信息，用于跨文件调用解析                                             |
-| 36  | TaskAttributionMixin   | db_task_attribution.py                 | 任务-符号变更归因层：链接 edit audit 到符号版本变更                                                      |
-| 37  | TaskQualityMixin       | db_task_quality.py                     | 任务质量门禁：承载任务完成门禁发现                                                                       |
-| 38  | TestsMixin             | db_tests.py                            | 测试关联：建立 test_fn ↔ 被测 fn 的关联关系                                                              |
-| 39  | ToolchainMixin         | db_toolchain.py                        | Toolchain CAS：工具链注册与存储                                                                          |
-| 40  | WorkspaceManifestMixin | db_workspace_manifest.py               | Workspace manifest：clean snapshot 和 dirty overlay                                                      |
-| 41  | RollbackConfigMixin    | db_rollback_config.py                  | 迁移回滚配置：rollback_config 表注册/查询/紧急回滚开关（schema v42，全量 Rust 迁移自举计划用）           |
-| 42  | TaskContractsMixin     | db_task_contracts.py                   | P1 契约驱动协作：Canonical Envelope、revision 发布、Contract_Hash（schema v43）                          |
-| 43  | TaskReviewsMixin       | db_task_reviews.py                     | P3 独立审核证明：blind verdict/reveal/amendment、reviewer/implementer Identity（Req 10.1-10.5）          |
-| 44  | TaskEvidenceMixin      | db_task_evidence.py                    | P1 Evidence 账本：快照绑定、追加式 Evidence 与 freshness（schema v43）                                   |
-| 45  | TaskGateMixin          | db_task_gate.py                        | Evidence Gate 判定内核：Blocking Clause、Profile_Policy_Matrix、Identity fail-closed（P1+P3）            |
-| 46  | TaskDependenciesMixin  | db_task_dependencies.py                | P2 依赖模型：四类依赖、artifact/interface identity、环检测（schema v44）                                 |
-| 47  | TaskIdentityMixin      | db_task_identity.py                    | P3 Identity/Attestation：action 身份记录、会话/家族分离、daemon Attestation 校验、撤销派生（schema v45） |
-| 48  | LeaseMixin             | db_task_leases.py                      | P4 安全 Lease：assignment、token hash、fencing counter、append-only 事件（schema v46）                   |
+| 24  | GCMixin                | db_gc.py                               | 代码图谱 GC：分代回收机制（新生代/老年代）                                                               |
+| 25  | StdlibMixin            | db_stdlib.py                           | 标准库符号表：管理 Python 标准库符号信息，用于跨文件调用解析                                             |
+| 26  | ExternalMixin          | db_external.py                         | 第三方包解析（多语言通用版）：从已安装包提取函数/类/常量符号                                             |
+| 27  | TaskAttributionMixin   | db_task_attribution.py                 | 任务-符号变更归因层：链接 edit audit 到符号版本变更                                                      |
+| 28  | TaskQualityMixin       | db_task_quality.py                     | 任务质量门禁：承载任务完成门禁发现                                                                       |
+| 29  | AuditChainMixin        | db_audit_chain.py                      | 审计签名链：关键审计表的签名记录与验证                                                                   |
+| 30  | AgentRulesMixin        | db_agent_rules.py                      | Agent Rule Memory：候选规则审核、scope 匹配注入、AGENTS.md 同步                                          |
+| 31  | BootstrapMixin         | db_bootstrap.py                        | 自举闭环：扫描基线检测（workspace_scan_runs）、task_capture_diff 闭环入口、bootstrap_status 健康摘要     |
+| 32  | CloneDetectionMixin    | db_clone_detection.py                  | 重复代码检测：基于 tree-sitter token 序列检测 Type-1/2/3 克隆                                            |
+| 33  | JobMixin               | db_jobs.py                             | 后台任务系统：clone/vector/semgrep 等耗时操作异步执行                                                    |
+| 34  | CloneGroupMixin        | db_clone_groups.py                     | Clone Groups 存储：替代 clone_pairs 的分组存储                                                           |
+| 35  | TestRelationMixin      | db_tests.py                            | 测试关联：建立 test_fn ↔ 被测 fn 的关联关系                                                              |
+| 36  | DashboardMixin         | db_dashboard.py                        | 项目综合状态报表：聚合各 Mixin 查询输出项目级驾驶舱数据（`cw dashboard` / `get_project_dashboard`）      |
+| 37  | RollbackConfigMixin    | db_rollback_config.py                  | 迁移回滚配置：rollback_config 表注册/查询/紧急回滚开关（schema v42，全量 Rust 迁移自举计划用）           |
+| 38  | TaskContractsMixin     | db_task_contracts.py                   | P1 契约驱动协作：Canonical Envelope、revision 发布、Contract_Hash（schema v43）                          |
+| 39  | TaskReviewsMixin       | db_task_reviews.py                     | P3 独立审核证明：blind verdict/reveal/amendment、reviewer/implementer Identity（Req 10.1-10.5）          |
+| 40  | TaskEvidenceMixin      | db_task_evidence.py                    | P1 Evidence 账本：快照绑定、追加式 Evidence 与 freshness（schema v43）                                   |
+| 41  | TaskGateMixin          | db_task_gate.py                        | Evidence Gate 判定内核：Blocking Clause、Profile_Policy_Matrix、Identity fail-closed（P1+P3）            |
+| 42  | TaskDependenciesMixin  | db_task_dependencies.py                | P2 依赖模型：四类依赖、artifact/interface identity、环检测（schema v44）                                 |
+| 43  | TaskIdentityMixin      | db_task_identity.py                    | P3 Identity/Attestation：action 身份记录、会话/家族分离、daemon Attestation 校验、撤销派生（schema v45） |
+| 44  | LeaseMixin             | db_task_leases.py                      | P4 安全 Lease：assignment、token hash、fencing counter、append-only 事件（schema v46）                   |
+
+### 退役或未继承项（不计入现行清单）
+
+以下条目曾出现在历史清单中，当前 `CodeGraphDB` **不再继承**，不计入上面 44 项，也不代表生产查询或写入路径：
+
+| 条目                   | 文件                                     | 状态                                                                                          |
+| ---------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------- |
+| ~~MigrateMixin~~       | ~~db_migrate.py~~（已删除）              | 已退役（KR-2026-10-23-A），手工 `sqlite3 ATTACH` 指引见 [cli_reference.md](cli_reference.md)  |
+| CasMixin               | db_cas.py（现为兼容垫片，无 Mixin 类）   | 未继承：CAS 建表/键计算已下沉 `cas_schema.py` 与 Rust daemon                                  |
+| DaemonMixin            | db_daemon.py（现为兼容垫片）             | 未继承：workspace registry 已下沉 `server/daemon_registry.py` 与 Rust daemon                  |
+| ToolchainMixin         | db_toolchain.py（现为兼容垫片）          | 未继承：工具链存储已下沉 `toolchain_store.py` 与 Rust daemon                                  |
+| WorkspaceManifestMixin | db_workspace_manifest.py（现为兼容垫片） | 未继承：manifest 查询已下沉 Rust daemon（`rust_manifest_query`）                              |
+
+历史命名勘误（以 `db/db.py` 实际基类名为准）：`CloneGroupsMixin → CloneGroupMixin`、`JobsMixin → JobMixin`、`TestsMixin → TestRelationMixin`、`GcMixin → GCMixin`。
 
 ### 组装方式
 
-`db.py` 的核心实现：
+`db/db.py` 的核心实现（44 个直接基类，按声明顺序，与上表逐行对应）：
 
 ```python
 class CodeGraphDB(
@@ -362,10 +385,46 @@ class CodeGraphDB(
     BuildMixin,
     QueryMixin,
     CommentMixin,
-    # ... 共 43 个功能 Mixin（不含 CodeGraphBase）
+    GitMixin,
+    MetricsMixin,
+    SummaryMixin,
+    VectorMixin,
+    OwnershipMixin,
+    TaskMixin,
+    CallChainMixin,
+    IssueAnalyzerMixin,
+    CoverageMixin,
+    GuardrailMixin,
+    ImpactMixin,
+    EvolutionMixin,
+    DefectKbMixin,
+    TokenSavingsMixin,
+    BranchMixin,
+    EditSafetyMixin,
+    CrossRepoMixin,
+    LspMixin,
     CheckGateMixin,
+    GCMixin,
+    StdlibMixin,
+    ExternalMixin,
+    TaskAttributionMixin,
+    TaskQualityMixin,
+    AuditChainMixin,
     AgentRulesMixin,
+    BootstrapMixin,
+    CloneDetectionMixin,
+    JobMixin,
+    CloneGroupMixin,
+    TestRelationMixin,
+    DashboardMixin,
+    RollbackConfigMixin,
+    TaskContractsMixin,
+    TaskReviewsMixin,
+    TaskEvidenceMixin,
+    TaskGateMixin,
+    TaskDependenciesMixin,
     TaskIdentityMixin,
+    LeaseMixin,
 ):
     """代码知识图谱数据库 - 整合所有功能模块的主类"""
 
@@ -578,7 +637,7 @@ Call Warden 在以下两个入口点自动触发 `rule_sync_agents_md(dry_run=Fa
 
 ### BootstrapMixin 职责
 
-`BootstrapMixin`（第 25 个 Mixin，`db/db_bootstrap.py`）承载自举闭环的核心方法：
+`BootstrapMixin`（第 31 个 Mixin，`db/db_bootstrap.py`）承载自举闭环的核心方法：
 - `bootstrap_status()`：聚合 health 摘要（不写库）
 - `task_capture_diff()`：捕获磁盘变更到任务上下文（写库）
 - `get_workspace_changes_since()`：检测自基线以来的变更文件（只读）
