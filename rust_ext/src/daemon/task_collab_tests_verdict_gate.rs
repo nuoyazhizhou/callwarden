@@ -2976,6 +2976,143 @@ fn test_n1_waiver_close_rejects_when_waiver_event_missing() {
     );
 }
 
+/// N3 反例：任务存在 >1 条 workspace 绑定（异常态；live schema 以 task_id 为
+/// 主键、daemon 写路径仅单条不可变绑定，多绑定仅 legacy/直 seed 数据可达）→
+/// 证据门禁可信根未知必须结构化拒绝（E_WORKSPACE_BINDING_AMBIGUOUS，
+/// fail-closed 纵深防御，不再静默跳过校验）。
+#[test]
+fn test_n3_multi_workspace_binding_rejected() {
+    let (_dir, store, ws_id, _sha) = seed_trusted_archive("T-VG-N3A");
+    {
+        let conn = store.conn.lock().unwrap();
+        // 模拟异常态：去主键重建绑定表并写第二条绑定
+        conn.execute("DROP TABLE task_workspace_bindings", []).unwrap();
+        conn.execute(
+            "CREATE TABLE task_workspace_bindings (
+                task_id TEXT NOT NULL,
+                workspace_id INTEGER NOT NULL,
+                workspace_binding_id TEXT NOT NULL,
+                workspace_capture_id TEXT NOT NULL,
+                created_by TEXT NOT NULL,
+                authoritative_created_at TEXT NOT NULL
+            )",
+            [],
+        )
+        .unwrap();
+        for binding_id in ["tb-r2-n3a-1", "tb-r2-n3a-2"] {
+            conn.execute(
+                "INSERT INTO task_workspace_bindings \
+                 (task_id, workspace_id, workspace_binding_id, workspace_capture_id, \
+                  created_by, authoritative_created_at) \
+                 VALUES ('T-VG-N3A', ?1, ?2, 'cap-r2-T-VG-N3A', 'test', ?3)",
+                params![ws_id, binding_id, 1_700_000_000.0_f64],
+            )
+            .unwrap();
+        }
+        // 完整链：让 apply 走到 prepare_round_evidence_gate 的可信根解析
+        insert_gate_verdict(&conn, "V-N3A", "T-VG-N3A", "pass");
+        insert_reviewer_pass_handoff(
+            &conn, "T-VG-N3A", "V-N3A", "he-n3a-1", "req-n3a-1", 1700000100.0, 100,
+        );
+        insert_adjudicator_accepted_handoff(&conn, "T-VG-N3A", "he-n3a-2", "req-n3a-2", 1700000200.0, 200);
+    }
+    seed_reviewer_lease(&store, "T-VG-N3A", "tok-n3a", 1, "agent-r", "sess-r", "model-r");
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    let err = store
+        .handle_task_apply(
+            peer,
+            &serde_json::json!({
+                "task_id": "T-VG-N3A", "lease_token": "tok-n3a", "fencing_counter": 1
+            }),
+        )
+        .unwrap_err();
+    assert_eq!(
+        err.code, "E_WORKSPACE_BINDING_AMBIGUOUS",
+        "多绑定必须结构化拒绝（N3 fail-closed，不得静默跳过证据门禁）"
+    );
+    {
+        let conn = store.conn.lock().unwrap();
+        let status: String = conn
+            .query_row("SELECT status FROM tasks WHERE id = 'T-VG-N3A'", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(status, "review", "拒绝后状态不得变化");
+        let applied_events: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM task_events \
+                 WHERE task_id = 'T-VG-N3A' AND reason_code IN ('applied', 'review_chain_basis')",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(applied_events, 0, "拒绝路径不得写状态迁移/basis 事件");
+    }
+}
+
+/// N3 反例（豁免路径）：多绑定 + 缺历史交接 + 显式豁免 → 豁免资格第 3 步
+/// 可信根解析同样 fail-closed（E_WORKSPACE_BINDING_AMBIGUOUS，不再退回
+/// E_GATE_BOUNDARY_UNKNOWN 的「静默不激活」形态）。
+#[test]
+fn test_n3_multi_workspace_binding_exemption_rejected() {
+    let (_dir, store, ws_id, _sha) = seed_trusted_archive("T-VG-N3B");
+    {
+        let conn = store.conn.lock().unwrap();
+        conn.execute("DROP TABLE task_workspace_bindings", []).unwrap();
+        conn.execute(
+            "CREATE TABLE task_workspace_bindings (
+                task_id TEXT NOT NULL,
+                workspace_id INTEGER NOT NULL,
+                workspace_binding_id TEXT NOT NULL,
+                workspace_capture_id TEXT NOT NULL,
+                created_by TEXT NOT NULL,
+                authoritative_created_at TEXT NOT NULL
+            )",
+            [],
+        )
+        .unwrap();
+        for binding_id in ["tb-r2-n3b-1", "tb-r2-n3b-2"] {
+            conn.execute(
+                "INSERT INTO task_workspace_bindings \
+                 (task_id, workspace_id, workspace_binding_id, workspace_capture_id, \
+                  created_by, authoritative_created_at) \
+                 VALUES ('T-VG-N3B', ?1, ?2, 'cap-r2-T-VG-N3B', 'test', ?3)",
+                params![ws_id, binding_id, 1_700_000_000.0_f64],
+            )
+            .unwrap();
+        }
+        // 缺历史交接（只有 reviewer_pass）+ 界线前 review → 链失败落豁免资格判定
+        insert_gate_verdict(&conn, "V-N3B", "T-VG-N3B", "pass");
+        insert_reviewer_pass_handoff(
+            &conn, "T-VG-N3B", "V-N3B", "he-n3b-1", "req-n3b-1", 1700000050.0, 50,
+        );
+        insert_review_entry(&conn, "T-VG-N3B", 1700000040.0, 40);
+    }
+    seed_reviewer_lease(&store, "T-VG-N3B", "tok-n3b", 1, "agent-r", "sess-r", "model-r");
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    let err = store
+        .handle_task_apply(
+            peer,
+            &serde_json::json!({
+                "task_id": "T-VG-N3B", "lease_token": "tok-n3b", "fencing_counter": 1,
+                "gov_handoff_exemption": {
+                    "approval_basis": "主理人批准",
+                    "reason": "多绑定异常态下申请豁免",
+                },
+            }),
+        )
+        .unwrap_err();
+    assert_eq!(
+        err.code, "E_WORKSPACE_BINDING_AMBIGUOUS",
+        "多绑定时豁免资格判定同样 fail-closed（N3）"
+    );
+    {
+        let conn = store.conn.lock().unwrap();
+        let status: String = conn
+            .query_row("SELECT status FROM tasks WHERE id = 'T-VG-N3B'", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(status, "review", "拒绝后状态不得变化");
+    }
+}
+
 /// F1 夹具辅助：读任务绑定可信根下证据文件的绝对路径（测试用）。
 fn dir_path_of(store: &TaskCollabStore, task_id: &str) -> String {
     let conn = store.conn.lock().unwrap();

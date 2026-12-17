@@ -865,7 +865,8 @@ fn evidence_path_invalid(r: &EvidenceRef) -> DaemonRpcError {
 }
 
 /// F1：解析任务绑定的唯一 workspace 可信根——恰好 1 条绑定才可解析；
-/// 0 或 >1 条返回 None（门禁不激活，legacy 零变化）。
+/// 0 条返回 None（门禁不激活，legacy 零变化）；>1 条属异常态，R2 整改 N3
+/// 改为结构化拒绝（fail-closed 纵深防御，异常态不再静默关闭安全门）。
 fn resolve_task_workspace(
     tx: &rusqlite::Transaction<'_>,
     task_id: &str,
@@ -884,8 +885,17 @@ fn resolve_task_workspace(
         .map_err(|e| DaemonRpcError::internal_error(format!("工作区绑定遍历失败: {}", e)))?
         .collect::<Result<Vec<_>, _>>()
         .map_err(|e| DaemonRpcError::internal_error(format!("工作区绑定读取失败: {}", e)))?;
-    if rows.len() != 1 {
-        return Ok(None);
+    if rows.len() > 1 {
+        return Err(DaemonRpcError::new(
+            "E_WORKSPACE_BINDING_AMBIGUOUS",
+            format!(
+                "任务 {} 存在 {} 条 workspace 绑定（须恰好 1 条），证据门禁可信根\
+                 未知，fail-closed 拒绝（daemon 写路径仅允许单条不可变绑定，\
+                 多绑定属数据异常，须先治理修复）",
+                task_id,
+                rows.len()
+            ),
+        ));
     }
     Ok(rows.into_iter().next())
 }
