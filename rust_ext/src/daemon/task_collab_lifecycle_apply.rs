@@ -455,7 +455,12 @@ fn record_review_chain_basis_event(
 /// 1. 读 apply 留存的最新 `review_chain_basis` 事件：
 ///    - mode=verdict_chain → 复核引用的 verdict 与两条 handoff 事件仍在账且
 ///      envelope 关键字段一致（ledger append-only，正常恒成立；被篡改/缺失即拒）；
-///    - mode=verdict_waiver → 复核 apply 时的 verdict_waiver 事件在账；
+///    - mode=verdict_waiver → 复核 apply 时的 verdict_waiver 事件在账且豁免
+///      理由与 basis 留存逐字一致（R2 整改 N1：豁免/waiver 凭据 apply 同事务
+///      留存 basis，close 侧凭对应事件复核放行，消除「豁免 apply 后恢复 close
+///      必拒」的状态机死锁）；
+///    - mode=gov_handoff_exemption → 复核 apply 时的 gov_handoff_exemption
+///      事件在账且轮次与 basis 留存一致（同上，N1）；
 ///    - 解析失败/未知 mode → fail-closed。
 /// 2. 无 basis（存量 applied / 旧二进制 apply）：以最新 applied 事件为时点锚，
 ///    有界重放链扫描——存在未消费 pass verdict 而链不全 → 结构化拒绝
@@ -491,12 +496,29 @@ fn require_applied_chain_recheck(
             return recheck_chain_refs(tx, task_id, &basis);
         }
         if mode == "verdict_waiver" {
+            // R2 整改 N1：basis 与 verdict_waiver 事件由 apply/close 同事务成对
+            // 写入；复核事件在账且 reason 与 basis 留存的豁免理由逐字一致
+            //（事件被删/被换成其他理由即依据不足暂停）。
+            let basis_reason = basis
+                .get("waiver_reason")
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            if basis_reason.trim().is_empty() {
+                return Err(DaemonRpcError::new(
+                    "E_REVIEW_CHAIN_BASIS_MISSING",
+                    format!(
+                        "任务 {} 的 apply 验收依据声明 verdict_waiver 但未留存豁免理由，\
+                         applied→close 暂停",
+                        task_id
+                    ),
+                ));
+            }
             let waiver_count: i64 = tx
                 .query_row(
                     "SELECT COUNT(*) FROM task_events \
                      WHERE task_id = ?1 AND reason_code = 'verdict_waiver' \
-                       AND to_status = 'applied'",
-                    params![task_id],
+                       AND to_status = 'applied' AND reason = ?2",
+                    params![task_id, format!("verdict waiver: {basis_reason}")],
                     |r| r.get(0),
                 )
                 .map_err(|e| {
@@ -508,11 +530,67 @@ fn require_applied_chain_recheck(
             return Err(DaemonRpcError::new(
                 "E_REVIEW_CHAIN_BASIS_MISSING",
                 format!(
-                    "任务 {} 的 apply 验收依据声明 verdict_waiver 豁免但豁免事件缺失，\
-                     applied→close 暂停",
+                    "任务 {} 的 apply 验收依据声明 verdict_waiver 豁免但豁免事件缺失\
+                     （或与留存理由不一致），applied→close 暂停",
                     task_id
                 ),
             ));
+        }
+        if mode == "gov_handoff_exemption" {
+            // R2 整改 N1：豁免凭据 apply 时同事务留存 basis——复核对应
+            // gov_handoff_exemption 事件在账且轮次与 basis 一致（豁免事件被删/
+            // 被换成其他轮次即依据不足暂停，防「豁免落账后被抹除」绕过）。
+            let basis_round = basis.get("round").and_then(Value::as_str).unwrap_or("");
+            if basis_round.trim().is_empty() {
+                return Err(DaemonRpcError::new(
+                    "E_REVIEW_CHAIN_BASIS_MISSING",
+                    format!(
+                        "任务 {} 的 apply 验收依据声明 gov_handoff_exemption 但未留存\
+                         轮次引用，applied→close 暂停",
+                        task_id
+                    ),
+                ));
+            }
+            let env_raw: Option<String> = tx
+                .query_row(
+                    "SELECT reason FROM task_events \
+                     WHERE task_id = ?1 AND reason_code = 'gov_handoff_exemption' \
+                       AND to_status = 'applied' \
+                     ORDER BY event_id DESC LIMIT 1",
+                    params![task_id],
+                    |r| r.get(0),
+                )
+                .optional()
+                .map_err(|e| {
+                    DaemonRpcError::internal_error(format!("gov_handoff_exemption 查询失败: {}", e))
+                })?;
+            let Some(env_raw) = env_raw else {
+                return Err(DaemonRpcError::new(
+                    "E_REVIEW_CHAIN_BASIS_MISSING",
+                    format!(
+                        "任务 {} 的 apply 验收依据声明 gov_handoff_exemption 但豁免事件\
+                         缺失，applied→close 暂停",
+                        task_id
+                    ),
+                ));
+            };
+            let env: Value = serde_json::from_str(&env_raw).map_err(|e| {
+                DaemonRpcError::internal_error(format!(
+                    "gov_handoff_exemption 事件解析失败: {}",
+                    e
+                ))
+            })?;
+            if env.get("round").and_then(Value::as_str) != Some(basis_round) {
+                return Err(DaemonRpcError::new(
+                    "E_REVIEW_CHAIN_BASIS_MISSING",
+                    format!(
+                        "任务 {} 的豁免事件轮次与验收依据不一致（basis={}），\
+                         applied→close 暂停",
+                        task_id, basis_round
+                    ),
+                ));
+            }
+            return Ok(());
         }
         return Err(DaemonRpcError::new(
             "E_REVIEW_CHAIN_BASIS_MISSING",
@@ -1560,6 +1638,26 @@ impl TaskCollabStore {
                     actor_role,
                     ts,
                 )?;
+                // R2 整改 N1：豁免 apply 同事务留存可恢复验收依据——否则
+                // applied→closed 的锚定重放只认链凭据，豁免任务在 close 复现
+                // 「缺历史交接」错误必拒（状态机死锁，豁免收敛目的落空）。
+                record_review_chain_basis_event(
+                    self,
+                    &tx,
+                    task_id,
+                    &current_status,
+                    "applied",
+                    &serde_json::json!({
+                        "mode": "gov_handoff_exemption",
+                        "round": exemption.round,
+                        "missing": exemption.missing,
+                        "approval_basis": exemption.approval_basis,
+                        "gate_boundary_event_id": exemption.gate_boundary_event_id,
+                    }),
+                    &owner_key,
+                    actor_role,
+                    ts,
+                )?;
             }
             Some(ReviewCredential::Waiver(reason)) => {
                 record_verdict_waiver_event(
@@ -1569,6 +1667,22 @@ impl TaskCollabStore {
                     &current_status,
                     "applied",
                     reason,
+                    &owner_key,
+                    actor_role,
+                    ts,
+                )?;
+                // R2 整改 N1：waiver apply 同事务留存可恢复验收依据（与豁免
+                // 同理——非链凭据必须可在 applied→closed 复核对应事件在账）。
+                record_review_chain_basis_event(
+                    self,
+                    &tx,
+                    task_id,
+                    &current_status,
+                    "applied",
+                    &serde_json::json!({
+                        "mode": "verdict_waiver",
+                        "waiver_reason": reason,
+                    }),
                     &owner_key,
                     actor_role,
                     ts,
@@ -1855,6 +1969,25 @@ impl TaskCollabStore {
                     close_actor_role,
                     ts,
                 )?;
+                // R2 整改 N1：review→closed 直达同样留存可恢复验收依据
+                //（与 apply 路径同语义，basis to_status='closed'）。
+                record_review_chain_basis_event(
+                    self,
+                    &tx,
+                    task_id,
+                    &current_status,
+                    "closed",
+                    &serde_json::json!({
+                        "mode": "gov_handoff_exemption",
+                        "round": exemption.round,
+                        "missing": exemption.missing,
+                        "approval_basis": exemption.approval_basis,
+                        "gate_boundary_event_id": exemption.gate_boundary_event_id,
+                    }),
+                    &owner_key,
+                    close_actor_role,
+                    ts,
+                )?;
             }
             Some(ReviewCredential::Waiver(reason)) => {
                 record_verdict_waiver_event(
@@ -1864,6 +1997,21 @@ impl TaskCollabStore {
                     &current_status,
                     "closed",
                     reason,
+                    &owner_key,
+                    close_actor_role,
+                    ts,
+                )?;
+                // R2 整改 N1：review→closed 直达同样留存可恢复验收依据。
+                record_review_chain_basis_event(
+                    self,
+                    &tx,
+                    task_id,
+                    &current_status,
+                    "closed",
+                    &serde_json::json!({
+                        "mode": "verdict_waiver",
+                        "waiver_reason": reason,
+                    }),
                     &owner_key,
                     close_actor_role,
                     ts,
