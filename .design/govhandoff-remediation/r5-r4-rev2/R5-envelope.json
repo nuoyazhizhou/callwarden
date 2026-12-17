@@ -1,0 +1,51 @@
+{
+  "contract_id": "TC-T-1797389630341-877efb54",
+  "revision": 2,
+  "supersedes_revision": 1,
+  "supersedes_contract_hash": "sha256:fd1c08f97b60496366ec95223896650746d34bf378feeb29b0cd1fc07b0cd9cc",
+  "identity_policy": "legacy_identity_v1",
+  "profile": "code_change",
+  "objective": "REQ-15 Must · R5 在现有 verdict.submit 与 task.events 上提供可核验的评审时间线。task_verdict_events 继续是唯一判决事实源，新提交只追加最小事件引用，历史只读兼容。不得扩展放行权限。",
+  "source_provenance": "REQ-15 / CR-20261216-02 / T-1797389630341-877efb54 / audit T-1797329735638-34f331e8 / R3 T-1797389700468-db582ca4 / base 05388b1db36b046c8d254bbd40a5e3d41c31f4a7 / .design/govhandoff-remediation/r5-r4-rev2",
+  "interfaces": [
+    "TaskCollabStore.handle_verdict_submit：保留合同、Evidence Gate、身份、租约和既有请求幂等语义。仅真实新提交在同一事务追加 verdict_submitted。",
+    "TaskCollabStore.handle_task_events：保留原 events、字段与顺序，返回独立的只读 verdict 摘要集合和来源。复用同一连接的一致读，禁止每条再查一次。"
+  ],
+  "allowed_edit_scope": [
+    "rust_ext/src/daemon/task_collab_verdict.rs",
+    "rust_ext/src/daemon/task_collab_query.rs",
+    "rust_ext/src/daemon/task_collab_tests_core.rs"
+  ],
+  "acceptance_clauses": [
+    "AC-R5-1 对已通过原有校验、真正新插入的每个 verdict_id，在其同一事务内仅追加一条 verdict_submitted，带 task、step（含合法空值）、verdict_id、phase 和最小 reviewer 标识。状态不跳变，保留原事件排序与时间来源。不得复制 findings、正文、attestation 或完整身份材料。",
+    "AC-R5-2 精确重放遵循原幂等契约。ID 冲突、越权、失败、并发重试均不得多写。以隔离故障注入验证任一落账失败两边同时回滚，assignment、门禁决策和原有审计不被错误推进。",
+    "AC-R5-3 由 task_verdict_events 按授权的 workspace 与 task 查询摘要，每个 verdict 只出现一次。保留 phase、step、有限 reviewer 标识、提交时间、原判定及修订来源。新记录关联真实提交事件，历史无对应事件时明确 ledger_only，提交事件 ID 留空，不补写、不造序号，不把缺少匹配事件直接判定为历史。",
+    "AC-R5-4 仅有本任务、同上下文和可验证 source_verdict_id 等证据才关联 handoff。缺失或歧义明确标识，禁止按最近时间、相同身份或同一步猜测。审计展示不得给旧 PASS、BLOCKED、撤销或未验证判定赋予新的门禁效力。",
+    "AC-R5-5 task.events 原始 events 仅包含真实事件。独立摘要字段采用兼容扩展，验证旧消费者、导出与排序，无逐行额外查询或跨任务泄露。空集与读取失败分开，异常行不得静默变成成功空结果。只读调用前后核库内业务行与事件不变。",
+    "AC-R5-6 用 OBS-001、P3-D 和 P3-C 隔离夹具分别证明缺交接、真实可关联、完整链。补测新旧混合、重复请求、同时间多 verdict、跨步骤、修订、旧 PASS 消费、敏感字段过滤和事件写入失败。提供真实隔离 RPC 输出及原始记录对照。",
+    "AC-G1 仅在获准实施后按每步 target_file 写入，先 report 再白名单 hunk 提交。记录超线与拆分计划，禁跨文件扩权。共享 task_collab_tests_core.rs 独占顺序 R5 → R2 → R4，主理人按关单、主线提交和文件哈希交接。",
+    "AC-G2 冻结 required 清单及负例，用同版隔离 daemon 复演。构建、标记、进程及二进制 SHA256、原始日志和逐例结果齐全；漏收、失败、跳过、假绿均不得放行。不得在生产上做写入试验。",
+    "AC-G3 实施时正式 executor_ready_for_review → 独立 Reviewer 同版 verdict 和 reviewer_pass → 独立 Adjudicator。裁决前另做独立 Tester 同版复验。无原生 Tester 路由不造站。逐棒回读，原件分版冻结；关单后交原主理人串行集成和回收。"
+  ],
+  "risks": [
+    "写入与事件分裂、历史合成事件误充审计、重复计入、身份泄露。",
+    "task_collab_query.rs 距 1500 行硬线很近。读模型助手放在本卡第一步 verdict 域，第二步仅接线。"
+  ],
+  "rollback": [
+    "隔离失败停止放行，保留现场与证据。合同修正仅追加新 revision，不覆盖历史。",
+    "主线回退需核对依赖后独立处置，不删除任何既有事件。未获发布授权不可推送、安装、重启或切生产。"
+  ],
+  "dependencies": [
+    "blocked-by: none（仅限本卡实施）。执行前确认共享文件无人占用。R1 可独立推进，R4 此时仅设计。R5 关单并由原主理人合入核验后，才向 R2 交接测试文件。"
+  ],
+  "step_mapping": [
+    "S-1797389630354-884477f8 · rust_ext/src/daemon/task_collab_verdict.rs · verdict.submit handler · AC-R5-1/2/3 · 在 verdict 域实现同事务最小事件与只读摘要查询助手，保留既有提交校验、回滚和重放行为。",
+    "S-1797389630354-8845cf54 · rust_ext/src/daemon/task_collab_query.rs · handle_task_events · AC-R5-3/4/5 · 接入 task.events 同一读视图，保留原始事件，返回有明确来源的判决摘要。",
+    "S-1797389630354-88464b28 · rust_ext/src/daemon/task_collab_tests_core.rs · test_verdict_submission_visible_in_task_events · AC-R5-1 至 6 · 在共享文件内仅增 R5 用例及局部夹具，执行同版隔离回归并冻结交接。"
+  ],
+  "handoff": {
+    "from": "executor",
+    "independence_requirement": "required",
+    "to": "reviewer"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "contract_id": "TC-T-1797389661962-e4366da8",
+  "revision": 2,
+  "supersedes_revision": 1,
+  "supersedes_contract_hash": "sha256:f8d4f68cedcbe9ee72ae8cffa1557f82b0f17840e44f8b31b116b7d28db7ca94",
+  "identity_policy": "legacy_identity_v1",
+  "profile": "code_change",
+  "objective": "REQ-15 Must · R4 区分 assignment 的认领者、经租约实际执行者与最终收尾者。当前只读设计，不领取、不实施。未来收到原主理人放行后才按原三步实现、独立复核与裁决。",
+  "source_provenance": "REQ-15 / CR-20261216-02 / T-1797389661962-e4366da8 / audit T-1797329735638-34f331e8 / R3 T-1797389700468-db582ca4 / base 05388b1db36b046c8d254bbd40a5e3d41c31f4a7 / .design/govhandoff-remediation/r5-r4-rev2",
+  "interfaces": [
+    "assignment_queue::complete_assignments、project_task_assignments 和 AssignmentProjection::as_value：追加可证归属，不改旧字段含义；finalize_task_assignments 保留收敛行为。",
+    "TaskCollabStore.handle_task_handoff 在授权验证后提供执行者来源。同一事务完成归属记录与队列变化；沿既有 task.assignment.status 读取，不改变 claim、heartbeat、lease、fencing 或鉴权。"
+  ],
+  "allowed_edit_scope": [
+    "rust_ext/src/daemon/assignment_queue.rs",
+    "rust_ext/src/daemon/task_collab_lifecycle.rs",
+    "rust_ext/src/daemon/task_collab_tests_core.rs"
+  ],
+  "acceptance_clauses": [
+    "AC-R4-1 设计阶段先交付独立树外报告。给出三案读回依据、现行与目标字段表、来源判定表、时序图、备选与否决理由、八类异常、未决项、兼容及回滚。设计交付不计实施步骤完成，不提交 verdict、不关单。",
+    "AC-R4-2 实施后可区分 claim-driven、lease-driven 和 unknown。保留原 holder、claimed_at 与心跳语义。经核验的 lease holder 的 agent_id、session_id 记入独立归属信息，关联可验证来源，不制造 claim、身份、租约或历史事件。",
+    "AC-R4-3 严格校验 task、assignment、步骤或合法 task-level、角色、操作时点有效的 lease 与 fencing、身份及交接来源。claimed 后代办、接管、过期、跨轮次和 acting role 与 lease scope 不同分别处理。无依据标 unknown，冲突明确披露，绝不使用当前最新租约或 close 发起人倒推历史。",
+    "AC-R4-4 仅给本次真实履职对应的 assignment 追加执行依据。退回批量收敛和 close S6 的操作人单独保留，禁止覆盖原执行者。历史旧事件不回填，状态、领取顺序、去重、独立性门禁、已有 R2 证据约束和事件与物理队列同事务收敛不变。",
+    "AC-R4-5 以隔离数据交叉检查 task.assignment.status、assignment 事件、已验证的历史 lease 与 handoff。无原生 Tester 站不制造记录，缺失或损坏的历史信息要有界限，禁止记录 token、token_hash、凭据或多余身份信息。投影不得作为新授权来源。",
+    "AC-R4-6 覆盖正常 claim、只持租约、接管、过期、跨任务错配、stepless、批量退回、异人 close、重复 handoff、事务回滚与旧数据。确认关闭后无 active assignment、无错误归属，R2 原件校验和 R5 展示未退化。设计阶段只列预期和验证计划。",
+    "AC-G1 仅在获准实施后按每步 target_file 写入，先 report 再白名单 hunk 提交。记录超线与拆分计划，禁跨文件扩权。共享 task_collab_tests_core.rs 独占顺序 R5 → R2 → R4，主理人按关单、主线提交和文件哈希交接。",
+    "AC-G2 冻结 required 清单及负例，用同版隔离 daemon 复演。构建、标记、进程及二进制 SHA256、原始日志和逐例结果齐全；漏收、失败、跳过、假绿均不得放行。不得在生产上做写入试验。",
+    "AC-G3 实施时正式 executor_ready_for_review → 独立 Reviewer 同版 verdict 和 reviewer_pass → 独立 Adjudicator。裁决前另做独立 Tester 同版复验。无原生 Tester 路由不造站。逐棒回读，原件分版冻结；关单后交原主理人串行集成和回收。"
+  ],
+  "risks": [
+    "将 close 或退回操作者误当实际执行者，导致伪造归属；把 lease 当 claim 改变调度。",
+    "R2 与本卡同改 handoff 事务，R5/R2/R4 共用测试文件。禁止并发写入。"
+  ],
+  "rollback": [
+    "隔离失败停止放行，保留现场与证据。合同修正仅追加新 revision，不覆盖历史。",
+    "主线回退需核对依赖后独立处置，不删除任何既有事件。未获发布授权不可推送、安装、重启或切生产。"
+  ],
+  "dependencies": [
+    "本次仅允许树外设计，先通过原主理人复核。禁止领取、报告、创建工作树、修改仓库与历史状态。",
+    "blocked-by: T-1797389630341-877efb54 与 T-1797389569363-54e74f60。R5、R2 均 closed/completed、合入复核、交还共享文件且原主理人书面放行后才开始实施。R2 仍须另满足 R1 条件。"
+  ],
+  "step_mapping": [
+    "S-1797389661974-e4ed3894 · rust_ext/src/daemon/assignment_queue.rs · complete_assignments · AC-R4-1/2/3 · 放行后在 assignment 域实现向后兼容的来源记录与投影，保留历史和 S6 语义。",
+    "S-1797389661974-e4ee5b34 · rust_ext/src/daemon/task_collab_lifecycle.rs · handle_task_handoff · AC-R4-2/3/4 · 放行后只在 handoff 事务接线，保留 R2 的证据校验和回滚。",
+    "S-1797389661975-e4fd2650 · rust_ext/src/daemon/task_collab_tests_core.rs · test_assignment_reflects_actual_lease_holder · AC-R4-1 至 6 · 放行后只添加 R4 独立夹具和回归，复跑 R5/R2 相关测试并核交接。"
+  ],
+  "handoff": {
+    "from": "executor",
+    "independence_requirement": "required",
+    "to": "reviewer"
+  }
+}
