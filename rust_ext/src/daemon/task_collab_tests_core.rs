@@ -3678,3 +3678,737 @@ plan_file 路径步骤持久化用例乙。
             .unwrap_err();
         assert_eq!(err.code, "E_CHANGE_PATH_NOT_ALLOWED");
     }
+
+    // =====================================================================
+    // REQ-15 R5（T-1797389630341-877efb54）：verdict 评审时间线读面用例。
+    // 仅增 R5 用例（本文件已超行数硬线，原位最小变更、记录行数、本轮不拆分）。
+    // =====================================================================
+
+    struct R5VerdictFixture {
+        _dir: tempfile::TempDir,
+        store: TaskCollabStore,
+        peer: PeerCredential,
+        task_id: String,
+        step_ids: Vec<String>,
+        role_contract_id: String,
+        role_contract_revision: i64,
+        role_contract_hash: String,
+        identity: Value,
+        lease: Value,
+    }
+
+    impl R5VerdictFixture {
+        fn verdict_params(
+            &self,
+            step_id: &str,
+            verdict_id: &str,
+            request_id: &str,
+            phase: &str,
+            overall: &str,
+            amendment_ref: &str,
+        ) -> Value {
+            let mut p = serde_json::json!({
+                "task_id": self.task_id,
+                "step_id": step_id,
+                "verdict_id": verdict_id,
+                "contract_id": "TC-R5-TEST",
+                "contract_revision": 1,
+                "contract_hash": "sha256:task-contract",
+                "role_contract_id": self.role_contract_id,
+                "role_contract_revision": self.role_contract_revision,
+                "role_contract_hash": self.role_contract_hash,
+                "phase": phase,
+                "view_manifest_hash": "sha256:view",
+                "snapshot_id": "snapshot-r5",
+                "clause_results": [{"clause_id": "C1", "decision": "pass"}],
+                "findings": [],
+                "overall": overall,
+                "attestation": "r5 timeline verification",
+                "request_id": request_id,
+                "identity": self.identity,
+                "lease_token": self.lease["token"],
+                "fencing_counter": self.lease["fencing_counter"],
+            });
+            if !amendment_ref.is_empty() {
+                p["amendment_ref"] = Value::String(amendment_ref.to_string());
+            }
+            p
+        }
+
+        fn submit(
+            &self,
+            step_id: &str,
+            verdict_id: &str,
+            request_id: &str,
+            phase: &str,
+            overall: &str,
+            amendment_ref: &str,
+        ) -> Result<Value, DaemonRpcError> {
+            let p = self.verdict_params(step_id, verdict_id, request_id, phase, overall, amendment_ref);
+            self.store.handle_verdict_submit(self.peer.clone(), &p)
+        }
+
+        fn events(&self) -> Value {
+            self.store
+                .handle_task_events(self.peer.clone(), &serde_json::json!({"task_id": self.task_id}))
+                .unwrap()
+        }
+
+        fn count_verdicts(&self) -> i64 {
+            let conn = self.store.conn.lock().unwrap();
+            conn.query_row(
+                "SELECT COUNT(*) FROM task_verdict_events WHERE task_id = ?1",
+                params![self.task_id],
+                |r| r.get(0),
+            )
+            .unwrap()
+        }
+
+        fn count_submitted_events(&self) -> i64 {
+            let conn = self.store.conn.lock().unwrap();
+            conn.query_row(
+                "SELECT COUNT(*) FROM task_events WHERE task_id = ?1 AND reason_code = 'verdict_submitted'",
+                params![self.task_id],
+                |r| r.get(0),
+            )
+            .unwrap()
+        }
+
+        fn insert_handoff_event(&self, seq: i64, envelope: Value) -> i64 {
+            let conn = self.store.conn.lock().unwrap();
+            conn.execute(
+                "INSERT INTO task_events
+                 (task_id, from_status, to_status, reason_code, reason, actor_identity,
+                  agent_session_id, role, monotonic_seq, authoritative_timestamp)
+                 VALUES (?1, 'review', 'review', 'handoff_structured', ?2,
+                         'agent-r5-reviewer', 'r5-reviewer-session', 'independent_reviewer', ?3, 1.0)",
+                params![self.task_id, envelope.to_string(), seq],
+            )
+            .unwrap();
+            conn.last_insert_rowid()
+        }
+
+        fn insert_legacy_verdict(&self, verdict_id: &str, snapshot_id: &str, overall: &str) {
+            let conn = self.store.conn.lock().unwrap();
+            conn.execute(
+                "INSERT INTO task_verdict_events
+                 (verdict_id, task_id, contract_id, contract_revision, contract_hash,
+                  phase, snapshot_id, reviewer_identity, overall, submitted_at)
+                 VALUES (?1, ?2, 'TC-R5-LEGACY', 1, 'sha256:legacy',
+                         'blind_first_pass', ?3, ?4, ?5, 1.0)",
+                params![
+                    verdict_id,
+                    self.task_id,
+                    snapshot_id,
+                    serde_json::json!({
+                        "agent_id": "agent-r5-legacy",
+                        "session_id": "r5-legacy-session",
+                        "model_id": "legacy-model",
+                    })
+                    .to_string(),
+                    overall,
+                ],
+            )
+            .unwrap();
+        }
+    }
+
+    fn r5_verdict_fixture(task_id: &str, step_count: usize) -> R5VerdictFixture {
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path)
+            .unwrap()
+            .with_clock(Arc::new(AuthoritativeClock::new()));
+        let peer = PeerCredential::new_unix(1000, 1000, 1234);
+        seed_workspace(&store);
+        let steps: Vec<Value> = (0..step_count)
+            .map(|i| {
+                serde_json::json!({"action": "review", "target_file": format!("r5-step-{}.rs", i)})
+            })
+            .collect();
+        store
+            .handle_task_create(
+                peer.clone(),
+                &serde_json::json!({
+                    "workspace_id": 1, "workspace_instance_id": "ws-inst-test",
+                    "task_id": task_id,
+                    "title": "r5 verdict timeline",
+                    "steps": steps,
+                    "identity_policy": "legacy_identity_v1",
+                    "role_contracts": [
+                        {"role": "independent_reviewer", "skill_id": "none", "skill_version": "v1",
+                         "prompt_template_id": "reviewer-v1", "prompt_hash": "sha256:prompt",
+                         "allowed_paths": [], "forbidden_paths": ["r5-step-0.rs"],
+                         "commands": ["cargo test"], "acceptance_checks": ["focused tests pass"],
+                         "required_evidence": ["test_log"], "handoff_to": "adjudicator",
+                         "independence": {"different_session_from": ["implementer"]}},
+                        {"role": "executor", "independence": "{}"},
+                        {"role": "reviewer", "independence": "{}"},
+                        {"role": "adjudicator", "independence": "{}"},
+                    ],
+                }),
+            )
+            .unwrap();
+        let (step_ids, role_contract_id, role_contract_revision, role_contract_hash) = {
+            let conn = store.conn.lock().unwrap();
+            conn.execute(
+                "UPDATE tasks SET status = 'review' WHERE id = ?1",
+                params![task_id],
+            )
+            .unwrap();
+            conn.execute(
+                "INSERT INTO task_contract_revisions
+                     (contract_id, revision, contract_hash, profile, task_id, workspace_id,
+                      envelope_payload, created_at, created_by)
+                     VALUES ('TC-R5-TEST', 1, 'sha256:task-contract', 'review', ?1, 1, '{}', 1.0, 'test')",
+                params![task_id],
+            )
+            .unwrap();
+            let step_ids: Vec<String> = conn
+                .prepare("SELECT id FROM task_steps WHERE task_id = ?1 ORDER BY step_index ASC")
+                .unwrap()
+                .query_map(params![task_id], |r| r.get(0))
+                .unwrap()
+                .collect::<Result<Vec<_>, _>>()
+                .unwrap();
+            let row: (
+                String,
+                i64,
+                String,
+                String,
+                String,
+                String,
+                String,
+                String,
+                String,
+                String,
+                String,
+                String,
+                String,
+                String,
+                String,
+            ) = conn
+                .query_row(
+                    "SELECT contract_id, revision, role, step_id, skill_id, skill_version,
+                            prompt_template_id, prompt_hash, allowed_paths, forbidden_paths,
+                            commands, acceptance_checks, required_evidence, handoff_to, independence
+                     FROM role_contracts
+                     WHERE task_id = ?1 AND role = 'independent_reviewer' AND is_current = 1",
+                    params![task_id],
+                    |r| {
+                        Ok((
+                            r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?,
+                            r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?, r.get(9)?,
+                            r.get(10)?, r.get(11)?, r.get(12)?, r.get(13)?, r.get(14)?,
+                        ))
+                    },
+                )
+                .unwrap();
+            let payload = serde_json::json!({
+                "canonicalization_version": "role-contract-c14n/v1",
+                "contract_id": row.0,
+                "revision": row.1,
+                "task_id": task_id,
+                "role": row.2,
+                "step_id": row.3,
+                "skill_id": row.4,
+                "skill_version": row.5,
+                "prompt_template_id": row.6,
+                "prompt_hash": row.7,
+                "allowed_paths": row.8,
+                "forbidden_paths": row.9,
+                "commands": row.10,
+                "acceptance_checks": row.11,
+                "required_evidence": row.12,
+                "handoff_to": row.13,
+                "independence": row.14,
+            });
+            (
+                step_ids,
+                row.0,
+                row.1,
+                format!("sha256:{}", sha256_hex(payload.to_string().as_bytes())),
+            )
+        };
+        register_agent_with_identity(
+            &store,
+            &peer,
+            "agent-r5-reviewer",
+            "r5-reviewer-instance",
+            "r5-reviewer-session",
+            "independent_reviewer",
+        );
+        let identity = lease_identity(
+            "agent-r5-reviewer",
+            "r5-reviewer-session",
+            "claude-test",
+            "independent_reviewer",
+        );
+        let lease = store
+            .handle_lease_acquire(
+                peer.clone(),
+                &serde_json::json!({
+                    "task_id": task_id,
+                    "role": "reviewer",
+                    "identity": identity,
+                }),
+            )
+            .unwrap();
+        R5VerdictFixture {
+            _dir,
+            store,
+            peer,
+            task_id: task_id.to_string(),
+            step_ids,
+            role_contract_id,
+            role_contract_revision,
+            role_contract_hash,
+            identity,
+            lease,
+        }
+    }
+
+    #[test]
+    fn test_verdict_submission_visible_in_task_events() {
+        // OBS-001/P3-D 事件序列夹具：verdict.submit 真实新提交后 task.events
+        // 可读出 verdict 提交事件与摘要，并与 handoff_structured（source_verdict_id）
+        // 对齐；历史 task_verdict_events 行不变（ledger_only 显式标识，不补写事件）。
+        let fx = r5_verdict_fixture("T-R5-VISIBLE", 1);
+        let step_id = fx.step_ids[0].clone();
+        let first = fx
+            .submit(&step_id, "V-R5-VISIBLE-1", "r5-visible-req-1", "blind_first_pass", "pass", "")
+            .unwrap();
+        assert_eq!(first["replayed"], false);
+        assert_eq!(fx.count_verdicts(), 1);
+        assert_eq!(fx.count_submitted_events(), 1);
+
+        let res = fx.events();
+        // 原始 events：恰好一条 verdict_submitted；旧 16 字段投影保持不变
+        let evs = res["events"].as_array().unwrap();
+        let vs: Vec<&Value> = evs
+            .iter()
+            .filter(|e| e["reason_code"] == "verdict_submitted")
+            .collect();
+        assert_eq!(vs.len(), 1, "恰好一条 verdict_submitted 事件");
+        let ev = vs[0];
+        assert_eq!(ev["task_id"], "T-R5-VISIBLE");
+        assert_eq!(ev["from_status"], "review");
+        assert_eq!(ev["to_status"], "review", "状态不跳变");
+        let reason: Value = serde_json::from_str(ev["reason"].as_str().unwrap()).unwrap();
+        assert_eq!(reason["verdict_id"], "V-R5-VISIBLE-1");
+        assert_eq!(reason["phase"], "blind_first_pass");
+        assert_eq!(ev["actor_identity"], "agent-r5-reviewer");
+        assert_eq!(ev["agent_session_id"], "r5-reviewer-session");
+        assert_eq!(ev["role"], "independent_reviewer");
+        assert_eq!(ev["evidence_path"], "");
+        assert_eq!(ev["evidence_hash"], "");
+        let event_keys: Vec<String> = ev.as_object().unwrap().keys().cloned().collect();
+        assert_eq!(event_keys.len(), 16, "旧读者 16 字段投影不变");
+        // 库内事件行携带 request_id/step_id 关联键
+        {
+            let conn = fx.store.conn.lock().unwrap();
+            let (db_step, db_req): (String, String) = conn
+                .query_row(
+                    "SELECT step_id, request_id FROM task_events WHERE event_id = ?1",
+                    params![ev["event_id"].as_i64().unwrap()],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )
+                .unwrap();
+            assert_eq!(db_step, step_id);
+            assert_eq!(db_req, "r5-visible-req-1");
+        }
+
+        // 独立只读摘要集合：恰一，来源明确，与真实事件精确关联
+        assert_eq!(res["verdict_summaries_source"], "task_verdict_events");
+        let summaries = res["verdict_summaries"].as_array().unwrap();
+        assert_eq!(summaries.len(), 1, "每 verdict 恰一摘要");
+        let sm = &summaries[0];
+        assert_eq!(sm["verdict_id"], "V-R5-VISIBLE-1");
+        assert_eq!(sm["step_id"], step_id);
+        assert_eq!(sm["phase"], "blind_first_pass");
+        assert_eq!(sm["overall"], "pass");
+        assert_eq!(sm["submitted_at"], first["submitted_at"]);
+        assert_eq!(sm["reviewer"]["agent_id"], "agent-r5-reviewer");
+        assert_eq!(sm["reviewer"]["session_id"], "r5-reviewer-session");
+        assert_eq!(sm["reviewer"]["role"], "independent_reviewer");
+        assert_eq!(sm["ledger_only"], false);
+        assert_eq!(
+            sm["submission_event_id"],
+            ev["event_id"].as_i64().unwrap().to_string()
+        );
+        assert_eq!(sm["submission_ambiguous"], false);
+        assert_eq!(sm["handoff_event_id"], "");
+        assert_eq!(sm["handoff_ambiguous"], false);
+        assert_eq!(sm["handoff_context_mismatch"], false);
+        assert_eq!(sm["source"], "task_verdict_events");
+
+        // handoff_structured（reviewer_pass provenance）：source_verdict_id 精确关联
+        let handoff_event_id = fx.insert_handoff_event(
+            900,
+            serde_json::json!({
+                "task_id": "T-R5-VISIBLE",
+                "outcome": "reviewer_pass",
+                "target_role": "adjudicator",
+                "next_role": "adjudicator",
+                "source_verdict_id": "V-R5-VISIBLE-1",
+                "snapshot_id": "snapshot-r5",
+                "request_id": "r5-handoff-req-1",
+            }),
+        );
+        let res2 = fx.events();
+        let sm2 = &res2["verdict_summaries"].as_array().unwrap()[0];
+        assert_eq!(sm2["handoff_event_id"], handoff_event_id.to_string());
+        assert_eq!(
+            sm2["handoff_event_ids"]
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+        assert_eq!(sm2["handoff_context_mismatch"], false);
+        // 原始 events 数组新增的是真实 handoff 事件，verdict_submitted 仍 1 条
+        let vs2: Vec<&Value> = res2["events"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|e| e["reason_code"] == "verdict_submitted")
+            .collect();
+        assert_eq!(vs2.len(), 1);
+
+        // 历史 verdict（无事件行）：摘要 ledger_only=true，不追溯补写事件
+        fx.insert_legacy_verdict("V-R5-LEGACY", "", "pass");
+        let res3 = fx.events();
+        let summaries3 = res3["verdict_summaries"].as_array().unwrap();
+        assert_eq!(summaries3.len(), 2, "每 verdict 恰一摘要（含历史行）");
+        let legacy = summaries3
+            .iter()
+            .find(|s| s["verdict_id"] == "V-R5-LEGACY")
+            .unwrap();
+        assert_eq!(legacy["ledger_only"], true, "无事件历史行明确 ledger_only");
+        assert_eq!(legacy["submission_event_id"], "", "不猜提交事件");
+        assert_eq!(legacy["reviewer"]["agent_id"], "agent-r5-legacy");
+        assert_eq!(legacy["handoff_event_id"], "");
+        let vs3: Vec<&Value> = res3["events"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|e| e["reason_code"] == "verdict_submitted")
+            .collect();
+        assert_eq!(vs3.len(), 1, "历史 verdict 不追溯补写事件");
+        assert_eq!(fx.count_verdicts(), 2);
+        assert_eq!(fx.count_submitted_events(), 1);
+
+        // 只读不变式：二次调用整个响应一致；旧 PASS 摘要仅为展示，无新门禁效力
+        let res4 = fx.events();
+        assert_eq!(res4, res3, "task.events 二次只读调用结果一致");
+
+        // 空集与跨任务隔离：无 verdict 任务摘要为空数组（空集 ≠ 读取失败）
+        fx.store
+            .handle_task_create(
+                fx.peer.clone(),
+                &serde_json::json!({
+                    "workspace_id": 1, "workspace_instance_id": "ws-inst-test",
+                    "task_id": "T-R5-EMPTY",
+                    "title": "r5 empty timeline",
+                    "steps": [{"action": "review", "target_file": "empty.rs"}],
+                    "identity_policy": "legacy_identity_v1",
+                    "role_contracts": [
+                        {"role": "executor", "independence": "{}"},
+                        {"role": "reviewer", "independence": "{}"},
+                        {"role": "adjudicator", "independence": "{}"},
+                    ],
+                }),
+            )
+            .unwrap();
+        let empty_res = fx
+            .store
+            .handle_task_events(
+                fx.peer.clone(),
+                &serde_json::json!({"task_id": "T-R5-EMPTY"}),
+            )
+            .unwrap();
+        assert_eq!(
+            empty_res["verdict_summaries"].as_array().unwrap().len(),
+            0,
+            "无 verdict 任务摘要为空集"
+        );
+        assert_eq!(empty_res["verdict_summaries_source"], "task_verdict_events");
+    }
+
+    #[test]
+    fn test_r5_verdict_submitted_event_rolls_back_on_failure() {
+        // AC-R5-2：事件写入失败 → 同事务回滚，verdict 与事件两表同生共死，
+        // 无半截账（task_verdict_events 不留孤儿行）。
+        let fx = r5_verdict_fixture("T-R5-ROLLBACK", 1);
+        {
+            let conn = fx.store.conn.lock().unwrap();
+            conn.execute(
+                "CREATE TRIGGER r5_fail_verdict_submitted
+                 BEFORE INSERT ON task_events
+                 WHEN NEW.reason_code = 'verdict_submitted'
+                 BEGIN SELECT RAISE(ABORT, 'r5 injected event-write failure'); END;",
+                [],
+            )
+            .unwrap();
+        }
+        let step_id = fx.step_ids[0].clone();
+        let err = fx
+            .submit(&step_id, "V-R5-ROLLBACK-1", "r5-rollback-req-1", "blind_first_pass", "pass", "")
+            .expect_err("事件写入失败必须使整个 verdict 提交失败");
+        let _ = err;
+        assert_eq!(fx.count_verdicts(), 0, "verdict 必须随同事务回滚");
+        assert_eq!(fx.count_submitted_events(), 0, "事件失败则 verdict 不得留账");
+        // 幂等记录也未落账：修复 trigger 后同一 request 可重新提交成功
+        {
+            let conn = fx.store.conn.lock().unwrap();
+            conn.execute("DROP TRIGGER r5_fail_verdict_submitted", []).unwrap();
+        }
+        let retry = fx
+            .submit(&step_id, "V-R5-ROLLBACK-1", "r5-rollback-req-1", "blind_first_pass", "pass", "")
+            .unwrap();
+        assert_eq!(retry["replayed"], false, "回滚后无幂等残留，重提为全新提交");
+        assert_eq!(fx.count_verdicts(), 1);
+        assert_eq!(fx.count_submitted_events(), 1);
+    }
+
+    #[test]
+    fn test_r5_verdict_replay_and_id_conflicts_never_double_write() {
+        // AC-R5-2：精确重放走原幂等契约（replayed=true）；request_id 复用绑定
+        // 不同 params、verdict_id 复用均拒绝；任何冲突不得多写。
+        let fx = r5_verdict_fixture("T-R5-REPLAY", 1);
+        let step_id = fx.step_ids[0].clone();
+        let first = fx
+            .submit(&step_id, "V-R5-REPLAY-1", "r5-replay-req-1", "blind_first_pass", "pass", "")
+            .unwrap();
+        assert_eq!(first["replayed"], false);
+        let replay = fx
+            .submit(&step_id, "V-R5-REPLAY-1", "r5-replay-req-1", "blind_first_pass", "pass", "")
+            .unwrap();
+        assert_eq!(replay["replayed"], true, "精确重放命中幂等");
+        assert_eq!(replay["verdict_id"], "V-R5-REPLAY-1");
+
+        // 同 request_id、不同 params → 拒绝且不多写
+        let mut mismatch = fx.verdict_params(
+            &step_id,
+            "V-R5-REPLAY-1",
+            "r5-replay-req-1",
+            "blind_first_pass",
+            "block",
+            "",
+        );
+        mismatch["attestation"] = Value::String("tampered".to_string());
+        let err = fx
+            .store
+            .handle_verdict_submit(fx.peer.clone(), &mismatch)
+            .unwrap_err();
+        assert_eq!(err.code, "E_REQUEST_ID_REUSE_MISMATCH");
+
+        // 同 verdict_id、不同 request_id → verdict_id 唯一约束拒绝且不多写
+        let err = fx
+            .submit(&step_id, "V-R5-REPLAY-1", "r5-replay-req-2", "blind_first_pass", "pass", "")
+            .unwrap_err();
+        assert_eq!(err.code, "E_VERDICT_ID_REUSE_MISMATCH");
+
+        // 新 verdict_id、旧 request_id（params 其余相同）→ request 复用拒绝
+        let err = fx
+            .submit(&step_id, "V-R5-REPLAY-2", "r5-replay-req-1", "blind_first_pass", "pass", "")
+            .unwrap_err();
+        assert_eq!(err.code, "E_REQUEST_ID_REUSE_MISMATCH");
+
+        assert_eq!(fx.count_verdicts(), 1, "冲突不得多写 verdict");
+        assert_eq!(fx.count_submitted_events(), 1, "冲突不得多写事件");
+        let res = fx.events();
+        assert_eq!(res["verdict_summaries"].as_array().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn test_r5_legacy_verdict_ledger_only_and_handoff_linkage() {
+        // AC-R5-3/4：历史 verdict（无事件行）ledger_only 显式留空不猜；handoff
+        // 仅按 source_verdict_id 精确关联；缺失/歧义/上下文不匹配/跨任务均显式。
+        let fx = r5_verdict_fixture("T-R5-LINK", 1);
+        fx.insert_legacy_verdict("V-R5-LINK-AMB", "snap-amb", "pass");
+        fx.insert_legacy_verdict("V-R5-LINK-CTX", "snap-ctx", "pass");
+        fx.insert_legacy_verdict("V-R5-LINK-OK", "snap-ok", "pass");
+
+        // 歧义：同一 verdict 两条同上下文匹配 handoff → ambiguous，不猜
+        fx.insert_handoff_event(
+            900,
+            serde_json::json!({
+                "task_id": "T-R5-LINK", "outcome": "reviewer_pass",
+                "source_verdict_id": "V-R5-LINK-AMB", "snapshot_id": "snap-amb",
+            }),
+        );
+        fx.insert_handoff_event(
+            901,
+            serde_json::json!({
+                "task_id": "T-R5-LINK", "outcome": "reviewer_pass",
+                "source_verdict_id": "V-R5-LINK-AMB", "snapshot_id": "snap-amb",
+            }),
+        );
+        // 上下文不匹配：双方 snapshot_id 均非空且不一致 → 不关联并显式标识
+        fx.insert_handoff_event(
+            902,
+            serde_json::json!({
+                "task_id": "T-R5-LINK", "outcome": "reviewer_pass",
+                "source_verdict_id": "V-R5-LINK-CTX", "snapshot_id": "snap-other",
+            }),
+        );
+        // 真实可关联：恰好一条且上下文一致
+        fx.insert_handoff_event(
+            903,
+            serde_json::json!({
+                "task_id": "T-R5-LINK", "outcome": "reviewer_pass",
+                "source_verdict_id": "V-R5-LINK-OK", "snapshot_id": "snap-ok",
+            }),
+        );
+        // 跨任务 verdict_id 引用：本任务事件流中出现，但无对应摘要，不泄露
+        fx.insert_handoff_event(
+            904,
+            serde_json::json!({
+                "task_id": "T-R5-LINK", "outcome": "reviewer_pass",
+                "source_verdict_id": "V-R5-OTHER-TASK", "snapshot_id": "snap-x",
+            }),
+        );
+
+        let res = fx.events();
+        let summaries = res["verdict_summaries"].as_array().unwrap();
+        assert_eq!(summaries.len(), 3, "每 verdict 恰一摘要");
+        let by_id = |vid: &str| {
+            summaries
+                .iter()
+                .find(|s| s["verdict_id"] == vid)
+                .unwrap_or_else(|| panic!("missing summary {}", vid))
+        };
+        let amb = by_id("V-R5-LINK-AMB");
+        assert_eq!(amb["ledger_only"], true);
+        assert_eq!(amb["handoff_ambiguous"], true, "歧义显式标识");
+        assert_eq!(amb["handoff_event_id"], "", "歧义时不猜交接事件");
+        assert_eq!(amb["handoff_context_mismatch"], false);
+        let ctx = by_id("V-R5-LINK-CTX");
+        assert_eq!(ctx["handoff_context_mismatch"], true, "上下文不匹配显式标识");
+        assert_eq!(ctx["handoff_event_id"], "", "上下文不匹配不关联");
+        let ok = by_id("V-R5-LINK-OK");
+        assert_eq!(ok["ledger_only"], true);
+        assert_eq!(ok["handoff_ambiguous"], false);
+        assert_eq!(ok["handoff_context_mismatch"], false);
+        assert_ne!(ok["handoff_event_id"], "", "唯一可验证来源精确关联");
+        // 摘要里没有跨任务 verdict 的条目
+        assert!(summaries.iter().all(|s| s["verdict_id"] != "V-R5-OTHER-TASK"));
+        // 缺 handoff 的 verdict 不受影响（无 handoff 字段非空即真实关联）
+        assert_eq!(fx.count_submitted_events(), 0, "本用例无新提交，无 verdict_submitted");
+    }
+
+    #[test]
+    fn test_r5_multiple_verdicts_distinct_linkage_and_sensitive_fields() {
+        // AC-R5-6：同任务多 verdict（跨步骤、修订）各自关联真实提交事件；
+        // 摘要仅含白名单字段，不复制 findings/attestation/clause_results/完整身份。
+        let fx = r5_verdict_fixture("T-R5-MULTI", 2);
+        assert_eq!(fx.step_ids.len(), 2);
+        let step0 = fx.step_ids[0].clone();
+        let step1 = fx.step_ids[1].clone();
+        let first = fx
+            .submit(&step0, "V-R5-MULTI-1", "r5-multi-req-1", "blind_first_pass", "pass", "")
+            .unwrap();
+        assert_eq!(first["replayed"], false);
+        let second = fx
+            .submit(
+                &step1,
+                "V-R5-MULTI-2",
+                "r5-multi-req-2",
+                "post_reveal_amendment",
+                "block",
+                "V-R5-MULTI-1",
+            )
+            .unwrap();
+        assert_eq!(second["replayed"], false);
+
+        assert_eq!(fx.count_verdicts(), 2);
+        assert_eq!(fx.count_submitted_events(), 2, "两次真实新提交恰两条事件");
+        let res = fx.events();
+        let evs: Vec<&Value> = res["events"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|e| e["reason_code"] == "verdict_submitted")
+            .collect();
+        assert_eq!(evs.len(), 2);
+        // 事件按 monotonic_seq 升序且 seq 递增
+        let seqs: Vec<i64> = evs
+            .iter()
+            .map(|e| e["monotonic_seq"].as_i64().unwrap())
+            .collect();
+        assert!(seqs[0] < seqs[1], "事件排序保持 monotonic_seq 升序");
+        // 两条摘要各自关联自己的事件（跨步骤不串链）
+        let summaries = res["verdict_summaries"].as_array().unwrap();
+        assert_eq!(summaries.len(), 2);
+        let s1 = summaries
+            .iter()
+            .find(|s| s["verdict_id"] == "V-R5-MULTI-1")
+            .unwrap();
+        let s2 = summaries
+            .iter()
+            .find(|s| s["verdict_id"] == "V-R5-MULTI-2")
+            .unwrap();
+        assert_eq!(s1["step_id"], step0);
+        assert_eq!(s1["phase"], "blind_first_pass");
+        assert_eq!(s1["overall"], "pass");
+        assert_eq!(s1["ledger_only"], false);
+        assert_eq!(s1["submission_event_id"], evs[0]["event_id"].as_i64().unwrap().to_string());
+        assert_eq!(s2["step_id"], step1);
+        assert_eq!(s2["phase"], "post_reveal_amendment");
+        assert_eq!(s2["overall"], "block");
+        assert_eq!(s2["amendment_ref"], "V-R5-MULTI-1", "修订来源保留");
+        assert_eq!(s2["ledger_only"], false);
+        assert_eq!(s2["submission_event_id"], evs[1]["event_id"].as_i64().unwrap().to_string());
+        assert_ne!(s1["submission_event_id"], s2["submission_event_id"]);
+        // reviewer 标识两次一致（同一 reviewer 会话）
+        assert_eq!(s1["reviewer"]["agent_id"], "agent-r5-reviewer");
+        assert_eq!(s2["reviewer"]["agent_id"], "agent-r5-reviewer");
+        // 敏感字段过滤：摘要键集合恰为白名单，无 findings/attestation/clause_results/身份材料
+        let allowed_keys = [
+            "verdict_id",
+            "step_id",
+            "phase",
+            "overall",
+            "amendment_ref",
+            "submitted_at",
+            "reviewer",
+            "snapshot_id",
+            "ledger_only",
+            "submission_event_id",
+            "submission_ambiguous",
+            "handoff_event_id",
+            "handoff_event_ids",
+            "handoff_ambiguous",
+            "handoff_context_mismatch",
+            "source",
+        ];
+        for s in summaries {
+            let keys: Vec<String> = s.as_object().unwrap().keys().cloned().collect();
+            assert_eq!(
+                keys.len(),
+                allowed_keys.len(),
+                "摘要字段必须恰为白名单：{:?}",
+                keys
+            );
+            for k in allowed_keys {
+                assert!(
+                    s.as_object().unwrap().contains_key(k),
+                    "缺少白名单字段 {}",
+                    k
+                );
+            }
+            assert!(s.get("findings").is_none());
+            assert!(s.get("attestation").is_none());
+            assert!(s.get("clause_results").is_none());
+            assert!(s.get("identity").is_none());
+            assert!(s.get("role_contract").is_none());
+        }
+        // reviewer 仅最小标识（agent_id/session_id/role），无 model_id 等材料
+        let reviewer_keys: Vec<String> = s1["reviewer"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .cloned()
+            .collect();
+        assert_eq!(reviewer_keys, vec!["agent_id", "session_id", "role"]);
+    }
