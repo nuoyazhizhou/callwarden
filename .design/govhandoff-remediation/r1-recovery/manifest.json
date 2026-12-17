@@ -1,0 +1,21 @@
+{
+  "change_id": "CR-20261217-R1",
+  "source_task": "T-1797389495976-3eb50af4",
+  "source_revision": "ce1d8290ff6a09d960408050e800d26dc5223e9d",
+  "master_at_design": "9a486196f1122b9bb09e8729e877f4d02d0e3a79",
+  "files": {
+    "ac-map.md": "827f9d1752908eea5cfc25d3bde88560111d70dca35b8c3e9b010ee3d11011f3",
+    "baseline-nodeids.txt": "44af6f11f556e91392b9cc8469ec456dfb74f47c3cca7c78475a3af5b6664a0f",
+    "contracts.md": "16cbfe2b89042933082761802947687fb15e82c042c59dc92c36a2bbd301089b",
+    "flowchart.md": "05d772a60b8600de35afb74642fdb834340c8fea769f9b4e1756b23abfe905d6",
+    "integration-review.md": "86f464f82aeae32b61d8835cbe52afaf36262c18741f1c07c4d43194822daede",
+    "R1-A-envelope.json": "41b8a5b7bdc209e153dcf9e6f32791247902b0a32e0e630e1e9d8d60d6241998",
+    "R1-A-steps.json": "2c95fdc4b3a4a97235720c2a7e90392ee96493e30394efcc0b5532c8063e4e1e",
+    "R1-B-envelope.json": "52717325a12a77391390e53d166d3dd76e6cce98af1038582eadb647ecdcdc22",
+    "R1-B-steps.json": "713c12d03d438a07a1f5c7d5fac98ffa1e9f69d081eb9160cc7f0fac808301cb",
+    "requirements-brief.md": "45825ece9e85f38aeacba3e2a692e7a83a39c46ad9c61bd9b73df2ba3acf011a",
+    "symbol-anchor.md": "f14ae6c814f503f8fade6bb4bae543350a941c64e7d7cc7afb23c79c49b9952a",
+    "task-map.md": "1696d3da34411ca13ed54d206b5048d91b294cf150b3feb6caa642e94934051b",
+    "test-plan.md": "1acc787e762ce251360915676c46a02f0465cfa0e29f60b24fba68a5cc3c9a27"
+  }
+}

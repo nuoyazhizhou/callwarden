@@ -1,0 +1,38 @@
+[
+  {
+    "action": "implement",
+    "target_file": "rust_ext/src/daemon/task_collab_review_gate.rs",
+    "target_symbol": "require_verdict_or_waiver",
+    "check_items": "1) AC-A1 移入本轮判定、交接匹配、豁免与依据恢复，保留调用边界。\n2) 静态核对旧分支及错误路径，禁止顺带修 N2。\n3) tokenslim run git diff --check，冻结迁移映射，未接线阶段不得声称运行通过。"
+  },
+  {
+    "action": "implement",
+    "target_file": "rust_ext/src/daemon/task_collab_review_evidence.rs",
+    "target_symbol": "gate_round_evidence",
+    "check_items": "1) AC-A1 移入受控归档、可信根、字节复核、证据界线相关职责。\n2) 保留路径拒绝、TOCTOU 复核与多绑定拒绝，不新开信任源。\n3) tokenslim run git diff --check，冻结迁移映射，未接线阶段不得声称运行通过。"
+  },
+  {
+    "action": "implement",
+    "target_file": "rust_ext/src/daemon/task_collab_lifecycle_apply.rs",
+    "target_symbol": "handle_task_apply",
+    "check_items": "1) AC-A1 在原模块接线并保留 handle_task_apply、handle_task_close、级联、capture 与事务边界。\n2) 校验 R2 hook 原路径与可见性，不把事务拆成多次提交。\n3) tokenslim run cargo test --manifest-path rust_ext/Cargo.toml --locked --lib verdict_gate，机检完整集并按 test-plan.md 做隔离构建和回归。"
+  },
+  {
+    "action": "test",
+    "target_file": "rust_ext/src/daemon/task_collab_tests_gate_evidence.rs",
+    "target_symbol": "test_evidence_gate_post_boundary_apply_passes",
+    "check_items": "1) AC-A2 迁移证据、边界和多绑定测试。\n2) 逐项保留拒绝、错哈希和替换断言。\n3) tokenslim run git diff --check，冻结迁移映射，未接线阶段不得声称运行通过。"
+  },
+  {
+    "action": "test",
+    "target_file": "rust_ext/src/daemon/task_collab_tests_gate_waiver.rs",
+    "target_symbol": "test_n1_waiver_apply_then_close_roundtrip",
+    "check_items": "1) AC-A2 迁移豁免及恢复域，保留 N2 原回归作为对照。\n2) 保留缺事件、错轮次负例，留足 B 卡扩展空间。\n3) tokenslim run git diff --check，冻结迁移映射，未接线阶段不得声称运行通过。"
+  },
+  {
+    "action": "test",
+    "target_file": "rust_ext/src/daemon/task_collab_tests_verdict_gate.rs",
+    "target_symbol": "test_task_apply_from_review_requires_verdict_or_waiver",
+    "check_items": "1) AC-A2/A3 接线两测试模块，保留基础链和共用夹具，六文件计行及51项对照。\n2) 缺少任一映射或新增失败均不得放行。\n3) tokenslim run cargo test --manifest-path rust_ext/Cargo.toml --locked --lib verdict_gate，机检完整集并按 test-plan.md 做隔离构建和回归。"
+  }
+]

@@ -1,0 +1,51 @@
+{
+  "contract_id": "TC-T-1797501978381-35510a73",
+  "revision": 1,
+  "profile": "code_change",
+  "identity_policy": "legacy_identity_v1",
+  "objective": "保持 R1 行为及 R2 接口，解决跨线技术债，独立验收拆分前后等价。",
+  "source_provenance": "T-1797389495976-3eb50af4 / N2 V-727510f3e4dbdb54b2fbbe75 / ce1d8290ff6a09d960408050e800d26dc5223e9d / .design/govhandoff-remediation/r1-recovery / CR-20261217-R1",
+  "interfaces": [
+    "task.apply / task.close / require_verdict_or_waiver，沿用原事务和授权边界。",
+    "保持既有 task_collab_lifecycle_apply 模块的 R2 受控证据接口。"
+  ],
+  "allowed_edit_scope": [
+    "rust_ext/src/daemon/task_collab_review_gate.rs",
+    "rust_ext/src/daemon/task_collab_review_evidence.rs",
+    "rust_ext/src/daemon/task_collab_lifecycle_apply.rs",
+    "rust_ext/src/daemon/task_collab_tests_gate_evidence.rs",
+    "rust_ext/src/daemon/task_collab_tests_gate_waiver.rs",
+    "rust_ext/src/daemon/task_collab_tests_verdict_gate.rs"
+  ],
+  "acceptance_clauses": [
+    "AC-A1 基于 ce1d8290ff6a09d960408050e800d26dc5223e9d。拆出评审链与受控证据模块，保留现有入口、外部可见路径、单事务、错误码、锁和 R2 hook-contract-r3 语义。不得改判 BLOCKED 或借拆分扩权。",
+    "AC-A2 测试按证据域和豁免域拆分，保留共用夹具与基础链测试。冻结的51个 nodeid 与新集合逐一映射，无丢失、重复、弱化、失败或跳过。test_n1_waiver_apply_then_close_roundtrip 原行为仅作对照，明确仍阻断集成。",
+    "AC-A3 六文件全部低于或等于硬线。基线与拆分版隔离同环境对照，构建 daemon、核产物、进程、隔离 RPC 与回归结果，无新增失败。交完整 SHA、文件哈希、测试映射及接口清单。",
+    "AC-C1 单卡单候选，逐步只改指定 target_file。记录逐文件前后行数及实际职责，最终每个相关文件不超过1500行，超过800行说明拆分取舍。不删断言刷绿，不改冻结原件、schema、CLI、MCP、模板、锁、权威规则、共享 runtime 或数据。",
+    "AC-C2 每步用真实身份按 daemon 规定报告、定向提交、记录 SHA。逐卡同一最终 SHA 上独立 Reviewer PASS、独立 Tester 复验、独立 Adjudicator 持真实租约裁决。核正式交接、快照、证据哈希、closed/completed、无阻塞、租约释放。无原生 Tester 站时不伪造派工。各棒用新独立会话只读复用同一卡候选树。",
+    "AC-C3 证据按卡、角色、轮次存树外，脱敏并固定原件、哈希、命令、实际 nodeid 及结果。报告生成 ledger 映射，暂缓共享刷新。关单只交原主理人，不合并、不回收、不推送、不部署。"
+  ],
+  "risks": [
+    "代码跨线、旧 PASS 或 waiver 误放行、遗漏恢复校验、隔离验收失真。",
+    "严禁提前将中间版本集成到 master。"
+  ],
+  "rollback": [
+    "隔离候选不放行，保留上一完整 SHA、原证据及合同历史，回交原主理人。"
+  ],
+  "dependencies": [
+    "blocked-by: T-1797389495976-3eb50af4。原卡已关单但未合入，只从 ce1d8290ff6a09d960408050e800d26dc5223e9d 建本卡唯一候选。"
+  ],
+  "step_mapping": [
+    "1. implement rust_ext/src/daemon/task_collab_review_gate.rs::require_verdict_or_waiver · 1) AC-A1 移入本轮判定、交接匹配、豁免与依据恢复，保留调用边界。",
+    "2. implement rust_ext/src/daemon/task_collab_review_evidence.rs::gate_round_evidence · 1) AC-A1 移入受控归档、可信根、字节复核、证据界线相关职责。",
+    "3. implement rust_ext/src/daemon/task_collab_lifecycle_apply.rs::handle_task_apply · 1) AC-A1 在原模块接线并保留 handle_task_apply、handle_task_close、级联、capture 与事务边界。",
+    "4. test rust_ext/src/daemon/task_collab_tests_gate_evidence.rs::test_evidence_gate_post_boundary_apply_passes · 1) AC-A2 迁移证据、边界和多绑定测试。",
+    "5. test rust_ext/src/daemon/task_collab_tests_gate_waiver.rs::test_n1_waiver_apply_then_close_roundtrip · 1) AC-A2 迁移豁免及恢复域，保留 N2 原回归作为对照。",
+    "6. test rust_ext/src/daemon/task_collab_tests_verdict_gate.rs::test_task_apply_from_review_requires_verdict_or_waiver · 1) AC-A2/A3 接线两测试模块，保留基础链和共用夹具，六文件计行及51项对照。"
+  ],
+  "handoff": {
+    "from": "executor",
+    "to": "reviewer",
+    "independence_requirement": "required"
+  }
+}

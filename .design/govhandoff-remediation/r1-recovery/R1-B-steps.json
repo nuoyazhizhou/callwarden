@@ -1,0 +1,14 @@
+[
+  {
+    "action": "fix",
+    "target_file": "rust_ext/src/daemon/task_collab_review_gate.rs",
+    "target_symbol": "require_verdict_or_waiver",
+    "check_items": "1) AC-B1/B2 最新不通过先拒绝，核两写入口及 require_applied_chain_recheck。\n2) 拒绝旧 PASS 和 waiver 借道，合法豁免与恢复保留。记录旧冲突断言待第二步按 AC 迁移，不做中间放行。\n3) tokenslim run cargo build --manifest-path rust_ext/Cargo.toml --locked --bin cw-daemon，隔离复演两写入口。"
+  },
+  {
+    "action": "test",
+    "target_file": "rust_ext/src/daemon/task_collab_tests_gate_waiver.rs",
+    "target_symbol": "test_n1_waiver_apply_then_close_roundtrip",
+    "check_items": "1) AC-B3/B4 将原冲突夹具改作拒绝负例，另建合法往返，完成两类 verdict 全矩阵与隔离 RPC 同版验收。\n2) 拒绝后无业务副作用，正例真实入账，恢复不重复写。\n3) tokenslim run cargo test --manifest-path rust_ext/Cargo.toml --locked --lib verdict_gate，机检完整集并按 test-plan.md 做隔离构建和回归。"
+  }
+]

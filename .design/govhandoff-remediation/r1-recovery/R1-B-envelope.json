@@ -1,0 +1,44 @@
+{
+  "contract_id": "TC-T-1797501978381-a4438298",
+  "revision": 1,
+  "profile": "code_change",
+  "identity_policy": "legacy_identity_v1",
+  "objective": "执行冻结 AC-R1-1 和 AC-G2，拒绝最新 BLOCKED/UNVERIFIED 误放行并验证候选进程。",
+  "source_provenance": "T-1797389495976-3eb50af4 / N2 V-727510f3e4dbdb54b2fbbe75 / ce1d8290ff6a09d960408050e800d26dc5223e9d / .design/govhandoff-remediation/r1-recovery / CR-20261217-R1",
+  "interfaces": [
+    "task.apply / task.close / require_verdict_or_waiver，沿用原事务和授权边界。",
+    "保持既有 task_collab_lifecycle_apply 模块的 R2 受控证据接口。"
+  ],
+  "allowed_edit_scope": [
+    "rust_ext/src/daemon/task_collab_review_gate.rs",
+    "rust_ext/src/daemon/task_collab_tests_gate_waiver.rs"
+  ],
+  "acceptance_clauses": [
+    "AC-B1 同一 workspace/task/轮次下最新有效投影为 BLOCKED 或 UNVERIFIED 时，review→apply 和 review→close 必须在写前结构化拒绝。即便带非空 verdict_waiver、存量豁免或更早完整 PASS 仍拒绝。不借旧 PASS，不处理未完成退回。核失败前后状态、assignment、审计、事件无部分成功。",
+    "AC-B2 保留正确 PASS 完整链、合法存量及原合法显式豁免场景，apply 与恢复 close 同依据复核。复核已存在 waiver basis 与本轮绑定，拒绝错误或缺失依据，不允许通过旧错误放行路径续关。不得误杀合法无步骤、聚合、正常重试。原 AC-R1-1 至 6 仍生效。",
+    "AC-B3 将旧 BLOCKED 正例拆为真实拒绝负例与合法 waiver 往返正例。列明原51项映射及新增矩阵。BLOCKED/UNVERIFIED × apply/直达close × 有无显式豁免均须验证，覆盖旧完整链、历史豁免误用、恢复和无部分写入。冻结后逐例通过，禁止仅改期望或删覆盖。",
+    "AC-B4 同夹具运行旧版与候选隔离 daemon，核 PID、路径、二进制 SHA256、路由、候选 RPC 正负例、事件与状态、重启恢复、旧合同重放和现有 CLI/MCP/split 绑定。原6失败和1跳过需同环境对照并逐名列出。共享 daemon 状态、lib 与字符串均不代替实证。缺条件停止验收。",
+    "AC-C1 单卡单候选，逐步只改指定 target_file。记录逐文件前后行数及实际职责，最终每个相关文件不超过1500行，超过800行说明拆分取舍。不删断言刷绿，不改冻结原件、schema、CLI、MCP、模板、锁、权威规则、共享 runtime 或数据。",
+    "AC-C2 每步用真实身份按 daemon 规定报告、定向提交、记录 SHA。逐卡同一最终 SHA 上独立 Reviewer PASS、独立 Tester 复验、独立 Adjudicator 持真实租约裁决。核正式交接、快照、证据哈希、closed/completed、无阻塞、租约释放。无原生 Tester 站时不伪造派工。各棒用新独立会话只读复用同一卡候选树。",
+    "AC-C3 证据按卡、角色、轮次存树外，脱敏并固定原件、哈希、命令、实际 nodeid 及结果。报告生成 ledger 映射，暂缓共享刷新。关单只交原主理人，不合并、不回收、不推送、不部署。"
+  ],
+  "risks": [
+    "代码跨线、旧 PASS 或 waiver 误放行、遗漏恢复校验、隔离验收失真。",
+    "严禁提前将中间版本集成到 master。"
+  ],
+  "rollback": [
+    "隔离候选不放行，保留上一完整 SHA、原证据及合同历史，回交原主理人。"
+  ],
+  "dependencies": [
+    "blocked-by: T-1797501978381-35510a73。必须另有原主理人复读 A 关单并签发的完整 SHA 放行记录。READY 不解锁，放行前不建树不领取。以放行的 A 候选为唯一基线。"
+  ],
+  "step_mapping": [
+    "1. fix rust_ext/src/daemon/task_collab_review_gate.rs::require_verdict_or_waiver · 1) AC-B1/B2 最新不通过先拒绝，核两写入口及 require_applied_chain_recheck。",
+    "2. test rust_ext/src/daemon/task_collab_tests_gate_waiver.rs::test_n1_waiver_apply_then_close_roundtrip · 1) AC-B3/B4 将原冲突夹具改作拒绝负例，另建合法往返，完成两类 verdict 全矩阵与隔离 RPC 同版验收。"
+  ],
+  "handoff": {
+    "from": "executor",
+    "to": "reviewer",
+    "independence_requirement": "required"
+  }
+}
