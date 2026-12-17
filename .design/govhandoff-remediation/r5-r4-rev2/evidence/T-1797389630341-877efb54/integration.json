@@ -266,6 +266,15 @@
   },
   "inventory_sha256": "7417990a3db041e8110c4741be2e3fa647ccca0568684dde27db1fcae1bb71b5",
   "archive_sha256": "f63a371b44895ddbbf4f0e756a02b26d3ce51bddcc7b09fb5f25f058c39a6fa4",
-  "master_tests_sha256": "c8e84f00eb472162a8037332d71178f6d488ab6b45c193d97b343f13176f3f5c",
-  "deployed": false
+  "master_tests_sha256": "8f9ba103ea4e0087dc144c88fd27c9358a3500664c38f971c6dba97ec8a1f082",
+  "deployed": false,
+  "master_tests_original_sha256": "c8e84f00eb472162a8037332d71178f6d488ab6b45c193d97b343f13176f3f5c",
+  "worktree_reclamation": {
+    "worktree": "C:/git_work/cw-govhandoff-t1797389630341",
+    "candidate": "4ccf2aec4877bb2207e51b22c5a6a16b2a97c137",
+    "branch_retained": "cw-govhandoff-t1797389630341",
+    "verified_absent_at": "2026-12-17T04:22:20-08:00",
+    "ignored_audit_backup_sha256": "3a009b7aee54616b4749883473ca7fa8478ee4518e3f59d49748756dcf411179",
+    "forced": false
+  }
 }

@@ -36,3 +36,7 @@ Allowed=核验、合入本地 master、证据归档和本卡工作树回收 / Fo
 原报告将 4414 行写为软线，按规则 47 此处更正为既有超过 3000 行。冻结 ownership 规定本轮原位变更，现补记拆分安排，不篡改原报告。待 R2、R4 交还共享文件后，由 Planner 单独冻结技术债卡。先将 R5VerdictFixture 与上列 5 项按裁决时间线职责迁至独立测试模块，再按 report / handoff、assignment 与 lease 域拆出独立模块，在原测试聚合处接线。保留共用夹具的最小可见性，建立原名与新 nodeid 一一映射，逐组对照回归并限制每个模块不超过 1500 行。生产 verdict 文件已从 721 增至 977 行，下一步可分离摘要查询与关联，保留提交事务。query 文件余 27 行空间，不在其内追加大段逻辑。
 
 assignment 心跳归属、既有失败、原始 query 行读取的 flatten 以及 workspace_id 兼容回退仍为相邻观察，未在 R5 修改。未刷新共享 runtime，不授权其他卡提前实施。
+
+## 工作树回收
+
+2026-12-17T04:22:20-08:00 核验 R5 候选树已从 git worktree list 和磁盘移除。保留候选分支和共享 stash。仅有的忽略项为 TokenSlim 审计日志，已另存树外。master-tests.json 为按 LF 归档的测试回执，原始字节及两种哈希分别保存在树外和 integration.json。
