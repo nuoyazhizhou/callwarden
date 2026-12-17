@@ -214,6 +214,42 @@ fn r2_evidence_gate_activation(
     }))
 }
 
+/// R2：解析显式改版声明 evidence_revision——{reason, previous_sha256} 均必填
+/// 非空；声明存在但字段缺失/为空即结构化拒绝（改版只能显式追加，同名覆盖或
+/// 只改声明无效）。previous_sha256 经 R1 normalize_declared_sha256 规范化。
+fn r2_parse_evidence_revision(params: &Value) -> Result<Option<(String, String)>, DaemonRpcError> {
+    let Some(obj) = params.get("evidence_revision") else {
+        return Ok(None);
+    };
+    if obj.is_null() {
+        return Ok(None);
+    }
+    let Some(obj) = obj.as_object() else {
+        return Err(DaemonRpcError::new(
+            "E_EVIDENCE_REVISION_INVALID",
+            "evidence_revision 必须是 JSON object（{reason, previous_sha256}）",
+        ));
+    };
+    let reason = obj
+        .get("reason")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .unwrap_or("");
+    let previous_raw = obj
+        .get("previous_sha256")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .unwrap_or("");
+    if reason.is_empty() || previous_raw.is_empty() {
+        return Err(DaemonRpcError::new(
+            "E_EVIDENCE_REVISION_INVALID",
+            "evidence_revision 的 reason 与 previous_sha256 均必填非空（显式改版声明不完整即拒绝）",
+        ));
+    }
+    let previous = normalize_declared_sha256(previous_raw)?;
+    Ok(Some((reason.to_string(), previous)))
+}
+
 /// R2：从钉扎事件 reason 列解析版本记录。
 fn r2_revision_from_envelope(raw: &str) -> Option<R2EvidenceRevision> {
     let v: Value = serde_json::from_str(raw).ok()?;
@@ -358,6 +394,18 @@ fn r2_validate_and_pin_evidence(
     })?;
     let canonical_str = canonical.to_string_lossy().to_string();
     let existing = r2_load_revisions(tx, task_id, &canonical_str)?;
+    if existing.is_empty() {
+        // 显式改版声明指向不存在的钉扎版本：首钉不得携带改版声明（fail-closed）
+        if revision.is_some() {
+            return Err(DaemonRpcError::new(
+                "E_EVIDENCE_DRIFT_REJECTED",
+                format!(
+                    "显式改版拒绝：{declared_path} 无任何钉扎版本，previous_sha256 声明无对应对象；\
+                     改版只能对已钉扎版本显式追加"
+                ),
+            ));
+        }
+    }
     if let Some(latest) = existing.last() {
         if latest.declared_path != declared_path {
             return Err(DaemonRpcError::new(
@@ -1091,6 +1139,7 @@ impl TaskCollabStore {
             if let Some(activation) =
                 r2_evidence_gate_activation(&tx, task_id, "report", Some(ts))?
             {
+                let revision = r2_parse_evidence_revision(params)?;
                 let rev = r2_validate_and_pin_evidence(
                     self,
                     &tx,
@@ -1101,7 +1150,7 @@ impl TaskCollabStore {
                     round_role,
                     &report_request_id,
                     "report",
-                    None,
+                    revision,
                     &owner_key,
                     ts,
                 )?;
@@ -2253,6 +2302,7 @@ impl TaskCollabStore {
             if let Some(activation) =
                 r2_evidence_gate_activation(&tx, &task_id, &outcome, round_ts)?
             {
+                let revision = r2_parse_evidence_revision(params)?;
                 let rev = r2_validate_and_pin_evidence(
                     self,
                     &tx,
@@ -2263,7 +2313,7 @@ impl TaskCollabStore {
                     &from_role,
                     &request_id,
                     &outcome,
-                    None,
+                    revision,
                     &owner_key,
                     ts,
                 )?;
