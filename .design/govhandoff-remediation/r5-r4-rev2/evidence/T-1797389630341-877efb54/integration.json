@@ -1,0 +1,271 @@
+{
+  "task": "T-1797389630341-877efb54",
+  "workspace": {
+    "workspace_id": 1,
+    "workspace_instance_id": "4baea3ff12c2ea5c"
+  },
+  "checked": "2026-12-17T04:11:11.399364-08:00",
+  "terminal": [
+    "closed",
+    "completed",
+    "COMPLETE",
+    "NONE",
+    "finalize"
+  ],
+  "verdict": "V-9c9f15487e12bf21d2926fd8",
+  "contract_hash": "sha256:0c704153bbda0461ee7adaa30a88ff2a0b5ec7f7de269a958045087eac03d687",
+  "assignments": {
+    "A-21ce504bc8cbb01a558553f2": "completed",
+    "A-29a0b78c9782c6d1d7ed6a43": "completed",
+    "A-3c4ac659dfef55379facaf9f": "completed",
+    "A-6394151d0f027276a240501f": "completed",
+    "A-68a0c1ec987bb1d67a7b8ab8": "completed",
+    "A-8f59dab7ae898958ef3cce79": "completed",
+    "A-be83a43ed049c1b154877db6": "completed",
+    "A-ea8ee76b1c8fe4ae7db713fe": "completed"
+  },
+  "steps": [
+    {
+      "commit_id": "7b62a2d10c2726056b562623df7f83c429dc442b",
+      "step_id": "S-1797389630354-884477f8",
+      "report_request_id": "req-5356a6bab7da",
+      "ledger": "executor/round-1/step1-commit-ledger.md",
+      "ledger_sha256": "5e0994a714167654eaca30276ca0925d41e6e0cc37afb1e972cc7ca80ebd655d",
+      "file": "rust_ext/src/daemon/task_collab_verdict.rs",
+      "sha256": "05d8f6d5ef0497d6d32ab9e7a450c8798cec3f1daf435c66023acee10526eaff",
+      "lines": 977,
+      "blob": "a9623ef255c8cc12e7e21ae698298458caa0a29c"
+    },
+    {
+      "commit_id": "0cea255ed65389c8865920f42df513a3b3a81f5e",
+      "step_id": "S-1797389630354-8845cf54",
+      "report_request_id": "req-58aeb4462542",
+      "ledger": "executor/round-1/step2-commit-ledger.md",
+      "ledger_sha256": "841da66ad11c8fe1be16c1aabac4c729e94c74919a0a8b66afc6bba85d186dfe",
+      "file": "rust_ext/src/daemon/task_collab_query.rs",
+      "sha256": "ca161db59887f1cbdc6e014658da7f2f0820afc443ec26963d855c0ac459eedd",
+      "lines": 1473,
+      "blob": "32e398c0509a543d3a8c9fa6c60ba4d5fc8b8d65"
+    },
+    {
+      "commit_id": "4ccf2aec4877bb2207e51b22c5a6a16b2a97c137",
+      "step_id": "S-1797389630354-88464b28",
+      "report_request_id": "req-0fb40c80374b",
+      "ledger": "executor/round-1/step3-commit-ledger.md",
+      "ledger_sha256": "cbd71c997cef8adc038d6a23e17d2ff6599ff1060777bba18061804e13673923",
+      "file": "rust_ext/src/daemon/task_collab_tests_core.rs",
+      "sha256": "e0e1a52a2f7a986aea492fb756387cdbe8d219811905f0ffd2d925488c2f29a7",
+      "lines": 4414,
+      "blob": "46c58cb76842c4229b11cf4174f41f01ef35ecab"
+    }
+  ],
+  "tests": [
+    "daemon::task_collab::tests::core::test_r5_verdict_replay_and_id_conflicts_never_double_write",
+    "daemon::task_collab::tests::core::test_r5_verdict_submitted_event_rolls_back_on_failure",
+    "daemon::task_collab::tests::core::test_r5_multiple_verdicts_distinct_linkage_and_sensitive_fields",
+    "daemon::task_collab::tests::core::test_r5_legacy_verdict_ledger_only_and_handoff_linkage",
+    "daemon::task_collab::tests::core::test_verdict_submission_visible_in_task_events"
+  ],
+  "baseline": "9a486196f1122b9bb09e8729e877f4d02d0e3a79",
+  "candidate": "4ccf2aec4877bb2207e51b22c5a6a16b2a97c137",
+  "manifest_hashes": {
+    "executor": "05ec026fe3b58b69f3c9540e0f1313faa5ddd6bd2a5365ebd7d1705cab81563e",
+    "reviewer": "df240d0b3af121ea6dc3d692f089d3b3c467e06b03274e6410498dc16f84ac6c",
+    "tester": "433303c91dd30338f9e471696df1ce19095733d0f667b372cd5e460757d0fdba",
+    "adjudicator": "94331ff20cf97e4dcb992a899b6856bc71e753c1cc8e0191cad3dc402b62b72d"
+  },
+  "verified_files": {
+    "reviewer": 15,
+    "tester": 24,
+    "adjudicator": 21
+  },
+  "events": [
+    {
+      "event_id": 24465,
+      "reason": "created",
+      "evidence_hash": ""
+    },
+    {
+      "event_id": 24466,
+      "reason": "assignment_queued",
+      "evidence_hash": ""
+    },
+    {
+      "event_id": 24625,
+      "reason": "task_contract_revised",
+      "evidence_hash": ""
+    },
+    {
+      "event_id": 24627,
+      "reason": "claimed",
+      "evidence_hash": ""
+    },
+    {
+      "event_id": 24628,
+      "reason": "assignment_claimed",
+      "evidence_hash": ""
+    },
+    {
+      "event_id": 24629,
+      "reason": "assignment_heartbeat",
+      "evidence_hash": ""
+    },
+    {
+      "event_id": 24633,
+      "reason": "reported",
+      "evidence_hash": ""
+    },
+    {
+      "event_id": 24634,
+      "reason": "assignment_completed",
+      "evidence_hash": ""
+    },
+    {
+      "event_id": 24635,
+      "reason": "assignment_queued",
+      "evidence_hash": ""
+    },
+    {
+      "event_id": 24636,
+      "reason": "claimed",
+      "evidence_hash": ""
+    },
+    {
+      "event_id": 24637,
+      "reason": "assignment_claimed",
+      "evidence_hash": ""
+    },
+    {
+      "event_id": 24638,
+      "reason": "reported",
+      "evidence_hash": ""
+    },
+    {
+      "event_id": 24639,
+      "reason": "assignment_queued",
+      "evidence_hash": ""
+    },
+    {
+      "event_id": 24640,
+      "reason": "claimed",
+      "evidence_hash": ""
+    },
+    {
+      "event_id": 24641,
+      "reason": "assignment_claimed",
+      "evidence_hash": ""
+    },
+    {
+      "event_id": 24646,
+      "reason": "reported",
+      "evidence_hash": "05ec026fe3b58b69f3c9540e0f1313faa5ddd6bd2a5365ebd7d1705cab81563e"
+    },
+    {
+      "event_id": 24647,
+      "reason": "assignment_queued",
+      "evidence_hash": ""
+    },
+    {
+      "event_id": 24648,
+      "reason": "handoff_structured",
+      "evidence_hash": "05ec026fe3b58b69f3c9540e0f1313faa5ddd6bd2a5365ebd7d1705cab81563e"
+    },
+    {
+      "event_id": 24649,
+      "reason": "handoff_structured",
+      "evidence_hash": "13b312ed5cb34a768389e25d49b9ad1b19fe9858000ff44511f04223a371497d"
+    },
+    {
+      "event_id": 24650,
+      "reason": "assignment_completed",
+      "evidence_hash": ""
+    },
+    {
+      "event_id": 24651,
+      "reason": "assignment_queued",
+      "evidence_hash": ""
+    },
+    {
+      "event_id": 24658,
+      "reason": "handoff_structured",
+      "evidence_hash": "4e7b9f6568c52817cb19d9752e3a25b11947d00d7cdc70c384a76a55a5cef54e"
+    },
+    {
+      "event_id": 24659,
+      "reason": "assignment_completed",
+      "evidence_hash": ""
+    },
+    {
+      "event_id": 24662,
+      "reason": "applied",
+      "evidence_hash": ""
+    },
+    {
+      "event_id": 24663,
+      "reason": "closed",
+      "evidence_hash": ""
+    },
+    {
+      "event_id": 24664,
+      "reason": "assignment_completed",
+      "evidence_hash": ""
+    },
+    {
+      "event_id": 24665,
+      "reason": "assignment_completed",
+      "evidence_hash": ""
+    },
+    {
+      "event_id": 24666,
+      "reason": "assignment_completed",
+      "evidence_hash": ""
+    },
+    {
+      "event_id": 24667,
+      "reason": "assignment_completed",
+      "evidence_hash": ""
+    },
+    {
+      "event_id": 24668,
+      "reason": "assignment_completed",
+      "evidence_hash": ""
+    }
+  ],
+  "review_event_24649_prefix_bytes": 9791,
+  "tester_assertions": 45,
+  "tester_binary_sha256": "c7e89aba6eb87d6a01ffc4f955936f218bbd1a30fa167ad92ce5f632619c65ce",
+  "tester_pid": 39176,
+  "merged_into": "6cf539d1b40a9dc002bd6326b3292bd755da8afe",
+  "integrated_at": "2026-12-17T04:21:04-08:00",
+  "shared_file": "rust_ext/src/daemon/task_collab_tests_core.rs",
+  "next_owner": "original Team Lead, held for R2 after integrated R1-A and R1-B and interface clearance",
+  "rpc": {
+    "baseline": {
+      "pid": 44592,
+      "binary_hash": "2815cc91842b30c1068abe9868e6e75cb7438ae28e97aa18f13aed76aad4493e",
+      "event_types": [
+        "created",
+        "assignment_queued"
+      ],
+      "summaries": 0,
+      "replayed": true,
+      "verdict_id": "V-R5-TESTER-1"
+    },
+    "candidate": {
+      "pid": 38572,
+      "binary_hash": "c7e89aba6eb87d6a01ffc4f955936f218bbd1a30fa167ad92ce5f632619c65ce",
+      "event_types": [
+        "created",
+        "assignment_queued",
+        "verdict_submitted"
+      ],
+      "summaries": 1,
+      "replayed": true,
+      "verdict_id": "V-R5-TESTER-1"
+    }
+  },
+  "inventory_sha256": "7417990a3db041e8110c4741be2e3fa647ccca0568684dde27db1fcae1bb71b5",
+  "archive_sha256": "f63a371b44895ddbbf4f0e756a02b26d3ce51bddcc7b09fb5f25f058c39a6fa4",
+  "master_tests_sha256": "c8e84f00eb472162a8037332d71178f6d488ab6b45c193d97b343f13176f3f5c",
+  "deployed": false
+}

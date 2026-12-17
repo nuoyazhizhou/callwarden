@@ -1,0 +1,12 @@
+{
+  "runner_sha256": "89B4F350064A569CA3544D003A60CF29A6A9772D172473CFDC555CDD245717B7",
+  "code_revision": "6cf539d1b40a9dc002bd6326b3292bd755da8afe",
+  "matched": [
+    "daemon::task_collab::tests::core::test_r5_verdict_replay_and_id_conflicts_never_double_write",
+    "daemon::task_collab::tests::core::test_r5_verdict_submitted_event_rolls_back_on_failure",
+    "daemon::task_collab::tests::core::test_r5_multiple_verdicts_distinct_linkage_and_sensitive_fields",
+    "daemon::task_collab::tests::core::test_r5_legacy_verdict_ledger_only_and_handoff_linkage",
+    "daemon::task_collab::tests::core::test_verdict_submission_visible_in_task_events"
+  ],
+  "rc": 0
+}

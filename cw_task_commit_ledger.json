@@ -6931,5 +6931,53 @@
     "note": "message 内嵌 task_id；并行会话 2026-12-16 02:18 提交（本会话之外、无 daemon 上报），主理人收尾合并进 master（merge 3bceca04）并补登；status isolated_candidate -> integrated。",
     "recorded_by": "lead-wrapup-20261216（补登）",
     "recorded_at": "2026-12-16"
+  },
+  "t1797389630341_r5_rev2_step1": {
+    "task_id": "T-1797389630341-877efb54",
+    "step_id": "S-1797389630354-884477f8",
+    "commit_id": "7b62a2d10c2726056b562623df7f83c429dc442b",
+    "status": "integrated",
+    "scope": "rust_ext/src/daemon/task_collab_verdict.rs",
+    "report_request_id": "req-5356a6bab7da",
+    "review_verdict_id": "V-9c9f15487e12bf21d2926fd8",
+    "evidence_path": "C:/Users/wanpi/.codex/visualizations/2026/12/09/01a25a3e-2bb8-7f72-8c0d-c1d197dc56c8/r5-r4-revise-20261216/evidence/T-1797389630341-877efb54/executor/round-1/step1-commit-ledger.md",
+    "evidence_sha256": "5e0994a714167654eaca30276ca0925d41e6e0cc37afb1e972cc7ca80ebd655d",
+    "base_commit": "9a486196f1122b9bb09e8729e877f4d02d0e3a79",
+    "merge_commit": "6cf539d1b40a9dc002bd6326b3292bd755da8afe",
+    "note": "R5 主理人串行集成。详见 .design/govhandoff-remediation/r5-r4-rev2/evidence/T-1797389630341-877efb54/handoff.md。共享运行时刷新暂缓，生产未变更。",
+    "recorded_by": "Codex Team Lead",
+    "recorded_at": "2026-12-17T04:21:04-08:00"
+  },
+  "t1797389630341_r5_rev2_step2": {
+    "task_id": "T-1797389630341-877efb54",
+    "step_id": "S-1797389630354-8845cf54",
+    "commit_id": "0cea255ed65389c8865920f42df513a3b3a81f5e",
+    "status": "integrated",
+    "scope": "rust_ext/src/daemon/task_collab_query.rs",
+    "report_request_id": "req-58aeb4462542",
+    "review_verdict_id": "V-9c9f15487e12bf21d2926fd8",
+    "evidence_path": "C:/Users/wanpi/.codex/visualizations/2026/12/09/01a25a3e-2bb8-7f72-8c0d-c1d197dc56c8/r5-r4-revise-20261216/evidence/T-1797389630341-877efb54/executor/round-1/step2-commit-ledger.md",
+    "evidence_sha256": "841da66ad11c8fe1be16c1aabac4c729e94c74919a0a8b66afc6bba85d186dfe",
+    "base_commit": "7b62a2d10c2726056b562623df7f83c429dc442b",
+    "merge_commit": "6cf539d1b40a9dc002bd6326b3292bd755da8afe",
+    "note": "R5 主理人串行集成。详见 .design/govhandoff-remediation/r5-r4-rev2/evidence/T-1797389630341-877efb54/handoff.md。共享运行时刷新暂缓，生产未变更。",
+    "recorded_by": "Codex Team Lead",
+    "recorded_at": "2026-12-17T04:21:04-08:00"
+  },
+  "t1797389630341_r5_rev2_step3": {
+    "task_id": "T-1797389630341-877efb54",
+    "step_id": "S-1797389630354-88464b28",
+    "commit_id": "4ccf2aec4877bb2207e51b22c5a6a16b2a97c137",
+    "status": "integrated",
+    "scope": "rust_ext/src/daemon/task_collab_tests_core.rs",
+    "report_request_id": "req-0fb40c80374b",
+    "review_verdict_id": "V-9c9f15487e12bf21d2926fd8",
+    "evidence_path": "C:/Users/wanpi/.codex/visualizations/2026/12/09/01a25a3e-2bb8-7f72-8c0d-c1d197dc56c8/r5-r4-revise-20261216/evidence/T-1797389630341-877efb54/executor/round-1/step3-commit-ledger.md",
+    "evidence_sha256": "cbd71c997cef8adc038d6a23e17d2ff6599ff1060777bba18061804e13673923",
+    "base_commit": "0cea255ed65389c8865920f42df513a3b3a81f5e",
+    "merge_commit": "6cf539d1b40a9dc002bd6326b3292bd755da8afe",
+    "note": "R5 主理人串行集成。详见 .design/govhandoff-remediation/r5-r4-rev2/evidence/T-1797389630341-877efb54/handoff.md。共享运行时刷新暂缓，生产未变更。",
+    "recorded_by": "Codex Team Lead",
+    "recorded_at": "2026-12-17T04:21:04-08:00"
   }
 }
