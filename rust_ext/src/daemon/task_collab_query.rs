@@ -519,6 +519,20 @@ impl TaskCollabStore {
         let mut res = Map::new();
         res.insert("task_id".to_string(), Value::String(task_id.to_string()));
         res.insert("events".to_string(), Value::Array(events));
+        // REQ-15 R5（T-1797389630341-877efb54）：读面接线——复用同一连接一致读，
+        // 追加独立只读 verdict 摘要集合（每 verdict 恰一摘要；ledger_only /
+        // submission_ambiguous / handoff_* 显式标识，缺失不猜不补写）。
+        // 原始 events 数组保持不变（兼容扩展，旧消费者不受影响）；摘要查询
+        // 失败向上返回 Err（空集与读取失败分开，异常行不静默降级为空结果）。
+        let verdict_summaries = Self::read_verdict_summaries(&conn, task_id)?;
+        res.insert(
+            "verdict_summaries".to_string(),
+            Value::Array(verdict_summaries),
+        );
+        res.insert(
+            "verdict_summaries_source".to_string(),
+            Value::String("task_verdict_events".to_string()),
+        );
         Ok(Value::Object(res))
     }
 
