@@ -697,7 +697,50 @@ impl TaskCollabStore {
                 DaemonRpcError::internal_error(format!("写入 task_verdict_events 失败: {}", e))
             }
         })?;
-        let event_id = tx.last_insert_rowid();
+        let verdict_event_id = tx.last_insert_rowid();
+        // REQ-15 R5（T-1797389630341-877efb54）：真正新提交时在同一事务内向
+        // task_events 追加一条最小 `verdict_submitted` 事件引用（append-only，
+        // 不追溯历史行）。只携带 task、step（含合法空值）、verdict_id、phase 与
+        // 最小 reviewer 标识（agent_id/session_id/role），不复制 findings、正文、
+        // attestation 或完整身份材料；request_id 入事件行，作为读面摘要与
+        // task_verdict_events 行之间的可验证关联键。from_status == to_status
+        // （任务保持 review，状态不跳变），authoritative_timestamp 沿用本事务
+        // 的 submitted_at（同一时间来源，保留事件排序语义）。任一落账失败 →
+        // 整个事务回滚，两表同生共死（AC-R5-1/2）。
+        let verdict_event_seq = self.next_seq();
+        let verdict_event_reason = serde_json::json!({
+            "verdict_id": verdict_id,
+            "phase": phase,
+        })
+        .to_string();
+        let verdict_task_event_id = {
+            tx.execute(
+                "INSERT INTO task_events
+                 (task_id, workspace_id, from_status, to_status, reason_code, reason,
+                  actor_identity, agent_session_id, role, monotonic_seq,
+                  authoritative_timestamp, request_id, step_id)
+                 VALUES (?1, ?2, ?3, ?3, 'verdict_submitted', ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+                params![
+                    task_id,
+                    task_contract_workspace
+                        .map(|w| w.to_string())
+                        .unwrap_or_default(),
+                    task_status,
+                    verdict_event_reason,
+                    identity.agent_id,
+                    identity.session_id,
+                    identity.role,
+                    verdict_event_seq,
+                    submitted_at,
+                    request_id,
+                    step_id,
+                ],
+            )
+            .map_err(|e| {
+                DaemonRpcError::internal_error(format!("追加 verdict_submitted 事件失败: {}", e))
+            })?;
+            tx.last_insert_rowid()
+        };
         tx.commit()
             .map_err(|e| DaemonRpcError::internal_error(format!("提交 verdict 事务失败: {}", e)))?;
 
@@ -705,10 +748,223 @@ impl TaskCollabStore {
             "success": true,
             "task_id": task_id,
             "verdict_id": verdict_id,
-            "event_id": event_id,
+            "event_id": verdict_event_id,
+            "task_event_id": verdict_task_event_id,
             "submitted_at": submitted_at,
             "replayed": false,
         }))
+    }
+
+    /// REQ-15 R5（T-1797389630341-877efb54）：只读 verdict 摘要读模型（评审时间线），
+    /// 供 task.events 读面接线（第二步）。task_verdict_events 是唯一判决事实源；
+    /// 本助手只读，不合成事件、不补写历史行、不造序号。
+    ///
+    /// - 每个 verdict 行恰好返回一个摘要（按 verdict 行 id 升序，每 verdict 只出现一次）。
+    /// - 保留 phase、step、有限 reviewer 标识（agent_id/session_id/role）、提交时间、
+    ///   原判定（overall）及修订来源（amendment_ref）。
+    /// - 提交事件引用：一次性批量读取本任务 `verdict_submitted` 事件并按 request_id
+    ///   与 verdict 行 reviewer_identity 内记录的同一 request_id 精确匹配（禁止逐条再查）；
+    ///   无匹配 → `ledger_only=true` 且提交事件 ID 留空（明确标识，不补写、不判定为
+    ///   "历史"）；多个匹配 → `submission_ambiguous=true` 且留空不猜。
+    /// - handoff 关联：仅取本任务 `handoff_structured` 事件且 envelope
+    ///   `source_verdict_id` 精确等于 verdict_id 的可验证来源；envelope 与 verdict 均带
+    ///   非空 snapshot_id 且不一致时视为上下文不匹配，不关联并显式标识。缺失或歧义
+    ///   均如实留空/标记，禁止按最近时间、相同身份或同一步猜测。
+    /// - 查询失败向上返回 Err（空集与读取失败分开）；只读调用不改变任何业务行。
+    pub(crate) fn read_verdict_summaries(
+        conn: &Connection,
+        task_id: &str,
+    ) -> Result<Vec<Value>, DaemonRpcError> {
+        // 1) verdict 事实行（事实源：task_verdict_events，每行恰好一个摘要）
+        let mut verdict_stmt = conn
+            .prepare(
+                "SELECT verdict_id, step_id, phase, overall, amendment_ref, submitted_at, \
+                        reviewer_identity, snapshot_id
+                 FROM task_verdict_events WHERE task_id = ?1 ORDER BY id ASC",
+            )
+            .map_err(|e| {
+                DaemonRpcError::internal_error(format!("verdict 摘要查询失败: {}", e))
+            })?;
+        let verdict_rows = verdict_stmt
+            .query_map(params![task_id], |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, String>(2)?,
+                    r.get::<_, String>(3)?,
+                    r.get::<_, String>(4)?,
+                    r.get::<_, f64>(5)?,
+                    r.get::<_, String>(6)?,
+                    r.get::<_, String>(7)?,
+                ))
+            })
+            .map_err(|e| {
+                DaemonRpcError::internal_error(format!("verdict 摘要遍历失败: {}", e))
+            })?;
+        let mut verdicts: Vec<(String, String, String, String, String, f64, String, String)> =
+            Vec::new();
+        for row in verdict_rows {
+            verdicts.push(row.map_err(|e| {
+                DaemonRpcError::internal_error(format!("verdict 摘要行读取失败: {}", e))
+            })?);
+        }
+        drop(verdict_stmt);
+
+        // 2) 一次性批量读取提交事件：request_id -> event_id（禁止逐 verdict 再查）
+        let mut submit_stmt = conn
+            .prepare(
+                "SELECT event_id, request_id FROM task_events \
+                 WHERE task_id = ?1 AND reason_code = 'verdict_submitted' \
+                 ORDER BY event_id ASC",
+            )
+            .map_err(|e| {
+                DaemonRpcError::internal_error(format!("verdict_submitted 事件查询失败: {}", e))
+            })?;
+        let submit_rows = submit_stmt
+            .query_map(params![task_id], |r| {
+                Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?))
+            })
+            .map_err(|e| {
+                DaemonRpcError::internal_error(format!("verdict_submitted 事件遍历失败: {}", e))
+            })?;
+        let mut submit_map: std::collections::HashMap<String, Vec<i64>> =
+            std::collections::HashMap::new();
+        for row in submit_rows {
+            let (event_id, request_id) = row.map_err(|e| {
+                DaemonRpcError::internal_error(format!(
+                    "verdict_submitted 事件行读取失败: {}",
+                    e
+                ))
+            })?;
+            submit_map.entry(request_id).or_default().push(event_id);
+        }
+        drop(submit_stmt);
+
+        // 3) 一次性批量读取 handoff 结构化事件（可验证来源：envelope.source_verdict_id）
+        let mut handoff_stmt = conn
+            .prepare(
+                "SELECT event_id, reason FROM task_events \
+                 WHERE task_id = ?1 AND reason_code = 'handoff_structured' \
+                 ORDER BY event_id ASC",
+            )
+            .map_err(|e| {
+                DaemonRpcError::internal_error(format!("handoff 事件查询失败: {}", e))
+            })?;
+        let handoff_rows = handoff_stmt
+            .query_map(params![task_id], |r| {
+                Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?))
+            })
+            .map_err(|e| {
+                DaemonRpcError::internal_error(format!("handoff 事件遍历失败: {}", e))
+            })?;
+        let mut handoffs: Vec<(i64, Value)> = Vec::new();
+        for row in handoff_rows {
+            let (event_id, reason) = row.map_err(|e| {
+                DaemonRpcError::internal_error(format!("handoff 事件行读取失败: {}", e))
+            })?;
+            // 非法 JSON 的历史 handoff 行不参与关联（无从验证 source_verdict_id）。
+            let envelope = serde_json::from_str::<Value>(&reason).unwrap_or(Value::Null);
+            handoffs.push((event_id, envelope));
+        }
+        drop(handoff_stmt);
+
+        // 4) 组装摘要（纯只读投影；不写任何表）
+        let mut summaries = Vec::with_capacity(verdicts.len());
+        for (
+            verdict_id,
+            step_id,
+            phase,
+            overall,
+            amendment_ref,
+            submitted_at,
+            reviewer_identity_raw,
+            snapshot_id,
+        ) in verdicts
+        {
+            // reviewer_identity 形态：新行 {"request_id","params_hash","step_id",
+            // "identity":{agent_id/session_id/model_id/...},"role_contract"}；
+            // legacy 行可能是扁平 {agent_id/session_id/model_id} 或空 session marker。
+            let reviewer_identity =
+                serde_json::from_str::<Value>(&reviewer_identity_raw).unwrap_or(Value::Null);
+            let identity_node = reviewer_identity
+                .get("identity")
+                .cloned()
+                .unwrap_or_else(|| reviewer_identity.clone());
+            let request_id = reviewer_identity
+                .get("request_id")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string();
+            let reviewer_marker = serde_json::json!({
+                "agent_id": identity_node.get("agent_id").and_then(Value::as_str).unwrap_or(""),
+                "session_id": identity_node.get("session_id").and_then(Value::as_str).unwrap_or(""),
+                "role": identity_node.get("role").and_then(Value::as_str).unwrap_or(""),
+            });
+
+            // 提交事件引用：精确 request_id 匹配；缺失/歧义显式标识，不猜。
+            let mut submission_event_id = String::new();
+            let mut submission_ambiguous = false;
+            let mut ledger_only = true;
+            if !request_id.is_empty() {
+                if let Some(ids) = submit_map.get(&request_id) {
+                    if ids.len() == 1 {
+                        submission_event_id = ids[0].to_string();
+                        ledger_only = false;
+                    } else if ids.len() > 1 {
+                        submission_ambiguous = true;
+                    }
+                }
+            }
+
+            // handoff 关联：本任务 + envelope.source_verdict_id 精确匹配 +
+            // 同上下文（双方 snapshot_id 均非空时必须一致）。
+            let mut handoff_event_id = String::new();
+            let mut handoff_ambiguous = false;
+            let mut handoff_context_mismatch = false;
+            let mut handoff_event_ids: Vec<Value> = Vec::new();
+            for (event_id, envelope) in &handoffs {
+                if envelope.get("source_verdict_id").and_then(Value::as_str)
+                    != Some(verdict_id.as_str())
+                {
+                    continue;
+                }
+                let env_snapshot =
+                    envelope.get("snapshot_id").and_then(Value::as_str).unwrap_or("");
+                if !env_snapshot.is_empty()
+                    && !snapshot_id.is_empty()
+                    && env_snapshot != snapshot_id
+                {
+                    handoff_context_mismatch = true;
+                    continue;
+                }
+                handoff_event_ids.push(Value::Number((*event_id).into()));
+            }
+            if handoff_event_ids.len() == 1 {
+                handoff_event_id = handoff_event_ids[0].to_string();
+            } else if handoff_event_ids.len() > 1 {
+                handoff_ambiguous = true;
+            }
+
+            summaries.push(serde_json::json!({
+                "verdict_id": verdict_id,
+                "step_id": step_id,
+                "phase": phase,
+                "overall": overall,
+                "amendment_ref": amendment_ref,
+                "submitted_at": submitted_at,
+                "reviewer": reviewer_marker,
+                "snapshot_id": snapshot_id,
+                "ledger_only": ledger_only,
+                "submission_event_id": submission_event_id,
+                "submission_ambiguous": submission_ambiguous,
+                "handoff_event_id": handoff_event_id,
+                "handoff_event_ids": handoff_event_ids,
+                "handoff_ambiguous": handoff_ambiguous,
+                "handoff_context_mismatch": handoff_context_mismatch,
+                "source": "task_verdict_events",
+            }));
+        }
+        Ok(summaries)
     }
 
     // MCP-001（T-1787321708699-da5d8224）：role_view.get 从 python_compat 迁移为
