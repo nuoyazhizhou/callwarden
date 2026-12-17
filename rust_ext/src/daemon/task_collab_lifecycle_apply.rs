@@ -834,7 +834,8 @@ pub(crate) struct EvidenceGateContext {
 
 /// F1：规范化声明哈希——接受 `sha256:<64位十六进制>` 或裸 64 位十六进制，
 /// 大小写不敏感；其余格式一律 E_REVIEW_EVIDENCE_HASH_MISMATCH（含格式非法）。
-fn normalize_declared_sha256(raw: &str) -> Result<String, DaemonRpcError> {
+/// R2（T-1797389569363-54e74f60）：pub(crate) 跨模块复用（可见性启用，零逻辑变更）。
+pub(crate) fn normalize_declared_sha256(raw: &str) -> Result<String, DaemonRpcError> {
     let trimmed = raw.trim();
     let hex = trimmed
         .strip_prefix("sha256:")
@@ -867,7 +868,8 @@ fn evidence_path_invalid(r: &EvidenceRef) -> DaemonRpcError {
 /// F1：解析任务绑定的唯一 workspace 可信根——恰好 1 条绑定才可解析；
 /// 0 条返回 None（门禁不激活，legacy 零变化）；>1 条属异常态，R2 整改 N3
 /// 改为结构化拒绝（fail-closed 纵深防御，异常态不再静默关闭安全门）。
-fn resolve_task_workspace(
+/// R2（T-1797389569363-54e74f60）：pub(crate) 跨模块复用（可见性启用，零逻辑变更）。
+pub(crate) fn resolve_task_workspace(
     tx: &rusqlite::Transaction<'_>,
     task_id: &str,
 ) -> Result<Option<(i64, String)>, DaemonRpcError> {
@@ -906,7 +908,8 @@ pub(crate) fn ws_gate_anchor(workspace_id: i64) -> String {
 }
 
 /// F4：读 workspace 门禁界线（持久事件，重启不漂移）——(event_id, 界线时刻)。
-fn read_gate_boundary(
+/// R2（T-1797389569363-54e74f60）：pub(crate) 跨模块复用（可见性启用，零逻辑变更）。
+pub(crate) fn read_gate_boundary(
     tx: &rusqlite::Transaction<'_>,
     workspace_id: i64,
 ) -> Result<Option<(i64, f64)>, DaemonRpcError> {
@@ -926,7 +929,8 @@ fn read_gate_boundary(
 /// F4：懒式首启——本 workspace 首次走到严格链门禁且无界线事件时，同一事务
 /// 写入界线（ts=本次迁移时刻）。界线一经落账，后续所有严格迁移读取同一界线
 ///（不重算、不漂移）。若本次校验失败整体回滚，界线不落账。
-fn record_gate_boundary_event(
+/// R2（T-1797389569363-54e74f60）：pub(crate) 跨模块复用（可见性启用，零逻辑变更）。
+pub(crate) fn record_gate_boundary_event(
     store: &TaskCollabStore,
     tx: &rusqlite::Transaction<'_>,
     workspace_id: i64,
@@ -1049,7 +1053,8 @@ fn collect_round_evidence_refs(
 /// F1 读约定（hook-contract §3）前置部分：词法校验 → 可信根 canonicalize →
 /// 解析 + 前缀逃逸检查 → 读全部字节。禁止任意路径读取：仅可信根下的相对路径
 /// 可读，调用者声明不构成读取依据。哈希比对由调用方分相执行。
-fn read_evidence_bytes(
+/// R2（T-1797389569363-54e74f60）：pub(crate) 跨模块复用（可见性启用，零逻辑变更）。
+pub(crate) fn read_evidence_bytes(
     root: &std::path::Path,
     r: &EvidenceRef,
 ) -> Result<Vec<u8>, DaemonRpcError> {
@@ -1098,7 +1103,8 @@ fn read_evidence_bytes(
 
 /// F1 Gate 相单条校验（读约定 §3 完整流程）：读取 + 声明哈希比对，
 /// 返回实际字节哈希（Gate 相记录用）。
-fn verify_evidence_ref(root: &std::path::Path, r: &EvidenceRef) -> Result<String, DaemonRpcError> {
+/// R2（T-1797389569363-54e74f60）：pub(crate) 跨模块复用（可见性启用，零逻辑变更）。
+pub(crate) fn verify_evidence_ref(root: &std::path::Path, r: &EvidenceRef) -> Result<String, DaemonRpcError> {
     let bytes = read_evidence_bytes(root, r)?;
     let actual = sha256_hex(&bytes);
     if actual != r.sha256 {
