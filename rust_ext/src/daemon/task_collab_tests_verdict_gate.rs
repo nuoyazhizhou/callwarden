@@ -497,8 +497,10 @@ fn insert_completed_adjudicator_returned_chain(
     );
 }
 
-/// 断言任务停留在 review 态、无任何 verdict_waiver / applied / closed 业务事件
-/// （AC1：门禁拒绝必须发生在任何写入前，状态与任务台账零污染）。
+/// 断言任务停留在 review 态、无任何 verdict_waiver / applied / closed /
+/// gov_handoff_exemption / gov_gate_boundary 业务事件（AC1：门禁拒绝必须发生
+/// 在任何写入前，状态与任务台账零污染；R2 整改 N4 扩展事件码覆盖，负例可
+/// 捕获杂散豁免/界线写入）。
 fn assert_no_gate_writes(store: &TaskCollabStore, task_id: &str) {
     let conn = store.conn.lock().unwrap();
     let status: String = conn
@@ -512,12 +514,13 @@ fn assert_no_gate_writes(store: &TaskCollabStore, task_id: &str) {
     let written: i64 = conn
         .query_row(
             "SELECT COUNT(*) FROM task_events \
-             WHERE task_id = ?1 AND reason_code IN ('verdict_waiver', 'applied', 'closed')",
+             WHERE task_id = ?1 AND reason_code IN ('verdict_waiver', 'applied', 'closed', \
+               'gov_handoff_exemption', 'gov_gate_boundary')",
             params![task_id],
             |r| r.get(0),
         )
         .unwrap();
-    assert_eq!(written, 0, "拒绝路径不得写豁免/状态迁移业务事件");
+    assert_eq!(written, 0, "拒绝路径不得写豁免/状态迁移/界线业务事件");
 }
 
 #[test]
@@ -2620,6 +2623,54 @@ fn test_f4_exemption_no_workspace() {
         "无 workspace 绑定（界线未知）必须拒绝豁免"
     );
     assert_no_gate_writes(&store, "T-VG-F4D");
+}
+
+/// N4 反例：有唯一 workspace 绑定但界线事件尚未落账（workspace 未首启）→
+/// 豁免资格第 4 步界线未知 → E_GATE_BOUNDARY_UNKNOWN（与「无绑定」反例互补，
+/// 覆盖「有绑定但无界线」分支；豁免本身不触发首启）。
+#[test]
+fn test_f4_exemption_no_gate_boundary() {
+    // seed_trusted_archive 建 workspace + 绑定，但不预插 gov_gate_boundary
+    let (_dir, store, _ws_id, _sha) = seed_trusted_archive("T-VG-F4E");
+    {
+        let conn = store.conn.lock().unwrap();
+        insert_gate_verdict(&conn, "V-F4E", "T-VG-F4E", "pass");
+        insert_reviewer_pass_handoff(
+            &conn, "T-VG-F4E", "V-F4E", "he-f4e-1", "req-f4e-1", 1700000050.0, 50,
+        );
+        insert_review_entry(&conn, "T-VG-F4E", 1700000040.0, 40);
+    }
+    seed_reviewer_lease(&store, "T-VG-F4E", "tok-f4e", 1, "agent-r", "sess-r", "model-r");
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    let err = store
+        .handle_task_apply(
+            peer,
+            &serde_json::json!({
+                "task_id": "T-VG-F4E", "lease_token": "tok-f4e", "fencing_counter": 1,
+                "gov_handoff_exemption": {
+                    "approval_basis": "主理人批准",
+                    "reason": "有绑定但界线未落账时申请豁免",
+                },
+            }),
+        )
+        .unwrap_err();
+    assert_eq!(
+        err.code, "E_GATE_BOUNDARY_UNKNOWN",
+        "有绑定但无界线事件时必须拒绝豁免（界线未知）"
+    );
+    assert_no_gate_writes(&store, "T-VG-F4E");
+    // 豁免不得触发界线首启（界线仍不存在）
+    {
+        let conn = store.conn.lock().unwrap();
+        let boundary_count: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM task_events WHERE reason_code = 'gov_gate_boundary'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(boundary_count, 0, "豁免请求不得触发界线首启");
+    }
 }
 
 // ===========================================================================
