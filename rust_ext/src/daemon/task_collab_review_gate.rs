@@ -28,6 +28,12 @@ use super::review_evidence::{read_gate_boundary, resolve_task_workspace};
 /// 未消费 pass verdict 时才走既有豁免路径（legacy 无 verdict 任务的唯一逃生口，
 /// 语义与 T-1790563271814-14566fa4 一致）。
 ///
+/// R1-B（T-1797501978381-a4438298 · AC-B1）再收紧：最新有效投影为 BLOCKED 或
+/// UNVERIFIED 时，本轮验收未通过——即便携带非空 `verdict_waiver`、存量豁免或
+/// 更早完整 PASS 也在任何写入前结构化拒绝（`E_VERDICT_REQUIRED`）；waiver 不
+/// 覆盖最新否决，不借旧 PASS，不处理未完成退回。applied→close 恢复路径由
+/// `require_applied_chain_recheck` 对 waiver basis 做同依据本轮绑定复核（AC-B2）。
+///
 /// 刻意只拦 `current_status == "review"`：applied→closed 的 close 由
 /// `require_applied_chain_recheck` 复核 apply 留存的同一链（AC-R1-3）；
 /// cascade_close 的聚合收尾属系统路径（本就不查 verdict，见其文档）。
@@ -98,7 +104,8 @@ pub(crate) fn require_verdict_or_waiver(
     //
     // R2 整改 F2（AC-R1-1）：最新一条 verdict（按入账序）若本身不是 pass
     // （BLOCKED/UNVERIFIED），不得跳过它借用更旧 PASS 的完整链——最新结论
-    // 未通过即本轮验收未通过，直接落入下方豁免判定（无显式豁免即拒绝）。
+    // 未通过即本轮验收未通过；R1-B（AC-B1）进一步收紧：最新 BLOCKED/UNVERIFIED
+    // 在任何写入前直接结构化拒绝（见下方分支），即便携带显式豁免也不放行。
     let mut current_round: Option<crate::daemon::task_loop::verdict_evidence_gate::VerdictProjection> =
         None;
     for (idx, v) in verdicts.iter().rev().enumerate() {
@@ -141,6 +148,24 @@ pub(crate) fn require_verdict_or_waiver(
                 }
                 return Err(chain_err);
             }
+        }
+    }
+    // R1-B（AC-B1 · T-1797501978381-a4438298）：最新有效投影为 BLOCKED 或
+    // UNVERIFIED 时，本轮验收未通过——即便携带非空 verdict_waiver、存量豁免
+    // 或更早完整 PASS 也不得放行（waiver 不覆盖最新否决，不借旧 PASS，不处理
+    // 未完成退回），在任何写入前结构化拒绝。verdicts 为空（无任何投影）不触发
+    // 本分支，legacy 无 verdict 任务的唯一逃生口保持不变。
+    if let Some(latest) = verdicts.last() {
+        if latest.normalized_overall != "pass" {
+            return Err(DaemonRpcError::new(
+                "E_VERDICT_REQUIRED",
+                format!(
+                    "任务 {} 最新 verdict {} 有效投影为 {}，本轮验收未通过，\
+                     禁止 apply/close（verdict_waiver 不覆盖最新 BLOCKED/UNVERIFIED\
+                     结论，须重新评审取得新一轮 PASS）",
+                    task_id, latest.verdict_id, latest.normalized_overall
+                ),
+            ));
         }
     }
     // 无未消费 pass verdict → 仅显式非空豁免可放行（既有 S4 语义零变化）
@@ -468,6 +493,48 @@ pub(crate) fn require_applied_chain_recheck(
                     DaemonRpcError::internal_error(format!("verdict_waiver 查询失败: {}", e))
                 })?;
             if waiver_count > 0 {
+                // R1-B（AC-B2）：waiver basis 须与本轮绑定——复核当前最新有效
+                // 投影非 BLOCKED/UNVERIFIED（旧错误放行路径签发的 waiver 不得
+                // 续关，最新否决同样不可豁免），且当前无未被整改闭环消费的
+                // pass verdict（出现新轮次 PASS 即 waiver 不再绑定本轮，须走
+                // 完整正式交接链）。任一不满足即依据不足，applied→close 暂停。
+                let verdicts =
+                    crate::daemon::task_loop::verdict_evidence_gate::read_effective_verdicts(
+                        tx, task_id,
+                    )?;
+                if let Some(latest) = verdicts.last() {
+                    if latest.normalized_overall != "pass" {
+                        return Err(DaemonRpcError::new(
+                            "E_REVIEW_CHAIN_BASIS_MISSING",
+                            format!(
+                                "任务 {} 的 apply 验收依据声明 verdict_waiver 但最新\
+                                 verdict {} 投影为 {}，waiver 不覆盖最新 BLOCKED/UNVERIFIED\
+                                 结论，applied→close 暂停",
+                                task_id, latest.verdict_id, latest.normalized_overall
+                            ),
+                        ));
+                    }
+                }
+                for v in verdicts.iter().rev() {
+                    if v.normalized_overall != "pass" {
+                        continue;
+                    }
+                    let consumed =
+                        crate::daemon::task_loop::next_action::pass_verdict_has_completed_remediation(
+                            tx, task_id, &v.verdict_id,
+                        )?;
+                    if !consumed {
+                        return Err(DaemonRpcError::new(
+                            "E_REVIEW_CHAIN_BASIS_MISSING",
+                            format!(
+                                "任务 {} 的 apply 验收依据声明 verdict_waiver 但存在\
+                                 未消费 pass verdict {}（新一轮评审已开始），waiver 不再\
+                                 绑定本轮，applied→close 暂停（须走完整正式交接链）",
+                                task_id, v.verdict_id
+                            ),
+                        ));
+                    }
+                }
                 return Ok(());
             }
             return Err(DaemonRpcError::new(
