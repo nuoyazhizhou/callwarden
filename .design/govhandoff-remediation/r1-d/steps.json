@@ -1,0 +1,8 @@
+[
+  {
+    "action": "test",
+    "target_file": "rust_ext/src/daemon/task_collab_tests_verdict_gate.rs",
+    "target_symbol": "test_task_close_from_review_requires_verdict_or_waiver",
+    "check_items": "1) AC-1 仅移入固定测试 blob。\n2) AC-2 独立必测 76 项与全库对照，机生证据。\n3) AC-3 四版隔离与完整入口。\n4) AC-4 每次交接先回读再推进。\n5) AC-5 新树与证据冻结，交回原主理人。"
+  }
+]

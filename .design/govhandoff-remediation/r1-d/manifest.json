@@ -1,0 +1,15 @@
+{
+  "task_id": "T-1797687893522-d0b512d9",
+  "base": "d850ed8d741113910ab3be53f5f2b77cd40949ee",
+  "source": "92b7bc6e5fa760f8ef22d28b3eed1956e30ec227",
+  "files": {
+    "ac-map.md": "13512639b176a68c3aaf6e7a49f7c1062a7d941bbf7112dca80301abc0500cac",
+    "change-log.md": "33becf778b142596c99eacb0a385663125d11ccabe276d62605d41699689fcf6",
+    "envelope.json": "6fbab03561e461a83378e7b3efcb6cdcef4b11738fde36995db8a1826cf58550",
+    "evidence/T-1797639473372-73c5d757/trial.xml": "ac405fca1b45f86cedf10003639d7c8f0bb4e400be54cd96487c94e421daa40a",
+    "required.txt": "ed9c168fd0560687345db742bc836fc89829b07e5823079accc61e0217997880",
+    "requirements-brief.md": "eb8ef7ffb35920e225f07c10d3f90d20cc117a398d4acfd098f2b65f07d79dcd",
+    "steps.json": "b5c46c75e0a808ea6e2bb6bc1ec60cfe30e57d62cd30b6b78f434b752c540887",
+    "test-plan.md": "fe2b82fb8b54876b2924323e26066811355aa82ff9d424865e7455e92c6ada83"
+  }
+}
