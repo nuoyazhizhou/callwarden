@@ -18,9 +18,12 @@ use review_gate::{
 };
 // 旧路径兼容（symbol-anchor「保留现有路径的必要重导出」）：测试经
 // crate::daemon::task_collab::task_collab_lifecycle_apply::X 引用以下符号。
+// R2 集成（T-1797389569363-54e74f60）：lifecycle.rs 经本模块复用 R1 受控
+// 证据校验原语（pub(crate) 可见性启用，零逻辑变更），重导出对齐其 use 列表。
 pub(crate) use review_evidence::{
-    prepare_round_evidence_gate, recheck_round_evidence_for_close, verify_evidence_unchanged,
-    EvidenceRef,
+    normalize_declared_sha256, prepare_round_evidence_gate, read_evidence_bytes,
+    read_gate_boundary, recheck_round_evidence_for_close, resolve_task_workspace,
+    verify_evidence_unchanged, EvidenceRef,
 };
 // 仅测试旧路径使用，非测试构建不引入（避免 unused_imports）。
 #[cfg(test)]
