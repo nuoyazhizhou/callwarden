@@ -129,6 +129,9 @@ fn test_task_apply_with_pass_verdict_skips_gate() {
 #[test]
 fn test_task_close_from_review_requires_verdict_or_waiver() {
     // review 态直接 close（绕过 apply）同样被 S4 门禁拦截；block verdict 不放行。
+    // R1-B（AC-B1）收紧：最新 verdict 有效投影为 BLOCKED 时本轮验收未通过，
+    // 显式非空 waiver 不覆盖最新否决——同一夹具两种请求均 E_VERDICT_REQUIRED，
+    // 两种失败后状态仍 review，assignment/业务事件/审计/豁免记录零部分成功。
     let (_dir, db_path) = temp_db();
     let store = TaskCollabStore::new(&db_path)
         .unwrap()
@@ -151,7 +154,9 @@ fn test_task_close_from_review_requires_verdict_or_waiver() {
         )
         .unwrap();
     }
+    let baseline = snapshot_task_writes(&store, "T-VG-C");
 
+    // 1) 无 waiver 直达 close → E_VERDICT_REQUIRED（写前拒绝）
     let err = store
         .handle_task_close(
             peer.clone(),
@@ -159,9 +164,11 @@ fn test_task_close_from_review_requires_verdict_or_waiver() {
         )
         .unwrap_err();
     assert_eq!(err.code, "E_VERDICT_REQUIRED", "block verdict 不得放行 close");
+    assert_close_reject_no_partial_success(&store, "T-VG-C", baseline);
 
-    // 显式豁免后才允许 review -> closed 跳变
-    let res = store
+    // 2) 同一 BLOCKED 夹具 + 显式非空 waiver → 仍 E_VERDICT_REQUIRED
+    //    （AC-B1：waiver 不覆盖最新否决，不得借道放行）
+    let err = store
         .handle_task_close(
             peer,
             &serde_json::json!({
@@ -169,9 +176,97 @@ fn test_task_close_from_review_requires_verdict_or_waiver() {
                 "verdict_waiver": {"reason": "unit-test: review direct close waiver"},
             }),
         )
+        .unwrap_err();
+    assert_eq!(err.code, "E_VERDICT_REQUIRED", "显式豁免不得覆盖最新 BLOCKED 结论");
+    assert_close_reject_no_partial_success(&store, "T-VG-C", baseline);
+}
+
+/// AC-1（R1-C）：任务业务事件写写快照——事件总数 + assignment 类事件数（事件投影为准）。
+fn snapshot_task_writes(store: &TaskCollabStore, task_id: &str) -> (i64, i64) {
+    let conn = store.conn.lock().unwrap();
+    let count = |sql: &str| -> i64 {
+        conn.query_row(sql, params![task_id], |r| r.get(0)).unwrap()
+    };
+    (
+        count("SELECT COUNT(*) FROM task_events WHERE task_id = ?1"),
+        count(
+            "SELECT COUNT(*) FROM task_events \
+             WHERE task_id = ?1 AND reason_code LIKE 'assignment%'",
+        ),
+    )
+}
+
+/// AC-1：拒绝路径无部分成功——状态仍 review、无豁免/迁移类业务事件落账，
+/// 且事件总数与 assignment 事件数均等于快照值。
+fn assert_close_reject_no_partial_success(
+    store: &TaskCollabStore,
+    task_id: &str,
+    baseline: (i64, i64),
+) {
+    assert_no_gate_writes(store, task_id);
+    assert_eq!(
+        snapshot_task_writes(store, task_id),
+        baseline,
+        "拒绝路径必须零部分成功（事件计数不变）"
+    );
+}
+
+#[test]
+fn test_task_close_waiver_allows_direct_close_without_any_verdict() {
+    // AC-1 正例（R1-C）：无任何 verdict 投影 + 显式合法 waiver → 允许
+    // review→closed 直达（legacy 逃生口保持不变）；waiver 与 closed 事件
+    // 各恰 1 条，单次落账不重复写。
+    let (_dir, db_path) = temp_db();
+    let store = TaskCollabStore::new(&db_path)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    seed_task(&store, "T-VG-C-OK", "", "review", true);
+    seed_reviewer_lease(&store, "T-VG-C-OK", "tok-vgco", 1, "agent-r", "sess-r", "model-r");
+    {
+        let conn = store.conn.lock().unwrap();
+        let verdicts: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM task_verdict_events WHERE task_id = 'T-VG-C-OK'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(verdicts, 0, "正例夹具不得携带任何 verdict 投影");
+    }
+
+    let res = store
+        .handle_task_close(
+            peer,
+            &serde_json::json!({
+                "task_id": "T-VG-C-OK", "lease_token": "tok-vgco", "fencing_counter": 1,
+                "verdict_waiver": {"reason": "unit-test: legal waiver direct close"},
+            }),
+        )
         .unwrap();
     assert_eq!(res["status"], "closed");
     assert_eq!(res["verdict_waived"], true);
+    {
+        let conn = store.conn.lock().unwrap();
+        let status: String = conn
+            .query_row("SELECT status FROM tasks WHERE id = 'T-VG-C-OK'", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(status, "closed");
+        // 单次落账核验：waiver 与 closed 事件各恰 1 条（一条 SQL 同时计数）
+        let (waiver_events, closed_events): (i64, i64) = conn
+            .query_row(
+                "SELECT \
+                 SUM(reason_code = 'verdict_waiver' \
+                     AND reason LIKE '%legal waiver direct close%'), \
+                 SUM(reason_code = 'closed') \
+                 FROM task_events WHERE task_id = 'T-VG-C-OK'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(waiver_events, 1, "waiver 事件必须恰 1 条（单次落账）");
+        assert_eq!(closed_events, 1, "closed 事件必须恰 1 条（单次落账）");
+    }
 }
 
 #[test]
