@@ -6979,5 +6979,21 @@
     "note": "R5 主理人串行集成。详见 .design/govhandoff-remediation/r5-r4-rev2/evidence/T-1797389630341-877efb54/handoff.md。共享运行时刷新暂缓，生产未变更。",
     "recorded_by": "Codex Team Lead",
     "recorded_at": "2026-12-17T04:21:04-08:00"
+  },
+  "t1797687893522_r1d_step1": {
+    "task_id": "T-1797687893522-d0b512d9",
+    "step_id": "S-1797688031465-74781cc8",
+    "commit_id": "d51c1a11f278fd0dc327e8ac7aaca7730924a35e",
+    "status": "integrated",
+    "scope": "rust_ext/src/daemon/task_collab_tests_verdict_gate.rs",
+    "report_request_id": "req-r1d-report-b7e7bf792dd8",
+    "review_verdict_id": "V-e836b4343e00895e80d95f0f",
+    "evidence_path": "C:/Users/wanpi/.codex/visualizations/2026/12/09/01a25a3e-2bb8-7f72-8c0d-c1d197dc56c8/r1-d-integration-20261219/integration/T-1797687893522-d0b512d9/integration.md",
+    "evidence_sha256": "ec6d497c9e4e586eb897166bdbfe38936da1180d48d0354e20f61e98af912f1e",
+    "base_commit": "d850ed8d741113910ab3be53f5f2b77cd40949ee",
+    "merge_commit": "65e0583f6b5b48e327a50fae268dec441982f5d5",
+    "note": "用户有条件接收测试文件。裁决前补验缺口、证据更新、凭据落盘及测试客户端兼容性见同目录 deviations.md。关单后补验，合并后 76/76，已回收 R1-D 工作树。未刷新或发布。",
+    "recorded_by": "Codex Team Lead",
+    "recorded_at": "2026-12-19T10:15:56.855965-08:00"
   }
 }
