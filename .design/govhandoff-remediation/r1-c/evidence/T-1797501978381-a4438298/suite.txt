@@ -1,0 +1,76 @@
+running 61 tests
+test daemon::task_collab::tests::verdict_gate::gate_evidence::test_evidence_commit_phase_toctou_rejects ... ok
+test daemon::task_collab::tests::verdict_gate::gate_evidence::test_evidence_gate_grace_before_boundary ... ok
+test daemon::task_collab::tests::verdict_gate::gate_evidence::test_evidence_gate_post_boundary_apply_passes ... ok
+test daemon::task_collab::tests::verdict_gate::gate_evidence::test_evidence_gate_rejects_absolute_path ... ok
+test daemon::task_collab::tests::verdict_gate::gate_evidence::test_evidence_gate_rejects_backslash_path ... ok
+test daemon::task_collab::tests::verdict_gate::gate_evidence::test_evidence_gate_rejects_hash_mismatch ... ok
+test daemon::task_collab::tests::verdict_gate::gate_evidence::test_evidence_gate_rejects_missing_file ... ok
+test daemon::task_collab::tests::verdict_gate::gate_evidence::test_evidence_gate_rejects_path_escape ... ok
+test daemon::task_collab::tests::verdict_gate::gate_evidence::test_evidence_replaced_between_apply_and_close ... ok
+test daemon::task_collab::tests::verdict_gate::gate_evidence::test_gate_boundary_persistent_across_transitions ... ok
+test daemon::task_collab::tests::verdict_gate::gate_evidence::test_n3_multi_workspace_binding_exemption_rejected ... ok
+test daemon::task_collab::tests::verdict_gate::gate_evidence::test_n3_multi_workspace_binding_rejected ... ok
+test daemon::task_collab::tests::verdict_gate::gate_waiver::test_b1_existing_exemption_not_borrowed_on_latest_block ... ok
+test daemon::task_collab::tests::verdict_gate::gate_waiver::test_b1_forged_exemption_not_borrowed_on_latest_block ... ok
+test daemon::task_collab::tests::verdict_gate::gate_waiver::test_b1_incomplete_return_not_processed_on_latest_block ... ok
+test daemon::task_collab::tests::verdict_gate::gate_waiver::test_b1_lease_error_not_bypassed_by_waiver_on_latest_block ... ok
+test daemon::task_collab::tests::verdict_gate::gate_waiver::test_b1_matrix_latest_invalid_projection_rejects_all_entries ... ok
+test daemon::task_collab::tests::verdict_gate::gate_waiver::test_b2_full_chain_apply_close_accounting ... ok
+test daemon::task_collab::tests::verdict_gate::gate_waiver::test_b2_waiver_close_rejected_when_new_block_after_apply ... ok
+test daemon::task_collab::tests::verdict_gate::gate_waiver::test_b2_waiver_close_rejected_when_new_unconsumed_pass_after_apply ... ok
+test daemon::task_collab::tests::verdict_gate::gate_waiver::test_f3_applied_close_without_applied_event_with_traces ... ok
+test daemon::task_collab::tests::verdict_gate::gate_waiver::test_f3_deleted_verdict_but_handoff_trace_remains ... ok
+test daemon::task_collab::tests::verdict_gate::gate_waiver::test_f3_grandfather_requires_zero_traces ... ok
+test daemon::task_collab::tests::verdict_gate::gate_waiver::test_f4_exemption_allows_pre_boundary_missing_handoff ... ok
+test daemon::task_collab::tests::verdict_gate::gate_waiver::test_f4_exemption_invalid_params ... ok
+test daemon::task_collab::tests::verdict_gate::gate_waiver::test_f4_exemption_no_gate_boundary ... ok
+test daemon::task_collab::tests::verdict_gate::gate_waiver::test_f4_exemption_no_workspace ... ok
+test daemon::task_collab::tests::verdict_gate::gate_waiver::test_f4_exemption_rejects_post_boundary_review ... ok
+test daemon::task_collab::tests::verdict_gate::gate_waiver::test_n1_exemption_apply_then_close_roundtrip ... ok
+test daemon::task_collab::tests::verdict_gate::gate_waiver::test_n1_exemption_close_rejects_when_exemption_event_missing ... ok
+test daemon::task_collab::tests::verdict_gate::gate_waiver::test_n1_exemption_close_rejects_when_round_mismatch ... ok
+test daemon::task_collab::tests::verdict_gate::gate_waiver::test_n1_waiver_apply_rejected_on_latest_block ... ok
+test daemon::task_collab::tests::verdict_gate::gate_waiver::test_n1_waiver_apply_then_close_roundtrip ... ok
+test daemon::task_collab::tests::verdict_gate::gate_waiver::test_n1_waiver_close_rejected_on_latest_block ... ok
+test daemon::task_collab::tests::verdict_gate::gate_waiver::test_n1_waiver_close_rejects_when_waiver_event_missing ... ok
+test daemon::task_collab::tests::verdict_gate::gate_waiver::test_task_close_from_applied_rechecks_chain_basis ... ok
+test daemon::task_collab::tests::verdict_gate::gate_waiver::test_task_close_from_applied_without_basis_replays_chain ... ok
+test daemon::task_collab::tests::verdict_gate::test_f2_latest_block_rejects_older_pass_chain ... ok
+test daemon::task_collab::tests::verdict_gate::test_task_apply_allows_fresh_unconsumed_pass ... ok
+test daemon::task_collab::tests::verdict_gate::test_task_apply_from_review_rejects_consumed_pass ... ok
+test daemon::task_collab::tests::verdict_gate::test_task_apply_from_review_requires_verdict_or_waiver ... ok
+test daemon::task_collab::tests::verdict_gate::test_task_apply_rejects_ambiguous_reviewer_pass ... ok
+test daemon::task_collab::tests::verdict_gate::test_task_apply_rejects_broken_chain ... ok
+test daemon::task_collab::tests::verdict_gate::test_task_apply_rejects_invalid_provenance ... ok
+test daemon::task_collab::tests::verdict_gate::test_task_apply_rejects_stale_chain_after_reopen ... ok
+test daemon::task_collab::tests::verdict_gate::test_task_apply_rejects_stale_chain_borrowing ... ok
+test daemon::task_collab::tests::verdict_gate::test_task_apply_rejects_waiver_when_chain_required ... ok
+test daemon::task_collab::tests::verdict_gate::test_task_apply_rejects_wrong_verdict_reference ... ok
+test daemon::task_collab::tests::verdict_gate::test_task_apply_requires_adjudicator_accepted_handoff ... ok
+test daemon::task_collab::tests::verdict_gate::test_task_apply_requires_reviewer_pass_handoff ... ok
+test daemon::task_collab::tests::verdict_gate::test_task_apply_with_pass_verdict_skips_gate ... ok
+test daemon::task_collab::tests::verdict_gate::test_task_close_from_applied_skips_verdict_gate ... ok
+test daemon::task_collab::tests::verdict_gate::test_task_close_from_review_rejects_consumed_pass ... ok
+test daemon::task_collab::tests::verdict_gate::test_task_close_from_review_requires_full_chain ... ok
+test daemon::task_collab::tests::verdict_gate::test_task_close_from_review_requires_verdict_or_waiver ... FAILED
+test daemon::task_collab::tests::verdict_gate::test_task_close_rejects_consumed_pass_with_new_block_verdict ... ok
+test daemon::task_collab::tests::verdict_gate::test_task_gate_consumed_pass_still_allows_explicit_waiver ... ok
+test daemon::task_collab::tests::verdict_gate::test_task_gate_lease_error_not_bypassed_by_pass_or_waiver ... ok
+test daemon::task_collab::tests::verdict_gate::test_task_gate_no_cross_task_or_cross_verdict_crosstalk ... ok
+test daemon::task_collab::tests::verdict_gate::test_task_gate_rejects_when_all_pass_consumed_multi_round ... ok
+test sqlite_query::tests::legacy_verdict_gate_contract_unbound_is_untouched ... ok
+
+failures:
+
+---- daemon::task_collab::tests::verdict_gate::test_task_close_from_review_requires_verdict_or_waiver stdout ----
+
+thread 'daemon::task_collab::tests::verdict_gate::test_task_close_from_review_requires_verdict_or_waiver' (16300) panicked at src\daemon\task_collab_tests_verdict_gate.rs:172:10:
+called `Result::unwrap()` on an `Err` value: DaemonRpcError { code: "E_VERDICT_REQUIRED", message: "任务 T-VG-C 最新 verdict V-VG-C-BLOCK 有效投影为 block，本轮验收未通过，禁止 apply/close（verdict_waiver 不覆盖最新 BLOCKED/UNVERIFIED结论，须重新评审取得新一轮 PASS）" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    daemon::task_collab::tests::verdict_gate::test_task_close_from_review_requires_verdict_or_waiver
+
+test result: FAILED. 60 passed; 1 failed; 0 ignored; 0 measured; 2803 filtered out; finished in 13.18s

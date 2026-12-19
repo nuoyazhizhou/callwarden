@@ -1,0 +1,39 @@
+{
+  "contract_id": "TC-T-1797639473372-73c5d757",
+  "revision": 1,
+  "profile": "code_change",
+  "identity_policy": "legacy_identity_v1",
+  "objective": "修正旧直达 close 测试的冲突断言，保持 R1-B 否决优先并补独立组合验收。",
+  "source_provenance": "T-1797501978381-a4438298 / AC-B3 B4 C2 / 1f9f7cad1a0dfcac801c94cbf8910453912d7826 / .design/govhandoff-remediation/r1-c",
+  "interfaces": [
+    "TaskCollabStore.handle_task_close、require_verdict_or_waiver 只读。",
+    "测试与既有隔离夹具，生产接口、权限、错误码不变。"
+  ],
+  "allowed_edit_scope": [
+    "rust_ext/src/daemon/task_collab_tests_verdict_gate.rs"
+  ],
+  "acceptance_clauses": [
+    "AC-1 保留 test_task_close_from_review_requires_verdict_or_waiver 及原 BLOCKED 夹具，分别验证无 waiver、有显式 waiver 均 E_VERDICT_REQUIRED，失败后状态仍 review，assignment、业务事件、审计和豁免记录无部分成功。另用独立合法夹具证明允许的直达 close 正例并核单次落账，不能只反转旧断言。",
+    "AC-2 在候选独立收集并运行原 51 映射及 B 新增 10 和本卡增量。required.txt 为 61 项下限。逐名全过、零漏收、失败、忽略、xfail，rc=0，机生 JUnit。不得删例、改名遮蔽、过滤、登记 known-red 或放宽生产门禁。全库与同环境对照逐名解释原 6 失败和 1 忽略，不得新增失败。",
+    "AC-3 补齐原 AC-B1 至 B4 和 AC-R1-1 至 6。同夹具隔离实跑 R1/A/B/本候选，独立构建输出和临时数据根，核 PID、路径、哈希、路由、输入输出、状态、事件、assignment、重启和重放。旧合同重放及 CLI、MCP、split 三入口绑定各自留直接证据，不能用 S8 close 或 marker 替代。缺实证不可通过。",
+    "AC-4 独立 Executor、Reviewer、Tester、Adjudicator 四个独立实例及会话，同一最终 SHA；Team Lead 不兼任。核正式 executor_ready_for_review → 有效 PASS → 对应 reviewer_pass → adjudicator_accepted → apply → close，双终态及租约释放。BLOCKED 走正式 reviewer_blocked 和实际整改步骤。Tester 在裁决前独立构建复跑，未过不得放行，不捏造原生 Tester 站。",
+    "AC-5 单卡单树、仅指定测试文件，每文件 ≤1500 行，原生产文件与 B 字节一致；不改历史卡、基线证据、锁、MCP 写路径、权威规则及共享 runtime。证据树外独立归档脱敏。关单交原主理人，禁止自行合并、回收、推送和部署。"
+  ],
+  "risks": [
+    "旧正例被删、冒充独立复验、旧合同或三入口缺证、跨版本复用产物。"
+  ],
+  "rollback": [
+    "不合入候选，保留原提交及所有证据。产品行为与白名单相交时停止并交原主理人重规划。"
+  ],
+  "dependencies": [
+    "来源 T-1797501978381-a4438298 已关闭但未集成。本卡仅以 1f9f7cad1a0dfcac801c94cbf8910453912d7826 为代码基线。"
+  ],
+  "step_mapping": [
+    "1. fix rust_ext/src/daemon/task_collab_tests_verdict_gate.rs::test_task_close_from_review_requires_verdict_or_waiver · AC-1 至 AC-5。"
+  ],
+  "handoff": {
+    "from": "executor",
+    "to": "reviewer",
+    "independence_requirement": "required"
+  }
+}

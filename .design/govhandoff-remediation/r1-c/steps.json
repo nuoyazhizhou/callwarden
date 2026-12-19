@@ -1,0 +1,8 @@
+[
+  {
+    "action": "fix",
+    "target_file": "rust_ext/src/daemon/task_collab_tests_verdict_gate.rs",
+    "target_symbol": "test_task_close_from_review_requires_verdict_or_waiver",
+    "check_items": "1) AC-1 同一冲突夹具双拒绝且无副作用，另证合法直达 close 正例，不改生产逻辑。\n2) AC-2 冻结 61+增量逐项复验及全库对照，机生 JUnit，禁止遮蔽。\n3) AC-3 与 AC-4 隔离矩阵、旧合同和三入口、独立四棒及完整交接。\n4) AC-5 仅本文件且不超 1500 行，回交完整 SHA、证据、回执。"
+  }
+]

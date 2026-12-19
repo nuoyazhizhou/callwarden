@@ -1,0 +1,16 @@
+{
+  "source_task": "T-1797501978381-a4438298",
+  "source_revision": "1f9f7cad1a0dfcac801c94cbf8910453912d7826",
+  "task_id": "T-1797639473372-73c5d757",
+  "files": {
+    "ac-map.md": "431a8a81fc56c280980486b9232716c2249433831b9f1cc3c76839f0488fdbc1",
+    "change-log.md": "b72ea6db88a22424adc851ab030b2bf47105467c47056b8f289deacccf776f0f",
+    "envelope.json": "e9e91c8966053e43bc11b398340597348e4d37d921d04a28f4834aecba593f61",
+    "evidence/T-1797501978381-a4438298/AC-B3.md": "86955af551077b102ffa1f45ff9565082b595690b98064a9eddfd7c91fbe82ab",
+    "evidence/T-1797501978381-a4438298/suite.xml": "30f596ee2af64d80d31289c830fdfc85149b6caeb4daeac4476cd3eeed694bb0",
+    "required.txt": "3a282a012cf2064579dcfaa1c1fc5a798a7e714f21b7bdcda32e2435da89689f",
+    "steps.json": "9fb82efaabb98209d63b6862f79727365e793a935289e52ae1bd5e0484d606f9",
+    "test-plan.md": "c24002fcb54a256bf0a2ba4c16b969632fa8de3e0f0b40b04d4b643bdfc01b9b",
+    "evidence/T-1797501978381-a4438298/suite.txt": "22c7e272fcb097c0965fbbe836799e4590ea4e7c35e45b884ae4dffbec8a00ff"
+  }
+}
