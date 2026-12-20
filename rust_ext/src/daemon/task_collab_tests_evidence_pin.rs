@@ -664,17 +664,24 @@ fn test_r2_archive_conflict_and_alias() {
         "identity": r2exec_identity("reviewer"),
         "lease_token": "tok-arch", "fencing_counter": 1,
     });
-    // S-2（design-02 §4.2 语义 2）：冲突判定账本感知——无已提交事件（孤儿）
-    // 不触发 conflict，允许发布覆盖；归档被覆盖为本次受控字节。
-    let res = store.handle_task_handoff(peer.clone(), &handoff).unwrap();
+    // S-2 翻转（T-1797761922369-afb011f7 · S-e2c84460）：旧断言固化了
+    // 「无已提交事件（孤儿）不触发 conflict、允许发布覆盖」的错误语义
+    // （hold.md 判定其掩盖证据替换风险）。AC-3 新语义：异内容孤儿（含未引用）
+    // → E_EVIDENCE_ARCHIVE_CONFLICT，现有对象原样保留、整体拒绝、无部分事件。
+    let err = store.handle_task_handoff(peer.clone(), &handoff).unwrap_err();
     assert_eq!(
-        res["replayed"], false,
-        "孤儿归档覆盖不阻断首次发布（S-2 账本感知）"
+        err.code, "E_EVIDENCE_ARCHIVE_CONFLICT",
+        "异内容孤儿同样不可覆盖、不可误删、不沿用为有效 pin"
+    );
+    assert!(
+        err.message.contains("现有对象原样保留")
+            && err.message.contains("整体拒绝、无部分事件"),
+        "冲突消息必须声明保留与整体拒绝语义"
     );
     assert_eq!(
         r2exec_pin_count(&store, "T-R2-ARCH"),
-        1,
-        "孤儿覆盖后正常钉扎"
+        0,
+        "拒绝不产生部分钉扎事件"
     );
     let archive_abs = _dir
         .path()
@@ -686,8 +693,32 @@ fn test_r2_archive_conflict_and_alias() {
         .join("round.md");
     assert_eq!(
         std::fs::read(&archive_abs).unwrap(),
-        b"controlled evidence bytes v1",
-        "孤儿被覆盖为本次受控字节"
+        b"tampered archive bytes",
+        "现有对象原样保留（不被覆盖、不误删）"
+    );
+    {
+        let conn = store.conn.lock().unwrap();
+        let status: String = conn
+            .query_row(
+                "SELECT status FROM tasks WHERE id = 'T-R2-ARCH'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(status, "review", "拒绝不推进任务状态");
+    }
+    // 同内容幂等（并发冲突不变量的串行投影：AlreadyExists 后重验）：归档与
+    // 本次声明一致时有界读验真复用（读失败 fail-closed），正常钉扎。
+    std::fs::write(&archive_abs, b"controlled evidence bytes v1").unwrap();
+    let res = store.handle_task_handoff(peer.clone(), &handoff).unwrap();
+    assert_eq!(
+        res["replayed"], false,
+        "同内容归档验真复用不阻断首次发布"
+    );
+    assert_eq!(
+        r2exec_pin_count(&store, "T-R2-ARCH"),
+        1,
+        "同内容复用后正常钉扎"
     );
     // 精确重放（S-4）：同参数重放返回原回执，不重复钉扎。
     let replay = store.handle_task_handoff(peer.clone(), &handoff).unwrap();
