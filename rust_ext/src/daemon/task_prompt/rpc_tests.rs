@@ -236,6 +236,21 @@ fn task_prompt_rpc_rejects_unknown_fields() {
         json!({ "task_id": "t-1", "preview_role": "reviewer" }),
         json!({ "task_id": "t-1", "lease_token": "x" }),
         json!({ "task_id": "t-1", "workspace_id": 1 }),
+        // CLIENT-CLASS 负例：仅精确字符串 "test" 的 client_class 传输标记在
+        // 严格 parse_request 前被剥除；其余取值/形态原样进入 parse_request，
+        // 按 spec §4.1-3 fail closed（与既有未知键同码同门禁）。
+        json!({ "task_id": "t-1", "client_class": "production" }),
+        json!({ "task_id": "t-1", "client_class": "prod" }),
+        json!({ "task_id": "t-1", "client_class": "Test" }),
+        json!({ "task_id": "t-1", "client_class": "TEST" }),
+        json!({ "task_id": "t-1", "client_class": " test" }),
+        json!({ "task_id": "t-1", "client_class": "test " }),
+        json!({ "task_id": "t-1", "client_class": "" }),
+        json!({ "task_id": "t-1", "client_class": 1 }),
+        json!({ "task_id": "t-1", "client_class": true }),
+        json!({ "task_id": "t-1", "client_class": null }),
+        // 标记本身合法，但同请求携带的其他未知键仍拒绝（剥除不扩张白名单）。
+        json!({ "task_id": "t-1", "client_class": "test", "role": "executor" }),
     ] {
         let err = compile(&conn, &extra).unwrap_err();
         assert_eq!(err_code(&err), E_TASK_PROMPT_TASK_ID_REQUIRED, "extra: {extra}");
@@ -347,6 +362,82 @@ fn task_prompt_rpc_happy_round_trip_ready_claim() {
 }
 
 // ---------------------------------------------------------------------------
+// CLIENT-CLASS：显式测试客户端传输标记（guard 消费分类后、parse_request 前剥除）
+// ---------------------------------------------------------------------------
+
+#[test]
+fn task_prompt_rpc_accepts_exact_test_transport_marker() {
+    let mut conn = fresh_db();
+    setup_ready_claim_task(&mut conn, "t-1");
+
+    // 现有客户端（server/daemon_client.py::_apply_client_class）在显式测试
+    // 模式下注入 params 顶层的精确标记：编译必须成功，且与无标记请求在
+    // 相同业务状态下 bundle 完全等价（prompt_kind/模板/hash 不因传输标记变化）。
+    let with_marker = compile(
+        &conn,
+        &json!({ "task_id": "t-1", "client_class": "test" }),
+    )
+    .expect("精确 test 传输标记应被剥除后正常编译");
+    let without_marker = compile(&conn, &req_params("t-1")).expect("无标记编译应成功");
+
+    assert_eq!(with_marker["schema_version"], json!("role_prompt_bundle_v1"));
+    assert_eq!(with_marker["task_id"], json!("t-1"));
+    assert_eq!(with_marker["prompt_kind"], without_marker["prompt_kind"]);
+    assert_eq!(with_marker["bundle_hash"], without_marker["bundle_hash"]);
+    assert_eq!(with_marker["prompt"]["sha256"], without_marker["prompt"]["sha256"]);
+    assert_eq!(
+        with_marker["prompt"]["text"],
+        without_marker["prompt"]["text"]
+    );
+
+    // 标记与 expected_workspace_instance_id guard 共存（业务字段白名单不扩张）。
+    let guarded = compile(
+        &conn,
+        &json!({
+            "task_id": "t-1",
+            "expected_workspace_instance_id": "ws-inst-1",
+            "client_class": "test",
+        }),
+    )
+    .expect("标记 + guard 一致应通过");
+    assert_eq!(guarded["bundle_hash"], without_marker["bundle_hash"]);
+}
+
+#[test]
+fn task_prompt_rpc_test_marker_keeps_original_gates() {
+    let mut conn = fresh_db();
+    setup_ready_claim_task(&mut conn, "t-1");
+
+    // 空 task_id 仍按原门禁拒绝。
+    let err = compile(
+        &conn,
+        &json!({ "task_id": "   ", "client_class": "test" }),
+    )
+    .unwrap_err();
+    assert_eq!(err_code(&err), E_TASK_PROMPT_TASK_ID_REQUIRED);
+
+    // 不存在的 task 仍 fail closed。
+    let err = compile(
+        &conn,
+        &json!({ "task_id": "t-missing", "client_class": "test" }),
+    )
+    .unwrap_err();
+    assert_eq!(err_code(&err), E_TASK_PROMPT_TASK_NOT_FOUND);
+
+    // 错工作区仍拒绝（guard 语义不被传输标记影响）。
+    let err = compile(
+        &conn,
+        &json!({
+            "task_id": "t-1",
+            "expected_workspace_instance_id": "ws-stale",
+            "client_class": "test",
+        }),
+    )
+    .unwrap_err();
+    assert_eq!(err_code(&err), E_TASK_PROMPT_AUTHORITY_MISMATCH);
+}
+
+// ---------------------------------------------------------------------------
 // 零写入 + 确定性
 // ---------------------------------------------------------------------------
 
@@ -368,6 +459,8 @@ fn task_prompt_rpc_is_read_only_no_mutation_trace() {
     let before: Vec<i64> = tables.iter().map(|t| count(&conn, t)).collect();
 
     compile(&conn, &req_params("t-1")).unwrap();
+    // 带传输标记的只读编译同样零写入。
+    compile(&conn, &json!({ "task_id": "t-1", "client_class": "test" })).unwrap();
 
     for (table, before_count) in tables.iter().zip(before) {
         assert_eq!(count(&conn, table), before_count, "{table} 不得被 compile 写入");
