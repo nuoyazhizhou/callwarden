@@ -1,0 +1,14 @@
+[
+  {
+    "action": "fix",
+    "target_file": "experts/callwarden-alm/docs/dispatch-protocol.md",
+    "target_symbol": "治理入口",
+    "check_items": "1) AC-1–4 明示本人同进程 lease.renew、有效期与 fencing 回读，超时/中断先查账，拒绝旧凭据，漏释放或交接缺失不得换棒。首次失败证据也独立保留。保持单源精简。\n2) 本步仅编辑 experts/callwarden-alm/docs/dispatch-protocol.md，报告、提交、证据逐次绑定。\n3) 执行本卡冻结 AC 与独立四棒闭环。"
+  },
+  {
+    "action": "test",
+    "target_file": "tests/test_expert_dispatch.py",
+    "target_symbol": "test_lease_discipline_rejects_incomplete_protocol",
+    "check_items": "1) AC-5 用无效随机标记在同进程临时假租约及回执流程中执行故障矩阵，断言动作顺序及副作用，绑定实际源规程和临时两宿主投影。禁止只测关键词、无条件通过或触及真实凭据。\n2) 本步仅编辑 tests/test_expert_dispatch.py，报告、提交、证据逐次绑定。\n3) 执行本卡冻结 AC 与独立四棒闭环。"
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "action": "fix",
+    "target_file": "rust_ext/src/daemon/task_collab_review_evidence_pin.rs",
+    "target_symbol": "r2_archive_bytes",
+    "check_items": "1) AC-2/3/4 保留可信根、链接和别名检查。临时文件排他创建，最终目标原子不覆盖，冲突含异内容孤儿拒绝并保存。相同内容验真重用与本次归属分开，提交前复核、并发限额不失效。\n2) 本步仅编辑 rust_ext/src/daemon/task_collab_review_evidence_pin.rs，报告、提交、证据逐次绑定。\n3) 执行本卡冻结 AC 与独立四棒闭环。"
+  },
+  {
+    "action": "implement",
+    "target_file": "rust_ext/src/daemon/task_collab_evidence_replay.rs",
+    "target_symbol": "新增",
+    "check_items": "1) AC-5 新建私有重放助手。输入当前事务、已验证作用域和身份、动作、业务 request_id、规范业务载荷，输出首写、原结果或冲突。现有持久存储同事务记录，禁止独立可变真相源、存凭据和 schema 扩展。\n2) 本步仅编辑 rust_ext/src/daemon/task_collab_evidence_replay.rs，报告、提交、证据逐次绑定。\n3) 执行本卡冻结 AC 与独立四棒闭环。"
+  },
+  {
+    "action": "fix",
+    "target_file": "rust_ext/src/daemon/task_collab_lifecycle.rs",
+    "target_symbol": "handle_task_report",
+    "check_items": "1) AC-2/5 用局部子模块引用前步助手。report 与 handoff 先授权后精确重放，再进入新写路径。消除提前按 id 命中及当前状态冒充原回执。保持异载荷、过期授权、回滚、跨身份拒绝，目标 ≤2352 行，残余逐项说明。\n2) 本步仅编辑 rust_ext/src/daemon/task_collab_lifecycle.rs，报告、提交、证据逐次绑定。\n3) 执行本卡冻结 AC 与独立四棒闭环。"
+  },
+  {
+    "action": "test",
+    "target_file": "rust_ext/src/daemon/task_collab_tests_evidence_pin.rs",
+    "target_symbol": "test_r2_archive_conflict_and_alias",
+    "check_items": "1) AC-3 固化异内容孤儿不可覆盖及并发冲突前后文件和事务不变量。保留九例原名，原候选先取反例，解释旧错误断言，禁止删测、忽略或弱化。\n2) 本步仅编辑 rust_ext/src/daemon/task_collab_tests_evidence_pin.rs，报告、提交、证据逐次绑定。\n3) 执行本卡冻结 AC 与独立四棒闭环。"
+  },
+  {
+    "action": "test",
+    "target_file": "rust_ext/src/daemon/task_collab_tests_evidence_pin_cases.rs",
+    "target_symbol": "test_case_replay_after_store_reopen",
+    "check_items": "1) AC-2/4/5/6 补路径、限额、增长、写入竞态、身份与持久重放矩阵。独立隔离 daemon 复演另留树外可复跑驱动。\n2) 本步仅编辑 rust_ext/src/daemon/task_collab_tests_evidence_pin_cases.rs，报告、提交、证据逐次绑定。\n3) 执行本卡冻结 AC 与独立四棒闭环。"
+  }
+]

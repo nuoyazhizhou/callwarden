@@ -1,0 +1,28 @@
+{
+  "r2": {
+    "source": "T-1797728137302-c2cc69ac",
+    "old_candidate": "759dc00b18e00d8069019b2c3f8fe17137751549",
+    "task_id": "T-1797761922369-afb011f7",
+    "dispatch_id": "REQ15-R2-REPAIR-afb011f7",
+    "tree": "C:/Users/wanpi/.codex/worktrees/r2-repair-afb011f7/callwarden",
+    "start": "76e474d276c414687192703a4864f37b92dc36b1",
+    "workspace": {
+      "workspace_id": 1,
+      "workspace_instance_id": "4baea3ff12c2ea5c"
+    },
+    "decision_sha256": "99af38a83c37e0666c475138a2c0f86e98922a8f0a6a26f45cc8cae66b530121"
+  },
+  "alm": {
+    "source": "T-1797728137302-da9c9422",
+    "old_candidate": "af7f5d8cbfa42f061ecb894f29c4dfbca3530cd7",
+    "task_id": "T-1797761922369-aed3e909",
+    "dispatch_id": "REQ15-ALM-DRILL-aed3e909",
+    "tree": "C:/Users/wanpi/.codex/worktrees/alm-repair-aed3e909/cw-alm",
+    "start": "af7f5d8cbfa42f061ecb894f29c4dfbca3530cd7",
+    "workspace": {
+      "workspace_id": 1855,
+      "workspace_instance_id": "1342aebe6a11f770"
+    },
+    "decision_sha256": "9378f2227b2aadbf299876f65994e8de5c28434a7cf6a351a168af9d5578bde0"
+  }
+}

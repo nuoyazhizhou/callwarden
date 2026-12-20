@@ -1,0 +1,21 @@
+{
+  "files": {
+    "alm/ac-map.md": "58e1d25d6dfa95233db7388a0399841f37befdadd942e1ba527d9d51d54cd1ae",
+    "alm/envelope.json": "c87e42ac20b0a92123fa6268191c44ef1b908deaa6db5dbce6b5651667ec9611",
+    "alm/required20.txt": "4662747431268ce6c702f6dc04fdfbdf7c23b281451d5c0436381b5497670e37",
+    "alm/steps.json": "78b41241396284d46cc3c3fb199e7dce25ab43140a00ce41644e10707376b1a2",
+    "alm/test-plan.md": "4c25d2bfe498950e5896fbfef0fe4f3157e6e290276b22834ab718a34c83528e",
+    "flowchart.md": "972a3d64c2a6df143d6916fb85ef6b68db9c4d5a3d40a1c221894348897ccde0",
+    "mindmap.md": "83822bf6f99f4fd11697771b4cc1b03f74cd2fa164bd44edb8dabec80b702d7e",
+    "ownership.json": "d4a10d3b6b5ac16dbc2b87226c327e8751207bb2520927fc26e99479b529f014",
+    "r2/ac-map.md": "9ee11142137c53f64ebd96453c1562b8b1fdd961cf9abba6ba062721fb1a3f06",
+    "r2/envelope.json": "f190af823ae3a8e1c89048502fd8650f1f412c25ba21ea40c7ae82a82d40c5c1",
+    "r2/expected76.txt": "a314dc9929b7ca50016ddddeed3fbe96fcfe940242bac5f6b5b264396b898f2d",
+    "r2/nodeid-map.json": "c54ec80f184af0c5b4d29bbe1a0baf3f7ea1922a6953bc5305eea758848b0ae3",
+    "r2/steps.json": "548b522284103bfc224a95dd7ed88289669f75daea3d47afecf82d720235fd53",
+    "r2/test-plan.md": "128e06468016aec019c9cf25b0e5bc4baa92d57384ffcdf3672cffc13e11c0c7",
+    "requirements-brief.md": "daeb2480671dd06f20b6abf87cd27a22afcf188e2a656043f39dab1805c4cac0",
+    "sequence.md": "497a40b1fcc5cb7b4cf4ab218a46158747caee4179754bce54673b164c649149",
+    "symbol-anchor.md": "0c07fc1ef1fbb031400f5af17e62bb168496d714829c02d4c0feedbae4d2671a"
+  }
+}
