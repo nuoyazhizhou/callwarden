@@ -522,13 +522,19 @@ fn r2_insert_evidence_pin_event(
 /// R2（S-3）：写入本次使用归属事件——同路径同哈希复用已钉扎字节时，字节与
 /// 归档复用（不新建版本、不重复归档），但必须另记本次归属：
 /// workspace/task/角色/轮次/step/请求/复用来源（版本号+sha256）/origin/
-/// owner_key/ts。不同角色共用同一报告→各自归属记录，不沿用首个提交人身份。
+/// owner_key/ts。role/round/origin 取**本次请求操作者**（调用方传入的当前值），
+/// 不取 rev 中的首钉身份——不同角色共用同一报告→各自归属记录，
+/// 不沿用首个提交人身份（design-02 §4.3）。rev 仅提供对象身份
+/// （路径/哈希/版本/归档位置）与复用来源版本号。
 /// 归属事件与 evidence_pinned 版本记录分离，不污染 r2_load_revisions。
 fn r2_insert_evidence_attribution_event(
     store: &TaskCollabStore,
     tx: &Transaction<'_>,
     task_id: &str,
     rev: &R2EvidenceRevision,
+    role: &str,
+    round: &str,
+    origin: &str,
     step_id: &str,
     request_id: &str,
     owner_key: &str,
@@ -542,9 +548,9 @@ fn r2_insert_evidence_attribution_event(
         "absolute_path": rev.absolute_path,
         "archive_path": rev.archive_path,
         "sha256": rev.sha256,
-        "role": rev.role,
-        "round": rev.round,
-        "origin": rev.origin,
+        "role": role,
+        "round": round,
+        "origin": origin,
         "step_id": step_id,
         "request_id": request_id,
         "reused_from_version": rev.version,
@@ -562,7 +568,7 @@ fn r2_insert_evidence_attribution_event(
             R2_EVIDENCE_ATTRIBUTED_EVENT,
             envelope.to_string(),
             owner_key,
-            rev.role,
+            role,
             seq,
             ts,
             rev.absolute_path,
@@ -791,6 +797,9 @@ fn r2_validate_and_pin_evidence(
             tx,
             task_id,
             latest,
+            role,
+            round,
+            origin,
             step_id,
             request_id,
             owner_key,
