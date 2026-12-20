@@ -1,0 +1,57 @@
+{
+  "contract_id": "TC-T-1797728137302-c2cc69ac",
+  "revision": 1,
+  "profile": "code_change",
+  "identity_policy": "legacy_identity_v1",
+  "objective": "迁移现有 R2 证据归档并修复重放与版本归属",
+  "source_provenance": "T-1797389569363-54e74f60 rev2 + T-1797687893522-d0b512d9 / 1a95b3f777abda7b893e1e6f0dbd43f11df94dbc / req15-r2-compat-alm-20261219",
+  "interfaces": [
+    "不得改 task_collab_lifecycle_apply.rs、task_collab_review_gate.rs、assignment_queue.rs、lease.rs、dispatch.rs、HTTP、schema、依赖和模板。只读旧 R2 和 R4，严禁代领。",
+    "同卡内部按步骤白名单串行，禁止共享写。"
+  ],
+  "allowed_edit_scope": [
+    "rust_ext/src/daemon/task_collab_review_evidence.rs",
+    "rust_ext/src/daemon/task_collab_review_evidence_pin.rs",
+    "rust_ext/src/daemon/task_collab.rs",
+    "rust_ext/src/daemon/task_collab_lifecycle.rs",
+    "rust_ext/src/daemon/task_collab_tests_evidence_pin.rs",
+    "rust_ext/src/daemon/task_collab_tests_evidence_pin_cases.rs",
+    "rust_ext/src/daemon/task_collab_tests.rs",
+    "rust_ext/src/daemon/task_collab_tests_core.rs"
+  ],
+  "acceptance_clauses": [
+    "AC-1 当前 master 已含 40d84e3a 和 d850ed8d。禁重拣旧候选或重做重导出。唯一生产目标是既有 R2 语义安全迁移。PreparedEvidence 仅 pub(super)，字段及版本对象私有。原路径重用，禁止复制校验栈。旧 closed 历史、事件名、门禁边界、R1 否决优先和 R5 摘要不退化。",
+    "AC-2 授权和作用域校验先行。report 与 handoff 新写使用服务端可信根和规范相对路径，拒绝裸名、./裸名、绝对路径、越界、链接/重解析点及路径别名。核 task、角色、轮次、步骤和 report_request_id。原件与归档分别复算 SHA256，提交前再验，任一失败无部分事件、状态或 assignment 完成。",
+    "AC-3 同目录唯一临时文件、排他原子发布且不可覆盖。无账本引用的孤儿不生效、不可误删。同内容并发只形成一个版本，跨动作/角色另记本次已核归属，不沿用首位身份。异内容须显式声明前版哈希、原因和操作者，前版过时拒绝，保留所有旧版。评审输入变化重冻复审。不得回填 R4 holder。",
+    "AC-4 新 R2 证据每件 8 MiB，单 workspace+task 全部已提交唯一归档对象累计 64 MiB，精确同物理对象只计一次。流式读取最多限额加一字节，提交事务内防并发超额。每个界限测上限内、等值、超一字节、读中增长及并发。旧合法证据保持可受控流式核验，不给历史记录强加新写配额。不得全量无界读或扫描整个目录。",
+    "AC-5 精确重放须先于钉扎、归属及完成动作。授权后按 workspace、task、动作、身份、业务 request_id 和规范载荷辨识，持久业务回执与写入同事务，精确重放复用原结果，异载荷拒绝，歧义旧记录拒绝。分测外层 HTTP id 相同/变化、进程缓存命中/未命中、重启及外层去重窗口失效，不以单独内存缓存或当前状态代替。无 schema 变更，若现有能力不足先重规划。",
+    "AC-6 按映射迁移九项零丢失零重复。新旧逐例 exact，保留 R1 62 与 R5 5 的完整名。另跑全部新增、task_collab、全库同环境差异对照及隔离 daemon。复演 P3-D 漂移、OBS-001 缺交接、P3-C 正例、最后交接到 apply 及 apply 到恢复 close 的替换/缺失、候选副本删除后受控归档仍可验证。旧版 v1/v4 重放、错误 hash 拒绝和三入口默认合同与工作态 bundle 均留证。",
+    "AC-G1 单卡单树，单写入者、每步一文件，严禁越界。旧卡只读，禁直连治理库、改历史、改锁/MCP 写路径/权威规则、合并、回收、刷新或发布。",
+    "AC-G2 四个独立实例和会话。正式交审 → verdict PASS → 对应 reviewer_pass → 独立 Tester 同版实跑 → adjudicator_accepted 回读 → apply → applied_pending_close → close。两段本人租约分别释放。缺失即停，禁止倒签或只核摘要。",
+    "AC-G3 每轮树外不可变证据、逐件 SHA256 与机生测试结果。租约令牌和前缀只留内存。无新增失败，必测逐名全过。交还原主理人串行集成、验证、回收。"
+  ],
+  "risks": [
+    "并发归档覆盖、跨请求重放、迁移遗漏、旧案兼容。"
+  ],
+  "rollback": [
+    "失败保留候选和证据，停止合入。已集成时仅原主理人按本卡提交逆向回退，禁止重置共享树或删审计。"
+  ],
+  "dependencies": [
+    "无并行卡前置，起点 1a95b3f777abda7b893e1e6f0dbd43f11df94dbc。R4 HOLD，交回原主理人。"
+  ],
+  "step_mapping": [
+    "1. fix rust_ext/src/daemon/task_collab_review_evidence.rs::read_evidence_bytes → AC-1 至 AC-6、G1–G3",
+    "2. implement rust_ext/src/daemon/task_collab_review_evidence_pin.rs::PreparedEvidence → AC-1 至 AC-6、G1–G3",
+    "3. implement rust_ext/src/daemon/task_collab.rs::task_collab_lifecycle → AC-1 至 AC-6、G1–G3",
+    "4. fix rust_ext/src/daemon/task_collab_lifecycle.rs::handle_task_report → AC-1 至 AC-6、G1–G3",
+    "5. test rust_ext/src/daemon/task_collab_tests_evidence_pin.rs::test_handoff_evidence_drift_rejected → AC-1 至 AC-6、G1–G3",
+    "6. test rust_ext/src/daemon/task_collab_tests_evidence_pin_cases.rs::evidence_pin_cases → AC-1 至 AC-6、G1–G3",
+    "7. test rust_ext/src/daemon/task_collab_tests.rs::core → AC-1 至 AC-6、G1–G3",
+    "8. test rust_ext/src/daemon/task_collab_tests_core.rs::test_r2_report_and_handoff_pin_positive → AC-1 至 AC-6、G1–G3"
+  ],
+  "handoff": {
+    "independence_requirement": "required",
+    "from": "executor",
+    "to": "reviewer"
+  }
+}

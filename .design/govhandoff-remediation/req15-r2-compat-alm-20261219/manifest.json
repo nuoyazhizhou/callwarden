@@ -1,0 +1,38 @@
+{
+  "baseline": "1a95b3f777abda7b893e1e6f0dbd43f11df94dbc",
+  "alm_main": "da5fc6f6e56945a237bb49dd311cd85269ac20f2",
+  "tasks": {
+    "r2": "T-1797728137302-c2cc69ac",
+    "client": "T-1797728137302-a94ff5c0",
+    "alm": "T-1797728137302-da9c9422"
+  },
+  "files": {
+    "ac-map.md": "6d855b9ffac93edc4e672c08730f20a36d2b9f4a2371f73a30f70bed32acf541",
+    "alm/ac-map.md": "ec6805e285f1d53370d16b4e42325b53b05f4ef0aea4bd2ad6241eb528a82d39",
+    "alm/envelope.json": "a53144ddd7a0b5d83f2d9221f1169987a23f7d62a46d8dd76c37fae5ca4b3702",
+    "alm/steps.json": "2d76b583e3a5815ec212381700874eb3aafbacb13e239b5239491b7aeeff945b",
+    "alm/test-plan.md": "9298819986694e373b7530b4b6ac424a758526bf6e47eba3e596b7aa689595ca",
+    "change-log.md": "1d8c7c59af69de7835ea4b471bd9ad89d42822826a5479ba28c8ca51b38db99b",
+    "client/ac-map.md": "23591b363bcc1db7bbd176aaea97f74d0aee0618d19352af6ff0a71693e36fa4",
+    "client/envelope.json": "44a57bf51075b38c7c0e2c8b82e1257472ce8f5a7adb8ccfad1fc8e53aa9f97d",
+    "client/required76.txt": "ed9c168fd0560687345db742bc836fc89829b07e5823079accc61e0217997880",
+    "client/steps.json": "0f3de8b9699369eb464718d81315ca03fa87968a4cbf350b5130cf1462f336ff",
+    "client/test-plan.md": "904161d1d8967e86bfa521cf37f67fc7509931b59cdc69062b0f6b23b059b5a6",
+    "contracts.md": "c2ad7e224a5134508e13cf7e58bbefaf3a5e76e5d341c735a3d5beaf305db776",
+    "flowchart.md": "9f8cffc747d59590656b3aeb2cc38893da515874f3ceac83e88eb7e206a81f14",
+    "mindmap.md": "a769f71d6581d16c1e7dbe592ae253030f67403c1f8fdd287ed13675f178ff09",
+    "ownership.json": "510889ebbabbb18bb223a5d0cbca4d3505f80e5d73adfd6e00ff74f71e40bd7d",
+    "r2/ac-map.md": "5238338dfd67574f96b26aade5300246448704a7be58bd3e7965220f57ebe4a1",
+    "r2/envelope.json": "82ac6c74327515a2c815a31616f026be90a5144ac5e827b534a2f400ed5042da",
+    "r2/expected76.txt": "a314dc9929b7ca50016ddddeed3fbe96fcfe940242bac5f6b5b264396b898f2d",
+    "r2/nodeid-map.json": "c54ec80f184af0c5b4d29bbe1a0baf3f7ea1922a6953bc5305eea758848b0ae3",
+    "r2/original-ac.json": "0f58656bd14b6a3a85452e302ee8ebbc87a4b62f91b1acb44087d92432810700",
+    "r2/steps.json": "9f8dfcabf7741f73b9c6fe61d3fd9ef1cb539a51ab4ba06581fbdc6ac3bf2361",
+    "r2/test-plan.md": "a6173201f05439be75cb330fb08a5f37ab1d2153231bd81161093855ff711285",
+    "requirements-brief.md": "82596f7f59ad7fe134337af7b991477c807330653d4d56750b446251e48dbea7",
+    "sequence.md": "4af7ccc0676732fbf9999d1b51048ff30daa80657f16e552218d91449a862fb3",
+    "sources.json": "6a51f1ec7e932de5773b759e068f9cde63cabd2196fb8c539d9a77ac68c8a3d6",
+    "symbol-anchor.md": "f7ed401a112f69fadef1a5033f0509ec5a7e7cb0c7c4f9b01a5f9da5e1766060",
+    "task-map.md": "f8c4288f25b9de4309ff6b1a5a4d3d9c970357857db1498757d1b05a798f23ee"
+  }
+}

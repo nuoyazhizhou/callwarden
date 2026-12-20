@@ -1,0 +1,14 @@
+[
+  {
+    "action": "fix",
+    "target_file": "experts/callwarden-alm/docs/dispatch-protocol.md",
+    "target_symbol": "治理入口",
+    "check_items": "1) 在共享派工规程补全过程、故障恢复、证据分版和主理人逐棒拦截。保持四角色单一来源、独立身份及单树串行回收。\n2) 本步只改 experts/callwarden-alm/docs/dispatch-protocol.md，提交前核差异并记录证据。\n3) 以本卡 AC 全集和 AC-G1 至 G3 验收。"
+  },
+  {
+    "action": "test",
+    "target_file": "tests/test_expert_dispatch.py",
+    "target_symbol": "test_every_mounted_role_reads_the_shared_dispatch_protocol",
+    "check_items": "1) 新增正负测试与临时投影验证。覆盖凭据禁止项、保护动作顺序、回执追加、原件漂移及漏跑必测的阻断。拒绝仅搜索单个关键词。\n2) 本步只改 tests/test_expert_dispatch.py，提交前核差异并记录证据。\n3) 以本卡 AC 全集和 AC-G1 至 G3 验收。"
+  }
+]

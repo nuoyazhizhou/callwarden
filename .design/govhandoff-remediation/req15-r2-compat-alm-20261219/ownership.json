@@ -1,0 +1,110 @@
+[
+  {
+    "card": "r2",
+    "step": 1,
+    "file": "rust_ext/src/daemon/task_collab_review_evidence.rs",
+    "symbol": "read_evidence_bytes",
+    "mode": "extend",
+    "lines": 515,
+    "sha256": "948ba68a6fca5fa34bd7c661d81f5ad90e832b377d2840d1f29a0f7be8eac6ab"
+  },
+  {
+    "card": "r2",
+    "step": 2,
+    "file": "rust_ext/src/daemon/task_collab_review_evidence_pin.rs",
+    "symbol": "PreparedEvidence",
+    "mode": "new",
+    "lines": 0,
+    "sha256": null
+  },
+  {
+    "card": "r2",
+    "step": 3,
+    "file": "rust_ext/src/daemon/task_collab.rs",
+    "symbol": "task_collab_lifecycle",
+    "mode": "extend",
+    "lines": 4052,
+    "sha256": "1ec02e612d96a2e8623c20550605102d7b9832caf75a4eddad6a2115a1e7d70f"
+  },
+  {
+    "card": "r2",
+    "step": 4,
+    "file": "rust_ext/src/daemon/task_collab_lifecycle.rs",
+    "symbol": "handle_task_report",
+    "mode": "extend",
+    "lines": 2942,
+    "sha256": "1e818bd9fb7215fd19dc568a1f3125493d0ecb8857da3251c796bf4590fd9404"
+  },
+  {
+    "card": "r2",
+    "step": 5,
+    "file": "rust_ext/src/daemon/task_collab_tests_evidence_pin.rs",
+    "symbol": "test_handoff_evidence_drift_rejected",
+    "mode": "new",
+    "lines": 0,
+    "sha256": null
+  },
+  {
+    "card": "r2",
+    "step": 6,
+    "file": "rust_ext/src/daemon/task_collab_tests_evidence_pin_cases.rs",
+    "symbol": "evidence_pin_cases",
+    "mode": "new",
+    "lines": 0,
+    "sha256": null
+  },
+  {
+    "card": "r2",
+    "step": 7,
+    "file": "rust_ext/src/daemon/task_collab_tests.rs",
+    "symbol": "core",
+    "mode": "extend",
+    "lines": 34,
+    "sha256": "737acfd14133ca435066b6bc9f257b1c7779da7e3f8c3dd65a3bf0801f5722b0"
+  },
+  {
+    "card": "r2",
+    "step": 8,
+    "file": "rust_ext/src/daemon/task_collab_tests_core.rs",
+    "symbol": "test_r2_report_and_handoff_pin_positive",
+    "mode": "extend",
+    "lines": 5309,
+    "sha256": "e7a571706885b296cf0ec374d4e27b58bf61fe3015211ed8d3580a7816a81386"
+  },
+  {
+    "card": "client",
+    "step": 1,
+    "file": "rust_ext/src/daemon/task_prompt/handler.rs",
+    "symbol": "compile",
+    "mode": "extend",
+    "lines": 293,
+    "sha256": "52342a7bf41d5cc6911e430cad48021226122d39d4d8034851fbc671139c1b68"
+  },
+  {
+    "card": "client",
+    "step": 2,
+    "file": "rust_ext/src/daemon/task_prompt/rpc_tests.rs",
+    "symbol": "task_prompt_rpc_rejects_unknown_fields",
+    "mode": "extend",
+    "lines": 409,
+    "sha256": "00bfdf665b12e42c49e8fdc0361ffb8c91ceaff5b98d333bc108abb16efcedc1"
+  },
+  {
+    "card": "alm",
+    "step": 1,
+    "file": "experts/callwarden-alm/docs/dispatch-protocol.md",
+    "symbol": "治理入口",
+    "mode": "extend",
+    "lines": 95,
+    "sha256": "88411c278a795f4dcea50f114719a5817ba17a9b5dffc95a0fc41bf94675ab06"
+  },
+  {
+    "card": "alm",
+    "step": 2,
+    "file": "tests/test_expert_dispatch.py",
+    "symbol": "test_every_mounted_role_reads_the_shared_dispatch_protocol",
+    "mode": "extend",
+    "lines": 104,
+    "sha256": "bc3977e1f96ce7311beec4d70f21da4750fefcf71b69fb438d5d4cbbd84238af"
+  }
+]

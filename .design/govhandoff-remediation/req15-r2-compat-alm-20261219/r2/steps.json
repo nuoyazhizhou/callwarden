@@ -1,0 +1,50 @@
+[
+  {
+    "action": "fix",
+    "target_file": "rust_ext/src/daemon/task_collab_review_evidence.rs",
+    "target_symbol": "read_evidence_bytes",
+    "check_items": "1) 复用已有 R1 可信根、哈希和错误语义，把一次性全读改为真实限流。仅复用必要原语，不动 apply、close 和 R1 裁定。\n2) 本步只改 rust_ext/src/daemon/task_collab_review_evidence.rs，提交前核差异并记录证据。\n3) 以本卡 AC 全集和 AC-G1 至 G3 验收。"
+  },
+  {
+    "action": "implement",
+    "target_file": "rust_ext/src/daemon/task_collab_review_evidence_pin.rs",
+    "target_symbol": "PreparedEvidence",
+    "check_items": "1) 新增同级证据模块，迁移 lifecycle 的私有 R2 类型、版本、归档、归属、幂等逻辑。句柄字段私有，暴露最小 prepare/填充/提交前复核接口。\n2) 本步只改 rust_ext/src/daemon/task_collab_review_evidence_pin.rs，提交前核差异并记录证据。\n3) 以本卡 AC 全集和 AC-G1 至 G3 验收。"
+  },
+  {
+    "action": "implement",
+    "target_file": "rust_ext/src/daemon/task_collab.rs",
+    "target_symbol": "task_collab_lifecycle",
+    "check_items": "1) 在现有模块声明处挂载证据模块，复用事务及事件存取。不得改全局 dedup 语义或通用 RPC。\n2) 本步只改 rust_ext/src/daemon/task_collab.rs，提交前核差异并记录证据。\n3) 以本卡 AC 全集和 AC-G1 至 G3 验收。"
+  },
+  {
+    "action": "fix",
+    "target_file": "rust_ext/src/daemon/task_collab_lifecycle.rs",
+    "target_symbol": "handle_task_report",
+    "check_items": "1) 同文件串行修改 handle_task_report、handle_task_handoff，移出原 R2 实现，授权后识别重放再固定证据。保留 R4 接点、R1 原始约束。\n2) 本步只改 rust_ext/src/daemon/task_collab_lifecycle.rs，提交前核差异并记录证据。\n3) 以本卡 AC 全集和 AC-G1 至 G3 验收。"
+  },
+  {
+    "action": "test",
+    "target_file": "rust_ext/src/daemon/task_collab_tests_evidence_pin.rs",
+    "target_symbol": "test_handoff_evidence_drift_rejected",
+    "check_items": "1) 新建 evidence_pin 测试模块。迁入九例、八个 r2exec_* 助手和序列，保留原语义并加强伪负例。需要共享的夹具仅限测试域。\n2) 本步只改 rust_ext/src/daemon/task_collab_tests_evidence_pin.rs，提交前核差异并记录证据。\n3) 以本卡 AC 全集和 AC-G1 至 G3 验收。"
+  },
+  {
+    "action": "test",
+    "target_file": "rust_ext/src/daemon/task_collab_tests_evidence_pin_cases.rs",
+    "target_symbol": "evidence_pin_cases",
+    "check_items": "1) 独立增量测试。覆盖边界、归属、竞态、故障、跨重启重放与恢复。不以手工插入预期事件替代真实 report/handoff 写入。\n2) 本步只改 rust_ext/src/daemon/task_collab_tests_evidence_pin_cases.rs，提交前核差异并记录证据。\n3) 以本卡 AC 全集和 AC-G1 至 G3 验收。"
+  },
+  {
+    "action": "test",
+    "target_file": "rust_ext/src/daemon/task_collab_tests.rs",
+    "target_symbol": "core",
+    "check_items": "1) 只声明兄弟模块 evidence_pin 和 evidence_pin_cases，保留 core、support、verdict_gate、gate。\n2) 本步只改 rust_ext/src/daemon/task_collab_tests.rs，提交前核差异并记录证据。\n3) 以本卡 AC 全集和 AC-G1 至 G3 验收。"
+  },
+  {
+    "action": "test",
+    "target_file": "rust_ext/src/daemon/task_collab_tests_core.rs",
+    "target_symbol": "test_r2_report_and_handoff_pin_positive",
+    "check_items": "1) 只移除已迁出的 R2 尾段及专属导入。校验九项一一映射、原前缀和 R5 五项不变，执行最终集成验收。\n2) 本步只改 rust_ext/src/daemon/task_collab_tests_core.rs，提交前核差异并记录证据。\n3) 以本卡 AC 全集和 AC-G1 至 G3 验收。"
+  }
+]

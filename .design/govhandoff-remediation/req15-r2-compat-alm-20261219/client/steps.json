@@ -1,0 +1,14 @@
+[
+  {
+    "action": "fix",
+    "target_file": "rust_ext/src/daemon/task_prompt/handler.rs",
+    "target_symbol": "compile",
+    "check_items": "1) 只在 guard 后、严格 parse_request 前区分可信传输语义与业务字段。仅消费现有客户端生成的精确 client_class=test 标记，保持业务字段白名单。\n2) 本步只改 rust_ext/src/daemon/task_prompt/handler.rs，提交前核差异并记录证据。\n3) 以本卡 AC 全集和 AC-G1 至 G3 验收。"
+  },
+  {
+    "action": "test",
+    "target_file": "rust_ext/src/daemon/task_prompt/rpc_tests.rs",
+    "target_symbol": "task_prompt_rpc_rejects_unknown_fields",
+    "check_items": "1) 扩展严格请求和分类对照，测试必须走实际 compile 入口。覆盖隔离端到端场景并归档真实 CLI、MCP 和 split 调用回执。\n2) 本步只改 rust_ext/src/daemon/task_prompt/rpc_tests.rs，提交前核差异并记录证据。\n3) 以本卡 AC 全集和 AC-G1 至 G3 验收。"
+  }
+]
