@@ -9,6 +9,10 @@ use super::*;
 // 本文件只保留调用点；handoff 重放识别先于 R2 钉扎（design-02 §4.4 语义 4）。
 use super::task_collab_review_evidence_pin::{pin_handoff_evidence, pin_report_evidence};
 
+// AC-5（T-1797761922369-afb011f7）：私有精确重放助手，lifecycle 局部 path 引入（子模块，不进入公共模块面）。
+#[path = "task_collab_evidence_replay.rs"]
+mod task_collab_evidence_replay;
+
 impl TaskCollabStore {
     /// Report 的 review input snapshot 必须由任务不可变 workspace binding 所指向
     /// 的 daemon registry 发布。仅接受字符串非空会让客户端伪造 snapshot_id，导致
@@ -131,9 +135,7 @@ impl TaskCollabStore {
         peer: PeerCredential,
         params: &Value,
     ) -> Result<Value, DaemonRpcError> {
-        if let Some(cached) = self.check_dedup(params) {
-            return Ok(cached);
-        }
+        // AC-5（T-1797761922369-afb011f7）：授权前 check_dedup 内存缓存已移除（无载荷比对/重启即失/跨身份可读他人回执），精确重放改为授权后按 task_events 持久账本判定（见下方重放段）。
         let task_id = params
             .get("task_id")
             .and_then(|v| v.as_str())
@@ -251,6 +253,21 @@ impl TaskCollabStore {
             ));
         }
         self.validate_report_snapshot_authority(&tx, task_id, snapshot_id)?;
+
+        // AC-5（S-e2c80edc）：授权后、任何写动作与钉扎前按持久账本精确重放；
+        // 命中即原样返回原回执（事务回滚、不重复归属），异载荷/跨身份结构化拒绝。
+        if let Some(req_id) = requested_report_request_id.as_deref() {
+            let scope = task_collab_evidence_replay::ReportReplayScope {
+                task_id, request_id: req_id, summary: &summary,
+                evidence_path, evidence_hash, snapshot_id, step_id,
+                actor_identity: &owner_key, agent_session_id: &agent_session_id,
+                role: identity.as_ref().map(|id| id.role.as_str()).unwrap_or(""),
+            };
+            if let task_collab_evidence_replay::ReplayOutcome::Replay(original) =
+                task_collab_evidence_replay::report_replay_outcome(&tx, &scope)? {
+                return Ok(original);
+            }
+        }
 
         let current_status: String = tx
             .query_row(
@@ -744,7 +761,7 @@ impl TaskCollabStore {
             remediation_step_id_created.map(Value::String).unwrap_or(Value::Null),
         );
         let val = Value::Object(res);
-        self.save_dedup(params, &val);
+        // AC-5：回执持久化即 task_events 'reported' 行（同事务），不再写内存缓存。
         Ok(val)
     }
 
@@ -1791,56 +1808,16 @@ impl TaskCollabStore {
             Value::String(handoff_event_id.clone()),
         );
 
-        // 重放识别（先于钉扎）：逐字段比对 base envelope——持久 envelope 在
-        // 钉扎后含 evidence_versions，不能做全对象相等比较。
-        {
-            let mut existing = tx.prepare(
-                "SELECT event_id, reason FROM task_events WHERE task_id = ?1 AND reason_code = 'handoff_structured' ORDER BY event_id DESC",
-            ).map_err(|e| DaemonRpcError::internal_error(format!("查询 handoff ledger 失败: {}", e)))?;
-            let rows = existing
-                .query_map(params![task_id], |row| {
-                    Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
-                })
-                .map_err(|e| {
-                    DaemonRpcError::internal_error(format!("读取 handoff ledger 失败: {}", e))
-                })?;
-            for row in rows {
-                let (event_id, raw) = row.map_err(|e| {
-                    DaemonRpcError::internal_error(format!("读取 handoff 事件失败: {}", e))
-                })?;
-                let previous: Value = serde_json::from_str(&raw).map_err(|_| {
-                    DaemonRpcError::new(
-                        "E_REQUEST_ID_REUSE_MISMATCH",
-                        "handoff 账本存在不可解析的历史记录，拒绝歧义重放判定",
-                    )
-                })?;
-                if previous.get("request_id").and_then(|v| v.as_str()) == Some(request_id.as_str())
-                {
-                    let base_matches = envelope
-                        .iter()
-                        .all(|(key, value)| previous.get(key) == Some(value));
-                    if base_matches {
-                        let mut replay = Map::new();
-                        replay.insert("task_id".to_string(), Value::String(task_id.clone()));
-                        replay.insert("status".to_string(), Value::String(current_status.clone()));
-                        replay.insert("event_id".to_string(), Value::Number(event_id.into()));
-                        replay.insert(
-                            "remediation_step_id".to_string(),
-                            previous
-                                .get("remediation_step_id")
-                                .cloned()
-                                .unwrap_or(Value::Null),
-                        );
-                        replay.insert("replayed".to_string(), Value::Bool(true));
-                        return Ok(Value::Object(replay));
-                    }
-                    return Err(DaemonRpcError::new(
-                        "E_REQUEST_ID_REUSE_MISMATCH",
-                        "handoff request_id 参数冲突",
-                    ));
-                }
-            }
-            drop(existing);
+        // 重放识别（先于钉扎）：AC-5 助手按持久账本+身份+base envelope 逐字段比对；
+        // 回执 status 取账本 to_status（首写状态），不以当前状态冒充原回执。
+        let replay_scope = task_collab_evidence_replay::HandoffReplayScope {
+            task_id: &task_id, request_id: &request_id, base_envelope: &envelope,
+            actor_identity: &owner_key,
+            agent_session_id: &identity.session_id, role: &identity.role,
+        };
+        if let task_collab_evidence_replay::ReplayOutcome::Replay(original) =
+            task_collab_evidence_replay::handoff_replay_outcome(&tx, &replay_scope)? {
+            return Ok(original);
         }
 
         // ===================================================================

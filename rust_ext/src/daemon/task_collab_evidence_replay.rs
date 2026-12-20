@@ -161,11 +161,13 @@ pub(crate) fn report_replay_outcome(
     };
 
     // 原回执只由账本行权威复原；status 取该行 to_status（首写时的结果状态），
-    // 绝不以当前任务状态冒充（AC-5：不以当前状态代替原回执）。
+    // 绝不以当前任务状态冒充（AC-5：不以当前状态代替原回执）。event_id 指向
+    // 首写事件，供审计追溯。
     let mut receipt = Map::new();
     receipt.insert("task_id".to_string(), json!(scope.task_id));
     receipt.insert("status".to_string(), json!(first.to_status));
     receipt.insert("request_id".to_string(), json!(scope.request_id));
+    receipt.insert("event_id".to_string(), json!(first.event_id));
     if !first.snapshot_id.is_empty() {
         receipt.insert("snapshot_id".to_string(), json!(first.snapshot_id));
     }
