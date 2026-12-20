@@ -6995,5 +6995,37 @@
     "note": "用户有条件接收测试文件。裁决前补验缺口、证据更新、凭据落盘及测试客户端兼容性见同目录 deviations.md。关单后补验，合并后 76/76，已回收 R1-D 工作树。未刷新或发布。",
     "recorded_by": "Codex Team Lead",
     "recorded_at": "2026-12-19T10:15:56.855965-08:00"
+  },
+  "t1797728137302_a94ff5c0_step1": {
+    "task_id": "T-1797728137302-a94ff5c0",
+    "step_id": "S-1797728480526-3c5ffaec",
+    "commit_id": "5542be623afb615765d75edec3a7bd203f5f745f",
+    "status": "integrated",
+    "scope": "rust_ext/src/daemon/task_prompt/handler.rs",
+    "report_request_id": "req-client-exec-report-abcc180bcbc2",
+    "review_verdict_id": "V-08803b5a226b98efa82000eb",
+    "evidence_path": "C:/Users/wanpi/.codex/visualizations/2026/12/09/01a25a3e-2bb8-7f72-8c0d-c1d197dc56c8/req15-r2-compat-alm-20261219/integration/client/integration.md",
+    "evidence_sha256": "ef6dce1fb2c2a09003b64209f78eabf133c5075334a2cca49639c2ad20156be7",
+    "base_commit": "1a95b3f777abda7b893e1e6f0dbd43f11df94dbc",
+    "merge_commit": "2cd374d1f990f393e1e12ea30cf3c78509dacca7",
+    "note": "用户有条件接收。AC-4 关单后独立补验 15/15，主线复跑 162/162，二进制差异见集成记录。未发布。",
+    "recorded_by": "Codex Team Lead",
+    "recorded_at": "2026-12-20T02:17:13.517287-08:00"
+  },
+  "t1797728137302_a94ff5c0_step2": {
+    "task_id": "T-1797728137302-a94ff5c0",
+    "step_id": "S-1797728480526-3c6082dc",
+    "commit_id": "2e2392912fc4c0e1bcdbf5af2c437e13bbd7c174",
+    "status": "integrated",
+    "scope": "rust_ext/src/daemon/task_prompt/rpc_tests.rs",
+    "report_request_id": "req-client-exec-report-2f67f79237f0",
+    "review_verdict_id": "V-08803b5a226b98efa82000eb",
+    "evidence_path": "C:/Users/wanpi/.codex/visualizations/2026/12/09/01a25a3e-2bb8-7f72-8c0d-c1d197dc56c8/req15-r2-compat-alm-20261219/integration/client/integration.md",
+    "evidence_sha256": "ef6dce1fb2c2a09003b64209f78eabf133c5075334a2cca49639c2ad20156be7",
+    "base_commit": "1a95b3f777abda7b893e1e6f0dbd43f11df94dbc",
+    "merge_commit": "2cd374d1f990f393e1e12ea30cf3c78509dacca7",
+    "note": "用户有条件接收。AC-4 关单后独立补验 15/15，主线复跑 162/162，二进制差异见集成记录。未发布。",
+    "recorded_by": "Codex Team Lead",
+    "recorded_at": "2026-12-20T02:17:13.517637-08:00"
   }
 }
