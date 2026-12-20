@@ -615,6 +615,112 @@ fn test_case_replay_after_store_reopen() {
         0,
         "重放不产生归属事件"
     );
+    // ---- X5：重启后同 request_id 异载荷 → 结构化拒绝（持久语义不随进程丢失）。
+    let mut mismatch = handoff.clone();
+    mismatch["reason"] = Value::String("case reopen tampered payload".into());
+    let err = store2
+        .handle_task_handoff(peer.clone(), &mismatch)
+        .unwrap_err();
+    assert_eq!(
+        err.code, "E_REQUEST_ID_REUSE_MISMATCH",
+        "重启后同 id 异载荷仍 fail-closed"
+    );
+    assert_eq!(r2case_pin_count(&store2, "T-CASE-REOPEN"), 1, "拒绝不追加");
+    // ---- X9（handoff 侧）：跨身份被租约 identity 校验先于重放拦截
+    //（fail-closed 更早）；重放层身份三元组比对由下方 report 侧完整验证。
+    let mut cross = handoff.clone();
+    let mut cross_identity = r2case_identity("reviewer");
+    cross_identity["session_id"] = Value::String("r2case-sess-other".into());
+    cross["identity"] = cross_identity;
+    assert!(
+        store2.handle_task_handoff(peer.clone(), &cross).is_err(),
+        "跨身份 handoff 必须被拒（租约校验先于重放）"
+    );
+    assert_eq!(r2case_pin_count(&store2, "T-CASE-REOPEN"), 1, "拒绝不追加");
+
+    // ---- AC-2/5/6：report 持久精确重放矩阵（独立任务，重启前后对照）。
+    let (_dir2, store3, ws_id2, sha2) =
+        r2case_seed_archive("T-CASE-REOPEN-RP", "in_progress", true);
+    {
+        let conn = store3.conn.lock().unwrap();
+        r2case_insert_boundary(&conn, ws_id2, 1_700_000_100.0);
+    }
+    let report_params = serde_json::json!({
+        "task_id": "T-CASE-REOPEN-RP", "step_id": "T-CASE-REOPEN-RP-s1",
+        "summary": "case reopen report", "success": true,
+        "snapshot_id": "snap-case-reopen-rp",
+        "evidence_path": "evidence/r2/round.md",
+        "evidence_hash": format!("sha256:{sha2}"),
+        "request_id": "req-case-reopen-rp",
+        "identity": r2case_identity("executor"),
+        "agent_session_id": "r2case-sess",
+    });
+    let first_report = store3
+        .handle_task_report(peer.clone(), &report_params)
+        .unwrap();
+    assert_eq!(
+        first_report.get("replayed"),
+        None,
+        "fresh report 回执不带 replayed 字段（形状不变）"
+    );
+    let first_report_event: i64 = {
+        let conn = store3.conn.lock().unwrap();
+        conn.query_row(
+            "SELECT event_id FROM task_events \
+             WHERE task_id = 'T-CASE-REOPEN-RP' AND reason_code = 'reported' \
+             ORDER BY event_id ASC LIMIT 1",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap()
+    };
+    // 模拟 daemon 重启：drop 全部内存状态后按同一路径重建 store
+    let db_path2 = _dir2.path().join("r2exec.db");
+    drop(store3);
+    let store4 = TaskCollabStore::new(&db_path2)
+        .unwrap()
+        .with_clock(Arc::new(AuthoritativeClock::new()));
+    let replay_report = store4
+        .handle_task_report(peer.clone(), &report_params)
+        .unwrap();
+    assert_eq!(
+        replay_report["replayed"], true,
+        "report 重启后同 id 同载荷复用原回执（AC-5 持久重放）"
+    );
+    assert_eq!(
+        replay_report["event_id"], first_report_event,
+        "report 重放回执指向原 reported 事件"
+    );
+    assert_eq!(
+        r2case_attributed_count(&store4, "T-CASE-REOPEN-RP"),
+        0,
+        "report 重放不产生归属事件"
+    );
+    // X5：重启后同 id 异载荷 report → 拒绝。
+    let mut bad_report = report_params.clone();
+    bad_report["summary"] = Value::String("case reopen tampered summary".into());
+    let err = store4
+        .handle_task_report(peer.clone(), &bad_report)
+        .unwrap_err();
+    assert_eq!(
+        err.code, "E_REQUEST_ID_REUSE_MISMATCH",
+        "重启后同 id 异载荷 report fail-closed"
+    );
+    // X9（report 侧）：同 peer（claim 所有者一致）不同 agent_session_id
+    //（identity.session_id 与 agent_session_id 一致地更换，通过参数一致性校验，
+    // 到达重放层）→ 重放层身份三元组比对拒绝，跨身份读他人回执不可行。
+    let mut cross_report = report_params.clone();
+    let mut cross_identity = r2case_identity("executor");
+    cross_identity["session_id"] = Value::String("r2case-sess-other".into());
+    cross_report["identity"] = cross_identity;
+    cross_report["agent_session_id"] = Value::String("r2case-sess-other".into());
+    let err = store4
+        .handle_task_report(peer.clone(), &cross_report)
+        .unwrap_err();
+    assert_eq!(
+        err.code, "E_REQUEST_ID_REUSE_MISMATCH",
+        "跨身份（session 不同）report 重放被拒（X9）"
+    );
 }
 
 /// X3 并发：两线程并发同证据（同路径同哈希）不同 request_id 的 handoff——
@@ -687,4 +793,109 @@ fn test_case_concurrent_handoff_same_evidence() {
         .unwrap();
     assert_eq!(pin_count, 1, "并发同证据恰一者钉扎");
     assert_eq!(attributed_count, 1, "另一者归属复用");
+}
+
+/// X6 读中增长（静态投影）：归档现有对象比声明内容长（验证过程中被追加的
+/// 终态）→ 尺寸预检不符 → E_EVIDENCE_ARCHIVE_CONFLICT，整体拒绝、现有对象
+/// 原样保留、零钉扎、状态不推进。
+#[test]
+fn test_case_archive_read_grow_rejected() {
+    let (_dir, store, ws_id, sha) = r2case_seed_archive("T-CASE-GROW", "review", false);
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    {
+        let conn = store.conn.lock().unwrap();
+        r2case_insert_boundary(&conn, ws_id, 1_700_000_100.0);
+        let identity = r2case_identity("reviewer");
+        r2case_insert_verdict(
+            &conn,
+            "V-CASE-GROW",
+            "T-CASE-GROW",
+            "pass",
+            1_700_000_200.0,
+            &identity,
+            ws_id,
+            "",
+        );
+    }
+    r2case_seed_lease(&store, "T-CASE-GROW", ws_id, "tok-case-grow", 1, "reviewer");
+    let archive_rel = "evidence-archive/T-CASE-GROW/v1/evidence/r2/round.md";
+    let abs = _dir.path().join(archive_rel);
+    std::fs::create_dir_all(abs.parent().unwrap()).unwrap();
+    let mut grown = b"controlled evidence bytes v1".to_vec();
+    grown.extend_from_slice(b" + appended during read");
+    std::fs::write(&abs, &grown).unwrap();
+    let handoff = serde_json::json!({
+        "task_id": "T-CASE-GROW", "from_role": "reviewer", "outcome": "reviewer_pass",
+        "next_role": "adjudicator", "next_action": "adjudicate", "reason": "case grow",
+        "independence_requirement": "required", "request_id": "req-case-grow-1",
+        "step_id": Value::Null, "report_request_id": "req-case-grow-report",
+        "evidence_path": "evidence/r2/round.md", "evidence_hash": format!("sha256:{sha}"),
+        "identity": r2case_identity("reviewer"),
+        "lease_token": "tok-case-grow", "fencing_counter": 1,
+    });
+    let err = store.handle_task_handoff(peer, &handoff).unwrap_err();
+    assert_eq!(
+        err.code, "E_EVIDENCE_ARCHIVE_CONFLICT",
+        "归档对象尺寸与声明不符（读中增长终态）→ 冲突拒绝"
+    );
+    assert_eq!(r2case_pin_count(&store, "T-CASE-GROW"), 0, "零钉扎");
+    assert_eq!(
+        std::fs::read(&abs).unwrap(),
+        grown,
+        "现有对象原样保留（不被截断、不误删）"
+    );
+    let conn = store.conn.lock().unwrap();
+    let status: String = conn
+        .query_row(
+            "SELECT status FROM tasks WHERE id = 'T-CASE-GROW'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(status, "review", "拒绝不推进状态");
+}
+
+/// X1 路径形式：裸名与 `./裸名` 即使文件存在且哈希正确也拒绝
+/// （E_REVIEW_EVIDENCE_PATH_INVALID），不得以「缺件」代替裸名拒绝
+/// （P3-D 24288 教训）。
+#[test]
+fn test_case_declared_path_forms_rejected() {
+    let (_dir, store, ws_id, sha) = r2case_seed_archive("T-CASE-PATH", "review", false);
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    {
+        let conn = store.conn.lock().unwrap();
+        r2case_insert_boundary(&conn, ws_id, 1_700_000_100.0);
+        let identity = r2case_identity("reviewer");
+        r2case_insert_verdict(
+            &conn,
+            "V-CASE-PATH",
+            "T-CASE-PATH",
+            "pass",
+            1_700_000_200.0,
+            &identity,
+            ws_id,
+            "",
+        );
+    }
+    r2case_seed_lease(&store, "T-CASE-PATH", ws_id, "tok-case-path", 1, "reviewer");
+    let base = serde_json::json!({
+        "task_id": "T-CASE-PATH", "from_role": "reviewer", "outcome": "reviewer_pass",
+        "next_role": "adjudicator", "next_action": "adjudicate", "reason": "case path",
+        "independence_requirement": "required", "request_id": "req-case-path-base",
+        "step_id": Value::Null, "report_request_id": "req-case-path-report",
+        "evidence_path": "evidence/r2/round.md", "evidence_hash": format!("sha256:{sha}"),
+        "identity": r2case_identity("reviewer"),
+        "lease_token": "tok-case-path", "fencing_counter": 1,
+    });
+    for bad in ["round.md", "./round.md"] {
+        let mut h = base.clone();
+        h["request_id"] = Value::String(format!("req-case-path-form-{bad}"));
+        h["evidence_path"] = Value::String(bad.into());
+        let err = store.handle_task_handoff(peer.clone(), &h).unwrap_err();
+        assert_eq!(
+            err.code, "E_REVIEW_EVIDENCE_PATH_INVALID",
+            "裸名/./裸名即使存在且哈希正确也拒绝: {bad}"
+        );
+    }
+    assert_eq!(r2case_pin_count(&store, "T-CASE-PATH"), 0, "零钉扎");
 }
