@@ -6,6 +6,9 @@
 //! 职责（RP-05 卡冻结 scope，仅此而已）：
 //! - §4.1 严格 request schema：只接受 `task_id`（必填）与可选
 //!   `expected_workspace_instance_id`；未知/禁用字段 fail closed；
+//!   唯一例外见 `strip_client_class_transport_marker`：guard 消费分类后、
+//!   严格 parse_request 前，仅剥除显式测试客户端注入的精确 `test` 传输
+//!   标记（CLIENT-CLASS 卡），业务字段白名单不扩张；
 //! - §4.1-5 workspace 自解析：真实 workspace 从 task 不可变 binding 行
 //!   （`workspace_capture_id`）读取，客户端不得选择 workspace 或合成 ID；
 //! - §4.2 workspace guard：caller assertion 仅用于过期检测，mismatch →
@@ -51,6 +54,41 @@ pub const CAPABILITY_SCHEMA_VERSION: &str = "role_prompt_capability_v1";
 pub const E_TASK_PROMPT_TASK_ID_REQUIRED: &str = "E_TASK_PROMPT_TASK_ID_REQUIRED";
 /// §4.2/§10.2：optional caller guard 过期（retry: after_authority_refresh）。
 pub const E_TASK_PROMPT_AUTHORITY_MISMATCH: &str = "E_TASK_PROMPT_AUTHORITY_MISMATCH";
+
+/// 传输元数据字段名（CLIENT-CLASS 卡）：与
+/// `guards::test_client_guard::CLIENT_CLASS_PARAM` 同名的 params 顶层
+/// 扁平化形态。分类语义只归 guard；本模块只消费既有客户端标记。
+const CLIENT_CLASS_TRANSPORT_PARAM: &str = "client_class";
+
+/// 现有客户端（`server/daemon_client.py::_apply_client_class`）在显式测试
+/// 模式下注入 params 顶层的唯一标记值（精确字符串，无大小写/空白变体）。
+const CLIENT_CLASS_TRANSPORT_TEST: &str = "test";
+
+/// 剥除显式测试客户端注入的传输元数据（CLIENT-CLASS 卡）。
+///
+/// `dispatch_inner` 入口的 `test_client_guard` 已在 handler 之前消费
+/// `client_class` 完成客户端分类（分类在 guard 前完整可见，剥除不参与
+/// 任何授权/路由/hash 判定）；本函数只在严格 `parse_request` 之前剥除
+/// 「精确字符串 `test`」的既有客户端传输标记，使业务字段白名单保持
+/// parse_request 两字段契约不变：
+/// - 缺标记：原样返回（原行为）；
+/// - 其他值（`production`、大小写/拼写变化、非字符串）：原样返回，
+///   由 `parse_request` 按 spec §4.1-3 fail closed；
+/// - 非 object params：原样返回（由 `parse_request` 拒绝）。
+fn strip_client_class_transport_marker(params: &Value) -> Value {
+    let obj = match params.as_object() {
+        Some(obj) => obj,
+        None => return params.clone(),
+    };
+    match obj.get(CLIENT_CLASS_TRANSPORT_PARAM) {
+        Some(Value::String(value)) if value == CLIENT_CLASS_TRANSPORT_TEST => {
+            let mut business = obj.clone();
+            business.remove(CLIENT_CLASS_TRANSPORT_PARAM);
+            Value::Object(business)
+        }
+        _ => params.clone(),
+    }
+}
 
 /// 严格解析 §4.1 request schema。
 struct CompileRequest {
@@ -261,7 +299,12 @@ fn rfc3339_now() -> String {
 /// `conn` 由 dispatch 薄层经 `with_conn` 提供的只读 closure 传入——
 /// 全部读操作在同一 connection/同一 snapshot 上完成；本函数零写入。
 pub fn compile(conn: &Connection, params: &Value) -> Result<Value, DaemonRpcError> {
-    let req = parse_request(params)?;
+    // CLIENT-CLASS：guard（dispatch_inner）已在 handler 之前消费 client_class
+    // 完成客户端分类；此处仅在严格 parse_request 前剥除显式测试客户端的
+    // 精确 `test` 传输标记，业务字段白名单（task_id /
+    // expected_workspace_instance_id）不扩张。
+    let business_params = strip_client_class_transport_marker(params);
+    let req = parse_request(&business_params)?;
 
     // §11.3：capability 未启用 → public RPC fail closed（不合成 bundle）。
     if !capability_enabled() {
