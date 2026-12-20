@@ -17,9 +17,10 @@
 //!    单 workspace+task 已提交唯一归档对象累计 64 MiB（精确同物理对象只计
 //!    一次）；流式读取最多限额+1 字节；配额检查与钉扎事件同一写事务（提交
 //!    事务内防并发超额）。旧合法证据保持可受控流式核验，不强加新写配额。
-//! 4. 同目录唯一临时文件（排他创建）→ 原子发布；账本感知冲突（已提交异哈希
-//!    → E_EVIDENCE_ARCHIVE_CONFLICT；未引用孤儿不生效、不可误删、允许重试
-//!    覆盖）；同内容并发只形成一个版本。
+//! 4. 同目录唯一临时文件（排他创建）→ 原子不覆盖发布（hard_link，目标存在
+//!    即失败）；账本感知冲突（已提交异哈希 → E_EVIDENCE_ARCHIVE_CONFLICT）；
+//!    未引用孤儿不生效、不可误删，异内容孤儿同样拒绝并原样保留（AC-R）；
+//!    同内容验真复用与本次归属分离；同内容并发只形成一个版本。
 //! 5. 同路径同哈希 → 字节与归档复用（不新建版本、不重复归档），但必须另写
 //!    本次归属记录（evidence_attributed，与 evidence_pinned 版本记录分离，
 //!    不污染 r2_load_revisions 版本枚举）；跨动作/角色另记本次已核归属，
@@ -584,16 +585,23 @@ fn r2_insert_evidence_attribution_event(
 /// 账本感知冲突判定（事务内、触 FS 之前）：
 /// - (task_id, archive_path) 已提交 pin 且 sha256 不同 → E_EVIDENCE_ARCHIVE_CONFLICT；
 /// - 已提交且 sha256 相同 → 复用路径，不重复写（归属由调用方另记）；
-/// - 无已提交事件（未引用孤儿）→ 不触发 conflict，允许发布覆盖（重试不被
-///   失败事务的不同内容错误占位；孤儿不可误删，仅按发布语义替换）。
+/// - 无已提交事件（未引用孤儿）：同内容验真复用；异内容拒绝并原样保留
+///   （不覆盖、不误删、不沿用为有效 pin——AC-R 整改）。
 ///
-/// 原子发布：同目录唯一临时文件（create_new 排他创建，名字含 pid+序号）→
-/// 写入全部字节 → rename 为最终对象（排他不覆盖语义由账本判定保证；对孤儿
-/// 允许覆盖）。已存在物理对象同哈希复用不重写；异哈希且未提交（孤儿）允许
-/// 覆盖——尺寸不同直接判定异哈希（避免无界读），同尺寸经 R1 有界读约定比对。
+/// 已存在物理对象（含未引用孤儿）：
+/// - 尺寸不同、内容不符或无法验真（不可读/超限/逃逸/并发删除）→
+///   E_EVIDENCE_ARCHIVE_CONFLICT，现有对象原样保留，本次请求整体失败、
+///   不产生任何事件；
+/// - 同尺寸且经 R1 有界读约定比对同内容 → 复用，不重写。
+///
+/// 原子不覆盖发布：同目录唯一临时文件（create_new 排他创建，名字含 pid+序号）
+/// → 写入全部字节 → hard_link 到最终对象（目标存在即失败，绝不覆盖既有文件，
+/// 消除 rename 替换语义的覆盖窗口）→ 删除临时文件。hard_link 报目标已存在
+///（exists 检查后的并发窗口）：验真同内容 → 复用；异内容 → 冲突并保留现有对象。
 ///
 /// 回滚语义明示：归档 I/O 发生在写事务调用期间，文件系统不随数据库回滚；
-/// 事务失败残留的磁盘孤儿 ≠ 生效 pin（账本为权威），重试按账本判定。
+/// 事务失败残留的磁盘孤儿 ≠ 生效 pin（账本为权威），重试按账本判定；
+/// 异内容孤儿拒绝后原样保留，等待治理处置，不得由后续发布静默替换。
 fn r2_archive_bytes(
     tx: &Transaction<'_>,
     task_id: &str,
@@ -617,26 +625,21 @@ fn r2_archive_bytes(
         // 已提交同哈希：复用，不重复写
         return Ok(());
     }
-    // 2) 已存在物理对象：同哈希复用不重写；异哈希且未提交（孤儿）允许覆盖
+    // 2) 已存在物理对象：同内容验真复用；异内容（含未引用孤儿）拒绝并保留
     let archive_abs = root.join(archive_rel);
     if archive_abs.exists() {
-        if let Ok(meta) = std::fs::metadata(&archive_abs) {
-            if meta.len() == bytes.len() as u64 {
-                // 同尺寸才可能同哈希；经 R1 有界读约定（最多限额+1 字节）
-                let archive_ref = EvidenceRef {
-                    origin: "archive_orphan_check".to_string(),
-                    path: archive_rel.to_string(),
-                    sha256: actual.clone(),
-                };
-                if let Ok(existing) = read_evidence_bytes(root, &archive_ref) {
-                    if existing.as_slice() == bytes {
-                        return Ok(());
-                    }
-                }
-            }
+        if r2_archive_object_matches(root, archive_rel, &actual, bytes) {
+            return Ok(());
         }
+        return Err(r2_archive_conflict_error(
+            archive_rel,
+            &actual,
+            "已存在异内容对象且无已提交钉扎版本（未引用孤儿同样不可覆盖、\
+             不可误删、不沿用为有效 pin）",
+        ));
     }
-    // 3) 原子发布：同目录唯一临时文件（排他创建）→ 写入 → rename
+    // 3) 原子不覆盖发布：同目录唯一临时文件（排他创建）→ 写入 →
+    //    hard_link（目标存在即失败，不覆盖）→ 删除临时文件
     if let Some(parent) = archive_abs.parent() {
         std::fs::create_dir_all(parent).map_err(|e| {
             DaemonRpcError::new(
@@ -679,8 +682,25 @@ fn r2_archive_bytes(
         let _ = std::fs::remove_file(&tmp_path);
         return Err(e);
     }
-    match std::fs::rename(&tmp_path, &archive_abs) {
-        Ok(()) => Ok(()),
+    match std::fs::hard_link(&tmp_path, &archive_abs) {
+        Ok(()) => {
+            let _ = std::fs::remove_file(&tmp_path);
+            Ok(())
+        }
+        // 目标在本函数 exists 检查之后被并发创建：验真同内容 → 复用；
+        // 异内容 → 冲突并保留现有对象（不覆盖）。
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+            let _ = std::fs::remove_file(&tmp_path);
+            if r2_archive_object_matches(root, archive_rel, &actual, bytes) {
+                Ok(())
+            } else {
+                Err(r2_archive_conflict_error(
+                    archive_rel,
+                    &actual,
+                    "并发发布窗口内出现异内容对象（不可覆盖，现有对象原样保留）",
+                ))
+            }
+        }
         Err(e) => {
             let _ = std::fs::remove_file(&tmp_path);
             Err(DaemonRpcError::new(
@@ -689,6 +709,41 @@ fn r2_archive_bytes(
             ))
         }
     }
+}
+
+/// R2：验真已存在归档对象与本次字节是否同内容——尺寸预检（尺寸不同直接判
+/// 异内容，避免无界读）+ R1 有界读约定（最多限额+1 字节）逐字节比对。
+/// 读取失败（不可读/超限/逃逸/并发删除）视同不同内容：fail-closed，不覆盖。
+fn r2_archive_object_matches(
+    root: &std::path::Path,
+    archive_rel: &str,
+    actual_sha: &str,
+    bytes: &[u8],
+) -> bool {
+    let archive_abs = root.join(archive_rel);
+    let same_size = std::fs::metadata(&archive_abs)
+        .map(|m| m.len() == bytes.len() as u64)
+        .unwrap_or(false);
+    if !same_size {
+        return false;
+    }
+    let archive_ref = EvidenceRef {
+        origin: "archive_orphan_check".to_string(),
+        path: archive_rel.to_string(),
+        sha256: actual_sha.to_string(),
+    };
+    matches!(read_evidence_bytes(root, &archive_ref), Ok(existing) if existing.as_slice() == bytes)
+}
+
+/// R2：归档冲突结构化拒绝（统一错误码与可审计信息；不携带任何删除动作）。
+fn r2_archive_conflict_error(archive_rel: &str, actual_sha: &str, why: &str) -> DaemonRpcError {
+    DaemonRpcError::new(
+        "E_EVIDENCE_ARCHIVE_CONFLICT",
+        format!(
+            "归档冲突：{archive_rel} {why}；本次校验 sha256:{actual_sha}；\
+             归档受控不可覆盖，现有对象原样保留，整体拒绝、无部分事件"
+        ),
+    )
 }
 
 /// R2 核心：校验 + 钉扎 + 归档单条证据（含归属与幂等复用）。
