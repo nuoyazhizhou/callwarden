@@ -36,3 +36,4 @@ mod cascade;
 mod verdict_gate;
 #[path = "task_collab_tests_gate.rs"]
 mod gate;
+#[path = "task_collab_tests_receipt_proof.rs"] mod receipt_proof;
