@@ -188,6 +188,7 @@
       }
     },
     "report": {
+      "description": "report 对象外形（cw-gates/1）：PASS/FAIL/普通按项 INCOMPLETE 报告无顶层 reason；全局无效输入报告（status=INCOMPLETE 且 checks=[]）须顶层 reason=INVALID_INPUT；整批绑定漂移（status=STALE）须顶层 reason=BINDING_MISMATCH 且各已知检查项 status=STALE、reason=BINDING_MISMATCH。未知键仍拒绝（additionalProperties:false 不放宽）。判定语义与跨对象一致性由观察器语义层负责（docs/governance/gate-observer-v1.md 第 11 节）。",
       "type": "object",
       "additionalProperties": false,
       "required": ["version", "mode", "plan_sha256", "run_sha256", "status", "checks"],
@@ -197,6 +198,7 @@
         "plan_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
         "run_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
         "status": {"enum": ["PASS", "FAIL", "INCOMPLETE", "STALE"]},
+        "reason": {"$ref": "#/$defs/identifier"},
         "checks": {
           "type": "array",
           "items": {
@@ -214,7 +216,45 @@
           "type": "array",
           "items": {"type": "object"}
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"const": "STALE"}}, "required": ["status"]},
+          "then": {
+            "required": ["reason"],
+            "properties": {"reason": {"const": "BINDING_MISMATCH"}},
+            "checks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["check_id", "status", "reason"],
+                "properties": {
+                  "check_id": {"$ref": "#/$defs/identifier"},
+                  "status": {"const": "STALE"},
+                  "reason": {"const": "BINDING_MISMATCH"}
+                }
+              }
+            }
+          },
+          "else": {
+            "if": {
+              "properties": {
+                "status": {"const": "INCOMPLETE"},
+                "checks": {"type": "array", "maxItems": 0}
+              },
+              "required": ["status", "checks"]
+            },
+            "then": {
+              "required": ["reason"],
+              "properties": {"reason": {"const": "INVALID_INPUT"}}
+            },
+            "else": {
+              "properties": {"reason": {"not": {}}}
+            }
+          }
+        }
+      ]
     },
     "trace": {
       "type": "array",
