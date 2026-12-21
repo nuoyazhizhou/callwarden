@@ -1,0 +1,39 @@
+{
+  "version": "cw-gates/1",
+  "mode": "observe",
+  "binding": {
+    "workspace_instance_id": "sample-ws",
+    "task_id": "SYNTHETIC-TASK",
+    "step_ids": [
+      "s1"
+    ],
+    "contract_revision": 1,
+    "contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+    "baseline_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "candidate_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "artifact_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+    "review_round": 1,
+    "verdict_id": "sample-v",
+    "reviewer_pass_event_id": 101,
+    "environment_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+    "runner_version": "sample/1"
+  },
+  "plan_sha256": "34e85ee231ae645787d16430d279c95c2fcfcc46c6a1b675c1947849472b5036",
+  "attempt_id": "synthetic-01",
+  "files": {
+    "added.xml": "d3249e1c83a54e851b2a13bd21f01bb32c77fce3e38cf61bc53dc2ba79ec4300",
+    "base.txt": "b11b6cedffb5a33c665a78c4dcea67ea096d578ae82a7db1968cfd5e0ef4a2b3",
+    "candidate.txt": "65e5eab795ecd5affafa223cf2095a1e9a25e256cc1cbc49c3c26010b1034ed0",
+    "deny.json": "f2f0338b54e053b514f68a4db54f5c7c18415d3a1052897e99537df65dea61a0",
+    "frozen.txt": "e80b71cd14d3cbd65f4173abcbfcf01a545dbca32a72d575108b553a648cc96f",
+    "libtest.log": "1a0e5784a218f7b67b1d13e1786ed6a2584a162df2186280b0c5a7ed5abcc4fd",
+    "replay.json": "fdbd0c7d3f26be90f0b9ac4a905b86757c9f108bc113affd1c171050c70badec",
+    "required.xml": "61bf1089ab5438c479c5b80b6a8a3500147d3362c0bd0f4ce7dfec4cbd7b041b",
+    "trace.json": "859ba0fbcf8965958af749007945c7e42714d2b1b5a172cd8d54052ba5b7b2c6"
+  },
+  "exit_codes": {
+    "required.xml": 0,
+    "added.xml": 0,
+    "libtest.log": 0
+  }
+}

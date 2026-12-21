@@ -1,0 +1,18 @@
+[
+  {
+    "seq": 1,
+    "action": "attempt",
+    "task_id": "SYNTHETIC-TASK",
+    "step_id": "s1",
+    "round": 1,
+    "verdict_id": null
+  },
+  {
+    "seq": 2,
+    "action": "reject.missing_verdict",
+    "task_id": "SYNTHETIC-TASK",
+    "step_id": "s1",
+    "round": 1,
+    "verdict_id": null
+  }
+]

@@ -1,0 +1,13 @@
+{
+  "first": {
+    "event_id": 23,
+    "status": "in_progress",
+    "assignment_id": "a1"
+  },
+  "replay": {
+    "event_id": 23,
+    "status": "in_progress",
+    "assignment_id": "a1"
+  },
+  "extra_writes": 0
+}

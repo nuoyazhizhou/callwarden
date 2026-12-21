@@ -1,0 +1,26 @@
+[
+  {
+    "action": "implement",
+    "target_file": "docs/governance/gate-observer-v1.md",
+    "target_symbol": "新增",
+    "check_items": "1) AC-A1 以冻结接口为准，定义计划、采集索引、判定输出、信任边界、旧文字 gate 迁移方式、版本变更与无权威副作用。说明如何还原脱敏案例。\n2) 仅新增 docs/governance/gate-observer-v1.md，其余文件差异为零。\n3) 对照 interface/contract.md 与 a/test-plan.md，提交前留适用检查，最终版全 AC 验收。"
+  },
+  {
+    "action": "implement",
+    "target_file": "tests/fixtures/gate_observer_v1/schema.json",
+    "target_symbol": "新增",
+    "check_items": "1) AC-A2 建立 Draft 2020-12 自包含 schema，$defs 下至少 plan、run、report、trace、receipt；判别五类检查，明确必填、非法结构与语义校验边界。\n2) 仅新增 tests/fixtures/gate_observer_v1/schema.json，其余文件差异为零。\n3) 对照 interface/contract.md 与 a/test-plan.md，提交前留适用检查，最终版全 AC 验收。"
+  },
+  {
+    "action": "implement",
+    "target_file": "tests/fixtures/gate_observer_v1/history.json",
+    "target_symbol": "新增",
+    "check_items": "1) AC-A3 四张历史卡各含最小合成反例与对应正例，记录历史依据及预期原因。打包格式见 test-plan。禁止嵌入真实原件。\n2) 仅新增 tests/fixtures/gate_observer_v1/history.json，其余文件差异为零。\n3) 对照 interface/contract.md 与 a/test-plan.md，提交前留适用检查，最终版全 AC 验收。"
+  },
+  {
+    "action": "test",
+    "target_file": "tests/test_gate_observer_contract.py",
+    "target_symbol": "新增",
+    "check_items": "1) AC-A4 用冻结正例及负例验证 schema、交叉引用和历史样本可复原性。四组正反对照，独立测试不调用 B，不另写判定引擎。\n2) 仅新增 tests/test_gate_observer_contract.py，其余文件差异为零。\n3) 对照 interface/contract.md 与 a/test-plan.md，提交前留适用检查，最终版全 AC 验收。"
+  }
+]

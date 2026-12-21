@@ -1,0 +1,50 @@
+[
+  {
+    "seq": 1,
+    "action": "verdict.pass",
+    "task_id": "SYNTHETIC-TASK",
+    "step_id": "s1",
+    "round": 1,
+    "verdict_id": "sample-v"
+  },
+  {
+    "seq": 2,
+    "action": "reviewer_pass",
+    "task_id": "SYNTHETIC-TASK",
+    "step_id": "s1",
+    "round": 1,
+    "verdict_id": "sample-v"
+  },
+  {
+    "seq": 3,
+    "action": "accepted",
+    "task_id": "SYNTHETIC-TASK",
+    "step_id": "s1",
+    "round": 1,
+    "verdict_id": "sample-v"
+  },
+  {
+    "seq": 4,
+    "action": "readback",
+    "task_id": "SYNTHETIC-TASK",
+    "step_id": "s1",
+    "round": 1,
+    "verdict_id": "sample-v"
+  },
+  {
+    "seq": 5,
+    "action": "apply",
+    "task_id": "SYNTHETIC-TASK",
+    "step_id": "s1",
+    "round": 1,
+    "verdict_id": "sample-v"
+  },
+  {
+    "seq": 6,
+    "action": "close",
+    "task_id": "SYNTHETIC-TASK",
+    "step_id": "s1",
+    "round": 1,
+    "verdict_id": "sample-v"
+  }
+]

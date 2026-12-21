@@ -1,0 +1,22 @@
+[
+  {
+    "task_id": "T-1797728137302-c2cc69ac",
+    "source": "req15-r2-compat-alm-20261219/integration/r2/hold.md",
+    "sha256": "99af38a83c37e0666c475138a2c0f86e98922a8f0a6a26f45cc8cae66b530121"
+  },
+  {
+    "task_id": "T-1797728137302-da9c9422",
+    "source": "req15-r2-compat-alm-20261219/integration/alm/hold.md",
+    "sha256": "9378f2227b2aadbf299876f65994e8de5c28434a7cf6a351a168af9d5578bde0"
+  },
+  {
+    "task_id": "T-1797761922369-afb011f7",
+    "source": "req15-repair-20261220/integration/r2/decision.md",
+    "sha256": "3a1ea11ec4a803d44b823359974148b3b857d72515554a44ce8549f934f3d5f4"
+  },
+  {
+    "task_id": "T-1797761922369-aed3e909",
+    "source": "req15-repair-20261220/integration/alm/decision.md",
+    "sha256": "173e70f9b28e877cf46351eefb809aa13a008a600605e6f5d547360790b49493"
+  }
+]

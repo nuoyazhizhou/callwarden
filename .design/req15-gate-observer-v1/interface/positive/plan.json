@@ -1,0 +1,106 @@
+{
+  "version": "cw-gates/1",
+  "mode": "observe",
+  "binding": {
+    "workspace_instance_id": "sample-ws",
+    "task_id": "SYNTHETIC-TASK",
+    "step_ids": [
+      "s1"
+    ],
+    "contract_revision": 1,
+    "contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+    "baseline_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "candidate_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "artifact_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+    "review_round": 1,
+    "verdict_id": "sample-v",
+    "reviewer_pass_event_id": 101,
+    "environment_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+    "runner_version": "sample/1"
+  },
+  "required_ac": [
+    "AC-1",
+    "AC-2",
+    "AC-3",
+    "AC-4"
+  ],
+  "checks": [
+    {
+      "check_id": "tests.required",
+      "ac_id": "AC-1",
+      "kind": "suite",
+      "source": "required.xml",
+      "format": "pytest-junit",
+      "required": [
+        "test_demo.py::test_one"
+      ]
+    },
+    {
+      "check_id": "tests.fresh",
+      "ac_id": "AC-1",
+      "kind": "new_ids",
+      "source": "added.xml",
+      "format": "pytest-junit",
+      "baseline": "base.txt",
+      "candidate": "candidate.txt"
+    },
+    {
+      "check_id": "tests.rust",
+      "ac_id": "AC-1",
+      "kind": "suite",
+      "source": "libtest.log",
+      "format": "rust-libtest",
+      "required": [
+        "case::one"
+      ]
+    },
+    {
+      "check_id": "file.leaf",
+      "ac_id": "AC-2",
+      "kind": "integrity",
+      "source": "frozen.txt",
+      "expected_sha256": "e80b71cd14d3cbd65f4173abcbfcf01a545dbca32a72d575108b553a648cc96f"
+    },
+    {
+      "check_id": "event.order",
+      "ac_id": "AC-3",
+      "kind": "trace",
+      "source": "trace.json",
+      "order": [
+        "verdict.pass",
+        "reviewer_pass",
+        "accepted",
+        "readback",
+        "apply",
+        "close"
+      ],
+      "forbid": []
+    },
+    {
+      "check_id": "no.verdict",
+      "ac_id": "AC-3",
+      "kind": "trace",
+      "source": "deny.json",
+      "order": [
+        "attempt",
+        "reject.missing_verdict"
+      ],
+      "forbid": [
+        "verdict.pass",
+        "apply",
+        "close"
+      ]
+    },
+    {
+      "check_id": "rpc.replay",
+      "ac_id": "AC-4",
+      "kind": "receipt",
+      "source": "replay.json",
+      "fields": [
+        "event_id",
+        "status",
+        "assignment_id"
+      ]
+    }
+  ]
+}

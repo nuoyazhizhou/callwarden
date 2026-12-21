@@ -1,0 +1,86 @@
+[
+  [
+    "POS",
+    "原样完整输入",
+    "PASS",
+    "*",
+    "OK"
+  ],
+  [
+    "DUP",
+    "added.xml 中 test_two 改为 test_one，更新 run 中该叶哈希",
+    "FAIL",
+    "tests.fresh",
+    "NEW_IDS_MISMATCH"
+  ],
+  [
+    "EMPTY",
+    "candidate.txt 改成 base.txt 的内容，更新叶哈希",
+    "FAIL",
+    "tests.fresh",
+    "NEW_IDS_MISMATCH"
+  ],
+  [
+    "LEAF",
+    "frozen.txt 追加任意字节，不更新 run",
+    "FAIL",
+    "file.leaf",
+    "HASH_MISMATCH"
+  ],
+  [
+    "REPIn",
+    "frozen.txt 追加任意字节且更新 run 的叶哈希，计划不变",
+    "FAIL",
+    "file.leaf",
+    "HASH_MISMATCH"
+  ],
+  [
+    "RPC",
+    "replay.json 仅将 replay.status 改为 review，更新叶哈希",
+    "FAIL",
+    "rpc.replay",
+    "RECEIPT_MISMATCH"
+  ],
+  [
+    "ORDER",
+    "trace.json 去掉第一个动作，更新叶哈希",
+    "FAIL",
+    "event.order",
+    "TRACE_MISMATCH"
+  ],
+  [
+    "SIDE",
+    "deny.json 追加 seq=3、action=apply 的同作用域事件，更新叶哈希",
+    "FAIL",
+    "no.verdict",
+    "TRACE_MISMATCH"
+  ],
+  [
+    "GAP",
+    "只移走 libtest.log，保留 run 索引",
+    "INCOMPLETE",
+    "tests.rust",
+    "MISSING"
+  ],
+  [
+    "STALE",
+    "仅把 run.binding.review_round 改为 2",
+    "STALE",
+    "*",
+    "BINDING_MISMATCH"
+  ],
+  [
+    "BAD",
+    "run.json 制造重复顶层键 mode",
+    "INCOMPLETE",
+    "*",
+    "INVALID_INPUT"
+  ],
+  [
+    "RED",
+    "required.xml 用例出现 failure，更新统计和叶哈希，exit_codes 同步记 1",
+    "FAIL",
+    "tests.required",
+    "TEST_FAILED"
+  ]
+]

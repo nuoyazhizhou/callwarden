@@ -1,0 +1,26 @@
+[
+  {
+    "action": "implement",
+    "target_file": "tools/gate_observer_inputs.py",
+    "target_symbol": "新增",
+    "check_items": "1) AC-B1 标准库离线读取、严格 JSON、受限路径、大小与哈希校验；加载 plan、run、原始 leaf。禁止导入受测项目或运行外部命令。\n2) 仅新增 tools/gate_observer_inputs.py，其余文件差异为零。\n3) 对照 interface/contract.md 与 b/test-plan.md，提交前留适用检查，最终版全 AC 验收。"
+  },
+  {
+    "action": "implement",
+    "target_file": "tools/gate_observer_checks.py",
+    "target_symbol": "新增",
+    "check_items": "1) AC-B2 实现 suite、new_ids、integrity、trace、receipt 五类通用判定，含 JUnit、libtest 原件，逐检查输出原因。\n2) 仅新增 tools/gate_observer_checks.py，其余文件差异为零。\n3) 对照 interface/contract.md 与 b/test-plan.md，提交前留适用检查，最终版全 AC 验收。"
+  },
+  {
+    "action": "implement",
+    "target_file": "tools/gate_observer.py",
+    "target_symbol": "新增",
+    "check_items": "1) AC-B3 实现观察 CLI，稳定独立报告、聚合优先级、无覆盖与无网络/无数据库/无发布边界。不能依赖 A 或调用 daemon。\n2) 仅新增 tools/gate_observer.py，其余文件差异为零。\n3) 对照 interface/contract.md 与 b/test-plan.md，提交前留适用检查，最终版全 AC 验收。"
+  },
+  {
+    "action": "test",
+    "target_file": "tests/test_gate_observer.py",
+    "target_symbol": "新增",
+    "check_items": "1) AC-B4 覆盖冻结向量、边界与真实产物适配、非硬编码变体、故障反证。用临时副本隔离输入，保留每次失败，输出分组 JUnit。\n2) 仅新增 tests/test_gate_observer.py，其余文件差异为零。\n3) 对照 interface/contract.md 与 b/test-plan.md，提交前留适用检查，最终版全 AC 验收。"
+  }
+]

@@ -1,0 +1,38 @@
+{
+  "a": {
+    "task_id": "T-1797831688180-2903f7c0",
+    "dispatch_id": "REQ15-GATE-A-2903f7c0",
+    "workspace": {
+      "workspace_id": 1,
+      "workspace_instance_id": "4baea3ff12c2ea5c"
+    },
+    "repo": "callwarden",
+    "base": "4b8ece6dbee2591739ffdb06fef2e56e045edd2c",
+    "files": [
+      "docs/governance/gate-observer-v1.md",
+      "tests/fixtures/gate_observer_v1/schema.json",
+      "tests/fixtures/gate_observer_v1/history.json",
+      "tests/test_gate_observer_contract.py"
+    ],
+    "reserved": "C:/Users/wanpi/.codex/worktrees/gate-a-2903f7c0/callwarden",
+    "other_active_readonly": "T-1797816825572-c8ffa128"
+  },
+  "b": {
+    "task_id": "T-1797831688180-30be2142",
+    "dispatch_id": "REQ15-GATE-B-30be2142",
+    "workspace": {
+      "workspace_id": 1855,
+      "workspace_instance_id": "1342aebe6a11f770"
+    },
+    "repo": "cw-alm",
+    "base": "da5fc6f6e56945a237bb49dd311cd85269ac20f2",
+    "files": [
+      "tools/gate_observer_inputs.py",
+      "tools/gate_observer_checks.py",
+      "tools/gate_observer.py",
+      "tests/test_gate_observer.py"
+    ],
+    "reserved": "C:/Users/wanpi/.codex/worktrees/gate-b-30be2142/cw-alm",
+    "other_active_readonly": "T-1797816825572-06a3f17c"
+  }
+}

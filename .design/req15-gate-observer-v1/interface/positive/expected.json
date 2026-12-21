@@ -1,0 +1,44 @@
+{
+  "version": "cw-gates/1",
+  "mode": "observe",
+  "plan_sha256": "34e85ee231ae645787d16430d279c95c2fcfcc46c6a1b675c1947849472b5036",
+  "run_sha256": "4c999383c562de16105b48df1a334fca035cd7e9af35dd9b1bf2c08c688675f5",
+  "status": "PASS",
+  "checks": [
+    {
+      "check_id": "tests.required",
+      "status": "PASS",
+      "reason": "OK"
+    },
+    {
+      "check_id": "tests.fresh",
+      "status": "PASS",
+      "reason": "OK"
+    },
+    {
+      "check_id": "tests.rust",
+      "status": "PASS",
+      "reason": "OK"
+    },
+    {
+      "check_id": "file.leaf",
+      "status": "PASS",
+      "reason": "OK"
+    },
+    {
+      "check_id": "event.order",
+      "status": "PASS",
+      "reason": "OK"
+    },
+    {
+      "check_id": "no.verdict",
+      "status": "PASS",
+      "reason": "OK"
+    },
+    {
+      "check_id": "rpc.replay",
+      "status": "PASS",
+      "reason": "OK"
+    }
+  ]
+}

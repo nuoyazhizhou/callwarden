@@ -1,0 +1,47 @@
+{
+  "contract_id": "TC-T-1797831688180-30be2142",
+  "revision": 1,
+  "profile": "code_change",
+  "identity_policy": "legacy_identity_v1",
+  "objective": "实现独立离线观察器与验收结果复算",
+  "source_provenance": "REQ-15 / cw-gates/1 / da5fc6f6e56945a237bb49dd311cd85269ac20f2 / b2bf63ac2cf3bdb32b2f90e44b42c7edd4a9b8e31201c7918caf02db638e9ad5",
+  "interfaces": [
+    "cw-gates/1 仅观察，冻结 interface/contract.md、positive 与 vectors.json。不得执行不受信任的计划或将观察结果写回 daemon。",
+    "禁止越界、修改第三轮、锁策略、MCP 写路径、权威规则、模板、挂载和发布。"
+  ],
+  "allowed_edit_scope": [
+    "tests/test_gate_observer.py",
+    "tools/gate_observer.py",
+    "tools/gate_observer_checks.py",
+    "tools/gate_observer_inputs.py"
+  ],
+  "acceptance_clauses": [
+    "AC-B1 离线只读受控解析，非法路径、链接、越界、重复键、摘要伪造、XML 危险输入、残缺或超限不得 PASS。不跟随未声明引用，不输出原文或秘密。",
+    "AC-B2 全部五类判定均触达。按 vectors.json 各项实际运行并匹配 check_id、status、reason，覆盖 PASS、FAIL、INCOMPLETE、STALE。对候选与基线做真正集合差，原件复算，不信摘要。换 ID、文件名、内容仍然正确。",
+    "AC-B3 严格执行 contract.md 的 CLI。报告在全新独立路径排他写，输入不变。相同输入两次到不同路径的结果稳定。已有报告不覆盖。仅观察，禁止接入真实决策或任务状态、安装与 CI 阻断。",
+    "AC-B4 使用 pytest 与 Rust 真实格式样本及隔离失效注入。独立新增集合逐名全过，配对全测、包检查和越权副作用审计，留命令、JUnit、报告与变体原件。不得依赖 A 候选。",
+    "AC-G1 仅本卡四个新增文件，四步每步一文件。观察程序绝不调用治理写入口或改变关单结果。角色自身正常治理通过 canonical CLI 进行。第三轮两卡及其树、输入和证据保持原样，R4 暂缓。",
+    "AC-G2 独立 Executor 正式交审 → 独立 Reviewer verdict PASS 和同轮 reviewer_pass → 独立 Tester 同一最终 SHA 实跑 → 现场主理人核原件 → 独立 Adjudicator 两阶段裁决。缺交接或验收缺项停止，退回走同卡真实整改。无原生 Tester 站用树外独立记录。",
+    "AC-G3 每次尝试、清单与后续回执排他新建，严禁覆盖。关流后封存，凭据只在本人进程内。必测逐名全过，无跳过、xfail、漏收或重复。两卡只交原主理人做后续交叉验收、串行集成和回收，不发布。"
+  ],
+  "risks": [
+    "假阳性、旧证据错配、聚合掩盖漏项、未授权副作用。"
+  ],
+  "rollback": [
+    "保留候选和原始回执，停止集成。集成后仅由原主理人定向回退本卡提交，不删历史。"
+  ],
+  "dependencies": [
+    "blocked-by: none。独立输入 da5fc6f6e56945a237bb49dd311cd85269ac20f2，接口已冻结，两卡可并行。GATE-C/D 不在本卡范围。"
+  ],
+  "step_mapping": [
+    "1. implement tools/gate_observer_inputs.py → AC-B1、G1–G3",
+    "2. implement tools/gate_observer_checks.py → AC-B2、G1–G3",
+    "3. implement tools/gate_observer.py → AC-B3、G1–G3",
+    "4. test tests/test_gate_observer.py → AC-B4、G1–G3"
+  ],
+  "handoff": {
+    "independence_requirement": "required",
+    "from": "executor",
+    "to": "reviewer"
+  }
+}

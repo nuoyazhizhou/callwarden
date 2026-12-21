@@ -1,0 +1,2 @@
+test_demo.py::test_one
+test_demo.py::test_two
