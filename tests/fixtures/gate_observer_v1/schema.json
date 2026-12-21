@@ -222,17 +222,19 @@
           "if": {"properties": {"status": {"const": "STALE"}}, "required": ["status"]},
           "then": {
             "required": ["reason"],
-            "properties": {"reason": {"const": "BINDING_MISMATCH"}},
-            "checks": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": ["check_id", "status", "reason"],
-                "properties": {
-                  "check_id": {"$ref": "#/$defs/identifier"},
-                  "status": {"const": "STALE"},
-                  "reason": {"const": "BINDING_MISMATCH"}
+            "properties": {
+              "reason": {"const": "BINDING_MISMATCH"},
+              "checks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["check_id", "status", "reason"],
+                  "properties": {
+                    "check_id": {"$ref": "#/$defs/identifier"},
+                    "status": {"const": "STALE"},
+                    "reason": {"const": "BINDING_MISMATCH"}
+                  }
                 }
               }
             }
