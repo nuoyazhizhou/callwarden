@@ -9,6 +9,11 @@ use super::*;
 // 本文件只保留调用点；handoff 重放识别先于 R2 钉扎（design-02 §4.4 语义 4）。
 use super::task_collab_review_evidence_pin::{pin_handoff_evidence, pin_report_evidence};
 
+// R2-RECEIPT（S-1797816971923-beacfcb8）：handoff 回执信封的 evidence_revision
+// 字段与 X5 业务指纹共用 R1 声明哈希规范化原语（与 pin 模块同口径，不复制
+// 校验规则；声明的权威校验仍在 pin_handoff_evidence 内）。
+use super::task_collab_lifecycle_apply::normalize_declared_sha256;
+
 // AC-5（T-1797761922369-afb011f7）：私有精确重放助手，lifecycle 局部 path 引入（子模块，不进入公共模块面）。
 #[path = "task_collab_evidence_replay.rs"]
 mod task_collab_evidence_replay;
@@ -256,6 +261,12 @@ impl TaskCollabStore {
 
         // AC-5（S-e2c80edc）：授权后、任何写动作与钉扎前按持久账本精确重放；
         // 命中即原样返回原回执（事务回滚、不重复归属），异载荷/跨身份结构化拒绝。
+        // R2-RECEIPT（S-1797816971923-beacfcb8）：写入口径 changes 规范序列化与
+        // success 一起构成 X5 业务指纹（与回执信封 changes 字段同源，同源 Value
+        // 序列化确定）；同 request_id 单独翻转 success 或更改 changes 即拒绝。
+        let changes_json = serde_json::to_string(&Value::Array(changes.clone())).map_err(|e| {
+            DaemonRpcError::internal_error(format!("序列化 changes 业务指纹失败: {}", e))
+        })?;
         if let Some(req_id) = requested_report_request_id.as_deref() {
             let scope = task_collab_evidence_replay::ReportReplayScope {
                 task_id, request_id: req_id, summary: &summary,
@@ -264,7 +275,15 @@ impl TaskCollabStore {
                 role: identity.as_ref().map(|id| id.role.as_str()).unwrap_or(""),
             };
             if let task_collab_evidence_replay::ReplayOutcome::Replay(original) =
-                task_collab_evidence_replay::report_replay_outcome(&tx, &scope)? {
+                task_collab_evidence_replay::report_replay_outcome_with_fingerprint(
+                    &tx,
+                    &scope,
+                    &task_collab_evidence_replay::ReportBusinessFingerprint {
+                        success,
+                        changes_json: &changes_json,
+                    },
+                )?
+            {
                 return Ok(original);
             }
         }
@@ -654,32 +673,6 @@ impl TaskCollabStore {
             ));
         }
 
-        let seq = self.next_seq();
-        tx.execute(
-            "INSERT INTO task_events
-             (task_id, from_status, to_status, reason_code, reason, actor_identity,
-              agent_session_id, role, monotonic_seq, authoritative_timestamp,
-              request_id, step_id, evidence_path, evidence_hash, snapshot_id)
-             VALUES (?1, ?2, ?3, 'reported', ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
-            params![
-                task_id,
-                current_status,
-                next_status,
-                summary,
-                owner_key,
-                agent_session_id,
-                identity.as_ref().map(|id| id.role.as_str()).unwrap_or(""),
-                seq,
-                ts,
-                report_request_id,
-                step_id,
-                evidence_path,
-                evidence_hash,
-                snapshot_id
-            ],
-        )
-        .map_err(|e| DaemonRpcError::internal_error(format!("task_event append 失败: {}", e)))?;
-
         let source_role = identity.as_ref().map(|item| item.role.as_str());
         let completed_assignment_ids = assignment_queue::complete_assignments(
             &tx,
@@ -719,6 +712,61 @@ impl TaskCollabStore {
                 ts,
             )?
         };
+
+        // R2-RECEIPT（S-1797816971923-beacfcb8）：'reported' 事件即权威原回执。
+        // 事件 INSERT 移到 complete_assignments/queue_assignment 之后，使回执
+        // 信封 result 可携带 completed_assignment_ids/assignment_id 终值（与
+        // 响应同源）；summary/success/changes 入信封供重放侧 X5 逐字段比对，
+        // 重放命中即按信封原样复用，不以当前状态拼装。
+        let seq = self.next_seq();
+        let receipt_envelope = task_collab_evidence_replay::build_report_receipt_envelope(
+            &summary,
+            success,
+            &Value::Array(changes.clone()),
+            task_collab_evidence_replay::ReportReceiptResult {
+                status: next_status.clone(),
+                change_ids: Value::Array(change_ids.clone()),
+                completed_assignment_ids: Value::Array(
+                    completed_assignment_ids
+                        .iter()
+                        .cloned()
+                        .map(Value::String)
+                        .collect(),
+                ),
+                assignment_id: next_assignment_id
+                    .clone()
+                    .map(Value::String)
+                    .unwrap_or(Value::Null),
+                remediation_step_id: remediation_step_id_created
+                    .clone()
+                    .map(Value::String)
+                    .unwrap_or(Value::Null),
+            },
+        )?;
+        tx.execute(
+            "INSERT INTO task_events
+             (task_id, from_status, to_status, reason_code, reason, actor_identity,
+              agent_session_id, role, monotonic_seq, authoritative_timestamp,
+              request_id, step_id, evidence_path, evidence_hash, snapshot_id)
+             VALUES (?1, ?2, ?3, 'reported', ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+            params![
+                task_id,
+                current_status,
+                next_status,
+                receipt_envelope,
+                owner_key,
+                agent_session_id,
+                identity.as_ref().map(|id| id.role.as_str()).unwrap_or(""),
+                seq,
+                ts,
+                report_request_id,
+                step_id,
+                evidence_path,
+                evidence_hash,
+                snapshot_id
+            ],
+        )
+        .map_err(|e| DaemonRpcError::internal_error(format!("task_event append 失败: {}", e)))?;
 
         if let Some(ref id) = identity {
             record_action_identity(&tx, task_id, id, "state_transition", seq, ts)?;
@@ -1810,13 +1858,59 @@ impl TaskCollabStore {
 
         // 重放识别（先于钉扎）：AC-5 助手按持久账本+身份+base envelope 逐字段比对；
         // 回执 status 取账本 to_status（首写状态），不以当前状态冒充原回执。
+        // R2-RECEIPT（S-1797816971923-beacfcb8）：显式改版声明按写入口径规范化后
+        // 同时作为 X5 业务指纹与回执信封 evidence_revision 字段（同源）。声明的
+        // 权威校验仍由 pin_handoff_evidence 承担（字段缺失/哈希非法在门禁激活时
+        // 结构化拒绝）；此处规范化失败时保留原值——非法声明与原值同载入信封，
+        // 指纹随之改变，重放侧一致 fail-closed。
+        let evidence_revision_value: Value = match params.get("evidence_revision") {
+            None | Some(Value::Null) => Value::Null,
+            Some(raw) => match raw.as_object() {
+                Some(obj) => {
+                    let revision_reason = obj
+                        .get("reason")
+                        .and_then(Value::as_str)
+                        .map(str::trim)
+                        .unwrap_or("");
+                    let previous_raw = obj
+                        .get("previous_sha256")
+                        .and_then(Value::as_str)
+                        .map(str::trim)
+                        .unwrap_or("");
+                    if revision_reason.is_empty() || previous_raw.is_empty() {
+                        raw.clone()
+                    } else {
+                        match normalize_declared_sha256(previous_raw) {
+                            Ok(previous) => serde_json::json!({
+                                "reason": revision_reason,
+                                "previous_sha256": previous,
+                            }),
+                            Err(_) => raw.clone(),
+                        }
+                    }
+                }
+                None => raw.clone(),
+            },
+        };
+        let evidence_revision_json = if evidence_revision_value.is_null() {
+            String::new()
+        } else {
+            serde_json::to_string(&evidence_revision_value).unwrap_or_default()
+        };
         let replay_scope = task_collab_evidence_replay::HandoffReplayScope {
             task_id: &task_id, request_id: &request_id, base_envelope: &envelope,
             actor_identity: &owner_key,
             agent_session_id: &identity.session_id, role: &identity.role,
         };
         if let task_collab_evidence_replay::ReplayOutcome::Replay(original) =
-            task_collab_evidence_replay::handoff_replay_outcome(&tx, &replay_scope)? {
+            task_collab_evidence_replay::handoff_replay_outcome_with_fingerprint(
+                &tx,
+                &replay_scope,
+                &task_collab_evidence_replay::HandoffBusinessFingerprint {
+                    evidence_revision_json,
+                },
+            )?
+        {
             return Ok(original);
         }
 
@@ -2170,21 +2264,43 @@ impl TaskCollabStore {
         if let Some(pe) = &r2_gate {
             pe.attach_to_envelope(&mut envelope);
         }
-        let envelope_value = Value::Object(envelope);
-        let envelope_json = serde_json::to_string(&envelope_value)
-            .map_err(|e| DaemonRpcError::internal_error(format!("序列化 handoff 失败: {}", e)))?;
-
+        // R2-RECEIPT（S-1797816971923-beacfcb8）：首写回执信封 = 既有 envelope
+        // + 回执标记 + evidence_revision + result。整改退回的 to_status 修正为
+        // 实际 next_status（in_progress），不再以 current_status 同时充当
+        // from/to（修复 ?2,?2 使账本 to_status 与真实状态不符的缺陷）。
+        // result 的 completed_assignment_ids/assignment_id 依赖其后
+        // queue_assignment（消费 event_id）产物，先以占位值落账，队列写入后
+        // 同事务回填终值；无已提交读者可见中间态。
+        let next_status: String = if remediation_plan.is_some() {
+            "in_progress".to_string()
+        } else {
+            current_status.clone()
+        };
+        let receipt_envelope = task_collab_evidence_replay::build_handoff_receipt_envelope(
+            &envelope,
+            &evidence_revision_value,
+            task_collab_evidence_replay::HandoffReceiptResult {
+                status: next_status.clone(),
+                completed_assignment_ids: Value::Array(Vec::new()),
+                assignment_id: Value::Null,
+                remediation_step_id: remediation_plan
+                    .as_ref()
+                    .map(|(step_id, ..)| Value::String(step_id.clone()))
+                    .unwrap_or(Value::Null),
+            },
+        )?;
         let seq = self.next_seq();
         tx.execute(
             "INSERT INTO task_events
              (task_id, from_status, to_status, reason_code, reason, actor_identity,
               agent_session_id, role, monotonic_seq, authoritative_timestamp,
               evidence_path, evidence_hash, snapshot_id)
-             VALUES (?1, ?2, ?2, 'handoff_structured', ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+             VALUES (?1, ?2, ?3, 'handoff_structured', ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
             params![
                 task_id,
                 current_status,
-                envelope_json,
+                next_status,
+                receipt_envelope,
                 owner_key,
                 identity.session_id,
                 from_role,
@@ -2201,7 +2317,7 @@ impl TaskCollabStore {
         .map_err(|e| DaemonRpcError::internal_error(format!("追加 handoff ledger 失败: {}", e)))?;
         let event_id = tx.last_insert_rowid();
 
-        let next_status = if let Some((
+        if let Some((
             remediation_step_id,
             target_file,
             target_symbol,
@@ -2258,10 +2374,7 @@ impl TaskCollabStore {
                 params![ts, task_id],
             )
             .map_err(|e| DaemonRpcError::internal_error(format!("reopen 主任务失败: {}", e)))?;
-            "in_progress"
-        } else {
-            current_status.as_str()
-        };
+        }
         let completed_assignment_ids = if remediation_plan.is_some() {
             // 治理退回会替换 review 前的整条 assignment 投影：可能同时残留
             // Reviewer、Adjudicator，或已经失效的旧 Executor assignment。全部在
@@ -2316,6 +2429,39 @@ impl TaskCollabStore {
                 ts,
             )?
         };
+        // R2-RECEIPT（S-1797816971923-beacfcb8）：assignment 队列写入完成后
+        // 回填信封 result 终值（completed_assignment_ids/assignment_id 与响应
+        // 同源）；事件行在提交前即成权威原回执，重放侧按信封逐字段复用，
+        // 不以当前状态拼装。
+        let final_receipt = task_collab_evidence_replay::build_handoff_receipt_envelope(
+            &envelope,
+            &evidence_revision_value,
+            task_collab_evidence_replay::HandoffReceiptResult {
+                status: next_status.clone(),
+                completed_assignment_ids: Value::Array(
+                    completed_assignment_ids
+                        .iter()
+                        .cloned()
+                        .map(Value::String)
+                        .collect(),
+                ),
+                assignment_id: next_assignment_id
+                    .clone()
+                    .map(Value::String)
+                    .unwrap_or(Value::Null),
+                remediation_step_id: remediation_plan
+                    .as_ref()
+                    .map(|(step_id, ..)| Value::String(step_id.clone()))
+                    .unwrap_or(Value::Null),
+            },
+        )?;
+        tx.execute(
+            "UPDATE task_events SET reason = ?1 WHERE event_id = ?2",
+            params![final_receipt, event_id],
+        )
+        .map_err(|e| {
+            DaemonRpcError::internal_error(format!("回填 handoff 回执信封失败: {}", e))
+        })?;
         record_action_identity(&tx, &task_id, &identity, "task.handoff", seq, ts)?;
         // R2：Commit 相 TOCTOU 复验——Gate 相校验到 tx.commit() 期间证据被
         // 替换即整体回滚（原件与归档副本两查独立）。
