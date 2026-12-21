@@ -1,0 +1,14 @@
+[
+  {
+    "action": "fix",
+    "target_file": "tools/gate_observer.py",
+    "target_symbol": "main",
+    "check_items": "AC-B1 只在整批 STALE 时补顶层 reason，复用已有 BINDING_MISMATCH 常量。保持每项、数量、顺序、摘要、诊断、退出语义和其他状态。\n仅本文件，报告后定向提交，回读 SHA 和路径。按冻结 test-plan、AC 与全部 gates 逐项取证。"
+  },
+  {
+    "action": "test",
+    "target_file": "tests/test_gate_observer.py",
+    "target_symbol": "_assert_vector_outcome",
+    "check_items": "AC-B2 星号向量按全局断言，不用缺省值补缺键。覆盖 review_round 漂移、plan_sha256 不一致、重复键优先、按项缺件、正常正例。删掉全局 reason 后相关断言必须失败。\n仅本文件，报告后定向提交，回读 SHA 和路径。按冻结 test-plan、AC 与全部 gates 逐项取证。"
+  }
+]

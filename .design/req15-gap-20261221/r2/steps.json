@@ -1,0 +1,20 @@
+[
+  {
+    "action": "test",
+    "target_file": "rust_ext/src/daemon/task_collab_tests_receipt_proof.rs",
+    "target_symbol": "新增",
+    "check_items": "AC-R1 新增独立 Rust 测试。真实状态推进后按原键复读，真实读中增长、限额边界及并发，固定屏障与完整前后差集。仅测试代码。\n仅本文件，报告后定向提交，回读 SHA 和路径。按冻结 test-plan、AC 与全部 gates 逐项取证。"
+  },
+  {
+    "action": "test",
+    "target_file": "rust_ext/src/daemon/task_collab_tests.rs",
+    "target_symbol": "新增",
+    "check_items": "AC-R2 仅挂接 receipt_proof 测试模块。逐名核对注册、旧测保留与新增集合，禁修改旧测试。\n仅本文件，报告后定向提交，回读 SHA 和路径。按冻结 test-plan、AC 与全部 gates 逐项取证。"
+  },
+  {
+    "action": "test",
+    "target_file": "tests/test_req15_receipt_isolated.py",
+    "target_symbol": "新增",
+    "check_items": "AC-R3 新增显式隔离测试驱动。实际 report/handoff HTTP 业务重放、两个窗口四反例与正例、版本兼容。没有隔离配置时绝不访问真实端点，正式验收不得跳过。\n仅本文件，报告后定向提交，回读 SHA 和路径。按冻结 test-plan、AC 与全部 gates 逐项取证。"
+  }
+]

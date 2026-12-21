@@ -1,0 +1,14 @@
+[
+  {
+    "action": "fix",
+    "target_file": "tests/fixtures/gate_observer_v1/schema.json",
+    "target_symbol": "$defs.report",
+    "check_items": "AC-A1 条件化全局 reason。无效输入须 INCOMPLETE、空 checks、INVALID_INPUT。整批 STALE 须顶层及已知项 BINDING_MISMATCH。其余按项结果保持原格式，未知键仍拒绝。\n仅本文件，报告后定向提交，回读 SHA 和路径。按冻结 test-plan、AC 与全部 gates 逐项取证。"
+  },
+  {
+    "action": "test",
+    "target_file": "tests/test_gate_observer_contract.py",
+    "target_symbol": "TestSchemaRejection",
+    "check_items": "AC-A2 增加两种全局合法报告与缺失、互换、额外字段、错误状态、错误项原因、普通按项 INCOMPLETE 的正反对照。先用旧 schema 复现，再验证新 schema。\n仅本文件，报告后定向提交，回读 SHA 和路径。按冻结 test-plan、AC 与全部 gates 逐项取证。"
+  }
+]
