@@ -1,0 +1,307 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:callwarden:cw-gates:1:gate-observer-schema",
+  "title": "cw-gates/1 gate observer fixture schema (shape only)",
+  "description": "GATE-A（T-1797831688180-2903f7c0）自包含 Draft 2020-12 外形 schema。覆盖 cw-gates/1 五类对象（plan/run/report/trace/receipt）与 GATE-A 历史样本打包格式（history_file）。只冻结外形：重复键与非有限数由严格 JSON 加载拒绝，跨对象一致性（binding 逐字段一致、required_ac 集与 ac_id 集相等、check_id 唯一）与判定语义（extra_writes=0、seq 严格递增、trace 子序列/forbid、receipt 字段等值、suite/new_ids 逐名比较）由观察器语义层负责，见 docs/governance/gate-observer-v1.md 第 11 节。",
+  "oneOf": [
+    {"$ref": "#/$defs/plan"},
+    {"$ref": "#/$defs/run"},
+    {"$ref": "#/$defs/report"},
+    {"$ref": "#/$defs/trace"},
+    {"$ref": "#/$defs/receipt"},
+    {"$ref": "#/$defs/history_file"}
+  ],
+  "$defs": {
+    "sha256_hex": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "git_commit_hex": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "leaf_filename": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+      "maxLength": 255
+    },
+    "identifier": {
+      "type": "string",
+      "minLength": 1
+    },
+    "non_empty_string_array": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workspace_instance_id",
+        "task_id",
+        "step_ids",
+        "contract_revision",
+        "contract_sha256",
+        "baseline_commit",
+        "candidate_commit",
+        "artifact_sha256",
+        "review_round",
+        "verdict_id",
+        "reviewer_pass_event_id",
+        "environment_sha256",
+        "runner_version"
+      ],
+      "properties": {
+        "workspace_instance_id": {"$ref": "#/$defs/identifier"},
+        "task_id": {"$ref": "#/$defs/identifier"},
+        "step_ids": {"$ref": "#/$defs/non_empty_string_array"},
+        "contract_revision": {"type": "integer", "minimum": 1},
+        "contract_sha256": {"$ref": "#/$defs/sha256_hex"},
+        "baseline_commit": {"$ref": "#/$defs/git_commit_hex"},
+        "candidate_commit": {"$ref": "#/$defs/git_commit_hex"},
+        "artifact_sha256": {"$ref": "#/$defs/sha256_hex"},
+        "review_round": {"type": "integer", "minimum": 1},
+        "verdict_id": {"$ref": "#/$defs/identifier"},
+        "reviewer_pass_event_id": {"type": "integer"},
+        "environment_sha256": {"$ref": "#/$defs/sha256_hex"},
+        "runner_version": {"$ref": "#/$defs/identifier"}
+      }
+    },
+    "check_suite": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["check_id", "ac_id", "kind", "source", "format", "required"],
+      "properties": {
+        "check_id": {"$ref": "#/$defs/identifier"},
+        "ac_id": {"$ref": "#/$defs/identifier"},
+        "kind": {"const": "suite"},
+        "source": {"$ref": "#/$defs/leaf_filename"},
+        "format": {"enum": ["pytest-junit", "rust-libtest"]},
+        "required": {"$ref": "#/$defs/non_empty_string_array"}
+      }
+    },
+    "check_new_ids": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["check_id", "ac_id", "kind", "source", "format", "baseline", "candidate"],
+      "properties": {
+        "check_id": {"$ref": "#/$defs/identifier"},
+        "ac_id": {"$ref": "#/$defs/identifier"},
+        "kind": {"const": "new_ids"},
+        "source": {"$ref": "#/$defs/leaf_filename"},
+        "format": {"enum": ["pytest-junit", "rust-libtest"]},
+        "baseline": {"$ref": "#/$defs/leaf_filename"},
+        "candidate": {"$ref": "#/$defs/leaf_filename"}
+      }
+    },
+    "check_integrity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["check_id", "ac_id", "kind", "source", "expected_sha256"],
+      "properties": {
+        "check_id": {"$ref": "#/$defs/identifier"},
+        "ac_id": {"$ref": "#/$defs/identifier"},
+        "kind": {"const": "integrity"},
+        "source": {"$ref": "#/$defs/leaf_filename"},
+        "expected_sha256": {"$ref": "#/$defs/sha256_hex"}
+      }
+    },
+    "check_trace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["check_id", "ac_id", "kind", "source", "order"],
+      "properties": {
+        "check_id": {"$ref": "#/$defs/identifier"},
+        "ac_id": {"$ref": "#/$defs/identifier"},
+        "kind": {"const": "trace"},
+        "source": {"$ref": "#/$defs/leaf_filename"},
+        "order": {"$ref": "#/$defs/non_empty_string_array"},
+        "forbid": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "check_receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["check_id", "ac_id", "kind", "source", "fields"],
+      "properties": {
+        "check_id": {"$ref": "#/$defs/identifier"},
+        "ac_id": {"$ref": "#/$defs/identifier"},
+        "kind": {"const": "receipt"},
+        "source": {"$ref": "#/$defs/leaf_filename"},
+        "fields": {"$ref": "#/$defs/non_empty_string_array"}
+      }
+    },
+    "check": {
+      "oneOf": [
+        {"$ref": "#/$defs/check_suite"},
+        {"$ref": "#/$defs/check_new_ids"},
+        {"$ref": "#/$defs/check_integrity"},
+        {"$ref": "#/$defs/check_trace"},
+        {"$ref": "#/$defs/check_receipt"}
+      ]
+    },
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "mode", "binding", "required_ac", "checks"],
+      "properties": {
+        "version": {"const": "cw-gates/1"},
+        "mode": {"const": "observe"},
+        "binding": {"$ref": "#/$defs/binding"},
+        "required_ac": {"$ref": "#/$defs/non_empty_string_array"},
+        "checks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/check"}
+        }
+      }
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "mode", "binding", "plan_sha256", "attempt_id", "files", "exit_codes"],
+      "properties": {
+        "version": {"const": "cw-gates/1"},
+        "mode": {"const": "observe"},
+        "binding": {"$ref": "#/$defs/binding"},
+        "plan_sha256": {"$ref": "#/$defs/sha256_hex"},
+        "attempt_id": {"$ref": "#/$defs/identifier"},
+        "files": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/leaf_filename"},
+          "additionalProperties": {"$ref": "#/$defs/sha256_hex"}
+        },
+        "exit_codes": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/leaf_filename"},
+          "additionalProperties": {"type": "integer"}
+        }
+      }
+    },
+    "report": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "mode", "plan_sha256", "run_sha256", "status", "checks"],
+      "properties": {
+        "version": {"const": "cw-gates/1"},
+        "mode": {"const": "observe"},
+        "plan_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+        "run_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+        "status": {"enum": ["PASS", "FAIL", "INCOMPLETE", "STALE"]},
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["check_id", "status", "reason"],
+            "properties": {
+              "check_id": {"$ref": "#/$defs/identifier"},
+              "status": {"enum": ["PASS", "FAIL", "INCOMPLETE", "STALE"]},
+              "reason": {"$ref": "#/$defs/identifier"}
+            }
+          }
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {"type": "object"}
+        }
+      }
+    },
+    "trace": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["seq", "action", "task_id", "step_id", "round", "verdict_id"],
+        "properties": {
+          "seq": {"type": "integer"},
+          "action": {"$ref": "#/$defs/identifier"},
+          "task_id": {"$ref": "#/$defs/identifier"},
+          "step_id": {"$ref": "#/$defs/identifier"},
+          "round": {"type": "integer", "minimum": 1},
+          "verdict_id": {"type": ["string", "null"], "minLength": 1}
+        }
+      }
+    },
+    "receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["first", "replay", "extra_writes"],
+      "properties": {
+        "first": {"type": "object"},
+        "replay": {"type": "object"},
+        "extra_writes": {"type": "integer"}
+      }
+    },
+    "history_variant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["plan", "run", "leaves", "expected"],
+      "properties": {
+        "plan": {"$ref": "#/$defs/plan"},
+        "run": {"$ref": "#/$defs/run"},
+        "leaves": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/leaf_filename"},
+          "additionalProperties": {"type": "string"}
+        },
+        "expected": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "failed_check_id", "reason"],
+          "properties": {
+            "status": {"enum": ["PASS", "FAIL", "INCOMPLETE", "STALE"]},
+            "failed_check_id": {"type": ["string", "null"], "minLength": 1},
+            "reason": {"$ref": "#/$defs/identifier"}
+          }
+        }
+      }
+    },
+    "history_case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_task_id",
+        "source_ref",
+        "source_sha256",
+        "synthetic",
+        "case_id",
+        "delta",
+        "positive",
+        "negative"
+      ],
+      "properties": {
+        "source_task_id": {"type": ["string", "null"], "minLength": 1},
+        "source_ref": {"type": ["string", "null"], "minLength": 1},
+        "source_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+        "synthetic": {"const": true},
+        "case_id": {"$ref": "#/$defs/identifier"},
+        "delta": {"$ref": "#/$defs/identifier"},
+        "positive": {"$ref": "#/$defs/history_variant"},
+        "negative": {"$ref": "#/$defs/history_variant"}
+      }
+    },
+    "history_file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "cases"],
+      "properties": {
+        "version": {"const": "cw-gates/1"},
+        "cases": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/history_case"}
+        }
+      }
+    }
+  }
+}
