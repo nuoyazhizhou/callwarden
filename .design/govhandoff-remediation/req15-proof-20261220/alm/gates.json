@@ -1,0 +1,7 @@
+{
+  "ALM-VERDICT-1": "基线和候选逐名 collect，原 20 单跑。候选新增 nodeid 集与基线差集严格一致且非空，不能重复计算既有 7 个。分列新增、原 20、全量及负向失效注入的原始 JUnit。",
+  "ALM-VERDICT-2": "模拟正常链必须存在本轮独立 verdict PASS → 同任务、步骤、身份及轮次匹配的 reviewer_pass → accepted → 独立确认回读 → 本人 reviewer 作用域 apply → applied_pending_close → close。不得把交接当 verdict。",
+  "ALM-VERDICT-3": "分别缺 verdict、BLOCKED、错轮、错步骤、错 verdict 引用、缺交接、缺主理人回读、同身份跨棒均真实拒绝，逐项检查拒绝点后零受保护副作用。故意移除防线时对应测试须红。",
+  "ALM-VERDICT-4": "超时分提交成功丢回执、未提交、无法确认三种。先查状态和事件，已完成复用，未确认停，禁止盲写。TTL 过期单列。中断、续租、换租、漏释放、安全通道和证据分版按原 AC 复验。",
+  "ALM-VERDICT-5": "临时两宿主逐字节投影，配对目录中以 callwarden@b7b4c4d4 和新候选 cw-alm 并列运行包检查和 Python 全量。模拟不接真实租约，不安装，不把模拟说成线上强制。"
+}

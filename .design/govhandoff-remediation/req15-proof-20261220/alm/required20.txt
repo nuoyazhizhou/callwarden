@@ -1,0 +1,41 @@
+# 必测集冻结清单（执行前冻结，冻结后不得修改）
+# task_id=T-1797728137302-da9c9422 / dispatch_id=REQ15-ALM-EVIDENCE-da9c9422
+# 冻结时间: 2026-12-19 (R1)
+# 候选树: C:/Users/wanpi/.codex/worktrees/alm-da9c9422/cw-alm
+# 冻结 HEAD: af7f5d8cbfa42f061ecb894f29c4dfbca3530cd7
+# 基线: da5fc6f6e56945a237bb49dd311cd85269ac20f2
+#
+# 生成规则（按符号、AC、源码测试反查）:
+#   A组[步骤2目标文件全量]: tests/test_expert_dispatch.py 全部 7 个用例
+#     （步骤2 target_symbol=test_every_mounted_role_reads_the_shared_dispatch_protocol;
+#       同文件另含步骤1文档守卫的正反例: test_lease_discipline_rejects_incomplete_protocol /
+#       test_mounted_protocol_drift_is_blocked）
+#   B组[步骤1目标文件源码消费者反查]: grep "docs/dispatch-protocol.md|治理入口|租约凭据|lease_discipline"
+#     反查 tests/ 命中的其他文件中、实际读取/投影/链接校验该文件的用例:
+#       tests/test_codex_expert_mount.py::test_installs_six_native_roles_with_the_shared_package
+#         （断言 protocol 投影字节一致 + 漂移后 --check rc=2）
+#       tests/test_p3c_context.py 全部 8 个用例（读取 protocol 内容/链接/投影字节一致）
+#       tests/test_p3_dispatch_context.py 全部 4 个用例（module fixture 读取 protocol）
+#   合计 20 条。必测判定: collected=required、逐名全过、无失败/忽略/xfail、rc=0。
+#   全库 127 条另跑另列，与基线 da5fc6f6 逐名对照。
+
+tests/test_expert_dispatch.py::test_every_mounted_role_reads_the_shared_dispatch_protocol
+tests/test_expert_dispatch.py::test_lease_discipline_rejects_incomplete_protocol
+tests/test_expert_dispatch.py::test_mounted_protocol_drift_is_blocked
+tests/test_expert_dispatch.py::test_roles_can_be_loaded_without_a_host_manifest
+tests/test_expert_dispatch.py::test_reviewer_declares_matching_verdict_values
+tests/test_expert_dispatch.py::test_review_and_adjudication_return_share_one_remediation_route
+tests/test_expert_dispatch.py::test_missing_test_case_routes_to_implementation_after_return
+tests/test_codex_expert_mount.py::test_installs_six_native_roles_with_the_shared_package
+tests/test_p3c_context.py::test_role_files_reference_shared_protocol_sections
+tests/test_p3c_context.py::test_role_files_stay_lean_and_delegate_protocol_details
+tests/test_p3c_context.py::test_readme_keeps_role_contract_and_optional_upstream_dependencies
+tests/test_p3c_context.py::test_copied_role_pack_resolves_links_without_repo
+tests/test_p3c_context.py::test_skill_entry_keeps_cold_dispatch_and_reuse_invalidation
+tests/test_p3c_context.py::test_skill_entry_remains_host_agnostic_and_gate_aware
+tests/test_p3c_context.py::test_managed_markers_and_projections_survive_slimming
+tests/test_p3c_context.py::test_trimmed_roles_keep_duties_and_defect_routing
+tests/test_p3_dispatch_context.py::test_cold_dispatch_reaches_independent_review_and_other_hosts
+tests/test_p3_dispatch_context.py::test_resume_requires_all_bindings_and_permission
+tests/test_p3_dispatch_context.py::test_changed_inputs_invalidate_resume
+tests/test_p3_dispatch_context.py::test_references_preserve_originals_and_live_checks

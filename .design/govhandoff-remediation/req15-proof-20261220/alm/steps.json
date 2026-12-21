@@ -1,0 +1,8 @@
+[
+  {
+    "action": "test",
+    "target_file": "tests/test_expert_dispatch.py",
+    "target_symbol": "LeaseDrill",
+    "check_items": "1) 补独立 verdict、身份与顺序防线、超时核账及独立可收集的正负测试，保持旧 20 项。只改测试和模拟，不改规程及宿主。\n2) 本步只改 tests/test_expert_dispatch.py，单步报告及提交，禁止混入其他文件。\n3) AC 全集、AC-P 与 gates.json 全部必跑。"
+  }
+]

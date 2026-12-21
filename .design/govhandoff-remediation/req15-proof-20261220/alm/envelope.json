@@ -1,0 +1,44 @@
+{
+  "contract_id": "TC-T-1797816825572-06a3f17c",
+  "revision": 1,
+  "profile": "code_change",
+  "identity_policy": "legacy_identity_v1",
+  "objective": "补齐独立裁决凭据与超时模拟验收",
+  "source_provenance": "T-1797761922369-aed3e909 / 8394d98e1ab18f9f43da91e6d95cf562c0abd081 / 173e70f9b28e877cf46351eefb809aa13a008a600605e6f5d547360790b49493",
+  "interfaces": [
+    "禁改 Call Warden 仓库、真实凭据、宿主、挂载配置、角色生产模板和安装脚本。不得执行真实 mount --apply 或部署。",
+    "同卡内部按步骤白名单串行，禁止共享写。"
+  ],
+  "allowed_edit_scope": [
+    "tests/test_expert_dispatch.py"
+  ],
+  "acceptance_clauses": [
+    "AC-1 角色及 Team Lead 共用唯一派工规程，禁止真实租约 token、前缀、明文片段进入文件、命令行、环境变量、回显、日志、报告或跨会话传递。无共享凭据文件。只保留脱敏的 lease_id、作用域、fencing、请求及释放状态。专用 mTLS 配置与短期租约凭据分开，不改证书或授权。",
+    "AC-2 同一受控进程用本人身份获取、续租、执行、回读并在可行时 finally 释放。中断、过期、超时先查状态和已提交事件，不借身份、不恢复旧 token、不盲重放。若入口只能通过明文 argv/落盘传令牌，立即停并交内部治理维护，不自行改写路径。",
+    "AC-3 交接前固定输入、最终 SHA、相对路径与完整 SHA256。提交后任何新结论、Stage B、恢复及更正均独立新建文件和增量清单，引用前版哈希、事件和请求。禁止同路径覆盖或事后重算替代。报告、交接及 verdict 关联逐项复核，证据缺失、漂移或必跑只核摘要均不得放行。",
+    "AC-4 明确 Reviewer 正式 verdict 与 reviewer_pass 分别回读，独立 Tester 按冻结用例实跑并留机器证据，Adjudicator 先同名作用域 accepted 后读回并释放，再本人 reviewer 作用域 apply/close。缺事件或版本变动停止。退回沿用真实整改事件，保持既有角色边界、单树和集中回收。",
+    "AC-5 临时目录用无效模拟标记演练正常、中断、超时、换租、漏释放、覆盖、哈希不符、补录、漏跑必测和两阶段裁决。独立检查临时 Codex/WorkBuddy 投影与共用源一致、无敏感回显，包检查与 Python 全测。规程和模拟结果不得声称 daemon 已强制执行。禁止真实安装、修改宿主或接触真实凭据。",
+    "AC-G1 单卡单树，单写入者、每步一文件，严禁越界。旧卡只读，禁直连治理库、改历史、改锁/MCP 写路径/权威规则、合并、回收、刷新或发布。",
+    "AC-G2 四个独立实例和会话。正式交审 → verdict PASS → 对应 reviewer_pass → 独立 Tester 同版实跑 → adjudicator_accepted 回读 → apply → applied_pending_close → close。两段本人租约分别释放。缺失即停，禁止倒签或只核摘要。",
+    "AC-G3 每轮树外不可变证据、逐件 SHA256 与机生测试结果。租约令牌和前缀只留内存。无新增失败，必测逐名全过。交还原主理人串行集成、验证、回收。",
+    "AC-R 原 AC-5 必须执行模拟状态转换和故障注入，观察副作用及停止点。规程文本检查不能替代。20 条既有必测单独 JUnit，新增单独 JUnit。",
+    "AC-P 冻结 gates.json 逐条实跑且独立 Tester 在裁决前逐条附原始机证。未执行、以其他测试替代、只验摘要、回执不符或任何已冻结证据漂移均阻断。不得隐含豁免。"
+  ],
+  "risks": [
+    "敏感输出、进程中断、证据覆盖、投影不一致。"
+  ],
+  "rollback": [
+    "失败保留候选和证据，停止合入。已集成时仅原主理人按本卡提交逆向回退，禁止重置共享树或删审计。"
+  ],
+  "dependencies": [
+    "独立隔离起点 8394d98e1ab18f9f43da91e6d95cf562c0abd081。历史只读，R4 HOLD。"
+  ],
+  "step_mapping": [
+    "1. test tests/test_expert_dispatch.py::LeaseDrill → AC 全集、AC-P、G1–G3"
+  ],
+  "handoff": {
+    "independence_requirement": "required",
+    "from": "executor",
+    "to": "reviewer"
+  }
+}

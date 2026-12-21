@@ -1,0 +1,26 @@
+{
+  "alm": {
+    "task": "T-1797816825572-06a3f17c",
+    "source_task": "T-1797761922369-aed3e909",
+    "start": "8394d98e1ab18f9f43da91e6d95cf562c0abd081",
+    "reserved": "C:/Users/wanpi/.codex/worktrees/alm-verdict-06a3f17c/cw-alm",
+    "dispatch": "REQ15-ALM-VERDICT-06a3f17c",
+    "workspace": {
+      "workspace_id": 1855,
+      "workspace_instance_id": "1342aebe6a11f770"
+    },
+    "source_report": "C:/Users/wanpi/.codex/visualizations/2026/12/09/01a25a3e-2bb8-7f72-8c0d-c1d197dc56c8/req15-repair-20261220/integration/alm/decision.md"
+  },
+  "r2": {
+    "task": "T-1797816825572-c8ffa128",
+    "source_task": "T-1797761922369-afb011f7",
+    "start": "1eac7dc89b52a56d522cdd8e20e68cf6d73fff71",
+    "reserved": "C:/Users/wanpi/.codex/worktrees/r2-receipt-c8ffa128/callwarden",
+    "dispatch": "REQ15-R2-RECEIPT-c8ffa128",
+    "workspace": {
+      "workspace_id": 1,
+      "workspace_instance_id": "4baea3ff12c2ea5c"
+    },
+    "source_report": "C:/Users/wanpi/.codex/visualizations/2026/12/09/01a25a3e-2bb8-7f72-8c0d-c1d197dc56c8/req15-repair-20261220/integration/r2/decision.md"
+  }
+}

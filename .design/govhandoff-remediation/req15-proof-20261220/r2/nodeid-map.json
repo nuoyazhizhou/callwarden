@@ -1,0 +1,382 @@
+[
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_evidence::test_evidence_commit_phase_toctou_rejects",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_evidence::test_evidence_commit_phase_toctou_rejects",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_evidence::test_evidence_gate_grace_before_boundary",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_evidence::test_evidence_gate_grace_before_boundary",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_evidence::test_evidence_gate_post_boundary_apply_passes",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_evidence::test_evidence_gate_post_boundary_apply_passes",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_evidence::test_evidence_gate_rejects_absolute_path",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_evidence::test_evidence_gate_rejects_absolute_path",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_evidence::test_evidence_gate_rejects_backslash_path",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_evidence::test_evidence_gate_rejects_backslash_path",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_evidence::test_evidence_gate_rejects_hash_mismatch",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_evidence::test_evidence_gate_rejects_hash_mismatch",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_evidence::test_evidence_gate_rejects_missing_file",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_evidence::test_evidence_gate_rejects_missing_file",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_evidence::test_evidence_gate_rejects_path_escape",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_evidence::test_evidence_gate_rejects_path_escape",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_evidence::test_evidence_replaced_between_apply_and_close",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_evidence::test_evidence_replaced_between_apply_and_close",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_evidence::test_gate_boundary_persistent_across_transitions",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_evidence::test_gate_boundary_persistent_across_transitions",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_evidence::test_n3_multi_workspace_binding_exemption_rejected",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_evidence::test_n3_multi_workspace_binding_exemption_rejected",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_evidence::test_n3_multi_workspace_binding_rejected",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_evidence::test_n3_multi_workspace_binding_rejected",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_b1_existing_exemption_not_borrowed_on_latest_block",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_b1_existing_exemption_not_borrowed_on_latest_block",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_b1_forged_exemption_not_borrowed_on_latest_block",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_b1_forged_exemption_not_borrowed_on_latest_block",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_b1_incomplete_return_not_processed_on_latest_block",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_b1_incomplete_return_not_processed_on_latest_block",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_b1_lease_error_not_bypassed_by_waiver_on_latest_block",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_b1_lease_error_not_bypassed_by_waiver_on_latest_block",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_b1_matrix_latest_invalid_projection_rejects_all_entries",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_b1_matrix_latest_invalid_projection_rejects_all_entries",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_b2_full_chain_apply_close_accounting",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_b2_full_chain_apply_close_accounting",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_b2_waiver_close_rejected_when_new_block_after_apply",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_b2_waiver_close_rejected_when_new_block_after_apply",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_b2_waiver_close_rejected_when_new_unconsumed_pass_after_apply",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_b2_waiver_close_rejected_when_new_unconsumed_pass_after_apply",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_f3_applied_close_without_applied_event_with_traces",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_f3_applied_close_without_applied_event_with_traces",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_f3_deleted_verdict_but_handoff_trace_remains",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_f3_deleted_verdict_but_handoff_trace_remains",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_f3_grandfather_requires_zero_traces",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_f3_grandfather_requires_zero_traces",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_f4_exemption_allows_pre_boundary_missing_handoff",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_f4_exemption_allows_pre_boundary_missing_handoff",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_f4_exemption_invalid_params",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_f4_exemption_invalid_params",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_f4_exemption_no_gate_boundary",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_f4_exemption_no_gate_boundary",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_f4_exemption_no_workspace",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_f4_exemption_no_workspace",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_f4_exemption_rejects_post_boundary_review",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_f4_exemption_rejects_post_boundary_review",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_n1_exemption_apply_then_close_roundtrip",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_n1_exemption_apply_then_close_roundtrip",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_n1_exemption_close_rejects_when_exemption_event_missing",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_n1_exemption_close_rejects_when_exemption_event_missing",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_n1_exemption_close_rejects_when_round_mismatch",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_n1_exemption_close_rejects_when_round_mismatch",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_n1_waiver_apply_rejected_on_latest_block",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_n1_waiver_apply_rejected_on_latest_block",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_n1_waiver_apply_then_close_roundtrip",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_n1_waiver_apply_then_close_roundtrip",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_n1_waiver_close_rejected_on_latest_block",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_n1_waiver_close_rejected_on_latest_block",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_n1_waiver_close_rejects_when_waiver_event_missing",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_n1_waiver_close_rejects_when_waiver_event_missing",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_task_close_from_applied_rechecks_chain_basis",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_task_close_from_applied_rechecks_chain_basis",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_task_close_from_applied_without_basis_replays_chain",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::gate_waiver::test_task_close_from_applied_without_basis_replays_chain",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_f2_latest_block_rejects_older_pass_chain",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_f2_latest_block_rejects_older_pass_chain",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_apply_allows_fresh_unconsumed_pass",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_apply_allows_fresh_unconsumed_pass",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_apply_from_review_rejects_consumed_pass",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_apply_from_review_rejects_consumed_pass",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_apply_from_review_requires_verdict_or_waiver",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_apply_from_review_requires_verdict_or_waiver",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_apply_rejects_ambiguous_reviewer_pass",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_apply_rejects_ambiguous_reviewer_pass",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_apply_rejects_broken_chain",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_apply_rejects_broken_chain",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_apply_rejects_invalid_provenance",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_apply_rejects_invalid_provenance",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_apply_rejects_stale_chain_after_reopen",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_apply_rejects_stale_chain_after_reopen",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_apply_rejects_stale_chain_borrowing",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_apply_rejects_stale_chain_borrowing",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_apply_rejects_waiver_when_chain_required",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_apply_rejects_waiver_when_chain_required",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_apply_rejects_wrong_verdict_reference",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_apply_rejects_wrong_verdict_reference",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_apply_requires_adjudicator_accepted_handoff",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_apply_requires_adjudicator_accepted_handoff",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_apply_requires_reviewer_pass_handoff",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_apply_requires_reviewer_pass_handoff",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_apply_with_pass_verdict_skips_gate",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_apply_with_pass_verdict_skips_gate",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_close_from_applied_skips_verdict_gate",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_close_from_applied_skips_verdict_gate",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_close_from_review_rejects_consumed_pass",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_close_from_review_rejects_consumed_pass",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_close_from_review_requires_full_chain",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_close_from_review_requires_full_chain",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_close_from_review_requires_verdict_or_waiver",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_close_from_review_requires_verdict_or_waiver",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_close_rejects_consumed_pass_with_new_block_verdict",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_close_rejects_consumed_pass_with_new_block_verdict",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_close_waiver_allows_direct_close_without_any_verdict",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_close_waiver_allows_direct_close_without_any_verdict",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_gate_consumed_pass_still_allows_explicit_waiver",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_gate_consumed_pass_still_allows_explicit_waiver",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_gate_lease_error_not_bypassed_by_pass_or_waiver",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_gate_lease_error_not_bypassed_by_pass_or_waiver",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_gate_no_cross_task_or_cross_verdict_crosstalk",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_gate_no_cross_task_or_cross_verdict_crosstalk",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_gate_rejects_when_all_pass_consumed_multi_round",
+    "new": "callwarden-core#daemon::task_collab::tests::verdict_gate::test_task_gate_rejects_when_all_pass_consumed_multi_round",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#sqlite_query::tests::legacy_verdict_gate_contract_unbound_is_untouched",
+    "new": "callwarden-core#sqlite_query::tests::legacy_verdict_gate_contract_unbound_is_untouched",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::core::test_handoff_evidence_drift_rejected",
+    "new": "callwarden-core#daemon::task_collab::tests::evidence_pin::test_handoff_evidence_drift_rejected",
+    "moved": true
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::core::test_r2_archive_conflict_and_alias",
+    "new": "callwarden-core#daemon::task_collab::tests::evidence_pin::test_r2_archive_conflict_and_alias",
+    "moved": true
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::core::test_r2_archive_drift_rejected_by_apply",
+    "new": "callwarden-core#daemon::task_collab::tests::evidence_pin::test_r2_archive_drift_rejected_by_apply",
+    "moved": true
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::core::test_r2_candidate_copy_removed_archive_still_verifiable",
+    "new": "callwarden-core#daemon::task_collab::tests::evidence_pin::test_r2_candidate_copy_removed_archive_still_verifiable",
+    "moved": true
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::core::test_r2_explicit_revision_appends_v2",
+    "new": "callwarden-core#daemon::task_collab::tests::evidence_pin::test_r2_explicit_revision_appends_v2",
+    "moved": true
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::core::test_r2_grace_legacy_envelope_and_report_pin",
+    "new": "callwarden-core#daemon::task_collab::tests::evidence_pin::test_r2_grace_legacy_envelope_and_report_pin",
+    "moved": true
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::core::test_r2_rejects_bare_relative_and_escape",
+    "new": "callwarden-core#daemon::task_collab::tests::evidence_pin::test_r2_rejects_bare_relative_and_escape",
+    "moved": true
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::core::test_r2_replay_idempotent_and_mismatch",
+    "new": "callwarden-core#daemon::task_collab::tests::evidence_pin::test_r2_replay_idempotent_and_mismatch",
+    "moved": true
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::core::test_r2_report_and_handoff_pin_positive",
+    "new": "callwarden-core#daemon::task_collab::tests::evidence_pin::test_r2_report_and_handoff_pin_positive",
+    "moved": true
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::core::test_r5_legacy_verdict_ledger_only_and_handoff_linkage",
+    "new": "callwarden-core#daemon::task_collab::tests::core::test_r5_legacy_verdict_ledger_only_and_handoff_linkage",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::core::test_r5_multiple_verdicts_distinct_linkage_and_sensitive_fields",
+    "new": "callwarden-core#daemon::task_collab::tests::core::test_r5_multiple_verdicts_distinct_linkage_and_sensitive_fields",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::core::test_r5_verdict_replay_and_id_conflicts_never_double_write",
+    "new": "callwarden-core#daemon::task_collab::tests::core::test_r5_verdict_replay_and_id_conflicts_never_double_write",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::core::test_r5_verdict_submitted_event_rolls_back_on_failure",
+    "new": "callwarden-core#daemon::task_collab::tests::core::test_r5_verdict_submitted_event_rolls_back_on_failure",
+    "moved": false
+  },
+  {
+    "old": "callwarden-core#daemon::task_collab::tests::core::test_verdict_submission_visible_in_task_events",
+    "new": "callwarden-core#daemon::task_collab::tests::core::test_verdict_submission_visible_in_task_events",
+    "moved": false
+  }
+]

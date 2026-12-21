@@ -1,0 +1,20 @@
+[
+  {
+    "action": "fix",
+    "target_file": "rust_ext/src/daemon/task_collab_evidence_replay.rs",
+    "target_symbol": "report_replay_outcome",
+    "check_items": "1) 在同一模块补 report 与 handoff 业务指纹、权威原回执读写和严格比对。旧记录可证明则兼容，信息不足拒绝；不改表、不记明文凭据。\n2) 本步只改 rust_ext/src/daemon/task_collab_evidence_replay.rs，单步报告及提交，禁止混入其他文件。\n3) AC 全集、AC-P 与 gates.json 全部必跑。"
+  },
+  {
+    "action": "fix",
+    "target_file": "rust_ext/src/daemon/task_collab_lifecycle.rs",
+    "target_symbol": "handle_task_handoff",
+    "check_items": "1) 在 report 与 handoff 两个入口接入，授权后重放，首次结果和变更同事务，保留事件时序和既有读者语义，不用旧 to_status 或当前状态拼装。\n2) 本步只改 rust_ext/src/daemon/task_collab_lifecycle.rs，单步报告及提交，禁止混入其他文件。\n3) AC 全集、AC-P 与 gates.json 全部必跑。"
+  },
+  {
+    "action": "test",
+    "target_file": "rust_ext/src/daemon/task_collab_tests_evidence_pin_cases.rs",
+    "target_symbol": "test_case_replay_after_store_reopen",
+    "check_items": "1) 覆盖下列全部门禁。新增可单跑的确定性用例，按需在树外分版存放隔离 RPC 驱动。不得改旧断言来放行。\n2) 本步只改 rust_ext/src/daemon/task_collab_tests_evidence_pin_cases.rs，单步报告及提交，禁止混入其他文件。\n3) AC 全集、AC-P 与 gates.json 全部必跑。"
+  }
+]
