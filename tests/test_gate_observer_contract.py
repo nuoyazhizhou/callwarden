@@ -41,6 +41,39 @@ FROZEN_LEAF_TEXTS = {'added.xml': '<testsuites><testsuite tests="1" failures="0"
 
 SOURCES = [{'task_id': 'T-1797728137302-c2cc69ac', 'source': 'req15-r2-compat-alm-20261219/integration/r2/hold.md', 'sha256': '99af38a83c37e0666c475138a2c0f86e98922a8f0a6a26f45cc8cae66b530121'}, {'task_id': 'T-1797728137302-da9c9422', 'source': 'req15-r2-compat-alm-20261219/integration/alm/hold.md', 'sha256': '9378f2227b2aadbf299876f65994e8de5c28434a7cf6a351a168af9d5578bde0'}, {'task_id': 'T-1797761922369-afb011f7', 'source': 'req15-repair-20261220/integration/r2/decision.md', 'sha256': '3a1ea11ec4a803d44b823359974148b3b857d72515554a44ce8549f934f3d5f4'}, {'task_id': 'T-1797761922369-aed3e909', 'source': 'req15-repair-20261220/integration/alm/decision.md', 'sha256': '173e70f9b28e877cf46351eefb809aa13a008a600605e6f5d547360790b49493'}]
 
+# ---- 全局 reason 契约的冻结候选报告（AC-A2 正例与防倒退红样字节） ----
+# 逐字节内嵌自冻结候选原件，SHA256 与冻结 reconciliation 一致：
+#   BAD   f775e31e26d2a5d1dc67181c089836cb272bf65ab2f223a2f8979c5d52b6c2b5
+#   STALE a2c6ecb480fc4fd06372d91aed15e24ea31202bc5bc194e88e045c2ce30ced7c
+GLOBAL_BAD_REPORT_JSON = '{\n  "version": "cw-gates/1",\n  "mode": "observe",\n  "plan_sha256": "34e85ee231ae645787d16430d279c95c2fcfcc46c6a1b675c1947849472b5036",\n  "run_sha256": "f090142a402de82e454370021641f25efe92d1a951903592f6786c2ec3904fb8",\n  "status": "INCOMPLETE",\n  "reason": "INVALID_INPUT",\n  "checks": []\n}\n'
+
+GLOBAL_STALE_REPORT_LEGACY_JSON = '{\n  "version": "cw-gates/1",\n  "mode": "observe",\n  "plan_sha256": "34e85ee231ae645787d16430d279c95c2fcfcc46c6a1b675c1947849472b5036",\n  "run_sha256": "9a9b77dd97b40c46634ba9f0674eb1c9a3bb2d96e8a26d2fd252bf3e468624af",\n  "status": "STALE",\n  "checks": [\n    {\n      "check_id": "tests.required",\n      "status": "STALE",\n      "reason": "BINDING_MISMATCH"\n    },\n    {\n      "check_id": "tests.fresh",\n      "status": "STALE",\n      "reason": "BINDING_MISMATCH"\n    },\n    {\n      "check_id": "tests.rust",\n      "status": "STALE",\n      "reason": "BINDING_MISMATCH"\n    },\n    {\n      "check_id": "file.leaf",\n      "status": "STALE",\n      "reason": "BINDING_MISMATCH"\n    },\n    {\n      "check_id": "event.order",\n      "status": "STALE",\n      "reason": "BINDING_MISMATCH"\n    },\n    {\n      "check_id": "no.verdict",\n      "status": "STALE",\n      "reason": "BINDING_MISMATCH"\n    },\n    {\n      "check_id": "rpc.replay",\n      "status": "STALE",\n      "reason": "BINDING_MISMATCH"\n    }\n  ]\n}\n'
+
+# 旧 STALE 报告 + 顶层 reason=BINDING_MISMATCH（新 schema 下的正例形态）。
+GLOBAL_STALE_REPORT_JSON = '{\n  "version": "cw-gates/1",\n  "mode": "observe",\n  "plan_sha256": "34e85ee231ae645787d16430d279c95c2fcfcc46c6a1b675c1947849472b5036",\n  "run_sha256": "9a9b77dd97b40c46634ba9f0674eb1c9a3bb2d96e8a26d2fd252bf3e468624af",\n  "status": "STALE",\n  "reason": "BINDING_MISMATCH",\n  "checks": [\n    {\n      "check_id": "tests.required",\n      "status": "STALE",\n      "reason": "BINDING_MISMATCH"\n    },\n    {\n      "check_id": "tests.fresh",\n      "status": "STALE",\n      "reason": "BINDING_MISMATCH"\n    },\n    {\n      "check_id": "tests.rust",\n      "status": "STALE",\n      "reason": "BINDING_MISMATCH"\n    },\n    {\n      "check_id": "file.leaf",\n      "status": "STALE",\n      "reason": "BINDING_MISMATCH"\n    },\n    {\n      "check_id": "event.order",\n      "status": "STALE",\n      "reason": "BINDING_MISMATCH"\n    },\n    {\n      "check_id": "no.verdict",\n      "status": "STALE",\n      "reason": "BINDING_MISMATCH"\n    },\n    {\n      "check_id": "rpc.replay",\n      "status": "STALE",\n      "reason": "BINDING_MISMATCH"\n    }\n  ]\n}\n'
+
+# 旧版（BASE 85a2b5e9…）$defs.report 原样内嵌：复现旧版行为做红样对照
+# （旧版无 reason 属性：BAD 被拒、缺顶层 reason 的 STALE 被接受）。
+OLD_REPORT_DEF = {'type': 'object',
+ 'additionalProperties': False,
+ 'required': ['version', 'mode', 'plan_sha256', 'run_sha256', 'status', 'checks'],
+ 'properties': {'version': {'const': 'cw-gates/1'},
+                'mode': {'const': 'observe'},
+                'plan_sha256': {'type': ['string', 'null'], 'pattern': '^[0-9a-f]{64}$'},
+                'run_sha256': {'type': ['string', 'null'], 'pattern': '^[0-9a-f]{64}$'},
+                'status': {'enum': ['PASS', 'FAIL', 'INCOMPLETE', 'STALE']},
+                'checks': {'type': 'array',
+                           'items': {'type': 'object',
+                                     'additionalProperties': False,
+                                     'required': ['check_id', 'status', 'reason'],
+                                     'properties': {'check_id': {'$ref': '#/$defs/identifier'},
+                                                    'status': {'enum': ['PASS',
+                                                                        'FAIL',
+                                                                        'INCOMPLETE',
+                                                                        'STALE']},
+                                                    'reason': {'$ref': '#/$defs/identifier'}}}},
+                'diagnostics': {'type': 'array', 'items': {'type': 'object'}}}}
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIXTURE_DIR = os.path.join(HERE, "fixtures", "gate_observer_v1")
 SCHEMA_PATH = os.path.join(FIXTURE_DIR, "schema.json")
@@ -140,6 +173,13 @@ def sha_text(text):
 def validator_for(schema):
     jsonschema.Draft202012Validator.check_schema(schema)
     return jsonschema.Draft202012Validator(schema)
+
+
+def old_report_validator():
+    """复现 BASE 版 $defs.report 的验证器（防倒退红样对照用）。"""
+    schema = load_schema()
+    schema["$defs"]["report"] = OLD_REPORT_DEF
+    return validator_for(schema)
 
 
 def check_source_union(plan_obj):
@@ -342,6 +382,99 @@ class TestSchemaRejection(unittest.TestCase):
         receipt = strict_load(FROZEN_LEAF_TEXTS["replay.json"])
         receipt["extra_writes"] = 3
         self.assertTrue(self.validator.is_valid(receipt))
+
+    # ---- 全局 reason 契约（AC-A2 新增 14 例；旧 56 例按名保留） ----
+    # 语义依据 docs/governance/gate-observer-v1.md 第 11 节：
+    #   全局无效输入报告 = status=INCOMPLETE + checks=[] + 顶层 reason=INVALID_INPUT；
+    #   整批绑定漂移 = status=STALE + 顶层 reason=BINDING_MISMATCH + 各已知检查项
+    #   status=STALE、reason=BINDING_MISMATCH（整批同态）；
+    #   其余报告（PASS/FAIL/普通按项 INCOMPLETE）不得出现顶层 reason。
+
+    def test_accept_report_global_invalid_input(self):
+        report = strict_load(GLOBAL_BAD_REPORT_JSON)
+        self.assertTrue(self.validator.is_valid(report))
+
+    def test_accept_report_global_stale_binding_mismatch(self):
+        report = strict_load(GLOBAL_STALE_REPORT_JSON)
+        self.assertTrue(self.validator.is_valid(report))
+
+    def test_accept_report_per_item_incomplete_keeps_original_shape(self):
+        report = strict_load(FROZEN_EXPECTED_JSON)
+        report["status"] = "INCOMPLETE"
+        report["checks"] = [
+            {"check_id": "tests.required", "status": "INCOMPLETE", "reason": "MISSING"}
+        ]
+        self.assertNotIn("reason", report)
+        self.assertTrue(self.validator.is_valid(report))
+
+    def test_reject_global_invalid_input_missing_reason(self):
+        report = strict_load(GLOBAL_BAD_REPORT_JSON)
+        del report["reason"]
+        self.assert_invalid(report)
+
+    def test_reject_global_stale_missing_top_reason(self):
+        report = strict_load(GLOBAL_STALE_REPORT_LEGACY_JSON)
+        self.assertNotIn("reason", report)
+        self.assert_invalid(report)
+
+    def test_reject_global_reasons_swapped(self):
+        bad = strict_load(GLOBAL_BAD_REPORT_JSON)
+        bad["reason"] = "BINDING_MISMATCH"
+        self.assert_invalid(bad)
+        stale = strict_load(GLOBAL_STALE_REPORT_JSON)
+        stale["reason"] = "INVALID_INPUT"
+        self.assert_invalid(stale)
+
+    def test_reject_global_stale_wrong_item_reason(self):
+        report = strict_load(GLOBAL_STALE_REPORT_JSON)
+        report["checks"][0]["reason"] = "INVALID_INPUT"
+        self.assert_invalid(report)
+
+    def test_reject_global_stale_wrong_item_status(self):
+        report = strict_load(GLOBAL_STALE_REPORT_JSON)
+        report["checks"][0]["status"] = "FAIL"
+        self.assert_invalid(report)
+
+    def test_reject_report_wrong_status_with_global_reason(self):
+        report = strict_load(FROZEN_EXPECTED_JSON)
+        report["status"] = "FAIL"
+        report["checks"] = [
+            {"check_id": "tests.required", "status": "FAIL", "reason": "TEST_FAILED"}
+        ]
+        report["reason"] = "TEST_FAILED"
+        self.assert_invalid(report)
+
+    def test_reject_invalid_input_with_nonempty_checks(self):
+        report = strict_load(GLOBAL_BAD_REPORT_JSON)
+        report["checks"] = [
+            {"check_id": "tests.required", "status": "PASS", "reason": "OK"}
+        ]
+        self.assert_invalid(report)
+
+    def test_reject_report_extra_unknown_key(self):
+        report = strict_load(GLOBAL_BAD_REPORT_JSON)
+        report["notes"] = "unknown key must stay rejected"
+        self.assert_invalid(report)
+
+    def test_reject_pass_report_with_global_reason(self):
+        report = strict_load(FROZEN_EXPECTED_JSON)
+        report["reason"] = "OK"
+        self.assert_invalid(report)
+
+    def test_red_old_schema_rejects_bad_report(self):
+        # 防倒退红样：旧 $defs.report 无 reason 属性，BAD 被旧版拒绝、新 schema 通过。
+        report = strict_load(GLOBAL_BAD_REPORT_JSON)
+        old = old_report_validator()
+        with self.assertRaises(jsonschema.ValidationError):
+            old.validate(report)
+        self.assertTrue(self.validator.is_valid(report))
+
+    def test_red_old_schema_accepts_stale_without_top_reason(self):
+        # 防倒退红样：旧版接受缺顶层 reason 的整批 STALE，新 schema 必须拒绝。
+        report = strict_load(GLOBAL_STALE_REPORT_LEGACY_JSON)
+        old = old_report_validator()
+        self.assertTrue(old.is_valid(report))
+        self.assert_invalid(report)
 
 
 class TestHistorySamples(unittest.TestCase):
