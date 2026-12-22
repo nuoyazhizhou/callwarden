@@ -949,3 +949,262 @@ fn dir_path_of(store: &TaskCollabStore, task_id: &str) -> String {
         .join("round.md");
     evidence.to_string_lossy().to_string()
 }
+
+// ===========================================================================
+// F2-VERDICT-TIME（REQ15-F2-VERDICT-TIME-71ab526a · T-1797907965241-71ab526a）
+//
+// F2-1 同秒界线三态 + 跨秒对照：锁定 gate 比较语义（`submitted_at < boundary_ts`
+//      严格比较——同秒界线前仍 grace（豁免语义保留），等值与界线后必须验，
+//      秒尾与下一秒不误判；界线取 1_700_000_100.75）。
+// F2-2 真实提交路径确定性复现：真实 handle_verdict_submit + 排队跨界（blocker
+//      线程持写锁，事务内插界线）——旧代码锁前秒级截断采样 → submitted_at(整秒)
+//      < 界线 → grace → 本组测试在旧代码上确定性变红；新代码写事务后
+//      task_now_ts() 全精度只采一次 → submitted_at > 界线 → 验证据。
+//      另覆盖旧数据兼容（历史行不重写）与重放不改写。
+// F2-3 同秒界线后缺失/换件在目标门禁结构化拒绝且零状态推进。
+// ===========================================================================
+
+/// F2 夹具：同秒三态/跨秒对照任务——界线 1_700_000_100.75 + 指定时刻 verdict
+/// + 指定证据字段的 handoff 链（界线插入写法照抄
+/// test_evidence_gate_post_boundary_apply_passes，仅时刻与证据参数化）。
+fn seed_same_second_case(
+    task_id: &str,
+    verdict_ts: f64,
+    evidence_path: &str,
+    evidence_hash: &str,
+) -> (tempfile::TempDir, TaskCollabStore, i64, String) {
+    let (dir, store, ws_id, sha) = seed_trusted_archive(task_id);
+    {
+        let conn = store.conn.lock().unwrap();
+        conn.execute(
+            "INSERT INTO task_events \
+             (task_id, from_status, to_status, reason_code, reason, actor_identity, \
+              role, monotonic_seq, authoritative_timestamp) \
+             VALUES (?1, '', '', 'gov_gate_boundary', ?2, 'arm', 'reviewer', 1, ?3)",
+            params![
+                crate::daemon::task_collab::task_collab_lifecycle_apply::ws_gate_anchor(ws_id),
+                serde_json::json!({"workspace_id": ws_id}).to_string(),
+                1_700_000_100.75_f64,
+            ],
+        )
+        .unwrap();
+        insert_gate_verdict_at(&conn, &format!("V-{task_id}"), task_id, "pass", verdict_ts);
+        insert_reviewer_pass_handoff_evidence(
+            &conn,
+            task_id,
+            &format!("V-{task_id}"),
+            &format!("he-{task_id}-1"),
+            &format!("req-{task_id}-1"),
+            1_700_000_210.0,
+            100,
+            evidence_path,
+            evidence_hash,
+        );
+        insert_adjudicator_accepted_handoff_evidence(
+            &conn,
+            task_id,
+            &format!("he-{task_id}-2"),
+            &format!("req-{task_id}-2"),
+            1_700_000_220.0,
+            200,
+            evidence_path,
+            evidence_hash,
+        );
+    }
+    seed_reviewer_lease(
+        &store,
+        task_id,
+        &format!("tok-{task_id}"),
+        1,
+        "agent-r",
+        "sess-r",
+        "model-r",
+    );
+    (dir, store, ws_id, sha)
+}
+
+/// F2 夹具：读最新 review_chain_basis 事件的 evidence_verified 字段。
+fn latest_basis_verified(store: &TaskCollabStore, task_id: &str) -> serde_json::Value {
+    let conn = store.conn.lock().unwrap();
+    let raw: String = conn
+        .query_row(
+            "SELECT reason FROM task_events \
+             WHERE task_id = ?1 AND reason_code = 'review_chain_basis' \
+             ORDER BY event_id DESC LIMIT 1",
+            params![task_id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let basis: serde_json::Value = serde_json::from_str(&raw).unwrap();
+    basis["evidence_verified"].clone()
+}
+
+/// F2-1 同秒界线前：verdict 1_700_000_100.25 < 界线 1_700_000_100.75（同一秒）→
+/// 仍走 grace（豁免语义保留），evidence_verified=false。
+#[test]
+fn test_evidence_gate_same_second_before_boundary_still_grace() {
+    let sha = sha256_hex(b"controlled evidence bytes v1");
+    let (_dir, store, _ws, _sha) =
+        seed_same_second_case("T-VG-F2-SS-B", 1_700_000_100.25, "evidence/r2/round.md", &sha);
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    let res = store
+        .handle_task_apply(
+            peer,
+            &serde_json::json!({
+                "task_id": "T-VG-F2-SS-B",
+                "lease_token": "tok-T-VG-F2-SS-B",
+                "fencing_counter": 1
+            }),
+        )
+        .unwrap();
+    assert_eq!(res["status"], "applied", "同秒界线前仍 grace 放行");
+    assert_eq!(
+        latest_basis_verified(&store, "T-VG-F2-SS-B"),
+        serde_json::Value::Bool(false),
+        "同秒界线前不得声明证据已校验（豁免语义保留）"
+    );
+}
+
+/// F2-1 等值：verdict 1_700_000_100.75 == 界线（同一秒）→ 非 grace（`<` 严格
+/// 比较，等值即界线后），真实证据 verified=true。
+#[test]
+fn test_evidence_gate_same_second_equal_boundary_verified() {
+    let sha = sha256_hex(b"controlled evidence bytes v1");
+    let (_dir, store, _ws, _sha) =
+        seed_same_second_case("T-VG-F2-SS-E", 1_700_000_100.75, "evidence/r2/round.md", &sha);
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    let res = store
+        .handle_task_apply(
+            peer,
+            &serde_json::json!({
+                "task_id": "T-VG-F2-SS-E",
+                "lease_token": "tok-T-VG-F2-SS-E",
+                "fencing_counter": 1
+            }),
+        )
+        .unwrap();
+    assert_eq!(res["status"], "applied", "等值即界线后，apply 放行");
+    assert!(
+        res.get("verdict_waived").is_none() && res.get("gov_handoff_exemption").is_none(),
+        "等值轮次不得带豁免标记"
+    );
+    assert_eq!(
+        latest_basis_verified(&store, "T-VG-F2-SS-E"),
+        serde_json::Value::Bool(true),
+        "等值即界线后（严格 <），必须验证据"
+    );
+}
+
+/// F2-1 同秒界线后：verdict 1_700_000_100.9 > 界线 1_700_000_100.75（秒尾）→
+/// verified=true（秒尾不误判）。
+#[test]
+fn test_evidence_gate_same_second_after_boundary_verified() {
+    let sha = sha256_hex(b"controlled evidence bytes v1");
+    let (_dir, store, _ws, _sha) =
+        seed_same_second_case("T-VG-F2-SS-A", 1_700_000_100.9, "evidence/r2/round.md", &sha);
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    let res = store
+        .handle_task_apply(
+            peer,
+            &serde_json::json!({
+                "task_id": "T-VG-F2-SS-A",
+                "lease_token": "tok-T-VG-F2-SS-A",
+                "fencing_counter": 1
+            }),
+        )
+        .unwrap();
+    assert_eq!(res["status"], "applied", "同秒界线后 apply 放行");
+    assert_eq!(
+        latest_basis_verified(&store, "T-VG-F2-SS-A"),
+        serde_json::Value::Bool(true),
+        "同秒界线后必须验证据（秒尾不误判）"
+    );
+}
+
+/// F2-1 跨秒对照：verdict 1_700_000_101.1（下一秒）→ verified=true（跨秒不误判）。
+#[test]
+fn test_evidence_gate_cross_second_after_boundary_verified() {
+    let sha = sha256_hex(b"controlled evidence bytes v1");
+    let (_dir, store, _ws, _sha) =
+        seed_same_second_case("T-VG-F2-XS", 1_700_000_101.1, "evidence/r2/round.md", &sha);
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    let res = store
+        .handle_task_apply(
+            peer,
+            &serde_json::json!({
+                "task_id": "T-VG-F2-XS",
+                "lease_token": "tok-T-VG-F2-XS",
+                "fencing_counter": 1
+            }),
+        )
+        .unwrap();
+    assert_eq!(res["status"], "applied", "跨秒界线后 apply 放行");
+    assert_eq!(
+        latest_basis_verified(&store, "T-VG-F2-XS"),
+        serde_json::Value::Bool(true),
+        "跨秒对照必须验证据"
+    );
+}
+
+/// F2-3 同秒界线后 + 证据原件缺失 → E_REVIEW_EVIDENCE_MISSING 结构化拒绝，
+/// status 与 task_events 零推进。
+#[test]
+fn test_evidence_gate_same_second_post_boundary_missing_evidence_rejected() {
+    let (_dir, store, _ws, _sha) = seed_same_second_case(
+        "T-VG-F2-SSM",
+        1_700_000_100.9,
+        "evidence/r2/missing.md",
+        &sha256_hex(b"whatever"),
+    );
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    let err = store
+        .handle_task_apply(
+            peer,
+            &serde_json::json!({
+                "task_id": "T-VG-F2-SSM",
+                "lease_token": "tok-T-VG-F2-SSM",
+                "fencing_counter": 1
+            }),
+        )
+        .unwrap_err();
+    assert_eq!(
+        err.code, "E_REVIEW_EVIDENCE_MISSING",
+        "同秒界线后缺证据文件必须在目标门禁结构化拒绝"
+    );
+    assert_no_gate_writes(&store, "T-VG-F2-SSM");
+}
+
+/// F2-3 同秒界线后 + 换件（声明哈希与实际字节不符）→
+/// E_REVIEW_EVIDENCE_HASH_MISMATCH 结构化拒绝，status 与 task_events 零推进。
+#[test]
+fn test_evidence_gate_same_second_post_boundary_swapped_evidence_rejected() {
+    let sha = sha256_hex(b"controlled evidence bytes v1");
+    let wrong_sha = format!("{}0", &sha[..63]);
+    let (_dir, store, _ws, _sha) = seed_same_second_case(
+        "T-VG-F2-SSW",
+        1_700_000_100.9,
+        "evidence/r2/round.md",
+        &wrong_sha,
+    );
+    let peer = PeerCredential::new_unix(1000, 1000, 1234);
+    let err = store
+        .handle_task_apply(
+            peer,
+            &serde_json::json!({
+                "task_id": "T-VG-F2-SSW",
+                "lease_token": "tok-T-VG-F2-SSW",
+                "fencing_counter": 1
+            }),
+        )
+        .unwrap_err();
+    assert_eq!(
+        err.code, "E_REVIEW_EVIDENCE_HASH_MISMATCH",
+        "同秒界线后换件必须在目标门禁结构化拒绝"
+    );
+    assert_no_gate_writes(&store, "T-VG-F2-SSW");
+}
+
+// F2-SPLIT（REQ15-F2-SPLIT-ca4e6ab0 · T-1797933102660-ca4e6ab0）：真实提交
+// 时序域测试按行区间字节级迁至 task_collab_tests_verdict_time.rs，断言零改写。
+#[path = "task_collab_tests_verdict_time.rs"]
+mod verdict_time;

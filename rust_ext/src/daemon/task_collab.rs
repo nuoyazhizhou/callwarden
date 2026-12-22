@@ -86,6 +86,12 @@ mod task_collab_lifecycle;
 mod task_collab_lifecycle_apply;
 #[path = "task_collab_lifecycle_ops.rs"]
 mod task_collab_lifecycle_ops;
+// R2（T-1797728137302-c2cc69ac · S-1797728461506-ceba1260）：证据钉扎域——
+// 与 lifecycle 同级挂载；lifecycle 经 PreparedEvidence 不透明句柄消费
+//（pin_report_evidence / pin_handoff_evidence / attach_to_envelope /
+// verify_unchanged），revision 与激活态不离开 pin 模块。
+#[path = "task_collab_review_evidence_pin.rs"]
+mod task_collab_review_evidence_pin;
 #[path = "task_collab_planning.rs"]
 mod task_collab_planning;
 #[path = "task_collab_query.rs"]
