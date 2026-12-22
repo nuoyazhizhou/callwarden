@@ -23,13 +23,11 @@ S-1797864869556-c8155c80 · dispatch REQ15-R2-PROOF-a6f7dd2b）。
 
 import hashlib
 import json
-import math
 import os
 import shutil
 import sqlite3
 import sys
 import tempfile
-import time
 
 import pytest
 
@@ -262,37 +260,6 @@ def _count_boundary_events(task_db) -> int:
         conn.close()
 
 
-def _wait_past_boundary_second(task_db, margin: float = 0.05) -> float:
-    """跨过最新 gov_gate_boundary 事件所在秒（F1 确定性整改，测试侧）。
-
-    根因：verdict.submit 的 submitted_at 为秒级截断（task_collab_verdict.rs
-    `clock.now_secs() as f64`），而界线事件 authoritative_timestamp 为全精度；
-    界线激活同一秒内提交的 verdict 满足 `submitted_at < boundary_ts`
-    （task_collab_review_evidence.rs），被误判界线前走 grace——证据门禁不
-    激活仍 apply 成功，正例断言 evidence_verified 随系统亚秒序波动。
-
-    处理：等待至 floor(界线秒)+1+margin，保证其后提交的 verdict 秒级
-    submitted_at 严格晚于界线全精度时间戳（grace 判定恒为假）。等待上界
-    1.0+margin 秒；无界线（界线任务首链）时零等待。仅测试侧等待，不改
-    生产代码、不弱化断言；相邻生产缺陷（截断粒度不一致）另行立卡。
-    """
-    conn = sqlite3.connect(task_db)
-    try:
-        row = conn.execute(
-            "SELECT authoritative_timestamp FROM task_events "
-            "WHERE reason_code = 'gov_gate_boundary' "
-            "ORDER BY event_id DESC LIMIT 1").fetchone()
-    finally:
-        conn.close()
-    if row is None:
-        return 0.0
-    deadline = math.floor(float(row[0])) + 1.0 + margin
-    remaining = deadline - time.time()
-    if remaining > 0:
-        time.sleep(remaining)
-    return max(remaining, 0.0)
-
-
 # ----------------------------------------------------------------------
 # G5 完整链路驱动：create→claim→report(钉扎)→reviewer lease→verdict→
 # adjudicator lease→reviewer_pass handoff→[adjudicator_accepted handoff]
@@ -309,10 +276,6 @@ def _drive_chain(env, task_id, tag, evidence_rel=None,
       evidence_path 必须是可信根内真实存在的相对路径。
     """
     client = env["client"]
-    # F1 确定性整改：界线已立时先跨过界线所在秒，再驱动链路，确保
-    # verdict 秒级 submitted_at 严格晚于全精度界线时间戳（否则同秒竞态
-    # 误走 grace，evidence_verified 波动为 false）。界线任务链零等待。
-    _wait_past_boundary_second(env["task_db"])
     if evidence_rel is None:
         evidence_rel = f"evidence/r2/{tag}.md"
     ev_hash = _write_evidence(env["ws_root"], evidence_rel, evidence_bytes)
@@ -1049,9 +1012,6 @@ class TestG5TwoWindowEvidenceGate:
             "ttl_seconds": 3600.0,
         })
         # reviewer_pass 前置：verdict.submit 持久化 pass 判决（同 _drive_chain）
-        # F1 确定性整改：同秒竞态会使 reviewer_pass 交接的 R2 钉扎激活被误判
-        # 界线前 grace，漂移拒绝将不再触发——verdict 前先跨过界线所在秒。
-        _wait_past_boundary_second(task_db)
         client.call("verdict.submit", {
             "task_id": task_id, "step_id": step_id,
             "contract_id": proj["contract_id"], "contract_revision": 1,
