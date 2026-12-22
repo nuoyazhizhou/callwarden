@@ -1,0 +1,799 @@
+{
+  "version": "cw-gates/1",
+  "cases": [
+    {
+      "source_task_id": "T-1797728137302-c2cc69ac",
+      "source_ref": "req15-r2-compat-alm-20261219/integration/r2/hold.md",
+      "source_sha256": "99af38a83c37e0666c475138a2c0f86e98922a8f0a6a26f45cc8cae66b530121",
+      "synthetic": true,
+      "case_id": "hist-r2-leaf-drift",
+      "delta": "negative rewrites leaf frozen.txt line ending LF to CRLF so its bytes no longer match the digest pinned by check file.leaf and run.files; plan and run are unchanged (managed leaf drift)",
+      "positive": {
+        "plan": {
+          "version": "cw-gates/1",
+          "mode": "observe",
+          "binding": {
+            "workspace_instance_id": "sample-ws",
+            "task_id": "SYNTHETIC-TASK",
+            "step_ids": [
+              "s1"
+            ],
+            "contract_revision": 1,
+            "contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "baseline_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "candidate_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "artifact_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "review_round": 1,
+            "verdict_id": "sample-v",
+            "reviewer_pass_event_id": 101,
+            "environment_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "runner_version": "sample/1"
+          },
+          "required_ac": [
+            "AC-2"
+          ],
+          "checks": [
+            {
+              "check_id": "file.leaf",
+              "ac_id": "AC-2",
+              "kind": "integrity",
+              "source": "frozen.txt",
+              "expected_sha256": "e80b71cd14d3cbd65f4173abcbfcf01a545dbca32a72d575108b553a648cc96f"
+            }
+          ]
+        },
+        "run": {
+          "version": "cw-gates/1",
+          "mode": "observe",
+          "binding": {
+            "workspace_instance_id": "sample-ws",
+            "task_id": "SYNTHETIC-TASK",
+            "step_ids": [
+              "s1"
+            ],
+            "contract_revision": 1,
+            "contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "baseline_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "candidate_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "artifact_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "review_round": 1,
+            "verdict_id": "sample-v",
+            "reviewer_pass_event_id": 101,
+            "environment_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "runner_version": "sample/1"
+          },
+          "plan_sha256": "6c264b7b237e1a5fdf85cdfc69faecc78ba7d20eee5f1ff4b2330fc76d25d117",
+          "attempt_id": "hist-r2-leaf-drift-01",
+          "files": {
+            "frozen.txt": "e80b71cd14d3cbd65f4173abcbfcf01a545dbca32a72d575108b553a648cc96f"
+          },
+          "exit_codes": {}
+        },
+        "leaves": {
+          "frozen.txt": "fixture\n"
+        },
+        "expected": {
+          "status": "PASS",
+          "failed_check_id": null,
+          "reason": "OK"
+        }
+      },
+      "negative": {
+        "plan": {
+          "version": "cw-gates/1",
+          "mode": "observe",
+          "binding": {
+            "workspace_instance_id": "sample-ws",
+            "task_id": "SYNTHETIC-TASK",
+            "step_ids": [
+              "s1"
+            ],
+            "contract_revision": 1,
+            "contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "baseline_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "candidate_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "artifact_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "review_round": 1,
+            "verdict_id": "sample-v",
+            "reviewer_pass_event_id": 101,
+            "environment_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "runner_version": "sample/1"
+          },
+          "required_ac": [
+            "AC-2"
+          ],
+          "checks": [
+            {
+              "check_id": "file.leaf",
+              "ac_id": "AC-2",
+              "kind": "integrity",
+              "source": "frozen.txt",
+              "expected_sha256": "e80b71cd14d3cbd65f4173abcbfcf01a545dbca32a72d575108b553a648cc96f"
+            }
+          ]
+        },
+        "run": {
+          "version": "cw-gates/1",
+          "mode": "observe",
+          "binding": {
+            "workspace_instance_id": "sample-ws",
+            "task_id": "SYNTHETIC-TASK",
+            "step_ids": [
+              "s1"
+            ],
+            "contract_revision": 1,
+            "contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "baseline_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "candidate_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "artifact_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "review_round": 1,
+            "verdict_id": "sample-v",
+            "reviewer_pass_event_id": 101,
+            "environment_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "runner_version": "sample/1"
+          },
+          "plan_sha256": "6c264b7b237e1a5fdf85cdfc69faecc78ba7d20eee5f1ff4b2330fc76d25d117",
+          "attempt_id": "hist-r2-leaf-drift-01",
+          "files": {
+            "frozen.txt": "e80b71cd14d3cbd65f4173abcbfcf01a545dbca32a72d575108b553a648cc96f"
+          },
+          "exit_codes": {}
+        },
+        "leaves": {
+          "frozen.txt": "fixture\r\n"
+        },
+        "expected": {
+          "status": "FAIL",
+          "failed_check_id": "file.leaf",
+          "reason": "HASH_MISMATCH"
+        }
+      }
+    },
+    {
+      "source_task_id": "T-1797728137302-da9c9422",
+      "source_ref": "req15-r2-compat-alm-20261219/integration/alm/hold.md",
+      "source_sha256": "9378f2227b2aadbf299876f65994e8de5c28434a7cf6a351a168af9d5578bde0",
+      "synthetic": true,
+      "case_id": "hist-alm-trace-missing",
+      "delta": "negative removes leaf trace.json while run.files still indexes it, so the trace check source file is missing (prose-only evidence, no real action trace)",
+      "positive": {
+        "plan": {
+          "version": "cw-gates/1",
+          "mode": "observe",
+          "binding": {
+            "workspace_instance_id": "sample-ws",
+            "task_id": "SYNTHETIC-TASK",
+            "step_ids": [
+              "s1"
+            ],
+            "contract_revision": 1,
+            "contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "baseline_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "candidate_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "artifact_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "review_round": 1,
+            "verdict_id": "sample-v",
+            "reviewer_pass_event_id": 101,
+            "environment_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "runner_version": "sample/1"
+          },
+          "required_ac": [
+            "AC-3"
+          ],
+          "checks": [
+            {
+              "check_id": "event.order",
+              "ac_id": "AC-3",
+              "kind": "trace",
+              "source": "trace.json",
+              "order": [
+                "verdict.pass",
+                "reviewer_pass",
+                "accepted",
+                "readback",
+                "apply",
+                "close"
+              ],
+              "forbid": []
+            }
+          ]
+        },
+        "run": {
+          "version": "cw-gates/1",
+          "mode": "observe",
+          "binding": {
+            "workspace_instance_id": "sample-ws",
+            "task_id": "SYNTHETIC-TASK",
+            "step_ids": [
+              "s1"
+            ],
+            "contract_revision": 1,
+            "contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "baseline_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "candidate_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "artifact_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "review_round": 1,
+            "verdict_id": "sample-v",
+            "reviewer_pass_event_id": 101,
+            "environment_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "runner_version": "sample/1"
+          },
+          "plan_sha256": "1c75f7a32166476fbcdca21c65c0fddea82cc2db27e1565949547be0532fd7c5",
+          "attempt_id": "hist-alm-trace-missing-01",
+          "files": {
+            "trace.json": "859ba0fbcf8965958af749007945c7e42714d2b1b5a172cd8d54052ba5b7b2c6"
+          },
+          "exit_codes": {}
+        },
+        "leaves": {
+          "trace.json": "[\n  {\n    \"seq\": 1,\n    \"action\": \"verdict.pass\",\n    \"task_id\": \"SYNTHETIC-TASK\",\n    \"step_id\": \"s1\",\n    \"round\": 1,\n    \"verdict_id\": \"sample-v\"\n  },\n  {\n    \"seq\": 2,\n    \"action\": \"reviewer_pass\",\n    \"task_id\": \"SYNTHETIC-TASK\",\n    \"step_id\": \"s1\",\n    \"round\": 1,\n    \"verdict_id\": \"sample-v\"\n  },\n  {\n    \"seq\": 3,\n    \"action\": \"accepted\",\n    \"task_id\": \"SYNTHETIC-TASK\",\n    \"step_id\": \"s1\",\n    \"round\": 1,\n    \"verdict_id\": \"sample-v\"\n  },\n  {\n    \"seq\": 4,\n    \"action\": \"readback\",\n    \"task_id\": \"SYNTHETIC-TASK\",\n    \"step_id\": \"s1\",\n    \"round\": 1,\n    \"verdict_id\": \"sample-v\"\n  },\n  {\n    \"seq\": 5,\n    \"action\": \"apply\",\n    \"task_id\": \"SYNTHETIC-TASK\",\n    \"step_id\": \"s1\",\n    \"round\": 1,\n    \"verdict_id\": \"sample-v\"\n  },\n  {\n    \"seq\": 6,\n    \"action\": \"close\",\n    \"task_id\": \"SYNTHETIC-TASK\",\n    \"step_id\": \"s1\",\n    \"round\": 1,\n    \"verdict_id\": \"sample-v\"\n  }\n]\n"
+        },
+        "expected": {
+          "status": "PASS",
+          "failed_check_id": null,
+          "reason": "OK"
+        }
+      },
+      "negative": {
+        "plan": {
+          "version": "cw-gates/1",
+          "mode": "observe",
+          "binding": {
+            "workspace_instance_id": "sample-ws",
+            "task_id": "SYNTHETIC-TASK",
+            "step_ids": [
+              "s1"
+            ],
+            "contract_revision": 1,
+            "contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "baseline_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "candidate_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "artifact_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "review_round": 1,
+            "verdict_id": "sample-v",
+            "reviewer_pass_event_id": 101,
+            "environment_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "runner_version": "sample/1"
+          },
+          "required_ac": [
+            "AC-3"
+          ],
+          "checks": [
+            {
+              "check_id": "event.order",
+              "ac_id": "AC-3",
+              "kind": "trace",
+              "source": "trace.json",
+              "order": [
+                "verdict.pass",
+                "reviewer_pass",
+                "accepted",
+                "readback",
+                "apply",
+                "close"
+              ],
+              "forbid": []
+            }
+          ]
+        },
+        "run": {
+          "version": "cw-gates/1",
+          "mode": "observe",
+          "binding": {
+            "workspace_instance_id": "sample-ws",
+            "task_id": "SYNTHETIC-TASK",
+            "step_ids": [
+              "s1"
+            ],
+            "contract_revision": 1,
+            "contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "baseline_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "candidate_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "artifact_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "review_round": 1,
+            "verdict_id": "sample-v",
+            "reviewer_pass_event_id": 101,
+            "environment_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "runner_version": "sample/1"
+          },
+          "plan_sha256": "1c75f7a32166476fbcdca21c65c0fddea82cc2db27e1565949547be0532fd7c5",
+          "attempt_id": "hist-alm-trace-missing-01",
+          "files": {
+            "trace.json": "859ba0fbcf8965958af749007945c7e42714d2b1b5a172cd8d54052ba5b7b2c6"
+          },
+          "exit_codes": {}
+        },
+        "leaves": {},
+        "expected": {
+          "status": "INCOMPLETE",
+          "failed_check_id": "event.order",
+          "reason": "MISSING"
+        }
+      }
+    },
+    {
+      "source_task_id": "T-1797761922369-afb011f7",
+      "source_ref": "req15-repair-20261220/integration/r2/decision.md",
+      "source_sha256": "3a1ea11ec4a803d44b823359974148b3b857d72515554a44ce8549f934f3d5f4",
+      "synthetic": true,
+      "case_id": "hist-r2-receipt-mismatch",
+      "delta": "negative mutates leaf replay.json replay.status from in_progress to review so the receipt first/replay field equality breaks; run.files digest updated",
+      "positive": {
+        "plan": {
+          "version": "cw-gates/1",
+          "mode": "observe",
+          "binding": {
+            "workspace_instance_id": "sample-ws",
+            "task_id": "SYNTHETIC-TASK",
+            "step_ids": [
+              "s1"
+            ],
+            "contract_revision": 1,
+            "contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "baseline_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "candidate_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "artifact_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "review_round": 1,
+            "verdict_id": "sample-v",
+            "reviewer_pass_event_id": 101,
+            "environment_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "runner_version": "sample/1"
+          },
+          "required_ac": [
+            "AC-4"
+          ],
+          "checks": [
+            {
+              "check_id": "rpc.replay",
+              "ac_id": "AC-4",
+              "kind": "receipt",
+              "source": "replay.json",
+              "fields": [
+                "event_id",
+                "status",
+                "assignment_id"
+              ]
+            }
+          ]
+        },
+        "run": {
+          "version": "cw-gates/1",
+          "mode": "observe",
+          "binding": {
+            "workspace_instance_id": "sample-ws",
+            "task_id": "SYNTHETIC-TASK",
+            "step_ids": [
+              "s1"
+            ],
+            "contract_revision": 1,
+            "contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "baseline_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "candidate_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "artifact_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "review_round": 1,
+            "verdict_id": "sample-v",
+            "reviewer_pass_event_id": 101,
+            "environment_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "runner_version": "sample/1"
+          },
+          "plan_sha256": "92a5314bfbcde4bfdb7b17d4475fd3e4af8723d48a2809e0b22fcdc461f42331",
+          "attempt_id": "hist-r2-receipt-mismatch-01",
+          "files": {
+            "replay.json": "fdbd0c7d3f26be90f0b9ac4a905b86757c9f108bc113affd1c171050c70badec"
+          },
+          "exit_codes": {}
+        },
+        "leaves": {
+          "replay.json": "{\n  \"first\": {\n    \"event_id\": 23,\n    \"status\": \"in_progress\",\n    \"assignment_id\": \"a1\"\n  },\n  \"replay\": {\n    \"event_id\": 23,\n    \"status\": \"in_progress\",\n    \"assignment_id\": \"a1\"\n  },\n  \"extra_writes\": 0\n}\n"
+        },
+        "expected": {
+          "status": "PASS",
+          "failed_check_id": null,
+          "reason": "OK"
+        }
+      },
+      "negative": {
+        "plan": {
+          "version": "cw-gates/1",
+          "mode": "observe",
+          "binding": {
+            "workspace_instance_id": "sample-ws",
+            "task_id": "SYNTHETIC-TASK",
+            "step_ids": [
+              "s1"
+            ],
+            "contract_revision": 1,
+            "contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "baseline_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "candidate_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "artifact_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "review_round": 1,
+            "verdict_id": "sample-v",
+            "reviewer_pass_event_id": 101,
+            "environment_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "runner_version": "sample/1"
+          },
+          "required_ac": [
+            "AC-4"
+          ],
+          "checks": [
+            {
+              "check_id": "rpc.replay",
+              "ac_id": "AC-4",
+              "kind": "receipt",
+              "source": "replay.json",
+              "fields": [
+                "event_id",
+                "status",
+                "assignment_id"
+              ]
+            }
+          ]
+        },
+        "run": {
+          "version": "cw-gates/1",
+          "mode": "observe",
+          "binding": {
+            "workspace_instance_id": "sample-ws",
+            "task_id": "SYNTHETIC-TASK",
+            "step_ids": [
+              "s1"
+            ],
+            "contract_revision": 1,
+            "contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "baseline_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "candidate_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "artifact_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "review_round": 1,
+            "verdict_id": "sample-v",
+            "reviewer_pass_event_id": 101,
+            "environment_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "runner_version": "sample/1"
+          },
+          "plan_sha256": "92a5314bfbcde4bfdb7b17d4475fd3e4af8723d48a2809e0b22fcdc461f42331",
+          "attempt_id": "hist-r2-receipt-mismatch-01",
+          "files": {
+            "replay.json": "53369897a9f8d4313575e6a46ee1f85dd76a65b4f6a87850c65af81d445c74df"
+          },
+          "exit_codes": {}
+        },
+        "leaves": {
+          "replay.json": "{\n  \"first\": {\n    \"event_id\": 23,\n    \"status\": \"in_progress\",\n    \"assignment_id\": \"a1\"\n  },\n  \"replay\": {\n    \"event_id\": 23,\n    \"status\": \"review\",\n    \"assignment_id\": \"a1\"\n  },\n  \"extra_writes\": 0\n}\n"
+        },
+        "expected": {
+          "status": "FAIL",
+          "failed_check_id": "rpc.replay",
+          "reason": "RECEIPT_MISMATCH"
+        }
+      }
+    },
+    {
+      "source_task_id": "T-1797761922369-aed3e909",
+      "source_ref": "req15-repair-20261220/integration/alm/decision.md",
+      "source_sha256": "173e70f9b28e877cf46351eefb809aa13a008a600605e6f5d547360790b49493",
+      "synthetic": true,
+      "case_id": "hist-alm-new-ids-mismatch",
+      "delta": "negative mutates leaf added.xml to list old case test_demo.py::test_one as newly added so candidate-minus-baseline no longer equals the source run set; run.files digest updated",
+      "positive": {
+        "plan": {
+          "version": "cw-gates/1",
+          "mode": "observe",
+          "binding": {
+            "workspace_instance_id": "sample-ws",
+            "task_id": "SYNTHETIC-TASK",
+            "step_ids": [
+              "s1"
+            ],
+            "contract_revision": 1,
+            "contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "baseline_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "candidate_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "artifact_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "review_round": 1,
+            "verdict_id": "sample-v",
+            "reviewer_pass_event_id": 101,
+            "environment_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "runner_version": "sample/1"
+          },
+          "required_ac": [
+            "AC-1"
+          ],
+          "checks": [
+            {
+              "check_id": "tests.fresh",
+              "ac_id": "AC-1",
+              "kind": "new_ids",
+              "source": "added.xml",
+              "format": "pytest-junit",
+              "baseline": "base.txt",
+              "candidate": "candidate.txt"
+            }
+          ]
+        },
+        "run": {
+          "version": "cw-gates/1",
+          "mode": "observe",
+          "binding": {
+            "workspace_instance_id": "sample-ws",
+            "task_id": "SYNTHETIC-TASK",
+            "step_ids": [
+              "s1"
+            ],
+            "contract_revision": 1,
+            "contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "baseline_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "candidate_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "artifact_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "review_round": 1,
+            "verdict_id": "sample-v",
+            "reviewer_pass_event_id": 101,
+            "environment_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "runner_version": "sample/1"
+          },
+          "plan_sha256": "4ff0555ecd9b7d819fe36015bb2d9d185c936f39175e4e78f2a28c6599e7c3ab",
+          "attempt_id": "hist-alm-new-ids-mismatch-01",
+          "files": {
+            "base.txt": "b11b6cedffb5a33c665a78c4dcea67ea096d578ae82a7db1968cfd5e0ef4a2b3",
+            "candidate.txt": "65e5eab795ecd5affafa223cf2095a1e9a25e256cc1cbc49c3c26010b1034ed0",
+            "added.xml": "d3249e1c83a54e851b2a13bd21f01bb32c77fce3e38cf61bc53dc2ba79ec4300"
+          },
+          "exit_codes": {
+            "added.xml": 0
+          }
+        },
+        "leaves": {
+          "base.txt": "test_demo.py::test_one\n",
+          "candidate.txt": "test_demo.py::test_one\ntest_demo.py::test_two\n",
+          "added.xml": "<testsuites><testsuite tests=\"1\" failures=\"0\" errors=\"0\" skipped=\"0\"><testcase classname=\"test_demo\" name=\"test_two\"/></testsuite></testsuites>\n"
+        },
+        "expected": {
+          "status": "PASS",
+          "failed_check_id": null,
+          "reason": "OK"
+        }
+      },
+      "negative": {
+        "plan": {
+          "version": "cw-gates/1",
+          "mode": "observe",
+          "binding": {
+            "workspace_instance_id": "sample-ws",
+            "task_id": "SYNTHETIC-TASK",
+            "step_ids": [
+              "s1"
+            ],
+            "contract_revision": 1,
+            "contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "baseline_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "candidate_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "artifact_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "review_round": 1,
+            "verdict_id": "sample-v",
+            "reviewer_pass_event_id": 101,
+            "environment_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "runner_version": "sample/1"
+          },
+          "required_ac": [
+            "AC-1"
+          ],
+          "checks": [
+            {
+              "check_id": "tests.fresh",
+              "ac_id": "AC-1",
+              "kind": "new_ids",
+              "source": "added.xml",
+              "format": "pytest-junit",
+              "baseline": "base.txt",
+              "candidate": "candidate.txt"
+            }
+          ]
+        },
+        "run": {
+          "version": "cw-gates/1",
+          "mode": "observe",
+          "binding": {
+            "workspace_instance_id": "sample-ws",
+            "task_id": "SYNTHETIC-TASK",
+            "step_ids": [
+              "s1"
+            ],
+            "contract_revision": 1,
+            "contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "baseline_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "candidate_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "artifact_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "review_round": 1,
+            "verdict_id": "sample-v",
+            "reviewer_pass_event_id": 101,
+            "environment_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "runner_version": "sample/1"
+          },
+          "plan_sha256": "4ff0555ecd9b7d819fe36015bb2d9d185c936f39175e4e78f2a28c6599e7c3ab",
+          "attempt_id": "hist-alm-new-ids-mismatch-01",
+          "files": {
+            "base.txt": "b11b6cedffb5a33c665a78c4dcea67ea096d578ae82a7db1968cfd5e0ef4a2b3",
+            "candidate.txt": "65e5eab795ecd5affafa223cf2095a1e9a25e256cc1cbc49c3c26010b1034ed0",
+            "added.xml": "f5aeb745a7a963bc67e2ca11dc1b40de49ad1e8e9602d0a1a926d2731e422ac6"
+          },
+          "exit_codes": {
+            "added.xml": 0
+          }
+        },
+        "leaves": {
+          "base.txt": "test_demo.py::test_one\n",
+          "candidate.txt": "test_demo.py::test_one\ntest_demo.py::test_two\n",
+          "added.xml": "<testsuites><testsuite tests=\"2\" failures=\"0\" errors=\"0\" skipped=\"0\"><testcase classname=\"test_demo\" name=\"test_one\"/><testcase classname=\"test_demo\" name=\"test_two\"/></testsuite></testsuites>\n"
+        },
+        "expected": {
+          "status": "FAIL",
+          "failed_check_id": "tests.fresh",
+          "reason": "NEW_IDS_MISMATCH"
+        }
+      }
+    },
+    {
+      "source_task_id": null,
+      "source_ref": null,
+      "source_sha256": null,
+      "synthetic": true,
+      "case_id": "extra-trace-missing-verdict",
+      "delta": "negative appends an apply event to leaf deny.json so the forbid list of check no.verdict is violated (apply happened without a verdict); run.files digest updated",
+      "positive": {
+        "plan": {
+          "version": "cw-gates/1",
+          "mode": "observe",
+          "binding": {
+            "workspace_instance_id": "sample-ws",
+            "task_id": "SYNTHETIC-TASK",
+            "step_ids": [
+              "s1"
+            ],
+            "contract_revision": 1,
+            "contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "baseline_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "candidate_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "artifact_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "review_round": 1,
+            "verdict_id": "sample-v",
+            "reviewer_pass_event_id": 101,
+            "environment_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "runner_version": "sample/1"
+          },
+          "required_ac": [
+            "AC-3"
+          ],
+          "checks": [
+            {
+              "check_id": "no.verdict",
+              "ac_id": "AC-3",
+              "kind": "trace",
+              "source": "deny.json",
+              "order": [
+                "attempt",
+                "reject.missing_verdict"
+              ],
+              "forbid": [
+                "verdict.pass",
+                "apply",
+                "close"
+              ]
+            }
+          ]
+        },
+        "run": {
+          "version": "cw-gates/1",
+          "mode": "observe",
+          "binding": {
+            "workspace_instance_id": "sample-ws",
+            "task_id": "SYNTHETIC-TASK",
+            "step_ids": [
+              "s1"
+            ],
+            "contract_revision": 1,
+            "contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "baseline_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "candidate_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "artifact_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "review_round": 1,
+            "verdict_id": "sample-v",
+            "reviewer_pass_event_id": 101,
+            "environment_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "runner_version": "sample/1"
+          },
+          "plan_sha256": "102ab7e7f74de26563e63b98b99ca03ac20b6347620105da1718b301f779b61b",
+          "attempt_id": "extra-trace-missing-verdict-01",
+          "files": {
+            "deny.json": "f2f0338b54e053b514f68a4db54f5c7c18415d3a1052897e99537df65dea61a0"
+          },
+          "exit_codes": {}
+        },
+        "leaves": {
+          "deny.json": "[\n  {\n    \"seq\": 1,\n    \"action\": \"attempt\",\n    \"task_id\": \"SYNTHETIC-TASK\",\n    \"step_id\": \"s1\",\n    \"round\": 1,\n    \"verdict_id\": null\n  },\n  {\n    \"seq\": 2,\n    \"action\": \"reject.missing_verdict\",\n    \"task_id\": \"SYNTHETIC-TASK\",\n    \"step_id\": \"s1\",\n    \"round\": 1,\n    \"verdict_id\": null\n  }\n]\n"
+        },
+        "expected": {
+          "status": "PASS",
+          "failed_check_id": null,
+          "reason": "OK"
+        }
+      },
+      "negative": {
+        "plan": {
+          "version": "cw-gates/1",
+          "mode": "observe",
+          "binding": {
+            "workspace_instance_id": "sample-ws",
+            "task_id": "SYNTHETIC-TASK",
+            "step_ids": [
+              "s1"
+            ],
+            "contract_revision": 1,
+            "contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "baseline_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "candidate_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "artifact_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "review_round": 1,
+            "verdict_id": "sample-v",
+            "reviewer_pass_event_id": 101,
+            "environment_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "runner_version": "sample/1"
+          },
+          "required_ac": [
+            "AC-3"
+          ],
+          "checks": [
+            {
+              "check_id": "no.verdict",
+              "ac_id": "AC-3",
+              "kind": "trace",
+              "source": "deny.json",
+              "order": [
+                "attempt",
+                "reject.missing_verdict"
+              ],
+              "forbid": [
+                "verdict.pass",
+                "apply",
+                "close"
+              ]
+            }
+          ]
+        },
+        "run": {
+          "version": "cw-gates/1",
+          "mode": "observe",
+          "binding": {
+            "workspace_instance_id": "sample-ws",
+            "task_id": "SYNTHETIC-TASK",
+            "step_ids": [
+              "s1"
+            ],
+            "contract_revision": 1,
+            "contract_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "baseline_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "candidate_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "artifact_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "review_round": 1,
+            "verdict_id": "sample-v",
+            "reviewer_pass_event_id": 101,
+            "environment_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "runner_version": "sample/1"
+          },
+          "plan_sha256": "102ab7e7f74de26563e63b98b99ca03ac20b6347620105da1718b301f779b61b",
+          "attempt_id": "extra-trace-missing-verdict-01",
+          "files": {
+            "deny.json": "d43734ee9c5508dc919c6d6b6e3553651fb9a7d0fae4be1dc3d5e5f1c37dfe3d"
+          },
+          "exit_codes": {}
+        },
+        "leaves": {
+          "deny.json": "[\n  {\n    \"seq\": 1,\n    \"action\": \"attempt\",\n    \"task_id\": \"SYNTHETIC-TASK\",\n    \"step_id\": \"s1\",\n    \"round\": 1,\n    \"verdict_id\": null\n  },\n  {\n    \"seq\": 2,\n    \"action\": \"reject.missing_verdict\",\n    \"task_id\": \"SYNTHETIC-TASK\",\n    \"step_id\": \"s1\",\n    \"round\": 1,\n    \"verdict_id\": null\n  },\n  {\n    \"seq\": 3,\n    \"action\": \"apply\",\n    \"task_id\": \"SYNTHETIC-TASK\",\n    \"step_id\": \"s1\",\n    \"round\": 1,\n    \"verdict_id\": null\n  }\n]\n"
+        },
+        "expected": {
+          "status": "FAIL",
+          "failed_check_id": "no.verdict",
+          "reason": "TRACE_MISMATCH"
+        }
+      }
+    }
+  ]
+}
