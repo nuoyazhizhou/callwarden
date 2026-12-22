@@ -30,7 +30,6 @@ use super::support::*;
 
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, Barrier};
-use std::time::Duration;
 
 use crate::daemon::task_collab::task_collab_lifecycle_apply::{read_evidence_bytes, EvidenceRef};
 
@@ -466,13 +465,42 @@ fn r2proof_remediation_return_receipt_replay_after_status_advancement() {
     );
 }
 
-/// G4 同步读中增长：证据文件恰为单件限额（metadata 预检可过），在
-/// read_evidence_bytes 流式读取期间被并发追加（Barrier 同步屏障 + 有界重试）
-/// → E_EVIDENCE_SIZE_LIMIT。控制组证明「恰为限额的文件本身可完整读入」，
-/// 因此拒绝只能由读中增长引起——预先创建大文件不能替代读中增长。
-/// 说明：追加落在 metadata 预检前或流式读取窗口内都属同一尺寸门禁
-///（E_EVIDENCE_SIZE_LIMIT）；屏障后延迟追加使落点偏向流式读取窗口内。
-/// 调度未命中（读先于追加完成）时重试，全部重试均未命中才失败。
+/// G4 观测点信号文件路径（<canonical 目标><suffix>，与
+/// task_collab_review_evidence::g4_stream_barrier 的 sidecar 约定一致）。
+fn sidecar_path(canonical: &std::path::Path, suffix: &str) -> std::path::PathBuf {
+    let mut s = canonical.as_os_str().to_os_string();
+    s.push(suffix);
+    std::path::PathBuf::from(s)
+}
+
+/// G4 有界等待信号文件写入完成（存在且内容非空；1ms 轮询仅降低延迟，
+/// 正确性不依赖时序——文件创建与内容落盘之间存在微窗口，读空时继续等待，
+/// 信号完整即写者已完成写入并进入暂停/记录后的后续阶段）。
+fn wait_for_path(path: &std::path::Path, timeout: std::time::Duration) -> bool {
+    let deadline = std::time::Instant::now() + timeout;
+    loop {
+        if path.exists() {
+            if let Ok(content) = std::fs::read_to_string(path) {
+                if !content.is_empty() {
+                    return true;
+                }
+            }
+        }
+        if std::time::Instant::now() >= deadline {
+            return false;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+}
+
+/// G4 确定性同步读中增长（REQ15-G4 · T-1797907965241-611d28a2 ·
+/// S-1797908016994-d3c3b878）：替换旧「Barrier + 延时追加 + 最多 32 次碰撞」
+/// 竞态方案，改为 cfg(test) 同步观测点（origin 标记定向）驱动的单次确定性
+/// 序列：预检长度=8 MiB → 首个非空块完成（观测点暂停）→ 测试追加 1 字节并
+/// flush → 释放读者 → 恰读限额+1 → 流内 E_EVIDENCE_SIZE_LIMIT。单次运行、
+/// 无 sleep 竞态、无重试；顺序由 .g4paused 信号内容与错误消息观测字节数
+/// 机器证明。去掉同步钩子或把追加挪到预检前，暂停信号不出现，本测试
+/// 有界等待超时转红。
 #[test]
 fn r2proof_evidence_grow_during_streaming_read_rejected() {
     let dir = tempfile::tempdir().unwrap();
@@ -483,7 +511,7 @@ fn r2proof_evidence_grow_during_streaming_read_rejected() {
     // 恰为限额的基线内容（读约定下可完整读入）。
     let exact = vec![0x5Au8; R2PROOF_SINGLE_LIMIT as usize];
 
-    // 控制组：限额文件可完整有界读，读入字节数恰为限额。
+    // 组1（控制）：等值且不追加 → 完整有界读、内容逐字节一致。
     std::fs::write(&abs, &exact).unwrap();
     let control = read_evidence_bytes(
         root,
@@ -495,69 +523,116 @@ fn r2proof_evidence_grow_during_streaming_read_rejected() {
     )
     .unwrap();
     assert_eq!(
-        control.len() as u64,
-        R2PROOF_SINGLE_LIMIT,
-        "恰为限额的文件本身必须可完整读入（基线合法）"
+        control.len() as u64, R2PROOF_SINGLE_LIMIT,
+        "恰为限额的文件必须可完整读入（基线合法）"
+    );
+    assert_eq!(control, exact, "等值且不追加必须返回正确内容");
+
+    // 组2（静态超限）：预存 +1 → 仅 metadata 预检拒绝、无首块暂停事件。
+    let mut plus_one = exact.clone();
+    plus_one.push(b'!');
+    let static_abs = dir.path().join("evidence").join("static_plus1.md");
+    std::fs::write(&static_abs, &plus_one).unwrap();
+    let static_result = read_evidence_bytes(
+        root,
+        &EvidenceRef {
+            origin: "g4-stream-barrier".to_string(),
+            path: "evidence/static_plus1.md".to_string(),
+            sha256: sha256_hex(&plus_one),
+        },
+    )
+    .err()
+    .expect("预存 +1 必须被拒绝");
+    assert_eq!(
+        static_result.code, "E_EVIDENCE_SIZE_LIMIT",
+        "静态超限必须以尺寸限额拒绝: {}",
+        static_result.message
+    );
+    assert!(
+        static_result.message.contains("8388609"),
+        "预检观测须为限额+1: {}",
+        static_result.message
+    );
+    let static_canon = std::fs::canonicalize(&static_abs).unwrap();
+    let precheck_text =
+        std::fs::read_to_string(sidecar_path(&static_canon, ".g4precheck")).unwrap();
+    assert_eq!(
+        precheck_text, "precheck_len=8388609",
+        "静态超限只应触发 metadata 预检分支"
+    );
+    assert!(
+        !sidecar_path(&static_canon, ".g4paused").exists(),
+        "静态超限不得产生首块暂停事件（无首块读取）"
     );
 
-    // 竞态组：同尺寸文件在读尝试期间被并发追加 1 字节 → E_EVIDENCE_SIZE_LIMIT。
-    const MAX_ATTEMPTS: usize = 32;
-    let mut rejected = 0usize;
-    for _attempt in 0..MAX_ATTEMPTS {
-        // 每次尝试重置回限额基线（上次尝试的追加不参与本次）。
-        std::fs::write(&abs, &exact).unwrap();
-        let barrier = Arc::new(Barrier::new(2));
-        let b2 = Arc::clone(&barrier);
-        let grow_path = abs.clone();
-        let grower = std::thread::spawn(move || {
-            b2.wait();
-            // 同步屏障后延迟追加：让 metadata 预检先通过，追加落入
-            // 流式读取窗口；多次小步追加覆盖整个读取时长。
-            use std::io::Write as _;
-            let mut file = std::fs::OpenOptions::new()
-                .append(true)
-                .open(&grow_path)
-                .unwrap();
-            for _ in 0..8 {
-                std::thread::sleep(Duration::from_micros(500));
-                file.write_all(b"!").unwrap();
-            }
-        });
-        barrier.wait();
-        let result = read_evidence_bytes(
-            root,
+    // 组3（主组，确定性同步）：等值文件首块已读后仅追加 1 字节，
+    // 单次断言流内拒绝。
+    let canon = std::fs::canonicalize(&abs).unwrap();
+    let paused_path = sidecar_path(&canon, ".g4paused");
+    let release_path = sidecar_path(&canon, ".g4release");
+    let exact_sha = sha256_hex(&exact);
+    // thread::spawn 要求 'static：root 以 owned PathBuf 捕获（dir 存活至 join 后）。
+    let root_owned = root.to_path_buf();
+    let reader = std::thread::spawn(move || {
+        read_evidence_bytes(
+            &root_owned,
             &EvidenceRef {
-                origin: "r2proof-grow".to_string(),
+                origin: "g4-stream-barrier".to_string(),
                 path: rel.to_string(),
-                sha256: sha256_hex(&exact),
+                sha256: exact_sha,
             },
-        );
-        grower.join().unwrap();
-        match result {
-            Ok(bytes) => {
-                // 未观察到增长（读先于追加完成）：读入必须恰为限额。
-                assert_eq!(
-                    bytes.len() as u64,
-                    R2PROOF_SINGLE_LIMIT,
-                    "未增长时读入字节数必须恰为限额"
-                );
-            }
-            Err(e) => {
-                assert_eq!(
-                    e.code, "E_EVIDENCE_SIZE_LIMIT",
-                    "读中增长必须以尺寸限额拒绝，实际 {} {}: {}",
-                    e.code, e.code, e.message
-                );
-                rejected += 1;
-                break;
-            }
+        )
+    });
+    // 有界等待暂停信号（首块完成；预检拒绝或钩子缺失时超时转红，不重试）。
+    assert!(
+        wait_for_path(&paused_path, std::time::Duration::from_secs(30)),
+        "30s 内未观测到首块暂停信号（预检拒绝或同步观测点缺失），验收转红"
+    );
+    let paused_text = std::fs::read_to_string(&paused_path).unwrap();
+    assert_eq!(
+        paused_text, "precheck_len=8388608,first_chunk=262144",
+        "机器序列：预检长度=8 MiB 且首个非空块（256 KiB）已完成"
+    );
+    // 追加 1 字节并 flush（确定性落点：预检已过、流未读完）。
+    use std::io::Write as _;
+    let mut w = std::fs::OpenOptions::new().append(true).open(&abs).unwrap();
+    w.write_all(b"!").unwrap();
+    w.sync_all().unwrap();
+    drop(w);
+    // 释放读者（创建 release 信号）。
+    std::fs::write(&release_path, b"release").unwrap();
+    let result = reader.join().unwrap();
+    match result {
+        Ok(bytes) => panic!(
+            "读中增长必须流内拒绝，实际放行 {} 字节（同步失效）",
+            bytes.len()
+        ),
+        Err(e) => {
+            assert_eq!(
+                e.code, "E_EVIDENCE_SIZE_LIMIT",
+                "读中增长必须以尺寸限额拒绝: {}",
+                e.message
+            );
+            assert!(
+                e.message.contains("8388609"),
+                "实际须读到限额+1（8388609）字节: {}",
+                e.message
+            );
         }
     }
-    assert!(
-        rejected >= 1,
-        "{MAX_ATTEMPTS} 次尝试均未观察到读中增长被拒（调度未命中），\
-         该环境无法复现同步读中增长竞态"
+    // 文件终态：恰为限额+1，基线内容不变，追加字节在流中被读入。
+    let after = std::fs::read(&abs).unwrap();
+    assert_eq!(
+        after.len() as u64,
+        R2PROOF_SINGLE_LIMIT + 1,
+        "终态须恰为限额+1 字节"
     );
+    assert_eq!(
+        &after[..R2PROOF_SINGLE_LIMIT as usize],
+        &exact[..],
+        "基线 8 MiB 内容不得被改写"
+    );
+    assert_eq!(after[R2PROOF_SINGLE_LIMIT as usize], b'!', "追加的 1 字节");
 }
 
 /// G4 精确 +1 字节：单件恰为 EVIDENCE_SINGLE_OBJECT_LIMIT+1 字节 →
