@@ -1,0 +1,20 @@
+[
+  {
+    "action": "fix",
+    "target_file": "rust_ext/src/daemon/task_collab_verdict.rs",
+    "target_symbol": "handle_verdict_submit",
+    "check_items": "在获得写事务后按界线同一权威时间口径取未截断秒值，只采一次。保留原有 clock 可用性及身份、租约门禁。verdict 与摘要事件同值，历史行不重写。\n本步仅此文件，先报告后定向提交，逐步回读 SHA。按本卡 gates.json、test-plan 与原始机报逐项验收。"
+  },
+  {
+    "action": "test",
+    "target_file": "rust_ext/src/daemon/task_collab_tests_gate_evidence.rs",
+    "target_symbol": "test_evidence_gate_grace_before_boundary",
+    "check_items": "增加可确定复现的同秒前、等、后三种时序及跨秒对照，包含真实提交路径精度断言和 gate 副作用，禁止仅伪造时间字段验证比较式。\n本步仅此文件，先报告后定向提交，逐步回读 SHA。按本卡 gates.json、test-plan 与原始机报逐项验收。"
+  },
+  {
+    "action": "test",
+    "target_file": "tests/test_req15_receipt_isolated.py",
+    "target_symbol": "_wait_past_boundary_second",
+    "check_items": "移除专为避开同秒截断而设的等待和调用。隔离验证真实 verdict、handoff、apply、close 两窗口和正常链。保留旧断言，记录界线及实际时间。\n本步仅此文件，先报告后定向提交，逐步回读 SHA。按本卡 gates.json、test-plan 与原始机报逐项验收。"
+  }
+]

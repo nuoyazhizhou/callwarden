@@ -1,0 +1,14 @@
+[
+  {
+    "action": "test",
+    "target_file": "rust_ext/src/daemon/task_collab_review_evidence.rs",
+    "target_symbol": "read_evidence_bytes",
+    "check_items": "仅 cfg(test) 提供单次读取、指定目标的同步观测点。首个非空块读取后暂停，确认追加完成再继续。记录预检与流内拒绝分支，正常构建无钩子、无新增生产接口。\n本步仅此文件，先报告后定向提交，逐步回读 SHA。按本卡 gates.json、test-plan 与原始机报逐项验收。"
+  },
+  {
+    "action": "test",
+    "target_file": "rust_ext/src/daemon/task_collab_tests_receipt_proof.rs",
+    "target_symbol": "r2proof_evidence_grow_during_streaming_read_rejected",
+    "check_items": "替换延时及最多 32 次碰撞。等值文件首块已读后仅追加 1 字节，单次断言流内拒绝。另证静态超限只触发预检及正常等值完整读取。\n本步仅此文件，先报告后定向提交，逐步回读 SHA。按本卡 gates.json、test-plan 与原始机报逐项验收。"
+  }
+]

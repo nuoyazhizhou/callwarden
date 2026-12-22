@@ -1,0 +1,3 @@
+原始二进制和新候选独立构建，先按现有测试、AC、调用点反查锁定逐名集合。使用独立 target、临时 HOME、注册表、PKI、data_class=test，核 PID、根、哈希和动态 loopback 端口。禁止对共享服务做实验。固定最终 SHA。先复现故障，保存失败对照。机生成 JUnit 和 libtest 原件，逐名 collected=required、无重复、失败、忽略、xfail、过滤遮蔽，rc=0。旧集合和新增差集单跑，另列同环境全库串行基线、候选失败和忽略差集，不新增。必跑 receipt_proof 全集及冻结 expected76，F2 另跑全部 17 个 Python 隔离用例及同秒证据，G4 另跑两种调度和正常无钩子构建。G3 的真实 24 小时到期由原主理人另验。
+
+按 ../observer.json 固定来源。执行前把明确的必测 ID 和反证预期另写成 cw-gates/1 plan，禁止把文字 gates.json 当输入。Tester 在树外以真实机报生成 run.json 和叶子，先用 A 的 schema 对对应定义校验，再运行 B 的 tools/gate_observer.py --plan <plan> --evidence-root <目录> --out <全新报告>，再校验报告。至少覆盖可解析必测套件及故障对照。不得把观察报告当授权，语义、并发顺序、隔离与真实来源仍需原件独立核验。记录差异并回读，证据不足不派裁决。所有轮次新路径，封存后不覆盖。
