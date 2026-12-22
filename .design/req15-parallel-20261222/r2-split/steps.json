@@ -1,0 +1,14 @@
+[
+  {
+    "action": "test",
+    "target_file": "rust_ext/src/daemon/task_collab_tests_evidence_pin_receipts.rs",
+    "target_symbol": "新增",
+    "check_items": "新增测试子模块，原样迁入 R2-RECEIPT 标题起的两个辅助函数及三项测试，允许模块头与最小私有导入，暂不挂载。\n只改本步文件，按冻结验收条件留原始证据。report 后定向提交并复读 SHA。"
+  },
+  {
+    "action": "test",
+    "target_file": "rust_ext/src/daemon/task_collab_tests_evidence_pin_cases.rs",
+    "target_symbol": "r2case_insert_block_verdict",
+    "check_items": "从原文件删除已复制段并在原模块 path 挂载 receipts，保留其余九项及私有边界。\n只改本步文件，按冻结验收条件留原始证据。report 后定向提交并复读 SHA。"
+  }
+]

@@ -1,0 +1,8 @@
+[
+  {
+    "action": "fix",
+    "target_file": "rust_ext/src/daemon/graph_store/blob_store.rs",
+    "target_symbol": "ensure_parsed",
+    "check_items": "同文件内完成最小修复和确定性回归。核唯一约束失败分支中 tx 和 conn 生命周期，消除同线程重复加锁。保留错误映射、原并发测试、事务和数据库策略。\n只改本步文件，按冻结验收条件留原始证据。report 后定向提交并复读 SHA。"
+  }
+]

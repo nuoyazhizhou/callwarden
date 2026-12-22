@@ -1,0 +1,11 @@
+```mermaid
+mindmap
+  root((REQ-15))
+    R2-SPLIT
+      receipts
+    BlobStore
+      ensure_parsed
+    GATE-B
+      libtest
+      JUnit
+```

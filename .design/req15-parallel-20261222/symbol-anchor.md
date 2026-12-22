@@ -1,0 +1,3 @@
+* R2 测试仅在组合分支，主图未命中。rust_ext/src/daemon/task_collab_tests_evidence_pin_cases.rs L961 起到末尾为 R2-RECEIPT，r2case_insert_block_verdict、r2case_growth_snapshot 与 node-map.json 三项。SHA256 5f4ffa34f963c29a53cb4c6d78c5d09431aeacb025711e5e2cd8b9a065c4eb9f。
+* MCP 与源码定位 rust_ext/src/daemon/graph_store/blob_store.rs 的 ensure_parsed L280、conn 锁 L345、约束冲突回读和 find_parse L436/442；SHA256 026daf4f9cab45f0a98af1f89615148d512ce3e25f889e1599a271d850fb132c。上轮 baseline 127 秒停滞，线程等待，根因由本卡复验。
+* cw-alm tools/gate_observer_checks.py 的 _parse_junit L130 与 _parse_libtest L200。SHA256 339f35b666dfba556fbe4870d46c79bf4dd40bf27f38f4ddc04091c744bea4ba。仅观察，生产权限保持原样。

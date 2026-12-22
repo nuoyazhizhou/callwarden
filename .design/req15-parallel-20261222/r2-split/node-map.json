@@ -1,0 +1,5 @@
+{
+  "daemon::task_collab::tests::evidence_pin_cases::test_case_cross_round_and_failed_retry_zero_growth": "daemon::task_collab::tests::evidence_pin_cases::receipts::test_case_cross_round_and_failed_retry_zero_growth",
+  "daemon::task_collab::tests::evidence_pin_cases::test_case_handoff_remediation_return_receipt_replay": "daemon::task_collab::tests::evidence_pin_cases::receipts::test_case_handoff_remediation_return_receipt_replay",
+  "daemon::task_collab::tests::evidence_pin_cases::test_case_report_receipt_fingerprint_replay_matrix": "daemon::task_collab::tests::evidence_pin_cases::receipts::test_case_report_receipt_fingerprint_replay_matrix"
+}

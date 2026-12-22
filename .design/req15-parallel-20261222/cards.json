@@ -1,0 +1,47 @@
+{
+  "r2-split": {
+    "task_id": "T-1797982714315-0c5ed3c2",
+    "tag": "R2-SPLIT",
+    "dispatch_id": "REQ15-R2-SPLIT-0c5ed3c2",
+    "repo": "C:/git_work/callwarden",
+    "base": "e0e3d9f834d773bec296520f28530a54acc4f642",
+    "source": "T-1797816825572-c8ffa128 / T-1797864828702-a6f7dd2b",
+    "branch": "codex/r2-split-0c5ed3c2",
+    "tree": "C:/Users/wanpi/.codex/worktrees/r2-split-0c5ed3c2/callwarden",
+    "title": "rust_ext/src/daemon/task_collab_tests_evidence_pin_receipts.rs:新增 test R2-SPLIT 按业务回执职责拆分超线测试",
+    "workspace": {
+      "workspace_id": 1,
+      "workspace_instance_id": "4baea3ff12c2ea5c"
+    }
+  },
+  "blobstore-concurrency": {
+    "task_id": "T-1797982714322-159889d8",
+    "tag": "BLOBSTORE-CONCURRENCY",
+    "dispatch_id": "REQ15-BLOBSTORE-CONCURRENCY-159889d8",
+    "repo": "C:/git_work/callwarden",
+    "base": "e0e3d9f834d773bec296520f28530a54acc4f642",
+    "source": "G6 base-normal / e0e3d9f8 / concurrent_ensure_parsed_single_row",
+    "branch": "codex/blobstore-concurrency-159889d8",
+    "tree": "C:/Users/wanpi/.codex/worktrees/blobstore-concurrency-159889d8/callwarden",
+    "title": "rust_ext/src/daemon/graph_store/blob_store.rs:ensure_parsed fix BLOBSTORE-CONCURRENCY 消除唯一约束冲突回读时的重复加锁",
+    "workspace": {
+      "workspace_id": 1,
+      "workspace_instance_id": "4baea3ff12c2ea5c"
+    }
+  },
+  "gate-b-compat": {
+    "task_id": "T-1797982714327-01e1e257",
+    "tag": "GATE-B-COMPAT",
+    "dispatch_id": "REQ15-GATE-B-COMPAT-01e1e257",
+    "repo": "C:/git_work/cw-alm",
+    "base": "e74e4e8127dff975ec05ab3b9d8013b9663cd9e3",
+    "source": "T-1797864828702-ee2b584a / G6 original-report.json",
+    "branch": "codex/gate-b-compat-01e1e257",
+    "tree": "C:/Users/wanpi/.codex/worktrees/gate-b-compat-01e1e257/cw-alm",
+    "title": "tools/gate_observer_checks.py:_parse_libtest fix GATE-B-COMPAT 兼容 Rust junction 插行和 pytest 类级 JUnit",
+    "workspace": {
+      "workspace_id": 1855,
+      "workspace_instance_id": "1342aebe6a11f770"
+    }
+  }
+}

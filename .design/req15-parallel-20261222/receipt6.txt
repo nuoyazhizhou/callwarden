@@ -1,0 +1,6 @@
+daemon::task_collab::tests::receipt_proof::r2proof_concurrent_distinct_contents_over_quota_only_one_commits
+daemon::task_collab::tests::receipt_proof::r2proof_evidence_grow_during_streaming_read_rejected
+daemon::task_collab::tests::receipt_proof::r2proof_remediation_return_receipt_replay_after_status_advancement
+daemon::task_collab::tests::receipt_proof::r2proof_reparse_point_path_rejected
+daemon::task_collab::tests::receipt_proof::r2proof_single_object_limit_plus_one_byte_rejected
+daemon::task_collab::tests::receipt_proof::r2proof_task_total_quota_plus_one_byte_rejected

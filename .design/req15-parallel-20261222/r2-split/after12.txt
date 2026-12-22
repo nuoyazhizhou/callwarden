@@ -1,0 +1,12 @@
+daemon::task_collab::tests::evidence_pin_cases::test_case_archive_dir_unavailable
+daemon::task_collab::tests::evidence_pin_cases::test_case_archive_read_grow_rejected
+daemon::task_collab::tests::evidence_pin_cases::test_case_attribution_separation_across_roles
+daemon::task_collab::tests::evidence_pin_cases::test_case_concurrent_handoff_same_evidence
+daemon::task_collab::tests::evidence_pin_cases::receipts::test_case_cross_round_and_failed_retry_zero_growth
+daemon::task_collab::tests::evidence_pin_cases::test_case_declared_path_forms_rejected
+daemon::task_collab::tests::evidence_pin_cases::test_case_first_pin_with_revision_declared_rejected
+daemon::task_collab::tests::evidence_pin_cases::receipts::test_case_handoff_remediation_return_receipt_replay
+daemon::task_collab::tests::evidence_pin_cases::test_case_replay_after_store_reopen
+daemon::task_collab::tests::evidence_pin_cases::receipts::test_case_report_receipt_fingerprint_replay_matrix
+daemon::task_collab::tests::evidence_pin_cases::test_case_single_object_limit_exact_and_over
+daemon::task_collab::tests::evidence_pin_cases::test_case_task_total_quota_cumulative_revisions

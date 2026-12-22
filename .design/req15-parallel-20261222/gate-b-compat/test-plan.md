@@ -1,0 +1,3 @@
+原件目录 C:/Users/wanpi/.codex/visualizations/2026/12/09/01a25a3e-2bb8-7f72-8c0d-c1d197dc56c8/req15-split-20261222/combined/execution-01。按 inputs.json 复核后复制 plan.json、original/ 与 negative/ 至树外隔离目录，逐字不变；使用 tools/gate_observer.py --plan <原样计划> --evidence-root <原样目录> --out <新路径>。新旧固定来源分别跑。A schema 与 history 位于 callwarden@6741bb6c tests/fixtures/gate_observer_v1，按散列只读。负例覆盖篡改叶子、假 PASS、跳过、映射冲突；断言逐项原因，检查退出码与业务状态。临时用例可构造，入仓测试不得依赖本机绝对路径。若需要改变接口/schema/其他文件先停。
+
+执行前按 AC、实际测试列举和调用面反查，冻结去重必测全集、新增差集、工具链与环境。同版独立重跑，必测与新增分别精确单跑。机生 JUnit 和逐名表，required=collected 且逐名全通过，rc=0，无 skip/ignored/xfail、重复、遗漏或遮蔽。全库独列基线已知失败和忽略，不新增。超时单列保留，不靠重试清零。故障对照须证明命中目标原因。首败原件、日志、版本、环境、执行参数、退出码、散列、正负对照和签字均树外分版。仅观察模式。

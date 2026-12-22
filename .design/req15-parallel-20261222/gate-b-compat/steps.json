@@ -1,0 +1,14 @@
+[
+  {
+    "action": "fix",
+    "target_file": "tools/gate_observer_checks.py",
+    "target_symbol": "_parse_libtest",
+    "check_items": "同文件处理 _parse_libtest 与 _parse_junit。限定可证的 junction 输出和类级 pytest nodeid 映射，歧义失败关闭。保持既有协议。\n只改本步文件，按冻结验收条件留原始证据。report 后定向提交并复读 SHA。"
+  },
+  {
+    "action": "test",
+    "target_file": "tests/test_gate_observer_compat.py",
+    "target_symbol": "新增",
+    "check_items": "新增独立兼容性测试模块，使用自包含可移植夹具，覆盖正负例、歧义、旧格式、原始日志和真实 CLI 机报。\n只改本步文件，按冻结验收条件留原始证据。report 后定向提交并复读 SHA。"
+  }
+]
