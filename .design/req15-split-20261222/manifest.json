@@ -1,0 +1,20 @@
+{
+  "files": {
+    ".gitattributes": "a79691a93b46e49ce460c26ef22afcc03d6eca1e63bf2edbc20e96159510f6c9",
+    "brief.md": "292428be7de0cec4d3ede5ad46222be4c4e79bd77787381dfecff1293ddc4953",
+    "expected76.txt": "a314dc9929b7ca50016ddddeed3fbe96fcfe940242bac5f6b5b264396b898f2d",
+    "flowchart.md": "2614d424ad40ad1ca31de52f800a4ea2420658882bb331d2707a075667d650b5",
+    "mindmap.md": "fd8bb8d5999e2ffabcff2ea5474c56b24b422e1731e43d43f165a0e915ee5c47",
+    "observer.json": "dbed02d8c0da2d2c9839f81ac3d94d208af3d2db817c13ae0bfca648fe781209",
+    "sequence.md": "09d57faef7c2bed7579055a6928ff477b744bd303bddf5d22cc6a0c85ef551f4",
+    "split/ac-map.md": "0bb9403ae0eeadf8dd4deb183d7089c54c6b0596a7f59a7870a063070a20f52d",
+    "split/baseline92.txt": "b52bbf6b384629087593e6067a5ad64d897b0b031b96fc0b7eacc1ceee56eaa1",
+    "split/gates.json": "1ffc4721e3efe61da724228f429440ff8fcbc2091b434fd6d8895db328a0f422",
+    "split/node-map.json": "9955bcea86f5bb05104bb144e611227f1549c9d06ead17f26d1fdfa12554f605",
+    "split/required92.txt": "af5ebd52f5ff6fbe08e752ff8ae9a10bed7f2c7753f7ec6ce134ab18e7760ce0",
+    "split/steps.json": "f7b13a03a453897dc1c23382e8ae0bfbb8caf34564372790c844d0a9d335b0b3",
+    "split/test-plan.md": "4eddc367e20fceb3050a46fc0bacb756644b21e674e9fe74ae4f3db382d925d2",
+    "symbol-anchor.md": "972696bbb1e65af476b9b7dd93ea1db195a18710011e5b66b43afd71d0d50a5f",
+    "task-map.md": "e45e636b1819f5ed67f708b364a27d2ba6b3ae87ea0872fab82a01d289f3ed78"
+  }
+}

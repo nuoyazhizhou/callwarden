@@ -1,0 +1,6 @@
+{
+  "daemon::task_collab::tests::verdict_gate::gate_evidence::test_verdict_submit_same_second_after_boundary_not_grace": "daemon::task_collab::tests::verdict_gate::gate_evidence::verdict_time::test_verdict_submit_same_second_after_boundary_not_grace",
+  "daemon::task_collab::tests::verdict_gate::gate_evidence::test_verdict_submit_submitted_at_full_precision": "daemon::task_collab::tests::verdict_gate::gate_evidence::verdict_time::test_verdict_submit_submitted_at_full_precision",
+  "daemon::task_collab::tests::verdict_gate::gate_evidence::test_verdict_submit_legacy_whole_second_compat": "daemon::task_collab::tests::verdict_gate::gate_evidence::verdict_time::test_verdict_submit_legacy_whole_second_compat",
+  "daemon::task_collab::tests::verdict_gate::gate_evidence::test_verdict_submit_replay_preserves_original_submitted_at": "daemon::task_collab::tests::verdict_gate::gate_evidence::verdict_time::test_verdict_submit_replay_preserves_original_submitted_at"
+}

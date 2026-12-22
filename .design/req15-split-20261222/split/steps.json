@@ -1,0 +1,14 @@
+[
+  {
+    "action": "test",
+    "target_file": "rust_ext/src/daemon/task_collab_tests_verdict_time.rs",
+    "target_symbol": "新增",
+    "check_items": "新建仅供测试的子模块。原样复制原文件 1207 至末尾的 seed_real_verdict_task 和四个真实提交测试，仅允许最小 import 适配，暂不挂载。仅该文件，逐步 report 后定向提交。"
+  },
+  {
+    "action": "test",
+    "target_file": "rust_ext/src/daemon/task_collab_tests_gate_evidence.rs",
+    "target_symbol": "seed_real_verdict_task",
+    "check_items": "按迁移表移除上一步已复制的尾段并仅在原测试模块内挂载 verdict_time。保留前六项及全部旧例、原夹具语义和可见性。两文件各不超过1500行，按测试计划逐名复验。仅该文件，逐步 report 后定向提交。"
+  }
+]

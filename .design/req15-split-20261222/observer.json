@@ -1,0 +1,13 @@
+{
+  "commits": {
+    "a": "7bfdd81017ee1b3fe4c18b05a1012b54dd97f97f",
+    "b": "e74e4e8127dff975ec05ab3b9d8013b9663cd9e3"
+  },
+  "schema": "0442198f5c5d5fe509d16141f9fc9e12ae74f9fff1ca12610cb593f53d8d0892",
+  "cli": {
+    "gate_observer.py": "a351d3d34d740c0d7f63cee034b28cd293bb3e8e95a0f1add60dd91c5c7d845c",
+    "gate_observer_checks.py": "339f35b666dfba556fbe4870d46c79bf4dd40bf27f38f4ddc04091c744bea4ba",
+    "gate_observer_inputs.py": "8d74cb1f063ae680992ca5c51d3c90767a5b4e83f7741b084038ba6863aeb389"
+  },
+  "mode": "observe"
+}

@@ -1,0 +1,3 @@
+# 拆分验收
+按 AC、原测试清单与调用面三源反查。旧版从固定 F2 Git 对象导出树外只读样本，无须新 worktree。新旧独立空 CARGO_TARGET_DIR，同一工具链与参数，锁依赖并记录版本、路径和 SHA。仅隔离测试环境，禁止访问共享数据。比较 --lib -- --list 的全名多重集和类型，四对逐一映射后严格相等。四个函数及夹具逐字核对，禁止隐性忽略。新旧实际分别执行 baseline92.txt、required92.txt，再分别单跑 node-map.json 的四个键与四个值，libtest --exact --test-threads=1。每组 rc=0、实际数等于要求数、逐名全过，无额外、重复、遗漏、skip/ignored 或 xfail。原始输出机生成 JUnit 与逐名表，完整留存各轮，首败必存。现场 Tester 独立同版重跑。组合全库与 G6 由原主理人后续单独完成。
+按 ../observer.json 固定来源。执行前把明确的必测 ID 和反证预期另写成 cw-gates/1 plan，禁止把文字 gates.json 当输入。Tester 在树外以真实机报生成 run.json 和叶子，先用 A 的 schema 对对应定义校验，再运行 B 的 tools/gate_observer.py --plan <plan> --evidence-root <目录> --out <全新报告>，再校验报告。至少覆盖可解析必测套件及故障对照。不得把观察报告当授权，语义、并发顺序、隔离与真实来源仍需原件独立核验。记录差异并回读，证据不足不派裁决。所有轮次新路径，封存后不覆盖。

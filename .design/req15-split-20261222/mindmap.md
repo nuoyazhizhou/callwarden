@@ -1,0 +1,12 @@
+```mermaid
+mindmap
+  root((F2-SPLIT))
+    Scope
+      Fixture
+      FourTests
+    Proof
+      Listing
+      Exact92
+      Observer
+    Handoff
+```
