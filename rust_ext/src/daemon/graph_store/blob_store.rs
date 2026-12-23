@@ -289,6 +289,9 @@ impl BlobStore {
         if let Some((parse_id, status)) = self.find_parse(blob.blob_id, language, &fp)? {
             return Ok(ParseOutcome::Existing { parse_id, status });
         }
+        // 确定性并发回归会合点（仅测试构建）：双方查空后同时放行
+        #[cfg(test)]
+        conflict_readback_probe::wait();
 
         // 大小阈值：跳过解析（不产生符号行），不视为错误
         let max = self.max_parse_bytes.load(Ordering::SeqCst);
@@ -357,6 +360,10 @@ impl BlobStore {
                 if err.code == rusqlite::ErrorCode::ConstraintViolation =>
             {
                 drop(tx);
+                // 冲突回读前必须释放本地连接锁：find_parse 内部会重新 lock 同一把
+                // Mutex，而 std Mutex 不可重入——持锁调用会同线程死锁（Req 6.3
+                // 落败回读路径）。只释放本连接锁，全局锁策略与事务语义不变。
+                drop(conn);
                 if let Some((parse_id, status)) = self.find_parse(blob.blob_id, language, &fp)? {
                     return Ok(ParseOutcome::Existing { parse_id, status });
                 }
@@ -595,6 +602,51 @@ fn count_total_lines(bytes: &[u8]) -> i64 {
         lines += 1;
     }
     lines
+}
+
+// ============================================
+// 测试专用屏障（仅 cfg(test) 编译，生产构建不含）
+// ============================================
+
+/// 确定性并发回归的会合点：让并发双方都确认「快路径查空」后同时放行，
+/// 使 INSERT 阶段必然产生唯一约束冲突（一方成功、一方落败回读）。
+#[cfg(test)]
+mod conflict_readback_probe {
+    use std::sync::{Arc, Barrier, Mutex};
+
+    static BARRIER: Mutex<Option<Arc<Barrier>>> = Mutex::new(None);
+
+    pub fn arm(parties: usize) {
+        let mut cell = BARRIER.lock().expect("conflict_readback_probe 锁");
+        assert!(cell.is_none(), "conflict_readback_probe 屏障只能武装一次");
+        *cell = Some(Arc::new(Barrier::new(parties)));
+    }
+
+    pub fn wait() {
+        let b = BARRIER
+            .lock()
+            .expect("conflict_readback_probe 锁")
+            .as_ref()
+            .map(Arc::clone);
+        if let Some(b) = b {
+            b.wait();
+        }
+    }
+
+    /// 回归测试结束后解除武装：否则后续单线程测试的 ensure_parsed 会卡在
+    /// 无第二参与者的 Barrier 上。
+    pub fn disarm() {
+        *BARRIER.lock().expect("conflict_readback_probe 锁") = None;
+    }
+
+    /// RAII 守卫：panic unwind 时也保证 disarm，避免测试进程挂死。
+    pub struct DisarmGuard;
+
+    impl Drop for DisarmGuard {
+        fn drop(&mut self) {
+            disarm();
+        }
+    }
 }
 
 // ============================================
@@ -857,6 +909,113 @@ mod tests {
                 .unwrap()
         };
         assert_eq!(count, 1, "唯一约束必须保证恰好一行");
+    }
+
+    /// 确定性并发回归（Req 6.3）：双连接双方查空后并发 INSERT，唯一约束
+    /// 保证恰好一方落败；落败方在冲突分支释放连接锁后回读，须有界结束并
+    /// 返回与胜者相同的 parse_id。连续 10 轮独立竞争均通过。
+    ///
+    /// 基线（未修复）在冲突回读处同线程重复加锁死锁：落败线程超时无结果，
+    /// 本测试以有界 recv 证明阻塞并失败。基线带同等探针的复现证据见
+    /// B1（树外一次性副本）。
+    #[test]
+    fn concurrent_conflict_readback_ten_rounds() {
+        conflict_readback_probe::arm(2);
+        let _disarm_guard = conflict_readback_probe::DisarmGuard;
+        for round in 0..10 {
+            let (store, path) = file_db();
+            let store2 = BlobStore::open_with_schema(Connection::open(&path).expect("第二条连接"))
+                .expect("第二条 store");
+            // 预 ingest：blob 行已提交，两线程的 ingest 走 ON CONFLICT DO NOTHING
+            let blob = store.ingest_blob(PY_SRC.as_bytes()).expect("pre ingest");
+
+            let store = std::sync::Arc::new(store);
+            let store2 = std::sync::Arc::new(store2);
+            let (tx_a, rx_a) = std::sync::mpsc::channel();
+            let (tx_b, rx_b) = std::sync::mpsc::channel();
+            let src = PY_SRC.as_bytes().to_vec();
+            let s1 = store.clone();
+            std::thread::spawn(move || {
+                let _ = tx_a.send(s1.ensure_parsed(&src, "python"));
+            });
+            let src2 = PY_SRC.as_bytes().to_vec();
+            let s2 = store2.clone();
+            std::thread::spawn(move || {
+                let _ = tx_b.send(s2.ensure_parsed(&src2, "python"));
+            });
+
+            // 有界等待：任何一方超时即判失败（死锁/饥饿均不放过）
+            let timeout = std::time::Duration::from_secs(30);
+            let ra = rx_a
+                .recv_timeout(timeout)
+                .unwrap_or_else(|_| panic!("第 {round} 轮：线程 A 未有界结束（疑似死锁）"))
+                .unwrap_or_else(|e| panic!("第 {round} 轮：线程 A 结果异常: {e}"));
+            let rb = rx_b
+                .recv_timeout(timeout)
+                .unwrap_or_else(|_| panic!("第 {round} 轮：线程 B 未有界结束（冲突回读疑似死锁）"))
+                .unwrap_or_else(|e| panic!("第 {round} 轮：线程 B 结果异常: {e}"));
+
+            let id_of = |o: &ParseOutcome| match o {
+                ParseOutcome::Parsed { parse_id } => *parse_id,
+                ParseOutcome::Existing { parse_id, .. } => *parse_id,
+                other => panic!("第 {round} 轮并发结果不应失败: {other:?}"),
+            };
+            assert_eq!(
+                id_of(&ra),
+                id_of(&rb),
+                "第 {round} 轮：双方必须解析到同一行"
+            );
+            let parsed_count = [&ra, &rb]
+                .iter()
+                .filter(|o| matches!(o, ParseOutcome::Parsed { .. }))
+                .count();
+            assert_eq!(
+                parsed_count, 1,
+                "第 {round} 轮：双方查空后并发 INSERT 必须恰好一方 Parsed 一方 Existing"
+            );
+            // 既有状态准确：胜者行 status=ok，符号/调用只来自胜者一次写入
+            let parse_id = id_of(&ra);
+            let (status, sym_count, call_count): (String, i64, i64) = {
+                let conn = store.conn.lock().unwrap();
+                let status: String = conn
+                    .query_row(
+                        "SELECT status FROM blob_parses WHERE parse_id = ?1",
+                        params![parse_id],
+                        |r| r.get(0),
+                    )
+                    .unwrap();
+                let sym_count: i64 = conn
+                    .query_row(
+                        "SELECT COUNT(*) FROM blob_symbols WHERE parse_id = ?1",
+                        params![parse_id],
+                        |r| r.get(0),
+                    )
+                    .unwrap();
+                let call_count: i64 = conn
+                    .query_row(
+                        "SELECT COUNT(*) FROM blob_raw_calls WHERE parse_id = ?1",
+                        params![parse_id],
+                        |r| r.get(0),
+                    )
+                    .unwrap();
+                (status, sym_count, call_count)
+            };
+            assert_eq!(status, "ok", "第 {round} 轮：回读行 status 必须为 ok");
+            assert!(sym_count > 0, "第 {round} 轮：符号必须只写一次且可回读");
+            assert!(call_count > 0, "第 {round} 轮：调用必须只写一次且可回读");
+            // 同一三元组恰好一行
+            let count: i64 = {
+                let conn = store.conn.lock().unwrap();
+                conn.query_row(
+                    "SELECT COUNT(*) FROM blob_parses WHERE blob_id = ?1
+                     AND language = 'python' AND parser_fingerprint = ?2",
+                    params![blob.blob_id, parser_fingerprint()],
+                    |r| r.get(0),
+                )
+                .unwrap()
+            };
+            assert_eq!(count, 1, "第 {round} 轮：同一三元组必须恰好一条 parse 行");
+        }
     }
 
     // ---- 符号/调用/import 内容与口径 ----
