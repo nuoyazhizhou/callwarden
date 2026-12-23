@@ -6,6 +6,10 @@ use super::*;
 mod support;
 #[path = "task_collab_tests_core.rs"]
 mod core;
+#[path = "task_collab_tests_evidence_pin.rs"]
+mod evidence_pin;
+#[path = "task_collab_tests_evidence_pin_cases.rs"]
+mod evidence_pin_cases;
 #[path = "task_collab_tests_lease.rs"]
 mod lease;
 #[path = "task_collab_tests_governance.rs"]
@@ -32,3 +36,4 @@ mod cascade;
 mod verdict_gate;
 #[path = "task_collab_tests_gate.rs"]
 mod gate;
+#[path = "task_collab_tests_receipt_proof.rs"] mod receipt_proof;

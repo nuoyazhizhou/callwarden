@@ -82,6 +82,28 @@ fn evidence_path_invalid(r: &EvidenceRef) -> DaemonRpcError {
     )
 }
 
+/// R2（T-1797728137302-c2cc69ac · S-1797728461506-ceb87194）：单件证据
+/// 有界读上限 = 8 MiB（8*1048576 字节）。
+///
+/// 读流最多读取「限额+1」字节：metadata 预检或流式累计任一发现超过限额，
+/// 即 E_EVIDENCE_SIZE_LIMIT 结构化拒绝（异常沿调用链整体回滚，无部分提交）。
+/// R1 兼容性：限额高于既有合法证据体量，R1 自身调用语义零变化（合法输入
+/// 不受限额影响）；本限额是读侧界限，不给历史记录强加新写配额。
+/// 单 workspace+task 累计 64 MiB 配额由 R2 归档层（evidence pin 模块）按
+/// 已提交唯一归档对象计量（精确同物理对象只计一次），本文件不承担。
+pub(crate) const EVIDENCE_SINGLE_OBJECT_LIMIT: u64 = 8 * 1048576;
+
+/// R2：单件证据超限的结构化拒绝（AC-4 有界读：上限内/等值放行，超一字节即拒）。
+fn evidence_size_limit(path: &str, observed: u64) -> DaemonRpcError {
+    DaemonRpcError::new(
+        "E_EVIDENCE_SIZE_LIMIT",
+        format!(
+            "证据 {path} 单件超出有界读限额 {EVIDENCE_SINGLE_OBJECT_LIMIT} 字节\
+             （读取观测 {observed} 字节），整体拒绝、不部分提交"
+        ),
+    )
+}
+
 /// F1：解析任务绑定的唯一 workspace 可信根——恰好 1 条绑定才可解析；
 /// 0 条返回 None（门禁不激活，legacy 零变化）；>1 条属异常态，R2 整改 N3
 /// 改为结构化拒绝（fail-closed 纵深防御，异常态不再静默关闭安全门）。
@@ -268,9 +290,18 @@ fn collect_round_evidence_refs(
 }
 
 /// F1 读约定（hook-contract §3）前置部分：词法校验 → 可信根 canonicalize →
-/// 解析 + 前缀逃逸检查 → 读全部字节。禁止任意路径读取：仅可信根下的相对路径
-/// 可读，调用者声明不构成读取依据。哈希比对由调用方分相执行。
+/// 解析 + 前缀逃逸检查 → 有界读（metadata 预检 + 流式读取最多「限额+1」字节）。
+/// 禁止任意路径读取：仅可信根下的相对路径可读，调用者声明不构成读取依据。
+/// 哈希比对由调用方分相执行。
 /// R2（T-1797389569363-54e74f60）：pub(crate) 跨模块复用（可见性启用，零逻辑变更）。
+/// R2（T-1797728137302-c2cc69ac · S-1797728461506-ceb87194）：第 4 步由一次性
+/// 全读（std::fs::read）改为真实限流——metadata 预检单件上限，流式读取累计
+/// 超过 EVIDENCE_SINGLE_OBJECT_LIMIT 即拒绝（同时覆盖 metadata 与实际不符、
+/// 读取期间文件增长两种情形）；每次 read 调用按「剩余可读=限额+1-已读」截断，
+/// 全程至多读入限额+1 字节，绝不全量读入超大对象。错误语义保持 R1 原样
+/// （缺失/不可读 → E_REVIEW_EVIDENCE_MISSING），仅新增超限错误码
+/// E_EVIDENCE_SIZE_LIMIT。声明原件、归档副本与提交前复验共用本读约定，
+/// 限额对三者一致生效。
 pub(crate) fn read_evidence_bytes(
     root: &std::path::Path,
     r: &EvidenceRef,
@@ -309,13 +340,60 @@ pub(crate) fn read_evidence_bytes(
     if !resolved_canon.starts_with(&root_canon) {
         return Err(evidence_path_invalid(r));
     }
-    // 4) 读全部字节
-    std::fs::read(&resolved_canon).map_err(|_| {
+    // 4a) metadata 预检：超限直接结构化拒绝（不打开读流）
+    let meta = std::fs::metadata(&resolved_canon).map_err(|_| {
         DaemonRpcError::new(
             "E_REVIEW_EVIDENCE_MISSING",
             format!("证据原件不可读: {}", r.path),
         )
-    })
+    })?;
+    if meta.len() > EVIDENCE_SINGLE_OBJECT_LIMIT {
+        #[cfg(test)]
+        g4_stream_barrier::record_precheck_reject(&resolved_canon, r, meta.len());
+        return Err(evidence_size_limit(r.path.as_str(), meta.len()));
+    }
+    // 4b) 有界流式读取：每次 read 按「限额+1-已读」截断请求长度，全程至多
+    //     读入限额+1 字节；累计超过限额即拒绝（metadata 谎报/读中增长均在此
+    //     被捕获）。错误语义与旧版一致：不可读 → E_REVIEW_EVIDENCE_MISSING。
+    use std::io::Read as _;
+    let mut file = std::fs::File::open(&resolved_canon).map_err(|_| {
+        DaemonRpcError::new(
+            "E_REVIEW_EVIDENCE_MISSING",
+            format!("证据原件不可读: {}", r.path),
+        )
+    })?;
+    let mut buf: Vec<u8> = Vec::new();
+    let mut chunk = [0u8; 256 * 1024];
+    #[cfg(test)]
+    let mut g4_first_chunk_done = false;
+    loop {
+        let remaining = EVIDENCE_SINGLE_OBJECT_LIMIT as usize + 1 - buf.len();
+        let want = chunk.len().min(remaining);
+        let n = file.read(&mut chunk[..want]).map_err(|_| {
+            DaemonRpcError::new(
+                "E_REVIEW_EVIDENCE_MISSING",
+                format!("证据原件不可读: {}", r.path),
+            )
+        })?;
+        if n == 0 {
+            break;
+        }
+        if buf.len() + n > EVIDENCE_SINGLE_OBJECT_LIMIT as usize {
+            return Err(evidence_size_limit(
+                r.path.as_str(),
+                (buf.len() + n) as u64,
+            ));
+        }
+        buf.extend_from_slice(&chunk[..n]);
+        #[cfg(test)]
+        {
+            if n > 0 && !g4_first_chunk_done {
+                g4_first_chunk_done = true;
+                g4_stream_barrier::pause_after_first_chunk(&resolved_canon, r, meta.len(), n);
+            }
+        }
+    }
+    Ok(buf)
 }
 
 /// F1 Gate 相单条校验（读约定 §3 完整流程）：读取 + 声明哈希比对，
@@ -512,4 +590,84 @@ pub(crate) fn recheck_round_evidence_for_close(
     let root = std::path::PathBuf::from(&root_path);
     let gate_hashes = gate_round_evidence(&root, &refs)?;
     Ok(Some((root, refs, gate_hashes)))
+}
+
+// ===========================================================================
+// G4-STREAM-BARRIER（REQ15-G4 · T-1797907965241-611d28a2 ·
+// S-1797908016994-d3c29f38）：仅 cfg(test) 的单次、定向、文件信号同步观测点。
+// 测试把 EvidenceRef.origin 设为 MARKER 即完成定向：
+// - metadata 预检拒绝分支：写 `<目标>.g4precheck`（记录预检观测长度）；
+// - 流式读取首个非空块完成后：写 `<目标>.g4paused`（记录预检长度与首块
+//   字节数）并暂停，有界等待测试在「追加 1 字节并 flush」后创建的
+//   `<目标>.g4release`，再继续读取；超时放行（由测试断言转红，不死锁）。
+// 未标记目标零介入；正常（非 test）构建本模块整体不存在——生产逻辑与签名
+// 零变化、无新增生产接口。
+// ===========================================================================
+#[cfg(test)]
+mod g4_stream_barrier {
+    use super::EvidenceRef;
+    use std::path::{Path, PathBuf};
+    use std::time::{Duration, Instant};
+
+    /// 测试专用 origin 标记（仅 cfg(test) 代码检查；生产构建不存在）。
+    const ORIGIN_MARKER: &str = "g4-stream-barrier";
+
+    /// G4-3 有界等待上限：超时放行，读者不无限阻塞（异常释放、无死锁）。
+    const RELEASE_WAIT: Duration = Duration::from_secs(60);
+    /// 信号轮询间隔（事件驱动有界等待，正确性不依赖轮询时序）。
+    const POLL_INTERVAL: Duration = Duration::from_millis(1);
+
+    fn is_target(r: &EvidenceRef) -> bool {
+        r.origin == ORIGIN_MARKER
+    }
+
+    fn sidecar(resolved: &Path, suffix: &str) -> PathBuf {
+        let mut s = resolved.as_os_str().to_os_string();
+        s.push(suffix);
+        PathBuf::from(s)
+    }
+
+    /// 预检拒绝分支记录：`<目标>.g4precheck` 内容 `precheck_len=<字节>`。
+    pub(super) fn record_precheck_reject(
+        resolved: &Path,
+        r: &EvidenceRef,
+        precheck_len: u64,
+    ) {
+        if !is_target(r) {
+            return;
+        }
+        std::fs::write(
+            sidecar(resolved, ".g4precheck"),
+            format!("precheck_len={precheck_len}"),
+        )
+        .expect("g4_stream_barrier: 写预检记录失败");
+    }
+
+    /// 首个非空块完成后的同步暂停：写 `<目标>.g4paused`
+    ///（`precheck_len=<字节>,first_chunk=<字节>`），有界等待
+    /// `<目标>.g4release` 出现（测试追加并 flush 后创建）后放行。
+    pub(super) fn pause_after_first_chunk(
+        resolved: &Path,
+        r: &EvidenceRef,
+        precheck_len: u64,
+        first_chunk_len: usize,
+    ) {
+        if !is_target(r) {
+            return;
+        }
+        std::fs::write(
+            sidecar(resolved, ".g4paused"),
+            format!("precheck_len={precheck_len},first_chunk={first_chunk_len}"),
+        )
+        .expect("g4_stream_barrier: 写暂停信号失败");
+        let release = sidecar(resolved, ".g4release");
+        let deadline = Instant::now() + RELEASE_WAIT;
+        while !release.exists() {
+            if Instant::now() >= deadline {
+                // 超时放行：测试侧将因结果不符转红，读者不无限阻塞
+                break;
+            }
+            std::thread::sleep(POLL_INTERVAL);
+        }
+    }
 }

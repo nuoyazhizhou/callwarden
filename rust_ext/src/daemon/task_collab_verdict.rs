@@ -120,14 +120,17 @@ impl TaskCollabStore {
             ));
         }
         let (lease_token, fencing_counter) = Self::require_lease_params(params)?;
-        let clock = self
-            .clock
-            .as_ref()
-            .ok_or_else(|| lease_clock_unavailable("verdict.submit", task_id, "reviewer"))?;
-        let submitted_at = clock.now_secs() as f64;
+        // F2-VERDICT-TIME：clock 可用性门禁保留（fail-closed），但时间值不再在
+        // 锁前用秒级截断的 clock.now_secs() 采样——改由与界线同一权威时间口径
+        // task_now_ts()（未截断浮点秒）在获得写事务后只采一次，消除「同秒界线
+        // 后提交被记为界线前 grace」的截断竞态。verdict 行与摘要事件同值，历史行不重写。
+        if self.clock.as_ref().is_none() {
+            return Err(lease_clock_unavailable("verdict.submit", task_id, "reviewer"));
+        }
 
         let mut conn = self.conn.lock().unwrap();
         let tx = begin_immediate_with_retry(&conn, "verdict")?;
+        let submitted_at = task_now_ts();
         // 跨角色独立性门禁（adjudicator-independence-gap 设计 §4.2-2/§9.2 生产接线）：
         // reviewer-role 检查之后、lease/fencing 校验之前，对提交者 agent_id 做历史
         // 独立性判定——即使 lease 由他人合法持有，有本 task implementer 类历史
