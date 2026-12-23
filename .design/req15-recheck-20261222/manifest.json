@@ -1,0 +1,28 @@
+{
+  "files": {
+    ".gitattributes": "a79691a93b46e49ce460c26ef22afcc03d6eca1e63bf2edbc20e96159510f6c9",
+    "blob/ac-map.md": "ad8233ed62b886b0149301a975541dcf0ed4dad358b7ef344371a88f527e506e",
+    "blob/blob13.txt": "cc9fccac042835d828ce63c715cae96ca799420e8ef1506a622ccadac6d960ca",
+    "blob/contract.md": "984ca06bf77780b93df785d3b92ab89880f8ef1ccc0a1e112906062168321320",
+    "blob/gates.json": "5ae7e902b4dcd9ab6fe868ee987f54b1ab0f86f70ef62fa7a9b19e59cea1f604",
+    "blob/graph-store.txt": "91f22cf80a0e9fb4febffc3497f8681e9af6d86075893b48026b8f0079eb2cc6",
+    "blob/steps.json": "171f7976ac5f9b3f13664089102128eeb6bf06111d5e52bae7549155187715f6",
+    "blob/test-plan.md": "6c38cb47ffd12a874a49695b3427cddb0621529a9353c347a0d312e8c99fdd5e",
+    "cards.json": "a42eade33c79cdac34d9affa717e93927543743cc5761762eb48d7915fc50943",
+    "contracts.md": "288286e76750be98fdab8d0e3a8b1ff59b96a28910308829fe262f1791e76d65",
+    "exceptions.md": "033beee32b9a24a29ee3bfad5256c9670d3d5425f7a2118a07c18e8768dbc400",
+    "flowchart.md": "f1edbf824ffdc0ad005140d125e7a308e297a96d4fd0d04a9b59a37fa9a21563",
+    "gateb/ac-map.md": "447c50a9afb5fd2808bfb4a51c6bd34f56b9c9712f14afa6c660ef4f3ddb67c3",
+    "gateb/combined-inputs.json": "6ecfeff8fc73f764a17a1ec34d607121885b3127cf4b0c3952f56f0724b92078",
+    "gateb/contract.md": "008b0e365c27fe866b2f3a2a557b3d4690fc68dfe43e7b2165ff6c6bb073a93d",
+    "gateb/gates.json": "2f584124e1ca2fe4d3490de298004f57e5cd8abbe844994a15ff6d51870efac2",
+    "gateb/inputs.json": "8df9aaee366fa6c26a9e7cc25013e8ffac45dd633a1b1d01e43189f567c6d8b8",
+    "gateb/steps.json": "5e0b7c43a5a50668ae910f4c0355d31d70f7ed96006aa2a768b5684887067f92",
+    "gateb/test-plan.md": "a9fc79a6feb9b1406d0596317d558bdc7183eb56135dc771080c12f79a16c14c",
+    "mindmap.md": "0c5277c055f5cbc1b2a6026aa955754e3a7234725da459b2bb53add642eded39",
+    "requirements-brief.md": "aacda4532edc2f3e08c9fbbfce56ae4720831bd0b467e10fa1a8efc3c8079b98",
+    "sequence.md": "db0f2183faf48375d432769315f81d9a7ad8ea73a9c349ef890b85fbb5cf8081",
+    "symbol-anchor.md": "b9f6838044d66f83c69cb316b30ea04f6bf3b52b79787393155f54cdf0cbb38b",
+    "task-map.md": "376e24e2d85d26237c3cbfdddeb29ac3a86f4dbf65ef61a2bde20038b87724dd"
+  }
+}

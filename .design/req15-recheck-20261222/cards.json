@@ -1,0 +1,32 @@
+{
+  "blob": {
+    "task_id": "T-1798008671569-e4df9a78",
+    "dispatch_id": "REQ15-BLOBSTORE-RECHECK-e4df9a78",
+    "source_task": "T-1797982714322-159889d8",
+    "workspace": {
+      "workspace_id": 1,
+      "workspace_instance_id": "4baea3ff12c2ea5c"
+    },
+    "repo": "C:/git_work/callwarden",
+    "tree": "C:/Users/wanpi/.codex/worktrees/blobstore-concurrency-159889d8/callwarden",
+    "candidate": "073f888f546c8b6ce83d6a1c266556de18839dea",
+    "reference": "e0e3d9f834d773bec296520f28530a54acc4f642",
+    "title": "rust_ext/src/daemon/graph_store/blob_store.rs:ensure_parsed audit BLOBSTORE-RECHECK 固定并发修复候选，补普通构建、探针隔离与正式交接",
+    "anchor_sha256": "532a06b48897de216270f01858157cbdd3e9b9f8556ccbc6a0830d4173bafb77"
+  },
+  "gateb": {
+    "task_id": "T-1798008671581-2dca6684",
+    "dispatch_id": "REQ15-GATE-B-RECHECK-2dca6684",
+    "source_task": "T-1797982714327-01e1e257",
+    "workspace": {
+      "workspace_id": 1855,
+      "workspace_instance_id": "1342aebe6a11f770"
+    },
+    "repo": "C:/git_work/cw-alm",
+    "tree": "C:/Users/wanpi/.codex/worktrees/gate-b-compat-01e1e257/cw-alm",
+    "candidate": "d0f35847b94fb5d1951a45fe49a3985b94622d86",
+    "reference": "e74e4e8127dff975ec05ab3b9d8013b9663cd9e3",
+    "title": "tools/gate_observer_checks.py:_parse_libtest audit GATE-B-RECHECK 固定解析候选，补真实包检查、原始输入复验与正式交接",
+    "anchor_sha256": "93f0cb3f4764f031076d2974e6954c2d6fb3ff9393d83eaca2cac5f703b962ed"
+  }
+}

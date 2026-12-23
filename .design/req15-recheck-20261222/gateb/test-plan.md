@@ -1,0 +1,3 @@
+从指定候选与 callwarden@d4cb8b9729c7fe5bd62e132b0f7088754d1fdee0 用 git archive 导出到临时同级 cw-alm、callwarden 两目录，不另建 worktree。按清单证明同版。使用 python -B -m pytest -p no:cacheprovider --junitxml=<新路径>，分别单跑 tests/test_packages_guard.py::test_real_packages_pass、tests/test_gate_observer_compat.py 的新增差集及完整 tests，保留节点和包检查原件。源卡 inputs.json 固定 21 件，先逐一核 SHA，再按源计划在独立副本复演 CLI，禁止修改 plan、run、日志、JUnit 或期望结果。另用 C:/Users/wanpi/.codex/visualizations/2026/12/09/01a25a3e-2bb8-7f72-8c0d-c1d197dc56c8/req15-parallel-20261222/integration-01 下 plan.json、original/、negative/ 复核当次组合的 7 组及负例。仅观察，不切换门禁。
+
+每棒显式工作目录。按 AC 与实际列举、依赖、源卡清单三源反查。逐名逐数核 required=collected=passed、rc=0、无重复、遗漏或跳过。负例核命中原因。JUnit、原始命令和 SHA256 必须可复核。首败保留，缺证不通行。
