@@ -270,7 +270,7 @@
   },
   "schema_version": 1,
   "description": "Call Warden task_id <-> commit_id 恢复台账（新纪律）。每次完成一个任务即追加/刷新 entry，损失隔离到单任务；不做整批 200+ 重做。",
-  "updated_at": "2026-12-24 21:40:00",
+  "updated_at": "2026-12-25",
   "discipline": {
     "rule": "完成一次刷新一次：git commit 后立即把 task_id 与 commit_id 关联写入本台账（并可选同步到 cw 库 task_evidence_events）",
     "loss_isolation": "即便后续 git prune/重建，也能按台账逐任务恢复或重做，而非全部重来"
@@ -7457,5 +7457,44 @@
     "evidence_sha256": "803e5edd245000dc9965e64d66262010556351460bfb2d337d0863c8437f5db9",
     "recorded_by": "Codex Team Lead",
     "recorded_at": "2026-12-22T22:41:31.828404-08:00"
+  },
+  "t1797389661962e4366da8_4817c4b1": {
+    "task_id": "T-1797389661962-e4366da8",
+    "step_id": "S-1797389661974-e4ed3894",
+    "commit_id": "4817c4b1b681b95ee040017b072f52d70cb01074",
+    "base_commit": "69ec8a0b27558751a89e3410df5401cad7090c96",
+    "scope": "rust_ext/src/daemon/assignment_queue.rs",
+    "review_verdict_id": "V-e57851acccbb1421ce08b706",
+    "status": "integrated",
+    "merge_commit": "c5738b3951b6d97ce8d6b8ba632eefee1102bae5",
+    "evidence_path": "evidence/T-1797389661962-e4366da8",
+    "recorded_by": "Codex Team Lead",
+    "recorded_at": "2026-12-25"
+  },
+  "t1797389661962e4366da8_48f51935": {
+    "task_id": "T-1797389661962-e4366da8",
+    "step_id": "S-1797389661974-e4ee5b34",
+    "commit_id": "48f51935d275de3ba04e0e97136f3bc10b5e7ccd",
+    "base_commit": "4817c4b1b681b95ee040017b072f52d70cb01074",
+    "scope": "rust_ext/src/daemon/task_collab_lifecycle.rs",
+    "review_verdict_id": "V-e57851acccbb1421ce08b706",
+    "status": "integrated",
+    "merge_commit": "c5738b3951b6d97ce8d6b8ba632eefee1102bae5",
+    "evidence_path": "evidence/T-1797389661962-e4366da8",
+    "recorded_by": "Codex Team Lead",
+    "recorded_at": "2026-12-25"
+  },
+  "t1797389661962e4366da8_4f1eacf5": {
+    "task_id": "T-1797389661962-e4366da8",
+    "step_id": "S-1797389661975-e4fd2650",
+    "commit_id": "4f1eacf5da5d674e58664043a44bfedf6fa3cc0e",
+    "base_commit": "48f51935d275de3ba04e0e97136f3bc10b5e7ccd",
+    "scope": "rust_ext/src/daemon/task_collab_tests_core.rs",
+    "review_verdict_id": "V-e57851acccbb1421ce08b706",
+    "status": "integrated",
+    "merge_commit": "c5738b3951b6d97ce8d6b8ba632eefee1102bae5",
+    "evidence_path": "evidence/T-1797389661962-e4366da8",
+    "recorded_by": "Codex Team Lead",
+    "recorded_at": "2026-12-25"
   }
 }
