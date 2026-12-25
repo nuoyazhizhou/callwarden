@@ -301,6 +301,7 @@ pub const TOOL_ROUTES: &[ToolRoute] = &[
     ToolRoute { name: "task_gate_approve", module: "tools_task", target_backend: Backend::RustNative, rpc_method: "task.gate_approve", op_class: OpClass::ProtectedMutation, batch: "existing-native", status: "stable" },
     ToolRoute { name: "task_gate_reject", module: "tools_task", target_backend: Backend::RustNative, rpc_method: "task.gate_reject", op_class: OpClass::ProtectedMutation, batch: "existing-native", status: "stable" },
     ToolRoute { name: "task_governance_projection", module: "tools_task", target_backend: Backend::TaskRpc, rpc_method: "task.governance_projection.get", op_class: OpClass::ReadOnly, batch: "existing-task", status: "stable" },
+    ToolRoute { name: "task_handoff", module: "tools_task", target_backend: Backend::TaskRpc, rpc_method: "task.handoff", op_class: OpClass::ProtectedMutation, batch: "existing-task", status: "stable" },
     ToolRoute { name: "task_list", module: "tools_task", target_backend: Backend::TaskRpc, rpc_method: "task.list", op_class: OpClass::ReadOnly, batch: "existing-task", status: "stable" },
     ToolRoute { name: "task_next_step", module: "tools_task", target_backend: Backend::TaskRpc, rpc_method: "task.claim", op_class: OpClass::ProtectedMutation, batch: "existing-task", status: "stable" },
     ToolRoute { name: "task_plan_template", module: "tools_task", target_backend: Backend::RustNative, rpc_method: "task_plan_template", op_class: OpClass::ReadOnly, batch: "P0-COMPAT-v3", status: "migrated" },

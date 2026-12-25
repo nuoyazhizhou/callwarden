@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-12-04T00:42:51",
-  "total_tools": 257,
+  "generated_at": "2026-12-25T06:13:18",
+  "total_tools": 258,
   "backends": [
     "rust_native",
     "task_rpc",
@@ -2167,6 +2167,16 @@
       "target_backend": "task_rpc",
       "rpc_method": "task.governance_projection.get",
       "op_class": "READ_ONLY",
+      "batch": "existing-task",
+      "status": "stable"
+    },
+    {
+      "name": "task_handoff",
+      "module": "tools_task",
+      "current_backend": "task_rpc",
+      "target_backend": "task_rpc",
+      "rpc_method": "task.handoff",
+      "op_class": "PROTECTED_MUTATION",
       "batch": "existing-task",
       "status": "stable"
     },

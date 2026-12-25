@@ -1,6 +1,6 @@
 """alwaysLoad 元数据锁定：仅 3 个核心工具在 wire `_meta` 中声明 alwaysLoad。
 
-背景：MCP 工具面 257 个，Claude Code 等宿主默认把 MCP 工具藏在 ToolSearch 后；
+背景：MCP 工具面 258 个，Claude Code 等宿主默认把 MCP 工具藏在 ToolSearch 后；
 服务端在工具 `_meta['anthropic/alwaysLoad']=true` 声明后，对应工具常驻可见。
 
 注意字段名：Python SDK 属性名是 `meta`，但 wire 序列化 alias 是 `_meta`
@@ -68,4 +68,4 @@ def test_other_tools_have_no_meta():
 
 def test_tool_count_unchanged():
     """加元数据不得改变工具面数量。"""
-    assert len(_registered_tools()) == 257
+    assert len(_registered_tools()) == 258

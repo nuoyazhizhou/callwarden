@@ -1,7 +1,7 @@
-"""M1 257/257 路由验证（PRD §3.2 M1 + R1.1）。
+"""M1 258/258 路由验证（PRD §3.2 M1 + R1.1）。
 
 验证目标：
-- 路由矩阵（tool_migration_matrix.json）257/257 覆盖；
+- 路由矩阵（tool_migration_matrix.json）258/258 覆盖；
 - 四端一致：矩阵 ↔ dispatch.rs 分支 ↔ http_server.rs 白名单 ↔ compat_registry.py
   两端对齐 ↔ server/tools 薄壳注册；
 - 无 local 隐式路径（每个工具都有 daemon 路由）；
@@ -29,7 +29,8 @@ _TOOLS_DIR = os.path.join(_REPO_ROOT, "server", "tools")
 # RP-08 N+1（244→245）：query_write_audit_events MCP 读面（T-1795584884815-7777ebbc）入矩阵，沿既有惯例 +1
 # 245→257（2026-12-10）：graph_model_* 9 工具 wire 落地（CG-C/D 图模型）；
 # 期间 schema 曾滞留 248（+3 为先前未同步漂移），以 wire 提取 257 为准
-_EXPECTED_TOTAL = 257
+# 257→258（2026-12-25）：REQ15-GOVHANDOFF-R6 新增 task_handoff MCP 工具
+_EXPECTED_TOTAL = 258
 
 
 def _load_matrix():
