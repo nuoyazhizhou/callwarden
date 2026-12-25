@@ -530,6 +530,49 @@ def register(mcp: FastMCP) -> None:
         return _route('task.close', {"task_id": task_id, "reviewer": reviewer, "identity": identity, "lease_token": lease_token, "fencing_counter": fencing_counter}, 'PROTECTED_MUTATION')
 
     @mcp.tool()
+    def task_handoff(
+        task_id: str,
+        from_role: str,
+        outcome: str,
+        next_role: str,
+        next_action: str,
+        reason: str,
+        independence_requirement: str,
+        request_id: str,
+        step_id: Optional[str] = None,
+        report_request_id: str = "",
+        evidence_path: str = "",
+        evidence_hash: str = "",
+        identity: Any = None,
+        lease_token: str = "",
+        fencing_counter: int = 0,
+    ) -> dict:
+        """结构化交接：透传 daemon RPC task.handoff（append-only 治理账本）
+
+        CLI 等价命令：cw task handoff <task_id> --from-role <role> --outcome <outcome>
+            --next-role <role> --next-action <action> --reason <reason>
+            --independence-requirement <req> --request-id <uuid> --step-id <step_id>
+            --report-request-id <req_id> --evidence-path <path> --evidence-hash <sha256>
+            --agent-id <id> --agent-instance-id <inst> --session-id <sid>
+            --model-id <model> --role <role> --lease-token <token> --fencing-counter <n>
+
+        Workspace 解析注意项（R8 观察项缓解）：MCP 经 daemon 权威路由直连
+            task.handoff，由 daemon 按 task_id 的不可变 workspace binding
+            （workspace_instance_id）定位任务，不依赖 CLI cwd 的 workspace
+            解析，避免多项目共用 daemon 时的 workspace 误解析。
+
+        identity: P3 结构化身份 JSON 字符串或对象（{agent_id, agent_instance_id,
+                  session_id, model_id, role}）；注册 instance 非空的 agent 必须携带
+                  一致 agent_instance_id，否则 E_IDENTITY_INSTANCE_MISMATCH。
+        step_id: 显式 None 透传 JSON null（task-level reviewer_blocked 及
+                  stepless 任务的 reviewer_pass/adjudicator_* 使用）。
+        lease_token / fencing_counter: 必填真实 lease 凭证（acquire 返回值），
+                  缺失或过期由 daemon 原样返回 E_LEASE_REQUIRED 等结构化错误码。
+        所有参数原样透传 RPC task.handoff，错误码与 daemon 一致，不做本地补写。
+        """
+        return _route('task.handoff', {"task_id": task_id, "from_role": from_role, "outcome": outcome, "next_role": next_role, "next_action": next_action, "reason": reason, "independence_requirement": independence_requirement, "request_id": request_id, "step_id": step_id, "report_request_id": report_request_id, "evidence_path": evidence_path, "evidence_hash": evidence_hash, "identity": identity, "lease_token": lease_token, "fencing_counter": fencing_counter}, 'PROTECTED_MUTATION')
+
+    @mcp.tool()
     def task_capture_diff(
         task_id: str,
         step_id: str = "",
