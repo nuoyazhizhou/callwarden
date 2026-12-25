@@ -133,10 +133,10 @@ def test_mcp_categories_exactly_partition_registered_tools():
     assert not extra, f"以下归类工具未在 server/tools 注册（幻影条目）: {sorted(extra)}"
 
 
-def test_mcp_tool_count_257():
-    """MCP 工具总数为 257（数量变化时须同步更新文档与本断言）"""
-    assert len(all_tool_names()) == 257, (
-        f"工具总数应为 257，实际 {len(all_tool_names())}"
+def test_mcp_tool_count_258():
+    """MCP 工具总数为 258（REQ15-GOVHANDOFF-R6 新增 task_handoff，257→258）"""
+    assert len(all_tool_names()) == 258, (
+        f"工具总数应为 258，实际 {len(all_tool_names())}"
     )
 
 
@@ -233,10 +233,10 @@ def _extract_cli_subcommands():
 
 
 class TestToolCliMapping:
-    """TOOL_CLI_MAPPING（257 工具 → CLI 入口全量映射）不变量校验"""
+    """TOOL_CLI_MAPPING（258 工具 → CLI 入口全量映射）不变量校验"""
 
     def test_mapping_keys_exactly_cover_all_tools(self):
-        """映射键集 == all_tool_names()（257 恰好覆盖，无多无漏）"""
+        """映射键集 == all_tool_names()（258 恰好覆盖，无多无漏）"""
         keys = set(tool_categories_mod.TOOL_CLI_MAPPING)
         expected = set(all_tool_names())
         missing = expected - keys

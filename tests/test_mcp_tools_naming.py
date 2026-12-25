@@ -110,6 +110,8 @@ _ALLOWED_PREFIXES = (
     "publish_", "select_", "validate_", "lease_", "assignment_",
     # P1 Evidence Gate（2026-08）：append_evidence 工具（追加不可变证据）
     "append_",
+    # ADR-S3 17.3 / RP-08：graph_model_* 与 query_write_audit_events 前缀
+    "graph_", "query_",
 )
 
 
@@ -275,3 +277,83 @@ def test_mcp_audit_report_exists():
     with open(_MCP_AUDIT_PATH, encoding="utf-8") as f:
         content = f.read()
     assert "173" in content or "206" in content, "审计报告应记录工具数"
+
+
+# ============================================
+# 8. task_handoff 注册表一致性与 RPC 同构断言（REQ15-GOVHANDOFF-R6 / AC-R6-3）
+# ============================================
+
+_RPC_HANDOFF_RUST = os.path.join(
+    _PKG_PARENT, "rust_ext", "src", "daemon", "task_collab_lifecycle.rs")
+_CATEGORIES_SRC = os.path.join(_PKG_PARENT, "server", "tools", "_categories.py")
+
+
+def _rpc_handoff_params():
+    """从 daemon handle_task_handoff 提取权威 RPC 参数集合（单源，不硬编码）。"""
+    with open(_RPC_HANDOFF_RUST, encoding="utf-8") as fh:
+        src = fh.read()
+    start = src.index("pub fn handle_task_handoff(")
+    nxt = src.find("pub fn ", start + len("pub fn handle_task_handoff("))
+    block = src[start:nxt if nxt >= 0 else len(src)]
+    names = set(re.findall(r'text_field\("(\w+)"\)', block))
+    names.add("step_id")
+    names.update(("lease_token", "fencing_counter", "identity"))
+    return names
+
+
+def test_task_handoff_category_and_cli_mapping():
+    """AC-R6-1: task_handoff 在 task 类别，CLI 映射同步且总数为 258。"""
+    import importlib.util
+    import sys
+
+    spec = importlib.util.spec_from_file_location("_cw_r6_categories", _CATEGORIES_SRC)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    task_cat = next(c for c in mod.TOOL_CATEGORIES if c.key == "task")
+    assert "task_handoff" in task_cat.tools
+    assert task_cat.tools.index("task_handoff") == task_cat.tools.index("task_close") + 1
+    assert mod.TOOL_CLI_MAPPING["task_handoff"] == ("task handoff", "结构化交接")
+    assert sum(len(c.tools) for c in mod.TOOL_CATEGORIES) == 258
+
+
+def test_task_handoff_rpc_isomorphism_and_registration():
+    """AC-R6-1/2/3: MCP 注册、参数契约与 RPC task.handoff 同构、PROTECTED_MUTATION。"""
+    import asyncio
+
+    mcp_pkg = pytest.importorskip("mcp.server.fastmcp")
+    tools_mod = pytest.importorskip("callwarden.server.tools")
+
+    tree, _ = _parse_mcp_server()
+    tools = {name: doc for name, doc, _ in _extract_mcp_tools(tree)}
+    assert "task_handoff" in tools
+    doc = tools["task_handoff"]
+    assert "cw task handoff" in doc
+    assert "workspace" in doc.lower() and "R8" in doc
+
+    fn = next(n for n in ast.walk(tree)
+              if isinstance(n, ast.FunctionDef) and n.name == "task_handoff")
+    assert {a.arg for a in fn.args.args} == _rpc_handoff_params()
+    src = open(os.path.join(_PKG_PARENT, "server", "tools", "tools_task.py"),
+               encoding="utf-8").read()
+    fn_tree = ast.parse(src)
+    fn_local = next(n for n in ast.walk(fn_tree)
+                    if isinstance(n, ast.FunctionDef) and n.name == "task_handoff")
+    body = ast.get_source_segment(src, fn_local) or ""
+    assert "_route('task.handoff'" in body and "'PROTECTED_MUTATION'" in body
+    for name in _rpc_handoff_params():
+        assert f'"{name}": {name}' in body, f"未透传参数 {name}"
+
+    async def collect():
+        server = mcp_pkg.FastMCP("task-handoff-probe")
+        tools_mod.register_all(server, profile="task")
+        return await server.list_tools()
+
+    registered = asyncio.run(collect())
+    assert "task_handoff" in {t.name for t in registered}, (
+        "task_handoff 未注册到 task profile")
+    handoff_wire = next(t for t in registered if t.name == "task_handoff")
+    props = set(handoff_wire.model_dump(by_alias=True, exclude_none=True)
+                ["inputSchema"]["properties"])
+    assert props == _rpc_handoff_params(), (
+        f"wire 参数与 RPC task.handoff 不同构: {sorted(props ^ _rpc_handoff_params())}")
