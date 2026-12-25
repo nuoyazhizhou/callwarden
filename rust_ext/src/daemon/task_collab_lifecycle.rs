@@ -674,7 +674,7 @@ impl TaskCollabStore {
         }
 
         let source_role = identity.as_ref().map(|item| item.role.as_str());
-        let completed_assignment_ids = assignment_queue::complete_assignments(
+        let completed_assignment_ids = assignment_queue::complete_assignments_attributed(
             &tx,
             task_id,
             (!step_id.is_empty()).then_some(step_id),
@@ -683,6 +683,13 @@ impl TaskCollabStore {
             &agent_session_id,
             self.next_seq(),
             ts,
+            Some(assignment_queue::CompletionSource::report_anchor(
+                "report",
+                &report_request_id,
+                ts,
+                &owner_key,
+                &agent_session_id,
+            )),
         )?;
         let next_assignment_id = if let Some(remediation_id) = remediation_step_id_created.as_deref()
         {
@@ -2380,7 +2387,7 @@ impl TaskCollabStore {
             // Reviewer、Adjudicator，或已经失效的旧 Executor assignment。全部在
             // 同一事务中追加 completed 事件，再排入唯一 remediation Executor；
             // 历史 assignment 事件本身保持不可变。
-            assignment_queue::complete_assignments(
+            assignment_queue::complete_assignments_attributed(
                 &tx,
                 &task_id,
                 None,
@@ -2389,9 +2396,12 @@ impl TaskCollabStore {
                 &identity.session_id,
                 self.next_seq(),
                 ts,
+                Some(assignment_queue::CompletionSource::via_only(
+                    "handoff_batch_return",
+                )),
             )?
         } else {
-            assignment_queue::complete_assignments(
+            assignment_queue::complete_assignments_attributed(
                 &tx,
                 &task_id,
                 step_id.as_deref(),
@@ -2400,6 +2410,10 @@ impl TaskCollabStore {
                 &identity.session_id,
                 self.next_seq(),
                 ts,
+                Some(assignment_queue::CompletionSource::with_lease(
+                    "handoff",
+                    fencing_counter,
+                )),
             )?
         };
         let next_assignment_id = if let Some((remediation_step_id, ..)) = remediation_plan.as_ref() {

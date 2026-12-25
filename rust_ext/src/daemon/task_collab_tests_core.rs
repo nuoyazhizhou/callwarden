@@ -4412,3 +4412,1795 @@ plan_file 路径步骤持久化用例乙。
             .collect();
         assert_eq!(reviewer_keys, vec!["agent_id", "session_id", "role"]);
     }
+
+    // ==== R4 归属（execution/finisher）测试夹具：局部定义，不共享可写夹具 ====
+    // 只列预期判据；运行结论由实施后据实回填，不在源码里预标 PASS。
+
+    fn r4_seed_task_row(conn: &Connection, task_id: &str) {
+        conn.execute(
+            "INSERT OR IGNORE INTO tasks
+             (id, title, description, creator, status, created_at, updated_at, parent_id)
+             VALUES (?1, 'r4 test task', '', 'test-r4', 'open', 1.0, 1.0, '')",
+            params![task_id],
+        )
+        .unwrap();
+    }
+
+    /// R4 局部依赖：workspaces(id=1) 行是 workspace_authority_captures /
+    /// task_workspace_bindings / task_lease_events 的 FK 宿主；seed_task_binding
+    /// 自身不建 workspaces 行（共享 support 的 seed_workspace 才建）。
+    fn r4_ensure_workspace(store: &TaskCollabStore) {
+        let conn = store.conn.lock().unwrap();
+        conn.execute(
+            "INSERT OR IGNORE INTO workspaces (id, name, root_path, created_at, is_active)
+             VALUES (1, 'test-ws', '/tmp/test-ws', ?1, 1)",
+            params![1_700_000_000.0_f64],
+        )
+        .unwrap();
+    }
+
+    fn r4_insert_event_row(
+        conn: &Connection,
+        task_id: &str,
+        reason_code: &str,
+        reason_json: &str,
+        actor_identity: &str,
+        session_id: &str,
+        role: &str,
+        step_id: &str,
+        request_id: &str,
+        at: f64,
+    ) {
+        conn.execute(
+            "INSERT INTO task_events
+             (task_id, from_status, to_status, reason_code, reason, actor_identity,
+              agent_session_id, role, step_id, request_id, monotonic_seq, authoritative_timestamp)
+             VALUES (?1, 'assignment', 'assignment', ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, ?9)",
+            params![
+                task_id, reason_code, reason_json, actor_identity, session_id, role, step_id,
+                request_id, at
+            ],
+        )
+        .unwrap();
+    }
+
+    fn r4_seed_step(conn: &Connection, task_id: &str, step_id: &str) {
+        conn.execute(
+            "INSERT INTO task_steps
+             (id, task_id, step_index, action, target_file, check_items, status, created_at,
+              node_type, max_reworks, max_attempts, attempt, rework_count)
+             VALUES (?1, ?2, 0, 'implement', 'a.rs', 'focused', 'pending', 1.0, 'step', 0, 1, 0, 0)",
+            params![step_id, task_id],
+        )
+        .unwrap();
+    }
+
+    fn r4_lease_event(
+        conn: &Connection,
+        lease_id: &str,
+        task_id: &str,
+        role: &str,
+        event_type: &str,
+        fencing_counter: i64,
+        at: f64,
+        agent_id: &str,
+        session_id: &str,
+        detail: &str,
+    ) {
+        conn.execute(
+            "INSERT INTO task_lease_events
+             (workspace_id, event_id, lease_id, task_id, role, event_type,
+              fencing_counter, event_at, actor_agent_id, actor_session_id,
+              actor_model_id, detail)
+             VALUES (1, ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 'model-r4', ?10)",
+            params![
+                format!("le-r4-{lease_id}-{event_type}-{at}"),
+                lease_id,
+                task_id,
+                role,
+                event_type,
+                fencing_counter,
+                at,
+                agent_id,
+                session_id,
+                detail
+            ],
+        )
+        .unwrap();
+    }
+
+    fn r4_reported_anchor(
+        conn: &Connection,
+        task_id: &str,
+        step_id: &str,
+        session_id: &str,
+        at: f64,
+        request_id: &str,
+    ) {
+        conn.execute(
+            "INSERT INTO task_events
+             (task_id, from_status, to_status, reason_code, reason, actor_identity, agent_session_id,
+              monotonic_seq, authoritative_timestamp, role, step_id, request_id)
+             VALUES (?1, 'in_progress', 'in_progress', 'reported', '{}', 'agent-r4', ?2, 0, ?3, 'executor', ?4, ?5)",
+            params![task_id, session_id, at, step_id, request_id],
+        )
+        .unwrap();
+    }
+
+    fn r4_reviewer_identity(agent_id: &str, session_id: &str) -> String {
+        serde_json::json!({
+            "identity": {
+                "agent_id": agent_id,
+                "session_id": session_id,
+                "role": "reviewer"
+            }
+        })
+        .to_string()
+    }
+
+    #[test]
+    fn test_assignment_reflects_actual_lease_holder() {
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path)
+            .unwrap()
+            .with_clock(Arc::new(AuthoritativeClock::new()));
+        let peer = PeerCredential::new_unix(1000, 1000, 1234);
+        seed_workspace(&store);
+        let mut ident = lease_identity("agent-r4-exec", "r4-exec-session", "model-r4", "executor");
+        ident["agent_instance_id"] = Value::String("instance-r4-exec".into());
+        register_agent_with_identity(
+            &store,
+            &peer,
+            "agent-r4-exec",
+            "instance-r4-exec",
+            "r4-exec-session",
+            "executor",
+        );
+        store
+            .handle_task_create(
+                peer.clone(),
+                &serde_json::json!({
+                    "workspace_id": 1,
+                    "workspace_instance_id": "ws-inst-test",
+                    "task_id": "T-R4-HOLDER",
+                    "title": "r4 holder attribution",
+                    "steps": [{"action": "implement", "target_file": "a.rs", "check_items": "focused"}],
+                    "identity_policy": "legacy_identity_v1",
+                    "role_contracts": p0l_governance_roles()
+                }),
+            )
+            .unwrap();
+        let step_id: String = {
+            let conn = store.conn.lock().unwrap();
+            conn.query_row(
+                "SELECT id FROM task_steps WHERE task_id = 'T-R4-HOLDER'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap()
+        };
+        store
+            .handle_task_claim(
+                peer.clone(),
+                &serde_json::json!({
+                    "task_id": "T-R4-HOLDER",
+                    "agent_session_id": "r4-exec-session",
+                    "identity": ident.clone()
+                }),
+            )
+            .unwrap();
+        let lease = store
+            .handle_lease_acquire(
+                peer.clone(),
+                &serde_json::json!({
+                    "task_id": "T-R4-HOLDER",
+                    "role": "executor",
+                    "ttl_seconds": 3600.0,
+                    "identity": ident.clone()
+                }),
+            )
+            .unwrap();
+        store
+            .handle_task_report(
+                peer.clone(),
+                &serde_json::json!({
+                    "task_id": "T-R4-HOLDER",
+                    "step_id": step_id,
+                    "agent_session_id": "r4-exec-session",
+                    "identity": ident.clone(),
+                    "summary": "r4 holder report",
+                    "success": true,
+                    "snapshot_id": "snapshot-r4-holder",
+                    "evidence_path": "docs/evidence/r4-holder.json",
+                    "evidence_hash": "sha256:r4-holder"
+                }),
+            )
+            .unwrap();
+        {
+            let conn = store.conn.lock().unwrap();
+            let list = assignment_queue::project_task_assignments(&conn, "T-R4-HOLDER").unwrap();
+            let completed: Vec<_> = list
+                .into_iter()
+                .filter(|item| item.status == "completed" && item.role == "executor")
+                .collect();
+            assert_eq!(completed.len(), 1, "report 后 executor assignment 必须收敛为 completed");
+            let assignment = &completed[0];
+            assert_eq!(assignment.holder_session_id, "r4-exec-session", "claim holder 语义原样");
+            assert!(assignment.claimed_at.is_some(), "claimed_at 原样保留");
+            let execution = assignment.execution.as_ref().unwrap();
+            assert_eq!(execution.source_kind, "claim-driven");
+            assert_eq!(execution.operator_session_id, "r4-exec-session");
+            assert_eq!(
+                execution.lease_id.as_deref().unwrap_or(""),
+                lease["lease_id"].as_str().unwrap()
+            );
+            assert_eq!(execution.fencing_counter, Some(1));
+            assert!(execution.conflict.is_none(), "三方一致时不得落冲突码");
+            let finisher = assignment.finisher.as_ref().unwrap();
+            assert_eq!(finisher.via, "report");
+            assert_eq!(finisher.actor_session_id, "r4-exec-session");
+        }
+        // 重放幂等（E8）：已 completed 的 assignment 不再重复归属
+        {
+            let mut conn = store.conn.lock().unwrap();
+            let tx = conn.unchecked_transaction().unwrap();
+            let again = assignment_queue::complete_assignments_attributed(
+                &tx,
+                "T-R4-HOLDER",
+                Some(step_id.as_str()),
+                Some("executor"),
+                "agent-r4-exec",
+                "r4-exec-session",
+                9,
+                999999.0,
+                Some(assignment_queue::CompletionSource::via_only("report")),
+            )
+            .unwrap();
+            assert_eq!(again.len(), 0, "重放不得重复追加归属");
+            tx.commit().unwrap();
+        }
+        let conn = store.conn.lock().unwrap();
+        let completed_events: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM task_events
+                 WHERE task_id = 'T-R4-HOLDER' AND reason_code = 'assignment_completed'
+                   AND role = 'executor'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(completed_events, 1, "归属事件不得重复写");
+    }
+
+    #[test]
+    fn test_r4_lease_driven_reviewer_attribution() {
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path).unwrap();
+        let task_id = "T-R4-REV";
+        let step_id = "S-R4-REV-1";
+        r4_ensure_workspace(&store);
+        seed_task_binding(&store, task_id);
+        {
+            let conn = store.conn.lock().unwrap();
+            r4_seed_step(&conn, task_id, step_id);
+            r4_lease_event(
+                &conn,
+                "L-R4-REV",
+                task_id,
+                "reviewer",
+                "acquire",
+                1,
+                100.0,
+                "agent-r4-rev",
+                "r4-rev-session",
+                "acquired, expires_at=200",
+            );
+            let reviewer_identity = r4_reviewer_identity("agent-r4-rev", "r4-rev-session");
+            conn.execute(
+                "INSERT INTO task_verdict_events
+                 (verdict_id, task_id, contract_id, contract_revision, contract_hash,
+                  phase, step_id, reviewer_identity, submitted_at)
+                 VALUES ('V-R4-REV-1', ?1, 'TC-R4-REV', 1, 'sha256:r4-rev', 'review', ?2, ?3, 150.0)",
+                params![task_id, step_id, reviewer_identity],
+            )
+            .unwrap();
+        }
+        {
+            let mut conn = store.conn.lock().unwrap();
+            let tx = conn.unchecked_transaction().unwrap();
+            assignment_queue::queue_assignment(
+                &tx,
+                task_id,
+                Some(step_id),
+                "reviewer",
+                "req-r4-rev",
+                None,
+                "agent-r4-rev",
+                "r4-rev-session",
+                1,
+                100.0,
+            )
+            .unwrap();
+            tx.commit().unwrap();
+        }
+        {
+            let mut conn = store.conn.lock().unwrap();
+            let tx = conn.unchecked_transaction().unwrap();
+            let completed = assignment_queue::complete_assignments_attributed(
+                &tx,
+                task_id,
+                Some(step_id),
+                Some("reviewer"),
+                "agent-r4-rev",
+                "r4-rev-session",
+                2,
+                150.0,
+                Some(assignment_queue::CompletionSource::via_only("handoff")),
+            )
+            .unwrap();
+            assert_eq!(completed.len(), 1);
+            tx.commit().unwrap();
+        }
+        let conn = store.conn.lock().unwrap();
+        let list = assignment_queue::project_task_assignments(&conn, task_id).unwrap();
+        assert_eq!(list.len(), 1);
+        let assignment = &list[0];
+        assert_eq!(assignment.status, "completed");
+        let execution = assignment.execution.as_ref().unwrap();
+        assert_eq!(execution.source_kind, "lease-driven");
+        assert_eq!(execution.operator_agent_id, "agent-r4-rev");
+        assert_eq!(execution.operator_session_id, "r4-rev-session");
+        assert_eq!(execution.anchor_kind, "verdict");
+        assert_eq!(execution.anchor_ref.as_deref().unwrap_or(""), "V-R4-REV-1");
+        assert_eq!(execution.lease_id.as_deref().unwrap_or(""), "L-R4-REV");
+        assert_eq!(execution.fencing_counter, Some(1));
+        assert!(execution.conflict.is_none());
+    }
+
+    #[test]
+    fn test_r4_unknown_when_no_claim_no_lease() {
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path).unwrap();
+        let task_id = "T-R4-NONE";
+        let step_id = "S-R4-NONE-1";
+        r4_ensure_workspace(&store);
+        seed_task_binding(&store, task_id);
+        {
+            let conn = store.conn.lock().unwrap();
+            r4_seed_step(&conn, task_id, step_id);
+        }
+        {
+            let mut conn = store.conn.lock().unwrap();
+            let tx = conn.unchecked_transaction().unwrap();
+            assignment_queue::queue_assignment(
+                &tx,
+                task_id,
+                Some(step_id),
+                "executor",
+                "req-r4-none",
+                None,
+                "agent-r4-none",
+                "r4-none-session",
+                1,
+                100.0,
+            )
+            .unwrap();
+            let completed = assignment_queue::complete_assignments_attributed(
+                &tx,
+                task_id,
+                Some(step_id),
+                Some("executor"),
+                "agent-r4-none",
+                "r4-none-session",
+                2,
+                150.0,
+                Some(assignment_queue::CompletionSource::via_only("report")),
+            )
+            .unwrap();
+            assert_eq!(completed.len(), 1);
+            tx.commit().unwrap();
+        }
+        let conn = store.conn.lock().unwrap();
+        let list = assignment_queue::project_task_assignments(&conn, task_id).unwrap();
+        let execution = list[0].execution.as_ref().unwrap();
+        assert_eq!(execution.source_kind, "unknown");
+        assert_eq!(execution.operator_session_id, "");
+        assert_eq!(execution.conflict.as_deref().unwrap_or(""), "no_work_anchor");
+    }
+
+    #[test]
+    fn test_r4_step_binding_excludes_time_only_windows() {
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path).unwrap();
+        let task_id = "T-R4-V1";
+        let step_a = "S-R4-V1-A";
+        let step_b = "S-R4-V1-B";
+        let step_c = "S-R4-V1-C";
+        r4_ensure_workspace(&store);
+        seed_task_binding(&store, task_id);
+        {
+            let conn = store.conn.lock().unwrap();
+            r4_seed_step(&conn, task_id, step_a);
+            r4_seed_step(&conn, task_id, step_b);
+            r4_seed_step(&conn, task_id, step_c);
+            r4_lease_event(
+                &conn,
+                "L-R4-V1",
+                task_id,
+                "reviewer",
+                "acquire",
+                1,
+                100.0,
+                "agent-r4-v1",
+                "r4-v1-session",
+                "acquired, expires_at=200",
+            );
+            let reviewer_identity = r4_reviewer_identity("agent-r4-v1", "r4-v1-session");
+            conn.execute(
+                "INSERT INTO task_verdict_events
+                 (verdict_id, task_id, contract_id, contract_revision, contract_hash,
+                  phase, step_id, reviewer_identity, submitted_at)
+                 VALUES ('V-R4-V1-1', ?1, 'TC-R4-V1', 1, 'sha256:r4-v1', 'review', ?2, ?3, 150.0)",
+                params![task_id, step_b, reviewer_identity],
+            )
+            .unwrap();
+        }
+        {
+            let mut conn = store.conn.lock().unwrap();
+            let tx = conn.unchecked_transaction().unwrap();
+            assignment_queue::queue_assignment(&tx, task_id, Some(step_a), "reviewer", "req-r4-v1-a", None, "agent-r4-v1", "r4-v1-session", 1, 100.0).unwrap();
+            assignment_queue::queue_assignment(&tx, task_id, Some(step_b), "reviewer", "req-r4-v1-b", None, "agent-r4-v1", "r4-v1-session", 2, 100.0).unwrap();
+            assignment_queue::queue_assignment(&tx, task_id, Some(step_c), "reviewer", "req-r4-v1-c", None, "agent-r4-v1", "r4-v1-session", 3, 100.0).unwrap();
+            let completed = assignment_queue::complete_assignments_attributed(
+                &tx,
+                task_id,
+                None,
+                Some("reviewer"),
+                "agent-r4-v1",
+                "r4-v1-session",
+                4,
+                150.0,
+                Some(assignment_queue::CompletionSource::via_only("handoff")),
+            )
+            .unwrap();
+            assert_eq!(completed.len(), 3);
+            tx.commit().unwrap();
+        }
+        let conn = store.conn.lock().unwrap();
+        let list = assignment_queue::project_task_assignments(&conn, task_id).unwrap();
+        assert_eq!(list.len(), 3);
+        let mut attributed_step = String::new();
+        for item in list.into_iter() {
+            let execution = item.execution.as_ref().unwrap();
+            if execution.source_kind == "lease-driven" {
+                attributed_step = item.step_id.clone().unwrap_or_default();
+            } else {
+                assert_eq!(execution.source_kind, "unknown", "时间窗命中但 step 不符不得归属");
+                assert_eq!(execution.conflict.as_deref().unwrap_or(""), "no_work_anchor");
+            }
+        }
+        assert_eq!(attributed_step, step_b, "仅 step 匹配 + 来源链者归属");
+    }
+
+    #[test]
+    fn test_r4_late_cleanup_not_extended() {
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path).unwrap();
+        let task_id = "T-R4-V9";
+        let step_id = "S-R4-V9-1";
+        r4_ensure_workspace(&store);
+        seed_task_binding(&store, task_id);
+        {
+            let conn = store.conn.lock().unwrap();
+            r4_seed_step(&conn, task_id, step_id);
+            r4_lease_event(
+                &conn,
+                "L-R4-V9",
+                task_id,
+                "executor",
+                "acquire",
+                1,
+                50.0,
+                "agent-r4-v9",
+                "r4-v9-session",
+                "acquired, expires_at=100",
+            );
+            r4_lease_event(
+                &conn,
+                "L-R4-V9",
+                task_id,
+                "executor",
+                "release",
+                1,
+                120.0,
+                "agent-r4-v9",
+                "r4-v9-session",
+                "released at 120.0",
+            );
+            r4_reported_anchor(&conn, task_id, step_id, "r4-v9-session", 110.0, "req-r4-v9-r");
+        }
+        {
+            let mut conn = store.conn.lock().unwrap();
+            let tx = conn.unchecked_transaction().unwrap();
+            assignment_queue::queue_assignment(&tx, task_id, Some(step_id), "executor", "req-r4-v9", None, "agent-r4-v9", "r4-v9-session", 1, 40.0).unwrap();
+            let completed = assignment_queue::complete_assignments_attributed(
+                &tx,
+                task_id,
+                Some(step_id),
+                Some("executor"),
+                "agent-r4-v9",
+                "r4-v9-session",
+                2,
+                130.0,
+                Some(assignment_queue::CompletionSource::via_only("report")),
+            )
+            .unwrap();
+            assert_eq!(completed.len(), 1);
+            tx.commit().unwrap();
+        }
+        let conn = store.conn.lock().unwrap();
+        let list = assignment_queue::project_task_assignments(&conn, task_id).unwrap();
+        let execution = list[0].execution.as_ref().unwrap();
+        assert!(execution.lease_id.is_none(), "迟清理 released_at 不得延长租约窗口");
+        assert_eq!(execution.source_kind, "unknown");
+        assert_eq!(execution.conflict.as_deref().unwrap_or(""), "no_claim_no_lease");
+    }
+
+    #[test]
+    fn test_r4_expiry_equal_boundary() {
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path).unwrap();
+        let task_id = "T-R4-V10";
+        let step_id = "S-R4-V10-1";
+        r4_ensure_workspace(&store);
+        seed_task_binding(&store, task_id);
+        {
+            let conn = store.conn.lock().unwrap();
+            r4_seed_step(&conn, task_id, step_id);
+            r4_lease_event(
+                &conn,
+                "L-R4-V10",
+                task_id,
+                "executor",
+                "acquire",
+                1,
+                50.0,
+                "agent-r4-v10",
+                "r4-v10-session",
+                "acquired, expires_at=100",
+            );
+            r4_reported_anchor(&conn, task_id, step_id, "r4-v10-session", 100.0, "req-r4-v10-r");
+        }
+        {
+            let mut conn = store.conn.lock().unwrap();
+            let tx = conn.unchecked_transaction().unwrap();
+            assignment_queue::queue_assignment(&tx, task_id, Some(step_id), "executor", "req-r4-v10", None, "agent-r4-v10", "r4-v10-session", 1, 40.0).unwrap();
+            let completed = assignment_queue::complete_assignments_attributed(
+                &tx,
+                task_id,
+                Some(step_id),
+                Some("executor"),
+                "agent-r4-v10",
+                "r4-v10-session",
+                2,
+                120.0,
+                Some(assignment_queue::CompletionSource::via_only("report")),
+            )
+            .unwrap();
+            assert_eq!(completed.len(), 1);
+            tx.commit().unwrap();
+        }
+        let conn = store.conn.lock().unwrap();
+        let list = assignment_queue::project_task_assignments(&conn, task_id).unwrap();
+        let execution = list[0].execution.as_ref().unwrap();
+        assert_eq!(execution.source_kind, "lease-driven", "锚点 == expires_at 视为覆盖");
+        assert_eq!(execution.operator_session_id, "r4-v10-session");
+        assert_eq!(execution.lease_id.as_deref().unwrap_or(""), "L-R4-V10");
+        assert!(execution.conflict.is_none());
+    }
+
+    #[test]
+    fn test_r4_renew_then_release() {
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path).unwrap();
+        let task_id = "T-R4-V4";
+        let step_a = "S-R4-V4-A";
+        let step_b = "S-R4-V4-B";
+        r4_ensure_workspace(&store);
+        seed_task_binding(&store, task_id);
+        {
+            let conn = store.conn.lock().unwrap();
+            r4_seed_step(&conn, task_id, step_a);
+            r4_seed_step(&conn, task_id, step_b);
+            r4_lease_event(
+                &conn,
+                "L-R4-V4",
+                task_id,
+                "executor",
+                "acquire",
+                1,
+                50.0,
+                "agent-r4-v4",
+                "r4-v4-session",
+                "acquired, expires_at=100",
+            );
+            r4_lease_event(
+                &conn,
+                "L-R4-V4",
+                task_id,
+                "executor",
+                "renew",
+                1,
+                80.0,
+                "agent-r4-v4",
+                "r4-v4-session",
+                "renewed, expires_at=200",
+            );
+            r4_lease_event(
+                &conn,
+                "L-R4-V4",
+                task_id,
+                "executor",
+                "release",
+                1,
+                150.0,
+                "agent-r4-v4",
+                "r4-v4-session",
+                "released at 150.0",
+            );
+            r4_reported_anchor(&conn, task_id, step_a, "r4-v4-session", 120.0, "req-r4-v4-a");
+            r4_reported_anchor(&conn, task_id, step_b, "r4-v4-session", 160.0, "req-r4-v4-b");
+        }
+        {
+            let mut conn = store.conn.lock().unwrap();
+            let tx = conn.unchecked_transaction().unwrap();
+            assignment_queue::queue_assignment(&tx, task_id, Some(step_a), "executor", "req-r4-v4-qa", None, "agent-r4-v4", "r4-v4-session", 1, 40.0).unwrap();
+            assignment_queue::queue_assignment(&tx, task_id, Some(step_b), "executor", "req-r4-v4-qb", None, "agent-r4-v4", "r4-v4-session", 2, 40.0).unwrap();
+            let completed = assignment_queue::complete_assignments_attributed(
+                &tx,
+                task_id,
+                None,
+                Some("executor"),
+                "agent-r4-v4",
+                "r4-v4-session",
+                3,
+                200.0,
+                Some(assignment_queue::CompletionSource::via_only("report")),
+            )
+            .unwrap();
+            assert_eq!(completed.len(), 2);
+            tx.commit().unwrap();
+        }
+        let conn = store.conn.lock().unwrap();
+        let list = assignment_queue::project_task_assignments(&conn, task_id).unwrap();
+        assert_eq!(list.len(), 2);
+        for item in list.into_iter() {
+            let execution = item.execution.as_ref().unwrap();
+            let step = item.step_id.clone().unwrap_or_default();
+            if step == step_a {
+                assert_eq!(execution.source_kind, "lease-driven", "续期后释放前锚点应覆盖");
+                assert_eq!(execution.lease_closed_at, Some(150.0));
+            } else {
+                assert_eq!(step, step_b);
+                assert!(execution.lease_id.is_none(), "release 后动作不归该租约");
+                assert_eq!(execution.conflict.as_deref().unwrap_or(""), "no_claim_no_lease");
+            }
+        }
+    }
+
+    #[test]
+    fn test_r4_same_second_lease_switch_unknown() {
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path).unwrap();
+        let task_id = "T-R4-V5";
+        let step_id = "S-R4-V5-1";
+        r4_ensure_workspace(&store);
+        seed_task_binding(&store, task_id);
+        {
+            let conn = store.conn.lock().unwrap();
+            r4_seed_step(&conn, task_id, step_id);
+            r4_lease_event(&conn, "L-R4-V5-A", task_id, "executor", "acquire", 1, 50.0, "agent-r4-v5-a", "r4-v5-session-a", "acquired, expires_at=200");
+            r4_lease_event(&conn, "L-R4-V5-A", task_id, "executor", "release", 1, 100.0, "agent-r4-v5-a", "r4-v5-session-a", "released at 100.0");
+            r4_lease_event(&conn, "L-R4-V5-B", task_id, "executor", "acquire", 2, 100.0, "agent-r4-v5-b", "r4-v5-session-b", "acquired, expires_at=300");
+            r4_reported_anchor(&conn, task_id, step_id, "r4-v5-session-a", 100.0, "req-r4-v5-r");
+        }
+        {
+            let mut conn = store.conn.lock().unwrap();
+            let tx = conn.unchecked_transaction().unwrap();
+            assignment_queue::queue_assignment(&tx, task_id, Some(step_id), "executor", "req-r4-v5", None, "agent-r4-v5-a", "r4-v5-session-a", 1, 40.0).unwrap();
+            let completed = assignment_queue::complete_assignments_attributed(
+                &tx,
+                task_id,
+                Some(step_id),
+                Some("executor"),
+                "agent-r4-v5-a",
+                "r4-v5-session-a",
+                2,
+                150.0,
+                Some(assignment_queue::CompletionSource::via_only("report")),
+            )
+            .unwrap();
+            assert_eq!(completed.len(), 1);
+            tx.commit().unwrap();
+        }
+        let conn = store.conn.lock().unwrap();
+        let list = assignment_queue::project_task_assignments(&conn, task_id).unwrap();
+        let execution = list[0].execution.as_ref().unwrap();
+        assert_eq!(execution.source_kind, "unknown");
+        assert_eq!(execution.conflict.as_deref().unwrap_or(""), "same_second_ambiguous");
+        assert!(execution.lease_id.is_none(), "同秒换租两租约均不采用");
+        assert_eq!(execution.operator_session_id, "");
+    }
+
+    #[test]
+    fn test_r4_identity_mismatch_operator_blank() {
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path).unwrap();
+        let task_id = "T-R4-V7";
+        let step_id = "S-R4-V7-1";
+        r4_ensure_workspace(&store);
+        seed_task_binding(&store, task_id);
+        {
+            let conn = store.conn.lock().unwrap();
+            r4_seed_step(&conn, task_id, step_id);
+            r4_lease_event(&conn, "L-R4-V7", task_id, "executor", "acquire", 1, 50.0, "agent-r4-v7-lease", "lease-session", "acquired, expires_at=200");
+            r4_reported_anchor(&conn, task_id, step_id, "action-other-session", 120.0, "req-r4-v7-r");
+        }
+        {
+            let mut conn = store.conn.lock().unwrap();
+            let tx = conn.unchecked_transaction().unwrap();
+            assignment_queue::queue_assignment(&tx, task_id, Some(step_id), "executor", "req-r4-v7", None, "agent-r4-v7-claim", "claim-session", 1, 40.0).unwrap();
+            assignment_queue::claim_assignment(
+                &tx,
+                task_id,
+                Some(step_id),
+                "executor",
+                "agent-r4-v7-claim",
+                "claim-session",
+                "model-r4",
+                "req-r4-v7-claim",
+                "agent-r4-v7-claim",
+                false,
+                2,
+                60.0,
+            )
+            .unwrap();
+            let completed = assignment_queue::complete_assignments_attributed(
+                &tx,
+                task_id,
+                Some(step_id),
+                Some("executor"),
+                "agent-r4-v7-claim",
+                "action-other-session",
+                3,
+                150.0,
+                Some(assignment_queue::CompletionSource::via_only("report")),
+            )
+            .unwrap();
+            assert_eq!(completed.len(), 1);
+            tx.commit().unwrap();
+        }
+        let conn = store.conn.lock().unwrap();
+        let list = assignment_queue::project_task_assignments(&conn, task_id).unwrap();
+        let execution = list[0].execution.as_ref().unwrap();
+        assert_eq!(execution.source_kind, "unknown");
+        assert_eq!(execution.conflict.as_deref().unwrap_or(""), "identity_unconfirmed");
+        assert_eq!(execution.operator_session_id, "");
+    }
+
+    #[test]
+    fn test_r4_report_without_lease_unverified() {
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path)
+            .unwrap()
+            .with_clock(Arc::new(AuthoritativeClock::new()));
+        let peer = PeerCredential::new_unix(1000, 1000, 1234);
+        seed_workspace(&store);
+        let mut ident = lease_identity("agent-r4-nolease", "r4-nolease-session", "model-r4", "executor");
+        ident["agent_instance_id"] = Value::String("instance-r4-nolease".into());
+        register_agent_with_identity(
+            &store,
+            &peer,
+            "agent-r4-nolease",
+            "instance-r4-nolease",
+            "r4-nolease-session",
+            "executor",
+        );
+        store
+            .handle_task_create(
+                peer.clone(),
+                &serde_json::json!({
+                    "workspace_id": 1,
+                    "workspace_instance_id": "ws-inst-test",
+                    "task_id": "T-R4-NOLEASE",
+                    "title": "r4 report without lease",
+                    "steps": [{"action": "implement", "target_file": "a.rs", "check_items": "focused"}],
+                    "identity_policy": "legacy_identity_v1",
+                    "role_contracts": p0l_governance_roles()
+                }),
+            )
+            .unwrap();
+        let step_id: String = {
+            let conn = store.conn.lock().unwrap();
+            conn.query_row(
+                "SELECT id FROM task_steps WHERE task_id = 'T-R4-NOLEASE'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap()
+        };
+        store
+            .handle_task_claim(
+                peer.clone(),
+                &serde_json::json!({
+                    "task_id": "T-R4-NOLEASE",
+                    "agent_session_id": "r4-nolease-session",
+                    "identity": ident.clone()
+                }),
+            )
+            .unwrap();
+        store
+            .handle_task_report(
+                peer.clone(),
+                &serde_json::json!({
+                    "task_id": "T-R4-NOLEASE",
+                    "step_id": step_id,
+                    "agent_session_id": "r4-nolease-session",
+                    "identity": ident.clone(),
+                    "summary": "r4 report without lease",
+                    "success": true,
+                    "snapshot_id": "snapshot-r4-nolease",
+                    "evidence_path": "docs/evidence/r4-nolease.json",
+                    "evidence_hash": "sha256:r4-nolease"
+                }),
+            )
+            .unwrap();
+        let conn = store.conn.lock().unwrap();
+        let list = assignment_queue::project_task_assignments(&conn, "T-R4-NOLEASE").unwrap();
+        let completed: Vec<_> = list
+            .into_iter()
+            .filter(|item| item.status == "completed" && item.role == "executor")
+            .collect();
+        assert_eq!(completed.len(), 1);
+        let execution = completed[0].execution.as_ref().unwrap();
+        assert_eq!(execution.source_kind, "claim-driven");
+        assert_eq!(execution.conflict.as_deref().unwrap_or(""), "lease_unverified");
+        assert!(execution.lease_id.is_none(), "无租约不得伪造 lease 引用");
+        assert!(execution.fencing_counter.is_none());
+        assert_eq!(execution.operator_session_id, "r4-nolease-session");
+    }
+
+    #[test]
+    fn test_r4_workspace_missing_unverified() {
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path).unwrap();
+        let task_id = "T-R4-V12";
+        let step_a = "S-R4-V12-A";
+        let step_b = "S-R4-V12-B";
+        {
+            let conn = store.conn.lock().unwrap();
+            r4_seed_task_row(&conn, task_id);
+            r4_seed_step(&conn, task_id, step_a);
+            r4_seed_step(&conn, task_id, step_b);
+            // 不写 task_workspace_bindings：测试库兼容分支（leases 无 workspace 可核）
+            r4_reported_anchor(&conn, task_id, step_a, "r4-v12-session", 100.0, "req-r4-v12-a");
+            r4_reported_anchor(&conn, task_id, step_b, "r4-v12-session", 100.0, "req-r4-v12-b");
+        }
+        {
+            let mut conn = store.conn.lock().unwrap();
+            let tx = conn.unchecked_transaction().unwrap();
+            assignment_queue::queue_assignment(&tx, task_id, Some(step_a), "executor", "req-r4-v12-qa", None, "agent-r4-v12", "r4-v12-session", 1, 40.0).unwrap();
+            assignment_queue::queue_assignment(&tx, task_id, Some(step_b), "executor", "req-r4-v12-qb", None, "agent-r4-v12", "r4-v12-session", 2, 40.0).unwrap();
+            assignment_queue::claim_assignment(
+                &tx,
+                task_id,
+                Some(step_b),
+                "executor",
+                "agent-r4-v12",
+                "r4-v12-session",
+                "model-r4",
+                "req-r4-v12-claim",
+                "agent-r4-v12",
+                false,
+                3,
+                60.0,
+            )
+            .unwrap();
+            let completed = assignment_queue::complete_assignments_attributed(
+                &tx,
+                task_id,
+                None,
+                Some("executor"),
+                "agent-r4-v12",
+                "r4-v12-session",
+                4,
+                120.0,
+                Some(assignment_queue::CompletionSource::via_only("report")),
+            )
+            .unwrap();
+            assert_eq!(completed.len(), 2);
+            tx.commit().unwrap();
+        }
+        let conn = store.conn.lock().unwrap();
+        let list = assignment_queue::project_task_assignments(&conn, task_id).unwrap();
+        assert_eq!(list.len(), 2);
+        for item in list.into_iter() {
+            let execution = item.execution.as_ref().unwrap();
+            let step = item.step_id.clone().unwrap_or_default();
+            if step == step_a {
+                assert_eq!(execution.source_kind, "unknown");
+                assert_eq!(execution.conflict.as_deref().unwrap_or(""), "lease_unverified");
+                assert_eq!(execution.operator_session_id, "");
+            } else {
+                assert_eq!(step, step_b);
+                assert_eq!(execution.source_kind, "claim-driven");
+                assert_eq!(execution.conflict.as_deref().unwrap_or(""), "lease_unverified");
+                assert_eq!(execution.operator_session_id, "r4-v12-session");
+            }
+        }
+    }
+
+    #[test]
+    fn test_r4_via_unknown_not_guessed() {
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path).unwrap();
+        let task_id = "T-R4-V8";
+        let step_a = "S-R4-V8-A";
+        let step_b = "S-R4-V8-B";
+        r4_ensure_workspace(&store);
+        seed_task_binding(&store, task_id);
+        {
+            let conn = store.conn.lock().unwrap();
+            r4_seed_step(&conn, task_id, step_a);
+            r4_seed_step(&conn, task_id, step_b);
+            r4_lease_event(&conn, "L-R4-V8", task_id, "executor", "acquire", 1, 50.0, "agent-r4-v8", "r4-v8-session", "acquired, expires_at=200");
+            r4_reported_anchor(&conn, task_id, step_a, "r4-v8-session", 100.0, "req-r4-v8-a");
+            r4_reported_anchor(&conn, task_id, step_b, "r4-v8-session", 100.0, "req-r4-v8-b");
+            // 历史旧 claim_recovered 行（同时刻 70.0，与本轮 130.0 不同）：不得作为本次恢复证明
+            conn.execute(
+                "INSERT INTO task_events
+                 (task_id, from_status, to_status, reason_code, reason, actor_identity, agent_session_id,
+                  monotonic_seq, authoritative_timestamp)
+                 VALUES (?1, 'in_progress', 'in_progress', 'claim_recovered', '{}', 'agent-r4-v8', 'r4-v8-session', 0, 70.0)",
+                params![task_id],
+            )
+            .unwrap();
+            // 本次事务同刻（100.0）claim_recovered 才可证
+            conn.execute(
+                "INSERT INTO task_events
+                 (task_id, from_status, to_status, reason_code, reason, actor_identity, agent_session_id,
+                  monotonic_seq, authoritative_timestamp)
+                 VALUES (?1, 'in_progress', 'in_progress', 'claim_recovered', '{}', 'agent-r4-v8', 'r4-v8-session', 0, 100.0)",
+                params![task_id],
+            )
+            .unwrap();
+        }
+        {
+            let mut conn = store.conn.lock().unwrap();
+            let tx = conn.unchecked_transaction().unwrap();
+            assignment_queue::queue_assignment(&tx, task_id, Some(step_a), "executor", "req-r4-v8-qa", None, "agent-r4-v8", "r4-v8-session", 1, 40.0).unwrap();
+            assignment_queue::queue_assignment(&tx, task_id, Some(step_b), "executor", "req-r4-v8-qb", None, "agent-r4-v8", "r4-v8-session", 2, 40.0).unwrap();
+            assignment_queue::claim_assignment(&tx, task_id, Some(step_a), "executor", "agent-r4-v8", "r4-v8-session", "model-r4", "req-r4-v8-ca", "agent-r4-v8", false, 3, 60.0).unwrap();
+            assignment_queue::claim_assignment(&tx, task_id, Some(step_b), "executor", "agent-r4-v8", "r4-v8-session", "model-r4", "req-r4-v8-cb", "agent-r4-v8", false, 4, 60.0).unwrap();
+            let done_a = assignment_queue::complete_assignments(
+                &tx,
+                task_id,
+                Some(step_a),
+                Some("executor"),
+                "agent-r4-v8",
+                "r4-v8-session",
+                5,
+                130.0,
+            )
+            .unwrap();
+            assert_eq!(done_a.len(), 1);
+            let done_b = assignment_queue::complete_assignments(
+                &tx,
+                task_id,
+                Some(step_b),
+                Some("executor"),
+                "agent-r4-v8",
+                "r4-v8-session",
+                6,
+                100.0,
+            )
+            .unwrap();
+            assert_eq!(done_b.len(), 1);
+            tx.commit().unwrap();
+        }
+        let conn = store.conn.lock().unwrap();
+        let list = assignment_queue::project_task_assignments(&conn, task_id).unwrap();
+        assert_eq!(list.len(), 2);
+        for item in list.into_iter() {
+            let finisher = item.finisher.as_ref().unwrap();
+            let step = item.step_id.clone().unwrap_or_default();
+            if step == step_a {
+                assert_eq!(finisher.via, "unknown", "旧行不得作为本次 claim_recover 证明");
+            } else {
+                assert_eq!(step, step_b);
+                assert_eq!(finisher.via, "claim_recover", "同事务同时刻可证才标 claim_recover");
+            }
+        }
+    }
+
+    #[test]
+    fn test_r4_claim_recover_batch_close() {
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path).unwrap();
+        let task_id = "T-R4-V13";
+        let step_a = "S-R4-V13-A";
+        let step_b = "S-R4-V13-B";
+        r4_ensure_workspace(&store);
+        seed_task_binding(&store, task_id);
+        {
+            let conn = store.conn.lock().unwrap();
+            r4_seed_step(&conn, task_id, step_a);
+            r4_seed_step(&conn, task_id, step_b);
+            r4_reported_anchor(&conn, task_id, step_a, "old-holder-session", 100.0, "req-r4-v13-a");
+            r4_reported_anchor(&conn, task_id, step_b, "old-holder-session", 100.0, "req-r4-v13-b");
+            conn.execute(
+                "INSERT INTO task_events
+                 (task_id, from_status, to_status, reason_code, reason, actor_identity, agent_session_id,
+                  monotonic_seq, authoritative_timestamp)
+                 VALUES (?1, 'in_progress', 'in_progress', 'claim_recovered', '{}', 'recover-owner', 'recover-session', 0, 500.0)",
+                params![task_id],
+            )
+            .unwrap();
+        }
+        {
+            let mut conn = store.conn.lock().unwrap();
+            let tx = conn.unchecked_transaction().unwrap();
+            assignment_queue::queue_assignment(&tx, task_id, Some(step_a), "executor", "req-r4-v13-qa", None, "old-holder", "old-holder-session", 1, 40.0).unwrap();
+            assignment_queue::queue_assignment(&tx, task_id, Some(step_b), "executor", "req-r4-v13-qb", None, "old-holder", "old-holder-session", 2, 40.0).unwrap();
+            assignment_queue::claim_assignment(&tx, task_id, Some(step_a), "executor", "old-holder", "old-holder-session", "model-r4", "req-r4-v13-ca", "old-holder", false, 3, 60.0).unwrap();
+            assignment_queue::claim_assignment(&tx, task_id, Some(step_b), "executor", "old-holder", "old-holder-session", "model-r4", "req-r4-v13-cb", "old-holder", false, 4, 60.0).unwrap();
+            let completed = assignment_queue::complete_assignments(
+                &tx,
+                task_id,
+                None,
+                None,
+                "recover-owner",
+                "recover-session",
+                5,
+                500.0,
+            )
+            .unwrap();
+            assert_eq!(completed.len(), 2, "claim_recover 批量收尾必须完成旧 holder 的全部 assignment");
+            tx.commit().unwrap();
+        }
+        let conn = store.conn.lock().unwrap();
+        let list = assignment_queue::project_task_assignments(&conn, task_id).unwrap();
+        assert_eq!(list.len(), 2);
+        for item in list.into_iter() {
+            assert_eq!(item.status, "completed");
+            let finisher = item.finisher.as_ref().unwrap();
+            assert_eq!(finisher.via, "claim_recover");
+            assert_eq!(finisher.actor_session_id, "recover-session");
+            let execution = item.execution.as_ref().unwrap();
+            assert_ne!(
+                execution.operator_session_id, "recover-session",
+                "回收者不继承履职身份（不进 operator）"
+            );
+            assert_eq!(execution.operator_session_id, "old-holder-session");
+        }
+    }
+
+    #[test]
+    fn test_r4_role_alias_no_copy() {
+        // V2 / design-02 §3.4：executor/implementer 双派工，归属按 assignment_id 逐条判定，
+        // 禁止按角色别名把 report 锚点复制到未被本次 report 收口的 assignment。
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path).unwrap();
+        let task_id = "T-R4-V2";
+        let step_id = "S-R4-V2-1";
+        r4_ensure_workspace(&store);
+        seed_task_binding(&store, task_id);
+        {
+            let conn = store.conn.lock().unwrap();
+            r4_seed_step(&conn, task_id, step_id);
+            r4_lease_event(
+                &conn,
+                "L-R4-V2",
+                task_id,
+                "executor",
+                "acquire",
+                1,
+                50.0,
+                "agent-r4-v2",
+                "r4-v2-session",
+                "acquired, expires_at=500",
+            );
+            // implementer assignment 由历史事件流带入（同 step 同角色族，但 role 不同）
+            let implementer_reason = serde_json::json!({
+                "assignment_id": "A-r4-v2-implementer",
+                "task_id": task_id,
+                "step_id": step_id,
+                "role": "implementer",
+                "status": "queued",
+                "queued_at": 40.0,
+                "source_request_id": "req-r4-v2-imp"
+            })
+            .to_string();
+            r4_insert_event_row(
+                &conn,
+                task_id,
+                "assignment_queued",
+                &implementer_reason,
+                "agent-r4-v2",
+                "r4-v2-session",
+                "implementer",
+                step_id,
+                "req-r4-v2-imp",
+                40.0,
+            );
+            r4_reported_anchor(&conn, task_id, step_id, "r4-v2-session", 100.0, "req-r4-v2-report");
+        }
+        {
+            let mut conn = store.conn.lock().unwrap();
+            let tx = conn.unchecked_transaction().unwrap();
+            assignment_queue::queue_assignment(
+                &tx,
+                task_id,
+                Some(step_id),
+                "executor",
+                "req-r4-v2-queue",
+                None,
+                "agent-r4-v2",
+                "r4-v2-session",
+                1,
+                40.0,
+            )
+            .unwrap();
+            let completed = assignment_queue::complete_assignments_attributed(
+                &tx,
+                task_id,
+                Some(step_id),
+                Some("executor"),
+                "agent-r4-v2",
+                "r4-v2-session",
+                2,
+                120.0,
+                Some(assignment_queue::CompletionSource::via_only("report")),
+            )
+            .unwrap();
+            assert_eq!(completed.len(), 1, "report 只收口 role=executor 的 assignment");
+            tx.commit().unwrap();
+        }
+        let conn = store.conn.lock().unwrap();
+        let list = assignment_queue::project_task_assignments(&conn, task_id).unwrap();
+        assert_eq!(list.len(), 2);
+        let mut seen_executor = false;
+        let mut seen_implementer = false;
+        for item in list.into_iter() {
+            if item.role == "executor" {
+                seen_executor = true;
+                assert_eq!(item.status, "completed");
+                let execution = item.execution.as_ref().unwrap();
+                assert_eq!(execution.source_kind, "lease-driven");
+                assert_eq!(execution.operator_session_id, "r4-v2-session");
+            } else {
+                assert_eq!(item.role, "implementer");
+                seen_implementer = true;
+                assert_eq!(item.status, "queued", "implementer assignment 不得被角色别名收口");
+                assert!(
+                    item.execution.is_none(),
+                    "未被收口的 implementer assignment 不得复制 executor 的归属"
+                );
+            }
+        }
+        assert!(seen_executor && seen_implementer);
+    }
+
+    #[test]
+    fn test_r4_recover_initiator_not_operator() {
+        // V13 / E4-V3b / E8：claim recover 发起者只进 finisher（via=claim_recover），
+        // operator 取真实履职者；重放不得重复追加归属。
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path).unwrap();
+        let task_id = "T-R4-V13B";
+        let step_id = "S-R4-V13B-1";
+        r4_ensure_workspace(&store);
+        seed_task_binding(&store, task_id);
+        {
+            let conn = store.conn.lock().unwrap();
+            r4_seed_step(&conn, task_id, step_id);
+            r4_lease_event(
+                &conn,
+                "L-R4-V13B",
+                task_id,
+                "executor",
+                "acquire",
+                1,
+                50.0,
+                "old-holder",
+                "old-holder-session",
+                "acquired, expires_at=500",
+            );
+            r4_reported_anchor(&conn, task_id, step_id, "old-holder-session", 100.0, "req-r4-v13b-r");
+        }
+        {
+            let mut conn = store.conn.lock().unwrap();
+            let tx = conn.unchecked_transaction().unwrap();
+            assignment_queue::queue_assignment(
+                &tx,
+                task_id,
+                Some(step_id),
+                "executor",
+                "req-r4-v13b-q",
+                None,
+                "old-holder",
+                "old-holder-session",
+                1,
+                40.0,
+            )
+            .unwrap();
+            assignment_queue::claim_assignment(
+                &tx,
+                task_id,
+                Some(step_id),
+                "executor",
+                "old-holder",
+                "old-holder-session",
+                "model-r4",
+                "req-r4-v13b-c",
+                "old-holder",
+                false,
+                2,
+                60.0,
+            )
+            .unwrap();
+            // 本次事务内的 claim_recovered（同 task、同 session、同时刻）才可标 via
+            tx.execute(
+                "INSERT INTO task_events
+                 (task_id, from_status, to_status, reason_code, reason, actor_identity,
+                  agent_session_id, role, monotonic_seq, authoritative_timestamp)
+                 VALUES (?1, 'in_progress', 'in_progress', 'claim_recovered', '{}',
+                         'recover-owner', 'recover-session', 'executor', 0, 200.0)",
+                params![task_id],
+            )
+            .unwrap();
+            let completed = assignment_queue::complete_assignments(
+                &tx,
+                task_id,
+                Some(step_id),
+                Some("executor"),
+                "recover-owner",
+                "recover-session",
+                3,
+                200.0,
+            )
+            .unwrap();
+            assert_eq!(completed.len(), 1);
+            let replay = assignment_queue::complete_assignments(
+                &tx,
+                task_id,
+                Some(step_id),
+                Some("executor"),
+                "recover-owner",
+                "recover-session",
+                4,
+                200.0,
+            )
+            .unwrap();
+            assert_eq!(replay.len(), 0, "重放不得重复追加归属");
+            tx.commit().unwrap();
+        }
+        let conn = store.conn.lock().unwrap();
+        let list = assignment_queue::project_task_assignments(&conn, task_id).unwrap();
+        assert_eq!(list.len(), 1);
+        let item = &list[0];
+        assert_eq!(item.status, "completed");
+        let execution = item.execution.as_ref().unwrap();
+        assert_eq!(execution.source_kind, "claim-driven");
+        assert_eq!(execution.operator_session_id, "old-holder-session", "operator 取真实履职者");
+        assert_eq!(execution.operator_agent_id, "old-holder");
+        assert_eq!(execution.lease_id.as_deref().unwrap_or(""), "L-R4-V13B");
+        assert!(execution.conflict.is_none());
+        let finisher = item.finisher.as_ref().unwrap();
+        assert_eq!(finisher.via, "claim_recover");
+        assert_eq!(finisher.actor_identity, "recover-owner");
+        assert_eq!(finisher.actor_session_id, "recover-session");
+        assert_ne!(
+            execution.operator_session_id, finisher.actor_session_id,
+            "回收发起者不继承 operator"
+        );
+        let completed_events: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM task_events
+                 WHERE task_id = ?1 AND reason_code = 'assignment_completed'",
+                params![task_id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(completed_events, 1, "重放不得重复写归属事件");
+    }
+
+    #[test]
+    fn test_r4_dual_table_tx_rollback() {
+        // V15：事件与物理表（task_assignments）同事务；物理表约束失败 → 双表回滚、计数不变。
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path).unwrap();
+        let task_id = "T-R4-V15";
+        let step_id = "S-R4-V15-1";
+        r4_ensure_workspace(&store);
+        seed_task_binding(&store, task_id);
+        {
+            let conn = store.conn.lock().unwrap();
+            r4_seed_step(&conn, task_id, step_id);
+            r4_lease_event(
+                &conn,
+                "L-R4-V15",
+                task_id,
+                "executor",
+                "acquire",
+                1,
+                50.0,
+                "agent-r4-v15",
+                "r4-v15-session",
+                "acquired, expires_at=500",
+            );
+            r4_reported_anchor(&conn, task_id, step_id, "r4-v15-session", 100.0, "req-r4-v15-r");
+        }
+        {
+            let mut conn = store.conn.lock().unwrap();
+            let tx = conn.unchecked_transaction().unwrap();
+            assignment_queue::queue_assignment(
+                &tx,
+                task_id,
+                Some(step_id),
+                "executor",
+                "req-r4-v15-q",
+                None,
+                "agent-r4-v15",
+                "r4-v15-session",
+                1,
+                40.0,
+            )
+            .unwrap();
+            tx.commit().unwrap();
+        }
+        {
+            let mut conn = store.conn.lock().unwrap();
+            let tx = conn.unchecked_transaction().unwrap();
+            let completed = assignment_queue::complete_assignments_attributed(
+                &tx,
+                task_id,
+                Some(step_id),
+                Some("executor"),
+                "agent-r4-v15",
+                "r4-v15-session",
+                2,
+                150.0,
+                Some(assignment_queue::CompletionSource::via_only("report")),
+            )
+            .unwrap();
+            assert_eq!(completed.len(), 1);
+            // 故障注入：同事务物理表写（workspace_id=4242 无此 workspace → FK 约束失败）
+            let faulted = assignment_queue::persist_claimed_assignment(
+                &tx,
+                4242,
+                task_id,
+                Some(step_id),
+                "executor",
+                "agent-r4-v15",
+                "r4-v15-session",
+                "model-r4",
+                "completed",
+                150.0,
+            );
+            assert!(faulted.is_err(), "物理表约束失败必须可见");
+            tx.rollback().unwrap();
+        }
+        let conn = store.conn.lock().unwrap();
+        let events: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM task_events
+                 WHERE task_id = ?1 AND reason_code = 'assignment_completed'",
+                params![task_id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(events, 0, "同事务回滚：事件表不得残留归属事件");
+        let physical: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM task_assignments WHERE task_id = ?1",
+                params![task_id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(physical, 0, "同事务回滚：物理表不得残留半笔行");
+        let list = assignment_queue::project_task_assignments(&conn, task_id).unwrap();
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].status, "queued", "回滚后 assignment 仍为未收口状态");
+    }
+
+    #[test]
+    fn test_r4_recover_old_signature_compat() {
+        // V14：旧签名 complete_assignments（8 参，逐参数不变）编译兼容；
+        // source=None → 归属判定照常，via 不得猜 S6/退回/履职（只有同事务证明才标 claim_recover）。
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path).unwrap();
+        let task_id = "T-R4-V14";
+        let step_id = "S-R4-V14-1";
+        r4_ensure_workspace(&store);
+        seed_task_binding(&store, task_id);
+        {
+            let conn = store.conn.lock().unwrap();
+            r4_seed_step(&conn, task_id, step_id);
+            r4_lease_event(
+                &conn,
+                "L-R4-V14",
+                task_id,
+                "executor",
+                "acquire",
+                1,
+                50.0,
+                "agent-r4-v14",
+                "r4-v14-session",
+                "acquired, expires_at=500",
+            );
+            r4_reported_anchor(&conn, task_id, step_id, "r4-v14-session", 100.0, "req-r4-v14-r");
+        }
+        {
+            let mut conn = store.conn.lock().unwrap();
+            let tx = conn.unchecked_transaction().unwrap();
+            assignment_queue::queue_assignment(
+                &tx,
+                task_id,
+                Some(step_id),
+                "executor",
+                "req-r4-v14-q",
+                None,
+                "agent-r4-v14",
+                "r4-v14-session",
+                1,
+                40.0,
+            )
+            .unwrap();
+            let completed = assignment_queue::complete_assignments(
+                &tx,
+                task_id,
+                Some(step_id),
+                Some("executor"),
+                "agent-r4-v14",
+                "r4-v14-session",
+                2,
+                150.0,
+            )
+            .unwrap();
+            assert_eq!(completed.len(), 1);
+            tx.commit().unwrap();
+        }
+        let conn = store.conn.lock().unwrap();
+        let list = assignment_queue::project_task_assignments(&conn, task_id).unwrap();
+        assert_eq!(list.len(), 1);
+        let execution = list[0].execution.as_ref().unwrap();
+        assert_eq!(execution.source_kind, "lease-driven", "旧签名仍走同一归属判定");
+        assert_eq!(execution.operator_session_id, "r4-v14-session");
+        let finisher = list[0].finisher.as_ref().unwrap();
+        assert_eq!(finisher.via, "unknown", "旧签名无 via 证据不得猜");
+    }
+
+    #[test]
+    fn test_r4_stepless_task_only_matches_stepless() {
+        // V? stepless（design-02 §3.2/3.3）：空 step 非通配符——空 step 锚点只匹配置空 step 的
+        // assignment，有 step 锚点只匹配有 step assignment，反之亦然。
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path).unwrap();
+        let task_id = "T-R4-STPLESS";
+        let step_id = "S-R4-STPLESS-1";
+        r4_ensure_workspace(&store);
+        seed_task_binding(&store, task_id);
+        {
+            let conn = store.conn.lock().unwrap();
+            r4_seed_step(&conn, task_id, step_id);
+            r4_lease_event(
+                &conn,
+                "L-R4-STPLESS",
+                task_id,
+                "executor",
+                "acquire",
+                1,
+                50.0,
+                "agent-r4-sl",
+                "r4-sl-session",
+                "acquired, expires_at=500",
+            );
+            r4_reported_anchor(&conn, task_id, "", "r4-sl-session", 100.0, "req-r4-sl-stepless");
+            r4_reported_anchor(&conn, task_id, step_id, "r4-sl-session", 100.0, "req-r4-sl-step");
+        }
+        {
+            let mut conn = store.conn.lock().unwrap();
+            let tx = conn.unchecked_transaction().unwrap();
+            assignment_queue::queue_assignment(
+                &tx,
+                task_id,
+                None,
+                "executor",
+                "req-r4-sl-q-stepless",
+                None,
+                "agent-r4-sl",
+                "r4-sl-session",
+                1,
+                40.0,
+            )
+            .unwrap();
+            assignment_queue::queue_assignment(
+                &tx,
+                task_id,
+                Some(step_id),
+                "executor",
+                "req-r4-sl-q-step",
+                None,
+                "agent-r4-sl",
+                "r4-sl-session",
+                2,
+                40.0,
+            )
+            .unwrap();
+            let completed = assignment_queue::complete_assignments_attributed(
+                &tx,
+                task_id,
+                None,
+                Some("executor"),
+                "agent-r4-sl",
+                "r4-sl-session",
+                3,
+                150.0,
+                Some(assignment_queue::CompletionSource::via_only("report")),
+            )
+            .unwrap();
+            assert_eq!(completed.len(), 2);
+            tx.commit().unwrap();
+        }
+        let conn = store.conn.lock().unwrap();
+        let list = assignment_queue::project_task_assignments(&conn, task_id).unwrap();
+        assert_eq!(list.len(), 2);
+        let mut seen_stepless = false;
+        let mut seen_stepped = false;
+        for item in list.into_iter() {
+            let execution = item.execution.as_ref().unwrap();
+            if let Some(step) = item.step_id.as_deref() {
+                seen_stepped = true;
+                assert_eq!(step, step_id);
+                assert_eq!(
+                    execution.anchor_ref.as_deref().unwrap_or(""), "req-r4-sl-step",
+                    "有步骤 assignment 只能匹配有步骤锚点"
+                );
+                assert_eq!(execution.source_kind, "lease-driven");
+            } else {
+                seen_stepless = true;
+                assert_eq!(
+                    execution.anchor_ref.as_deref().unwrap_or(""), "req-r4-sl-stepless",
+                    "空 step 只匹配空 step 锚点"
+                );
+                assert_eq!(execution.source_kind, "lease-driven");
+            }
+        }
+        assert!(seen_stepless && seen_stepped);
+    }
+
+    #[test]
+    fn test_r4_same_step_redispatch_round_boundaries() {
+        // V? 同一步重派（design-02 §3.2 第 6 条 / §3.3）：轮次窗口可分区 → 各归其轮；
+        // 同轮多锚点不可唯一化 → unknown/anchor_ambiguous。
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path).unwrap();
+        let task_id = "T-R4-V16R";
+        let step_id = "S-R4-V16R-1";
+        r4_ensure_workspace(&store);
+        seed_task_binding(&store, task_id);
+        {
+            let conn = store.conn.lock().unwrap();
+            r4_seed_step(&conn, task_id, step_id);
+            r4_lease_event(
+                &conn,
+                "L-R4-V16R",
+                task_id,
+                "executor",
+                "acquire",
+                1,
+                10.0,
+                "agent-r4-v16r",
+                "r4-v16r-session",
+                "acquired, expires_at=1000",
+            );
+            r4_reported_anchor(&conn, task_id, step_id, "r4-v16r-session", 40.0, "req-r4-v16r-r1");
+            r4_reported_anchor(&conn, task_id, step_id, "r4-v16r-session", 120.0, "req-r4-v16r-r2");
+            r4_reported_anchor(&conn, task_id, step_id, "r4-v16r-session", 210.0, "req-r4-v16r-r3a");
+            r4_reported_anchor(&conn, task_id, step_id, "r4-v16r-session", 220.0, "req-r4-v16r-r3b");
+        }
+        {
+            let mut conn = store.conn.lock().unwrap();
+            let tx = conn.unchecked_transaction().unwrap();
+            assignment_queue::queue_assignment(
+                &tx, task_id, Some(step_id), "executor", "req-r4-v16r-q1", None,
+                "agent-r4-v16r", "r4-v16r-session", 1, 20.0,
+            )
+            .unwrap();
+            let done1 = assignment_queue::complete_assignments_attributed(
+                &tx, task_id, Some(step_id), Some("executor"),
+                "agent-r4-v16r", "r4-v16r-session", 2, 50.0,
+                Some(assignment_queue::CompletionSource::via_only("report")),
+            )
+            .unwrap();
+            assert_eq!(done1.len(), 1);
+            tx.commit().unwrap();
+        }
+        {
+            let mut conn = store.conn.lock().unwrap();
+            let tx = conn.unchecked_transaction().unwrap();
+            assignment_queue::queue_assignment(
+                &tx, task_id, Some(step_id), "executor", "req-r4-v16r-q2", None,
+                "agent-r4-v16r", "r4-v16r-session", 3, 100.0,
+            )
+            .unwrap();
+            let done2 = assignment_queue::complete_assignments_attributed(
+                &tx, task_id, Some(step_id), Some("executor"),
+                "agent-r4-v16r", "r4-v16r-session", 4, 130.0,
+                Some(assignment_queue::CompletionSource::via_only("report")),
+            )
+            .unwrap();
+            assert_eq!(done2.len(), 1);
+            tx.commit().unwrap();
+        }
+        {
+            let mut conn = store.conn.lock().unwrap();
+            let tx = conn.unchecked_transaction().unwrap();
+            assignment_queue::queue_assignment(
+                &tx, task_id, Some(step_id), "executor", "req-r4-v16r-q3", None,
+                "agent-r4-v16r", "r4-v16r-session", 5, 200.0,
+            )
+            .unwrap();
+            let done3 = assignment_queue::complete_assignments_attributed(
+                &tx, task_id, Some(step_id), Some("executor"),
+                "agent-r4-v16r", "r4-v16r-session", 6, 230.0,
+                Some(assignment_queue::CompletionSource::via_only("report")),
+            )
+            .unwrap();
+            assert_eq!(done3.len(), 1);
+            tx.commit().unwrap();
+        }
+        let conn = store.conn.lock().unwrap();
+        let list = assignment_queue::project_task_assignments(&conn, task_id).unwrap();
+        assert_eq!(list.len(), 3);
+        let mut seen_r1 = false;
+        let mut seen_r2 = false;
+        let mut seen_r3 = false;
+        for item in list.into_iter() {
+            let execution = item.execution.as_ref().unwrap();
+            let anchor_ref = execution.anchor_ref.as_deref().unwrap_or("").to_string();
+            if anchor_ref == "req-r4-v16r-r1" {
+                seen_r1 = true;
+                assert_eq!(execution.source_kind, "lease-driven");
+                assert!(execution.conflict.is_none());
+            } else if anchor_ref == "req-r4-v16r-r2" {
+                seen_r2 = true;
+                assert_eq!(execution.source_kind, "lease-driven");
+                assert!(execution.conflict.is_none());
+            } else {
+                seen_r3 = true;
+                assert_eq!(execution.source_kind, "unknown", "同轮多锚点不可分 → unknown");
+                assert_eq!(
+                    execution.conflict.as_deref().unwrap_or(""), "anchor_ambiguous",
+                    "轮次内多锚点披露 anchor_ambiguous"
+                );
+                assert_eq!(execution.operator_session_id, "");
+            }
+        }
+        assert!(seen_r1 && seen_r2 && seen_r3);
+    }
+
+    #[test]
+    fn test_r4_fencing_mismatch_operator_blank() {
+        // V6a（E6）：动作凭据 fencing ≠ 租约 fencing → 不参与归属择人；
+        // unknown + operator 空 + conflict 披露（租约侧 lease_id/fencing 如实披露）。
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path).unwrap();
+        let task_id = "T-R4-V6A";
+        let step_id = "S-R4-V6A-1";
+        r4_ensure_workspace(&store);
+        seed_task_binding(&store, task_id);
+        {
+            let conn = store.conn.lock().unwrap();
+            r4_seed_step(&conn, task_id, step_id);
+            r4_lease_event(
+                &conn,
+                "L-R4-V6A",
+                task_id,
+                "executor",
+                "acquire",
+                1,
+                50.0,
+                "agent-r4-v6a",
+                "r4-v6a-session",
+                "acquired, expires_at=500",
+            );
+            r4_reported_anchor(&conn, task_id, step_id, "r4-v6a-session", 100.0, "req-r4-v6a-r");
+        }
+        {
+            let mut conn = store.conn.lock().unwrap();
+            let tx = conn.unchecked_transaction().unwrap();
+            assignment_queue::queue_assignment(
+                &tx, task_id, Some(step_id), "executor", "req-r4-v6a-q", None,
+                "agent-r4-v6a", "r4-v6a-session", 1, 40.0,
+            )
+            .unwrap();
+            let completed = assignment_queue::complete_assignments_attributed(
+                &tx, task_id, Some(step_id), Some("executor"),
+                "agent-r4-v6a", "r4-v6a-session", 2, 150.0,
+                Some(assignment_queue::CompletionSource::with_lease("handoff", 9)),
+            )
+            .unwrap();
+            assert_eq!(completed.len(), 1);
+            tx.commit().unwrap();
+        }
+        let conn = store.conn.lock().unwrap();
+        let list = assignment_queue::project_task_assignments(&conn, task_id).unwrap();
+        let execution = list[0].execution.as_ref().unwrap();
+        assert_eq!(execution.source_kind, "unknown", "fencing 错配不得归属");
+        assert_eq!(execution.operator_session_id, "", "fencing 错配 → operator 留空");
+        assert_eq!(execution.conflict.as_deref().unwrap_or(""), "fencing_mismatch");
+        assert_eq!(
+            execution.lease_id.as_deref().unwrap_or(""), "L-R4-V6A",
+            "披露候选租约（不采用为归属）"
+        );
+        assert_eq!(execution.fencing_counter, Some(1), "披露租约侧 fencing");
+    }
+
+    #[test]
+    fn test_r4_expired_holder_not_attributed() {
+        // V3b（E4）：提前 expire（未到自然期限、无 release）→ 有效段终点=回收动作时刻；
+        // 回收者不继承履职身份（不进 operator）；锚点在回收后 → 无租约分支。
+        let (_dir, db_path) = temp_db();
+        let store = TaskCollabStore::new(&db_path).unwrap();
+        let task_id = "T-R4-V3B";
+        let step_id = "S-R4-V3B-1";
+        r4_ensure_workspace(&store);
+        seed_task_binding(&store, task_id);
+        {
+            let conn = store.conn.lock().unwrap();
+            r4_seed_step(&conn, task_id, step_id);
+            r4_lease_event(
+                &conn, "L-R4-V3B", task_id, "executor", "acquire", 1, 50.0,
+                "old-holder", "old-holder-session", "acquired, expires_at=500",
+            );
+            r4_lease_event(
+                &conn, "L-R4-V3B", task_id, "executor", "expire", 1, 100.0,
+                "recover-owner", "recover-session", "expired early by recover process",
+            );
+            r4_reported_anchor(&conn, task_id, step_id, "old-holder-session", 120.0, "req-r4-v3b-r");
+        }
+        {
+            let mut conn = store.conn.lock().unwrap();
+            let tx = conn.unchecked_transaction().unwrap();
+            assignment_queue::queue_assignment(
+                &tx, task_id, Some(step_id), "executor", "req-r4-v3b-q", None,
+                "old-holder", "old-holder-session", 1, 40.0,
+            )
+            .unwrap();
+            assignment_queue::claim_assignment(
+                &tx, task_id, Some(step_id), "executor", "old-holder", "old-holder-session",
+                "model-r4", "req-r4-v3b-c", "old-holder", false, 2, 60.0,
+            )
+            .unwrap();
+            let completed = assignment_queue::complete_assignments_attributed(
+                &tx, task_id, Some(step_id), Some("executor"),
+                "old-holder", "old-holder-session", 3, 150.0,
+                Some(assignment_queue::CompletionSource::via_only("report")),
+            )
+            .unwrap();
+            assert_eq!(completed.len(), 1);
+            tx.commit().unwrap();
+        }
+        let conn = store.conn.lock().unwrap();
+        let list = assignment_queue::project_task_assignments(&conn, task_id).unwrap();
+        let execution = list[0].execution.as_ref().unwrap();
+        assert!(execution.lease_id.is_none(), "提前 expire 后该租约不再覆盖锚点");
+        assert_eq!(execution.source_kind, "claim-driven");
+        assert_eq!(execution.operator_session_id, "old-holder-session", "回收者不继承 operator");
+        assert_eq!(
+            execution.conflict.as_deref().unwrap_or(""), "lease_unverified",
+            "无覆盖租约如实披露 lease_unverified"
+        );
+    }
