@@ -13,8 +13,149 @@ use serde_json::{json, Value};
 
 use super::dispatch::DaemonRpcError;
 use crate::canonicalize::sha256_hex;
+use crate::daemon::task_collab::canonical_claim_role;
 
 pub(crate) const STALE_AFTER_SECS: f64 = 15.0 * 60.0;
+
+/// 归属来源上下文（addative；design-02 §5.3）。
+/// 白名单内调用点显式传 via 与已核验上下文；白名单外（lease.rs）走旧签名 source=None。
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct LeaseRef {
+    pub lease_id: Option<String>,
+    pub fencing_counter: i64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct AnchorHint {
+    pub anchor_kind: String,
+    pub anchor_ref: String,
+    pub anchor_at: f64,
+    pub actor_agent_id: String,
+    pub actor_session_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct CompletionSource {
+    pub via: String,
+    pub lease_ref: Option<LeaseRef>,
+    pub anchor_hint: Option<AnchorHint>,
+}
+
+impl CompletionSource {
+    pub(crate) fn via_only(via: &str) -> CompletionSource {
+        CompletionSource {
+            via: via.to_string(),
+            lease_ref: None,
+            anchor_hint: None,
+        }
+    }
+
+    pub(crate) fn with_lease(via: &str, fencing_counter: i64) -> CompletionSource {
+        CompletionSource {
+            via: via.to_string(),
+            lease_ref: Some(LeaseRef {
+                lease_id: None,
+                fencing_counter,
+            }),
+            anchor_hint: None,
+        }
+    }
+
+    pub(crate) fn report_anchor(
+        via: &str,
+        anchor_ref: &str,
+        anchor_at: f64,
+        actor_agent_id: &str,
+        actor_session_id: &str,
+    ) -> CompletionSource {
+        CompletionSource {
+            via: via.to_string(),
+            lease_ref: None,
+            anchor_hint: Some(AnchorHint {
+                anchor_kind: "reported".to_string(),
+                anchor_ref: anchor_ref.to_string(),
+                anchor_at,
+                actor_agent_id: actor_agent_id.to_string(),
+                actor_session_id: actor_session_id.to_string(),
+            }),
+        }
+    }
+}
+
+/// 经租约实际执行者（operator）归属（addative 字段，旧字段含义不变）。
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct ExecutionAttribution {
+    pub source_kind: String,
+    pub operator_agent_id: String,
+    pub operator_session_id: String,
+    pub lease_id: Option<String>,
+    pub fencing_counter: Option<i64>,
+    pub lease_acquired_at: Option<f64>,
+    pub lease_closed_at: Option<f64>,
+    pub anchor_ref: Option<String>,
+    pub anchor_kind: String,
+    pub attribution_source: String,
+    pub conflict: Option<String>,
+}
+
+impl ExecutionAttribution {
+    pub(crate) fn as_value(&self) -> Value {
+        json!({
+            "source_kind": self.source_kind,
+            "operator_agent_id": self.operator_agent_id,
+            "operator_session_id": self.operator_session_id,
+            "lease_id": self.lease_id,
+            "fencing_counter": self.fencing_counter,
+            "lease_acquired_at": self.lease_acquired_at,
+            "lease_closed_at": self.lease_closed_at,
+            "anchor_ref": self.anchor_ref,
+            "anchor_kind": self.anchor_kind,
+            "attribution_source": self.attribution_source,
+            "conflict": self.conflict,
+        })
+    }
+}
+
+/// 最后收尾者（finisher，与 operator 分列）。
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct FinisherAttribution {
+    pub actor_identity: String,
+    pub actor_session_id: String,
+    pub completed_at: f64,
+    pub via: String,
+}
+
+impl FinisherAttribution {
+    pub(crate) fn as_value(&self) -> Value {
+        json!({
+            "actor_identity": self.actor_identity,
+            "actor_session_id": self.actor_session_id,
+            "completed_at": self.completed_at,
+            "via": self.via,
+        })
+    }
+}
+
+#[derive(Debug, Clone)]
+struct WorkAnchor {
+    kind: String,
+    reference: String,
+    at: f64,
+    actor_agent_id: String,
+    actor_session_id: String,
+    fencing_counter: Option<i64>,
+}
+
+#[derive(Debug, Clone)]
+struct LeaseSeagment {
+    lease_id: String,
+    fencing_counter: i64,
+    holder_agent_id: String,
+    holder_session_id: String,
+    started_at: f64,
+    expires_at: f64,
+    terminated_at: Option<f64>,
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct AssignmentProjection {
@@ -32,6 +173,9 @@ pub(crate) struct AssignmentProjection {
     pub source_request_id: String,
     pub source_event_id: Option<i64>,
     pub last_event_id: i64,
+    pub execution: Option<ExecutionAttribution>,
+    pub finisher: Option<FinisherAttribution>,
+    pub completed_at: Option<f64>,
 }
 
 impl AssignmentProjection {
@@ -55,6 +199,9 @@ impl AssignmentProjection {
             "source_request_id": self.source_request_id,
             "source_event_id": self.source_event_id,
             "last_event_id": self.last_event_id,
+            "execution": self.execution.as_ref().map(|item| item.as_value()).unwrap_or(Value::Null),
+            "finisher": self.finisher.as_ref().map(|item| item.as_value()).unwrap_or(Value::Null),
+            "completed_at": self.completed_at,
         })
     }
 }
@@ -118,13 +265,14 @@ fn append_event(
 /// Rebuild the assignment projection from task_events.  Unknown/malformed
 /// assignment events are ignored so historical ledgers remain readable; known
 /// events with a missing assignment id are not allowed to become queue state.
-pub(crate) fn project_task_assignments(
+fn project_task_assignments_basic(
     conn: &Connection,
     task_id: &str,
 ) -> Result<Vec<AssignmentProjection>, DaemonRpcError> {
     let mut stmt = conn
         .prepare(
-            "SELECT event_id, reason_code, reason, authoritative_timestamp
+            "SELECT event_id, reason_code, reason, authoritative_timestamp,
+                    actor_identity, agent_session_id
              FROM task_events
              WHERE task_id = ?1
                AND reason_code IN ('assignment_queued', 'assignment_claimed',
@@ -141,13 +289,15 @@ pub(crate) fn project_task_assignments(
                 row.get::<_, String>(1)?,
                 row.get::<_, String>(2)?,
                 row.get::<_, f64>(3)?,
+                row.get::<_, Option<String>>(4)?.unwrap_or_default(),
+                row.get::<_, Option<String>>(5)?.unwrap_or_default(),
             ))
         })
         .map_err(|e| DaemonRpcError::internal_error(format!("读取 assignment 事件失败: {e}")))?;
 
     let mut assignments: BTreeMap<String, AssignmentProjection> = BTreeMap::new();
     for row in rows {
-        let (event_id, reason_code, raw_reason, event_ts) = row
+        let (event_id, reason_code, raw_reason, event_ts, event_actor, event_session) = row
             .map_err(|e| DaemonRpcError::internal_error(format!("映射 assignment 事件失败: {e}")))?;
         let reason = serde_json::from_str::<Value>(&raw_reason).unwrap_or(Value::Null);
         // The SQL predicate binds the event row to `task_id`, but the
@@ -182,6 +332,9 @@ pub(crate) fn project_task_assignments(
                     source_request_id: field(&reason, "source_request_id").to_string(),
                     source_event_id: reason.get("source_event_id").and_then(Value::as_i64),
                     last_event_id: event_id,
+                    execution: None,
+                    finisher: None,
+                    completed_at: None,
                 },
             );
             continue;
@@ -216,6 +369,9 @@ pub(crate) fn project_task_assignments(
                     source_request_id: field(&reason, "source_request_id").to_string(),
                     source_event_id: reason.get("source_event_id").and_then(Value::as_i64),
                     last_event_id: event_id,
+                    execution: None,
+                    finisher: None,
+                    completed_at: None,
                 },
             );
             continue;
@@ -247,11 +403,49 @@ pub(crate) fn project_task_assignments(
             }
             "assignment_stale" => assignment.status = "stale".to_string(),
             "assignment_released" => assignment.status = "released".to_string(),
-            "assignment_completed" => assignment.status = "completed".to_string(),
+            "assignment_completed" => {
+                assignment.status = "completed".to_string();
+                let completed_at = number_field(&reason, "completed_at").unwrap_or(event_ts);
+                assignment.completed_at = Some(completed_at);
+                if let Some(execution_value) = reason.get("execution") {
+                    assignment.execution = parse_execution_attribution(execution_value);
+                }
+                if let Some(finisher_value) = reason.get("finisher") {
+                    assignment.finisher = parse_finisher_attribution(finisher_value);
+                } else {
+                    assignment.finisher = Some(FinisherAttribution {
+                        actor_identity: event_actor,
+                        actor_session_id: event_session,
+                        completed_at,
+                        via: "unknown".to_string(),
+                    });
+                }
+            }
             _ => {}
         }
     }
     Ok(assignments.into_values().collect())
+}
+
+/// Public 全量投影（含只读派生的归属）：供 task.assignment.status 读面自动生效。
+/// 旧事件（无 execution 字段）按同一规则派生出 `attribution_source="derived"`，不回写任何行。
+pub(crate) fn project_task_assignments(
+    conn: &Connection,
+    task_id: &str,
+) -> Result<Vec<AssignmentProjection>, DaemonRpcError> {
+    let items = project_task_assignments_basic(conn, task_id)?;
+    let mut result = Vec::new();
+    for item in items {
+        let mut item = item;
+        if item.status == "completed" && item.execution.is_none() {
+            let completed_at = item.completed_at.unwrap_or(0.0);
+            let mut deried = resolve_execution_attribution(conn, task_id, &item, completed_at, None);
+            deried.attribution_source = "derived".to_string();
+            item.execution = Some(deried);
+        }
+        result.push(item);
+    }
+    Ok(result)
 }
 
 pub(crate) fn current_assignment(
@@ -260,7 +454,7 @@ pub(crate) fn current_assignment(
     step_id: Option<&str>,
     role: Option<&str>,
 ) -> Result<Option<AssignmentProjection>, DaemonRpcError> {
-    Ok(project_task_assignments(conn, task_id)?
+    Ok(project_task_assignments_basic(conn, task_id)?
         .into_iter()
         .filter(|item| {
             item.is_active()
@@ -514,6 +708,593 @@ pub(crate) fn persist_claimed_assignment(
     }
 }
 
+fn optional_i64_field(reason: &Value, name: &str) -> Option<i64> {
+    reason.get(name).and_then(Value::as_i64)
+}
+
+fn parse_execution_attribution(value: &Value) -> Option<ExecutionAttribution> {
+    let Some(source_kind) = optional_field(value, "source_kind") else {
+        return None;
+    };
+    Some(ExecutionAttribution {
+        source_kind,
+        operator_agent_id: field(value, "operator_agent_id").to_string(),
+        operator_session_id: field(value, "operator_session_id").to_string(),
+        lease_id: optional_field(value, "lease_id"),
+        fencing_counter: optional_i64_field(value, "fencing_counter"),
+        lease_acquired_at: number_field(value, "lease_acquired_at"),
+        lease_closed_at: number_field(value, "lease_closed_at"),
+        anchor_ref: optional_field(value, "anchor_ref"),
+        anchor_kind: field(value, "anchor_kind").to_string(),
+        attribution_source: field(value, "attribution_source").to_string(),
+        conflict: optional_field(value, "conflict"),
+    })
+}
+
+fn parse_finisher_attribution(value: &Value) -> Option<FinisherAttribution> {
+    let Some(via) = optional_field(value, "via") else {
+        return None;
+    };
+    Some(FinisherAttribution {
+        actor_identity: field(value, "actor_identity").to_string(),
+        actor_session_id: field(value, "actor_session_id").to_string(),
+        completed_at: number_field(value, "completed_at").unwrap_or(0.0),
+        via,
+    })
+}
+
+fn normal_step(step: Option<&str>) -> Option<&str> {
+    step.filter(|value| !value.trim().is_empty())
+}
+
+fn same_step(anchor_step: Option<&str>, assignment_step: Option<&str>) -> bool {
+    match (normal_step(assignment_step), normal_step(anchor_step)) {
+        (Some(a), Some(b)) => a.trim() == b.trim(),
+        (None, None) => true,
+        _ => false,
+    }
+}
+
+fn same_anchor_role(anchor_role: &str, assignment_role: &str) -> bool {
+    if anchor_role.trim().is_empty() {
+        return true;
+    }
+    let ca = canonical_claim_role(anchor_role);
+    let cb = canonical_claim_role(assignment_role);
+    if ca == "reviewer" && cb == "reviewer" {
+        return true;
+    }
+    anchor_role.trim() == assignment_role.trim()
+}
+
+fn task_workspace_for_lease_check(conn: &Connection, task_id: &str) -> Option<i64> {
+    match conn.query_row(
+        "SELECT workspace_id FROM task_workspace_bindings WHERE task_id = ?1",
+        params![task_id],
+        |r| r.get::<_, i64>(0),
+    ) {
+        Ok(value) => Some(value),
+        Err(_) => None,
+    }
+}
+
+fn parse_expires_from_detail(detail: &str) -> Option<f64> {
+    let marker = "expires_at=";
+    let Some(start) = detail.find(marker) else {
+        return None;
+    };
+    let rest = &detail[start + marker.len()..];
+    rest.trim().parse::<f64>().ok()
+}
+
+fn load_lease_segments(
+    conn: &Connection,
+    task_id: &str,
+    target_canonical_role: &str,
+) -> Result<Vec<LeaseSeagment>, DaemonRpcError> {
+    let mut stmt = match conn
+        .prepare(
+            "SELECT lease_id, role, event_type, fencing_counter, event_at,
+                    actor_agent_id, actor_session_id, detail
+             FROM task_lease_events
+             WHERE task_id = ?1
+             ORDER BY event_at ASC, id ASC",
+        )
+        .ok()
+    {
+        Some(stmt) => stmt,
+        None => return Ok(Vec::new()),
+    };
+    let rows = stmt
+        .query_map(params![task_id], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+                row.get::<_, i64>(3)?,
+                row.get::<_, f64>(4)?,
+                row.get::<_, String>(5)?,
+                row.get::<_, String>(6)?,
+                row.get::<_, String>(7)?,
+            ))
+        })
+        .map_err(|e| DaemonRpcError::internal_error(format!("读取租约事件失败: {e}")))?;
+    let mut segments: BTreeMap<String, LeaseSeagment> = BTreeMap::new();
+    for row in rows {
+        let (
+            lease_id,
+            role,
+            event_type,
+            fencing_counter,
+            event_at,
+            actor_agent_id,
+            actor_session_id,
+            detail,
+        ) = row.map_err(|e| DaemonRpcError::internal_error(format!("映射租约事件失败: {e}")))?;
+        if canonical_claim_role(role.as_str()) != target_canonical_role {
+            continue;
+        }
+        match event_type.as_str() {
+            "acquire" => {
+                segments.insert(
+                    lease_id.clone(),
+                    LeaseSeagment {
+                        lease_id,
+                        fencing_counter,
+                        holder_agent_id: actor_agent_id,
+                        holder_session_id: actor_session_id,
+                        started_at: event_at,
+                        expires_at: parse_expires_from_detail(&detail).unwrap_or(event_at),
+                        terminated_at: None,
+                    },
+                );
+            }
+            "renew" => {
+                if let Some(seg) = segments.get_mut(&lease_id) {
+                    if let Some(expires) = parse_expires_from_detail(&detail) {
+                        seg.expires_at = expires;
+                    }
+                }
+            }
+            "release" | "expire" => {
+                if let Some(seg) = segments.get_mut(&lease_id) {
+                    if seg.terminated_at.is_none() {
+                        seg.terminated_at = Some(event_at);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(segments.into_values().collect())
+}
+
+fn lease_segment_covers(seg: &LeaseSeagment, at: f64) -> bool {
+    if at < seg.started_at {
+        return false;
+    }
+    if let Some(end) = seg.terminated_at {
+        // 提前终止（release/expire）优先于自然到期等值边界：终止时刻之后（含等值）不覆盖。
+        if end <= seg.expires_at {
+            return at < end;
+        }
+    }
+    // 与 daemon 自身 `now > expires_at` 判定对齐：锚点 == expires_at 视为仍有效。
+    at <= seg.expires_at
+}
+
+fn collect_reported_anchors(
+    conn: &Connection,
+    task_id: &str,
+    assignment: &AssignmentProjection,
+    completed_at: f64,
+) -> Result<Vec<WorkAnchor>, rusqlite::Error> {
+    let mut stmt = conn.prepare(
+        "SELECT event_id, step_id, agent_session_id, actor_identity,
+                authoritative_timestamp, request_id
+         FROM task_events
+         WHERE task_id = ?1 AND reason_code = 'reported'
+           AND authoritative_timestamp >= ?2 AND authoritative_timestamp <= ?3
+         ORDER BY event_id ASC",
+    )?;
+    let rows = stmt.query_map(params![task_id, assignment.queued_at, completed_at], |row| {
+        Ok((
+            row.get::<_, i64>(0)?,
+            row.get::<_, Option<String>>(1)?.unwrap_or_default(),
+            row.get::<_, String>(2)?,
+            row.get::<_, String>(3)?,
+            row.get::<_, f64>(4)?,
+            row.get::<_, Option<String>>(5)?.unwrap_or_default(),
+        ))
+    })?;
+    let mut anchors = Vec::new();
+    for row in rows {
+        let (event_id, step_id, session_id, actor_identity, at, request_id) = row?;
+        if !same_step(assignment.step_id.as_deref(), Some(step_id.as_str())) {
+            continue;
+        }
+        anchors.push(WorkAnchor {
+            kind: "reported".to_string(),
+            reference: if request_id.trim().is_empty() {
+                format!("event-{event_id}")
+            } else {
+                request_id.clone()
+            },
+            at,
+            actor_agent_id: actor_identity,
+            actor_session_id: session_id,
+            fencing_counter: None,
+        });
+    }
+    Ok(anchors)
+}
+
+fn collect_verdict_anchors(
+    conn: &Connection,
+    task_id: &str,
+    assignment: &AssignmentProjection,
+    completed_at: f64,
+) -> Result<Vec<WorkAnchor>, rusqlite::Error> {
+    let mut stmt = conn.prepare(
+        "SELECT verdict_id, step_id, submitted_at, reviewer_identity
+         FROM task_verdict_events
+         WHERE task_id = ?1
+         ORDER BY submitted_at ASC, verdict_id ASC",
+    )?;
+    let rows = stmt.query_map(params![task_id], |row| {
+        Ok((
+            row.get::<_, String>(0)?,
+            row.get::<_, Option<String>>(1)?.unwrap_or_default(),
+            row.get::<_, f64>(2)?,
+            row.get::<_, String>(3)?,
+        ))
+    })?;
+    let mut anchors = Vec::new();
+    for row in rows {
+        let (verdict_id, step_id, at, reviewer_identity) = row?;
+        if at < assignment.queued_at || at > completed_at {
+            continue;
+        }
+        if !same_step(assignment.step_id.as_deref(), Some(step_id.as_str())) {
+            continue;
+        }
+        let identity = serde_json::from_str::<Value>(&reviewer_identity).unwrap_or(Value::Null);
+        let mut actor_agent_id = String::new();
+        let mut actor_session_id = String::new();
+        let mut anchor_role = String::new();
+        if let Some(person) = identity.get("identity") {
+            actor_agent_id = field(person, "agent_id").to_string();
+            actor_session_id = field(person, "session_id").to_string();
+            anchor_role = field(person, "role").to_string();
+        }
+        if !same_anchor_role(&anchor_role, &assignment.role) {
+            continue;
+        }
+        anchors.push(WorkAnchor {
+            kind: "verdict".to_string(),
+            reference: verdict_id,
+            at,
+            actor_agent_id,
+            actor_session_id,
+            fencing_counter: None,
+        });
+    }
+    Ok(anchors)
+}
+
+fn collect_handoff_anchors(
+    conn: &Connection,
+    task_id: &str,
+    assignment: &AssignmentProjection,
+    completed_at: f64,
+) -> Result<Vec<WorkAnchor>, rusqlite::Error> {
+    let mut stmt = conn.prepare(
+        "SELECT event_id, reason, agent_session_id, actor_identity, authoritative_timestamp
+         FROM task_events
+         WHERE task_id = ?1 AND reason_code = 'handoff_structured'
+         ORDER BY event_id ASC",
+    )?;
+    let rows = stmt.query_map(params![task_id], |row| {
+        Ok((
+            row.get::<_, i64>(0)?,
+            row.get::<_, String>(1)?,
+            row.get::<_, String>(2)?,
+            row.get::<_, String>(3)?,
+            row.get::<_, f64>(4)?,
+        ))
+    })?;
+    let mut anchors = Vec::new();
+    for row in rows {
+        let (event_id, raw_reason, session_id, actor_identity, at) = row?;
+        if at < assignment.queued_at || at > completed_at {
+            continue;
+        }
+        let reason = serde_json::from_str::<Value>(&raw_reason).unwrap_or(Value::Null);
+        let from_role = field(&reason, "from_role").to_string();
+        if canonical_claim_role(from_role.as_str()) != "adjudicator" {
+            continue;
+        }
+        if !same_anchor_role(&from_role, &assignment.role) {
+            continue;
+        }
+        let anchor_step = field(&reason, "step_id").to_string();
+        if !same_step(assignment.step_id.as_deref(), Some(anchor_step.as_str())) {
+            continue;
+        }
+        let reference = optional_field(&reason, "handoff_event_id")
+            .unwrap_or_else(|| format!("event-{event_id}"));
+        anchors.push(WorkAnchor {
+            kind: "handoff_structured".to_string(),
+            reference,
+            at,
+            actor_agent_id: actor_identity,
+            actor_session_id: session_id,
+            fencing_counter: optional_i64_field(&reason, "fencing_counter"),
+        });
+    }
+    Ok(anchors)
+}
+
+fn collect_work_anchors(
+    conn: &Connection,
+    task_id: &str,
+    assignment: &AssignmentProjection,
+    completed_at: f64,
+    source: Option<&CompletionSource>,
+) -> Vec<WorkAnchor> {
+    if let Some(src) = source {
+        if let Some(hint) = src.anchor_hint.as_ref() {
+            return vec![WorkAnchor {
+                kind: hint.anchor_kind.clone(),
+                reference: hint.anchor_ref.clone(),
+                at: hint.anchor_at,
+                actor_agent_id: hint.actor_agent_id.clone(),
+                actor_session_id: hint.actor_session_id.clone(),
+                fencing_counter: None,
+            }];
+        }
+    }
+    let canonical = canonical_claim_role(assignment.role.as_str());
+    let collected = match canonical {
+        "executor" => collect_reported_anchors(conn, task_id, assignment, completed_at),
+        "reviewer" => collect_verdict_anchors(conn, task_id, assignment, completed_at),
+        "adjudicator" => collect_handoff_anchors(conn, task_id, assignment, completed_at),
+        _ => Ok(Vec::new()),
+    };
+    collected.unwrap_or_default()
+}
+
+fn resolve_execution_attribution(
+    conn: &Connection,
+    task_id: &str,
+    assignment: &AssignmentProjection,
+    completed_at: f64,
+    source: Option<&CompletionSource>,
+) -> ExecutionAttribution {
+    let mut result = ExecutionAttribution {
+        source_kind: "unknown".to_string(),
+        operator_agent_id: String::new(),
+        operator_session_id: String::new(),
+        lease_id: None,
+        fencing_counter: None,
+        lease_acquired_at: None,
+        lease_closed_at: None,
+        anchor_ref: None,
+        anchor_kind: "none".to_string(),
+        attribution_source: "recorded".to_string(),
+        conflict: None,
+    };
+    let anchors = collect_work_anchors(conn, task_id, assignment, completed_at, source);
+    if anchors.is_empty() {
+        result.conflict = Some("no_work_anchor".to_string());
+        return result;
+    }
+    if anchors.len() > 1 {
+        result.anchor_kind = anchors[0].kind.clone();
+        result.anchor_ref = Some(anchors[0].reference.clone());
+        result.conflict = Some("anchor_ambiguous".to_string());
+        return result;
+    }
+    let anchor = &anchors[0];
+    result.anchor_kind = anchor.kind.clone();
+    result.anchor_ref = Some(anchor.reference.clone());
+
+    let workspace = task_workspace_for_lease_check(conn, task_id);
+    let target_role = canonical_claim_role(assignment.role.as_str());
+    let mut lease: Option<LeaseSeagment> = None;
+    let mut lease_conflict: Option<String> = None;
+
+    if workspace.is_none() {
+        // 测试库兼容：无 workspace 绑定时跳过租约核验，如实标 lease_unverified。
+        lease_conflict = Some("lease_unverified".to_string());
+    } else {
+        let segments = load_lease_segments(conn, task_id, target_role).unwrap_or_default();
+        let mut same_second = false;
+        for a in &segments {
+            if let Some(end) = a.terminated_at {
+                if end == anchor.at {
+                    for b in &segments {
+                        if b.lease_id != a.lease_id && b.started_at == end {
+                            same_second = true;
+                        }
+                    }
+                }
+            }
+        }
+        if same_second {
+            lease_conflict = Some("same_second_ambiguous".to_string());
+        } else {
+            let mut candidates = Vec::new();
+            for seg in &segments {
+                if lease_segment_covers(seg, anchor.at) {
+                    candidates.push(seg.clone());
+                }
+            }
+            if candidates.len() > 1 {
+                lease_conflict = Some("lease_ambiguous".to_string());
+            } else if candidates.len() == 1 {
+                let seg = &candidates[0];
+                let mut fencing_mismatch = false;
+                if let Some(evidence_fencing) = anchor.fencing_counter {
+                    if evidence_fencing != seg.fencing_counter {
+                        fencing_mismatch = true;
+                    }
+                }
+                if let Some(src) = source {
+                    if let Some(lease_ref) = src.lease_ref.as_ref() {
+                        if lease_ref.fencing_counter != seg.fencing_counter {
+                            fencing_mismatch = true;
+                        }
+                    }
+                }
+                lease = Some(seg.clone());
+                if fencing_mismatch {
+                    lease_conflict = Some("fencing_mismatch".to_string());
+                }
+            }
+        }
+    }
+
+    if let Some(seg) = lease.as_ref() {
+        result.lease_id = Some(seg.lease_id.clone());
+        result.fencing_counter = Some(seg.fencing_counter);
+        result.lease_acquired_at = Some(seg.started_at);
+        result.lease_closed_at = seg.terminated_at;
+    }
+    if let Some(code) = lease_conflict.as_ref() {
+        if code != "lease_unverified" {
+            result.conflict = Some(code.clone());
+            return result;
+        }
+    }
+
+    let has_claim = assignment.claimed_at.is_some();
+    let action_session = anchor.actor_session_id.trim();
+    match lease.as_ref() {
+        Some(seg) => {
+            let lease_session = seg.holder_session_id.trim();
+            let lease_agent = seg.holder_agent_id.trim();
+            if has_claim {
+                let claim_session = assignment.holder_session_id.trim();
+                let claim_agent = assignment.holder_agent_id.trim();
+                if claim_session == lease_session && lease_session == action_session {
+                    result.source_kind = "claim-driven".to_string();
+                    result.operator_agent_id = claim_agent.to_string();
+                    result.operator_session_id = claim_session.to_string();
+                } else if action_session == lease_session {
+                    result.source_kind = "claim-driven".to_string();
+                    result.operator_agent_id = lease_agent.to_string();
+                    result.operator_session_id = lease_session.to_string();
+                    result.conflict = Some("claim_lease_mismatch".to_string());
+                } else {
+                    result.conflict = Some("identity_unconfirmed".to_string());
+                }
+            } else {
+                if action_session == lease_session {
+                    result.source_kind = "lease-driven".to_string();
+                    result.operator_agent_id = lease_agent.to_string();
+                    result.operator_session_id = lease_session.to_string();
+                } else {
+                    result.conflict = Some("actor_lease_mismatch".to_string());
+                }
+            }
+        }
+        None => {
+            if has_claim {
+                if action_session == assignment.holder_session_id.trim() && !action_session.is_empty() {
+                    result.source_kind = "claim-driven".to_string();
+                    result.operator_agent_id = assignment.holder_agent_id.clone();
+                    result.operator_session_id = assignment.holder_session_id.clone();
+                    result.conflict = Some("lease_unverified".to_string());
+                } else {
+                    result.source_kind = "claim-driven".to_string();
+                    result.conflict = Some("identity_unconfirmed".to_string());
+                }
+            } else {
+                result.conflict = Some(lease_conflict.unwrap_or_else(|| "no_claim_no_lease".to_string()));
+            }
+        }
+    }
+    result
+}
+
+fn resolve_finisher_via(
+    tx: &Transaction<'_>,
+    task_id: &str,
+    actor_session_id: &str,
+    ts: f64,
+    source: Option<&CompletionSource>,
+) -> String {
+    if let Some(src) = source {
+        if !src.via.trim().is_empty() {
+            return src.via.clone();
+        }
+    }
+    // 唯一例外（v1-R4/E8）：仅当本次事务内已存在该 task 的 claim_recovered 事件
+    // （同时刻、同完成会话）时，可只读探测标 via=claim_recover；历史旧行不采信。
+    let confirmed: i64 = tx
+        .query_row(
+            "SELECT COUNT(*) FROM task_events
+             WHERE task_id = ?1 AND reason_code = 'claim_recovered'
+               AND agent_session_id = ?2 AND authoritative_timestamp = ?3",
+            params![task_id, actor_session_id, ts],
+            |row| row.get::<_, i64>(0),
+        )
+        .unwrap_or_default();
+    if confirmed > 0 {
+        "claim_recover".to_string()
+    } else {
+        "unknown".to_string()
+    }
+}
+
+pub(crate) fn complete_assignments_attributed(
+    tx: &Transaction<'_>,
+    task_id: &str,
+    step_id: Option<&str>,
+    role: Option<&str>,
+    actor_identity: &str,
+    actor_session_id: &str,
+    seq: i64,
+    ts: f64,
+    source: Option<CompletionSource>,
+) -> Result<Vec<String>, DaemonRpcError> {
+    let via = resolve_finisher_via(tx, task_id, actor_session_id, ts, source.as_ref());
+    let active: Vec<_> = project_task_assignments_basic(tx, task_id)?
+        .into_iter()
+        .filter(|item| {
+            item.is_active()
+                && step_id.map_or(true, |expected| item.step_id.as_deref() == Some(expected))
+                && role.map_or(true, |expected| item.role == expected)
+        })
+        .collect();
+    let mut completed = Vec::new();
+    for item in active {
+        let execution = resolve_execution_attribution(tx, task_id, &item, ts, source.as_ref());
+        let finisher = FinisherAttribution {
+            actor_identity: actor_identity.to_string(),
+            actor_session_id: actor_session_id.to_string(),
+            completed_at: ts,
+            via: via.clone(),
+        };
+        let reason = json!({
+            "assignment_id": item.assignment_id,
+            "task_id": task_id,
+            "step_id": item.step_id,
+            "role": item.role,
+            "status": "completed",
+            "completed_at": ts,
+            "execution": execution.as_value(),
+            "finisher": finisher.as_value(),
+        });
+        append_event(tx, task_id, "assignment_completed", &reason, actor_identity, actor_session_id, &item.role, seq, ts)?;
+        completed.push(item.assignment_id);
+    }
+    Ok(completed)
+}
+
+/// 旧签名（逐参数不变；lease.rs:1211 等白名单外调用方零改动）：薄委托到 attributed，
+/// source=None → via=unknown（含同事务 claim_recovered 可证时提升为 claim_recover）。
 pub(crate) fn complete_assignments(
     tx: &Transaction<'_>,
     task_id: &str,
@@ -524,28 +1305,17 @@ pub(crate) fn complete_assignments(
     seq: i64,
     ts: f64,
 ) -> Result<Vec<String>, DaemonRpcError> {
-    let active: Vec<_> = project_task_assignments(tx, task_id)?
-        .into_iter()
-        .filter(|item| {
-            item.is_active()
-                && step_id.map_or(true, |expected| item.step_id.as_deref() == Some(expected))
-                && role.map_or(true, |expected| item.role == expected)
-        })
-        .collect();
-    let mut completed = Vec::new();
-    for item in active {
-        let reason = json!({
-            "assignment_id": item.assignment_id,
-            "task_id": task_id,
-            "step_id": item.step_id,
-            "role": item.role,
-            "status": "completed",
-            "completed_at": ts,
-        });
-        append_event(tx, task_id, "assignment_completed", &reason, actor_identity, actor_session_id, &item.role, seq, ts)?;
-        completed.push(item.assignment_id);
-    }
-    Ok(completed)
+    complete_assignments_attributed(
+        tx,
+        task_id,
+        step_id,
+        role,
+        actor_identity,
+        actor_session_id,
+        seq,
+        ts,
+        None,
+    )
 }
 
 /// close 终局：把任务的全部 active assignment 收敛为 completed。
@@ -562,7 +1332,7 @@ pub(crate) fn finalize_task_assignments(
     seq: i64,
     ts: f64,
 ) -> Result<Vec<String>, DaemonRpcError> {
-    let completed = complete_assignments(
+    let completed = complete_assignments_attributed(
         tx,
         task_id,
         None,
@@ -571,6 +1341,7 @@ pub(crate) fn finalize_task_assignments(
         actor_session_id,
         seq,
         ts,
+        Some(CompletionSource::via_only("close_s6")),
     )?;
     let result = tx.execute(
         "UPDATE task_assignments SET status = 'completed'
@@ -600,7 +1371,7 @@ pub(crate) fn heartbeat_assignment(
     seq: i64,
     ts: f64,
 ) -> Result<AssignmentProjection, DaemonRpcError> {
-    let current = project_task_assignments(tx, task_id)?
+    let current = project_task_assignments_basic(tx, task_id)?
         .into_iter()
         .find(|item| item.assignment_id == assignment_id && item.is_active())
         .ok_or_else(|| DaemonRpcError::new("E_ASSIGNMENT_NOT_ACTIVE", "assignment 不存在或已结束"))?;
@@ -633,7 +1404,7 @@ pub(crate) fn heartbeat_assignment(
         "request_id": request_id,
     });
     append_event(tx, task_id, "assignment_heartbeat", &reason, actor_identity, holder_session_id, &current.role, seq, ts)?;
-    project_task_assignments(tx, task_id)?
+    project_task_assignments_basic(tx, task_id)?
         .into_iter()
         .find(|item| item.assignment_id == assignment_id)
         .ok_or_else(|| DaemonRpcError::internal_error("heartbeat 后无法重建 assignment 投影"))
