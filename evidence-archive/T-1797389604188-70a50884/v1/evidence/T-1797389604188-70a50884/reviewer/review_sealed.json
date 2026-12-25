@@ -1,0 +1,44 @@
+{
+  "task_id": "T-1797389604188-70a50884",
+  "dispatch_id": "REQ15-GOVHANDOFF-R6-IMPLEMENT-70a50884",
+  "role": "reviewer",
+  "identity": {
+    "agent_id": "wb-review-r6-70a50884",
+    "agent_instance_id": "inst-wb-review-r6-70a50884-20261225",
+    "session_id": "sess-wb-review-r6-70a50884-20261225-4942591d",
+    "model_id": "claude-opus-6",
+    "role": "reviewer"
+  },
+  "candidate_tree": {
+    "path": "C:/Users/wanpi/.codex/worktrees/r6-70a50884/callwarden",
+    "branch": "codex/r6-70a50884",
+    "head": "52c7073c63842886839e4a545ad5461aec7354ab",
+    "baseline": "fc5c542de6a7ac4de0edff89e46ed5b4e96ac0dc"
+  },
+  "verdict": {
+    "request_id": "req-verdict-963e09342cbd",
+    "phase": "blind_first_pass",
+    "overall": "pass",
+    "step_id": "S-1797389604201-716be260",
+    "snapshot_id": "e1edc9a198a73205",
+    "view_manifest_hash": "26e6ab581aa32dd66a687e67ee3bec6f5c42f0c4068be6bb7ac449a3bbf9a02d",
+    "findings": [
+      {
+        "severity": "warn",
+        "subject": "adjacent_defect owner_route=executor: tests/test_mcp_response_budget.py::test_modules_for_profile_subset[graph] 基线既有失败（期望缺 tools_graph_model），非本次引入，不阻断",
+        "fact": "候选树 HEAD 52c7073c 与基线 fc5c542d 同测同败：expected_subset 缺 'tools_graph_model' 而 modules_for_profile('graph') 实含之；本次 10 文件 diff 未触及 tests/test_mcp_response_budget.py 与 server/tools/__init__.py（git diff fc5c542..52c7073 对两文件为空）；建议后续独立整改卡更新期望数组。"
+      },
+      {
+        "severity": "info",
+        "subject": "governance owner_route=planner: w3_live 夹具依赖的 _w3_harness 模块在当前环境缺失，20 个 http_rpc 用例 ERROR（基线同样复现），非本次引入",
+        "fact": "tests/conftest.py:71 w3_live → from _w3_harness import setup_w3_client → ModuleNotFoundError: No module named '_w3_harness'；canonical 基线仓同败；属环境/测试基建能力缺口，不阻断本次 MCP 工具面审查；建议内部治理维护路径补齐 _w3_harness 或为无 daemon 环境加显式 skip 条件。"
+      }
+    ]
+  },
+  "attestation": "盲审通过：候选树 HEAD 52c7073c（基线 fc5c542d）10 文件白名单 diff 逐文件核验；AC-R6-1/2/3 逐项通过——task_handoff 注册于 task 类别（与 task_apply/task_close 同类别）、TOOL_CLI_MAPPING 补 ('task handoff','结构化交接')、15 参数与 RPC task.handoff（rust handle_task_handoff：11 个 text_field + step_id 可空 + lease_token/fencing_counter + identity）逐一同构、_route('task.handoff', ..., 'PROTECTED_MUTATION') 原样透传错误码；工具描述含 cw task handoff CLI 等价命令与 workspace/R8 注意项；registry 一致性与 wire schema 断言通过；基线已知红 test_naming_prefix_conventions 修绿；指定 6 测试文件 73 passed/1 skipped，MCP 核心面 194 passed、仅基线既有 1 failed（profile subset 期望过期）与 20 ERROR（_w3_harness 环境缺失，基线复现），零新增失败；路由矩阵 JSON/Rust mirror/gen --check 258 一致；逐 commit 一文件一步；无锁策略/权威规则改动、无 token 落盘、cw_task_commit_ledger.json 未动、无生产写入试验。两个非阻断相邻缺陷已记入 findings。",
+  "test_results": {
+    "required_suites": "73 passed, 1 skipped (tests/test_mcp_tools_naming.py tests/test_category_source.py tests/test_mcp_alwaysload_meta.py tests/test_route_matrix_generation.py tests/convergence/test_m1_route_matrix.py tests/test_coverage_manifest_script.py)",
+    "gen_route_matrix_check": "CHECK OK: 矩阵 JSON（258 工具）与 Rust mirror 条目段均与内存生成一致",
+    "mcp_core_sweep": "194 passed, 1 failed (baseline pre-existing profile-subset), 20 errors (environmental _w3_harness, baseline reproduced)"
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "dispatch_id": "REQ15-OBS003-R1-FOLLOWUP-4ed6f6f4",
+  "task_id": "T-1797386768943-4ed6f6f4",
+  "step_id": "S-1797386768955-4f9582a4",
+  "identity": {
+    "agent_id": "wb-review-obs003-4ed6f6f4",
+    "agent_instance_id": "inst-wb-review-obs003-4ed6f6f4-20261225",
+    "session_id": "sess-wb-review-obs003-4ed6f6f4-20261225-9d3b71c2",
+    "model_id": "Tencent Hunyuan Hy",
+    "role": "reviewer"
+  },
+  "evidence_manifest": {
+    "path": "evidence/T-1797386768943-4ed6f6f4/reviewer/05_reviewer_evidence_manifest.json",
+    "sha256": "dad3b7dbb8606316846373ade3afd4585eefd405e5e0e2876201188cd211842d",
+    "tree_outside_master": "C:\\Users\\wanpi\\obs003-4ed6f6f4\\evidence\\T-1797386768943-4ed6f6f4\\reviewer\\05_reviewer_evidence_manifest.json",
+    "canonical_copy": "C:\\git_work\\callwarden\\evidence\\T-1797386768943-4ed6f6f4\\reviewer\\05_reviewer_evidence_manifest.json",
+    "files": 4
+  },
+  "register": {
+    "agent_id": "wb-review-obs003-4ed6f6f4",
+    "agent_instance_id": "inst-wb-review-obs003-4ed6f6f4-20261225",
+    "session_id": "sess-wb-review-obs003-4ed6f6f4-20261225-9d3b71c2",
+    "role": "reviewer",
+    "status": "registered"
+  },
+  "lease_acquire": {
+    "lease_id": "L-a4146f6efc38bf8e",
+    "role": "reviewer",
+    "fencing_counter": 1,
+    "expires_at": 1798215116.0
+  },
+  "snapshot_id": "e1edc9a198a73205",
+  "view_manifest_hash": "7f0c432516d73effd87188de53d9d1e3fd92b1f562d3ee00e238617e4b417af0",
+  "verdict_submit": {
+    "request_id": "req-obs003-4ed6f6f4-review-verdict-34de6fdccb7b",
+    "verdict_id": "V-f3e104729f8169e45bf0227d",
+    "event_id": 1402,
+    "status": null,
+    "overall": "pass",
+    "findings_count": 4
+  },
+  "handoff_submit": {
+    "request_id": "req-obs003-4ed6f6f4-review-handoff-598c0ab2fc0b",
+    "event_id": 25360,
+    "status": "review",
+    "outcome": "reviewer_pass"
+  },
+  "readback": {
+    "next_action": {
+      "decision": "READY",
+      "action": "REVIEW",
+      "lifecycle_status": "review",
+      "workflow_status": "review_pending",
+      "current_role": "reviewer",
+      "next_role": "reviewer",
+      "step_id": null,
+      "review": {
+        "state": "pending"
+      }
+    },
+    "governance": {
+      "lifecycle_status": "review",
+      "workflow_status": "review_pending",
+      "current_role": "reviewer",
+      "next_role": "reviewer",
+      "reviewers": null,
+      "verdicts": null,
+      "review_input_snapshot": null
+    }
+  },
+  "lease_release": {
+    "lease_id": "L-a4146f6efc38bf8e",
+    "status": "released",
+    "released": true
+  }
+}

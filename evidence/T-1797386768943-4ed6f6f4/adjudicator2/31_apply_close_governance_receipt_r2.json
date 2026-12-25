@@ -1,0 +1,122 @@
+{
+  "dispatch_id": "REQ15-OBS003-R1-FOLLOWUP-4ed6f6f4",
+  "round": "R2-governance-chain-fix",
+  "task_id": "T-1797386768943-4ed6f6f4",
+  "step_id": "S-1797386768955-4f9582a4",
+  "identity": {
+    "agent_id": "wb-adj2-obs003-4ed6f6f4",
+    "agent_instance_id": "inst-wb-adj2-obs003-4ed6f6f4-20261225",
+    "session_id": "sess-wb-adj2-obs003-4ed6f6f4-20261225-c9651d32",
+    "model_id": "custom-local:Sage-S2.1-Flash",
+    "role": "adjudicator"
+  },
+  "r2_reviewer_agent_id": "wb-review2-obs003-4ed6f6f4",
+  "r2_verdict_id": "V-c675ae23ac03ec06394545df",
+  "r2_reviewer_pass_event": 25382,
+  "first_round_failure": "E_REVIEW_CHAIN_AMBIGUOUS：首轮 reviewer_pass(event 25360) 后两条 adjudicator_accepted 并存（event 25372 step_id=null、event 25379 step_id 对齐）；daemon 无作废/修正入口，经主理人批准按方案 A 追加式修复",
+  "register": {
+    "agent_id": "wb-adj2-obs003-4ed6f6f4",
+    "agent_instance_id": "inst-wb-adj2-obs003-4ed6f6f4-20261225",
+    "session_id": "sess-wb-adj2-obs003-4ed6f6f4-20261225-c9651d32",
+    "role": "adjudicator",
+    "status": "registered"
+  },
+  "pre_adjudicate_readback": {
+    "decision": "READY",
+    "action": "ADJUDICATE",
+    "required_role": "adjudicator",
+    "lease_role": "reviewer",
+    "review_state": "passed",
+    "verdict_id": "V-c675ae23ac03ec06394545df",
+    "lifecycle_status": "review",
+    "workflow_status": "adjudication_pending",
+    "inbound_handoff": "reviewer_pass"
+  },
+  "lease_acquire_adj": {
+    "lease_id": "L-40983fb71fc6cb52",
+    "role": "adjudicator",
+    "fencing_counter": 3,
+    "expires_at": 1798220415.0
+  },
+  "snapshot_id": "e1edc9a198a73205",
+  "accepted_submit": {
+    "request_id": "req-obs003-4ed6f6f4-r2-adj-accepted-0830d9054ceb",
+    "event_id": 25393,
+    "status": "review",
+    "outcome": "adjudicator_accepted",
+    "step_id": "S-1797386768955-4f9582a4",
+    "after_reviewer_pass_event": 25382
+  },
+  "post_accepted_readback": {
+    "inbound_handoff": "adjudicator_accepted",
+    "inbound_handoff_event_id": "he-6f57e3b7bf57eb2b6c7a15fd",
+    "inbound_request_id": "req-obs003-4ed6f6f4-r2-adj-accepted-0830d9054ceb",
+    "inbound_step_id": "S-1797386768955-4f9582a4",
+    "workflow_status": "review_pending"
+  },
+  "lease_release_adj": {
+    "lease_id": "L-40983fb71fc6cb52",
+    "status": "released",
+    "released": true
+  },
+  "pre_apply_authorization": {
+    "lease_role": "reviewer"
+  },
+  "lease_acquire_reviewer": {
+    "lease_id": "L-204003ef642bd9d7",
+    "role": "reviewer",
+    "fencing_counter": 5,
+    "expires_at": 1798220417.0
+  },
+  "apply_submit": {
+    "request_id": "req-obs003-4ed6f6f4-r2-adj-apply-851cfc597ef5",
+    "event_id": null,
+    "status": "applied",
+    "lifecycle_status": null,
+    "workflow_status": null
+  },
+  "post_apply_readback": {
+    "decision": "WAITING",
+    "action": "WAIT",
+    "lifecycle_status": "applied",
+    "workflow_status": "applied_pending_close",
+    "current_role": "reviewer",
+    "next_role": null
+  },
+  "close_submit": {
+    "request_id": "req-obs003-4ed6f6f4-r2-adj-close-83531007547d",
+    "event_id": null,
+    "status": "closed",
+    "lifecycle_status": null,
+    "workflow_status": null
+  },
+  "final_readback": {
+    "next_action": {
+      "decision": "COMPLETE",
+      "action": "NONE",
+      "lifecycle_status": "closed",
+      "workflow_status": "completed",
+      "current_role": null,
+      "next_role": "complete",
+      "review": {
+        "state": "not_in_review"
+      }
+    },
+    "governance": {
+      "lifecycle_status": "closed",
+      "workflow_status": "completed",
+      "current_role": null,
+      "next_role": "complete"
+    }
+  },
+  "terminal_condition": {
+    "lifecycle_status": "closed",
+    "workflow_status": "completed"
+  },
+  "terminal_confirmed": true,
+  "lease_release_reviewer": {
+    "lease_id": "L-204003ef642bd9d7",
+    "status": "released",
+    "released": true
+  }
+}

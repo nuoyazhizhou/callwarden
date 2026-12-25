@@ -1,0 +1,7 @@
+{
+  "agent_id": "wb-adj-obs003-4ed6f6f4",
+  "agent_instance_id": "inst-wb-adj-obs003-4ed6f6f4-20261225",
+  "session_id": "sess-wb-adj-obs003-4ed6f6f4-20261225-b3321ba7",
+  "role": "adjudicator",
+  "status": "registered"
+}

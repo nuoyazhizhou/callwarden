@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "dispatch_id": "REQ15-OBS003-R1-FOLLOWUP-4ed6f6f4",
+  "task_id": "T-1797386768943-4ed6f6f4",
+  "step_id": null,
+  "identity": {
+    "agent_id": "wb-adj-obs003-4ed6f6f4",
+    "agent_instance_id": "inst-wb-adj-obs003-4ed6f6f4-20261225",
+    "session_id": "sess-wb-adj-obs003-4ed6f6f4-20261225-b3321ba7",
+    "model_id": "custom-local:Sage-S2.1-Flash",
+    "role": "adjudicator"
+  },
+  "conclusion": "ACCEPT",
+  "candidate_head": "a03632162a3c15d58d62ff1aa026b27c4788c6ba",
+  "target_file": "tests/test_architecture_doc.py",
+  "target_sha256_crlf": "a75893c609cc110176973a73c81494fd035e569d108be80aa76aeafc095106f1",
+  "target_sha256_lf": "e65462953d5e1c99883b0e0c7b49f9bb07f55e8b578c264f892228594cb2fd1f",
+  "files": [
+    {
+      "name": "01_adjudication_review.md",
+      "size": 7909,
+      "sha256": "06b9a9354b4fb813e39006ea8b373eb14198bd494cc7da772b2918ff77ddf281"
+    },
+    {
+      "name": "10_register_identity.py",
+      "size": 1802,
+      "sha256": "94864babf38c3699950c31dc277d87d9fc60a891a56a9b7ef6d5f572f40a0cf1"
+    },
+    {
+      "name": "11_register_receipt.txt",
+      "size": 229,
+      "sha256": "bec829c4666ef8805d5ade257d9d6c2e0fe156ce0291db774d39cb9905b4ea85"
+    }
+  ]
+}

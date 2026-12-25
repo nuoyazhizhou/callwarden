@@ -1,0 +1,131 @@
+{
+  "meta": {
+    "run_revision": "52c7073c63842886839e4a545ad5461aec7354ab",
+    "base_revision": "fc5c542de6a7ac4de0edff89e46ed5b4e96ac0dc",
+    "tester_tree": "C:/Users/wanpi/.codex/worktrees/r6-70a50884-tester/callwarden",
+    "daemon_binary": "C:/git_work/callwarden/rust_ext/target/release/cw-daemon.exe",
+    "daemon_binary_sha256": "beddc2154bea9c20a213ec235bfab49bf9021c8cbec13e5230e6d254ba12e857",
+    "binary_note": "canonical 主仓 release 产物（基线 fc5c542d 构建）；候选 Rust diff 仅 route_matrix 镜像行，task.handoff handler 零改动",
+    "started_at": "2026-12-25 07:09:52 -0800",
+    "endpoint": "https://127.0.0.1:14244",
+    "daemon_pid": 16712,
+    "finished_at": "2026-12-25 07:10:00 -0800"
+  },
+  "steps": [
+    {
+      "step": "workspace_authority",
+      "ok": true,
+      "detail": "workspace_id=1 instance=74e854a12defc425"
+    },
+    {
+      "step": "snapshot_publish",
+      "ok": true,
+      "detail": "snapshot_id=873c18db28c4fd64"
+    },
+    {
+      "step": "agent_register",
+      "ok": true,
+      "detail": "agent_id=wb-tester-r6-70a50884 session=sess-wb-tester-r6-70a50884-20261225-76622ac9 model=claude-opus-4-5-20261218 resp_status=registered"
+    },
+    {
+      "step": "create_claim_report",
+      "ok": true,
+      "detail": "task_id=T-R6-TESTER-ecf1cf23 step_id=S-1798211394137-529da474 report_request_id=req-r6-tester-report-abb5cfe1a39e status=review"
+    },
+    {
+      "step": "lease_acquire",
+      "ok": true,
+      "detail": "role=executor fencing_counter=1 token_len=64"
+    },
+    {
+      "step": "positive_mcp_task_handoff",
+      "ok": false,
+      "detail": "raised ToolError: <no-code>: ToolError"
+    },
+    {
+      "step": "positive_event_ledger",
+      "ok": false,
+      "detail": "events=7 handoff_events=0 status_after=review"
+    },
+    {
+      "step": "negative_missing_lease",
+      "ok": false,
+      "detail": "mcp_code=<no-code>: ToolError rpc_code=E_HTTP_DAEMON_UNAVAILABLE match=False"
+    },
+    {
+      "step": "negative_invalid_fencing",
+      "ok": false,
+      "detail": "mcp_code=<no-code>: ToolError rpc_code=E_HTTP_DAEMON_UNAVAILABLE match=False"
+    },
+    {
+      "step": "negative_zero_mutation",
+      "ok": true,
+      "detail": "status=review events=7"
+    }
+  ],
+  "positive": {
+    "path": "FastMCP in-memory call_tool('task_handoff')",
+    "request_id": "req-r6-tester-handoff-53c4e500cb8e",
+    "raised": "ToolError",
+    "code": "<no-code>: ToolError",
+    "elapsed_s": 0.003,
+    "detail": "Unknown tool: task_handoff",
+    "event_count_total": 7,
+    "handoff_events": [],
+    "status_after_handoff": "review"
+  },
+  "negatives": {
+    "missing_lease": {
+      "desc": "缺 lease_token（空串）+ fencing_counter=0",
+      "mcp": {
+        "raised": "ToolError",
+        "code": "<no-code>: ToolError",
+        "detail": "Unknown tool: task_handoff"
+      },
+      "rpc": {
+        "raised": "DaemonUnavailableError",
+        "code": "E_HTTP_DAEMON_UNAVAILABLE",
+        "detail": "E_HTTP_DAEMON_UNAVAILABLE: daemon RPC 调用失败 (task.handoff): E_HTTP_DAEMON_UNAVAILABLE: daemon 自愈失败（ensure/spawn 均未就绪），method=task.handoff（fail-closed，不回退本地 SQLite）"
+      },
+      "code_match": false
+    },
+    "invalid_fencing": {
+      "desc": "真实 lease_token + 无效 fencing_counter=1000",
+      "mcp": {
+        "raised": "ToolError",
+        "code": "<no-code>: ToolError",
+        "detail": "Unknown tool: task_handoff"
+      },
+      "rpc": {
+        "raised": "DaemonUnavailableError",
+        "code": "E_HTTP_DAEMON_UNAVAILABLE",
+        "detail": "E_HTTP_DAEMON_UNAVAILABLE: daemon RPC 调用失败 (task.handoff): E_HTTP_DAEMON_UNAVAILABLE: daemon 自愈失败（ensure/spawn 均未就绪），method=task.handoff（fail-closed，不回退本地 SQLite）"
+      },
+      "code_match": false
+    },
+    "zero_mutation_check": {
+      "status_after_neg": "review",
+      "status_unchanged": true,
+      "event_count_after_neg": 7,
+      "event_count_unchanged": true
+    }
+  },
+  "cleanup": {
+    "daemon_pid": 16712,
+    "terminate_rc": 1,
+    "poll_after": 1,
+    "confirmed_dead": true,
+    "data_root_archive": "C:/Users/wanpi/req15-r6-impl-20261225/evidence/T-1797389604188-70a50884/tester\\daemon_data_root_archive",
+    "data_root_original": "C:\\Users\\wanpi\\AppData\\Local\\Temp\\cw_r6_tester_b0_adw58"
+  },
+  "lease": {
+    "lease_id": "L-6aa8c33c8a2d1a45",
+    "task_id": "T-R6-TESTER-ecf1cf23",
+    "role": "executor",
+    "token": "[REDACTED len=64 sha256=dff5b4acf3d1]",
+    "fencing_counter": 1,
+    "acquired_at": 1798211394.0,
+    "expires_at": 1798214994.0
+  },
+  "lease_release": "released"
+}

@@ -1,0 +1,103 @@
+{
+  "version": 3,
+  "dispatch_id": "REQ15-OBS003-R1-FOLLOWUP-4ed6f6f4",
+  "task_id": "T-1797386768943-4ed6f6f4",
+  "previous_manifest": {
+    "name": "11_evidence_manifest_v2.json",
+    "sha256": "d381e883037a5101367949170e615ab732b7d8c4231518ab65c28a1ce56dd82d"
+  },
+  "note": "增量最终清单：包含步骤#1 report 后的提交复核与最终摘要，不覆盖 daemon 已绑定的 v2 清单",
+  "candidate_head": "a03632162a3c15d58d62ff1aa026b27c4788c6ba",
+  "files": [
+    {
+      "name": "01_preflight_notes.md",
+      "size": 3628,
+      "sha256": "196a668ca44abe9ff4fe33d04ee6bb81b0337057ea7c2fafecb1a65a92295ee2"
+    },
+    {
+      "name": "02_baseline_pytest.log",
+      "size": 293,
+      "sha256": "33ccb95ed9761549e3606dad95cc728f13c25d4db136203542da1ec371840f20"
+    },
+    {
+      "name": "03_replacement_block.py",
+      "size": 10495,
+      "sha256": "d9a3767c5ed2006bb33477a36fa6d285dd104af5181cfdcbf873be6ebbab3b55"
+    },
+    {
+      "name": "03b_stage.py",
+      "size": 1365,
+      "sha256": "a341b802e09df017a4d41814fe72947730a709208c2491b328685986153a11b0"
+    },
+    {
+      "name": "03c_precheck.py",
+      "size": 947,
+      "sha256": "a63012b0d78ecc76255921a5f5592295f8e272889140e1821390a5d0e9cd8ddb"
+    },
+    {
+      "name": "04_staged_diff.patch",
+      "size": 11836,
+      "sha256": "6dadd78ff69a21414b8b9643055e455868ae476a047de526cff2652ac0cccef6"
+    },
+    {
+      "name": "04_staged_test_architecture_doc.py",
+      "size": 31598,
+      "sha256": "a75893c609cc110176973a73c81494fd035e569d108be80aa76aeafc095106f1"
+    },
+    {
+      "name": "05_controller.py",
+      "size": 13407,
+      "sha256": "6e3e4e38a9cdbaa2e2f4a810b2a3def69256ab79bcbb100bd6358e7a80b66b44"
+    },
+    {
+      "name": "05b_negative_red_probe.py",
+      "size": 3020,
+      "sha256": "46216f3caac2e9d8ac849694dbd2f1f25b1ed12ad73520723d827ee8aa723633"
+    },
+    {
+      "name": "06_positive_pytest.log",
+      "size": 290,
+      "sha256": "c567b93486ea9424c79a26668a55ebe53de03705682feca32fb863a5a20a132f"
+    },
+    {
+      "name": "07_negative_mutation_red.log",
+      "size": 2419,
+      "sha256": "5887b9de466a2adce8ad545f54e801707ad30f015a42d18a88c17769d8772efc"
+    },
+    {
+      "name": "08_claim_report_receipt.json",
+      "size": 2545,
+      "sha256": "7b65abe0a1daaffb43cb56117a9270b40dfed9669fe71c7f15a94da1079bb721"
+    },
+    {
+      "name": "09_evidence_manifest.json",
+      "size": 3045,
+      "sha256": "c8fb254d50e124995ec38dff61db010655e0783d5a8ae921dc6963a3513ebb37"
+    },
+    {
+      "name": "10_recovery_receipt.json",
+      "size": 2319,
+      "sha256": "21e6a0cd2318b47a905ecf54d62bc602a8b87a47e0d4892253b85c4a07f509fc"
+    },
+    {
+      "name": "11_evidence_manifest_v2.json",
+      "size": 4056,
+      "sha256": "d381e883037a5101367949170e615ab732b7d8c4231518ab65c28a1ce56dd82d"
+    },
+    {
+      "name": "12_recovery_report.py",
+      "size": 10472,
+      "sha256": "b00443b51b7f9f188a344c54fc4a1baf8a8c4f3f2d1352461bb6a2f66d61fbdc"
+    },
+    {
+      "name": "13_final_commit_verification.log",
+      "size": 276,
+      "sha256": "5bb235240538ca7787e60e997a1cae58e80343dfc824692064fa0ae0a5c34a06"
+    },
+    {
+      "name": "14_final_summary.md",
+      "size": 4852,
+      "sha256": "e303dd63a0647860b6636e0d9ca1d0b4fdbbfcc3254cea91a57872a9f4aca5a8"
+    }
+  ]
+}

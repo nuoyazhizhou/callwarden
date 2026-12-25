@@ -1,0 +1,122 @@
+{
+  "dispatch_id": "REQ15-OBS003-R1-FOLLOWUP-4ed6f6f4",
+  "round": "R2-governance-chain-fix",
+  "task_id": "T-1797386768943-4ed6f6f4",
+  "step_id": "S-1797386768955-4f9582a4",
+  "identity": {
+    "agent_id": "wb-review2-obs003-4ed6f6f4",
+    "agent_instance_id": "inst-wb-review2-obs003-4ed6f6f4-20261225",
+    "session_id": "sess-wb-review2-obs003-4ed6f6f4-20261225-f5a95645",
+    "model_id": "custom-local:Sage-S2.1-Flash",
+    "role": "reviewer"
+  },
+  "evidence_manifest": {
+    "path": "evidence/T-1797386768943-4ed6f6f4/reviewer2/05_reviewer_evidence_manifest_r2.json",
+    "sha256": "6f32633d9fb2d2cb37e67e198229f14f1e97e4cd17131402f95c1b2501790f0c",
+    "tree_outside_master": "C:\\Users\\wanpi\\obs003-4ed6f6f4\\evidence\\T-1797386768943-4ed6f6f4\\reviewer2\\05_reviewer_evidence_manifest_r2.json",
+    "canonical_copy": "C:\\git_work\\callwarden\\evidence\\T-1797386768943-4ed6f6f4\\reviewer2\\05_reviewer_evidence_manifest_r2.json",
+    "files": 5
+  },
+  "snapshot_id": "e1edc9a198a73205",
+  "view_manifest_hash": "7f0c432516d73effd87188de53d9d1e3fd92b1f562d3ee00e238617e4b417af0",
+  "register": {
+    "agent_id": "wb-review2-obs003-4ed6f6f4",
+    "agent_instance_id": "inst-wb-review2-obs003-4ed6f6f4-20261225",
+    "session_id": "sess-wb-review2-obs003-4ed6f6f4-20261225-f5a95645",
+    "role": "reviewer",
+    "status": "registered"
+  },
+  "lease_acquire": {
+    "lease_id": "L-833d00b701ff240b",
+    "role": "reviewer",
+    "fencing_counter": 4,
+    "expires_at": 1798219684.0
+  },
+  "verdict_submit": {
+    "request_id": "req-obs003-4ed6f6f4-r2-review-verdict-49fea608ec09",
+    "verdict_id": "V-c675ae23ac03ec06394545df",
+    "event_id": 1404,
+    "status": null,
+    "overall": "pass",
+    "findings_count": 4
+  },
+  "handoff_submit": {
+    "request_id": "req-obs003-4ed6f6f4-r2-review-handoff-c60960ffaa62",
+    "event_id": 25382,
+    "status": "review",
+    "outcome": "reviewer_pass"
+  },
+  "readback": {
+    "next_action": {
+      "decision": "READY",
+      "action": "REVIEW",
+      "lifecycle_status": "review",
+      "workflow_status": "review_pending",
+      "current_role": "reviewer",
+      "next_role": "reviewer",
+      "step_id": null,
+      "review": {
+        "state": "pending"
+      }
+    },
+    "governance": {
+      "lifecycle_status": "review",
+      "workflow_status": "review_pending",
+      "current_role": "reviewer",
+      "next_role": "reviewer",
+      "reviewers": null,
+      "verdicts": null,
+      "review_input_snapshot": null
+    }
+  },
+  "error": "AssertionError: workflow_status 投影不符：['review_pending', 'review_pending']（预期 adjudication_pending）",
+  "lease_release": {
+    "lease_id": "L-833d00b701ff240b",
+    "status": "released",
+    "released": true
+  },
+  "readback_recheck": {
+    "note": "控制器运行中读回（task.next_action/task.status）返回陈旧投影 review_pending/reviewer/pending，按派工单硬线停止并如实记录；随后独立只读复核确认投影已收敛为预期值。",
+    "next_action": {
+      "decision": "READY",
+      "action": "ADJUDICATE",
+      "lifecycle_status": "review",
+      "workflow_status": "adjudication_pending",
+      "current_role": "adjudicator",
+      "next_role": "adjudicator",
+      "step_id": null,
+      "review": {
+        "state": "passed",
+        "verdict_id": "V-c675ae23ac03ec06394545df",
+        "findings_count": 4
+      }
+    },
+    "governance": {
+      "workflow_status": "adjudication_pending",
+      "current_role": "adjudicator",
+      "next_role": "adjudicator",
+      "next_action": "adjudicate_current_verdict",
+      "decision": "READY",
+      "action": "ADJUDICATE"
+    },
+    "review": {
+      "state": "passed",
+      "verdict_id": "V-c675ae23ac03ec06394545df",
+      "findings_count": 4
+    },
+    "expected": {
+      "workflow_status": "adjudication_pending",
+      "current_role": "adjudicator",
+      "review_state": "passed",
+      "review_verdict_id": "V-c675ae23ac03ec06394545df"
+    },
+    "match": true,
+    "outcome_sequence_observed": [
+      "reviewer_pass",
+      "reviewer_pass",
+      "adjudicator_accepted",
+      "adjudicator_accepted",
+      "reviewer_pass(R2 本轮 event_id=25382)"
+    ]
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "dispatch_id": "REQ15-OBS003-R1-FOLLOWUP-4ed6f6f4",
+  "task_id": "T-1797386768943-4ed6f6f4",
+  "step_id": null,
+  "identity": {
+    "agent_id": "wb-adj-obs003-4ed6f6f4",
+    "agent_instance_id": "inst-wb-adj-obs003-4ed6f6f4-20261225",
+    "session_id": "sess-wb-adj-obs003-4ed6f6f4-20261225-b3321ba7",
+    "model_id": "custom-local:Sage-S2.1-Flash",
+    "role": "adjudicator"
+  },
+  "reviewer_agent_id": "wb-review-obs003-4ed6f6f4",
+  "first_apply_error": "E_REVIEW_CHAIN_STEP_MISMATCH: reviewer_pass(step_id=S-1797386768955-4f9582a4) 与 adjudicator_accepted(step_id=null) 不一致；补交 step_id 对齐的 accepted handoff 后重跑 apply/close（append-only，旧事件保留）",
+  "prior_adjudicator_accepted": {
+    "handoff_event_id": "he-b7ef3bef5b6119a12876bc56",
+    "request_id": "req-obs003-4ed6f6f4-adj-handoff-edd912f5f050",
+    "event_id": 25372
+  },
+  "register": {
+    "agent_id": "wb-adj-obs003-4ed6f6f4",
+    "agent_instance_id": "inst-wb-adj-obs003-4ed6f6f4-20261225",
+    "session_id": "sess-wb-adj-obs003-4ed6f6f4-20261225-b3321ba7",
+    "role": "adjudicator",
+    "status": "registered"
+  },
+  "pre_apply_readback": {
+    "action": "ADJUDICATE",
+    "decision": "READY",
+    "required_role": "adjudicator",
+    "lease_role": "reviewer",
+    "review_state": "passed",
+    "verdict_id": "V-f3e104729f8169e45bf0227d",
+    "lifecycle_status": "review",
+    "workflow_status": "adjudication_pending",
+    "inbound_handoff": "adjudicator_accepted"
+  },
+  "lease_acquire_adj": {
+    "lease_id": "L-a39918aefeda992e",
+    "role": "adjudicator",
+    "fencing_counter": 2,
+    "expires_at": 1798217499.0
+  },
+  "snapshot_id": "e1edc9a198a73205",
+  "handoff2_submit": {
+    "request_id": "req-obs003-4ed6f6f4-adj-handoff2-9f61c8696363",
+    "event_id": 25379,
+    "status": "review",
+    "outcome": "adjudicator_accepted",
+    "step_id": "S-1797386768955-4f9582a4"
+  },
+  "post_handoff2_readback": {
+    "inbound_handoff": "adjudicator_accepted",
+    "inbound_handoff_event_id": "he-80a7727b2b53f13543d026b5",
+    "inbound_request_id": "req-obs003-4ed6f6f4-adj-handoff2-9f61c8696363",
+    "inbound_step_id": "S-1797386768955-4f9582a4",
+    "workflow_status": "review_pending"
+  },
+  "lease_release_adj": {
+    "lease_id": "L-a39918aefeda992e",
+    "status": "released",
+    "released": true
+  },
+  "lease_acquire_reviewer": {
+    "lease_id": "L-a6d7177eeb925fe5",
+    "role": "reviewer",
+    "fencing_counter": 3,
+    "expires_at": 1798217501.0
+  },
+  "error": "DaemonRemoteError: E_REVIEW_CHAIN_AMBIGUOUS: 任务 T-1797386768943-4ed6f6f4 的 reviewer_pass 交接之后存在多条 adjudicator_accepted，链歧义（重试须复用原 request_id）",
+  "terminal_confirmed": false,
+  "lease_release_reviewer": {
+    "lease_id": "L-a6d7177eeb925fe5",
+    "status": "released",
+    "released": true
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "dispatch_id": "REQ15-OBS003-R1-FOLLOWUP-4ed6f6f4",
+  "task_id": "T-1797386768943-4ed6f6f4",
+  "step_id": "S-1797386768955-4f9582a4",
+  "identity": {
+    "agent_id": "wb-review-obs003-4ed6f6f4",
+    "agent_instance_id": "inst-wb-review-obs003-4ed6f6f4-20261225",
+    "session_id": "sess-wb-review-obs003-4ed6f6f4-20261225-9d3b71c2",
+    "model_id": "Tencent Hunyuan Hy",
+    "role": "reviewer"
+  },
+  "conclusion": "PASS",
+  "candidate_head": "a03632162a3c15d58d62ff1aa026b27c4788c6ba",
+  "target_file": "tests/test_architecture_doc.py",
+  "target_sha256_crlf": "a75893c609cc110176973a73c81494fd035e569d108be80aa76aeafc095106f1",
+  "target_sha256_lf": "e65462953d5e1c99883b0e0c7b49f9bb07f55e8b578c264f892228594cb2fd1f",
+  "files": [
+    {
+      "name": "01_independent_red_probe.py",
+      "size": 3072,
+      "sha256": "c29071322f48e398b3a9a19ba0243d455d0848641f47ba04b403118acf977d04"
+    },
+    {
+      "name": "02_independent_red_probe.log",
+      "size": 2670,
+      "sha256": "e987b4586f54e8c556760fab7822fb8c2e8445e632905037d5dcd0921a790e9c"
+    },
+    {
+      "name": "03_independent_pytest.log",
+      "size": 298,
+      "sha256": "e3215a1825eb862abadd81116fd217d285bbcc7e9e8db48855a94faf40d789e6"
+    },
+    {
+      "name": "04_reviewer_report.md",
+      "size": 11372,
+      "sha256": "63f12f73d28a3e5fd7455faf127bc590a77c413d89b7a0ea71bcc6f18838aef7"
+    }
+  ]
+}

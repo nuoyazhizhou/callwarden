@@ -1,0 +1,66 @@
+R2 独立 Adjudicator 核验原始输出（2026-12-25，wb-adj2-obs003-4ed6f6f4）
+================================================================
+
+[1] cw task show T-1797386768943-4ed6f6f4（节选）
+  Status: review
+  lifecycle_status: review
+  workflow_status: adjudication_pending
+  current_role: adjudicator
+  next_role: adjudicator
+  next_action: adjudicate_current_verdict
+  review: passed verdict=V-c675ae23ac03ec06394545df findings=4
+
+[2] 候选树 git 核验（C:/Users/wanpi/.codex/worktrees/obs003-4ed6f6f4/callwarden）
+  $ git rev-parse HEAD
+  a03632162a3c15d58d62ff1aa026b27c4788c6ba
+  $ git rev-parse HEAD~1
+  fc5c542de6a7ac4de0edff89e46ed5b4e96ac0dc
+  $ git status --porcelain
+  （零输出）
+  $ git diff --stat fc5c542d..a0363216
+   tests/test_architecture_doc.py | 220 ++++++++++++++++++++++++++++++++++++++---
+   1 file changed, 207 insertions(+), 13 deletions(-)
+  $ git diff --name-only fc5c542d..a0363216
+  tests/test_architecture_doc.py
+
+[3] 冻结文件内容 SHA-256 双口径（git show a0363216:tests/test_architecture_doc.py）
+  blob 直出（LF）：30914 bytes，sha256=e65462953d5e1c99883b0e0c7b49f9bb07f55e8b578c264f892228594cb2fd1f
+  LF→CRLF 转换后：31598 bytes，sha256=a75893c609cc110176973a73c81494fd035e569d108be80aa76aeafc095106f1
+  与派工单冻结值逐字节一致。
+
+[4] R2 评审证据（C:/Users/wanpi/obs003-4ed6f6f4/evidence/T-1797386768943-4ed6f6f4/reviewer2/）
+  02_pytest_r2.log 末行：21 passed in 0.65s
+  04_negative_mutation_red_r2.log：ALL_R2_NEGATIVE_CASES_RED: 6/6
+    R2_1 裸数字无结构 -> AssertionError（缺标题）
+    R2_2 主声明 MCP 数 243->242 -> AssertionError（声明 242 与求和 243 不一致）
+    R2_3 表格 MCP 单元格改「—」 -> AssertionError（求和 227）
+    R2_4 旁证声明 243->250 -> AssertionError（第 5 处与主声明失配）
+    R2_5 表格行号跳号 -> AssertionError（行号不连续 [1,3,3,...]）
+    R2_6 删除主分类标题 -> AssertionError（缺标题）
+    UNCAUGHT RED PROBE (R2_2)：真实 traceback 冒泡至 tests/test_architecture_doc.py L533 assert declared_mcp == mcp_sum，Exit=1
+  05_reviewer_evidence_manifest_r2.json
+    主本 sha256=6f32633d9fb2d2cb37e67e198229f14f1e97e4cd17131402f95c1b2501790f0c
+    可信根副本 sha256=6f32633d9fb2d2cb37e67e198229f14f1e97e4cd17131402f95c1b2501790f0c
+    cmp 主本 vs 可信根副本：BYTE_IDENTICAL
+    conclusion=PASS；candidate_head=a0363216…；target_sha256_crlf=a75893c6…；target_sha256_lf=e6546295…
+
+[5] 事件账本（C:/Users/wanpi/.callwarden/governance.db 只读）
+  event 25380 verdict_submitted request_id=req-obs003-4ed6f6f4-r2-review-verdict-49fea608ec09
+        payload verdict_id=V-c675ae23ac03ec06394545df phase=blind_first_pass
+  event 25381 evidence_pinned (reviewer2 清单)
+  event 25382 handoff_structured reviewer
+        payload: task_id=T-1797386768943-4ed6f6f4 from_role=reviewer outcome=reviewer_pass
+                 target_role=adjudicator next_role=adjudicator
+                 step_id=S-1797386768955-4f9582a4（对齐）
+                 report_request_id=req-obs003-4ed6f6f4-s1-940c4cce8f52
+                 evidence_path=evidence/T-1797386768943-4ed6f6f4/reviewer2/05_reviewer_evidence_manifest_r2.json
+                 evidence_hash=6f32633d9fb2d2cb37e67e198229f14f1e97e4cd17131402f95c1b2501790f0c
+                 request_id=req-obs003-4ed6f6f4-r2-review-handoff-c60960ffaa62
+  event 25383 assignment_queued adjudicator source_event_id=25382 step_id=S-1797386768955-4f9582a4
+  => 25382 之后仅 25383 一条，无任何 adjudicator_accepted。
+  旧 accepted（首轮，均位于 25380 之前）：event 25372（step_id=null）、event 25379（step_id 对齐），保留不覆盖。
+
+[6] R2 verdict（task_verdict_events id=1404）
+  verdict_id=V-c675ae23ac03ec06394545df overall=pass phase=blind_first_pass
+  step_id=S-1797386768955-4f9582a4 workspace_id=1
+  findings=4：F1 warn/planner、F2 warn/executor、F3 info/executor、F4 info/planner，均非阻断

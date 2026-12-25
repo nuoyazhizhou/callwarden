@@ -1,0 +1,67 @@
+{
+  "dispatch_id": "REQ15-OBS003-R1-FOLLOWUP-4ed6f6f4",
+  "task_id": "T-1797386768943-4ed6f6f4",
+  "identity": {
+    "agent_id": "wb-exec-obs003-4ed6f6f4",
+    "agent_instance_id": "inst-wb-exec-obs003-4ed6f6f4-20261225",
+    "session_id": "sess-wb-exec-obs003-4ed6f6f4-20261225-7f3a9c",
+    "model_id": "Tencent Hunyuan Hy",
+    "role": "executor"
+  },
+  "register": {
+    "agent_id": "wb-exec-obs003-4ed6f6f4",
+    "agent_instance_id": "inst-wb-exec-obs003-4ed6f6f4-20261225",
+    "session_id": "sess-wb-exec-obs003-4ed6f6f4-20261225-7f3a9c",
+    "role": "executor",
+    "status": "registered"
+  },
+  "lease_acquire": {
+    "lease_id": "L-b5ca193df88f419f",
+    "role": "executor",
+    "fencing_counter": 1,
+    "expires_at": 1798214098.0
+  },
+  "claim_step0": {
+    "task_id": "T-1797386768943-4ed6f6f4",
+    "step_id": "S-1797386768955-4f9435d4",
+    "step_index": 0,
+    "status": "in_progress",
+    "action": "fix",
+    "target_file": "tests/test_architecture_doc.py",
+    "request_id": null
+  },
+  "file_change": {
+    "file_path": "tests/test_architecture_doc.py",
+    "hash_before": "c9a6fc39c433ac13efa79a39695c2baffcd6a091ee509ebaf3603d9f3bc75436",
+    "hash_after": "a75893c609cc110176973a73c81494fd035e569d108be80aa76aeafc095106f1"
+  },
+  "snapshot_step0": "e66fb017e64f6344",
+  "evidence_manifest_path": "C:\\Users\\wanpi\\obs003-4ed6f6f4\\evidence\\T-1797386768943-4ed6f6f4\\executor\\09_evidence_manifest.json",
+  "evidence_manifest_hash": "c8fb254d50e124995ec38dff61db010655e0783d5a8ae921dc6963a3513ebb37",
+  "report_step0": {
+    "request_id": "req-obs003-4ed6f6f4-s0-799052587d6a",
+    "status": "in_progress",
+    "snapshot_id": "e66fb017e64f6344"
+  },
+  "lease_renew": {
+    "lease_id": "L-b5ca193df88f419f",
+    "fencing_counter": 1,
+    "expires_at": 1798214112.0
+  },
+  "claim_step1": {
+    "task_id": "T-1797386768943-4ed6f6f4",
+    "step_id": "S-1797386768955-4f9582a4",
+    "step_index": 1,
+    "status": "in_progress",
+    "action": "test",
+    "target_file": "tests/test_architecture_doc.py",
+    "request_id": null
+  },
+  "snapshot_step1": "e66fb017e64f6344",
+  "error": "DaemonRemoteError: E_REVIEW_EVIDENCE_PATH_INVALID: 证据路径违反读取约定（须为可信根下相对路径，禁绝对/盘符/UNC/../反斜杠）: C:\\Users\\wanpi\\obs003-4ed6f6f4\\evidence\\T-1797386768943-4ed6f6f4\\executor\\09_evidence_manifest.json",
+  "lease_release": {
+    "lease_id": "L-b5ca193df88f419f",
+    "status": "released",
+    "released": true
+  }
+}

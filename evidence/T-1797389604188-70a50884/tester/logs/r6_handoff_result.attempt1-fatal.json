@@ -1,0 +1,43 @@
+{
+  "meta": {
+    "run_revision": "52c7073c63842886839e4a545ad5461aec7354ab",
+    "base_revision": "fc5c542de6a7ac4de0edff89e46ed5b4e96ac0dc",
+    "tester_tree": "C:/Users/wanpi/.codex/worktrees/r6-70a50884-tester/callwarden",
+    "daemon_binary": "C:/git_work/callwarden/rust_ext/target/release/cw-daemon.exe",
+    "daemon_binary_sha256": "beddc2154bea9c20a213ec235bfab49bf9021c8cbec13e5230e6d254ba12e857",
+    "binary_note": "canonical 主仓 release 产物（基线 fc5c542d 构建）；候选 Rust diff 仅 route_matrix 镜像行，task.handoff handler 零改动",
+    "started_at": "2026-12-25 07:09:07 -0800",
+    "endpoint": "https://127.0.0.1:13481",
+    "daemon_pid": 48760,
+    "finished_at": "2026-12-25 07:09:10 -0800"
+  },
+  "steps": [
+    {
+      "step": "workspace_authority",
+      "ok": true,
+      "detail": "workspace_id=1 instance=1beeff7f258c34c2"
+    },
+    {
+      "step": "snapshot_publish",
+      "ok": true,
+      "detail": "snapshot_id=6ec6608176f18e15"
+    },
+    {
+      "step": "agent_register",
+      "ok": true,
+      "detail": "agent_id=wb-tester-r6-70a50884 session=sess-wb-tester-r6-70a50884-20261225-fd73962a model=claude-opus-4-5-20261218 resp_status=registered"
+    }
+  ],
+  "positive": null,
+  "negatives": {},
+  "cleanup": {
+    "daemon_pid": 48760,
+    "terminate_rc": 1,
+    "poll_after": 1,
+    "confirmed_dead": true,
+    "data_root_archive": "C:/Users/wanpi/req15-r6-impl-20261225/evidence/T-1797389604188-70a50884/tester\\daemon_data_root_archive",
+    "data_root_original": "C:\\Users\\wanpi\\AppData\\Local\\Temp\\cw_r6_tester_7l7ctuzm"
+  },
+  "fatal": "DaemonRemoteError: E_TASK_CONTRACT_BOOTSTRAP_ROLE_SOURCE: task 缺少 current legacy role contract: adjudicator",
+  "fatal_traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\wanpi\\req15-r6-impl-20261225\\evidence\\T-1797389604188-70a50884\\tester\\scripts\\verify_r6_handoff.py\", line 212, in main\n    client.call(\"task.create\", {\n    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^\n        \"task_id\": task_id,\n        ^^^^^^^^^^^^^^^^^^^\n    ...<5 lines>...\n        \"identity_policy\": \"legacy_identity_v1\",\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    })\n    ^^\n  File \"C:\\git_work\\callwarden\\server\\daemon_client.py\", line 1966, in call\n    return self._handle_response(status, raw, rid, url)\n           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\git_work\\callwarden\\server\\daemon_client.py\", line 2298, in _handle_response\n    raise DaemonRemoteError(str(code), str(message))\ncallwarden.server.daemon_protocol.DaemonRemoteError: E_TASK_CONTRACT_BOOTSTRAP_ROLE_SOURCE: task 缺少 current legacy role contract: adjudicator\n"
+}

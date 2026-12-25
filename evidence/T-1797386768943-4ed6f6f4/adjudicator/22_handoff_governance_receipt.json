@@ -1,0 +1,71 @@
+{
+  "dispatch_id": "REQ15-OBS003-R1-FOLLOWUP-4ed6f6f4",
+  "task_id": "T-1797386768943-4ed6f6f4",
+  "step_id": null,
+  "identity": {
+    "agent_id": "wb-adj-obs003-4ed6f6f4",
+    "agent_instance_id": "inst-wb-adj-obs003-4ed6f6f4-20261225",
+    "session_id": "sess-wb-adj-obs003-4ed6f6f4-20261225-b3321ba7",
+    "model_id": "custom-local:Sage-S2.1-Flash",
+    "role": "adjudicator"
+  },
+  "evidence_manifest": {
+    "path": "evidence/T-1797386768943-4ed6f6f4/adjudicator/21_adjudicator_evidence_manifest.json",
+    "sha256": "5c88aba74471728b023e96bbb43c94cfd4bc15b57f7f098a83301df02e819d2d",
+    "tree_outside_master": "C:\\Users\\wanpi\\obs003-4ed6f6f4\\evidence\\T-1797386768943-4ed6f6f4\\adjudicator\\21_adjudicator_evidence_manifest.json",
+    "canonical_copy": "C:\\git_work\\callwarden\\evidence\\T-1797386768943-4ed6f6f4\\adjudicator\\21_adjudicator_evidence_manifest.json",
+    "files": 3
+  },
+  "register": {
+    "agent_id": "wb-adj-obs003-4ed6f6f4",
+    "agent_instance_id": "inst-wb-adj-obs003-4ed6f6f4-20261225",
+    "session_id": "sess-wb-adj-obs003-4ed6f6f4-20261225-b3321ba7",
+    "role": "adjudicator",
+    "status": "registered"
+  },
+  "pre_mutation_readback": {
+    "action": "ADJUDICATE",
+    "decision": "READY",
+    "required_role": "adjudicator",
+    "lease_role": "reviewer",
+    "review_state": "passed",
+    "verdict_id": "V-f3e104729f8169e45bf0227d",
+    "lifecycle_status": "review",
+    "workflow_status": "adjudication_pending"
+  },
+  "lease_acquire": {
+    "lease_id": "L-56def62564850fe5",
+    "role": "adjudicator",
+    "fencing_counter": 1,
+    "expires_at": 1798217176.0
+  },
+  "snapshot_id": "e1edc9a198a73205",
+  "handoff_submit": {
+    "request_id": "req-obs003-4ed6f6f4-adj-handoff-edd912f5f050",
+    "event_id": 25372,
+    "status": "review",
+    "outcome": "adjudicator_accepted"
+  },
+  "readback": {
+    "next_action": {
+      "decision": "WAITING",
+      "action": "WAIT",
+      "lifecycle_status": "review",
+      "workflow_status": "review_pending",
+      "current_role": "adjudicator",
+      "next_role": null,
+      "step_id": ""
+    },
+    "governance": {
+      "lifecycle_status": "review",
+      "workflow_status": "review_pending",
+      "current_role": "adjudicator",
+      "next_role": null
+    }
+  },
+  "lease_release": {
+    "lease_id": "L-56def62564850fe5",
+    "status": "released",
+    "released": true
+  }
+}

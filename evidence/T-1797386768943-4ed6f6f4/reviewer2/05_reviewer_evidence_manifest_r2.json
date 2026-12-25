@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "round": "R2-governance-chain-fix",
+  "dispatch_id": "REQ15-OBS003-R1-FOLLOWUP-4ed6f6f4",
+  "task_id": "T-1797386768943-4ed6f6f4",
+  "step_id": "S-1797386768955-4f9582a4",
+  "identity": {
+    "agent_id": "wb-review2-obs003-4ed6f6f4",
+    "agent_instance_id": "inst-wb-review2-obs003-4ed6f6f4-20261225",
+    "session_id": "sess-wb-review2-obs003-4ed6f6f4-20261225-f5a95645",
+    "model_id": "custom-local:Sage-S2.1-Flash",
+    "role": "reviewer"
+  },
+  "conclusion": "PASS",
+  "candidate_head": "a03632162a3c15d58d62ff1aa026b27c4788c6ba",
+  "target_file": "tests/test_architecture_doc.py",
+  "target_sha256_crlf": "a75893c609cc110176973a73c81494fd035e569d108be80aa76aeafc095106f1",
+  "target_sha256_lf": "e65462953d5e1c99883b0e0c7b49f9bb07f55e8b578c264f892228594cb2fd1f",
+  "independent_rerun": "21 passed (tests/test_architecture_doc.py, CW_TEST_MODE=1)",
+  "independent_negative_probe": "6/6 mutations red, uncaught traceback confirmed (rc=1)",
+  "files": [
+    {
+      "name": "00_frozen_verification_r2.log",
+      "size": 605,
+      "sha256": "177fe80e5decdbb27a3af6851d094aee2bcc798188207ae84663f93de8c02817"
+    },
+    {
+      "name": "01_review_record_r2.md",
+      "size": 5855,
+      "sha256": "cebcf2b5e10eebb8eeffedca7640b0da4282dde353d54e42c8be18314ff6806b"
+    },
+    {
+      "name": "02_pytest_r2.log",
+      "size": 101,
+      "sha256": "e9c5af2c1de5a892f6ca8f6421637d4a3f89fff8f25052c04434f4f89953ae85"
+    },
+    {
+      "name": "03_independent_red_probe_r2.py",
+      "size": 3397,
+      "sha256": "be505052c50c92252c0342d3e069a482e7c98a914f7ff980fbb64f5617c4b23a"
+    },
+    {
+      "name": "04_negative_mutation_red_r2.log",
+      "size": 2389,
+      "sha256": "5b0b98a1b9dca7975b6920bc2b8101c1401d5ab95683a5fef2a7be368253f8a5"
+    }
+  ]
+}

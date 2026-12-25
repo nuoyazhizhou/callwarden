@@ -1,0 +1,83 @@
+{
+  "dispatch_id": "REQ15-OBS003-R1-FOLLOWUP-4ed6f6f4",
+  "task_id": "T-1797386768943-4ed6f6f4",
+  "step_ids": [
+    "S-1797386768955-4f9435d4",
+    "S-1797386768955-4f9582a4"
+  ],
+  "identity": {
+    "agent_id": "wb-exec-obs003-4ed6f6f4",
+    "agent_instance_id": "inst-wb-exec-obs003-4ed6f6f4-20261225",
+    "session_id": "sess-wb-exec-obs003-4ed6f6f4-20261225-7f3a9c",
+    "model_id": "Tencent Hunyuan Hy",
+    "role": "executor"
+  },
+  "candidate_tree": "C:\\Users\\wanpi\\.codex\\worktrees\\obs003-4ed6f6f4\\callwarden",
+  "target_file": "tests/test_architecture_doc.py",
+  "target_sha256": "a75893c609cc110176973a73c81494fd035e569d108be80aa76aeafc095106f1",
+  "facts": {
+    "mcp_server_py_decorator_count": 0,
+    "server_tools_ast_decorated_count": 257,
+    "architecture_doc_declared_mcp_tools": 243,
+    "architecture_doc_category_table_mcp_sum": 243,
+    "drift_observation": "docs/architecture.md 243 vs server/tools/*.py AST 257（14 个工具历史漂移）；单文件白名单禁止改文档，故如实记录而非放宽断言",
+    "secondary_drift_observation": "docs/architecture.md 主分类段落声明 87 个顶层 CLI 命令，21 主分类表 CLI 列逐行求和为 85；本卡目标仅 MCP 工具数"
+  },
+  "files": [
+    {
+      "name": "01_preflight_notes.md",
+      "size": 3628,
+      "sha256": "196a668ca44abe9ff4fe33d04ee6bb81b0337057ea7c2fafecb1a65a92295ee2"
+    },
+    {
+      "name": "02_baseline_pytest.log",
+      "size": 293,
+      "sha256": "33ccb95ed9761549e3606dad95cc728f13c25d4db136203542da1ec371840f20"
+    },
+    {
+      "name": "03_replacement_block.py",
+      "size": 10495,
+      "sha256": "d9a3767c5ed2006bb33477a36fa6d285dd104af5181cfdcbf873be6ebbab3b55"
+    },
+    {
+      "name": "03b_stage.py",
+      "size": 1365,
+      "sha256": "a341b802e09df017a4d41814fe72947730a709208c2491b328685986153a11b0"
+    },
+    {
+      "name": "03c_precheck.py",
+      "size": 947,
+      "sha256": "a63012b0d78ecc76255921a5f5592295f8e272889140e1821390a5d0e9cd8ddb"
+    },
+    {
+      "name": "04_staged_diff.patch",
+      "size": 11836,
+      "sha256": "6dadd78ff69a21414b8b9643055e455868ae476a047de526cff2652ac0cccef6"
+    },
+    {
+      "name": "04_staged_test_architecture_doc.py",
+      "size": 31598,
+      "sha256": "a75893c609cc110176973a73c81494fd035e569d108be80aa76aeafc095106f1"
+    },
+    {
+      "name": "05_controller.py",
+      "size": 13407,
+      "sha256": "6e3e4e38a9cdbaa2e2f4a810b2a3def69256ab79bcbb100bd6358e7a80b66b44"
+    },
+    {
+      "name": "05b_negative_red_probe.py",
+      "size": 3020,
+      "sha256": "46216f3caac2e9d8ac849694dbd2f1f25b1ed12ad73520723d827ee8aa723633"
+    },
+    {
+      "name": "06_positive_pytest.log",
+      "size": 290,
+      "sha256": "c567b93486ea9424c79a26668a55ebe53de03705682feca32fb863a5a20a132f"
+    },
+    {
+      "name": "07_negative_mutation_red.log",
+      "size": 2419,
+      "sha256": "5887b9de466a2adce8ad545f54e801707ad30f015a42d18a88c17769d8772efc"
+    }
+  ]
+}

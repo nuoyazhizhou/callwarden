@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "round": "R2-governance-chain-fix",
+  "dispatch_id": "REQ15-OBS003-R1-FOLLOWUP-4ed6f6f4",
+  "task_id": "T-1797386768943-4ed6f6f4",
+  "step_id": "S-1797386768955-4f9582a4",
+  "identity": {
+    "agent_id": "wb-adj2-obs003-4ed6f6f4",
+    "agent_instance_id": "inst-wb-adj2-obs003-4ed6f6f4-20261225",
+    "session_id": "sess-wb-adj2-obs003-4ed6f6f4-20261225-c9651d32",
+    "model_id": "custom-local:Sage-S2.1-Flash",
+    "role": "adjudicator"
+  },
+  "conclusion": "ACCEPT",
+  "candidate_head": "a03632162a3c15d58d62ff1aa026b27c4788c6ba",
+  "target_file": "tests/test_architecture_doc.py",
+  "target_sha256_crlf": "a75893c609cc110176973a73c81494fd035e569d108be80aa76aeafc095106f1",
+  "target_sha256_lf": "e65462953d5e1c99883b0e0c7b49f9bb07f55e8b578c264f892228594cb2fd1f",
+  "r2_reviewer_agent_id": "wb-review2-obs003-4ed6f6f4",
+  "r2_verdict_id": "V-c675ae23ac03ec06394545df",
+  "r2_reviewer_pass_event": 25382,
+  "r2_reviewer_pass_evidence_hash": "6f32633d9fb2d2cb37e67e198229f14f1e97e4cd17131402f95c1b2501790f0c",
+  "independent_verification": "daemon projection bound to new verdict; HEAD/status/diff/SHA byte-matched; 21 passed; 6/6 true red + uncaught traceback; no adjudicator_accepted after event 25382; F1-F4 non-blocking",
+  "files": [
+    {
+      "name": "01_adjudication_review_r2.md",
+      "size": 5683,
+      "sha256": "7b19ef64898cbb5a79b964e2ae9058857823776f124f970709ac5230c4868674"
+    },
+    {
+      "name": "02_verification_log_r2.txt",
+      "size": 4003,
+      "sha256": "ce1ac783ba9af33194e968cea3c97774b937f3feaf1fbf98908f2327b7811aab"
+    }
+  ]
+}

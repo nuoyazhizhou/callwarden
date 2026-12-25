@@ -1,0 +1,131 @@
+{
+  "meta": {
+    "run_revision": "52c7073c63842886839e4a545ad5461aec7354ab",
+    "base_revision": "fc5c542de6a7ac4de0edff89e46ed5b4e96ac0dc",
+    "tester_tree": "C:/Users/wanpi/.codex/worktrees/r6-70a50884-tester/callwarden",
+    "daemon_binary": "C:/git_work/callwarden/rust_ext/target/release/cw-daemon.exe",
+    "daemon_binary_sha256": "beddc2154bea9c20a213ec235bfab49bf9021c8cbec13e5230e6d254ba12e857",
+    "binary_note": "canonical 主仓 release 产物（基线 fc5c542d 构建）；候选 Rust diff 仅 route_matrix 镜像行，task.handoff handler 零改动",
+    "started_at": "2026-12-25 07:12:31 -0800",
+    "endpoint": "https://127.0.0.1:6850",
+    "daemon_pid": 55184,
+    "singleton_manifest": "C:\\Users\\wanpi\\AppData\\Local\\Temp\\cw_r6_tester_w1gqml67\\userhome\\.callwarden\\http-daemon.S-1-5-21-1583625257-826939952-3615027596-1001.manifest.json",
+    "finished_at": "2026-12-25 07:12:37 -0800"
+  },
+  "steps": [
+    {
+      "step": "workspace_authority",
+      "ok": true,
+      "detail": "workspace_id=1 instance=66ed10c2a31ead7c"
+    },
+    {
+      "step": "snapshot_publish",
+      "ok": true,
+      "detail": "snapshot_id=84dcd6f64f9830c4"
+    },
+    {
+      "step": "agent_register",
+      "ok": true,
+      "detail": "agent_id=wb-tester-r6-70a50884 session=sess-wb-tester-r6-70a50884-20261225-3d5d2ca9 model=claude-opus-4-5-20261218 resp_status=registered"
+    },
+    {
+      "step": "create_claim_report",
+      "ok": true,
+      "detail": "task_id=T-R6-TESTER-988724db step_id=S-1798211555191-d22dd0b8 report_request_id=req-r6-tester-report-8f2bb3aac82f status=review"
+    },
+    {
+      "step": "lease_acquire",
+      "ok": true,
+      "detail": "role=executor fencing_counter=1 token_len=64"
+    },
+    {
+      "step": "positive_mcp_task_handoff",
+      "ok": true,
+      "detail": "request_id=req-r6-tester-handoff-f0ddd3dc0139 is_error=False"
+    },
+    {
+      "step": "positive_event_ledger",
+      "ok": false,
+      "detail": "events=8 handoff_events=0 status_after=review"
+    },
+    {
+      "step": "negative_missing_lease",
+      "ok": true,
+      "detail": "mcp_code=E_LEASE_REQUIRED rpc_code=E_LEASE_REQUIRED match=True"
+    },
+    {
+      "step": "negative_invalid_fencing",
+      "ok": true,
+      "detail": "mcp_code=E_LEASE_FENCING_STALE rpc_code=E_LEASE_FENCING_STALE match=True"
+    },
+    {
+      "step": "negative_zero_mutation",
+      "ok": true,
+      "detail": "status=review events=8"
+    }
+  ],
+  "positive": {
+    "path": "FastMCP in-memory call_tool('task_handoff')",
+    "request_id": "req-r6-tester-handoff-f0ddd3dc0139",
+    "is_error": false,
+    "elapsed_s": 0.09,
+    "response_text": "{\n  \"task_id\": \"T-R6-TESTER-988724db\",\n  \"status\": \"review\",\n  \"event_id\": 8,\n  \"request_id\": \"req-r6-tester-handoff-f0ddd3dc0139\",\n  \"remediation_step_id\": null,\n  \"replayed\": false,\n  \"completed_assignment_ids\": [],\n  \"assignment_id\": \"A-f7778fab1a9b2b021ae0df6b\"\n}",
+    "event_count_total": 8,
+    "handoff_events": [],
+    "status_after_handoff": "review"
+  },
+  "negatives": {
+    "missing_lease": {
+      "desc": "缺 lease_token（空串）+ fencing_counter=0",
+      "mcp": {
+        "raised": "ToolError",
+        "code": "E_LEASE_REQUIRED",
+        "detail": "Error executing tool task_handoff: E_LEASE_REQUIRED: task.apply/task.close 必须携带完整 reviewer lease 凭证（lease_token + fencing_counter）"
+      },
+      "rpc": {
+        "raised": "DaemonRemoteError",
+        "code": "E_LEASE_REQUIRED",
+        "detail": "E_LEASE_REQUIRED: task.apply/task.close 必须携带完整 reviewer lease 凭证（lease_token + fencing_counter）"
+      },
+      "code_match": true
+    },
+    "invalid_fencing": {
+      "desc": "真实 lease_token + 无效 fencing_counter=1000",
+      "mcp": {
+        "raised": "ToolError",
+        "code": "E_LEASE_FENCING_STALE",
+        "detail": "Error executing tool task_handoff: E_LEASE_FENCING_STALE: fencing counter 1000 != 当前 1；旧持有者写入被拒绝"
+      },
+      "rpc": {
+        "raised": "DaemonRemoteError",
+        "code": "E_LEASE_FENCING_STALE",
+        "detail": "E_LEASE_FENCING_STALE: fencing counter 1000 != 当前 1；旧持有者写入被拒绝"
+      },
+      "code_match": true
+    },
+    "zero_mutation_check": {
+      "status_after_neg": "review",
+      "status_unchanged": true,
+      "event_count_after_neg": 8,
+      "event_count_unchanged": true
+    }
+  },
+  "cleanup": {
+    "daemon_pid": 55184,
+    "terminate_rc": 1,
+    "poll_after": 1,
+    "confirmed_dead": true,
+    "data_root_archive": "C:/Users/wanpi/req15-r6-impl-20261225/evidence/T-1797389604188-70a50884/tester\\daemon_data_root_archive",
+    "data_root_original": "C:\\Users\\wanpi\\AppData\\Local\\Temp\\cw_r6_tester_w1gqml67"
+  },
+  "lease": {
+    "lease_id": "L-51972f94c0bb15cd",
+    "task_id": "T-R6-TESTER-988724db",
+    "role": "executor",
+    "token": "[REDACTED len=64 sha256=23028b8a5e8d]",
+    "fencing_counter": 1,
+    "acquired_at": 1798211555.0,
+    "expires_at": 1798215155.0
+  },
+  "lease_release": "released"
+}
