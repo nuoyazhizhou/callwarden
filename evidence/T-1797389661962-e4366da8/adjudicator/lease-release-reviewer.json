@@ -1,0 +1,9 @@
+{
+  "lease_id": "L-064e9c92fd1034e3",
+  "role": "reviewer",
+  "fencing_counter": 3,
+  "released_at": 1798195092.0,
+  "token_hash": "97e5be40e1647c5759a454adb8048867c054de311b1602026d7f68b81564684c",
+  "token_masked": "19d5b85bc729…bedba676",
+  "raw_response": "Lease released\nLease ID : L-064e9c92fd1034e3\nFencing Counter : 3\nReleased At : 1798195092.0"
+}

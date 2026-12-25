@@ -1,0 +1,37 @@
+=== cw task show ===
+Task Detail
+--------------------------------------------------
+  ID: T-1797389661962-e4366da8
+  Title: [REQ15-GOVHANDOFF-R4] rust_ext/src/daemon/assignment_queue.rs:complete_assignments implement assignment 投影回填实际执行者与 lease-driven 标注
+  Status: closed
+  Description: REQ-15 | must | P2 | GOV-HANDOFF-R4 | REQ15-GOVHANDOFF-REMEDIATION。来源 T-1797329735638-34f331e8（审计报告 docs/reports/REQ-15-handoff-evidence-audit.md §6 R4 / §4.2-4.3，报告基线 160c2c0b）。整改：reviewer/adjudicator assignment 影子队列（holder 全空、close S6 批量收口）——assignment 事件投影 reason JSON 增实际执行者字段（holder_agent_id/holder_session_id 取自实际 lease 持有者），投影标注 lease-driven/claim-driven（JSON 增字段向后兼容）；handoff 事务 complete_assignments 段回填实际执行者身份（不再仅以发起者 session 代写）；close S6 finalize_task_assignments 收口语义不变。验收：assignment 查询与 lease 事件交叉一致。设计合同 contracts.md §C-R4；AC 见 ac-map.md §5。隔离 worktree 候选模式。候选验收=固定提交+隔离测试+Reviewer 审查；本批卡不授权发布/刷新/安装/重启共享 runtime。每棒显式通知 task_id、step_id、接棒人及下一动作。禁止合并、推送、部署。blocked-by: R2 候选提交已固定（批次 B4，同文件 handoff 事务段先改证据落库再改 assignment 回填）。
+  Creator: S-1-5-21-1583625257-826939952-3615027596-1001
+  Created: 2026-12-15 18:54:21
+  Progress: 3/3 (100.00%)
+  Steps (3):
+    #0 [done] implement
+        File: rust_ext/src/daemon/assignment_queue.rs
+        Symbol: complete_assignments
+    #1 [done] fix
+        File: rust_ext/src/daemon/task_collab_lifecycle.rs
+        Symbol: handle_task_handoff
+    #2 [done] test
+        File: rust_ext/src/daemon/task_collab_tests_core.rs
+        Symbol: test_assignment_reflects_actual_lease_holder
+── Governance ──
+  lifecycle_status: closed
+  workflow_status: completed
+  current_role: None
+  next_role: complete
+  next_action: finalize
+  review: not_in_review verdict=- findings=-
+
+
+=== cw task next-action ===
+=== Next Action ===
+  Task ID: T-1797389661962-e4366da8
+  Decision: COMPLETE
+  Action: NONE
+  Routing: complete / finalize (system_evaluator)
+  Source: task status closed (evaluated at 1798195076.472708)
+

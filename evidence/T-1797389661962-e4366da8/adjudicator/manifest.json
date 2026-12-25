@@ -1,0 +1,89 @@
+{
+  "task_id": "T-1797389661962-e4366da8",
+  "role": "adjudicator",
+  "agent_id": "wb-adjud-r4-e4366da8",
+  "session_id": "sess-wb-adjud-r4-e4366da8-20261225-8034cc26",
+  "model_id": "kinfra-office-agent",
+  "agent_instance_id": "inst-wb-adjud-r4-e4366da8-20261225",
+  "closure": {
+    "handoff": {
+      "event_id": 25294,
+      "request_id": "req-r4-adjud-accepted-003",
+      "outcome": "adjudicator_accepted",
+      "next_role": "complete"
+    },
+    "apply": {
+      "status": "applied",
+      "applied_at": 1798195054.339895,
+      "reviewer": "wb-review-r4-e4366da8-r2"
+    },
+    "close": {
+      "status": "closed",
+      "closed_at": 1798195070.1119928
+    },
+    "snapshot_id": "e66fb017e64f6344",
+    "terminal_state": {
+      "lifecycle_status": "closed",
+      "workflow_status": "completed",
+      "progress": "3/3",
+      "next_action_decision": "COMPLETE",
+      "next_action_action": "NONE"
+    }
+  },
+  "leases": {
+    "adjudicator": {
+      "lease_id": "L-cc90d49cfa9480ca",
+      "fencing_counter": 2,
+      "state": "released"
+    },
+    "reviewer": {
+      "lease_id": "L-064e9c92fd1034e3",
+      "fencing_counter": 3,
+      "state": "released"
+    }
+  },
+  "files": {
+    "adjudicator-notes.md": {
+      "size": 5775,
+      "sha256": "05a62c2dbe374aecafd3927c0d0b6c9f31bcdf027776999835d6b729c623787e"
+    },
+    "apply.json": {
+      "size": 578,
+      "sha256": "eb0bec588f6270a52e8d624c6a9855964ab9606ddf327de898f6d57bea8f7f0d"
+    },
+    "handoff-rejected.json": {
+      "size": 727,
+      "sha256": "3a351be81ab3b79874e0be72cd307ad96a40f40ee7633a603f4de0887ff13798"
+    },
+    "handoff.json": {
+      "size": 254,
+      "sha256": "87d40aec3de2603ad928b6c7d181dc47657a0f624babbbbb570d81c61316cffb"
+    },
+    "lease-acquire-adjudicator-2.json": {
+      "size": 582,
+      "sha256": "4d00f4a1bd2b20102ce5a277caaff6919517b613462241572db9d20f8d64afa4"
+    },
+    "lease-acquire-reviewer-scope.json": {
+      "size": 581,
+      "sha256": "5fda861ca125e9a9f030e3e1c385a61fd2ac5c026ceb27bd68a36dd4cb88b6bc"
+    },
+    "lease-release-adjudicator.json": {
+      "size": 363,
+      "sha256": "e673c6d71e62c1fda9a06be19a846b220442ff0ea1fa4064832c094ba0601f49"
+    },
+    "lease-release-reviewer.json": {
+      "size": 361,
+      "sha256": "1719df60867c8d7a3e4444d7801988f096e8ce1957c0ae6489dcffddb30bce9b"
+    },
+    "publish.json": {
+      "size": 156,
+      "sha256": "682adddb2822340d2bfa5c1ccbfef447e51d96528839575364bf69e0d7e71ed5"
+    },
+    "terminal-state.json": {
+      "size": 2442,
+      "sha256": "f157242af9e8e5b99a121259636db3bb7bd6fbf686ccc4cb24358fb062c6979d"
+    }
+  },
+  "note": "self_sha256 = sha256 of manifest content excluding the self_sha256 field itself (canonical json, sort_keys, indent=2); token fields masked on disk.",
+  "self_sha256": "9b092837896726fa465f25a744f9904ffad911f0062ae76e4e6a3e44d09e9ee7"
+}

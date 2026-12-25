@@ -1,0 +1,9 @@
+{
+  "lease_id": "L-cc90d49cfa9480ca",
+  "role": "adjudicator",
+  "fencing_counter": 2,
+  "released_at": 1798195087.0,
+  "token_hash": "4a4115ce8a2be63809ff0a821ef30141c183677c587c9d4d42fc8401c334f9f4",
+  "token_masked": "b96d9f991cdd…22b86f3",
+  "raw_response": "Lease released\nLease ID : L-cc90d49cfa9480ca\nFencing Counter : 2\nReleased At : 1798195087.0"
+}

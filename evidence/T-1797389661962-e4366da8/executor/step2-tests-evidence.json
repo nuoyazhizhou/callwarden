@@ -1,0 +1,205 @@
+{
+  "task_id": "T-1797389661962-e4366da8",
+  "step_id": "S-1797389661975-e4fd2650",
+  "step_index": 2,
+  "step_action": "test",
+  "target_file": "rust_ext/src/daemon/task_collab_tests_core.rs",
+  "target_symbol": "test_assignment_reflects_actual_lease_holder",
+  "identity": {
+    "agent_id": "wb-exec-r4-e4366da8-t3",
+    "agent_instance_id": "inst-wb-exec-r4-e4366da8-t3-20261224",
+    "session_id": "sess-wb-exec-r4-e4366da8-t3-20261224-739904fd",
+    "model_id": "kinfra-office-agent",
+    "role": "executor"
+  },
+  "lease": {
+    "lease_id": "L-6809508baa5acede",
+    "fencing_counter": 3,
+    "expires_at": 1798188427.0,
+    "token_persisted": false,
+    "token_hash_persisted": false
+  },
+  "claim": {
+    "assignment_id": "A-4ade2adade4210fc425196c2",
+    "claim_events": [25280, 25281, 25282, 25283],
+    "claim_recovered": true
+  },
+  "candidate_worktree": "C:/Users/wanpi/.codex/worktrees/r4-e4366da8/callwarden",
+  "branch": "codex/r4-e4366da8",
+  "base_commit": "69ec8a0b",
+  "head_before_commit": "48f51935",
+  "changed_files": ["rust_ext/src/daemon/task_collab_tests_core.rs"],
+  "diff_stat": "1 file changed, 1792 insertions(+) (待提交；其中 step#2 起始遗留未提交 +1024，本棒在其上修复夹具并新增 8 例，共 6206 行)",
+  "file_sha256_after": "77ea08810289881ee05e9a2ed4ba8454b5585149b9e4bbe6f38eb9142f1d5c5e",
+  "snapshot": {
+    "command": "cw daemon publish 4baea3ff12c2ea5c C:/Users/wanpi/.callwarden/callwarden.db",
+    "cwd": "C:/git_work/callwarden",
+    "snapshot_id": "e66fb017e64f6344",
+    "generation": 1,
+    "symbol_count": 948932,
+    "call_count": 291606,
+    "note": "本棒 report 前现调 publish 取得；返回的 snapshot_id 与 step#1 相同（内容寻址；非复用旧值）"
+  },
+  "work_done_this_round": [
+    "审读前一位 executor 留下的 +1024 未提交 diff（13 个用例 + 夹具）并逐条对账 design-02 §9 / checklist-v2 E4–E10 / V1–V16",
+    "修夹具缺陷 1：r4_reported_anchor 的 task_events INSERT 缺 NOT NULL 列 from_status/to_status（原崩于 tests_core.rs:4489 NOT NULL constraint）→ 补 from_status/to_status",
+    "修夹具缺陷 2：10 个用例在 seed_task_binding 前缺 workspaces(id=1) 行，workspace_authority_captures.workspace_id FK(787) 失败（panic 点 task_collab_test_support.rs:185）→ 新增局部 r4_ensure_workspace 并在每个 seed_task_binding 前调用（未改共享 test_support.rs）",
+    "修夹具缺陷 3：test_r4_via_unknown_not_guessed / test_r4_claim_recover_batch_close 的原始 claim_recovered INSERT 同样缺 from_status/to_status → 补齐",
+    "补齐 design-02 §9 点名但前版 diff 未见的 6 个用例：test_r4_role_alias_no_copy / test_r4_recover_initiator_not_operator / test_r4_dual_table_tx_rollback / test_r4_recover_old_signature_compat / test_r4_stepless_task_only_matches_stepless / test_r4_same_step_redispatch_round_boundaries",
+    "另增 2 例：test_r4_fencing_mismatch_operator_blank（V6a）与 test_r4_expired_holder_not_attributed（V3b，design-01 §9 R4-3 原名）",
+    "保留 test_assignment_reflects_actual_lease_holder 为真实端到端用例（claim+lease+report 真实 handler）；未删除/弱化 R5/R2 既有断言",
+    "编译并实跑：r4 过滤 20 例全绿、holder 用例 1 例绿、全量 --lib 2929 passed / 7 failed / 1 ignored；对照既有基线记录区分既有失败"
+  ],
+  "verification": {
+    "cargo_check": {
+      "command": "cargo check --manifest-path rust_ext/Cargo.toml --lib",
+      "cwd": "C:/Users/wanpi/.codex/worktrees/r4-e4366da8/callwarden",
+      "exit_code": 0,
+      "errors": 0,
+      "warnings": 277,
+      "log": "C:/tmp/cargo_check_step2_fix.log"
+    },
+    "cargo_test_r4_filter": {
+      "command": "cargo test --manifest-path rust_ext/Cargo.toml --lib r4",
+      "exit_code": 0,
+      "result_line": "test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 2917 filtered out; finished in 4.07s",
+      "log": "C:/tmp/cargo_test_r4_step2b.log"
+    },
+    "cargo_test_holder_case": {
+      "command": "cargo test --manifest-path rust_ext/Cargo.toml --lib test_assignment_reflects_actual_lease_holder",
+      "exit_code": 0,
+      "result_line": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2936 filtered out; finished in 2.90s",
+      "log": "C:/tmp/cargo_test_holder_step2.log"
+    },
+    "cargo_test_full_lib": {
+      "command": "cargo test --manifest-path rust_ext/Cargo.toml --lib",
+      "exit_code": 101,
+      "result_line": "test result: FAILED. 2929 passed; 7 failed; 1 ignored; 0 measured; 0 filtered out; finished in 175.74s",
+      "log": "C:/tmp/cargo_test_full_step2.log",
+      "failures": [
+        "daemon::cas::tests::graph_backed_creates_cas_and_graph_tables (cas.rs:2601: 37 != 30)",
+        "daemon::dispatch::tests::test_task_create_strict_field_registration_is_thin_and_frozen (dispatch.rs:4519: 多出 client_class 字段)",
+        "daemon::git_repo::tests::submodule_reports_superproject_like_git (git_repo.rs:633: 环境缺 basename/sed 可执行文件)",
+        "daemon::handlers::graph_model_migration::tests::compare_uses_governance_baseline_and_tolerance (graph_model_migration.rs:629: true != false)",
+        "daemon::route_matrix::tests::test_coverage_is_248 (route_matrix.rs:425: 257 != 248)",
+        "daemon::route_matrix::tests::test_meta_tools_length (route_matrix.rs:470: Some(257) != Some(248))",
+        "daemon::task_collab::tests::governance::test_task_handoff_stepless_adjudicator_arms_and_step_guard (task_collab_tests_governance.rs:3275: 期望 Err 但 handoff 返回 Ok)"
+      ],
+      "baseline_compare": {
+        "baseline_record_found": true,
+        "baseline_record": "C:/Users/wanpi/.codex/visualizations/2026/12/09/01a25a3e-2bb8-7f72-8c0d-c1d197dc56c8/r1-d-integration-20261219/evidence/T-1797687893522-d0b512d9/executor/R1/logs/full-baseline.log",
+        "baseline_result_line": "test result: FAILED. 2864 passed; 13 failed; 1 ignored; 0 measured; 0 filtered out; finished in 381.93s",
+        "baseline_failures_also_here": [
+          "daemon::cas::tests::graph_backed_creates_cas_and_graph_tables",
+          "daemon::dispatch::tests::test_task_create_strict_field_registration_is_thin_and_frozen",
+          "daemon::handlers::graph_model_migration::tests::compare_uses_governance_baseline_and_tolerance",
+          "daemon::route_matrix::tests::test_coverage_is_248",
+          "daemon::route_matrix::tests::test_meta_tools_length",
+          "daemon::task_collab::tests::governance::test_task_handoff_stepless_adjudicator_arms_and_step_guard"
+        ],
+        "only_here_not_in_baseline": [
+          "daemon::git_repo::tests::submodule_reports_superproject_like_git —— 环境型（git-submodule 壳缺 basename/sed/uname 可执行文件，与本轮代码改动无关）；该基线同批还出现 8 个同类的 git 环境失败"
+        ],
+        "baseline_only_not_here": [
+          "identity::git_probe/register_decision/job_runner/subprocess 的 6 个 git 环境用例，以及 daemon::task_collab::tests::verdict_gate::test_task_close_from_review_requires_verdict_or_waiver（本棒通过）"
+        ],
+        "caveat": "该基线记录来自 r1-d-integration 回合，其基线提交与本卡基线 69ec8a0b 非同一 commit；精确同版对照留给独立 Tester 的 AC-G2。本棒 7 个失败中 6 个与既有基线失败名单一致（同名字同位置），另 1 个为 git 环境失败；R4 新增/修改的 21 例全部通过，无新增失败归因于 step#0/step#1。"
+      }
+    }
+  },
+  "test_cases": [
+    {"name": "test_assignment_reflects_actual_lease_holder", "new": false, "note": "真实 claim+lease+report 端到端；holder/claimed_at 原样，execution=claim-driven/lease L/fencing 1 无冲突，finisher via=report；重放幂等（len 0，assignment_completed 事件 1）"},
+    {"name": "test_r4_lease_driven_reviewer_attribution", "new": false, "note": "无 claim 仅租约+verdict 锚点 → lease-driven；anchor_kind/ref、lease_id、fencing=1、conflict none"},
+    {"name": "test_r4_unknown_when_no_claim_no_lease", "new": false, "note": "无锚点 → unknown/no_work_anchor，operator 空"},
+    {"name": "test_r4_step_binding_excludes_time_only_windows", "new": false, "note": "V1/R5 三窗口复演：三条 reviewer assignment，单 verdict 绑 step_b；仅 step_b 归属，余二 unknown/no_work_anchor"},
+    {"name": "test_r4_late_cleanup_not_extended", "new": false, "note": "V9 迟清理 released_at=120 不延长 expires_at=100；锚点 110 → no_claim_no_lease，lease_id 空"},
+    {"name": "test_r4_expiry_equal_boundary", "new": false, "note": "V10 锚点 == expires_at 视为覆盖 → lease-driven"},
+    {"name": "test_r4_renew_then_release", "new": false, "note": "V4/V3a 续期延长 100→200 后 release@150；锚点 120 覆盖且 lease_closed_at=150；锚点 160 不覆盖 → no_claim_no_lease"},
+    {"name": "test_r4_same_second_lease_switch_unknown", "new": false, "note": "V5 同秒 release/acquire → unknown/same_second_ambiguous，lease_id 空、operator 空"},
+    {"name": "test_r4_identity_mismatch_operator_blank", "new": false, "note": "V7 claim/lease/动作三方互异 → unknown/identity_unconfirmed，operator 空"},
+    {"name": "test_r4_report_without_lease_unverified", "new": false, "note": "V11 真实 handler：report 无租约 → claim-driven + lease_unverified，不伪造 lease/fencing，operator 取动作会话"},
+    {"name": "test_r4_workspace_missing_unverified", "new": false, "note": "V12 无 task_workspace_bindings → 跳过租约核验标 lease_unverified；无 claim 者 unknown，claim 者 claim-driven"},
+    {"name": "test_r4_via_unknown_not_guessed", "new": false, "note": "V8 历史不同刻 claim_recovered 不采信 → via unknown；同刻同会话可证 → via claim_recover"},
+    {"name": "test_r4_claim_recover_batch_close", "new": false, "note": "V13 批量收尾 2 条旧 holder assignment；via=claim_recover，finisher=recover-session，operator=old-holder-session"},
+    {"name": "test_r4_role_alias_no_copy", "new": true, "note": "V2：executor/implementer 同 step 双 assignment；report 只收口 executor，implementer 保持 queued 且 execution 为空（无别名复制归属）"},
+    {"name": "test_r4_recover_initiator_not_operator", "new": true, "note": "V13/E4-V3b/E8：recover 发起者只进 finisher（via=claim_recover），operator=真实履职者（old-holder-session）；重放 len 0 且归属事件计数 1"},
+    {"name": "test_r4_dual_table_tx_rollback", "new": true, "note": "V15：同事务 complete_assignments_attributed 后注入物理表 FK 约束失败（persist_claimed_assignment workspace_id=4242）→ tx.rollback；assignment_completed 事件 0、task_assignments 0，assignment 仍 queued"},
+    {"name": "test_r4_recover_old_signature_compat", "new": true, "note": "V14：旧 8 参 complete_assignments 调用编译+行为等价：lease-driven 照常，finisher via=unknown（不猜）"},
+    {"name": "test_r4_stepless_task_only_matches_stepless", "new": true, "note": "空 step 非通配符：stepless 锚点(req-r4-sl-stepless)只归 stepless assignment；step 锚点(req-r4-sl-step)只管 step assignment，无交叉误配"},
+    {"name": "test_r4_same_step_redispatch_round_boundaries", "new": true, "note": "同一步三轮重派：轮 1/2 按轮次窗口各自归其锚点（req-r4-v16r-r1/r2）；轮 3 同轮多锚点不可唯一化 → unknown/anchor_ambiguous、operator 空"},
+    {"name": "test_r4_fencing_mismatch_operator_blank", "new": true, "note": "V6a：动作凭据 fencing=9 ≠ 租约 fencing=1 → unknown、operator 空、conflict=fencing_mismatch；租约侧 lease_id/fencing 如实披露"},
+    {"name": "test_r4_expired_holder_not_attributed", "new": true, "note": "V3b：提前 expire@100（expires_at=500 未到）截断有效段；锚点 120 无覆盖租约 → claim-driven + lease_unverified，operator≠回收者"}
+  ],
+  "v1_v16_mapping": {
+    "V1": "test_r4_step_binding_excludes_time_only_windows（+ step_b 仍须租约覆盖+身份会话一致才 lease-driven，E7 的‘非充分’面有覆盖）；未复刻 R5 真实 ID（合成夹具等价）",
+    "V2": "test_r4_role_alias_no_copy",
+    "V3a": "test_r4_renew_then_release（release@150，锚点 160 不归该租约）+ test_r4_same_second_lease_switch_unknown（release@100 后）",
+    "V3b": "test_r4_expired_holder_not_attributed + test_r4_claim_recover_batch_close",
+    "V4": "test_r4_renew_then_release 覆盖续期延长与提前终止先到；renew 缩短分支与‘等值边界遇提前终止’无独立用例（见未决项）",
+    "V5": "test_r4_same_second_lease_switch_unknown",
+    "V6a": "test_r4_fencing_mismatch_operator_blank（with_lease 凭证 fencing 错配）",
+    "V6b": "未按 checklist 字面（缺 fencing→unknown）下断言；见未决项（与 design-02 §4.4 红线4 张力）",
+    "V6c": "以 V5 同秒不可辨 + test_r4_fencing_mismatch_operator_blank 覆盖；fencing 同秒不可区分无独立用例",
+    "V7": "test_r4_identity_mismatch_operator_blank",
+    "V8": "test_r4_via_unknown_not_guessed（旧行 70.0 不采信；同刻同会话 100.0 可证）",
+    "V9": "test_r4_late_cleanup_not_extended",
+    "V10": "test_r4_expiry_equal_boundary（+ E5 提前终止优先的边界未独立用例）",
+    "V11": "test_r4_report_without_lease_unverified",
+    "V12": "test_r4_workspace_missing_unverified",
+    "V13": "test_r4_claim_recover_batch_close + test_r4_recover_initiator_not_operator（含重放幂等）",
+    "V14": "test_r4_recover_old_signature_compat + test_r4_via_unknown_not_guessed / test_r4_claim_recover_batch_close（均走旧签名）；主线调用点 grep 重核：lease.rs:1211 旧签名（未改）、lifecycle.rs:677/2390/2404 attributed、lifecycle_apply.rs:696/1070 finalize_task_assignments（签名未变）",
+    "V15": "test_r4_dual_table_tx_rollback",
+    "V16": "test_assignment_reflects_actual_lease_holder（重放 len 0 / 事件 1）+ test_r4_recover_initiator_not_operator（重放 len 0 / 事件 1）+ V15 失败回滚"
+  },
+  "design02_section9_names": {
+    "test_assignment_reflects_actual_lease_holder": "已有（真用例）",
+    "test_r4_step_binding_excludes_time_only_windows": "已有",
+    "test_r4_role_alias_no_copy": "本棒新增",
+    "test_r4_late_cleanup_not_extended": "已有",
+    "test_r4_expiry_equal_boundary": "已有",
+    "test_r4_renew_then_release": "已有",
+    "test_r4_same_second_lease_switch_unknown": "已有",
+    "test_r4_identity_mismatch_operator_blank": "已有",
+    "test_r4_report_without_lease_unverified": "已有",
+    "test_r4_workspace_missing_unverified": "已有",
+    "test_r4_claim_recover_batch_close": "已有",
+    "test_r4_recover_initiator_not_operator": "本棒新增",
+    "test_r4_dual_table_tx_rollback": "本棒新增",
+    "test_r4_recover_old_signature_compat": "本棒新增",
+    "test_r4_via_unknown_not_guessed": "已有",
+    "test_r4_stepless_task_only_matches_stepless": "本棒新增",
+    "test_r4_same_step_redispatch_round_boundaries": "本棒新增",
+    "design01_remaining_names_equivalence": {
+      "note": "design-02 §9 称‘保留 01 全部建议名’。01 名单中如下名字未逐一独立成例，按功能等价映射或列为缺口（如实披露，交 Reviewer/Tester 定夺）",
+      "test_r4_claim_driven_executor_attribution": "由 test_assignment_reflects_actual_lease_holder + test_r4_recover_old_signature_compat 覆盖（claim 驱动）",
+      "test_r4_legacy_event_derives_attribution": "未独立成例（旧 completed 事件只读派生 attribution_source=derived）——缺口",
+      "test_r4_expired_holder_not_attributed": "本棒以同名新增（V3b）",
+      "test_r4_cross_round_anchor_window": "由 test_r4_same_step_redispatch_round_boundaries 等价覆盖（轮次窗口隔离）",
+      "test_r4_close_initiator_not_attributed": "未独立成例（close S6 场景；finalize_task_assignments via=close_s6 未在测试中断言）——缺口",
+      "test_r4_conflict_claim_lease_mismatch": "由 test_r4_identity_mismatch_operator_blank 部分（identity_unconfirmed）；claim_lease_mismatch 分支未独立断言——缺口",
+      "test_r4_acting_role_scope_mismatch": "未独立成例（角色作用域过滤在 load_lease_segments 内）——缺口",
+      "test_r4_batch_return_convergence": "未独立成例（handoff 退回分支 via_only(handoff_batch_return)）——缺口",
+      "test_r4_close_s6_finisher_separate": "未独立成例——缺口",
+      "test_r4_no_backfill_writes": "由 project_task_assignments 只读派生路径部分覆盖（未断言写入计数）——部分",
+      "test_r2_evidence_constraints_unchanged": "R2 独立测试模块未改；未重跑”——待 Tester AC-G2",
+      "test_r4_status_cross_check_lease_handoff": "未独立成例——缺口",
+      "test_r4_no_credentials_in_projection": "未独立成例（as_value 无 token/token_hash 键）——缺口",
+      "test_r4_corrupt_history_bounded": "未独立成例——缺口",
+      "test_r4_projection_not_authorization": "未独立成例——缺口",
+      "test_r4_cross_task_mismatch_not_attributed": "未独立成例——缺口",
+      "test_r4_stepless_task_attribution": "由 test_r4_stepless_task_only_matches_stepless 覆盖",
+      "test_r4_duplicate_handoff_idempotent": "由 V16 两例重放幂等覆盖（旧签路径）",
+      "test_r4_rollback_atomicity": "由 test_r4_dual_table_tx_rollback 覆盖",
+      "test_r4_closed_no_active_no_wrong_attribution": "未独立成例——缺口"
+    }
+  },
+  "unresolved": [
+    "V6b 口径张力：checklist-v2 V6b/E6 字面要求‘fencing 缺失（无 fencing 可核）→ 统一 unknown、operator 空并披露原因’，而 design-02 §4.4 判定表红线4/§7 OBS-001 维持结果把 fencing 只作披露（不参与归属决策），判决表也未把 fencing 设为条件；step#0 实现只在‘有 fencing 证据（handoff_structured.fencing_counter 或 with_lease lease_ref）’时核验错配（V6a），无 fencing 证据时不伪造/不猜 fencing 而照设计判定表归属。本棒未写“缺 fencing→unknown”的失败断言，也未以虚言掩盖；请 Reviewer 裁决该条并决定是否退 step#0 整改。",
+    "design-01 §9 名单中多个 01 建议用例未独立成例（见 design02_section9_names.design01_remaining_names_equivalence 中标注缺口的 12 项）",
+    "renew 缩短分支与‘V10 等值边界遇提前终止（E5）’无独立用例",
+    "全量 --lib 基线记录来自 r1-d-integration 回合（非 69ec8a0b 同版）；本棒 7 个失败中 6 个名字与基线同名同点，1 个 git 环境型失败；精确同版对照留 Tester AC-G2",
+    "fresh publish 返回的 snapshot_id 与 step#1 相同（内容寻址）——如实记录，非复用"
+  ],
+  "outcome": "step2_tests_implemented_all_r4_cases_pass_full_suite_matches_known_baseline",
+  "observed_at_epoch": 1798185600
+}

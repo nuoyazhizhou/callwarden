@@ -1,0 +1,13 @@
+{
+  "ok": true,
+  "method": "verdict.submit",
+  "result": {
+    "success": true,
+    "task_id": "T-1797389661962-e4366da8",
+    "verdict_id": "V-e57851acccbb1421ce08b706",
+    "event_id": 1400,
+    "task_event_id": 25288,
+    "submitted_at": 1798191870.4432294,
+    "replayed": false
+  }
+}

@@ -1,0 +1,3 @@
+usage: cw task [-h]
+               {create,next,next-action,prompt,assignment-status,assignment-heartbeat,report,handoff,step-resolve,rollback,apply,close,cascade-close,reopen,claim-recover,capture-diff,findings,resolve-finding,list,show,completion-review,split,status-tree,supersede,attest-legacy-workspace-binding,contract-bootstrap,contract-revise,bootstrap-executor-evidence,bootstrap-reviewer-pass,governance-projection,contract-show,superseded} ...
+cw task: error: unrecognized arguments: --agent-id wb-review-r4-e4366da8-r2 --session-id sess-wb-review-r4-e4366da8-r2-20261225-20d6b3a9 --model-id kinfra-office-agent --role reviewer --agent-instance-id inst-wb-review-r4-e4366da8-r2-20261225

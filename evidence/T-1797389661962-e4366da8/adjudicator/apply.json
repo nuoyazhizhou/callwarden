@@ -1,0 +1,14 @@
+{
+  "status": "applied",
+  "task_id": "T-1797389661962-e4366da8",
+  "applied_at": 1798195054.339895,
+  "reviewer": "wb-review-r4-e4366da8-r2",
+  "identity": {
+    "agent_id": "wb-adjud-r4-e4366da8",
+    "session_id": "sess-wb-adjud-r4-e4366da8-20261225-8034cc26",
+    "model_id": "kinfra-office-agent",
+    "role": "reviewer"
+  },
+  "lease": {"lease_id": "L-064e9c92fd1034e3", "fencing_counter": 3},
+  "raw_response": "✓ Task applied: T-1797389661962-e4366da8\n  Status: applied\n  Applied at: 1798195054.339895\n✓ Structured identity recorded (agent/session/model/role)"
+}

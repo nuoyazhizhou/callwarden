@@ -1,0 +1,42 @@
+{
+  "task_id": "T-1797389661962-e4366da8",
+  "reviewer_round": "r2",
+  "phase": "blind_first_pass",
+  "reviewer_identity": {
+    "agent_id": "wb-review-r4-e4366da8-r2",
+    "agent_instance_id": "inst-wb-review-r4-e4366da8-r2-20261225",
+    "session_id": "sess-wb-review-r4-e4366da8-r2-20261225-20d6b3a9",
+    "model_id": "kinfra-office-agent",
+    "role": "reviewer"
+  },
+  "lease": {
+    "lease_id": "L-ccd7570dde49c051",
+    "fencing_counter": 2,
+    "status": "released",
+    "released_at": 1798191927.0
+  },
+  "assignment": {
+    "id": "A-534e2c9fed28f1fa9597ed5c",
+    "status": "completed_by_reviewer_handoff",
+    "handoff_event_id": 25290
+  },
+  "verdict": {
+    "verdict_id": "V-e57851acccbb1421ce08b706",
+    "event_id": 1400,
+    "task_event_id": 25288,
+    "overall": "pass",
+    "request_id": "req-r4-review-r2-002"
+  },
+  "artifacts": [
+    {"path": "identity-register-r2.json", "size": 1050, "sha256": "1f28a24d73427aa8116506c36384d23d3cb0c51282c16256f709ed2293b8bd20"},
+    {"path": "claim-r2.json", "size": 701, "sha256": "0b3342d6858138f38fe9a3862614e935cdf06a69be4e63274cf18767a68c55f6"},
+    {"path": "lease-acquire-r2.json", "size": 243, "sha256": "2c9d1301e45a243df92fd3e4989e1b9c25e8bb17570281a3ff0450e0ce9bba0b"},
+    {"path": "verdict-r2.json", "size": 303, "sha256": "a5c01b78433458baf1d98f682e02f1f3797ab37d44cc25b45d6bd0fa01fb166d"},
+    {"path": "handoff-r2.json", "size": 283, "sha256": "a7b32e816264c3014f5ce032f7463a4f40dae66293302cc81e4e41fd94b8d8a1"},
+    {"path": "lease-release-r2.json", "size": 204, "sha256": "bdecc440007ebb3065de08edf2ef09aa9645f8f0a195abb4634fea2b2b89d38c"},
+    {"path": "review-notes-r2.md", "size": 10752, "sha256": "31d1825da374a9e6a0115e4afa4637ef06ed46f67d55b5e8552c08184bea6e69"},
+    {"path": "query-events-r2.py", "size": 755, "sha256": "a86bac5533dfd817d953beb95130f5d5298bf415014c6f161d902fc4d119b1cd"},
+    {"path": "register_identity_r2.py", "size": 1896, "sha256": "dd9e13a9c636f8d87343d8eebff5c2e03971c64a7b377a99788feeaae8cca937"}
+  ],
+  "manifest_sha256_note": "本文件自身哈希请以落盘后实际计算为准"
+}

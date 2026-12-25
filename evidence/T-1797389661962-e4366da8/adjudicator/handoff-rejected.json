@@ -1,0 +1,6 @@
+{
+  "note": "First retry attempt (req-r4-adjud-accepted-002 style route) rejected by gate before retry; preserved verbatim per instruction.",
+  "raw_rejection": "[REJECTED] E_HANDOFF_ROUTE_INVALID\n  daemon_errors.error.handoff_invalid\n  E_HANDOFF_ROUTE_INVALID: expected ('adjudicator', 'complete', 'not_applicable'), got ('adjudicator', 'complete', 'adjudication performed independently of reviewer/executor; verdict based on reviewer report req-5bb78b039c80 and evidence chain only')",
+  "cause": "independence_requirement must equal 'not_applicable' for outcome=adjudicator_accepted per STRUCTURED_HANDOFF_ROUTES in db/db_tasks.py:65",
+  "resolution": "retried with --independence-requirement not_applicable; succeeded"
+}

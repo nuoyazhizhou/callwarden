@@ -1,0 +1,31 @@
+{
+  "ok": true,
+  "identity": {
+    "agent_id": "wb-review-r4-e4366da8-r2",
+    "agent_name": "wb-review-r4-e4366da8-r2",
+    "agent_instance_id": "inst-wb-review-r4-e4366da8-r2-20261225",
+    "session_id": "sess-wb-review-r4-e4366da8-r2-20261225-20d6b3a9",
+    "role": "reviewer",
+    "capabilities": [
+      "cw-reviewer-independent"
+    ],
+    "identity": {
+      "agent_id": "wb-review-r4-e4366da8-r2",
+      "session_id": "sess-wb-review-r4-e4366da8-r2-20261225-20d6b3a9",
+      "model_id": "kinfra-office-agent",
+      "role": "reviewer",
+      "agent_instance_id": "inst-wb-review-r4-e4366da8-r2-20261225"
+    }
+  },
+  "result": {
+    "agent_id": "wb-review-r4-e4366da8-r2",
+    "status": "registered",
+    "owner_key": "S-1-5-21-1583625257-826939952-3615027596-1001",
+    "agent_instance_id": "inst-wb-review-r4-e4366da8-r2-20261225",
+    "client_id": "",
+    "provider": "",
+    "model_id": "kinfra-office-agent",
+    "session_id": "sess-wb-review-r4-e4366da8-r2-20261225-20d6b3a9",
+    "role": "reviewer"
+  }
+}

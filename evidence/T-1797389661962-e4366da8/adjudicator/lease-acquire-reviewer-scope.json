@@ -1,0 +1,12 @@
+{
+  "lease_id": "L-064e9c92fd1034e3",
+  "fencing_counter": 3,
+  "token_masked": "19d5b85bc729…bedba676",
+  "role": "reviewer",
+  "agent_id": "wb-adjud-r4-e4366da8",
+  "session_id": "sess-wb-adjud-r4-e4366da8-20261225-8034cc26",
+  "model_id": "kinfra-office-agent",
+  "agent_instance_id": "inst-wb-adjud-r4-e4366da8-20261225",
+  "expires_at": 1798198625.0,
+  "raw_response": "Lease acquired\nLease token (returned once only; keep it safe, never stored in logs/database):\n  19d5b85bc729…bedba676\nLease ID : L-064e9c92fd1034e3\nFencing Counter : 3\nExpires At : 1798198625.0"
+}
