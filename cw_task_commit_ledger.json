@@ -7496,5 +7496,57 @@
     "evidence_path": "evidence/T-1797389661962-e4366da8",
     "recorded_by": "Codex Team Lead",
     "recorded_at": "2026-12-25"
+  },
+  "t179738960418870a50884_7ee97f16": {
+    "task_id": "T-1797389604188-70a50884",
+    "step_id": "S-1797389604201-716a37d0",
+    "commit_id": "7ee97f16aa91d765b2c7069b1835c2fbf5a2e322",
+    "base_commit": "fc5c542de6a7ac4de0edff89e46ed5b4e96ac0dc",
+    "scope": "server/tools/_categories.py",
+    "review_verdict_id": "V-5be31bc2ef3423d06e11d8f7",
+    "status": "integrated",
+    "merge_commit": "85aed72ab00ed2d60c0ea2bc378eb9c826bd121d",
+    "evidence_path": "evidence/T-1797389604188-70a50884",
+    "recorded_by": "Codex Team Lead",
+    "recorded_at": "2026-12-25"
+  },
+  "t179738960418870a50884_f4939c63": {
+    "task_id": "T-1797389604188-70a50884",
+    "step_id": "S-1797389604201-716b76f4",
+    "commit_id": "f4939c63d5ea46701eeab37d2c17f3a2b38a4b7f",
+    "base_commit": "fc5c542de6a7ac4de0edff89e46ed5b4e96ac0dc",
+    "scope": "server/tools/tools_task.py",
+    "review_verdict_id": "V-5be31bc2ef3423d06e11d8f7",
+    "status": "integrated",
+    "merge_commit": "85aed72ab00ed2d60c0ea2bc378eb9c826bd121d",
+    "evidence_path": "evidence/T-1797389604188-70a50884",
+    "recorded_by": "Codex Team Lead",
+    "recorded_at": "2026-12-25"
+  },
+  "t179738960418870a50884_52c7073c": {
+    "task_id": "T-1797389604188-70a50884",
+    "step_id": "S-1797389604201-716be260",
+    "commit_id": "52c7073c63842886839e4a545ad5461aec7354ab",
+    "base_commit": "fc5c542de6a7ac4de0edff89e46ed5b4e96ac0dc",
+    "scope": "tests/test_mcp_tools_naming.py + route matrix count sync (7 files, scope-authorized r2)",
+    "review_verdict_id": "V-5be31bc2ef3423d06e11d8f7",
+    "status": "integrated",
+    "merge_commit": "85aed72ab00ed2d60c0ea2bc378eb9c826bd121d",
+    "evidence_path": "evidence/T-1797389604188-70a50884",
+    "recorded_by": "Codex Team Lead",
+    "recorded_at": "2026-12-25"
+  },
+  "t17973867689434ed6f6f4_a0363216": {
+    "task_id": "T-1797386768943-4ed6f6f4",
+    "step_id": "S-1797386768955-4f9435d4",
+    "commit_id": "a03632162a3c15d58d62ff1aa026b27c4788c6ba",
+    "base_commit": "fc5c542de6a7ac4de0edff89e46ed5b4e96ac0dc",
+    "scope": "tests/test_architecture_doc.py",
+    "review_verdict_id": null,
+    "status": "integrated",
+    "merge_commit": "6d2a5b7b7511ea185e72944588d9d40d597b4bf6",
+    "evidence_path": "evidence/T-1797386768943-4ed6f6f4",
+    "recorded_by": "Codex Team Lead",
+    "recorded_at": "2026-12-25"
   }
 }
