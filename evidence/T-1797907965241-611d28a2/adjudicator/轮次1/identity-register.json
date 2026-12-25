@@ -1,0 +1,31 @@
+{
+  "ok": true,
+  "identity": {
+    "agent_id": "wb-adj-g4-611d28a2",
+    "agent_name": "wb-adj-g4-611d28a2",
+    "agent_instance_id": "inst-wb-adj-g4-611d28a2-20261222",
+    "session_id": "sess-wb-adj-g4-611d28a2-20261222-c8fe6ca5",
+    "role": "adjudicator",
+    "capabilities": [
+      "g4-stream-barrier-adjudication"
+    ],
+    "identity": {
+      "agent_id": "wb-adj-g4-611d28a2",
+      "session_id": "sess-wb-adj-g4-611d28a2-20261222-c8fe6ca5",
+      "model_id": "workbuddy",
+      "role": "adjudicator",
+      "agent_instance_id": "inst-wb-adj-g4-611d28a2-20261222"
+    }
+  },
+  "result": {
+    "agent_id": "wb-adj-g4-611d28a2",
+    "status": "registered",
+    "owner_key": "S-1-5-21-1583625257-826939952-3615027596-1001",
+    "agent_instance_id": "inst-wb-adj-g4-611d28a2-20261222",
+    "client_id": "",
+    "provider": "",
+    "model_id": "workbuddy",
+    "session_id": "sess-wb-adj-g4-611d28a2-20261222-c8fe6ca5",
+    "role": "adjudicator"
+  }
+}

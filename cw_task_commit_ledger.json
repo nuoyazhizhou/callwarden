@@ -270,7 +270,7 @@
   },
   "schema_version": 1,
   "description": "Call Warden task_id <-> commit_id 恢复台账（新纪律）。每次完成一个任务即追加/刷新 entry，损失隔离到单任务；不做整批 200+ 重做。",
-  "updated_at": "2026-12-15",
+  "updated_at": "2026-12-24 21:40:00",
   "discipline": {
     "rule": "完成一次刷新一次：git commit 后立即把 task_id 与 commit_id 关联写入本台账（并可选同步到 cw 库 task_evidence_events）",
     "loss_isolation": "即便后续 git prune/重建，也能按台账逐任务恢复或重做，而非全部重来"
@@ -2760,6 +2760,16 @@
       "note": "step S-1797329735649-35a24c78：GOV-HANDOFF 交接缺失、证据版本与 Tester 路由审计报告（230 行，仅白名单文件）。工作树 C:/git_work/cw-govhandoff-t1797329735638（基线 160c2c0b detached）。报告 SHA256 f20f741c13fa6c74c7eb67483a758e0a01ee5a8d97ec6b1d1eafad5480b3771e。git diff --check rc=0。回归 master：merge 536bbc1c（2026-12-15，candidate e981f14d reintegrated），status 由 isolated_candidate_not_in_master 更新为 new_in_master；Reviewer PASS V-5df5136bcc938edb7f0b54d1 + Tester 同版复验 9/9 SUPPORTED + Adjudicator COMPLETE_CONFIRMED。",
       "recorded_by": "workbuddy-govhandoff-executor-20261215（披露原件）/ 主理人回归收口 20261215",
       "recorded_at": "2026-12-15"
+    },
+    {
+      "task_id": "T-1797982714322-159889d8",
+      "commit_id": "073f888f546c8b6ce83d6a1c266556de18839dea",
+      "status": "isolated_candidate_not_in_master",
+      "source": "REQ15-BLOBSTORE-CONCURRENCY-159889d8",
+      "scope": "rust_ext/src/daemon/graph_store/blob_store.rs",
+      "note": "step S-1797982754556-05a5f8dc：ensure_parsed 唯一约束冲突回读自锁最小修复（冲突分支 drop(tx) 后 drop(conn) 再回读），同文件新增 cfg(test) 屏障与 10 轮受控竞争回归（159 insertions，纯白名单单文件）。工作树 C:/Users/wanpi/.codex/worktrees/blobstore-concurrency-159889d8/callwarden（基线 e0e3d9f8，分支 codex/blobstore-concurrency-159889d8）。report_request_id=req-75332b68c762，snapshot_id=907e2a2288309637。blob_store 14/14、graph_store 132/132 全通过，rc=0。证据 evidence/T-1797982714322-159889d8/executor/r1/{B1,B2,B3}.md。",
+      "recorded_by": "wb-exec-blobstore-159889d8（executor 棒，独立会话）",
+      "recorded_at": "2026-12-22 19:48:31"
     }
   ],
   "known_commits": {

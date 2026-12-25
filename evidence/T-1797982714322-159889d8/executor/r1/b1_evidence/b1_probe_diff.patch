@@ -1,0 +1,104 @@
+--- C:/Users/wanpi/.codex/visualizations/2026/12/09/01a25a3e-2bb8-7f72-8c0d-c1d197dc56c8/req15-parallel-20261222/evidence/T-1797982714322-159889d8/executor/r1/b1_evidence/blob_store_baseline.rs	2026-12-22 18:14:40.788016800 -0800
++++ C:/Users/wanpi/.codex/b1_repro_159889d8/rust_ext/src/daemon/graph_store/blob_store.rs	2026-12-22 17:56:04.822200000 -0800
+@@ -289,6 +289,9 @@
+         if let Some((parse_id, status)) = self.find_parse(blob.blob_id, language, &fp)? {
+             return Ok(ParseOutcome::Existing { parse_id, status });
+         }
++        // B1 探针：双方查空后在此会合，保证 INSERT 阶段必产生唯一约束冲突
++        #[cfg(test)]
++        b1_probe::wait();
+ 
+         // 大小阈值：跳过解析（不产生符号行），不视为错误
+         let max = self.max_parse_bytes.load(Ordering::SeqCst);
+@@ -356,7 +359,11 @@
+             Err(rusqlite::Error::SqliteFailure(err, _))
+                 if err.code == rusqlite::ErrorCode::ConstraintViolation =>
+             {
++                #[cfg(test)]
++                eprintln!("B1-PROBE: 唯一约束冲突已命中，进入冲突回读分支");
+                 drop(tx);
++                #[cfg(test)]
++                eprintln!("B1-PROBE: tx 已 drop，conn 锁仍被本线程持有，即将调用 find_parse（递归加锁）");
+                 if let Some((parse_id, status)) = self.find_parse(blob.blob_id, language, &fp)? {
+                     return Ok(ParseOutcome::Existing { parse_id, status });
+                 }
+@@ -598,6 +605,29 @@
+ }
+ 
+ // ============================================
++// B1 复现探针（树外一次性副本专用，不进候选树）
++// ============================================
++
++#[cfg(test)]
++mod b1_probe {
++    use std::sync::{Barrier, OnceLock};
++
++    static BARRIER: OnceLock<Barrier> = OnceLock::new();
++
++    pub fn arm(parties: usize) {
++        BARRIER
++            .set(Barrier::new(parties))
++            .expect("b1 barrier 只能武装一次");
++    }
++
++    pub fn wait() {
++        if let Some(b) = BARRIER.get() {
++            b.wait();
++        }
++    }
++}
++
++// ============================================
+ // 测试
+ // ============================================
+ 
+@@ -948,4 +978,49 @@
+             parse_id
+         );
+     }
++
++    // ---- B1 复现探针（树外一次性副本专用） ----
++
++    /// 确定性复现：双连接双方查空后，一方唯一约束冲突，旧代码在冲突回读处
++    /// 同线程重复加锁死锁。断言「恰好一个线程有界完成」——修复后代码两个
++    /// 线程均有界完成（finished==2），此断言会失败，即本探针只用于旧代码证伪。
++    #[test]
++    fn b1_probe_conflict_branch_deadlock() {
++        let (store, path) = file_db();
++        let store2 = BlobStore::open_with_schema(Connection::open(&path).expect("第二条连接"))
++            .expect("第二条 store");
++        // 预 ingest：blob 行已提交，两线程的 ingest 走 ON CONFLICT DO NOTHING
++        let _ = store.ingest_blob(PY_SRC.as_bytes()).expect("pre ingest");
++
++        b1_probe::arm(2);
++
++        let (tx_a, rx_a) = std::sync::mpsc::channel();
++        let (tx_b, rx_b) = std::sync::mpsc::channel();
++        let src = PY_SRC.as_bytes().to_vec();
++        std::thread::spawn(move || {
++            let r = store.ensure_parsed(&src, "python");
++            eprintln!("B1-PROBE: thread A finished ok={}", r.is_ok());
++            let _ = tx_a.send(r.is_ok());
++        });
++        let src2 = PY_SRC.as_bytes().to_vec();
++        std::thread::spawn(move || {
++            let r = store2.ensure_parsed(&src2, "python");
++            eprintln!("B1-PROBE: thread B finished ok={}", r.is_ok());
++            let _ = tx_b.send(r.is_ok());
++        });
++
++        // 有界等待：死锁线程不会在超时内发送结果
++        let timeout = std::time::Duration::from_secs(15);
++        let ra = rx_a.recv_timeout(timeout);
++        eprintln!("B1-PROBE: first recv = {:?}", ra);
++        let rb = rx_b.recv_timeout(timeout);
++        eprintln!("B1-PROBE: second recv = {:?}", rb);
++
++        let finished = [ra.is_ok(), rb.is_ok()].iter().filter(|&&f| f).count();
++        eprintln!("B1-PROBE: 有界完成的线程数 = {finished}/2");
++        assert_eq!(
++            finished, 1,
++            "旧代码预期：恰好一个线程有界完成（胜者），另一个在冲突回读处死锁超时"
++        );
++    }
+ }

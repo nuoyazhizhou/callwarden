@@ -1,0 +1,14 @@
+ok	daemon::graph_store::blob_store::tests::blob_tables_have_no_foreign_keys
+ok	daemon::graph_store::blob_store::tests::concurrent_conflict_readback_ten_rounds
+ok	daemon::graph_store::blob_store::tests::concurrent_ensure_parsed_single_row
+ok	daemon::graph_store::blob_store::tests::different_language_distinct_parse_rows
+ok	daemon::graph_store::blob_store::tests::ensure_parsed_is_once_per_triple
+ok	daemon::graph_store::blob_store::tests::fingerprint_change_reparses
+ok	daemon::graph_store::blob_store::tests::ingest_dedups_equal_normalized_content
+ok	daemon::graph_store::blob_store::tests::ingest_records_size_and_lines
+ok	daemon::graph_store::blob_store::tests::ingest_utf16_matches_utf8
+ok	daemon::graph_store::blob_store::tests::oversized_blob_skipped
+ok	daemon::graph_store::blob_store::tests::parse_writes_symbols_calls_imports
+ok	daemon::graph_store::blob_store::tests::pending_parse_lists_unparsed_blobs
+ok	daemon::graph_store::blob_store::tests::roundtrip_content_determines_symbols
+ok	daemon::graph_store::blob_store::tests::unsupported_language_recorded_failed_with_reason

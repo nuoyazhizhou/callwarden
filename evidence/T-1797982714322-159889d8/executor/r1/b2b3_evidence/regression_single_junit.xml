@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites><testsuite name="regression_single" tests="1" failures="0" errors="0" skipped="0" time="0" timestamp="1797996692"><testcase classname="regression_single" name="daemon::graph_store::blob_store::tests::concurrent_conflict_readback_ten_rounds" time="0" /></testsuite></testsuites>

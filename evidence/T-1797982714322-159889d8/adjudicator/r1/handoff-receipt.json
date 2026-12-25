@@ -1,0 +1,60 @@
+{
+  "phase": "adjudication-handoff",
+  "round": "r1",
+  "task_id": "T-1797982714322-159889d8",
+  "step_id": "S-1797982754556-05a5f8dc",
+  "executed_by": {
+    "agent_id": "wb-adj-blobstore-159889d8",
+    "agent_instance_id": "inst-wb-adj-blobstore-159889d8-r1",
+    "session_id": "sess-wb-adj-blobstore-159889d8-r1",
+    "model_id": "Sage-S2.1-Flash",
+    "role": "adjudicator"
+  },
+  "identity_registration": {
+    "method": "agent.register",
+    "workspace_instance_id": "4baea3ff12c2ea5c",
+    "status": "registered",
+    "note": "daemon PID 420（git_commit=089dcc10 设计基线）现场注册"
+  },
+  "lease": {
+    "lease_id": "L-189fc5dc50a447d6",
+    "role": "adjudicator",
+    "fencing_counter": 1,
+    "acquired_at": 1798003646.0,
+    "expires_at": 1798007246.0,
+    "released_at": 1798003646.0,
+    "release_status": "released",
+    "token_sha256_note": "raw token 仅进程内存，不落盘；release 后 daemon lease.status 复读 status=released"
+  },
+  "handoff_request": {
+    "tool": "task.handoff",
+    "outcome": "adjudicator_accepted",
+    "from_role": "adjudicator",
+    "next_role": "complete",
+    "next_action": "complete_task",
+    "step_id": "S-1797982754556-05a5f8dc",
+    "report_request_id": "req-wb-review-blobstore-159889d8-blind1-20261222",
+    "request_id": "req-wb-adj-blobstore-accepted-r1-76149e33",
+    "evidence_path": "C:/Users/wanpi/.codex/visualizations/2026/12/09/01a25a3e-2bb8-7f72-8c0d-c1d197dc56c8/req15-parallel-20261222/evidence/T-1797982714322-159889d8/adjudicator/r1/adjudication-r1.md",
+    "evidence_hash": "sha256:456ea4f3429f4e302529146617e0b7a1e7518463a153a16110757dff9b4f7cb5"
+  },
+  "handoff_response": {
+    "event_id": 25224,
+    "request_id": "req-wb-adj-blobstore-accepted-r1-76149e33",
+    "status": "review",
+    "replayed": false,
+    "remediation_step_id": null,
+    "handoff_event_id": "he-21f5f385556a30fa0928b51c"
+  },
+  "incident_note": "第一次 handoff 尝试误以 role=reviewer acquire 租约（L-c1d4056d6d2d1972, fencing 3），daemon 以 E_LEASE_NOT_FOUND(role=adjudicator) 拒绝（handoff 事务回滚未写任何事件）；进程退出致 token 丢失，遂按 lease.recover 设计路径回收该遗留租约（recovery_reason=holder_heartbeat_stale，产生事件 25223 assignment_stale，reviewer assignment 由 queued 转为 stale——reviewer 实际工作早已经 verdict.submit 入账且其自身租约早已释放，此仅影响从未被认领的派工行）。第二次以 role=adjudicator acquire 成功并完成 handoff。",
+  "post_state": {
+    "lifecycle_status": "review",
+    "workflow_status": "adjudication_pending",
+    "current_role": "adjudicator",
+    "next_role": "adjudicator",
+    "next_action": "adjudicate_current_verdict",
+    "decision": "READY",
+    "review": "passed verdict=V-332a4bae3818fcfa61f27012 findings=0",
+    "note": "accepted 已入账待现场主理人回读批准；本棒未执行 task.apply / task.close"
+  }
+}
