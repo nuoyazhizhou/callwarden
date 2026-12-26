@@ -13,7 +13,6 @@ import sys
 
 import pytest
 
-from callwarden.config import HTTP_DEFAULT_TIMEOUT
 from callwarden.server.daemon_client import (
     CERT_EXPIRY_WARN_DAYS,
     HttpDaemonRpcClient,

@@ -46,9 +46,7 @@ import subprocess
 import sys
 import time
 
-import pytest
 
-from callwarden.server.daemon_client import HttpDaemonRpcClient
 
 # 与 D1/D2 同款：显式覆盖 CW_DAEMON_BIN（find_daemon_binary 按 mtime
 # 取最新候选，debug 构建含 Step1/Step2 修复）。

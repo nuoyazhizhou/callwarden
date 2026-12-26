@@ -24,7 +24,7 @@ tests/_w3_harness.py::setup_w3_client 模式 A USERPROFILE 重定向）：
 """
 
 import inspect
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 

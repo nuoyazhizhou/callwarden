@@ -17,7 +17,6 @@ fail-closed 退出码由单测层（test_task_create_parent_governance 等）覆
 经 ``_get_rpc_client_for_route`` 命中 ``call_with_autostart`` 自动拉起 seam。
 """
 
-import os
 
 from callwarden.server.daemon_client import route_task_write
 

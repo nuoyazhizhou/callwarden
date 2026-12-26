@@ -7,7 +7,6 @@ r"""§9.34 B：客户端身份证书临期自动 renew（fail-open）。
 """
 
 import logging
-import os
 import subprocess
 
 import pytest

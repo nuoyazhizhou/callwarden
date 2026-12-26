@@ -43,7 +43,6 @@ import sqlite3
 import threading
 import time
 
-import pytest
 
 from callwarden.server.daemon_client import HttpDaemonRpcClient
 

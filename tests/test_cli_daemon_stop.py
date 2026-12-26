@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import json
 
-import pytest
 
 import callwarden.cli.daemon_commands as dc
 from callwarden.cli.daemon_commands import _parser, run_daemon_command

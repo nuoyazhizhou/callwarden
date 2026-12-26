@@ -159,7 +159,6 @@ class DaemonMutex:
         """Windows: 使用命名互斥体（CreateMutexW）[Req 14.23]。"""
         try:
             import ctypes
-            from ctypes import wintypes
 
             kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
 

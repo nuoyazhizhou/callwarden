@@ -219,9 +219,23 @@ select = [
 #       + 3 处调序 + 2 处前置调用/重导出位 noqa:E402）
 #     F811 重复定义×17（真重复删前一定义；其余 1 条 try fallback 保留）
 #   显式豁免（逐条列明理由，见下方 per-file-ignores 与行内 noqa）：
-#     F401 try/except 可用性探测导入×23（13 文件，per-file-ignores）
+#     F401 try/except 可用性探测导入（per-file-ignores，逐文件核查）：
+#       cli/main.py —— release.config_loader 探测（package 模式 vs 目录
+#         fallback 双路径，导入成败即语义）
+#       db/db_lsp.py —— pylsp 客户端探测（LSP server 是否安装）
 #     F401 副作用导入×1（server/compat_worker.py:56 handler 注册，行内 noqa）
 #     F841 try 赋值 + except 同名兜底×1（tests/_bench_linux_e2e.py:354，行内 noqa）
+#   LEFTOVER5-R1 收口（2026-12-25，T-1798224762221-d28a77dc）：
+#     原 per-file-ignores 中 server/agent_watcher.py、server/daemon_mutex.py、
+#     server/metrics.py 三个豁免经 ruff --isolated --select F401 实测复核，
+#     混有真实未用导入（非探测语义），已全部删除导入并撤销豁免：
+#       agent_watcher.py watchdog 事件×4 —— try/except 块内搭车导入，探测
+#         语义由 Observer/FileSystemEventHandler/HAS_WATCHDOG 承担，事件类
+#         全仓无引用（含 re-export），直接删除
+#       daemon_mutex.py / metrics.py ctypes.wintypes —— try 块内搭车导入，
+#         实际代码只用 ctypes.windll / ctypes.Structure，wintypes 零引用
+#     另删除 server/agent_protocol.py 顶层未用 import subprocess 及
+#     tests/ 11 文件 12 条未用导入（五分类②③，详见该卡证据）。
 #   剩余未处置（不属本批范围或属他人 WIP，CI 检出态将随之变化）：
 #     db/db_base.py F401×20 —— 该文件正被并行任务修改（文件避让清单），
 #       本批未触碰；其 20 条未用导入待该任务收口后按同一五分类处理。
@@ -229,12 +243,11 @@ select = [
 #       备份目录，不入库、CI 不检出，按既定约定不动。
 [tool.ruff.lint.per-file-ignores]
 # 下列文件的 F401 全部为「try/except ImportError 可用性探测」条件导入：
-# 导入成败即语义（except 分支置 None 后走 Python/轮询 fallback 路径），
+# 导入成败即语义（except 分支置 None/走 fallback 后路径不变），
 # 删除会改变运行时行为。逐文件核查确认无其他未用导入混入；将来这些
 # 文件若出现新的未用导入，应删除而非沿用本豁免。
-"server/agent_watcher.py" = ["F401"]    # watchdog 事件类型：探测 watchdog 安装与否，失败走轮询 fallback（agent 监听路径）
-"server/daemon_mutex.py" = ["F401"]     # ctypes.wintypes：仅 Windows 可用，探测后走 Unix 分支（命名互斥体）
-"server/metrics.py" = ["F401"]          # ctypes.wintypes：仅 Windows 可用，探测后走 Unix 分支（ETW 指标）
+# （2026-12-25 LEFTOVER5-R1：server/agent_watcher.py、server/daemon_mutex.py、
+#   server/metrics.py 三个豁免已撤销——实测混有搭车导入，见上方账目注释。）
 "cli/main.py" = ["F401"]                # release.config_loader.fail_closed_unsupported：探测 release 子包可用性
 "db/db_lsp.py" = ["F401"]               # pylsp 客户端：探测 LSP server 是否安装
 

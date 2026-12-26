@@ -32,13 +32,7 @@ logger = logging.getLogger(__name__)
 # watchdog 是可选依赖（Linux 才安装）
 try:
     from watchdog.observers import Observer
-    from watchdog.events import (
-        FileSystemEventHandler,
-        FileModifiedEvent,
-        FileCreatedEvent,
-        FileDeletedEvent,
-        FileMovedEvent,
-    )
+    from watchdog.events import FileSystemEventHandler
     HAS_WATCHDOG = True
 except ImportError:
     HAS_WATCHDOG = False

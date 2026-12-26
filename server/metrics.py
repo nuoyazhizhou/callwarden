@@ -91,7 +91,6 @@ def get_memory_info() -> Dict[str, int]:
     if sys.platform == "win32":
         try:
             import ctypes
-            from ctypes import wintypes
 
             class PROCESS_MEMORY_COUNTERS(ctypes.Structure):
                 _fields_ = [

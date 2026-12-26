@@ -22,7 +22,7 @@ stale 修复（daemon authority 化）：旧的 `_http_unsupported()` 结构化 
 """
 
 import inspect
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
