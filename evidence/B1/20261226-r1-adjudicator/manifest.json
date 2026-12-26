@@ -1,0 +1,79 @@
+{
+  "manifest_version": "cw-adjudicator-manifest/v1",
+  "dispatch_id": "DSP-B1-FIX-20261226-01-ADJ1",
+  "task": {
+    "task_id": "T-1798280087755-42563be8",
+    "step_id": "S-1798280238201-549cf244",
+    "task_contract_id": "TC-T-1798280087755-42563be8",
+    "task_contract_hash": "sha256:c4c97c6dfbc33749e460dd36800fea8eec6511f411d4d2fbdf7c484c9348d1ec",
+    "task_contract_revision": 1,
+    "role_contract_id": "rcl-T-1798280087755-42563be8-adjudicator",
+    "role_contract_hash": "sha256:8cd23610ab1278913153184fd3833865805e9a421f3fb97e80ba0f0d487d1380",
+    "role_contract_revision": 1
+  },
+  "adjudicator": {
+    "agent_id": "wb-adj-b1-42563be8-r1",
+    "agent_instance_id": "inst-wb-adj-b1-42563be8-20261226",
+    "session_id": "sess-wb-adj-b1-42563be8-20261226-r1",
+    "model_id": "sage-2.1-flash",
+    "role": "adjudicator",
+    "lease_id": "L-804ec6f7786b6d80",
+    "fencing_counter": 4,
+    "independence": "与 executor(wb-exec-b1-42563be8-r1) / reviewer(wb-rev-b1-42563be8-r1) 不同 agent_id/instance/session，只读核验，未借用他人身份或租约"
+  },
+  "scope": "B1 修复卡终审：同版 Reviewer PASS + tester 六条件验收 + 独立性 + 租约/fencing + 投影一致性核验；接受后 apply/close 关单",
+  "conclusion": {
+    "decision": "accept",
+    "summary": "REQ→AC 逐条闭环；verdict V-709e12a829bcfed6b1e7b953 pass（findings=0）；tester 六条件 6/6 PASS；apply/close 被 daemon 结构化拒绝（E_REVIEWER_PASS_HANDOFF_REQUIRED，链断于 reviewer_pass 未绑定当前 verdict），任务保持 review/adjudication_pending 原状；候选 b0f78425 未合并（隔离树）"
+  },
+  "artifacts": [
+    {
+      "path": "evidence/B1/20261226-r1-adjudicator/adjudication_matrix.md",
+      "sha256": "a4fb1cb7ae7bf62bd2676c9bee93c426448e358da0949055a54c6fd734f6a92f",
+      "note": "裁决矩阵：REQ→卡片→task_id→AC-id→evidence→状态 逐条对齐 + 治理披露"
+    },
+    {
+      "path": "evidence/B1/20261226-r1-adjudicator/manifest.json",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "note": "本 manifest（普通文件，最后写）。自引用约定：sha256 字段保持 64 个零，验证者对文件原样 bytes 复算 sha256 即得本清单的 zero-filled 序列化哈希（自引用值）；落盘后再算会因字段非零而不同，属该约定本意（与 executor/reviewer/tester 同约定）"
+    }
+  ],
+  "upstream_evidence": {
+    "reviewer": {
+      "verdict_id": "V-709e12a829bcfed6b1e7b953",
+      "overall": "pass",
+      "findings_count": 0,
+      "handoff_event_id": "he-db4030deaaa8b4dfdf6f4796",
+      "evidence_dir": "evidence/B1/20261226-r1-review/",
+      "manifest_sha256": "f40c5584bea67ea55b336662e21412775925a2b2f54d15f6ddca4145b0e8e975",
+      "archive_commits": ["2cc1e4f0", "b86c4da8"]
+    },
+    "tester": {
+      "six_conditions": "6/6 PASS",
+      "ac_b1": "evidence/B1/20261226-r1-tester/ac_b1.md",
+      "manifest_sha256": "eb2255582e04fda9694d3ba1d57fe5e01f85f055e176816627df9a3673f245ab",
+      "archive_commit": "527ebaac"
+    },
+    "executor": {
+      "manifest_sha256": "71b5b709b775d4f544d2a323163e9ae040c831b1550ceaec75f33dfe82f316e5",
+      "candidate_commit": "b0f78425712ee4cf9cd11af5ed39b732f3cf8d7f",
+      "candidate_file_sha256": "4660086a0dcf74d2d074de2abd9ca0da17bc80163b9f50aaab92cf6a888a4558"
+    }
+  },
+  "disclosures": [
+    "reviewer handoff envelope 的 evidence_hash 绑定提交时点旧版 manifest（sha256:1f3238a2…），随后 manifest 被 finalize 改写（现 f40c5584…）；verdict V-709e12a 绑定 finalize 后版本，核验以 V-709e12a + 现版 manifest 为准，漂移属 finalize 时序产物，不阻断关单",
+    "相邻缺陷 tests/test_query_stats_rpc_http.py 12 failed（同款 _register_tools 旧替身 TypeError: meta，白名单外预存在，owner_route=executor）不阻断本卡，建议另立修复卡"
+  ],
+  "apply_close": {
+    "applied": false,
+    "closed": false,
+    "blocker": {
+      "code": "E_REVIEWER_PASS_HANDOFF_REQUIRED",
+      "detail": "verdict V-709e12a829bcfed6b1e7b953 无对应 reviewer_pass handoff_structured 事件（handoff event 25621 绑定旧 verdict V-072ddeda）；豁免探测 E_EXEMPTION_NOT_ELIGIBLE（review entry 1798296883.99 晚于门禁界线 1798041489.33）",
+      "repair_path": "reviewer 重新提交绑定当前 verdict 的 reviewer_pass handoff（新 request_id）→ adjudicator 提交 adjudicator_accepted → apply/close"
+    },
+    "final_projection": "lifecycle=review, workflow=adjudication_pending, decision=READY/ADJUDICATE（未变更）"
+  },
+  "redaction": "本清单与全部产物不含 lease token、凭据、mTLS 密钥明文（token 仅进程内存/本地凭据文件）",
+  "self_hash_convention": "sha256 over manifest bytes with the self-hash field zero-filled (64x0)"
+}
