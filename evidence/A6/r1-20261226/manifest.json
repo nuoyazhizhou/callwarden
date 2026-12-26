@@ -1,0 +1,110 @@
+{
+  "schema": "cw.evidence.manifest.v1",
+  "task": {
+    "task_id": "T-1798254669713-d5f873e3",
+    "step_id": "S-1798254744318-92c6a32c",
+    "req": "REQ-01",
+    "node": "A6",
+    "ac": "AC-A6",
+    "title": "docs/architecture.md:21 主分类表 fix CLI 文档 A6",
+    "action": "fix",
+    "target_file": "docs/architecture.md",
+    "target_symbol": "21 主分类表"
+  },
+  "identity": {
+    "agent_id": "wb-exec-a6-d5f873e3",
+    "agent_instance_id": "inst-wb-exec-a6-d5f873e3-20261225",
+    "session_id": "sess-wb-exec-a6-d5f873e3-20261225-178f7f",
+    "model_id": "claude-opus-6",
+    "role": "executor",
+    "note": "lease token 按 Req 11.2 不入盘；lease_id=L-cbc92c2479ba82ff fencing=1（已随 report 使用后释放，见回执段）"
+  },
+  "workspace": {
+    "workspace_id": 1,
+    "workspace_instance_id": "4baea3ff12c2ea5c",
+    "canonical_root": "C:/git_work/callwarden",
+    "candidate_tree": "C:/git_work/cw-a6-iso/callwarden",
+    "candidate_tree_kind": "git worktree detached（单卡单树、单写入者，Reviewer/Tester/Adjudicator 只读复用）"
+  },
+  "versions": {
+    "design_frozen": "17360ca695a2e31eb172bbb742b489c060c75981",
+    "code_baseline": "05f1a7f6956a95a31866df0f981db19bd54798d1",
+    "candidate_commit": "d15731f780996860725695aaa60c48b50d6df131",
+    "python": "3.14.3 (C:/Python314/python.exe)",
+    "pytest": "9.0.2",
+    "tokenslim": "0.6.0 (04176c96-dirty)",
+    "doc_sha256_before": "05ad3f1506a1fd3d5e9f7df3103c5ca16b76d83623605a930fe8ccde83db3411",
+    "doc_sha256_after": "dfdb33de16addf02ffa70c989281ca3b11f28953fd87e66dcae84d2cd9c3edca"
+  },
+  "scope": {
+    "allowed_paths": [
+      "docs/architecture.md"
+    ],
+    "changed_files": [
+      "docs/architecture.md"
+    ],
+    "diff_stat": "1 file changed, 3 insertions(+), 3 deletions(-)",
+    "diff_lines": [
+      "row1 Workspace & Database CLI 6 -> 7",
+      "row17 Identity 与 Attestation CLI 1 -> 2",
+      "观察项说明更新：保留 2026-12-25 OBS003-F1 历史漂移登记，更新现态为逐行对齐 87（MCP 列与历史记录未改动）"
+    ],
+    "mcp_untouched": "MCP 列逐行与合计 258 未改动；声明行 87/258/21 未改动"
+  },
+  "commands": [
+    {
+      "purpose": "验证集（contracts.md A6 验证命令；tokenslim 内嵌 python 3.13 无 pytest，按仓库 Windows 纪律以 C:/Python314/python.exe 经 tokenslim run 透传）",
+      "cmd": "cd C:/git_work/cw-a6-iso/callwarden && CW_TEST_MODE=1 PYTHONPATH=C:/git_work/cw-a6-iso tokenslim run C:/Python314/python.exe -m pytest tests/test_architecture_doc.py tests/test_category_source.py --import-mode=importlib -v --junitxml=C:/git_work/cw-a6-scratch/a6_tests.junit.xml",
+      "rc": 0,
+      "result": "42 passed in 10.14s (25 + 17)",
+      "log": "a6_tests.log",
+      "junit": "a6_tests.junit.xml"
+    },
+    {
+      "purpose": "21 行逐行对照（正向，修复后）",
+      "cmd": "C:/Python314/python.exe compare_cli_table.py <候选树>/docs/architecture.md <候选树>/cli/categories.py compare_postfix.json",
+      "rc": 0,
+      "result": "ok=true, 21 rows, doc_cli_sum=87 == actual_cli_total=87, wrong_rows=[]",
+      "output": "compare_postfix.json"
+    },
+    {
+      "purpose": "错行负例 1：基线版（修复前历史漂移，必须红）",
+      "cmd": "C:/Python314/python.exe compare_cli_table.py baseline(05f1a7f6:docs/architecture.md) <候选树>/cli/categories.py compare_baseline.json",
+      "rc": 1,
+      "result": "ok=false, doc_cli_sum=85 != actual=87, wrong_rows=[row1 workspace_database 6!=7, row17 identity 1!=2]",
+      "output": "compare_baseline.json"
+    },
+    {
+      "purpose": "错行负例 2：同总数错行突变（总和保持 87，逐行仍必须拦截——证明非总计换皮）",
+      "cmd": "C:/Python314/python.exe compare_cli_table.py same_total_mutation(row1 7->8, row2 13->12) <候选树>/cli/categories.py compare_mutation.json",
+      "rc": 1,
+      "result": "ok=false, doc_cli_sum=87 == actual=87 但 wrong_rows=[row1 8!=7, row2 12!=13]",
+      "output": "compare_mutation.json"
+    }
+  ],
+  "human_readable": "category_comparison.md",
+  "negative_examples": {
+    "wrong_row_baseline": "基线版被逐行比对拦截（2 错行，85 != 87）",
+    "same_total_mutation": "总和保持 87 的错行突变仍被逐行拦截（2 错行）——对应合同负向「禁止仅调整总计」",
+    "mcp_guard": "MCP 列与 258 声明由 tests/test_architecture_doc.py 既有门禁持续校验，本卡未触碰"
+  },
+  "exceptions": [],
+  "rollback": {
+    "procedure": "候选树为独立 worktree，未合并/未推送；回滚 = git worktree remove C:/git_work/cw-a6-iso/callwarden（或候选树内 git reset --hard 05f1a7f6956a95a31866df0f981db19bd54798d1），主仓与共享 runtime 零影响",
+    "trigger": "Reviewer BLOCKED / Adjudicator 退回且整改放弃时按此撤销集成"
+  },
+  "redacted_receipts": {
+    "lease": "lease_id=L-cbc92c2479ba82ff, role=executor, fencing_counter=1, token 已脱敏（Req 11.2 仅进程内使用）",
+    "claim": "task.next 返回 step S-1798254744318-92c6a32c status=in_progress, action=fix, target_file=docs/architecture.md"
+  },
+  "artifacts_sha256": {
+    "a6_tests.log": "52f8dd51656b61de21a0f8be3229edd382f5d3c6c222e26630b77c42cd8aac2e",
+    "a6_tests.junit.xml": "bb420cc96635a906b1f2280aeda3d1dd77d30fde9b797229d9187c6168e7cc49",
+    "compare_postfix.json": "284e2d8b146807cad8a2249161d3b46e7530b75d85a8d688d96996555cdfe928",
+    "compare_baseline.json": "743393d0633684b728de6478ea746c907009ecc34e46f4176fb9224180a018f4",
+    "compare_mutation.json": "6c59731298bf768e0364fa3dd02126a4860d10c0bcdfb8a5f55335fcf62287f9",
+    "compare_cli_table.py": "6af2daf80255ce3a01558f324e9601b9a88e7639300f43f63c29cada629d4ecc",
+    "diff.patch": "dda63e672f7bb39b21915cac3c2644e1a4e5314d67a0bc592a8e385743526ded",
+    "category_comparison.md": "57e92e4daa145569b58c21720e6fbbedf09aa89cd6335e6be3c15ac5deeae45e"
+  }
+}

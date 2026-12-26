@@ -1,0 +1,217 @@
+{
+  "doc": "same_total_mutation.md",
+  "declared_categories": 21,
+  "doc_row_count": 21,
+  "actual_category_count": 21,
+  "doc_cli_sum": 87,
+  "actual_cli_total": 87,
+  "doc_mcp_sum": 258,
+  "rows": [
+    {
+      "num": 1,
+      "title": "**Workspace & Database**",
+      "category_key": "workspace_database",
+      "doc_cli": 8,
+      "actual_cli": 7,
+      "match": false,
+      "doc_mcp": 26
+    },
+    {
+      "num": 2,
+      "title": "**Query & Search**",
+      "category_key": "query_search",
+      "doc_cli": 12,
+      "actual_cli": 13,
+      "match": false,
+      "doc_mcp": 24
+    },
+    {
+      "num": 3,
+      "title": "**Call Chain Analysis**",
+      "category_key": "call_chain",
+      "doc_cli": 13,
+      "actual_cli": 13,
+      "match": true,
+      "doc_mcp": 14
+    },
+    {
+      "num": 4,
+      "title": "**Code Health & Metrics**",
+      "category_key": "code_health",
+      "doc_cli": 11,
+      "actual_cli": 11,
+      "match": true,
+      "doc_mcp": 12
+    },
+    {
+      "num": 5,
+      "title": "**Task Orchestration**",
+      "category_key": "task",
+      "doc_cli": 1,
+      "actual_cli": 1,
+      "match": true,
+      "doc_mcp": 40
+    },
+    {
+      "num": 6,
+      "title": "**Agent Rule Memory**",
+      "category_key": "rule_memory",
+      "doc_cli": 1,
+      "actual_cli": 1,
+      "match": true,
+      "doc_mcp": 11
+    },
+    {
+      "num": 7,
+      "title": "**Audit & Bootstrap**",
+      "category_key": "audit_bootstrap",
+      "doc_cli": 4,
+      "actual_cli": 4,
+      "match": true,
+      "doc_mcp": 11
+    },
+    {
+      "num": 8,
+      "title": "**Git Integration**",
+      "category_key": "git",
+      "doc_cli": 2,
+      "actual_cli": 2,
+      "match": true,
+      "doc_mcp": 6
+    },
+    {
+      "num": 9,
+      "title": "**Semgrep & Defects**",
+      "category_key": "semgrep_defects",
+      "doc_cli": 6,
+      "actual_cli": 6,
+      "match": true,
+      "doc_mcp": 18
+    },
+    {
+      "num": 10,
+      "title": "**Coverage & Ownership**",
+      "category_key": "coverage_ownership",
+      "doc_cli": 9,
+      "actual_cli": 9,
+      "match": true,
+      "doc_mcp": 19
+    },
+    {
+      "num": 11,
+      "title": "**GC**",
+      "category_key": "gc",
+      "doc_cli": 1,
+      "actual_cli": 1,
+      "match": true,
+      "doc_mcp": 11
+    },
+    {
+      "num": 12,
+      "title": "**Diagnostics**",
+      "category_key": "diagnostics",
+      "doc_cli": 2,
+      "actual_cli": 2,
+      "match": true,
+      "doc_mcp": 27
+    },
+    {
+      "num": 13,
+      "title": "**构建上下文感知**",
+      "category_key": "build_context",
+      "doc_cli": 2,
+      "actual_cli": 2,
+      "match": true,
+      "doc_mcp": 8
+    },
+    {
+      "num": 14,
+      "title": "**只读协同查询**",
+      "category_key": "collab",
+      "doc_cli": 1,
+      "actual_cli": 1,
+      "match": true,
+      "doc_mcp": 6
+    },
+    {
+      "num": 15,
+      "title": "**依赖图与环检测**",
+      "category_key": "dependency",
+      "doc_cli": 1,
+      "actual_cli": 1,
+      "match": true,
+      "doc_mcp": 10
+    },
+    {
+      "num": 16,
+      "title": "**Assignment 与 Lease**",
+      "category_key": "assignment_lease",
+      "doc_cli": 2,
+      "actual_cli": 2,
+      "match": true,
+      "doc_mcp": 8
+    },
+    {
+      "num": 17,
+      "title": "**Identity 与 Attestation**",
+      "category_key": "identity",
+      "doc_cli": 2,
+      "actual_cli": 2,
+      "match": true,
+      "doc_mcp": 7
+    },
+    {
+      "num": 18,
+      "title": "**Migration Rollback**（CLI 独有）",
+      "category_key": "rollback",
+      "doc_cli": 1,
+      "actual_cli": 1,
+      "match": true,
+      "doc_mcp": 0
+    },
+    {
+      "num": 19,
+      "title": "**Daemon 运维**（CLI 独有）",
+      "category_key": "daemon_ops",
+      "doc_cli": 1,
+      "actual_cli": 1,
+      "match": true,
+      "doc_mcp": 0
+    },
+    {
+      "num": 20,
+      "title": "**安装与初始化**（CLI 独有）",
+      "category_key": "setup_install",
+      "doc_cli": 6,
+      "actual_cli": 6,
+      "match": true,
+      "doc_mcp": 0
+    },
+    {
+      "num": 21,
+      "title": "**盲评实验**（CLI 独有）",
+      "category_key": "experiment",
+      "doc_cli": 1,
+      "actual_cli": 1,
+      "match": true,
+      "doc_mcp": 0
+    }
+  ],
+  "wrong_rows": [
+    {
+      "num": 1,
+      "title": "**Workspace & Database**",
+      "category_key": "workspace_database",
+      "doc_cli": 8,
+      "actual_cli": 7
+    },
+    {
+      "num": 2,
+      "title": "**Query & Search**",
+      "category_key": "query_search",
+      "doc_cli": 12,
+      "actual_cli": 13
+    }
+  ],
+  "ok": false
+}

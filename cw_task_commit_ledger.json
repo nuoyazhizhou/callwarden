@@ -7567,5 +7567,21 @@
     "report_request_id": "req-10c56476efa2",
     "evidence_sha256": "c4afccea0545ff93f998abc1952996d7288cbf103f4d86f798dee0c864932e93",
     "evidence_path": "evidence/T-1798224762221-d28a77dc/step3-verify-ac.md"
+  },
+  "t1798254669713d5f873e3_d15731f7": {
+    "task_id": "T-1798254669713-d5f873e3",
+    "step_id": "S-1798254744318-92c6a32c",
+    "commit_id": "d15731f780996860725695aaa60c48b50d6df131",
+    "base_commit": "05f1a7f6956a95a31866df0f981db19bd54798d1",
+    "scope": "docs/architecture.md 21 主分类表 CLI 列对齐 COMMAND_CATEGORIES（A6：workspace_database 6→7、identity 1→2、总和 85→87；MCP 列与 258 声明未动；观察项保留历史登记并更新现态）",
+    "status": "isolated_candidate_not_merged",
+    "candidate_tree": "C:/git_work/cw-a6-iso/callwarden (worktree detached at 05f1a7f6)",
+    "report_request_id": "req-9ac5dfb193ad",
+    "snapshot_id": "e1edc9a198a73205",
+    "evidence_sha256": "4f77564e6f6e17ebe20ef8cbd15293c1129db66cf2947412c69e29887199aa65",
+    "evidence_path": "evidence/A6/r1-20261226/manifest.json",
+    "note": "仅交付隔离候选及证据：不合并/不推送/不部署/不作共享刷新（刷新未完成，按卡留痕）",
+    "recorded_by": "wb-exec-a6-d5f873e3",
+    "recorded_at": "2026-12-26"
   }
 }
