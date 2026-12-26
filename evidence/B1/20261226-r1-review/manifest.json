@@ -1,0 +1,78 @@
+{
+  "manifest_version": "cw-reviewer-manifest/v1",
+  "dispatch_id": "DSP-B1-FIX-20261226-01-REV1",
+  "task": {
+    "task_id": "T-1798280087755-42563be8",
+    "step_id": "S-1798280238201-549cf244",
+    "task_contract_id": "TC-T-1798280087755-42563be8",
+    "task_contract_hash": "sha256:c4c97c6dfbc33749e460dd36800fea8eec6511f411d4d2fbdf7c484c9348d1ec",
+    "task_contract_revision": 1,
+    "role_contract_id": "rcl-T-1798280087755-42563be8-reviewer",
+    "role_contract_hash": "sha256:19b777a9e7a808e9697a17b2534ec35be513c3403c149b4dc3d9b3c55824ca62",
+    "role_contract_revision": 1
+  },
+  "reviewer": {
+    "agent_id": "wb-rev-b1-42563be8-r1",
+    "agent_instance_id": "inst-wb-rev-b1-42563be8-20261226",
+    "session_id": "sess-wb-rev-b1-42563be8-20261226-r1",
+    "model_id": "sage-2.1-flash",
+    "role": "reviewer",
+    "lease_id": "L-966aed6566c1b3af",
+    "fencing_counter": 3,
+    "claim_note": "task.claim 返回 task_conflict：任务已由 executor 末步 report 自动推进 review 状态（A′ 环），reviewer 直接 lease→verdict，assignment A-8aa245e5d8d2afdf77935421 保持 queued 无 holder 属预期；lease L-344e274b6ed21274(fencing=1) 中断时 active，daemon 回收后重 acquire L-0cb0534ab42648ae(fencing=2)→verdict 尝试后 released，重 acquire L-966aed6566c1b3af(fencing=3) 提交 verdict"
+  },
+  "scope": "B1 修复（显式 name+meta 取代 **kwargs 变参）独立评审：tests/test_tools_semantic.py 逐名复跑 + 全文件复跑 + reviewer 独立负向抽查 + 相邻缺陷定性",
+  "conclusion": {
+    "overall": "pass",
+    "summary": "diff 白名单内显式 name+meta、无 **kwargs；同版复跑逐名 4/4、全文件 10/10；独立负向抽查 7/7 PASS；相邻缺陷 tests/test_query_stats_rpc_http.py 同款旧替身（owner_route=executor）另立卡、不阻断本卡"
+  },
+  "artifacts": [
+    {
+      "path": "evidence/B1/20261226-r1-review/r04_named.log",
+      "sha256": "a1ee7d8dea22034ab1642a4d3621de04e620ddb6cd74a2f74fb772b6942d109f",
+      "note": "逐名复跑：4 passed"
+    },
+    {
+      "path": "evidence/B1/20261226-r1-review/r04_full_file.log",
+      "sha256": "ab2bd3b2a306ef5b009782b11e1a584ea5df8c7cbff3d971936db2a67d04c496",
+      "note": "全文件复跑：10 passed"
+    },
+    {
+      "path": "evidence/B1/20261226-r1-review/r05_reviewer_negative.log",
+      "sha256": "45f2a7d2bda5a5514344102a5b6096d8edbcfbfea5c9bf2754835686b61f8b3a",
+      "note": "reviewer 独立负向抽查：7/7 PASS（签名无 VAR_KEYWORD、注册映射、伪路由/错误路由检出、fail-closed E_HTTP_MANIFEST_MISSING）"
+    },
+    {
+      "path": "evidence/B1/20261226-r1-review/r06_adjacent_query_stats.log",
+      "sha256": "2025477e7894d941e10013df4447176a417150024cefa8b2b3703d3bf432de49",
+      "note": "相邻缺陷定性：tests/test_query_stats_rpc_http.py 12 failed，同款 _register_tools 旧替身 TypeError: meta，白名单外预存在缺陷"
+    },
+    {
+      "path": "evidence/B1/20261226-r1-review/scripts/review_register_claim.py",
+      "sha256": "d97c0b9e8a9a67ff03c6cc61533647483b09f1100504f4c9ff8dd9d1a2580ce3",
+      "note": "reviewer 注册/租约/领取脚本（独立五字段身份）"
+    },
+    {
+      "path": "evidence/B1/20261226-r1-review/scripts/reviewer_negative_checks.py",
+      "sha256": "0605cbfcb6c8cfdd067bc3aed7d8bff46a30b037bfe9b85aa4c852c203943276",
+      "note": "reviewer 独立负向抽查脚本（逻辑独立重写，不依赖 executor 脚本）"
+    },
+    {
+      "path": "evidence/B1/20261226-r1-review/manifest.json",
+      "sha256": "93f4aab289fcbafe07ec8b0c229ff8b499e7d3f8246a668fc999111728c11989",
+      "note": "本 manifest（普通文件，最后写）"
+    }
+  ],
+  "adjacent_defect": {
+    "file": "tests/test_query_stats_rpc_http.py",
+    "symptom": "12 failed，同款 _register_tools 旧替身 TypeError: meta（显式 name+meta 调用旧 **kwargs 签名）",
+    "classification": "白名单外预存在缺陷，非本次 B1 修复引入",
+    "owner_route": "executor",
+    "action": "另立修复卡，不阻断 B1 评审"
+  },
+  "redaction": {
+    "lease_token": "未落盘（仅进程内存/daemon token_hash 校验）",
+    "note": "manifest 与全部产物不含任何 lease token 明文"
+  },
+  "self_hash_convention": "sha256 over manifest bytes with the self-hash field zero-filled (64x0)"
+}

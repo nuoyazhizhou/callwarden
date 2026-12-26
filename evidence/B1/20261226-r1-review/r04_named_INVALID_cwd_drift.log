@@ -1,0 +1,48 @@
+FFFF                                                                     [100%]
+================================== FAILURES ===================================
+__ TestToolsRouteViaThinShell.test_all_tools_route_to_daemon[tools_summary] ___
+tests\test_http_compat_read_cutover.py:114: in test_all_tools_route_to_daemon
+    tools = _register_tools(module)
+            ^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_http_compat_read_cutover.py:67: in _register_tools
+    module.register(mcp)
+server\tools\tools_summary.py:221: in register
+    @mcp.tool(meta={"anthropic/alwaysLoad": True})
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: _register_tools.<locals>.tool_capture() got an unexpected keyword argument 'meta'
+_____________ TestNoPseudoRoutes.test_no_daemon_rpc_pseudo_route ______________
+tests\test_http_compat_read_cutover.py:148: in test_no_daemon_rpc_pseudo_route
+    tools = _register_tools(module)
+            ^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_http_compat_read_cutover.py:67: in _register_tools
+    module.register(mcp)
+server\tools\tools_summary.py:221: in register
+    @mcp.tool(meta={"anthropic/alwaysLoad": True})
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: _register_tools.<locals>.tool_capture() got an unexpected keyword argument 'meta'
+__________ TestNoPseudoRoutes.test_every_tool_uses_route_thin_shell ___________
+tests\test_http_compat_read_cutover.py:165: in test_every_tool_uses_route_thin_shell
+    tools = _register_tools(module)
+            ^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_http_compat_read_cutover.py:67: in _register_tools
+    module.register(mcp)
+server\tools\tools_summary.py:221: in register
+    @mcp.tool(meta={"anthropic/alwaysLoad": True})
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: _register_tools.<locals>.tool_capture() got an unexpected keyword argument 'meta'
+_ TestFailClosedWithoutDaemon.test_tool_fails_closed_without_daemon[tools_summary] _
+tests\test_http_compat_read_cutover.py:205: in test_tool_fails_closed_without_daemon
+    tools = _register_tools(module)
+            ^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_http_compat_read_cutover.py:67: in _register_tools
+    module.register(mcp)
+server\tools\tools_summary.py:221: in register
+    @mcp.tool(meta={"anthropic/alwaysLoad": True})
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: _register_tools.<locals>.tool_capture() got an unexpected keyword argument 'meta'
+=========================== short test summary info ===========================
+FAILED tests/test_http_compat_read_cutover.py::TestToolsRouteViaThinShell::test_all_tools_route_to_daemon[tools_summary]
+FAILED tests/test_http_compat_read_cutover.py::TestNoPseudoRoutes::test_no_daemon_rpc_pseudo_route
+FAILED tests/test_http_compat_read_cutover.py::TestNoPseudoRoutes::test_every_tool_uses_route_thin_shell
+FAILED tests/test_http_compat_read_cutover.py::TestFailClosedWithoutDaemon::test_tool_fails_closed_without_daemon[tools_summary]
+4 failed in 1.27s
