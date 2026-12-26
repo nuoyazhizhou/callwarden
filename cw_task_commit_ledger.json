@@ -7599,5 +7599,16 @@
     "note": "仅交付隔离候选及证据：不合并/不推送/不部署/不作共享刷新（刷新未完成，按卡留痕）",
     "recorded_by": "wb-exec-a6-d5f873e3",
     "recorded_at": "2026-12-26"
+  },
+  "t1797300767880_cg_d3_ho_handoff_20261226": {
+    "task_id": "T-1797300767880-a0067788",
+    "step_id": "S-1797300767903-a165c96c",
+    "commit_id": "51c5341eb5e0bd0d4b9cf98f56414d97e16ca89d",
+    "status": "new_in_master",
+    "scope": "cg-d3-ho: 交接 DA/R4 未完成治理与外部失败修复——交接核验回执证据归档（handoff receipt evidence）",
+    "note": "message 内嵌 task_id。候选树 candidate/ho-t1797300767880-a0067788 提交 92ff279ebd3a12e7b07009c3bb1c018f64b8f941（同内容 8 files）；canonical 归档提交 51c5341eb5e0bd0d4b9cf98f56414d97e16ca89d。base 8539e4a5（nuoyazhizhou-cg-d3-handoff-correction head）。",
+    "candidate_commit": "92ff279ebd3a12e7b07009c3bb1c018f64b8f941",
+    "evidence_path": "evidence/T-1797300767880-a0067788/v1/manifest.json",
+    "evidence_sha256": "2b2c545094c2f3dd5929fd833b9918499c9b538cddf49ff525fe86dda6c9ac5e"
   }
 }
