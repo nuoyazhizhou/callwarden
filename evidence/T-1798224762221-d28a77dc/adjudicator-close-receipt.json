@@ -1,0 +1,38 @@
+{
+  "task_id": "T-1798224762221-d28a77dc",
+  "final_projection": {
+    "lifecycle_status": "closed",
+    "workflow_status": "completed",
+    "next_action": "finalize"
+  },
+  "adjudicator_identity": {
+    "agent_id": "wb-adj-t1798224-r1",
+    "agent_instance_id": "inst-wb-adj-t1798224-r1-20261225",
+    "session_id": "sess-wb-adj-t1798224-r1-20261225",
+    "lease_id": "L-1b1dfeeee60f9827",
+    "fencing_counter": 1
+  },
+  "adjudicator_verification": {
+    "verdict": "V-c2284c240b899e174dac6bdb overall=pass state=verdict-normalization/v1（governance-projection 直读，未撤销）",
+    "same_version_check": "git diff 64f89e87 b8743794 -- server/ tests/ pyproject.toml cli/ db/ 为空（本卡 16 白名单文件零变化；区间内仅并行会话 T-1798224714061 的非本卡提交与本卡证据新增）",
+    "evidence_check": "AC1-AC4.md + step0-3 md 齐备，step3 证据哈希 c4afccea0545ff93 与 daemon 树外归档逐字节一致",
+    "independence_check": "executor(wb-exec-t1798224-r1/inst-...-20261225b)、reviewer(wb-rev-t1798224-r1/inst-...-20261225b)、tester(wb-test-t1798224-r1/inst-...-20261225)、adjudicator(wb-adj-t1798224-r1/inst-...-20261225) 四棒 instance/session 互异"
+  },
+  "chain_events": {
+    "executor_handoff": "req-handoff-t1798224-exec-r1 (event 25427, executor_ready_for_review)",
+    "reviewer_verdict": "verdict-t1798224-r1-blind-r1 (V-c2284c240b899e174dac6bdb, event 1405, blind_first_pass PASS)",
+    "reviewer_handoff": "handoff-t1798224-reviewer-pass-r1 (event 25434, reviewer_pass)",
+    "adjudicator_handoff": "handoff-t1798224-adj-accept-r1 (event 25439, adjudicator_accepted)",
+    "apply": "applied at 1798249350.0763118",
+    "close": "closed at 1798249356.3476562"
+  },
+  "lease_cleanup": {
+    "reviewer": "released (L-edb8065c2f8ad71b)",
+    "adjudicator": "released (L-1b1dfeeee60f9827)"
+  },
+  "commits": {
+    "main": "64f89e87 LEFTOVER5-R1: pyproject F401 exemption closeout",
+    "ledger": "20a30b8c Record LEFTOVER5-R1 F401 closeout in commit ledger",
+    "evidence": "b8743794 Archive AC1-AC4 tester evidence and reviewer verdict receipt"
+  }
+}

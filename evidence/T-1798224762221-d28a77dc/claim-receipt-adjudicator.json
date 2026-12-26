@@ -1,0 +1,19 @@
+{
+  "task_id": "T-1798224762221-d28a77dc",
+  "register": {
+    "agent_id": "wb-adj-t1798224-r1",
+    "status": "registered",
+    "agent_instance_id": "inst-wb-adj-t1798224-r1-20261225",
+    "session_id": "sess-wb-adj-t1798224-r1-20261225",
+    "role": "adjudicator"
+  },
+  "lease": {
+    "lease_id": "L-1b1dfeeee60f9827",
+    "fencing_counter": 1,
+    "acquired_at": 1798249167.0,
+    "expires_at": 1798256367.0,
+    "role": "adjudicator",
+    "task_id": "T-1798224762221-d28a77dc"
+  },
+  "role_session_handle": "wb-adj-t1798224-r1"
+}
