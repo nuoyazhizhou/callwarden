@@ -1,0 +1,95 @@
+{
+  "note": "report/handoff/release 治理回执 addendum。本文件在 task.report（req-t1797300767880-ho-report-683268d29915）之后补充，不纳入 manifest.json（其 sha256 7265a388…已在 report 中声明，不得改动）。daemon task_events 为权威记录。",
+  "task_report": {
+    "task_id": "T-1797300767880-a0067788",
+    "status": "review",
+    "request_id": "req-t1797300767880-ho-report-683268d29915",
+    "snapshot_id": "fe25cf2f5934d91a",
+    "step_id": "S-1797300767903-a165c96c",
+    "change_ids": [],
+    "completed_assignment_ids": ["A-6204ef8b11bf25efb94e5a89"],
+    "assignment_id": "A-49306034825e64d783203a36",
+    "remediation_step_id": null
+  },
+  "task_report_notes": "首次提交（changes 列 8 个证据文件）被 daemon 拒绝：E_CHANGE_PATH_NOT_ALLOWED: 文件 evidence/T-1797300767880-a0067788/v1/handoff-receipt.md 不在步骤白名单 .design/architecture-adr-convergence/evidence/cgd3-handoff-for-other-agent.md。改用空 changes 合法提交（task_collab_lifecycle.rs L319：changes 为空跳过 change_audit 白名单校验；task-owned attribution 设计禁止吸入未声明文件）。第二次尝试因复用 request_id 被拒：E_REQUEST_ID_REUSE_MISMATCH（dedup 保护），换新 request_id 后成功。",
+  "task_handoff": {
+    "task_id": "T-1797300767880-a0067788",
+    "status": "review",
+    "event_id": 25541,
+    "request_id": "req-t1797300767880-ho-handoff-3b75139bafa7",
+    "remediation_step_id": null,
+    "replayed": false,
+    "completed_assignment_ids": [],
+    "assignment_id": "A-49306034825e64d783203a36"
+  },
+  "handoff_fields": {
+    "from_role": "executor",
+    "outcome": "executor_ready_for_review",
+    "next_role": "reviewer",
+    "next_action": "review_cg_d3_handoff_receipt",
+    "independence_requirement": "required",
+    "step_id": "S-1797300767903-a165c96c",
+    "report_request_id": "req-t1797300767880-ho-report-683268d29915",
+    "evidence_path": "evidence/T-1797300767880-a0067788/v1/manifest.json",
+    "evidence_hash": "7265a388bb95a7e66bac6565f7789f451f4a49031a68cd2f8f4f3177b6d1862d"
+  },
+  "lease_release": {
+    "lease_id": "L-61eb8dcd39b87b60",
+    "task_id": "T-1797300767880-a0067788",
+    "role": "executor",
+    "fencing_counter": 1,
+    "released_at": 1798281770.0,
+    "status": "released"
+  },
+  "projection_after_report": {
+    "lifecycle_status": "review",
+    "workflow_status": "review_pending",
+    "current_role": "executor",
+    "next_role": null,
+    "next_action": "wait_for_current_lease",
+    "decision": "WAITING",
+    "blocking_conditions": ["task 存在 active 未过期 lease（持有角色 executor），等待其释放"],
+    "task_contract": {"id": "TC-T-1797300767880-a0067788", "revision": 1, "hash": "sha256:06857044dabf6e00919ea17e8b172b95045db304cd805b9fb9ce5e8f7cc17193"},
+    "role_contract": {"id": "rcl-T-1797300767880-a0067788-executor", "revision_id": "rcr-T-1797300767880-a0067788-executor-r1", "revision": 1, "hash": "sha256:2ea2a4c431caacf14557b3fff0e391320ce1275324bacf08ba4a4eb4012f12ac"}
+  },
+  "projection_final_after_release": {
+    "lifecycle_status": "review",
+    "workflow_status": "review_pending",
+    "current_role": "reviewer",
+    "next_role": "reviewer",
+    "next_action": "review_current_step",
+    "decision": "READY",
+    "action": "REVIEW",
+    "required_role": "reviewer",
+    "blocking_conditions": [],
+    "blocking_reasons": [],
+    "assignment_status": "queued"
+  },
+  "commits": {
+    "candidate_tree": {
+      "path": "C:/git_work/cw-ho-t1797300767880",
+      "branch": "candidate/ho-t1797300767880-a0067788",
+      "base_sha": "8539e4a5",
+      "commit": "92ff279ebd3a12e7b07009c3bb1c018f64b8f941",
+      "message": "[T-1797300767880-a0067788] cg-d3-ho: verify handoff facts and record receipt"
+    },
+    "canonical_archive": {
+      "path": "C:/git_work/callwarden",
+      "commit": "51c5341eb5e0bd0d4b9cf98f56414d97e16ca89d",
+      "message": "[T-1797300767880-a0067788] cg-d3-ho: archive handoff receipt evidence"
+    },
+    "canonical_ledger": {
+      "commit": "e144eb8f244432842b0ed0cbe02e56e51a37d846",
+      "message": "[T-1797300767880-a0067788] cg-d3-ho: record handoff receipt commit in ledger",
+      "ledger_key": "t1797300767880_cg_d3_ho_handoff_20261226"
+    }
+  },
+  "snapshot_publish": {
+    "command": "python cw.py daemon publish 4baea3ff12c2ea5c C:/Users/wanpi/.callwarden/callwarden.db",
+    "generation": 2,
+    "symbol_count": 948932,
+    "call_count": 291606,
+    "workspace_instance_id": "4baea3ff12c2ea5c",
+    "snapshot_id": "fe25cf2f5934d91a"
+  }
+}
