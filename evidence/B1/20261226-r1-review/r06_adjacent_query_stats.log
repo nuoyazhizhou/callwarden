@@ -1,0 +1,136 @@
+FFFFFFFFFFFF                                                             [100%]
+================================== FAILURES ===================================
+_ TestToolRouteContract.test_query_stats_tools_route_read_only_rpc[stats_default] _
+tests\test_query_stats_rpc_http.py:317: in test_query_stats_tools_route_read_only_rpc
+    q = _register_tools(tools_query)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_query_stats_rpc_http.py:85: in _register_tools
+    module.register(mcp)
+server\tools\tools_query.py:54: in register
+    @mcp.tool(meta={"anthropic/alwaysLoad": True})
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: _register_tools.<locals>.tool_capture() got an unexpected keyword argument 'meta'
+_ TestToolRouteContract.test_query_stats_tools_route_read_only_rpc[uncommented_default] _
+tests\test_query_stats_rpc_http.py:317: in test_query_stats_tools_route_read_only_rpc
+    q = _register_tools(tools_query)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_query_stats_rpc_http.py:85: in _register_tools
+    module.register(mcp)
+server\tools\tools_query.py:54: in register
+    @mcp.tool(meta={"anthropic/alwaysLoad": True})
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: _register_tools.<locals>.tool_capture() got an unexpected keyword argument 'meta'
+_ TestToolRouteContract.test_query_stats_tools_route_read_only_rpc[uncommented_explicit] _
+tests\test_query_stats_rpc_http.py:317: in test_query_stats_tools_route_read_only_rpc
+    q = _register_tools(tools_query)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_query_stats_rpc_http.py:85: in _register_tools
+    module.register(mcp)
+server\tools\tools_query.py:54: in register
+    @mcp.tool(meta={"anthropic/alwaysLoad": True})
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: _register_tools.<locals>.tool_capture() got an unexpected keyword argument 'meta'
+_ TestToolRouteContract.test_query_stats_tools_route_read_only_rpc[module_call_default] _
+tests\test_query_stats_rpc_http.py:317: in test_query_stats_tools_route_read_only_rpc
+    q = _register_tools(tools_query)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_query_stats_rpc_http.py:85: in _register_tools
+    module.register(mcp)
+server\tools\tools_query.py:54: in register
+    @mcp.tool(meta={"anthropic/alwaysLoad": True})
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: _register_tools.<locals>.tool_capture() got an unexpected keyword argument 'meta'
+_ TestToolRouteContract.test_query_stats_tools_route_read_only_rpc[module_call_explicit] _
+tests\test_query_stats_rpc_http.py:317: in test_query_stats_tools_route_read_only_rpc
+    q = _register_tools(tools_query)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_query_stats_rpc_http.py:85: in _register_tools
+    module.register(mcp)
+server\tools\tools_query.py:54: in register
+    @mcp.tool(meta={"anthropic/alwaysLoad": True})
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: _register_tools.<locals>.tool_capture() got an unexpected keyword argument 'meta'
+_ TestToolRouteContract.test_query_stats_tools_route_read_only_rpc[semgrep_default] _
+tests\test_query_stats_rpc_http.py:317: in test_query_stats_tools_route_read_only_rpc
+    q = _register_tools(tools_query)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_query_stats_rpc_http.py:85: in _register_tools
+    module.register(mcp)
+server\tools\tools_query.py:54: in register
+    @mcp.tool(meta={"anthropic/alwaysLoad": True})
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: _register_tools.<locals>.tool_capture() got an unexpected keyword argument 'meta'
+_ TestToolRouteContract.test_query_stats_tools_fail_closed_no_local_fallback[stats_default] _
+tests\test_query_stats_rpc_http.py:340: in test_query_stats_tools_fail_closed_no_local_fallback
+    q = _register_tools(tools_query)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_query_stats_rpc_http.py:85: in _register_tools
+    module.register(mcp)
+server\tools\tools_query.py:54: in register
+    @mcp.tool(meta={"anthropic/alwaysLoad": True})
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: _register_tools.<locals>.tool_capture() got an unexpected keyword argument 'meta'
+_ TestToolRouteContract.test_query_stats_tools_fail_closed_no_local_fallback[uncommented_default] _
+tests\test_query_stats_rpc_http.py:340: in test_query_stats_tools_fail_closed_no_local_fallback
+    q = _register_tools(tools_query)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_query_stats_rpc_http.py:85: in _register_tools
+    module.register(mcp)
+server\tools\tools_query.py:54: in register
+    @mcp.tool(meta={"anthropic/alwaysLoad": True})
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: _register_tools.<locals>.tool_capture() got an unexpected keyword argument 'meta'
+_ TestToolRouteContract.test_query_stats_tools_fail_closed_no_local_fallback[uncommented_explicit] _
+tests\test_query_stats_rpc_http.py:340: in test_query_stats_tools_fail_closed_no_local_fallback
+    q = _register_tools(tools_query)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_query_stats_rpc_http.py:85: in _register_tools
+    module.register(mcp)
+server\tools\tools_query.py:54: in register
+    @mcp.tool(meta={"anthropic/alwaysLoad": True})
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: _register_tools.<locals>.tool_capture() got an unexpected keyword argument 'meta'
+_ TestToolRouteContract.test_query_stats_tools_fail_closed_no_local_fallback[module_call_default] _
+tests\test_query_stats_rpc_http.py:340: in test_query_stats_tools_fail_closed_no_local_fallback
+    q = _register_tools(tools_query)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_query_stats_rpc_http.py:85: in _register_tools
+    module.register(mcp)
+server\tools\tools_query.py:54: in register
+    @mcp.tool(meta={"anthropic/alwaysLoad": True})
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: _register_tools.<locals>.tool_capture() got an unexpected keyword argument 'meta'
+_ TestToolRouteContract.test_query_stats_tools_fail_closed_no_local_fallback[module_call_explicit] _
+tests\test_query_stats_rpc_http.py:340: in test_query_stats_tools_fail_closed_no_local_fallback
+    q = _register_tools(tools_query)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_query_stats_rpc_http.py:85: in _register_tools
+    module.register(mcp)
+server\tools\tools_query.py:54: in register
+    @mcp.tool(meta={"anthropic/alwaysLoad": True})
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: _register_tools.<locals>.tool_capture() got an unexpected keyword argument 'meta'
+_ TestToolRouteContract.test_query_stats_tools_fail_closed_no_local_fallback[semgrep_default] _
+tests\test_query_stats_rpc_http.py:340: in test_query_stats_tools_fail_closed_no_local_fallback
+    q = _register_tools(tools_query)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_query_stats_rpc_http.py:85: in _register_tools
+    module.register(mcp)
+server\tools\tools_query.py:54: in register
+    @mcp.tool(meta={"anthropic/alwaysLoad": True})
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: _register_tools.<locals>.tool_capture() got an unexpected keyword argument 'meta'
+=========================== short test summary info ===========================
+FAILED tests/test_query_stats_rpc_http.py::TestToolRouteContract::test_query_stats_tools_route_read_only_rpc[stats_default]
+FAILED tests/test_query_stats_rpc_http.py::TestToolRouteContract::test_query_stats_tools_route_read_only_rpc[uncommented_default]
+FAILED tests/test_query_stats_rpc_http.py::TestToolRouteContract::test_query_stats_tools_route_read_only_rpc[uncommented_explicit]
+FAILED tests/test_query_stats_rpc_http.py::TestToolRouteContract::test_query_stats_tools_route_read_only_rpc[module_call_default]
+FAILED tests/test_query_stats_rpc_http.py::TestToolRouteContract::test_query_stats_tools_route_read_only_rpc[module_call_explicit]
+FAILED tests/test_query_stats_rpc_http.py::TestToolRouteContract::test_query_stats_tools_route_read_only_rpc[semgrep_default]
+FAILED tests/test_query_stats_rpc_http.py::TestToolRouteContract::test_query_stats_tools_fail_closed_no_local_fallback[stats_default]
+FAILED tests/test_query_stats_rpc_http.py::TestToolRouteContract::test_query_stats_tools_fail_closed_no_local_fallback[uncommented_default]
+FAILED tests/test_query_stats_rpc_http.py::TestToolRouteContract::test_query_stats_tools_fail_closed_no_local_fallback[uncommented_explicit]
+FAILED tests/test_query_stats_rpc_http.py::TestToolRouteContract::test_query_stats_tools_fail_closed_no_local_fallback[module_call_default]
+FAILED tests/test_query_stats_rpc_http.py::TestToolRouteContract::test_query_stats_tools_fail_closed_no_local_fallback[module_call_explicit]
+FAILED tests/test_query_stats_rpc_http.py::TestToolRouteContract::test_query_stats_tools_fail_closed_no_local_fallback[semgrep_default]
+12 failed in 2.06s
