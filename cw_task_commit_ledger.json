@@ -2770,6 +2770,16 @@
       "note": "step S-1797982754556-05a5f8dc：ensure_parsed 唯一约束冲突回读自锁最小修复（冲突分支 drop(tx) 后 drop(conn) 再回读），同文件新增 cfg(test) 屏障与 10 轮受控竞争回归（159 insertions，纯白名单单文件）。工作树 C:/Users/wanpi/.codex/worktrees/blobstore-concurrency-159889d8/callwarden（基线 e0e3d9f8，分支 codex/blobstore-concurrency-159889d8）。report_request_id=req-75332b68c762，snapshot_id=907e2a2288309637。blob_store 14/14、graph_store 132/132 全通过，rc=0。证据 evidence/T-1797982714322-159889d8/executor/r1/{B1,B2,B3}.md。",
       "recorded_by": "wb-exec-blobstore-159889d8（executor 棒，独立会话）",
       "recorded_at": "2026-12-22 19:48:31"
+    },
+    {
+      "task_id": "T-1798224714061-9bf9b044",
+      "commit_id": "194318da84656aafc8c75baaf8f90077f61f2942",
+      "status": "new_in_master",
+      "source": "REQ15-DOC-COUNT-ALIGN-9bf9b044",
+      "scope": "docs/architecture.md; tests/test_architecture_doc.py",
+      "note": "OBS003-F1 遗留收口（三步 executor：fix→test→verify，末步 report 自动推进 review_pending）。docs/architecture.md：MCP 工具总数 243→258（声明行/审计行/映射行/尾部引用），分类表按 _categories.py TOOL_CATEGORIES 实测同步（workspace_database 16→26、task 36→40、audit_bootstrap 10→11）；CLI 87/85 漂移与 docs/mcp_tools.md 257 登记为观察项未越界修改。tests/test_architecture_doc.py：新增文档声明==AST 实测门禁（_ast_mcp_tool_count 遍历 server/tools/*.py @mcp.tool 装饰器；_tool_category_counts 经 spec_from_file_location 加载）接入 _assert_doc_mcp_tool_count_consistent，新增 3 个负向用例（ast 漂移/分类漂移/分类单元格此消彼长）。冻结命令 25 passed / 0 failed / 0 skipped（21 原有+4 新增）；负向探针 258→259 转 7 用例红后字节级还原。严格仅触两白名单文件。report_request_id=req-docalign-9bf9b044-s2-0d966cd45020，snapshot_id=e1edc9a198a73205，证据清单 sha256 7d9ad3dec9d25aafca3477cdf009b0dc1af34721acbded27b57e4f7fe576ea32（树内 evidence/T-1798224714061-9bf9b044/executor/，原件树外）。租约 L-fc53f418d33106a6 fencing=1，提交后释放。",
+      "recorded_by": "wb-exec-docalign-9bf9b044（executor 棒，独立会话）",
+      "recorded_at": "2026-12-25 17:32:15"
     }
   ],
   "known_commits": {
