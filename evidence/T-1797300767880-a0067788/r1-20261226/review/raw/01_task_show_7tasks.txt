@@ -1,0 +1,213 @@
+===== T-1797188374438-fcdaa4ec =====
+Task Detail
+--------------------------------------------------
+  ID: T-1797188374438-fcdaa4ec
+  Title: [CG-D3-DA] admin 任务写路由双库缺陷修复
+  Status: in_progress
+  Description: admin 任务写路由双库缺陷修复（G-D3-R-8，daemon 写路由读 codegraph 旧库而非 governance.db 任务表）。parent T-1796654835333-bc0f8c10。allowed_edit_scope：rust_ext/src/daemon/snapshot_state.rs、admin_handlers.rs、task_collab.rs（仅路由/解析相关）+ 对应测试文件。验收：assignment.create 对 R4v4（T-1797186538480-854078f0）成功、R1-R3 既有流回归不变、cargo test 全绿。worktree 来源：cwd=C:/git_work/callwarden，证据只写 worktree 分支，report/handoff 记录路径/分支/SHA，review 按提交 SHA 审查。
+  Creator: S-1-5-21-1583625257-826939952-3615027596-1001
+  Created: 2026-12-13 10:59:34
+  Progress: 4/7 (57.14%)
+  Steps (7):
+    #0 [done] precheck
+    #1 [done] implement
+    #2 [done] verify
+    #3 [done] audit
+    #4 [failed] fix_defect
+    #5 [failed] fix_defect
+    #6 [pending] fix_defect
+── Governance ──
+  lifecycle_status: in_progress
+  workflow_status: execution_in_progress
+  current_role: executor
+  next_role: executor
+  next_action: claim_current_step
+  review: not_in_review verdict=- findings=-
+
+── Related ──
+Symbol changes (234):
+   added
+   modified
+   modified
+   added
+   modified
+   modified
+   deleted
+   deleted
+   deleted
+   deleted
+  ... and 224 more
+EXIT=0
+===== T-1797186538480-854078f0 =====
+Task Detail
+--------------------------------------------------
+  ID: T-1797186538480-854078f0
+  Title: [CG-D3-R4v4] enforce 生产部署与观察期重新起算（v4 合同替代 sub-4）
+  Status: in_progress
+  Description: 父任务 T-1796654835333-bc0f8c10 计划修订 r1 §3/§5/§7。依赖：R1、R2、R3 全部 closed 后才可领取。用户 2026-12-12 已授权生产 daemon 设置 enforce 并重启。目标：以含 R1-R3 的 release 经 scripts/refresh_shared_runtime.ps1 部署；设置用户级环境变量 CW_LEGACY_WRITE_GUARD=enforce；回执为 enforce；二进制 hash 与 runtime/current 与运行 PID 一致；负向验证 cw refresh --all 返回 legacy_write_blocked、旧库 SHA-256/mtime 不变、事件文件新增 deny；记录新基线（release、PID、进程环境两个守卫变量、task_db_path、toolchain_db_path、灰度配置、旧库 hash/size/mtime、事件文件行数）作为新观察期起点。excluded：删除或移动库文件、修改 daemon.json 路径字段、设置 CW_CODEGRAPH_SOURCE。回滚：清除用户级 CW_LEGACY_WRITE_GUARD 后经脚本重启并取回执。worktree 来源：cwd=C:/git_work/callwarden，证据只写 worktree 分支，report/handoff 记录路径/分支/SHA，review 按提交 SHA 审查。
+  Creator: S-1-5-21-1583625257-826939952-3615027596-1001
+  Created: 2026-12-13 10:28:58
+  Progress: 0/5 (0.00%)
+  Steps (5):
+    #0 [failed] precheck
+    #1 [pending] implement
+    #2 [pending] verify
+    #3 [pending] audit
+    #4 [pending] fix_defect
+── Governance ──
+  lifecycle_status: in_progress
+  workflow_status: execution_in_progress
+  current_role: executor
+  next_role: executor
+  next_action: claim_current_step
+  review: not_in_review verdict=- findings=-
+
+EXIT=0
+===== T-1797249165011-e559c380 =====
+Task Detail
+--------------------------------------------------
+  ID: T-1797249165011-e559c380
+  Title: [CG-D3-SN-RD] 部署并验证 workspace_scan_runs 修复
+  Status: open
+  Description: SN ca760c2b 已 PASS/closed，但 runtime 未合入 master，live daemon capture-diff仍报 no such table workspace_scan_runs。合入 SN commit到隔离 worktree，重建 shared runtime，重启 daemon并验证 capture-diff成功、runtime hash=current、DA可恢复。main checkout dirty不得吸入。
+  Creator: S-1-5-21-1583625257-826939952-3615027596-1001
+  Created: 2026-12-14 03:52:45
+  Progress: 0/4 (0.00%)
+  Steps (4):
+    #0 [pending] precheck
+        File: rust_ext/src/sqlite_query.rs
+    #1 [pending] merge-and-build
+        File: rust_ext/src/sqlite_query.rs
+    #2 [pending] restart-and-verify
+        File: scripts/refresh_shared_runtime.ps1
+    #3 [pending] audit
+        File: .design/architecture-adr-convergence/evidence/cgd3-replan-r1.md
+── Governance ──
+  lifecycle_status: open
+  workflow_status: queued
+  current_role: executor
+  next_role: executor
+  next_action: claim_current_step
+  review: not_in_review verdict=- findings=-
+
+EXIT=0
+===== T-1797246351007-b5ae3990 =====
+Task Detail
+--------------------------------------------------
+  ID: T-1797246351007-b5ae3990
+  Title: [CG-D3-SN] governance workspace_scan_runs 快照权威修复
+  Status: closed
+  Description: G-D3-R-9：governance.db 缺 workspace_scan_runs 导致 task.capture-diff/report snapshot fail-closed。修复 Rust 官方迁移，确保任务库在 short-circuit 前幂等补齐 workspace_scan_runs，并与 capture-diff/task report 同源治理库。验收：workspace_scan_runs存在且可写、capture-diff成功、task report snapshot匹配、DA与R4assignment可恢复。
+  Creator: S-1-5-21-1583625257-826939952-3615027596-1001
+  Created: 2026-12-14 03:05:51
+  Progress: 4/4 (100.00%)
+  Steps (4):
+    #0 [done] precheck
+        File: rust_ext/src/sqlite_query.rs
+    #1 [done] implement
+        File: rust_ext/src/sqlite_query.rs
+    #2 [done] verify
+        File: rust_ext/src/daemon/services/task.rs
+    #3 [done] audit
+        File: rust_ext/src/daemon/services/task.rs
+── Governance ──
+  lifecycle_status: closed
+  workflow_status: completed
+  current_role: None
+  next_role: complete
+  next_action: finalize
+  review: not_in_review verdict=- findings=-
+
+EXIT=0
+===== T-1797254138632-e8497150 =====
+Task Detail
+--------------------------------------------------
+  ID: T-1797254138632-e8497150
+  Title: [CG-D3-FI] governance file_instances 快照兼容修复
+  Status: closed
+  Description: G-D3-R-10：Rust migration 在 governance.db schema>=62 短路时漏补 file_instances，live task capture-diff 失败 cannot query prior file hash: no such table: file_instances。修复短路前幂等补齐完整 file_instances 表及唯一索引，live capture-diff成功。依赖/runtime PIN SN ca760c2b/ runtime 070004e0。
+  Creator: S-1-5-21-1583625257-826939952-3615027596-1001
+  Created: 2026-12-14 05:15:38
+  Progress: 4/4 (100.00%)
+  Steps (4):
+    #0 [done] precheck
+        File: rust_ext/src/sqlite_query.rs
+    #1 [done] implement
+        File: rust_ext/src/sqlite_query.rs
+    #2 [done] verify
+        File: rust_ext/src/daemon/services/task.rs
+    #3 [done] audit
+        File: rust_ext/src/daemon/services/task.rs
+── Governance ──
+  lifecycle_status: closed
+  workflow_status: completed
+  current_role: None
+  next_role: complete
+  next_action: finalize
+  review: not_in_review verdict=- findings=-
+
+── Related ──
+Symbol changes (5):
+   modified
+   modified
+   modified
+   added
+   added
+EXIT=0
+===== T-1796654835333-bc0f8c10 =====
+Task Detail
+--------------------------------------------------
+  ID: T-1796654835333-bc0f8c10
+  Title: [ADR-S3] CG-D3：停写旧库观察期与 #6 移库（阶段 3 后置收口）
+  Status: in_progress
+  Description: 来源：ADR 阶段 3 检查点 #6 移交（stage3-checkpoint-task18.md §19.4/§19.7）与 codegraph-cutover-plan.md §5 D 组 CG-D3。目标：停写代码图谱旧库 callwarden.db -> 观察期 >=7 天零回退事件 -> 将旧库 3 文件移入 backups/（不删除），移库后 cw 全命令可用。前置：C 组 CG-C1（正文三级回源）/CG-C2（FTS5 检索）与 CG-D1（全量对拍）/CG-D2（灰度开关）尚未在权威库建卡，本卡第一步为前置核验，未满足则 fail-closed 并登记缺口，不得跳过。红线：禁止删除任何库文件；移库前必须有回滚演练；观察期指标与全命令验证必须落证据。
+  Creator: S-1-5-21-1583625257-826939952-3615027596-1001
+  Created: 2026-12-07 06:47:15
+  Progress: 28/52 (53.85%)
+  Steps (5):
+    #0 [done] precheck
+        File: .design/architecture-adr-convergence/evidence/cgd3-precheck.md
+    #1 [pending] test
+        File: .design/architecture-adr-convergence/evidence/cgd3-rollback-drill.md
+    #2 [pending] implement
+        File: .design/architecture-adr-convergence/evidence/cgd3-observation.md
+    #3 [pending] verify
+        File: .design/architecture-adr-convergence/evidence/cgd3-move.md
+    #4 [pending] audit
+        File: .design/architecture-adr-convergence/evidence/cgd3-checkpoint.md
+
+  Subtasks (11):
+      ↳ T-1796654835333-bc0f8c10-sub-1 [open / superseded] [CG-D3-R1] 旧库写路径守卫覆盖补齐
+      Progress: 0/4 (0.00%)
+      ↳ T-1796654835333-bc0f8c10-sub-2 [closed / completed] [CG-D3-R2] 守卫模式回执（query.status 与部署证据）
+      Progress: 5/5 (100.00%)
+      ↳ T-1796654835333-bc0f8c10-sub-3 [open / superseded] [CG-D3-R3] 观察期暂停全量刷新（hook 与规则 1 豁免）
+      Progress: 0/5 (0.00%)
+      ↳ T-1796654835333-bc0f8c10-sub-4 [open / superseded] [CG-D3-R4] enforce 生产部署与观察期重新起算
+      Progress: 0/4 (0.00%)
+      ↳ T-1797133538343-76ea1cfc [closed / completed] [CG-D3-R3v4] 观察期暂停全量刷新（v4 合同替代 sub-3）
+      Progress: 6/6 (100.00%)
+      ↳ T-1797135067962-9b4bcf54 [closed / completed] [CG-D3-R1v4] 旧库 RW 打开点只读盘点（v4 合同替代 sub-1）
+      Progress: 3/3 (100.00%)
+      ↳ T-1797188374438-fcdaa4ec [in_progress / execution_in_progress] [CG-D3-DA] admin 任务写路由双库缺陷修复
+      Progress: 4/7 (57.14%)
+      ↳ T-1797246351007-b5ae3990 [closed / completed] [CG-D3-SN] governance workspace_scan_runs 快照权威修复
+      Progress: 4/4 (100.00%)
+      ↳ T-1797249165011-e559c380 [open / queued] [CG-D3-SN-RD] 部署并验证 workspace_scan_runs 修复
+      Progress: 0/4 (0.00%)
+      ↳ T-1797254138632-e8497150 [closed / completed] [CG-D3-FI] governance file_instances 快照兼容修复
+      Progress: 4/4 (100.00%)
+      ↳ T-1797300767880-a0067788 [review / review_pending] [CG-D3-HO] 交接 DA/R4 未完成治理与外部失败修复
+      Progress: 1/1 (100.00%)
+── Governance ──
+  lifecycle_status: in_progress
+  workflow_status: execution_in_progress
+  current_role: executor
+  next_role: executor
+  next_action: claim_current_step
+  review: not_in_review verdict=- findings=-
+
+EXIT=0
+===== T-1797269530172-878c5a90 =====
+✗ Subcommand 'task' failed: E_TASK_BINDING_MISSING: task=T-1797269530172-878c5a90 缺少 task_workspace_bindings 绑定，拒绝读取；legacy 卡请先执行 cw task attest-legacy-workspace-binding
+EXIT=1

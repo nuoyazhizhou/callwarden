@@ -1,0 +1,138 @@
+{
+  "task_id": "T-1797300767880-a0067788",
+  "lifecycle_status": "review",
+  "workflow_status": "review_pending",
+  "current_role": "reviewer",
+  "next_role": "reviewer",
+  "next_action": "review_current_step",
+  "review": {
+    "state": "pending"
+  },
+  "decision": "READY",
+  "action": "REVIEW",
+  "required_role": "reviewer",
+  "step_id": null,
+  "task_contract": {
+    "id": "TC-T-1797300767880-a0067788",
+    "revision": 1,
+    "hash": "sha256:06857044dabf6e00919ea17e8b172b95045db304cd805b9fb9ce5e8f7cc17193"
+  },
+  "role_contract": {
+    "id": "rcl-T-1797300767880-a0067788-reviewer",
+    "revision_id": "rcr-T-1797300767880-a0067788-reviewer-r1",
+    "revision": 1,
+    "hash": "sha256:3e8debc9adca99d95e5e7cb25b53ff50e41fdf18a89a3f943dd353bcfef34f0b",
+    "canonicalization_version": "role-contract-c14n/v1",
+    "canonicalization_rules_hash": "sha256:59ad755be8740794624c927294f95515d2b17790ffc21b58f6d9cf7155ff188d",
+    "skill_id": "none",
+    "skill_version": "",
+    "prompt_template_id": "cw.aprime.reviewer.startup.v1",
+    "handoff_to": "adjudicator"
+  },
+  "authorization": {
+    "acting_role": "reviewer",
+    "lease_role": "reviewer",
+    "lease_required": true,
+    "fencing_required": true,
+    "different_agent_instance_from": [],
+    "different_session_from": []
+  },
+  "allowed_paths": [
+    "read-only review evidence and structured review handoff"
+  ],
+  "forbidden_paths": [
+    "production edits; task.apply; task.close; task.supersede"
+  ],
+  "eligibility": {
+    "verdict": "pending_review",
+    "evidence_gate": "not_evaluated",
+    "snapshot": "not_evaluated",
+    "mutation_recheck_required": true
+  },
+  "blocking_conditions": [],
+  "blocking_reasons": [],
+  "prerequisites": [],
+  "revision_hint": null,
+  "routing": {
+    "origin_kind": "system_evaluator",
+    "next_role": "reviewer",
+    "next_action": "review_current_step",
+    "reason": [
+      "任务在 review 且尚无有效持久化 verdict"
+    ]
+  },
+  "next_session": {
+    "role": "reviewer",
+    "task_id": "T-1797300767880-a0067788",
+    "step_id": null,
+    "must_be_new_session": true
+  },
+  "source": {
+    "task_status": "review",
+    "task_contract_hash": "sha256:06857044dabf6e00919ea17e8b172b95045db304cd805b9fb9ce5e8f7cc17193",
+    "role_contract_hash": "sha256:3e8debc9adca99d95e5e7cb25b53ff50e41fdf18a89a3f943dd353bcfef34f0b",
+    "evaluated_at": "1798282682.304590"
+  },
+  "inbound_handoff": {
+    "handoff_event_id": "he-a25ae7d1e2d69afc7f7a5a9d",
+    "from_role": "executor",
+    "target_role": "reviewer",
+    "outcome": "executor_ready_for_review",
+    "reason": "交接核验完成：7/7 任务状态与交接单一致；runtime 已换版（1BF94690…，交接单 6389EC4E… 为 stale fact）；live DA capture-diff 成功（scan 7 quality pass 0 findings）；R4v4 assignment.create 的 E_TASK_WORKSPACE_UNBOUND 精确复现；6 个外部测试失败按声明值存档未复跑。回执+manifest+原始输出 8 文件落候选树（92ff279e）与 canonical（51c5341e），台账 e144eb8f。未违反任何禁止事项。",
+    "request_id": "req-t1797300767880-ho-handoff-3b75139bafa7",
+    "step_id": "S-1797300767903-a165c96c",
+    "monotonic_seq": 1786265419151,
+    "authoritative_timestamp": 1798281759.4158993,
+    "matches_current_routing": true
+  },
+  "work_order": {
+    "objective": "review_current_step",
+    "task_title": "[CG-D3-HO] 交接 DA/R4 未完成治理与外部失败修复",
+    "allowed_paths": [
+      "read-only review evidence and structured review handoff"
+    ],
+    "excluded_paths": [
+      "production edits; task.apply; task.close; task.supersede"
+    ],
+    "acceptance_checks": [
+      "independent verification of scope, diff, tests, evidence, gate and matrix condition"
+    ],
+    "required_evidence": [
+      "review record; findings or reviewer_pass evidence manifest/hash"
+    ],
+    "commands": [
+      "task.next_action; task.contract.get; task.handoff"
+    ],
+    "prior_attempts": [],
+    "prior_handoffs": [
+      {
+        "handoff_event_id": "he-a25ae7d1e2d69afc7f7a5a9d",
+        "outcome": "executor_ready_for_review",
+        "reason": "交接核验完成：7/7 任务状态与交接单一致；runtime 已换版（1BF94690…，交接单 6389EC4E… 为 stale fact）；live DA capture-diff 成功（scan 7 quality pass 0 findings）；R4v4 assignment.create 的 E_TASK_WORKSPACE_UNBOUND 精确复现；6 个外部测试失败按声明值存档未复跑。回执+manifest+原始输出 8 文件落候选树（92ff279e）与 canonical（51c5341e），台账 e144eb8f。未违反任何禁止事项。",
+        "monotonic_seq": 1786265419151
+      }
+    ]
+  },
+  "assignment": {
+    "assignment_id": "A-49306034825e64d783203a36",
+    "task_id": "T-1797300767880-a0067788",
+    "step_id": "S-1797300767903-a165c96c",
+    "role": "reviewer",
+    "status": "queued",
+    "holder_agent_id": "",
+    "holder_session_id": "",
+    "holder_model_id": "",
+    "queued_at": 1798281716.9919586,
+    "claimed_at": null,
+    "last_heartbeat_at": null,
+    "source_request_id": "req-t1797300767880-ho-report-683268d29915",
+    "source_event_id": null,
+    "last_event_id": 25538,
+    "execution": null,
+    "finisher": null,
+    "completed_at": null
+  },
+  "assignment_status": "queued",
+  "identity_policy": "legacy_identity_v1",
+  "identity_policy_status": "declared"
+}

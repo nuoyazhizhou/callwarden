@@ -1,0 +1,13 @@
+manifest sha256 = 7265a388bb95a7e66bac6565f7789f451f4a49031a68cd2f8f4f3177b6d1862d
+expected        = 7265a388bb95a7e66bac6565f7789f451f4a49031a68cd2f8f4f3177b6d1862d
+MANIFEST MATCH  = True
+
+OK  handoff-receipt.md 2b2c545094c2f3dd5929fd833b9918499c9b538cddf49ff525fe86dda6c9ac5e
+OK  01_task_show_7tasks.txt d0b2dd790692a38efe4e5f01cf6f3b5f324ad49d680f1a28b6dc0364d1f3425c
+OK  02_runtime_sha256.txt 037171cd089eff6037d98d099015ead08bfc1651a1b7bcfefee532640fcd50f7
+OK  03_da_capture_diff.txt 4ebd62704d42d1e96d5d491c39674bec3a9aa2749ae34b7d5925f4bc32cc3eb8
+OK  04_assignment_create_replay.txt d4d803ad5f902c77432367ea7cd5e92584adc8dd406e016435455b1babc824bb
+OK  05_register_lease_claim_receipts.json c0374aa0eb6b67582375b425d828d0e8c59ba2b388b53360bcd67912df6033e0
+OK  06_contract_get.json e2fc0587d5ecb2ad2317c57508a8afe02af370b3ca45ca5c5ef03c1fa4bd96bf
+
+ALL FILES MATCH = True

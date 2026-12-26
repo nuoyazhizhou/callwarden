@@ -1,0 +1,11 @@
+{
+  "agent_id": "agent-S-1-5-21-1583625257-826939952-3615027596-1001",
+  "status": "registered",
+  "owner_key": "S-1-5-21-1583625257-826939952-3615027596-1001",
+  "agent_instance_id": "inst-wb-rev-t1797300767880-ho-r1-20261226",
+  "client_id": "workbuddy-local",
+  "provider": "workbuddy",
+  "model_id": "sage-2.1-flash",
+  "session_id": "sess-wb-rev-t1797300767880-ho-r1-20261226-c7d2",
+  "role": "reviewer"
+}

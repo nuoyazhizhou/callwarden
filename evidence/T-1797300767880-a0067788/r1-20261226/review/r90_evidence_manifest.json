@@ -1,0 +1,41 @@
+{
+  "schema": "cw.review.evidence.manifest.v1",
+  "task_id": "T-1797300767880-a0067788",
+  "step_id": "S-1797300767903-a165c96c",
+  "reviewer_identity": {
+    "agent_id": "wb-rev-t1797300767880-ho-r1",
+    "agent_instance_id": "inst-wb-rev-t1797300767880-ho-r1-20261226",
+    "session_id": "sess-wb-rev-t1797300767880-ho-r1-20261226-c7d2",
+    "model_id": "sage-2.1-flash",
+    "role": "reviewer"
+  },
+  "candidate_tree": "C:/git_work/cw-ho-t1797300767880",
+  "candidate_branch": "candidate/ho-t1797300767880-a0067788",
+  "candidate_base": "8539e4a5",
+  "candidate_commits": [
+    "92ff279ebd3a12e7b07009c3bb1c018f64b8f941",
+    "f3de50b3ba1f17953037a0fc58bb8c19085588c3"
+  ],
+  "canonical_commits": [
+    "51c5341eb5e0bd0d4b9cf98f56414d97e16ca89d",
+    "e144eb8f244432842b0ed0cbe02e56e51a37d846",
+    "8890f85c84c6ce32a97a17faa7ab0578385c923a"
+  ],
+  "executor_evidence_manifest_sha256": "7265a388bb95a7e66bac6565f7789f451f4a49031a68cd2f8f4f3177b6d1862d",
+  "snapshot_id": "fe25cf2f5934d91a",
+  "snapshot_note": "reviewer re-published via cw.py daemon publish (generation 2->3, content unchanged); daemon re-issued the same content-addressed id",
+  "files_sha256": {
+    "r10_register_snapshot.py": "93bc9a5a6b61fbe21b536761febbcb45c34ca98f97f7079aaf8bef247883d620",
+    "r40_governance_close.py": "017e437b10d2dfd131ace721429fd91d3dce38f7421e80c55bd9830be74ed696",
+    "r30_checklist.md": "9d36120e1789ede8042ec6854e7ee6b9fcde95c1cfc3b8bc5516f81be5f9cef1",
+    "raw/r01_register_receipt.json": "908caab3ecb0ff4fe010ba8b55aa98089de6681905070acb065bc31d0063ba2d",
+    "raw/r02_snapshot_publish.txt": "5194814ae7d472067ce8aceddf079c8dd1e93c5045996bc13b81cfb8276c4976",
+    "raw/r03_prompt_bundle.txt": "44ce4bbd1f28547a4cc947fe8b8a50550065ccfb78eeed711d30edf423f0765a",
+    "raw/01_task_show_7tasks.txt": "c806d0806f886803735e9b1d03a76ffd97a2c84174440892105dd3d8d333fc58",
+    "raw/02_runtime_sha256_recompute.txt": "b0c5bd0b35f8b584e36b51f9024408f8f3080392b54827bd29cefcaec06fa472",
+    "raw/03_manifest_sha256_canonical.txt": "255ff9ac21cd9ddb6fee96d7881d3e767822d509f4d6772c56c9df43658a94cd",
+    "raw/04_manifest_sha256_candidate.txt": "e4be7c2b331a8df1ba8bac66966dd4aece569d7102da3cca6ad86876730096f8",
+    "raw/05_mutation_recheck.json": "8c2e1f03d3299347d787046e3610f2fab71944c20ad4431e3a5d123fb138f9db"
+  },
+  "note": "lease token 不入盘（JIT 同进程 acquire->verdict->handoff->release）；verdict/handoff 回执见 r40_verdict_handoff_receipt.json（治理脚本运行后追加，不在本 manifest 范围）"
+}
