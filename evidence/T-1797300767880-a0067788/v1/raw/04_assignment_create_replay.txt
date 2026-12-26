@@ -1,0 +1,42 @@
+=== R4v4 assignment.create 重放（HttpDaemonRpcClient，2026-12-26） ===
+
+背景：交接单与 cgd3r4-precheck.md §7 记录上次调用
+  `cw assignment create --task-id T-1797186538480-854078f0 --role executor ...`
+  → E_TASK_WORKSPACE_UNBOUND: task_workspace_bindings 缺失。
+本次按 CLI `_handle_assignment`（cli/main.py L16552-16565，C-06 契约）同款参数形状，
+经 HttpDaemonRpcClient 直接重放 daemon RPC `admin.assignment_create`。
+
+--- 第 1 次调用（CLI 同款最小参数，无 workspace_instance_id） ---
+method: admin.assignment_create
+params: {
+  "task_id": "T-1797186538480-854078f0",
+  "role": "executor",
+  "agent_id": "wb-exec-t1797300767880-ho-r1",
+  "session_id": "sess-wb-exec-t1797300767880-ho-r1-20261226-h0a1",
+  "model_id": "sage-2.1-flash"
+}
+daemon 返回（结构化错误，原样）:
+DaemonRemoteError: invalid_params: 缺少字段: workspace_instance_id
+（exit code 1；dispatch 层 GOVERNANCE_WRITE 需要 workspace 作用域）
+
+--- 第 2 次调用（补权威 workspace_instance_id=4baea3ff12c2ea5c） ---
+method: admin.assignment_create
+params: {
+  "task_id": "T-1797186538480-854078f0",
+  "role": "executor",
+  "agent_id": "wb-exec-t1797300767880-ho-r1",
+  "session_id": "sess-wb-exec-t1797300767880-ho-r1-20261226-h0a1",
+  "model_id": "sage-2.1-flash",
+  "workspace_instance_id": "4baea3ff12c2ea5c"
+}
+daemon 返回（结构化错误，原样）:
+DaemonRemoteError: E_TASK_WORKSPACE_UNBOUND: task=T-1797186538480-854078f0 未绑定不可变 workspace（task_workspace_bindings 缺失），拒绝操作
+（exit code 1）
+
+=== 结论 ===
+- E_TASK_WORKSPACE_UNBOUND 精确复现，与交接单声明一致：R4v4 的
+  admin 任务写路由缺陷（读错库/绑定解析失败）在当前 live runtime
+  （SHA-256 1BF94690...）上仍然存在。
+- 两次调用均被 daemon 拒绝，无任何写入发生（GOVERNANCE_WRITE fail-closed）。
+- 未推进 R4v4 任何后续动作（遵守交接单边界）。
+- R4v4 authority 未解，留待归属任务（DA #6 / SN-RD 链路）。

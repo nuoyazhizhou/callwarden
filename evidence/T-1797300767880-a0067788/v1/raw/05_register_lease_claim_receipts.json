@@ -1,0 +1,62 @@
+{
+  "note": "注册/租约/认领回执。明文 lease token 已脱敏（见 token_redacted），token 仅存于仓外 ~/.callwarden/role-sessions/wb-exec-t1797300767880-ho-r1/credentials.bin。",
+  "timestamp": "2026-12-26",
+  "agent_register": {
+    "agent_id": "wb-exec-t1797300767880-ho-r1",
+    "status": "registered",
+    "owner_key": "S-1-5-21-1583625257-826939952-3615027596-1001",
+    "agent_instance_id": "inst-wb-exec-t1797300767880-ho-r1-20261226",
+    "client_id": "workbuddy-local",
+    "provider": "workbuddy",
+    "model_id": "sage-2.1-flash",
+    "session_id": "sess-wb-exec-t1797300767880-ho-r1-20261226-h0a1",
+    "role": "executor"
+  },
+  "lease_acquire": {
+    "request": {
+      "task_id": "T-1797300767880-a0067788",
+      "role": "implementer",
+      "ttl_seconds": 7200
+    },
+    "response": {
+      "lease_id": "L-61eb8dcd39b87b60",
+      "task_id": "T-1797300767880-a0067788",
+      "role": "executor",
+      "token_redacted": "5e5838df…ccfce2（64 hex，明文不落仓）",
+      "fencing_counter": 1,
+      "acquired_at": 1798280410.0,
+      "expires_at": 1798287610.0
+    }
+  },
+  "first_claim_attempt_failed": {
+    "contract_claim_sent": {
+      "skill_id": "cw-executor-senior-engineer",
+      "skill_version": "1",
+      "prompt_hash": "59A459F7786097C671D48FBEEC6E361C12D7A95BDEC4E3722169D68D5D6A73F6"
+    },
+    "error": "E_CONTRACT_SKILL_MISMATCH: 任务 T-1797300767880-a0067788 的 executor 角色合同 skill_id 不符（期望 none）",
+    "resolution": "经只读 RPC task.contract_get 读回冻结合同（见 06_contract_get.json），按 daemon 权威值回填后重试成功。任务说明中的 skill_id=cw-executor-senior-engineer 与 daemon 冻结合同不符，属 stale fact，以 daemon 为准。"
+  },
+  "task_claim": {
+    "task_id": "T-1797300767880-a0067788",
+    "status": "in_progress",
+    "claimed_by": "sess-wb-exec-t1797300767880-ho-r1-20261226-h0a1",
+    "claim_recovered": false,
+    "assignment_id": "A-6204ef8b11bf25efb94e5a89",
+    "step_id": "S-1797300767903-a165c96c",
+    "step_index": 0,
+    "action": "handoff",
+    "target_file": ".design/architecture-adr-convergence/evidence/cgd3-handoff-for-other-agent.md",
+    "step_status": "in_progress",
+    "task_title": "[CG-D3-HO] 交接 DA/R4 未完成治理与外部失败修复",
+    "role_contract": {
+      "contract_id": "RC-T-1797300767880-a0067788-executor-0",
+      "role": "executor",
+      "skill_id": "none",
+      "skill_version": "",
+      "prompt_template_id": "cw.aprime.executor.startup.v1",
+      "prompt_hash": "59A459F7786097C671D48FBEEC6E361C12D7A95BDEC4E3722169D68D5D6A73F6",
+      "revision": 1
+    }
+  }
+}

@@ -1,0 +1,20 @@
+﻿=== Get-Item ===
+
+
+FullName      : C:\Users\wanpi\.callwarden\runtime\current\cw-daemon.exe
+Length        : 56653312
+LastWriteTime : 25/12/2026 上午 3:09:46
+
+
+
+=== SHA-256 (Get-FileHash) ===
+
+
+Algorithm : SHA256
+Hash      : 1BF9469074A6475930DBF0603D63F891CB629D3AC62659F1CF229A0139BFD3B3
+Path      : C:\Users\wanpi\.callwarden\runtime\current\cw-daemon.exe
+
+
+
+=== git state (canonical) ===
+79d31a40e75afc6de561986989b89918d5eb1d63

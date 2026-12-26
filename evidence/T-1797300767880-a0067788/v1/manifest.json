@@ -1,0 +1,56 @@
+{
+  "task_id": "T-1797300767880-a0067788",
+  "step_id": "S-1797300767903-a165c96c",
+  "action": "handoff",
+  "title": "CG-D3-HO handoff receipt evidence manifest",
+  "generated": "2026-12-26",
+  "executor": {
+    "agent_id": "wb-exec-t1797300767880-ho-r1",
+    "agent_instance_id": "inst-wb-exec-t1797300767880-ho-r1-20261226",
+    "session_id": "sess-wb-exec-t1797300767880-ho-r1-20261226-h0a1",
+    "model_id": "sage-2.1-flash",
+    "role": "executor"
+  },
+  "worktree": {
+    "candidate_path": "C:/git_work/cw-ho-t1797300767880",
+    "branch": "candidate/ho-t1797300767880-a0067788",
+    "base_sha": "8539e4a5"
+  },
+  "files": [
+    {
+      "path": "evidence/T-1797300767880-a0067788/v1/handoff-receipt.md",
+      "sha256": "2b2c545094c2f3dd5929fd833b9918499c9b538cddf49ff525fe86dda6c9ac5e",
+      "bytes": 10362
+    },
+    {
+      "path": "evidence/T-1797300767880-a0067788/v1/raw/01_task_show_7tasks.txt",
+      "sha256": "d0b2dd790692a38efe4e5f01cf6f3b5f324ad49d680f1a28b6dc0364d1f3425c",
+      "bytes": 10937
+    },
+    {
+      "path": "evidence/T-1797300767880-a0067788/v1/raw/02_runtime_sha256.txt",
+      "sha256": "037171cd089eff6037d98d099015ead08bfc1651a1b7bcfefee532640fcd50f7",
+      "bytes": 457
+    },
+    {
+      "path": "evidence/T-1797300767880-a0067788/v1/raw/03_da_capture_diff.txt",
+      "sha256": "4ebd62704d42d1e96d5d491c39674bec3a9aa2749ae34b7d5925f4bc32cc3eb8",
+      "bytes": 16397
+    },
+    {
+      "path": "evidence/T-1797300767880-a0067788/v1/raw/04_assignment_create_replay.txt",
+      "sha256": "d4d803ad5f902c77432367ea7cd5e92584adc8dd406e016435455b1babc824bb",
+      "bytes": 2046
+    },
+    {
+      "path": "evidence/T-1797300767880-a0067788/v1/raw/05_register_lease_claim_receipts.json",
+      "sha256": "c0374aa0eb6b67582375b425d828d0e8c59ba2b388b53360bcd67912df6033e0",
+      "bytes": 2652
+    },
+    {
+      "path": "evidence/T-1797300767880-a0067788/v1/raw/06_contract_get.json",
+      "sha256": "e2fc0587d5ecb2ad2317c57508a8afe02af370b3ca45ca5c5ef03c1fa4bd96bf",
+      "bytes": 1185
+    }
+  ]
+}
