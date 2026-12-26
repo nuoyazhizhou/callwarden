@@ -420,11 +420,126 @@ impl ToolRegistry {
 mod tests {
     use super::*;
 
+    // ---- AC-A5（REQ-01 P0-1）：手写测试以独立矩阵为唯一期望来源 ----
+    //
+    // 期望值一律取自 deliverables/software-company/tool_migration_matrix.json
+    // （SSOT），逐名核对名称、计数与元数据；禁止硬编码条目数自证——矩阵扩缩时
+    // mirror 同步即绿，mirror 漂移（重复/漏项/同数异名/错误 RPC）即红。
+    // 矩阵与 route_matrix.rs 同树同版：CARGO_MANIFEST_DIR 指向本候选树 rust_ext/，
+    // 向上一级即树根，测试永远读同一提交内的矩阵，不依赖进程 CWD。
+
+    /// SSOT 矩阵绝对路径（编译期锚定本树仓库根）。
+    fn matrix_path() -> std::path::PathBuf {
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .expect("rust_ext 必有父目录（仓库根）")
+            .join("deliverables/software-company/tool_migration_matrix.json")
+    }
+
+    /// 读取独立矩阵，返回 (矩阵根 Value, name → 矩阵条目 Value)。
+    /// 矩阵内部重复名在此直接失败（SSOT 自身不允许重复）。
+    fn load_matrix() -> (Value, std::collections::BTreeMap<String, Value>) {
+        let raw = std::fs::read_to_string(matrix_path())
+            .expect("无法读取 tool_migration_matrix.json（SSOT）；测试必须在含该矩阵的工作树内运行");
+        let root: Value =
+            serde_json::from_str(&raw).expect("tool_migration_matrix.json 不是合法 JSON");
+        let tools = root
+            .get("tools")
+            .and_then(Value::as_array)
+            .expect("矩阵缺少 tools 数组")
+            .clone();
+        let mut map = std::collections::BTreeMap::new();
+        for t in tools {
+            let name = t
+                .get("name")
+                .and_then(Value::as_str)
+                .expect("矩阵条目缺少 name 字段")
+                .to_string();
+            let prev = map.insert(name.clone(), t.clone());
+            assert!(prev.is_none(), "矩阵内部工具名重复: {name}");
+        }
+        (root, map)
+    }
+
+    /// 矩阵 tools 数必须与 total_tools 声明一致（矩阵自洽），返回该数。
+    fn assert_matrix_self_consistent(root: &Value, matrix: &std::collections::BTreeMap<String, Value>) -> usize {
+        let total_declared = root
+            .get("total_tools")
+            .and_then(Value::as_u64)
+            .expect("矩阵缺少 total_tools 字段") as usize;
+        assert_eq!(
+            matrix.len(),
+            total_declared,
+            "矩阵 tools 数与 total_tools 声明不一致"
+        );
+        total_declared
+    }
+
+    /// mirror 条目 → 与矩阵同构的元数据六元组（module/backend/rpc/op/batch/status）。
+    fn mirror_semantics(r: &ToolRoute) -> [(&'static str, &str); 6] {
+        [
+            ("module", r.module),
+            ("target_backend", r.target_backend.as_str()),
+            ("rpc_method", r.rpc_method),
+            ("op_class", r.op_class.as_str()),
+            ("batch", r.batch),
+            ("status", r.status),
+        ]
+    }
+
+    /// 矩阵条目 → 同构元数据六元组（字段缺失按空串处理，比较必然失配报错）。
+    fn matrix_semantics(t: &Value) -> [(&'static str, &str); 6] {
+        [
+            ("module", t.get("module").and_then(Value::as_str).unwrap_or("")),
+            ("target_backend", t.get("target_backend").and_then(Value::as_str).unwrap_or("")),
+            ("rpc_method", t.get("rpc_method").and_then(Value::as_str).unwrap_or("")),
+            ("op_class", t.get("op_class").and_then(Value::as_str).unwrap_or("")),
+            ("batch", t.get("batch").and_then(Value::as_str).unwrap_or("")),
+            ("status", t.get("status").and_then(Value::as_str).unwrap_or("")),
+        ]
+    }
+
     #[test]
-    fn test_coverage_is_248() {
-        // 245 + task_gate_approve/task_gate_retry 三 v62 关口工具（T-1795466678317-5f23dbcc）
-        assert_eq!(TOOL_ROUTES.len(), 248);
-        assert!(ToolRegistry::validate_coverage(248).is_ok());
+    fn test_coverage_matches_matrix() {
+        let (root, matrix) = load_matrix();
+
+        // 1) 计数来自矩阵：mirror 条目数 == tools 数 == total_tools 声明
+        let total = assert_matrix_self_consistent(&root, &matrix);
+        assert_eq!(
+            TOOL_ROUTES.len(),
+            total,
+            "路由矩阵条目数与独立矩阵 tools 数不一致"
+        );
+
+        // 2) mirror 内部重复名检测
+        let mut seen = std::collections::HashSet::new();
+        for r in TOOL_ROUTES {
+            assert!(seen.insert(r.name), "路由矩阵工具名重复: {}", r.name);
+        }
+
+        // 3) 名称集合双向相等：漏项与多项（含同数异名）都必须报错
+        let mirror_names: std::collections::BTreeSet<&str> =
+            TOOL_ROUTES.iter().map(|r| r.name).collect();
+        let matrix_names: std::collections::BTreeSet<&str> =
+            matrix.keys().map(String::as_str).collect();
+        let missing: Vec<_> = matrix_names.difference(&mirror_names).collect();
+        let extra: Vec<_> = mirror_names.difference(&matrix_names).collect();
+        assert!(missing.is_empty(), "路由矩阵缺失独立矩阵中的工具: {missing:?}");
+        assert!(extra.is_empty(), "路由矩阵含独立矩阵外的工具: {extra:?}");
+
+        // 4) 逐名元数据相等（module/target_backend/rpc_method/op_class/batch/status）
+        for r in TOOL_ROUTES {
+            let t = &matrix[r.name];
+            assert_eq!(
+                mirror_semantics(r),
+                matrix_semantics(t),
+                "工具 {} 元数据与独立矩阵不一致",
+                r.name
+            );
+        }
+
+        // 5) 运行时兜底校验（重复/空 rpc_method）
+        ToolRegistry::validate_coverage(matrix.len()).expect("validate_coverage 失败");
     }
 
     #[test]
@@ -466,8 +581,68 @@ mod tests {
     }
 
     #[test]
-    fn test_meta_tools_length() {
+    fn test_meta_tools_matches_matrix() {
+        let (root, matrix) = load_matrix();
+        let total = assert_matrix_self_consistent(&root, &matrix);
+
         let v = ToolRegistry::meta_tools_value();
-        assert_eq!(v.as_array().map(|a| a.len()), Some(248));
+        let rows = v.as_array().expect("meta_tools_value 必须返回 JSON 数组");
+
+        // 计数锚定独立矩阵（tools 数与 total_tools 双重核对），不硬编码
+        assert_eq!(
+            rows.len(),
+            total,
+            "/v1/meta/tools 行数与独立矩阵 tools 数不一致"
+        );
+
+        let mut seen = std::collections::HashSet::new();
+        for row in rows {
+            let name = row
+                .get("name")
+                .and_then(Value::as_str)
+                .expect("meta/tools 行缺少 name 字段");
+            assert!(seen.insert(name), "/v1/meta/tools 行重复: {name}");
+            let t = matrix
+                .get(name)
+                .unwrap_or_else(|| panic!("/v1/meta/tools 含独立矩阵外的工具: {name}"));
+            assert_eq!(
+                row.get("module").and_then(Value::as_str),
+                t.get("module").and_then(Value::as_str),
+                "{name}: meta/tools module 与矩阵不一致"
+            );
+            assert_eq!(
+                row.get("target_backend").and_then(Value::as_str),
+                t.get("target_backend").and_then(Value::as_str),
+                "{name}: meta/tools target_backend 与矩阵不一致"
+            );
+            assert_eq!(
+                row.get("rpc_method").and_then(Value::as_str),
+                t.get("rpc_method").and_then(Value::as_str),
+                "{name}: meta/tools rpc_method 与矩阵不一致"
+            );
+            assert_eq!(
+                row.get("op_class").and_then(Value::as_str),
+                t.get("op_class").and_then(Value::as_str),
+                "{name}: meta/tools op_class 与矩阵不一致"
+            );
+            assert_eq!(
+                row.get("batch").and_then(Value::as_str),
+                t.get("batch").and_then(Value::as_str),
+                "{name}: meta/tools batch 与矩阵不一致"
+            );
+            assert_eq!(
+                row.get("status").and_then(Value::as_str),
+                t.get("status").and_then(Value::as_str),
+                "{name}: meta/tools status 与矩阵不一致"
+            );
+        }
+
+        // 矩阵每个工具都必须出现在 meta/tools 输出中（漏项检出）
+        for name in matrix.keys() {
+            assert!(
+                seen.contains(name.as_str()),
+                "/v1/meta/tools 缺失独立矩阵中的工具: {name}"
+            );
+        }
     }
 }
