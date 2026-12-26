@@ -1,0 +1,246 @@
+{
+  "design": "17360ca695a2e31eb172bbb742b489c060c75981",
+  "code": "05f1a7f6956a95a31866df0f981db19bd54798d1",
+  "issued": [
+    {
+      "task_id": "T-1798254669711-0d8f93c7",
+      "workspace": 1,
+      "authority": {
+        "workspace_id": 1,
+        "workspace_instance_id": "4baea3ff12c2ea5c",
+        "workspace_binding_id": "tb-T-1798254669711-0d8f93c7-4baea3ff12c2ea5c",
+        "workspace_capture_id": "wc-4baea3ff12c2ea5c-3192351308",
+        "snapshot_id": null,
+        "source_event_watermark": 25465
+      },
+      "step": {
+        "step_id": "S-1798254714985-be67da98",
+        "step_index": 0,
+        "action": "audit",
+        "target_file": "rust_ext/Cargo.toml",
+        "target_symbol": "cw-daemon",
+        "check_items": "1) 固定当前 SHA、工具链与 Cargo.lock，独立 target 产生 release、版本、路径及 SHA256，记录测试隔离目录和端点。\n2) 共享路径、产物缺失或 hash 错均在启动前失败。\n3) tokenslim run cargo build --locked --release --manifest-path rust_ext/Cargo.toml --bin cw-daemon\n4) 独立复核范围、版本、命令、产物和 SHA256，证据保存 evidence/A1/<run>/，不得跳过失败或以无新增失败作通过。\n5) 只在独立干净工作树构建。CARGO_TARGET_DIR 指向树外独占目录。记录 Rust 1.96.0、锁文件、产物绝对路径与 SHA256，验证错误路径、缺件、摘要不符在任何启动前拒绝。不启动共享服务，不修改 Cargo.toml，不做空提交。",
+        "status": "pending",
+        "result": "",
+        "created_at": 1798254714.9780285,
+        "completed_at": null
+      },
+      "projection": {
+        "lifecycle_status": "open",
+        "workflow_status": "queued",
+        "current_role": "executor",
+        "next_role": "executor",
+        "next_action": "claim_current_step",
+        "review": {
+          "state": "not_in_review"
+        },
+        "blocking_reasons": [],
+        "decision": "READY",
+        "action": "CLAIM"
+      },
+      "contract": {
+        "task_contract_id": "TC-T-1798254669711-0d8f93c7",
+        "task_contract_revision": 1,
+        "task_contract_hash": "sha256:f32d27a5717900cb4bfdde4d323d7724ad3e3fa11f1214dad4148358d68f90fa",
+        "role_contract_revision_id": "rcr-T-1798254669711-0d8f93c7-executor-r1",
+        "role_contract_hash": "sha256:043fd31da5dfcd0747f995737e9fdf1bda5615c8b1141b05f02f97f30e7d0d92",
+        "role_contract_prompt_template_id": "cw.aprime.executor.startup.v5",
+        "role_contract_prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+        "identity_policy_status": "resolved"
+      },
+      "template": {
+        "source": "role_contract",
+        "body_template_id": "cw.aprime.executor.startup.v5",
+        "body_template_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+        "compiler_policy_id": "cw.role_prompt.compiler_policy.v1",
+        "compiler_policy_hash": "sha256:663807e4ab7567fe44c39d96df38e45a698d08166409c3fbc52c2740e19a567d",
+        "manifest_hash": "sha256:1abfd3743913905fe35877350e22d9b06e2f60a8da074ce2976bb3cc0e53e9ae"
+      },
+      "routing": {
+        "decision": "READY",
+        "action": "CLAIM",
+        "required_role": "executor",
+        "next_action": "claim_current_step",
+        "step_id": "S-1798254714985-be67da98"
+      },
+      "assignments": [
+        [
+          "A-58a07f40c1857bfec410c182",
+          "executor",
+          "queued"
+        ]
+      ],
+      "prompt_kind": "role_work",
+      "plan_id": "A1",
+      "prompt_sha256": "sha256:39c9c3e3e6fadefb7d7f35f76fbc3aea6a329afca364be746879156288ebbcc4",
+      "bundle_hash": "sha256:dc1a2fe7845041dd55408575a3929027c218030695ff2ce8c6b301e796402117",
+      "context_hash": "sha256:a5f304f63cb9a32407e0bfb6d90ab79ed7c1119c3b8a63783fc4593958e6b952",
+      "generated_at": "2026-12-26T03:12:46Z",
+      "authorization": {
+        "routing_state": "action_ready",
+        "valid_for_claim": false,
+        "mutation_recheck_required": true
+      }
+    },
+    {
+      "task_id": "T-1798254669712-9c7367bc",
+      "workspace": 1,
+      "authority": {
+        "workspace_id": 1,
+        "workspace_instance_id": "4baea3ff12c2ea5c",
+        "workspace_binding_id": "tb-T-1798254669712-9c7367bc-4baea3ff12c2ea5c",
+        "workspace_capture_id": "wc-4baea3ff12c2ea5c-3901332428",
+        "snapshot_id": null,
+        "source_event_watermark": 25465
+      },
+      "step": {
+        "step_id": "S-1798254737171-e8bebb68",
+        "step_index": 0,
+        "action": "fix",
+        "target_file": "rust_ext/src/daemon/route_matrix.rs",
+        "target_symbol": "tests::test_coverage_is_248 + tests::test_meta_tools_length",
+        "check_items": "1) 只动 cfg(test) 手写区，按独立矩阵核名称、计数与元数据。先核生成区边界。禁止改生成条目及运行行为。\n2) 重复、漏项、错误 RPC 必须被检出，禁止用自身长度自证。\n3) tokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib route_matrix\n4) 独立复核范围、版本、命令、产物和 SHA256，证据保存 evidence/A5/<run>/，不得跳过失败或以无新增失败作通过。\n5) 仅限 route_matrix.rs 的非生成 #[cfg(test)] 手写测试区。以 tool_migration_matrix.json 独立逐名核验，保留生成段与运行代码逐字节一致。核 scripts/gen_route_matrix.py --check 和 scripts/verify_route_matrix.py。若生成器会覆盖该区则停止并申请重规划。独立 CARGO_TARGET_DIR。",
+        "status": "pending",
+        "result": "",
+        "created_at": 1798254737.1624076,
+        "completed_at": null
+      },
+      "projection": {
+        "lifecycle_status": "open",
+        "workflow_status": "queued",
+        "current_role": "executor",
+        "next_role": "executor",
+        "next_action": "claim_current_step",
+        "review": {
+          "state": "not_in_review"
+        },
+        "blocking_reasons": [],
+        "decision": "READY",
+        "action": "CLAIM"
+      },
+      "contract": {
+        "task_contract_id": "TC-T-1798254669712-9c7367bc",
+        "task_contract_revision": 1,
+        "task_contract_hash": "sha256:4f746c07e0fd33cd29a988752a975da75673f135a05e84c48d6b53bb4d8a00e4",
+        "role_contract_revision_id": "rcr-T-1798254669712-9c7367bc-executor-r1",
+        "role_contract_hash": "sha256:4a651dde180f33cc44a6d9a73a790bd751e661355cd18ea1c6df91dec619b2a4",
+        "role_contract_prompt_template_id": "cw.aprime.executor.startup.v5",
+        "role_contract_prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+        "identity_policy_status": "resolved"
+      },
+      "template": {
+        "source": "role_contract",
+        "body_template_id": "cw.aprime.executor.startup.v5",
+        "body_template_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+        "compiler_policy_id": "cw.role_prompt.compiler_policy.v1",
+        "compiler_policy_hash": "sha256:663807e4ab7567fe44c39d96df38e45a698d08166409c3fbc52c2740e19a567d",
+        "manifest_hash": "sha256:1abfd3743913905fe35877350e22d9b06e2f60a8da074ce2976bb3cc0e53e9ae"
+      },
+      "routing": {
+        "decision": "READY",
+        "action": "CLAIM",
+        "required_role": "executor",
+        "next_action": "claim_current_step",
+        "step_id": "S-1798254737171-e8bebb68"
+      },
+      "assignments": [
+        [
+          "A-5cf67aa249fa80220e99833d",
+          "executor",
+          "queued"
+        ]
+      ],
+      "prompt_kind": "role_work",
+      "plan_id": "A5",
+      "prompt_sha256": "sha256:3a7f86aa2cc3724dead610131089311f364ca5d2b061380ddbc1645b54ac0693",
+      "bundle_hash": "sha256:d5a28bbeda900fb969d03b8c69626876b323c878b66211e2f1a4c79f617f3e7f",
+      "context_hash": "sha256:74f8f6e2c2bbb69a3af1c632cb573030b69ecc77e75a00832943f2eea50231ea",
+      "generated_at": "2026-12-26T03:12:50Z",
+      "authorization": {
+        "routing_state": "action_ready",
+        "valid_for_claim": false,
+        "mutation_recheck_required": true
+      }
+    },
+    {
+      "task_id": "T-1798254669713-d5f873e3",
+      "workspace": 1,
+      "authority": {
+        "workspace_id": 1,
+        "workspace_instance_id": "4baea3ff12c2ea5c",
+        "workspace_binding_id": "tb-T-1798254669713-d5f873e3-4baea3ff12c2ea5c",
+        "workspace_capture_id": "wc-4baea3ff12c2ea5c-2462293636",
+        "snapshot_id": null,
+        "source_event_watermark": 25465
+      },
+      "step": {
+        "step_id": "S-1798254744318-92c6a32c",
+        "step_index": 0,
+        "action": "fix",
+        "target_file": "docs/architecture.md",
+        "target_symbol": "21 主分类表",
+        "check_items": "1) 以 COMMAND_CATEGORIES 核 21 行，workspace_database 6→7，identity 1→2，总和87。保留历史事实，更新现态说明。\n2) 禁止仅调整总计或误改 MCP 258。\n3) tokenslim run python -m pytest tests/test_architecture_doc.py tests/test_category_source.py\n4) 独立复核范围、版本、命令、产物和 SHA256，证据保存 evidence/A6/<run>/，不得跳过失败或以无新增失败作通过。\n5) 只修改架构文档现态 CLI 表和相关观察说明。逐分类对照 cli/categories.py，保持 MCP 及历史记录，附 21 行对照与错行负例。环境 CW_TEST_MODE=1，PYTHONPATH 指向隔离 checkout 父目录，使用 --import-mode=importlib。",
+        "status": "pending",
+        "result": "",
+        "created_at": 1798254744.3128192,
+        "completed_at": null
+      },
+      "projection": {
+        "lifecycle_status": "open",
+        "workflow_status": "queued",
+        "current_role": "executor",
+        "next_role": "executor",
+        "next_action": "claim_current_step",
+        "review": {
+          "state": "not_in_review"
+        },
+        "blocking_reasons": [],
+        "decision": "READY",
+        "action": "CLAIM"
+      },
+      "contract": {
+        "task_contract_id": "TC-T-1798254669713-d5f873e3",
+        "task_contract_revision": 1,
+        "task_contract_hash": "sha256:d2a84519da960583553c7a4d3124b2684f2d29ac96802efe4c97784398ee02f4",
+        "role_contract_revision_id": "rcr-T-1798254669713-d5f873e3-executor-r1",
+        "role_contract_hash": "sha256:88a81341d3088a384cdbc894df504c4ff325330a959ec8e7936e82e7550a76a4",
+        "role_contract_prompt_template_id": "cw.aprime.executor.startup.v5",
+        "role_contract_prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+        "identity_policy_status": "resolved"
+      },
+      "template": {
+        "source": "role_contract",
+        "body_template_id": "cw.aprime.executor.startup.v5",
+        "body_template_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+        "compiler_policy_id": "cw.role_prompt.compiler_policy.v1",
+        "compiler_policy_hash": "sha256:663807e4ab7567fe44c39d96df38e45a698d08166409c3fbc52c2740e19a567d",
+        "manifest_hash": "sha256:1abfd3743913905fe35877350e22d9b06e2f60a8da074ce2976bb3cc0e53e9ae"
+      },
+      "routing": {
+        "decision": "READY",
+        "action": "CLAIM",
+        "required_role": "executor",
+        "next_action": "claim_current_step",
+        "step_id": "S-1798254744318-92c6a32c"
+      },
+      "assignments": [
+        [
+          "A-fb092174f22075d004776e1b",
+          "executor",
+          "queued"
+        ]
+      ],
+      "prompt_kind": "role_work",
+      "plan_id": "A6",
+      "prompt_sha256": "sha256:e4144ae110c6f2f8c20d5b12648a8ef9820cba2c61cefb12bfe5620a5672257e",
+      "bundle_hash": "sha256:edec4c44ddd1dfb637193603242f04b0f019ed5f19f4896ee888045fad8d5882",
+      "context_hash": "sha256:fee75d22f8ba8b6b3594e637108c8d0abc88e33a7e216134aaada4c3fe85d23b",
+      "generated_at": "2026-12-26T03:12:53Z",
+      "authorization": {
+        "routing_state": "action_ready",
+        "valid_for_claim": false,
+        "mutation_recheck_required": true
+      }
+    }
+  ]
+}

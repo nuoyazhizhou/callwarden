@@ -67,3 +67,40 @@ BLOCKED/NONE · open/governance_blocked · 0/0（本单） · 无当前步骤 ·
 - T-1797389604188-70a50884 提供 task_handoff，T-1798224714061-9bf9b044 处理架构文档 MCP 数，T-1798224762221-d28a77dc 清理 F401。三单保持终态。
 - T-1797246351007-b5ae3990（SN）及 T-1797254138632-e8497150（FI）已经关闭。ca760c2b 与 e6ee16dd 只在相关分支找到。先核当前分支是否已有等价提交。
 - CG-D3 原 sub-1/3/4 全部 superseded。T-1797135067962-9b4bcf54、T-1797133538343-76ea1cfc 分别替代前两项并已关闭。R4v4 独立登记，禁止再建第二份。
+
+## 首批签发回执
+
+用户负责推进。按 A1 → A5 → A6 分发给各自独立的 Executor。三单均无任务前置，顺序是调度建议。每张卡只发对应的提示词。执行者必须从 C:/git_work/callwarden 的 canonical 工作区按精确 ID 重新读取最新 bundle、步骤、本人身份及授权，核对后再领取。若状态发生变化，以新投影为准。
+
+|顺序|任务 ID|步骤 ID|Executor 队列|验收|
+|---|---|---|---|---|
+|A1|T-1798254669711-0d8f93c7|S-1798254714985-be67da98|A-58a07f40c1857bfec410c182|AC-A1|
+|A5|T-1798254669712-9c7367bc|S-1798254737171-e8bebb68|A-5cf67aa249fa80220e99833d|AC-A5|
+|A6|T-1798254669713-d5f873e3|S-1798254744318-92c6a32c|A-fb092174f22075d004776e1b|AC-A6|
+
+建单回读为 open / queued，READY / CLAIM，current_role=executor，next_role=executor，next_action=claim_current_step，review.state=not_in_review，blocking_reasons=[]。目前未替任何角色领取、提交报告、交接、验收或发布。模板 cw.aprime.executor.startup.v5，任务合同均为 revision 1。回执见 [issued.json](issued.json)。
+
+- 设计冻结 17360ca695a2e31eb172bbb742b489c060c75981，读取 .design/p0-reconciliation-20261226/first-wave.json 与合同、验收表、测试计划。该目录位于设计提交，执行代码基线早于设计提交。
+- 执行基线 05f1a7f6956a95a31866df0f981db19bd54798d1，每卡独立干净工作树。A1 只读构建取证，A5 仅手写测试段，A6 仅文档表与相关说明。不合并、不推送、不刷新共享图谱、不部署。
+- 建单快照的 snapshot_id 为 null。任务绑定存在。实际报告须使用 daemon 当时授权的有效快照，不得将 Git SHA 或该快照空值自行填成可用凭证。
+- 角色提示只供本次交付，valid_for_claim=false，mutation_recheck_required=true。每次有新事件或切换角色，都以同一 ID 重新获取。执行者交独立 Reviewer，同版复验后交独立 Adjudicator。退回按原卡处理。后续批次未建单。
+
+## 即时获取原文
+
+### A1
+
+```powershell
+cw task prompt T-1798254669711-0d8f93c7 --format llm
+```
+
+### A5
+
+```powershell
+cw task prompt T-1798254669712-9c7367bc --format llm
+```
+
+### A6
+
+```powershell
+cw task prompt T-1798254669713-d5f873e3 --format llm
+```
