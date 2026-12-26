@@ -1,0 +1,22 @@
+# 符号及独立预检
+
+基准见 requirements-brief.md。get_file_symbols 读到 generate:151、meta_tools_value:399、build_mcp_overview:105、_register_tools:53、test_concurrent_spawn_two_real_processes_only_one_popen:134、_probe_loop。图谱未完整包含新增测试及部分嵌套符号，以下以主线源码补查，锚定降级。不以符号缺席断言代码缺失。
+
+|位置|判定|证据|
+|---|---|---|
+|tests/acceptance/inventory/mcp/extract_mcp_tools.py 与 test_mcp_tools.py|扩展|TP-06 缺省候选本机不存在，旧固定哈希与上轮清单 null 不一致。必须校验真实二进制，不能复制该字段充作证明。|
+|scripts/gen_route_matrix.py::emit_rust_entries 与 rust_ext/src/daemon/route_matrix.rs|复用生成器，修改手写测试前确认所有权|--check 通过，89–348 为生成区，419 后测试区两条 248。头部有禁手改声明，执行前核授权，若禁止改测试区则改由生成器维护，另作变更单。|
+|cli/categories.py 与 tests/test_architecture_doc.py:617|复用分类，扩展测试|workspace_database 7 和 identity 2 对应表中 6 和 1。|
+|scripts/gen_category_overview.py::build_mcp_overview|复用|--check 失败，概览和映射两块均漂移。|
+|docs/testing/planning/inventory/validate.py::EXPECTED|需版本化|原候选 MCP 245、CLI 84，对比现行 258、87，相关后端、操作类和跳过统计也需独立核定。|
+|docs/testing/manifests/frozen/merge_inventory.py::reconcile|复用|冻结 245 MCP 和 270 CLI，线下 schema 257。validate_frozen.py --verify-freeze 确认 mcp_tools_sha256 漂移。不能将旧候选与新 wire 混合。|
+|docs/testing/gen_test_cases.py::generate|复用|输入包括 tests 和 rust_ext/src，因此所有源变更在最后派生前确定。validate_skip.py --self-check 为 26 通过、1 失败，定位 test_mcp_tools_naming.py:274。|
+|tests/test_http_compat_read_cutover.py:59、tests/test_d2_concurrent_read_during_long_write.py:139,142,148|扩展|tool_capture 缺 meta，D2 用错 _PROBE_LABELS。|
+|tests/test_d3_real_process_spawn_guard.py:53,122|先复用|固定工作树 release 路径，独立 target 必须通过受控复制与 SHA 校验供测试使用。|
+|rust_ext/src/daemon/snapshot_state.rs:4838,4865,4903|原 DA 范围|admin.assignment_create 经 open_codegraph_db_write，admin_handlers.rs:736 在该连接验绑定。候选 2e7326c4 另有分流。读面存在 binding 不证明写路径正确。|
+
+静态候选相对当前矩阵缺失 13 项，无反向多余名。graph_model_project_create、graph_model_project_list、graph_model_repo_identify、graph_model_repo_list、graph_model_snapshot_build、graph_model_snapshot_refresh_overlay、graph_model_workspace_list、graph_model_workspace_register、graph_model_workspace_resolve、task_gate_approve、task_gate_reject、task_handoff、task_retry_from。真实 wire 本轮尚未重采。
+
+HO 分支记录历史 runtime 6389EC4E…，本轮进程 PID 18372 指向 runtime/current/cw-daemon.exe，路径文件 SHA256 为 1BF9469074A6475930DBF0603D63F891CB629D3AC62659F1CF229A0139BFD3B3。磁盘文件摘要不能替代内存版本与发布回执。禁止推断当前仍缺表或已部署某提交。
+
+规则 47 核对。route_matrix.rs 473 行，测试文件 272/358/278/877/359 行，gen_test_cases.py 308 行。DA 涉及 12813 行的 snapshot_state.rs，本计划不新增该文件写范围。实际重入前须查已有独立拆分债，缺则登记按 admin 路由与快照领域拆分，禁止同文件并行。

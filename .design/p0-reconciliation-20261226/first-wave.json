@@ -1,0 +1,317 @@
+{
+  "state": "scope_frozen",
+  "dispatchable": false,
+  "workspace": {
+    "registry_workspace_id": 36,
+    "registry_instance_id": "4baea3ff12c2ea5c",
+    "registry_owner_uid": 4294967295,
+    "task_db_workspace_id": 1,
+    "task_db_instance_id": "4baea3ff12c2ea5c",
+    "has_authority_capture": true,
+    "client_view_root": "c:\\git_work\\callwarden",
+    "status": "active"
+  },
+  "cards": [
+    {
+      "plan_id": "A1",
+      "scope_key": "REQ-01/P0-1/A1/rust_ext/Cargo.toml",
+      "title": "rust_ext/Cargo.toml:cw-daemon audit 隔离构建 A1",
+      "description": "REQ-01 | must | P0-1 A1 | blocked-by: none\n固定当前 SHA、工具链与 Cargo.lock，独立 target 产生 release、版本、路径及 SHA256，记录测试隔离目录和端点。\n共享路径、产物缺失或 hash 错均在启动前失败。\n代码基线 05f1a7f6956a95a31866df0f981db19bd54798d1。仅限隔离候选。只读取证，不修改源码。 禁止修改其他路径、运行时、数据库及历史任务。依 contracts.md 与 test-plan.md 绑定同版独立证据、正式事件和复验；失败保留候选，撤销集成。\n只在独立干净工作树构建。CARGO_TARGET_DIR 指向树外独占目录。记录 Rust 1.96.0、锁文件、产物绝对路径与 SHA256，验证错误路径、缺件、摘要不符在任何启动前拒绝。不启动共享服务，不修改 Cargo.toml，不做空提交。\n设计目录 .design/p0-reconciliation-20261226，验收 AC-A1。回读本卡精确步骤、授权与租约后独立执行。以 05f1a7f6956a95a31866df0f981db19bd54798d1 为代码基线单独建树，设计文件从冻结目录只读取得。仅交付隔离候选及证据，不合并、不推送、不部署、不作共享刷新。独立 Reviewer → 同版独立复验 → 独立 Adjudicator。",
+      "steps": [
+        {
+          "action": "audit",
+          "target_file": "rust_ext/Cargo.toml",
+          "target_symbol": "cw-daemon",
+          "check_items": "1) 固定当前 SHA、工具链与 Cargo.lock，独立 target 产生 release、版本、路径及 SHA256，记录测试隔离目录和端点。\n2) 共享路径、产物缺失或 hash 错均在启动前失败。\n3) tokenslim run cargo build --locked --release --manifest-path rust_ext/Cargo.toml --bin cw-daemon\n4) 独立复核范围、版本、命令、产物和 SHA256，证据保存 evidence/A1/<run>/，不得跳过失败或以无新增失败作通过。\n5) 只在独立干净工作树构建。CARGO_TARGET_DIR 指向树外独占目录。记录 Rust 1.96.0、锁文件、产物绝对路径与 SHA256，验证错误路径、缺件、摘要不符在任何启动前拒绝。不启动共享服务，不修改 Cargo.toml，不做空提交。"
+        }
+      ],
+      "allowed_edit_scope": [],
+      "acceptance": "AC-A1",
+      "task_id": "T-1798254669711-0d8f93c7",
+      "envelope": {
+        "contract_id": "TC-T-1798254669711-0d8f93c7",
+        "revision": 1,
+        "profile": "review",
+        "identity_policy": "legacy_identity_v1",
+        "objective": "rust_ext/Cargo.toml:cw-daemon audit 隔离构建 A1。只在独立干净工作树构建。CARGO_TARGET_DIR 指向树外独占目录。记录 Rust 1.96.0、锁文件、产物绝对路径与 SHA256，验证错误路径、缺件、摘要不符在任何启动前拒绝。不启动共享服务，不修改 Cargo.toml，不做空提交。",
+        "source_provenance": ".design/p0-reconciliation-20261226/contracts.md §A1 | REQ-01 | AC-A1 | base 05f1a7f6956a95a31866df0f981db19bd54798d1",
+        "interfaces": [
+          "rust_ext/Cargo.toml / cw-daemon"
+        ],
+        "allowed_edit_scope": [],
+        "acceptance_clauses": [
+          "1) 固定当前 SHA、工具链与 Cargo.lock，独立 target 产生 release、版本、路径及 SHA256，记录测试隔离目录和端点。",
+          "2) 共享路径、产物缺失或 hash 错均在启动前失败。",
+          "3) tokenslim run cargo build --locked --release --manifest-path rust_ext/Cargo.toml --bin cw-daemon",
+          "4) 独立复核范围、版本、命令、产物和 SHA256，证据保存 evidence/A1/<run>/，不得跳过失败或以无新增失败作通过。",
+          "5) 只在独立干净工作树构建。CARGO_TARGET_DIR 指向树外独占目录。记录 Rust 1.96.0、锁文件、产物绝对路径与 SHA256，验证错误路径、缺件、摘要不符在任何启动前拒绝。不启动共享服务，不修改 Cargo.toml，不做空提交。"
+        ],
+        "risks": [
+          "混入他卡变更、共享 runtime 污染、同数异名、证据与代码版本不一致。"
+        ],
+        "rollback": [
+          "保留首败证据与隔离树，停止集成，撤回本卡候选，不修改共享环境及历史记录。"
+        ],
+        "dependencies": [
+          "code baseline 05f1a7f6956a95a31866df0f981db19bd54798d1"
+        ],
+        "step_mapping": [
+          "1. audit rust_ext/Cargo.toml → AC-A1"
+        ],
+        "handoff": {
+          "independence_requirement": "required",
+          "from": "executor",
+          "to": "reviewer"
+        }
+      },
+      "roles": [
+        {
+          "role": "executor",
+          "skill_id": "cw-executor-senior-engineer",
+          "skill_version": "1",
+          "prompt_template_id": "cw.aprime.executor.startup.v5",
+          "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+          "allowed_paths": "只读 rust_ext/Cargo.toml，隔离构建和树外证据，无仓内编辑权限",
+          "forbidden_paths": "禁止代审、裁决、apply、close 或修改白名单外文件。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.claim; task.report; task.handoff; tokenslim run cargo build --locked --release --manifest-path rust_ext/Cargo.toml --bin cw-daemon",
+          "acceptance_checks": "AC-A1。只在独立干净工作树构建。CARGO_TARGET_DIR 指向树外独占目录。记录 Rust 1.96.0、锁文件、产物绝对路径与 SHA256，验证错误路径、缺件、摘要不符在任何启动前拒绝。不启动共享服务，不修改 Cargo.toml，不做空提交。",
+          "required_evidence": "evidence/A1/<run>/manifest.json，分轮记录代码 SHA、命令、原始输出、正负例、摘要和脱敏回执，复验与裁决必须同版。",
+          "handoff_to": "reviewer",
+          "independence": "required"
+        },
+        {
+          "role": "reviewer",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.reviewer.startup.v5",
+          "prompt_hash": "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3",
+          "allowed_paths": "只读固定候选与本卡证据",
+          "forbidden_paths": "禁止代码写入、apply、close 或代执行。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; verdict.submit; task.handoff",
+          "acceptance_checks": "AC-A1。只在独立干净工作树构建。CARGO_TARGET_DIR 指向树外独占目录。记录 Rust 1.96.0、锁文件、产物绝对路径与 SHA256，验证错误路径、缺件、摘要不符在任何启动前拒绝。不启动共享服务，不修改 Cargo.toml，不做空提交。",
+          "required_evidence": "evidence/A1/<run>/manifest.json，分轮记录代码 SHA、命令、原始输出、正负例、摘要和脱敏回执，复验与裁决必须同版。",
+          "handoff_to": "adjudicator",
+          "independence": "required"
+        },
+        {
+          "role": "adjudicator",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.adjudicator.startup.v5",
+          "prompt_hash": "sha256:88ea86e22230c01cc1a25c185e352ba5eeb3149e01ba21235c24ccde869de288",
+          "allowed_paths": "只读同版证据与本卡受保护终审",
+          "forbidden_paths": "禁止代码写入、代执行或代审。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; task.handoff; task.apply; task.close",
+          "acceptance_checks": "AC-A1。只在独立干净工作树构建。CARGO_TARGET_DIR 指向树外独占目录。记录 Rust 1.96.0、锁文件、产物绝对路径与 SHA256，验证错误路径、缺件、摘要不符在任何启动前拒绝。不启动共享服务，不修改 Cargo.toml，不做空提交。",
+          "required_evidence": "evidence/A1/<run>/manifest.json，分轮记录代码 SHA、命令、原始输出、正负例、摘要和脱敏回执，复验与裁决必须同版。",
+          "handoff_to": "complete",
+          "independence": "required"
+        }
+      ]
+    },
+    {
+      "plan_id": "A5",
+      "scope_key": "REQ-01/P0-1/A5/rust_ext/src/daemon/route_matrix.rs",
+      "title": "rust_ext/src/daemon/route_matrix.rs:tests::test_coverage_is_248 + tests::test_meta_tools_length fix Rust 测试 A5",
+      "description": "REQ-01 | must | P0-1 A5 | blocked-by: none\n只动 cfg(test) 手写区，按独立矩阵核名称、计数与元数据。先核生成区边界。禁止改生成条目及运行行为。\n重复、漏项、错误 RPC 必须被检出，禁止用自身长度自证。\n代码基线 05f1a7f6956a95a31866df0f981db19bd54798d1。仅限隔离候选。仅手写测试段，先核生成边界和禁改约束。 禁止修改其他路径、运行时、数据库及历史任务。依 contracts.md 与 test-plan.md 绑定同版独立证据、正式事件和复验；失败保留候选，撤销集成。\n仅限 route_matrix.rs 的非生成 #[cfg(test)] 手写测试区。以 tool_migration_matrix.json 独立逐名核验，保留生成段与运行代码逐字节一致。核 scripts/gen_route_matrix.py --check 和 scripts/verify_route_matrix.py。若生成器会覆盖该区则停止并申请重规划。独立 CARGO_TARGET_DIR。\n设计目录 .design/p0-reconciliation-20261226，验收 AC-A5。回读本卡精确步骤、授权与租约后独立执行。以 05f1a7f6956a95a31866df0f981db19bd54798d1 为代码基线单独建树，设计文件从冻结目录只读取得。仅交付隔离候选及证据，不合并、不推送、不部署、不作共享刷新。独立 Reviewer → 同版独立复验 → 独立 Adjudicator。",
+      "steps": [
+        {
+          "action": "fix",
+          "target_file": "rust_ext/src/daemon/route_matrix.rs",
+          "target_symbol": "tests::test_coverage_is_248 + tests::test_meta_tools_length",
+          "check_items": "1) 只动 cfg(test) 手写区，按独立矩阵核名称、计数与元数据。先核生成区边界。禁止改生成条目及运行行为。\n2) 重复、漏项、错误 RPC 必须被检出，禁止用自身长度自证。\n3) tokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib route_matrix\n4) 独立复核范围、版本、命令、产物和 SHA256，证据保存 evidence/A5/<run>/，不得跳过失败或以无新增失败作通过。\n5) 仅限 route_matrix.rs 的非生成 #[cfg(test)] 手写测试区。以 tool_migration_matrix.json 独立逐名核验，保留生成段与运行代码逐字节一致。核 scripts/gen_route_matrix.py --check 和 scripts/verify_route_matrix.py。若生成器会覆盖该区则停止并申请重规划。独立 CARGO_TARGET_DIR。"
+        }
+      ],
+      "allowed_edit_scope": [
+        "rust_ext/src/daemon/route_matrix.rs"
+      ],
+      "acceptance": "AC-A5",
+      "task_id": "T-1798254669712-9c7367bc",
+      "envelope": {
+        "contract_id": "TC-T-1798254669712-9c7367bc",
+        "revision": 1,
+        "profile": "code_change",
+        "identity_policy": "legacy_identity_v1",
+        "objective": "rust_ext/src/daemon/route_matrix.rs:tests::test_coverage_is_248 + tests::test_meta_tools_length fix Rust 测试 A5。仅限 route_matrix.rs 的非生成 #[cfg(test)] 手写测试区。以 tool_migration_matrix.json 独立逐名核验，保留生成段与运行代码逐字节一致。核 scripts/gen_route_matrix.py --check 和 scripts/verify_route_matrix.py。若生成器会覆盖该区则停止并申请重规划。独立 CARGO_TARGET_DIR。",
+        "source_provenance": ".design/p0-reconciliation-20261226/contracts.md §A5 | REQ-01 | AC-A5 | base 05f1a7f6956a95a31866df0f981db19bd54798d1",
+        "interfaces": [
+          "rust_ext/src/daemon/route_matrix.rs / tests::test_coverage_is_248 + tests::test_meta_tools_length"
+        ],
+        "allowed_edit_scope": [
+          "rust_ext/src/daemon/route_matrix.rs"
+        ],
+        "acceptance_clauses": [
+          "1) 只动 cfg(test) 手写区，按独立矩阵核名称、计数与元数据。先核生成区边界。禁止改生成条目及运行行为。",
+          "2) 重复、漏项、错误 RPC 必须被检出，禁止用自身长度自证。",
+          "3) tokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib route_matrix",
+          "4) 独立复核范围、版本、命令、产物和 SHA256，证据保存 evidence/A5/<run>/，不得跳过失败或以无新增失败作通过。",
+          "5) 仅限 route_matrix.rs 的非生成 #[cfg(test)] 手写测试区。以 tool_migration_matrix.json 独立逐名核验，保留生成段与运行代码逐字节一致。核 scripts/gen_route_matrix.py --check 和 scripts/verify_route_matrix.py。若生成器会覆盖该区则停止并申请重规划。独立 CARGO_TARGET_DIR。"
+        ],
+        "risks": [
+          "混入他卡变更、共享 runtime 污染、同数异名、证据与代码版本不一致。"
+        ],
+        "rollback": [
+          "保留首败证据与隔离树，停止集成，撤回本卡候选，不修改共享环境及历史记录。"
+        ],
+        "dependencies": [
+          "code baseline 05f1a7f6956a95a31866df0f981db19bd54798d1"
+        ],
+        "step_mapping": [
+          "1. fix rust_ext/src/daemon/route_matrix.rs → AC-A5"
+        ],
+        "handoff": {
+          "independence_requirement": "required",
+          "from": "executor",
+          "to": "reviewer"
+        }
+      },
+      "roles": [
+        {
+          "role": "executor",
+          "skill_id": "cw-executor-senior-engineer",
+          "skill_version": "1",
+          "prompt_template_id": "cw.aprime.executor.startup.v5",
+          "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+          "allowed_paths": "rust_ext/src/daemon/route_matrix.rs",
+          "forbidden_paths": "禁止代审、裁决、apply、close 或修改白名单外文件。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.claim; task.report; task.handoff; tokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib route_matrix",
+          "acceptance_checks": "AC-A5。仅限 route_matrix.rs 的非生成 #[cfg(test)] 手写测试区。以 tool_migration_matrix.json 独立逐名核验，保留生成段与运行代码逐字节一致。核 scripts/gen_route_matrix.py --check 和 scripts/verify_route_matrix.py。若生成器会覆盖该区则停止并申请重规划。独立 CARGO_TARGET_DIR。",
+          "required_evidence": "evidence/A5/<run>/manifest.json，分轮记录代码 SHA、命令、原始输出、正负例、摘要和脱敏回执，复验与裁决必须同版。",
+          "handoff_to": "reviewer",
+          "independence": "required"
+        },
+        {
+          "role": "reviewer",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.reviewer.startup.v5",
+          "prompt_hash": "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3",
+          "allowed_paths": "只读固定候选与本卡证据",
+          "forbidden_paths": "禁止代码写入、apply、close 或代执行。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; verdict.submit; task.handoff",
+          "acceptance_checks": "AC-A5。仅限 route_matrix.rs 的非生成 #[cfg(test)] 手写测试区。以 tool_migration_matrix.json 独立逐名核验，保留生成段与运行代码逐字节一致。核 scripts/gen_route_matrix.py --check 和 scripts/verify_route_matrix.py。若生成器会覆盖该区则停止并申请重规划。独立 CARGO_TARGET_DIR。",
+          "required_evidence": "evidence/A5/<run>/manifest.json，分轮记录代码 SHA、命令、原始输出、正负例、摘要和脱敏回执，复验与裁决必须同版。",
+          "handoff_to": "adjudicator",
+          "independence": "required"
+        },
+        {
+          "role": "adjudicator",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.adjudicator.startup.v5",
+          "prompt_hash": "sha256:88ea86e22230c01cc1a25c185e352ba5eeb3149e01ba21235c24ccde869de288",
+          "allowed_paths": "只读同版证据与本卡受保护终审",
+          "forbidden_paths": "禁止代码写入、代执行或代审。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; task.handoff; task.apply; task.close",
+          "acceptance_checks": "AC-A5。仅限 route_matrix.rs 的非生成 #[cfg(test)] 手写测试区。以 tool_migration_matrix.json 独立逐名核验，保留生成段与运行代码逐字节一致。核 scripts/gen_route_matrix.py --check 和 scripts/verify_route_matrix.py。若生成器会覆盖该区则停止并申请重规划。独立 CARGO_TARGET_DIR。",
+          "required_evidence": "evidence/A5/<run>/manifest.json，分轮记录代码 SHA、命令、原始输出、正负例、摘要和脱敏回执，复验与裁决必须同版。",
+          "handoff_to": "complete",
+          "independence": "required"
+        }
+      ]
+    },
+    {
+      "plan_id": "A6",
+      "scope_key": "REQ-01/P0-1/A6/docs/architecture.md",
+      "title": "docs/architecture.md:21 主分类表 fix CLI 文档 A6",
+      "description": "REQ-01 | must | P0-1 A6 | blocked-by: none\n以 COMMAND_CATEGORIES 核 21 行，workspace_database 6→7，identity 1→2，总和87。保留历史事实，更新现态说明。\n禁止仅调整总计或误改 MCP 258。\n代码基线 05f1a7f6956a95a31866df0f981db19bd54798d1。仅限隔离候选。仅修改现态 CLI 文档表与相关口径说明。 禁止修改其他路径、运行时、数据库及历史任务。依 contracts.md 与 test-plan.md 绑定同版独立证据、正式事件和复验；失败保留候选，撤销集成。\n只修改架构文档现态 CLI 表和相关观察说明。逐分类对照 cli/categories.py，保持 MCP 及历史记录，附 21 行对照与错行负例。环境 CW_TEST_MODE=1，PYTHONPATH 指向隔离 checkout 父目录，使用 --import-mode=importlib。\n设计目录 .design/p0-reconciliation-20261226，验收 AC-A6。回读本卡精确步骤、授权与租约后独立执行。以 05f1a7f6956a95a31866df0f981db19bd54798d1 为代码基线单独建树，设计文件从冻结目录只读取得。仅交付隔离候选及证据，不合并、不推送、不部署、不作共享刷新。独立 Reviewer → 同版独立复验 → 独立 Adjudicator。",
+      "steps": [
+        {
+          "action": "fix",
+          "target_file": "docs/architecture.md",
+          "target_symbol": "21 主分类表",
+          "check_items": "1) 以 COMMAND_CATEGORIES 核 21 行，workspace_database 6→7，identity 1→2，总和87。保留历史事实，更新现态说明。\n2) 禁止仅调整总计或误改 MCP 258。\n3) tokenslim run python -m pytest tests/test_architecture_doc.py tests/test_category_source.py\n4) 独立复核范围、版本、命令、产物和 SHA256，证据保存 evidence/A6/<run>/，不得跳过失败或以无新增失败作通过。\n5) 只修改架构文档现态 CLI 表和相关观察说明。逐分类对照 cli/categories.py，保持 MCP 及历史记录，附 21 行对照与错行负例。环境 CW_TEST_MODE=1，PYTHONPATH 指向隔离 checkout 父目录，使用 --import-mode=importlib。"
+        }
+      ],
+      "allowed_edit_scope": [
+        "docs/architecture.md"
+      ],
+      "acceptance": "AC-A6",
+      "task_id": "T-1798254669713-d5f873e3",
+      "envelope": {
+        "contract_id": "TC-T-1798254669713-d5f873e3",
+        "revision": 1,
+        "profile": "code_change",
+        "identity_policy": "legacy_identity_v1",
+        "objective": "docs/architecture.md:21 主分类表 fix CLI 文档 A6。只修改架构文档现态 CLI 表和相关观察说明。逐分类对照 cli/categories.py，保持 MCP 及历史记录，附 21 行对照与错行负例。环境 CW_TEST_MODE=1，PYTHONPATH 指向隔离 checkout 父目录，使用 --import-mode=importlib。",
+        "source_provenance": ".design/p0-reconciliation-20261226/contracts.md §A6 | REQ-01 | AC-A6 | base 05f1a7f6956a95a31866df0f981db19bd54798d1",
+        "interfaces": [
+          "docs/architecture.md / 21 主分类表"
+        ],
+        "allowed_edit_scope": [
+          "docs/architecture.md"
+        ],
+        "acceptance_clauses": [
+          "1) 以 COMMAND_CATEGORIES 核 21 行，workspace_database 6→7，identity 1→2，总和87。保留历史事实，更新现态说明。",
+          "2) 禁止仅调整总计或误改 MCP 258。",
+          "3) tokenslim run python -m pytest tests/test_architecture_doc.py tests/test_category_source.py",
+          "4) 独立复核范围、版本、命令、产物和 SHA256，证据保存 evidence/A6/<run>/，不得跳过失败或以无新增失败作通过。",
+          "5) 只修改架构文档现态 CLI 表和相关观察说明。逐分类对照 cli/categories.py，保持 MCP 及历史记录，附 21 行对照与错行负例。环境 CW_TEST_MODE=1，PYTHONPATH 指向隔离 checkout 父目录，使用 --import-mode=importlib。"
+        ],
+        "risks": [
+          "混入他卡变更、共享 runtime 污染、同数异名、证据与代码版本不一致。"
+        ],
+        "rollback": [
+          "保留首败证据与隔离树，停止集成，撤回本卡候选，不修改共享环境及历史记录。"
+        ],
+        "dependencies": [
+          "code baseline 05f1a7f6956a95a31866df0f981db19bd54798d1"
+        ],
+        "step_mapping": [
+          "1. fix docs/architecture.md → AC-A6"
+        ],
+        "handoff": {
+          "independence_requirement": "required",
+          "from": "executor",
+          "to": "reviewer"
+        }
+      },
+      "roles": [
+        {
+          "role": "executor",
+          "skill_id": "cw-executor-senior-engineer",
+          "skill_version": "1",
+          "prompt_template_id": "cw.aprime.executor.startup.v5",
+          "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+          "allowed_paths": "docs/architecture.md",
+          "forbidden_paths": "禁止代审、裁决、apply、close 或修改白名单外文件。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.claim; task.report; task.handoff; tokenslim run python -m pytest tests/test_architecture_doc.py tests/test_category_source.py",
+          "acceptance_checks": "AC-A6。只修改架构文档现态 CLI 表和相关观察说明。逐分类对照 cli/categories.py，保持 MCP 及历史记录，附 21 行对照与错行负例。环境 CW_TEST_MODE=1，PYTHONPATH 指向隔离 checkout 父目录，使用 --import-mode=importlib。",
+          "required_evidence": "evidence/A6/<run>/manifest.json，分轮记录代码 SHA、命令、原始输出、正负例、摘要和脱敏回执，复验与裁决必须同版。",
+          "handoff_to": "reviewer",
+          "independence": "required"
+        },
+        {
+          "role": "reviewer",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.reviewer.startup.v5",
+          "prompt_hash": "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3",
+          "allowed_paths": "只读固定候选与本卡证据",
+          "forbidden_paths": "禁止代码写入、apply、close 或代执行。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; verdict.submit; task.handoff",
+          "acceptance_checks": "AC-A6。只修改架构文档现态 CLI 表和相关观察说明。逐分类对照 cli/categories.py，保持 MCP 及历史记录，附 21 行对照与错行负例。环境 CW_TEST_MODE=1，PYTHONPATH 指向隔离 checkout 父目录，使用 --import-mode=importlib。",
+          "required_evidence": "evidence/A6/<run>/manifest.json，分轮记录代码 SHA、命令、原始输出、正负例、摘要和脱敏回执，复验与裁决必须同版。",
+          "handoff_to": "adjudicator",
+          "independence": "required"
+        },
+        {
+          "role": "adjudicator",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.adjudicator.startup.v5",
+          "prompt_hash": "sha256:88ea86e22230c01cc1a25c185e352ba5eeb3149e01ba21235c24ccde869de288",
+          "allowed_paths": "只读同版证据与本卡受保护终审",
+          "forbidden_paths": "禁止代码写入、代执行或代审。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; task.handoff; task.apply; task.close",
+          "acceptance_checks": "AC-A6。只修改架构文档现态 CLI 表和相关观察说明。逐分类对照 cli/categories.py，保持 MCP 及历史记录，附 21 行对照与错行负例。环境 CW_TEST_MODE=1，PYTHONPATH 指向隔离 checkout 父目录，使用 --import-mode=importlib。",
+          "required_evidence": "evidence/A6/<run>/manifest.json，分轮记录代码 SHA、命令、原始输出、正负例、摘要和脱敏回执，复验与裁决必须同版。",
+          "handoff_to": "complete",
+          "independence": "required"
+        }
+      ]
+    }
+  ],
+  "code_baseline": "05f1a7f6956a95a31866df0f981db19bd54798d1",
+  "identity_policy": "legacy_identity_v1"
+}

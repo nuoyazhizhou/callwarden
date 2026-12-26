@@ -1,0 +1,441 @@
+{
+  "workspace": {
+    "registry_workspace_id": 36,
+    "registry_instance_id": "4baea3ff12c2ea5c",
+    "registry_owner_uid": 4294967295,
+    "task_db_workspace_id": 1,
+    "task_db_instance_id": "4baea3ff12c2ea5c",
+    "has_authority_capture": true,
+    "client_view_root": "c:\\git_work\\callwarden",
+    "status": "active"
+  },
+  "tasks": [
+    {
+      "task_id": "T-1797300767880-a0067788",
+      "title": "[CG-D3-HO] 交接 DA/R4 未完成治理与外部失败修复",
+      "binding": "tb-T-1797300767880-a0067788-4baea3ff12c2ea5c",
+      "workspace_id": 1,
+      "instance": "4baea3ff12c2ea5c",
+      "contract": [
+        "TC-T-1797300767880-a0067788",
+        1,
+        "sha256:06857044dabf6e00919ea17e8b172b95045db304cd805b9fb9ce5e8f7cc17193"
+      ],
+      "progress": {
+        "total": 1,
+        "done": 0,
+        "progress": 0,
+        "ratio": 0,
+        "percent": 0
+      },
+      "projection": {
+        "lifecycle_status": "open",
+        "workflow_status": "queued",
+        "current_role": "executor",
+        "next_role": "executor",
+        "next_action": "claim_current_step",
+        "decision": "READY",
+        "action": "CLAIM",
+        "review": {
+          "state": "not_in_review"
+        },
+        "blocking_reasons": []
+      },
+      "prompt": "role_work",
+      "step_id": "S-1797300767903-a165c96c",
+      "steps": [
+        [
+          "S-1797300767903-a165c96c",
+          "pending",
+          "handoff",
+          ".design/architecture-adr-convergence/evidence/cgd3-handoff-for-other-agent.md"
+        ]
+      ],
+      "assignments": [
+        [
+          "A-6204ef8b11bf25efb94e5a89",
+          "executor",
+          "queued"
+        ]
+      ]
+    },
+    {
+      "task_id": "T-1797188374438-fcdaa4ec",
+      "title": "[CG-D3-DA] admin 任务写路由双库缺陷修复",
+      "binding": "tb-T-1797188374438-fcdaa4ec-4baea3ff12c2ea5c",
+      "workspace_id": 1,
+      "instance": "4baea3ff12c2ea5c",
+      "contract": [
+        "TC-T-1797188374438-fcdaa4ec",
+        1,
+        "sha256:2a984b5bad3441bf4ce77f98ffcbc39ea9beffcbc69f32f3c1a72e04dc18b6d2"
+      ],
+      "progress": {
+        "total": 7,
+        "done": 4,
+        "progress": 0.5714285714285714,
+        "ratio": 0.5714285714285714,
+        "percent": 57.14
+      },
+      "projection": {
+        "lifecycle_status": "in_progress",
+        "workflow_status": "execution_in_progress",
+        "current_role": "executor",
+        "next_role": "executor",
+        "next_action": "claim_current_step",
+        "decision": "READY",
+        "action": "CLAIM",
+        "review": {
+          "state": "not_in_review"
+        },
+        "blocking_reasons": []
+      },
+      "prompt": "role_work",
+      "step_id": "T-1797269530172-878c5a90",
+      "steps": [
+        [
+          "S-1797188374447-fd642168",
+          "done",
+          "precheck",
+          ""
+        ],
+        [
+          "S-1797188374447-fd650c2c",
+          "done",
+          "implement",
+          ""
+        ],
+        [
+          "S-1797188374447-fd655024",
+          "done",
+          "verify",
+          ""
+        ],
+        [
+          "S-1797188374447-fd658f6c",
+          "done",
+          "audit",
+          ""
+        ],
+        [
+          "S-72c965584eaf664c570b66de",
+          "failed",
+          "fix_defect",
+          ""
+        ],
+        [
+          "T-1797268780644-042f8f7c",
+          "failed",
+          "fix_defect",
+          ""
+        ],
+        [
+          "T-1797269530172-878c5a90",
+          "pending",
+          "fix_defect",
+          ""
+        ]
+      ],
+      "assignments": [
+        [
+          "A-03a3b42fd3c9e3af63e1098d",
+          "implementer",
+          "completed"
+        ],
+        [
+          "A-136056c96d3649a765ea250a",
+          "executor",
+          "queued"
+        ],
+        [
+          "A-2399080c98c95e736f69c9aa",
+          "reviewer",
+          "completed"
+        ],
+        [
+          "A-2bfb27c55f15684203cebb5e",
+          "executor",
+          "queued"
+        ],
+        [
+          "A-2fe95ac0abc801710c4caf5e",
+          "executor",
+          "completed"
+        ],
+        [
+          "A-8529adfad70fab943797b0a9",
+          "reviewer",
+          "completed"
+        ],
+        [
+          "A-894f1abcfb91de10d67306ad",
+          "executor",
+          "completed"
+        ],
+        [
+          "A-8f4ae02f49bb1b9a6c915dfa",
+          "executor",
+          "completed"
+        ],
+        [
+          "A-99d054af1a5f21b9e244827b",
+          "executor",
+          "completed"
+        ],
+        [
+          "A-babb73d9e69f77ea1e8c01e5",
+          "implementer",
+          "completed"
+        ],
+        [
+          "A-bdbef71ad6fa78109655d8f6",
+          "reviewer",
+          "completed"
+        ],
+        [
+          "A-c3a5eb5b88ff929b58e7fcc5",
+          "executor",
+          "queued"
+        ],
+        [
+          "A-f7e585fa029b9f5be584c4d7",
+          "reviewer",
+          "completed"
+        ]
+      ]
+    },
+    {
+      "task_id": "T-1797249165011-e559c380",
+      "title": "[CG-D3-SN-RD] 部署并验证 workspace_scan_runs 修复",
+      "binding": "tb-T-1797249165011-e559c380-4baea3ff12c2ea5c",
+      "workspace_id": 1,
+      "instance": "4baea3ff12c2ea5c",
+      "contract": [
+        "TC-T-1797249165011-e559c380",
+        1,
+        "sha256:75dbb14c3b23409affd1d69ed29627fe00bfcfef280ff2e528ef23e4222c27ad"
+      ],
+      "progress": {
+        "total": 4,
+        "done": 0,
+        "progress": 0,
+        "ratio": 0,
+        "percent": 0
+      },
+      "projection": {
+        "lifecycle_status": "open",
+        "workflow_status": "queued",
+        "current_role": "executor",
+        "next_role": "executor",
+        "next_action": "claim_current_step",
+        "decision": "READY",
+        "action": "CLAIM",
+        "review": {
+          "state": "not_in_review"
+        },
+        "blocking_reasons": []
+      },
+      "prompt": "Error executing tool task_get_role_prompt: E_TASK_PROMPT_TEMPLATE_HASH_REQUIRED: current Role Contract prompt_hash is not a legal SHA-256 wire form",
+      "step_id": "S-1797249165017-e5bb4b14",
+      "steps": [
+        [
+          "S-1797249165017-e5bb4b14",
+          "pending",
+          "precheck",
+          "rust_ext/src/sqlite_query.rs"
+        ],
+        [
+          "S-1797249165017-e5bbdb9c",
+          "pending",
+          "merge-and-build",
+          "rust_ext/src/sqlite_query.rs"
+        ],
+        [
+          "S-1797249165017-e5bc638c",
+          "pending",
+          "restart-and-verify",
+          "scripts/refresh_shared_runtime.ps1"
+        ],
+        [
+          "S-1797249165017-e5bc8e20",
+          "pending",
+          "audit",
+          ".design/architecture-adr-convergence/evidence/cgd3-replan-r1.md"
+        ]
+      ],
+      "assignments": [
+        [
+          "A-1e772984126537eb3628bff4",
+          "executor",
+          "queued"
+        ]
+      ]
+    },
+    {
+      "task_id": "T-1797186538480-854078f0",
+      "title": "[CG-D3-R4v4] enforce 生产部署与观察期重新起算（v4 合同替代 sub-4）",
+      "binding": "tb-T-1797186538480-854078f0-4baea3ff12c2ea5c",
+      "workspace_id": 1,
+      "instance": "4baea3ff12c2ea5c",
+      "contract": [
+        "TC-T-1797186538480-854078f0",
+        1,
+        "sha256:d8647fa4e914f8b8375f53c495c016f743d46ba91c87fee5267aaf543ef47245"
+      ],
+      "progress": {
+        "total": 5,
+        "done": 0,
+        "progress": 0,
+        "ratio": 0,
+        "percent": 0
+      },
+      "projection": {
+        "lifecycle_status": "in_progress",
+        "workflow_status": "execution_in_progress",
+        "current_role": "executor",
+        "next_role": "executor",
+        "next_action": "claim_current_step",
+        "decision": "READY",
+        "action": "CLAIM",
+        "review": {
+          "state": "not_in_review"
+        },
+        "blocking_reasons": []
+      },
+      "prompt": "role_work",
+      "step_id": "T-1797187219155-00a9ae64",
+      "steps": [
+        [
+          "S-1797186538488-85bd6a7c",
+          "failed",
+          "precheck",
+          ""
+        ],
+        [
+          "S-1797186538488-85beaa04",
+          "pending",
+          "implement",
+          ""
+        ],
+        [
+          "S-1797186538488-85befcd4",
+          "pending",
+          "verify",
+          ""
+        ],
+        [
+          "S-1797186538488-85bf3514",
+          "pending",
+          "audit",
+          ""
+        ],
+        [
+          "T-1797187219155-00a9ae64",
+          "pending",
+          "fix_defect",
+          ""
+        ]
+      ],
+      "assignments": [
+        [
+          "A-cb5cbef71c1fb2f1ff54bbe1",
+          "executor",
+          "queued"
+        ],
+        [
+          "A-eba3fcc764dae5bed372d43f",
+          "executor",
+          "completed"
+        ]
+      ]
+    },
+    {
+      "task_id": "T-1796809247954-b97d410c",
+      "title": "功能盘点：10 目录 md 文档功能点状态梳理",
+      "binding": "tb-T-1796809247954-b97d410c-4baea3ff12c2ea5c",
+      "workspace_id": 1,
+      "instance": "4baea3ff12c2ea5c",
+      "contract": [
+        "TC-T-1796809247954-b97d410c",
+        1,
+        "sha256:dc1ff1f96a3db7c6fb7706aa50687215feac4c3463dda71fb4cfd2a5eec0ba15"
+      ],
+      "progress": {
+        "total": 0,
+        "done": 0,
+        "progress": 0,
+        "ratio": 0,
+        "percent": 0
+      },
+      "projection": {
+        "lifecycle_status": "open",
+        "workflow_status": "governance_blocked",
+        "current_role": null,
+        "next_role": null,
+        "next_action": "none",
+        "decision": "BLOCKED",
+        "action": "NONE",
+        "review": {
+          "state": "not_in_review"
+        },
+        "blocking_reasons": [
+          "任务无 pending 步骤且无待处理 remediation（依赖或 acceptance 未满足）"
+        ]
+      },
+      "prompt": "blocked_recovery",
+      "step_id": null,
+      "steps": [],
+      "assignments": [
+        [
+          "A-22238d52bdfe0ca6489b7b34",
+          "executor",
+          "queued"
+        ]
+      ]
+    },
+    {
+      "task_id": "T-1796865992543-9a871154",
+      "title": "复核 5 项遗留审查问题（账本崩溃/docstring/F401豁免/snapshot空壳/证据脚本依赖）",
+      "binding": "tb-T-1796865992543-9a871154-4baea3ff12c2ea5c",
+      "workspace_id": 1,
+      "instance": "4baea3ff12c2ea5c",
+      "contract": [
+        "TC-T-1796865992543-9a871154",
+        1,
+        "sha256:aa94a7af620642a5462d419be703c7225daa1b8b6c2b1f726da3e6f0c2803105"
+      ],
+      "progress": {
+        "total": 0,
+        "done": 0,
+        "progress": 0,
+        "ratio": 0,
+        "percent": 0
+      },
+      "projection": {
+        "lifecycle_status": "open",
+        "workflow_status": "governance_blocked",
+        "current_role": null,
+        "next_role": null,
+        "next_action": "none",
+        "decision": "BLOCKED",
+        "action": "NONE",
+        "review": {
+          "state": "not_in_review"
+        },
+        "blocking_reasons": [
+          "任务无 pending 步骤且无待处理 remediation（依赖或 acceptance 未满足）"
+        ]
+      },
+      "prompt": "blocked_recovery",
+      "step_id": null,
+      "steps": [],
+      "assignments": [
+        [
+          "A-e10e75ad1fd425f2d874f934",
+          "executor",
+          "queued"
+        ]
+      ]
+    }
+  ]
+}
