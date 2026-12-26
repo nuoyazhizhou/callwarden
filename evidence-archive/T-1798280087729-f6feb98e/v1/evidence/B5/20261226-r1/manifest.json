@@ -1,0 +1,85 @@
+{
+  "task_id": "T-1798280087729-f6feb98e",
+  "step_id": "S-1798280219290-ed6b31ac",
+  "dispatch_id": "DSP-B5-AUDIT-20261226-01",
+  "assignment_id": "A-6dcd4184636cd947d35765f2",
+  "req": "REQ-02",
+  "node": "B5",
+  "ac": "AC-B5",
+  "role": "executor",
+  "runtime_role": "implementer",
+  "code_baseline": "020d8a49ca5f713ec5c204a9f9d7569d9194bd6c",
+  "run_revision": "020d8a49ca5f713ec5c204a9f9d7569d9194bd6c（同一提交，工作树全程干净无改动）",
+  "workspace_instance_id": "4baea3ff12c2ea5c",
+  "candidate_worktree": "C:/git_work/cw-wt-b5-audit",
+  "identity_sanitized": {
+    "agent_id": "wb-exec-b5-audit-r1",
+    "agent_instance_id": "inst-wb-exec-b5-audit-r1-20261226",
+    "session_id": "sess-wb-exec-b5-audit-r1-20261226-r1",
+    "model_id": "sage-2.1-flash",
+    "role": "executor"
+  },
+  "lease_sanitized": {
+    "lease_id": "L-fe8d2ab1e2431cfe",
+    "fencing_counter": 1,
+    "role_scope_requested": "implementer",
+    "acquired_at": 1798286326.0,
+    "expires_at": 1798300726.0,
+    "raw_token": "进程内持有，未落盘（按派工规程 §5）"
+  },
+  "environment": "environment.json",
+  "commands_and_results": [
+    {"cmd": "tokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib -- --list", "rc": 0, "log": "logs/cargo_list.log", "result": "2937 tests, 0 benchmarks"},
+    {"cmd": "tokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib", "rc": 101, "log": "logs/cargo_run.log", "result": "FAILED. 2931 passed; 5 failed; 1 ignored; 0 measured; 0 filtered out; finished in 189.07s"},
+    {"cmd": "<同版测试二进制直跑 callwarden_core-d82d90e00d62cc76.exe>", "rc": 101, "log": "logs/cargo_run_raw.log", "result": "FAILED. 2931 passed; 5 failed; 1 ignored; 0 measured; 0 filtered out; finished in 134.47s"}
+  ],
+  "set_comparison": {
+    "file": "set_comparison.txt",
+    "list_count": 2937,
+    "run_count": 2937,
+    "list_unique": 2937,
+    "set_equal": true,
+    "count_equal": true,
+    "in_list_not_run": 0,
+    "run_not_in_list": 0,
+    "duplicates_in_list": 0,
+    "failed_count": 5,
+    "ignored_count": 1,
+    "failed": [
+      "daemon::cas::tests::graph_backed_creates_cas_and_graph_tables",
+      "daemon::dispatch::tests::test_task_create_strict_field_registration_is_thin_and_frozen",
+      "daemon::handlers::graph_model_migration::tests::compare_uses_governance_baseline_and_tolerance",
+      "daemon::identity::git_probe::tests::probe_source_tree_finds_git_repo",
+      "daemon::task_collab::tests::governance::test_task_handoff_stepless_adjudicator_arms_and_step_guard"
+    ],
+    "ignored": ["daemon::fs_handlers::tests::r2_full_build_probe"],
+    "baseline_pass": false
+  },
+  "first_failure": {
+    "test": "daemon::cas::tests::graph_backed_creates_cas_and_graph_tables",
+    "panic": "src\\daemon\\cas.rs:2601:9: assertion `left == right` failed — left: 37, right: 30",
+    "preserved_in": "logs/cargo_run.log 与 logs/cargo_run_raw.log"
+  },
+  "six_attributions": "six_attributions.json",
+  "positive_negative_evidence": {
+    "negative_simulations": "negative_simulations.txt",
+    "classes_detected": ["empty_list", "missed_run", "ignored", "failure", "same_count_different_names"],
+    "positive_control": "identical full-green sets => BASELINE_PASS=True",
+    "comparator": "compare_tests.py（随证据归档于 scripts/）"
+  },
+  "conclusion": "AC-B5 逐字执行：-- --list 与实际全量运行集合对照（2937=2937，集合相等，零漏跑零多项）；六项归因逐名完成（2 项 A5 改名转绿，4 项仍红逐项定位到精确行号与版本差异提交）；五类负向模拟全部可识别；实红 5（4 历史红 + 1 环境致红 git_probe detached）+1 ignored 保留原状，不将诊断完成等同基线通过，不以无新增失败放行 DA。零源码改动、零提交、未触碰白名单外文件。",
+  "files": [
+    "manifest.json",
+    "environment.json",
+    "six_attributions.json",
+    "set_comparison.txt",
+    "negative_simulations.txt",
+    "claim_receipt_sanitized.json",
+    "holder_process_log.txt",
+    "logs/cargo_list.log",
+    "logs/cargo_run.log",
+    "logs/cargo_run_raw.log",
+    "logs/first_attempt_cargo_list_winerror2.json",
+    "scripts/compare_tests.py"
+  ]
+}
