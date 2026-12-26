@@ -1,0 +1,93 @@
+{
+  "task_id": "T-1797300767880-a0067788",
+  "step_id": "S-1797300767903-a165c96c",
+  "phase": "blind_first_pass",
+  "overall": "pass",
+  "reviewer_identity": {
+    "agent_id": "wb-rev-t1797300767880-ho-r1",
+    "agent_instance_id": "inst-wb-rev-t1797300767880-ho-r1-20261226",
+    "session_id": "sess-wb-rev-t1797300767880-ho-r1-20261226-c7d2",
+    "model_id": "sage-2.1-flash",
+    "role": "reviewer"
+  },
+  "_note": "rebuilt-from-stdout receipt: r40/r41 scripts each crashed after a persisted mutation but before the receipt write; every value below is verbatim from daemon responses in session stdout. Token redacted (never persisted).",
+  "independence": {
+    "executor": "wb-exec-t1797300767880-ho-r1 / inst-wb-exec-t1797300767880-ho-r1-20261226 / sess-wb-exec-t1797300767880-ho-r1-20261226-h0a1",
+    "reviewer": "wb-rev-t1797300767880-ho-r1 / inst-wb-rev-t1797300767880-ho-r1-20261226 / sess-wb-rev-t1797300767880-ho-r1-20261226-c7d2",
+    "agent_instance_and_session_different": true
+  },
+  "mutation_recheck": {"lifecycle_status": "review", "workflow_status": "review_pending", "decision": "READY", "action": "REVIEW", "task_contract_hash": "sha256:06857044dabf6e00919ea17e8b172b95045db304cd805b9fb9ce5e8f7cc17193", "role_contract_hash": "sha256:3e8debc9adca99d95e5e7cb25b53ff50e41fdf18a89a3f943dd353bcfef34f0b"},
+  "snapshot": {"snapshot_id": "fe25cf2f5934d91a", "generation": 3, "note": "reviewer re-published via python cw.py daemon publish 4baea3ff12c2ea5c; daemon re-issued the same content-addressed id (symbol 948932 / call 291606 unchanged) — not a stale reuse; raw/r02"},
+  "verdict": {
+    "request_id": "rq-t1797300767880-ho-rev-verdict-1",
+    "verdict_id": "V-eee76526db5427abe8ddc639",
+    "event_id": 1410,
+    "task_event_id": 25542,
+    "success": true,
+    "replayed": false,
+    "overall": "pass",
+    "contract_id": "TC-T-1797300767880-a0067788",
+    "role_contract_id": "rcl-T-1797300767880-a0067788-reviewer",
+    "snapshot_id": "fe25cf2f5934d91a",
+    "view_manifest_hash": "sha256:87a1aff1204484fb5d7ce361b63abad011b16c4ae3240279d2313fe5887cfe01",
+    "findings_count": 3,
+    "lease_run1": {"lease_id": "L-9cb1c2ca1c9c9428", "fencing_counter": 1, "role": "reviewer"}
+  },
+  "handoff_attempts": [
+    {
+      "request_id": "rq-t1797300767880-ho-rev-handoff-1",
+      "result": "FAIL-CLOSED E_REVIEW_EVIDENCE_MISSING: 证据原件不可读: evidence/T-1797300767880-a0067788/r1-20261226/review",
+      "cause": "evidence_path 为目录；daemon read_evidence_bytes（task_collab_review_evidence.rs）要求可读文件原件",
+      "persisted": false,
+      "lease": {"lease_id": "L-9cb1c2ca1c9c9428", "fencing_counter": 1}
+    },
+    {
+      "request_id": "rq-t1797300767880-ho-rev-handoff-1（同 ID 重试）",
+      "result": "FAIL-CLOSED E_REQUEST_ID_REUSE_MISMATCH: request_id reused with different params",
+      "cause": "attempt-1 的 request_id 指纹已被 daemon 去重记录（校验失败亦留痕），换参重放触发保护；与 Executor 偏差③同款，按设计换新 request_id",
+      "persisted": false,
+      "lease": {"lease_id": "L-eba7dbe3093278bb", "fencing_counter": 2}
+    },
+    {
+      "request_id": "rq-t1797300767880-ho-rev-handoff-2",
+      "result": "SUCCESS",
+      "response": {"status": "review", "event_id": 25544, "replayed": false, "request_id": "rq-t1797300767880-ho-rev-handoff-2", "next_role": null},
+      "evidence_path": "evidence/T-1797300767880-a0067788/r1-20261226/review/r90_evidence_manifest.json",
+      "evidence_hash": "sha256:87a1aff1204484fb5d7ce361b63abad011b16c4ae3240279d2313fe5887cfe01",
+      "outcome": "reviewer_pass",
+      "next_role_intended": "adjudicator",
+      "independence_requirement": "required",
+      "report_request_id": "unavailable",
+      "persisted": true,
+      "lease": {"lease_id": "L-ba450a5a6408b1b4", "fencing_counter": 3}
+    }
+  ],
+  "lease_release": {
+    "note": "run3 的 release 以 invalid_params: 缺少 token 失败（lease 域 handle_lease_release 读 params[\"token\"]，与 verdict/handoff 的 lease_token 不同名），token 随进程丢失；run4 重新 acquire（fencing 递增）后以正确参数名释放成功（A6 r42 同款先例）",
+    "failed_attempt": {"error": "invalid_params: 缺少 token", "lease_id": "L-ba450a5a6408b1b4", "fencing_counter": 3},
+    "final": {"lease_id": "L-bbd471329d4c475b", "fencing_counter": 4, "status": "released", "released_at": 1798283557.0}
+  },
+  "projection_final": {
+    "lifecycle_status": "review",
+    "workflow_status": "adjudication_pending",
+    "current_role": "adjudicator",
+    "next_role": "adjudicator",
+    "next_action": "adjudicate_current_verdict",
+    "decision": "READY",
+    "action": "ADJUDICATE",
+    "review": {"state": "passed", "verdict_id": "V-eee76526db5427abe8ddc639", "findings_count": 3}
+  },
+  "review_evidence": {
+    "path": "evidence/T-1797300767880-a0067788/r1-20261226/review",
+    "manifest": "r90_evidence_manifest.json",
+    "manifest_sha256": "87a1aff1204484fb5d7ce361b63abad011b16c4ae3240279d2313fe5887cfe01",
+    "canonical_commit": "373aff4131da3b00eb62ca9f2fab96f8fbe2ae2b",
+    "supplementary_commit": "see git log (receipt + recovery scripts)"
+  },
+  "findings_submitted": [
+    {"severity": "warn", "subject": "owner_route=executor | 台账 e144eb8f 条目 evidence_path 与 evidence_sha256 不对应（suggestion，非阻断）", "fact": "cw_task_commit_ledger.json 中 t1797300767880_cg_d3_ho_handoff_20261226 条目 evidence_path=evidence/T-1797300767880-a0067788/v1/manifest.json，但 evidence_sha256=2b2c5450…实为 handoff-receipt.md 的哈希（manifest.json 为 7265a388…）。权威绑定一致，仅台账 side-record 元数据瑕疵。"},
+    {"severity": "info", "subject": "owner_route=executor | raw/05 lease.acquire 请求 role=implementer 与响应 role=executor 不一致（nit，非阻断）", "fact": "raw/05 差异已如实记录；租约完整走完 acquire→claim→report→handoff→release，无治理影响。"},
+    {"severity": "info", "subject": "owner_route=planner | 交接单文档自带事实陈旧（runtime hash/master HEAD/skill_id 三处 stale），建议交接模板固定加现场复读条款（nit，非阻断）", "fact": "原交接单 6389EC4E…/86d71fd9/cw-executor-senior-engineer 均已过时；Executor 已逐条标注并以 daemon 实测为准，未造成后果。"}
+  ],
+  "token_redaction": "lease token 仅进程内使用，未落盘未回显（Req 11.2 / role-protocol §7）"
+}

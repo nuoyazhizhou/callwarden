@@ -1,0 +1,53 @@
+{
+  "task_id": "T-1797300767880-a0067788",
+  "step_id": "S-1797300767903-a165c96c",
+  "reviewer_identity": {
+    "agent_id": "wb-rev-t1797300767880-ho-r1",
+    "agent_instance_id": "inst-wb-rev-t1797300767880-ho-r1-20261226",
+    "session_id": "sess-wb-rev-t1797300767880-ho-r1-20261226-c7d2",
+    "model_id": "sage-2.1-flash",
+    "role": "reviewer"
+  },
+  "projection_pre_release": {
+    "lifecycle_status": "review",
+    "workflow_status": "review_pending",
+    "current_role": "reviewer",
+    "next_role": "reviewer",
+    "next_action": "review_current_step",
+    "decision": "READY",
+    "action": "REVIEW",
+    "review": {
+      "state": "pending"
+    }
+  },
+  "lease_reacquire": {
+    "lease_id": "L-bbd471329d4c475b",
+    "fencing_counter": 4,
+    "expires_at": 1798287157.0,
+    "role": "reviewer"
+  },
+  "lease_release": {
+    "lease_id": "L-bbd471329d4c475b",
+    "task_id": "T-1797300767880-a0067788",
+    "role": "reviewer",
+    "fencing_counter": 4,
+    "released_at": 1798283557.0,
+    "status": "released"
+  },
+  "final_projection": {
+    "lifecycle_status": "review",
+    "workflow_status": "adjudication_pending",
+    "current_role": "adjudicator",
+    "next_role": "adjudicator",
+    "next_action": "adjudicate_current_verdict",
+    "decision": "READY",
+    "action": "ADJUDICATE",
+    "review": {
+      "state": "passed",
+      "verdict_id": "V-eee76526db5427abe8ddc639",
+      "findings_count": 3
+    }
+  },
+  "note": "lease.release 参数名为 token（lease 域 task_collab_lease.rs），与 verdict/handoff 的 lease_token 不同；r41 首次 release 因此以 invalid_params: 缺少 token 失败，本脚本以正确参数名完成释放。token 未落盘。",
+  "token_redaction": "lease token 仅进程内使用，未落盘未回显（Req 11.2 / role-protocol §7）"
+}
