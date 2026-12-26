@@ -1,0 +1,246 @@
+{
+  "dispatch_id": "DIS-T1797300767880-R3-20261226-ADJ",
+  "task_id": "T-1797300767880-a0067788",
+  "step_id": "S-1797300767903-a165c96c",
+  "outer_lease_scope_role": "reviewer",
+  "identity": {
+    "agent_id": "wb-adj-t1797300767880-ho-r1",
+    "agent_instance_id": "inst-wb-adj-t1797300767880-ho-r1-20261226",
+    "session_id": "sess-wb-adj-t1797300767880-ho-r1-20261226-25da",
+    "model_id": "sage-2.1-flash",
+    "role": "adjudicator"
+  },
+  "entry_route": "direct daemon HTTP RPC lease.acquire/task.apply/task.close/lease.release (CLI generic lease wrapper cannot split outer scope role from identity.role); all protection on",
+  "accepted_handoff_event": "he-92c4c1222fbb389766ebfdc3",
+  "accepted_handoff_request": "rq-t1797300767880-ho-adj-handoff-1",
+  "projection_before": {
+    "lifecycle_status": "review",
+    "workflow_status": "adjudication_pending",
+    "current_role": "adjudicator",
+    "next_role": "adjudicator",
+    "next_action": "adjudicate_current_verdict",
+    "decision": "READY",
+    "action": "ADJUDICATE",
+    "required_role": "adjudicator",
+    "step_id": null,
+    "review": {
+      "state": "passed",
+      "verdict_id": "V-eee76526db5427abe8ddc639",
+      "findings_count": 3
+    },
+    "blocking_reasons": [],
+    "status": null,
+    "inbound_handoff": {
+      "handoff_event_id": "he-92c4c1222fbb389766ebfdc3",
+      "from_role": "adjudicator",
+      "target_role": "complete",
+      "outcome": "adjudicator_accepted",
+      "request_id": "rq-t1797300767880-ho-adj-handoff-1"
+    }
+  },
+  "lease_acquire": {
+    "lease_id": "L-9bb535a2675435b6",
+    "role": "reviewer",
+    "fencing_counter": 5,
+    "expires_at": 1798286697.0,
+    "acquired_at": 1798284897.0,
+    "holder_identity_sent": {
+      "agent_id": "wb-adj-t1797300767880-ho-r1",
+      "agent_instance_id": "inst-wb-adj-t1797300767880-ho-r1-20261226",
+      "session_id": "sess-wb-adj-t1797300767880-ho-r1-20261226-25da",
+      "model_id": "sage-2.1-flash",
+      "role": "adjudicator"
+    }
+  },
+  "apply_response": {
+    "task_id": "T-1797300767880-a0067788",
+    "status": "applied",
+    "applied_at": 1798284897.3603978,
+    "reviewer": "reviewer"
+  },
+  "projection_after_apply": {
+    "lifecycle_status": "applied",
+    "workflow_status": "applied_pending_close",
+    "current_role": "reviewer",
+    "next_role": null,
+    "next_action": "wait_for_current_lease",
+    "decision": "WAITING",
+    "action": "WAIT",
+    "required_role": "reviewer",
+    "step_id": "",
+    "review": {
+      "state": "not_in_review"
+    },
+    "blocking_reasons": [
+      "task 存在 active 未过期 lease（持有角色 reviewer），等待其释放"
+    ],
+    "status": null,
+    "inbound_handoff": {
+      "handoff_event_id": "he-92c4c1222fbb389766ebfdc3",
+      "from_role": "adjudicator",
+      "target_role": "complete",
+      "outcome": "adjudicator_accepted",
+      "request_id": "rq-t1797300767880-ho-adj-handoff-1"
+    }
+  },
+  "close_response": {
+    "task_id": "T-1797300767880-a0067788",
+    "status": "closed",
+    "closed_at": 1798284898.2986102,
+    "reviewer": "reviewer",
+    "completed_assignments": []
+  },
+  "projection_after_close": {
+    "lifecycle_status": "closed",
+    "workflow_status": "completed",
+    "current_role": null,
+    "next_role": "complete",
+    "next_action": "finalize",
+    "decision": "COMPLETE",
+    "action": "NONE",
+    "required_role": null,
+    "step_id": null,
+    "review": {
+      "state": "not_in_review"
+    },
+    "blocking_reasons": [],
+    "status": null,
+    "inbound_handoff": {
+      "handoff_event_id": "he-92c4c1222fbb389766ebfdc3",
+      "from_role": "adjudicator",
+      "target_role": "complete",
+      "outcome": "adjudicator_accepted",
+      "request_id": "rq-t1797300767880-ho-adj-handoff-1"
+    }
+  },
+  "lease_release": {
+    "lease_id": "L-9bb535a2675435b6",
+    "task_id": "T-1797300767880-a0067788",
+    "role": "reviewer",
+    "fencing_counter": 5,
+    "released_at": 1798284899.0,
+    "status": "released"
+  },
+  "projection_final": {
+    "lifecycle_status": "closed",
+    "workflow_status": "completed",
+    "current_role": null,
+    "next_role": "complete",
+    "next_action": "finalize",
+    "decision": "COMPLETE",
+    "action": "NONE",
+    "required_role": null,
+    "step_id": null,
+    "review": {
+      "state": "not_in_review"
+    },
+    "blocking_reasons": [],
+    "status": null,
+    "inbound_handoff": {
+      "handoff_event_id": "he-92c4c1222fbb389766ebfdc3",
+      "from_role": "adjudicator",
+      "target_role": "complete",
+      "outcome": "adjudicator_accepted",
+      "request_id": "rq-t1797300767880-ho-adj-handoff-1"
+    }
+  },
+  "projection_final_full": {
+    "task_id": "T-1797300767880-a0067788",
+    "lifecycle_status": "closed",
+    "workflow_status": "completed",
+    "current_role": null,
+    "next_role": "complete",
+    "next_action": "finalize",
+    "review": {
+      "state": "not_in_review"
+    },
+    "decision": "COMPLETE",
+    "action": "NONE",
+    "required_role": null,
+    "step_id": null,
+    "task_contract": null,
+    "role_contract": null,
+    "authorization": {
+      "acting_role": null,
+      "lease_role": null,
+      "lease_required": false,
+      "fencing_required": false,
+      "different_agent_instance_from": [],
+      "different_session_from": []
+    },
+    "allowed_paths": [],
+    "forbidden_paths": [],
+    "eligibility": {
+      "verdict": "not_evaluated",
+      "evidence_gate": "not_evaluated",
+      "snapshot": "not_evaluated",
+      "mutation_recheck_required": true
+    },
+    "blocking_conditions": [],
+    "blocking_reasons": [],
+    "prerequisites": [],
+    "revision_hint": null,
+    "routing": {
+      "origin_kind": "system_evaluator",
+      "next_role": "complete",
+      "next_action": "finalize",
+      "reason": [
+        "任务已 closed，所有终态门禁满足"
+      ]
+    },
+    "next_session": null,
+    "source": {
+      "task_status": "closed",
+      "task_contract_hash": "",
+      "role_contract_hash": "",
+      "evaluated_at": "1798284900.144419"
+    },
+    "inbound_handoff": {
+      "handoff_event_id": "he-92c4c1222fbb389766ebfdc3",
+      "from_role": "adjudicator",
+      "target_role": "complete",
+      "outcome": "adjudicator_accepted",
+      "reason": "CG-D3-HO 独立 Adjudicator 终审接受（dispatch DIS-T1797300767880-R3-20261226-ADJ，全新独立会话 r3，sess-wb-adj-t1797300767880-ho-r1-20261226-25da）。同版复核结论：1) 投影复读：READY/ADJUDICATE、lifecycle=review / workflow=adjudication_pending、review.state=passed、verdict_id=V-eee76526db5427abe8ddc639、findings_count=3、authorization acting_role=adjudicator / lease_role=reviewer、task_contract TC-T-1797300767880-a0067788 rev1 sha256:06857044…17193、role contract rcr-…-adjudicator-r1 sha256:3a0004bb…b21b25（skill_id=none、prompt_template_id=cw.aprime.adjudicator.startup.v1）均与派工一致；inbound handoff he-fef5c71eb9c9a4934d212925（reviewer_pass、rq-t1797300767880-ho-rev-handoff-2、matches_current_routing=true）。2) 步骤门禁：唯一 step S-1797300767903-a165c96c done（Progress 1/1）、无 pending/blocked/failed 步骤、无子任务、blocking_conditions=[] / blocking_reasons=[]。3) 独立性：Executor/Reviewer/Adjudicator 三棒 instance+session 互不相同（exec inst-wb-exec-t1797300767880-ho-r1-20261226 / sess-…-h0a1；rev inst-wb-rev-t1797300767880-ho-r1-20261226 / sess-…-c7d2；adj inst-wb-adj-t1797300767880-ho-r1-20261226 / sess-…-25da），daemon task.events 15 条与证据文件交叉一致，本 adjudicator session 不出现在任何先前事件中。4) Reviewer 证据抽查（独立复算）：r40 回执与投影同版（verdict task_event_id=25542、handoff event 25544、request_id rq-t1797300767880-ho-rev-handoff-2、persisted=true）；r90_evidence_manifest.json 文件 sha256 复算=sha256:87a1aff1204484fb5d7ce361b63abad011b16c4ae3240279d2313fe5887cfe01（= view_manifest_hash = handoff evidence_hash）且其 11 文件逐一匹配；canonical 提交 373aff41（12 文件）+ 30af7ca3（4 文件）git show 全部位于本卡 evidence/ 白名单内、0 越界；reviewer lease L-bbd471329d4c475b fencing=4 已 released（daemon lease.status 实时复读同值）。5) Executor 证据抽查（独立复算）：v1/manifest.json 文件 sha256 复算=sha256:7265a388bb95a7e66bac6565f7789f451f4a49031a68cd2f8f4f3177b6d1862d（= daemon event 25541 evidence_hash）且其 7 文件逐一匹配；交付实质核对：7/7 交接任务状态与交接单一致、runtime SHA-256 实测 1BF94690…BFD3B3（交接单 6389EC4E… 为 stale fact，已标注）、DA capture-diff scan 7 quality pass 0 findings、R4v4 E_TASK_WORKSPACE_UNBOUND 精确复现无写入。6) 无在办租约：executor L-61eb8dcd39b87b60（fencing=1）与 reviewer L-bbd471329d4c475b（fencing=4）均 released，投影 blocking_conditions=[] 交叉印证。7) 3 条 findings 均判非阻断：① warn owner_route=executor 台账 e144eb8f 条目 evidence_sha256 误填 handoff-receipt.md 哈希——daemon 权威绑定（task_events 25541 evidence_path=manifest.json、evidence_hash=7265a388…与 manifest 实际复算一致）正确，仅台账 side-record 元数据瑕疵，证据链权威绑定不受影响；② info owner_route=executor raw/05 lease 请求 role=implementer 与响应 role=executor 不一致——已如实记录，daemon 权威事件（25533-25541）与 addendum lease_release 显示租约完整走完 acquire→claim→report→handoff→release 且 role=executor，无治理影响；③ info owner_route=planner 交接单三处 stale fact（runtime hash/master HEAD/skill_id）——Executor 已逐条标注并以 daemon 实测为准（handoff-receipt.md §2 对照表 #8、补充 stale facts 节、raw/05 E_CONTRACT_SKILL_MISMATCH resolution），未造成后果，属交接模板改进建议。结论：ACCEPTED，转入受保护 apply/close。裁决证据：evidence/T-1797300767880-a0067788/r3-20261226-adjudicator/adjudication_matrix.md（32 项机器断言全 PASS，见 raw/a08_independent_checks.json）。",
+      "request_id": "rq-t1797300767880-ho-adj-handoff-1",
+      "step_id": "S-1797300767903-a165c96c",
+      "monotonic_seq": 1786265419160,
+      "authoritative_timestamp": 1798284839.06941,
+      "matches_current_routing": true
+    },
+    "work_order": {
+      "objective": null,
+      "task_title": "[CG-D3-HO] 交接 DA/R4 未完成治理与外部失败修复",
+      "allowed_paths": [],
+      "excluded_paths": [],
+      "acceptance_checks": [],
+      "required_evidence": [],
+      "commands": [],
+      "prior_attempts": [],
+      "prior_handoffs": [
+        {
+          "handoff_event_id": "he-a25ae7d1e2d69afc7f7a5a9d",
+          "outcome": "executor_ready_for_review",
+          "reason": "交接核验完成：7/7 任务状态与交接单一致；runtime 已换版（1BF94690…，交接单 6389EC4E… 为 stale fact）；live DA capture-diff 成功（scan 7 quality pass 0 findings）；R4v4 assignment.create 的 E_TASK_WORKSPACE_UNBOUND 精确复现；6 个外部测试失败按声明值存档未复跑。回执+manifest+原始输出 8 文件落候选树（92ff279e）与 canonical（51c5341e），台账 e144eb8f。未违反任何禁止事项。",
+          "monotonic_seq": 1786265419151
+        },
+        {
+          "handoff_event_id": "he-fef5c71eb9c9a4934d212925",
+          "outcome": "reviewer_pass",
+          "reason": "CG-D3-HO 交接接收核验独立盲审 PASS：7/7 任务状态与交接单一致（Parent 27→28/52 为本卡 step#0 report 置 done 的可解释漂移）；runtime SHA-256 独立重算 1BF94690…BFD3B3 与 PID 18372 进程二进制一致（交接单 6389EC4E… 为 stale fact）；manifest sha256 两树复算均 7265a388…、7 文件逐一匹配；5 提交仅白名单路径、14 个脏文件未吸入；capture-diff scan 7 quality pass 0 findings；E_TASK_WORKSPACE_UNBOUND 精确复现无写入；token 脱敏无泄漏。四处偏差（skill_id=none 冻结合同、空 changes 设计内、request_id 去重恢复、canonical 归档有 A5/A6 先例且未触碰脏文件）均判定合规。3 条非阻断 finding（1 warn 2 info，已标 owner_route）。交独立 Adjudicator 同版复验。",
+          "monotonic_seq": 1786265419156
+        },
+        {
+          "handoff_event_id": "he-92c4c1222fbb389766ebfdc3",
+          "outcome": "adjudicator_accepted",
+          "reason": "CG-D3-HO 独立 Adjudicator 终审接受（dispatch DIS-T1797300767880-R3-20261226-ADJ，全新独立会话 r3，sess-wb-adj-t1797300767880-ho-r1-20261226-25da）。同版复核结论：1) 投影复读：READY/ADJUDICATE、lifecycle=review / workflow=adjudication_pending、review.state=passed、verdict_id=V-eee76526db5427abe8ddc639、findings_count=3、authorization acting_role=adjudicator / lease_role=reviewer、task_contract TC-T-1797300767880-a0067788 rev1 sha256:06857044…17193、role contract rcr-…-adjudicator-r1 sha256:3a0004bb…b21b25（skill_id=none、prompt_template_id=cw.aprime.adjudicator.startup.v1）均与派工一致；inbound handoff he-fef5c71eb9c9a4934d212925（reviewer_pass、rq-t1797300767880-ho-rev-handoff-2、matches_current_routing=true）。2) 步骤门禁：唯一 step S-1797300767903-a165c96c done（Progress 1/1）、无 pending/blocked/failed 步骤、无子任务、blocking_conditions=[] / blocking_reasons=[]。3) 独立性：Executor/Reviewer/Adjudicator 三棒 instance+session 互不相同（exec inst-wb-exec-t1797300767880-ho-r1-20261226 / sess-…-h0a1；rev inst-wb-rev-t1797300767880-ho-r1-20261226 / sess-…-c7d2；adj inst-wb-adj-t1797300767880-ho-r1-20261226 / sess-…-25da），daemon task.events 15 条与证据文件交叉一致，本 adjudicator session 不出现在任何先前事件中。4) Reviewer 证据抽查（独立复算）：r40 回执与投影同版（verdict task_event_id=25542、handoff event 25544、request_id rq-t1797300767880-ho-rev-handoff-2、persisted=true）；r90_evidence_manifest.json 文件 sha256 复算=sha256:87a1aff1204484fb5d7ce361b63abad011b16c4ae3240279d2313fe5887cfe01（= view_manifest_hash = handoff evidence_hash）且其 11 文件逐一匹配；canonical 提交 373aff41（12 文件）+ 30af7ca3（4 文件）git show 全部位于本卡 evidence/ 白名单内、0 越界；reviewer lease L-bbd471329d4c475b fencing=4 已 released（daemon lease.status 实时复读同值）。5) Executor 证据抽查（独立复算）：v1/manifest.json 文件 sha256 复算=sha256:7265a388bb95a7e66bac6565f7789f451f4a49031a68cd2f8f4f3177b6d1862d（= daemon event 25541 evidence_hash）且其 7 文件逐一匹配；交付实质核对：7/7 交接任务状态与交接单一致、runtime SHA-256 实测 1BF94690…BFD3B3（交接单 6389EC4E… 为 stale fact，已标注）、DA capture-diff scan 7 quality pass 0 findings、R4v4 E_TASK_WORKSPACE_UNBOUND 精确复现无写入。6) 无在办租约：executor L-61eb8dcd39b87b60（fencing=1）与 reviewer L-bbd471329d4c475b（fencing=4）均 released，投影 blocking_conditions=[] 交叉印证。7) 3 条 findings 均判非阻断：① warn owner_route=executor 台账 e144eb8f 条目 evidence_sha256 误填 handoff-receipt.md 哈希——daemon 权威绑定（task_events 25541 evidence_path=manifest.json、evidence_hash=7265a388…与 manifest 实际复算一致）正确，仅台账 side-record 元数据瑕疵，证据链权威绑定不受影响；② info owner_route=executor raw/05 lease 请求 role=implementer 与响应 role=executor 不一致——已如实记录，daemon 权威事件（25533-25541）与 addendum lease_release 显示租约完整走完 acquire→claim→report→handoff→release 且 role=executor，无治理影响；③ info owner_route=planner 交接单三处 stale fact（runtime hash/master HEAD/skill_id）——Executor 已逐条标注并以 daemon 实测为准（handoff-receipt.md §2 对照表 #8、补充 stale facts 节、raw/05 E_CONTRACT_SKILL_MISMATCH resolution），未造成后果，属交接模板改进建议。结论：ACCEPTED，转入受保护 apply/close。裁决证据：evidence/T-1797300767880-a0067788/r3-20261226-adjudicator/adjudication_matrix.md（32 项机器断言全 PASS，见 raw/a08_independent_checks.json）。",
+          "monotonic_seq": 1786265419160
+        }
+      ]
+    },
+    "assignment": null,
+    "assignment_status": "unassigned",
+    "identity_policy": "legacy_identity_v1",
+    "identity_policy_status": "declared"
+  },
+  "token_redaction": "raw lease token 仅本进程内存使用，未打印、未落盘、未写入 argv"
+}

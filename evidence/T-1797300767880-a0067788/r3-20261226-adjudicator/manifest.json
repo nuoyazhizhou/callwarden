@@ -19,6 +19,19 @@
     "generation": 4,
     "note": "content-addressed id unchanged from reviewer generation 3 re-publish (symbol 948932 / call 291606 unchanged); not a stale reuse"
   },
+  "outcome": {
+    "handoff": "adjudicator_accepted",
+    "handoff_event_id": "he-92c4c1222fbb389766ebfdc3",
+    "handoff_request_id": "rq-t1797300767880-ho-adj-handoff-1",
+    "handoff_daemon_event_id": 25548,
+    "apply_request_id": "rq-t1797300767880-ho-adj-apply-1",
+    "close_request_id": "rq-t1797300767880-ho-adj-close-1",
+    "final_projection": {
+      "lifecycle_status": "closed",
+      "workflow_status": "completed",
+      "decision": "COMPLETE"
+    }
+  },
   "files": [
     {
       "path": "a10_register_recheck.py",
@@ -29,6 +42,26 @@
       "path": "a20_independent_checks.py",
       "sha256": "1def95832e9e518b47de948e7c1cf3caf494a6f31e333db111da23e387a76cf9",
       "bytes": 15000
+    },
+    {
+      "path": "a41_adjudicator_handoff.py",
+      "sha256": "b848216dbd924845c4a12b2b376114d543bcf10ccb430ae2e5a5bf3376d3dce0",
+      "bytes": 11398
+    },
+    {
+      "path": "a41_handoff_receipt.json",
+      "sha256": "b7b85fd435610f4a23102f22c5db9bdb0e72bc86ace404fb696b176e74e47eac",
+      "bytes": 4079
+    },
+    {
+      "path": "a50_apply_close.py",
+      "sha256": "6a0f98d45af9ebb0d9c52a734f23dd18cbc6c5ea6d8e213886da6dbc1fc98fb5",
+      "bytes": 8226
+    },
+    {
+      "path": "a50_apply_close_receipt.json",
+      "sha256": "66832431191e94a30ae4f1a63fb2e0e13812e782d2a7362c5b19ea3a27b08dd9",
+      "bytes": 16759
     },
     {
       "path": "adjudication_matrix.md",
@@ -76,5 +109,5 @@
       "bytes": 7792
     }
   ],
-  "note": "lease token 不入盘；handoff/apply/close 回执在 a41/a50 receipt（后续追加）"
+  "note": "lease token 不入盘（a41/a50 receipt 均脱敏，token 仅进程内使用）"
 }
