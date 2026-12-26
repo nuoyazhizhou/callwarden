@@ -1,0 +1,10 @@
+N (names(T)==names(M), 源计算) = 258
+矩阵工具总数 (M) = 258
+Rust mirror 条目 = 258
+dispatch.rs match 分支 (D) = 422
+D - rpc_method(M[rust_native|task_rpc]) 超集计数 = 183（门禁 6 允许非空）
+http_server.rs 白名单 = 0
+compat_registry.py RUST_COMPAT_ROUTE = 0
+
+compat 域核对: python_compat 工具 = 0，KNOWN_DRIFT = 0
+核对通过: names(T)==names(M)==mirror 语义，dispatch/白名单/compat 三向一致，无本地隐式路径

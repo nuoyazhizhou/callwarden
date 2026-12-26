@@ -1,0 +1,8 @@
+{
+  "incident": "positive-run2 作废：共享 CARGO_TARGET_DIR 陈旧产物",
+  "detail": "负向注入驱动在共享 target 目录（cw_a5_v1_target）中最后一次编译的是 D 注入版（task_handoff2）二进制；候选树 route_matrix.rs 的 mtime（19:54:30）早于 scratch 注入写入时间（20:15:05），cargo 基于mtime 的 freshness 判定误认为候选源未变化，3 秒内未重编译直接复用了 D 注入二进制，导致候选树正向跑出现 D 注入签名失败（缺 task_handoff / 多 task_handoff2）。",
+  "verification": "候选树源文件核对：含 name: \"task_handoff\"、不含 task_handoff2，源码正确；scratch 已还原为 fixed 版（不含 task_handoff2）。",
+  "resolution": "候选树最终正向验证改用专属 CARGO_TARGET_DIR（cw_a5_candidate_target）冷构建，杜绝跨树共享缓存的产物污染；该日志保留为 positive-run2-INVALID-stale-artifact.log 以供审查。",
+  "invalid_log": "positive-run2-INVALID-stale-artifact.log",
+  "replacement": "positive-run3-final-cargo-test.log"
+}

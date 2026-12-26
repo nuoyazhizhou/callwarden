@@ -1,0 +1,54 @@
+{
+  "task_id": "T-1798254669712-9c7367bc",
+  "step_id": "S-1798254737171-e8bebb68",
+  "register": {
+    "agent_id": "wb-exec-t1798254-r1",
+    "status": "registered",
+    "agent_instance_id": "inst-wb-exec-t1798254-r1-20261225",
+    "session_id": "sess-wb-exec-t1798254-r1-20261225",
+    "role": "executor"
+  },
+  "lease": {
+    "lease_id": "L-7d36850cdfea513f",
+    "fencing_counter": 1,
+    "acquired_at": 1798257116.0,
+    "expires_at": 1798264316.0,
+    "role": "executor",
+    "task_id": "T-1798254669712-9c7367bc"
+  },
+  "claim": {
+    "task_id": "T-1798254669712-9c7367bc",
+    "status": "in_progress",
+    "claimed_by": "sess-wb-exec-t1798254-r1-20261225",
+    "claim_recovered": false,
+    "assignment_id": "A-5cf67aa249fa80220e99833d",
+    "step_id": "S-1798254737171-e8bebb68",
+    "step_index": 0,
+    "action": "fix",
+    "target_file": "rust_ext/src/daemon/route_matrix.rs",
+    "target_symbol": "tests::test_coverage_is_248 + tests::test_meta_tools_length",
+    "check_items": "1) 只动 cfg(test) 手写区，按独立矩阵核名称、计数与元数据。先核生成区边界。禁止改生成条目及运行行为。\n2) 重复、漏项、错误 RPC 必须被检出，禁止用自身长度自证。\n3) tokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib route_matrix\n4) 独立复核范围、版本、命令、产物和 SHA256，证据保存 evidence/A5/<run>/，不得跳过失败或以无新增失败作通过。\n5) 仅限 route_matrix.rs 的非生成 #[cfg(test)] 手写测试区。以 tool_migration_matrix.json 独立逐名核验，保留生成段与运行代码逐字节一致。核 scripts/gen_route_matrix.py --check 和 scripts/verify_route_matrix.py。若生成器会覆盖该区则停止并申请重规划。独立 CARGO_TARGET_DIR。",
+    "step_status": "in_progress",
+    "task_title": "rust_ext/src/daemon/route_matrix.rs:tests::test_coverage_is_248 + tests::test_meta_tools_length fix Rust 测试 A5",
+    "role_contract": {
+      "contract_id": "RC-T-1798254669712-9c7367bc-executor-0",
+      "task_id": "T-1798254669712-9c7367bc",
+      "role": "executor",
+      "skill_id": "cw-executor-senior-engineer",
+      "skill_version": "1",
+      "prompt_template_id": "cw.aprime.executor.startup.v5",
+      "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+      "allowed_paths": "rust_ext/src/daemon/route_matrix.rs",
+      "forbidden_paths": "禁止代审、裁决、apply、close 或修改白名单外文件。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+      "commands": "task.claim; task.report; task.handoff; tokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib route_matrix",
+      "acceptance_checks": "AC-A5。仅限 route_matrix.rs 的非生成 #[cfg(test)] 手写测试区。以 tool_migration_matrix.json 独立逐名核验，保留生成段与运行代码逐字节一致。核 scripts/gen_route_matrix.py --check 和 scripts/verify_route_matrix.py。若生成器会覆盖该区则停止并申请重规划。独立 CARGO_TARGET_DIR。",
+      "required_evidence": "evidence/A5/<run>/manifest.json，分轮记录代码 SHA、命令、原始输出、正负例、摘要和脱敏回执，复验与裁决必须同版。",
+      "handoff_to": "reviewer",
+      "independence": "required",
+      "revision": 1,
+      "created_by": "S-1-5-21-1583625257-826939952-3615027596-1001"
+    }
+  },
+  "role_session_handle": "wb-exec-t1798254-r1",
+  "token_storage": "C:\\Users\\wanpi\\.callwarden\\role-sessions\\wb-exec-t1798254-r1\\credentials.bin"
+}
