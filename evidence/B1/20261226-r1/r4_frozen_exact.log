@@ -1,0 +1,3 @@
+Command `python -m pytest tests/test_http_compat_read_cutover.py --import-mode=importlib` is not in the supported compression list; passing it through unmodified (no compression). To compress it: add the command under [compress.extra] in ~/.tokenslim-whitelist.toml, or specify a plugin with --run-plugin.
+..........                                                               [100%]
+10 passed in 4.10s

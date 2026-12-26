@@ -1,0 +1,11 @@
+=== Step Report Done ===
+  Task ID: T-1798280087755-42563be8
+  Step ID: S-1798280238201-549cf244
+  Result: success
+  Result desc: B1 修复：_register_tools 内 tool_capture 由 (name=None) 改为显式 (name=None, meta=None)，无 **kwargs，未知关键字仍 TypeError；保留 registrations[fn.__name__] 映射与全部路由断言。首败复现：4 failed（TypeError: tool_capture() got an unexpected keyword argument 'meta'，tools_summary.py:221 @mcp.tool(meta=...)）。修复后逐名复验 4/4 passed（test_all_tools_route_to_daemon[tools_summary]、test_no_daemon_rpc_pseudo_route、test_every_tool_uses_route_thin_shell、test_tool_fails_closed_without_daemon[tools_summary]）；全文件 10 passed 含 w3_live 三项真实隔离 daemon（实测二进制 sha256=2ee78746...41d57f 与 A1 一致，未用共享 runtime）；负向注入 9/9 PASS（未知关键字拒绝、伪路由/错误路由注入被检出、daemon 缺失 fail-closed E_HTTP_MANIFEST_MISSING、无 SQLite 回落）。冻结命令 tokenslim run python -m pytest tests/test_http_compat_read_cutover.py --import-mode=importlib 在隔离树（基线 020d8a49，白名单外零源码改动）通过。w3_live 三项经 PYTHONPATH 提供 tests 目录导入 conftest 依赖的 _w3_harness（importlib 模式 sys.path 伪影），conftest/_w3_harness 零改动。
+report_request_id: req-d56a20842bd8
+
+  [Next Step Ready]
+    Step ID: S-1798280238201-549cf244
+    Action: 
+
