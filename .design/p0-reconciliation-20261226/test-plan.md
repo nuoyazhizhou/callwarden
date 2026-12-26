@@ -32,3 +32,9 @@
 - tests/test_cli_reference_sections.py
 - tests/test_external_import_scope.py
 - tests/convergence/test_db_retire_prod_purity.py
+
+## CT-01 验收补充
+
+第二批每卡的输入与负例见 contracts.md，命令与边界见 second-wave.json。A1 的 release 取自 05f1a7f6，020d8a49 仅增加本批之前设计、证据、A5 测试和 A6 文档。B5 必须以集成版重新构建 lib，严禁拿 A1 当新构建的证明。B5 与 B2 是取证，须同时报告诊断结果与基线是否通过。红项或必测缺失不能宣称验收绿。B3 与重负载错峰。A2 保留旧 TP-06，新增显式隔离输入后方可按实参运行，禁止裸跑覆盖旧输出。
+
+收集 required 集再运行，记录固定提交、实际 paths、环境与产物摘要、collection、JUnit 或原生 Rust 列表和完整日志。必测全过、数量和集合匹配、无 skip/xfail，正负分支均核验。清单按卡分轮，保存原始失败及复验，禁止凭退出码或手填统计放行。

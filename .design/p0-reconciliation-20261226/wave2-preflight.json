@@ -1,0 +1,340 @@
+{
+  "workspace": {
+    "registry_workspace_id": 36,
+    "registry_instance_id": "4baea3ff12c2ea5c",
+    "registry_owner_uid": 4294967295,
+    "task_db_workspace_id": 1,
+    "task_db_instance_id": "4baea3ff12c2ea5c",
+    "has_authority_capture": true,
+    "client_view_root": "c:/git_work/callwarden",
+    "status": "active"
+  },
+  "previous": [
+    {
+      "task_id": "T-1798254669711-0d8f93c7",
+      "workspace_id": 1,
+      "instance": "4baea3ff12c2ea5c",
+      "binding": "tb-T-1798254669711-0d8f93c7-4baea3ff12c2ea5c",
+      "status": "closed",
+      "workflow": "completed",
+      "progress": {
+        "total": 1,
+        "done": 1,
+        "progress": 1,
+        "ratio": 1,
+        "percent": 100
+      },
+      "decision": "COMPLETE",
+      "action": "NONE",
+      "blocking": [],
+      "verdict": "V-b0bd42f15fda2d8ad49c70d2",
+      "overall": "pass",
+      "snapshot": "e1edc9a198a73205",
+      "contract": "TC-T-1798254669711-0d8f93c7"
+    },
+    {
+      "task_id": "T-1798254669712-9c7367bc",
+      "workspace_id": 1,
+      "instance": "4baea3ff12c2ea5c",
+      "binding": "tb-T-1798254669712-9c7367bc-4baea3ff12c2ea5c",
+      "status": "closed",
+      "workflow": "completed",
+      "progress": {
+        "total": 1,
+        "done": 1,
+        "progress": 1,
+        "ratio": 1,
+        "percent": 100
+      },
+      "decision": "COMPLETE",
+      "action": "NONE",
+      "blocking": [],
+      "verdict": "V-8feb0ada26c1b96719fdef93",
+      "overall": "pass",
+      "snapshot": "fe25cf2f5934d91a",
+      "contract": "TC-T-1798254669712-9c7367bc"
+    },
+    {
+      "task_id": "T-1798254669713-d5f873e3",
+      "workspace_id": 1,
+      "instance": "4baea3ff12c2ea5c",
+      "binding": "tb-T-1798254669713-d5f873e3-4baea3ff12c2ea5c",
+      "status": "closed",
+      "workflow": "completed",
+      "progress": {
+        "total": 1,
+        "done": 1,
+        "progress": 1,
+        "ratio": 1,
+        "percent": 100
+      },
+      "decision": "COMPLETE",
+      "action": "NONE",
+      "blocking": [],
+      "verdict": "V-73c1beefe3e6faa34b7c840e",
+      "overall": "pass",
+      "snapshot": "fe25cf2f5934d91a",
+      "contract": "TC-T-1798254669713-d5f873e3"
+    }
+  ],
+  "task_count": 1961,
+  "dedup": [
+    {
+      "task_id": "T-1797300767880-a0067788",
+      "title": "[CG-D3-HO] 交接 DA/R4 未完成治理与外部失败修复",
+      "status": "open",
+      "workflow": "queued",
+      "targets": [
+        ".design/architecture-adr-convergence/evidence/cgd3-handoff-for-other-agent.md"
+      ],
+      "overlap": [],
+      "mentions": null
+    },
+    {
+      "task_id": "T-1797249165011-e559c380",
+      "title": "[CG-D3-SN-RD] 部署并验证 workspace_scan_runs 修复",
+      "status": "open",
+      "workflow": "queued",
+      "targets": [
+        "rust_ext/src/sqlite_query.rs",
+        "scripts/refresh_shared_runtime.ps1",
+        ".design/architecture-adr-convergence/evidence/cgd3-replan-r1.md"
+      ],
+      "overlap": [],
+      "mentions": null
+    },
+    {
+      "task_id": "T-1797237477509-aff9d8ac",
+      "title": "[REQ-15] P3-B cw_context / cw-task-loop opt-in read-only tool output projection and document deduplication",
+      "status": "review",
+      "workflow": "review_pending",
+      "targets": [
+        "scripts/cw_context.py"
+      ],
+      "overlap": [],
+      "mentions": null
+    },
+    {
+      "task_id": "T-1797188374438-fcdaa4ec",
+      "title": "[CG-D3-DA] admin 任务写路由双库缺陷修复",
+      "status": "in_progress",
+      "workflow": "execution_in_progress",
+      "targets": [
+        ""
+      ],
+      "overlap": [],
+      "mentions": null
+    },
+    {
+      "task_id": "T-1797186538480-854078f0",
+      "title": "[CG-D3-R4v4] enforce 生产部署与观察期重新起算（v4 合同替代 sub-4）",
+      "status": "in_progress",
+      "workflow": "execution_in_progress",
+      "targets": [
+        ""
+      ],
+      "overlap": [],
+      "mentions": null
+    },
+    {
+      "task_id": "T-1796654835333-bc0f8c10-sub-1",
+      "title": "[CG-D3-R1] 旧库写路径守卫覆盖补齐",
+      "status": "open",
+      "workflow": "superseded",
+      "targets": [
+        ".design/architecture-adr-convergence/evidence/cgd3r1-precheck.md",
+        "rust_ext/src/daemon/snapshot_state.rs",
+        ".design/architecture-adr-convergence/evidence/cgd3r1-test.md",
+        ".design/architecture-adr-convergence/evidence/cgd3r1-audit.md"
+      ],
+      "overlap": [],
+      "mentions": [
+        "cargo test --lib legacy_write_guard 与 cargo test --lib"
+      ]
+    },
+    {
+      "task_id": "T-1796654835333-bc0f8c10-sub-3",
+      "title": "[CG-D3-R3] 观察期暂停全量刷新（hook 与规则 1 豁免）",
+      "status": "open",
+      "workflow": "superseded",
+      "targets": [
+        ".design/architecture-adr-convergence/evidence/cgd3r3-precheck.md",
+        "install.py",
+        "AGENTS.md",
+        ".design/architecture-adr-convergence/evidence/cgd3r3-test.md",
+        ".design/architecture-adr-convergence/evidence/cgd3r3-audit.md"
+      ],
+      "overlap": [],
+      "mentions": null
+    },
+    {
+      "task_id": "T-1796654835333-bc0f8c10-sub-4",
+      "title": "[CG-D3-R4] enforce 生产部署与观察期重新起算",
+      "status": "open",
+      "workflow": "superseded",
+      "targets": [
+        ".design/architecture-adr-convergence/evidence/cgd3r4-precheck.md",
+        ".design/architecture-adr-convergence/evidence/cgd3r4-deploy.md",
+        ".design/architecture-adr-convergence/evidence/cgd3r4-baseline.md",
+        ".design/architecture-adr-convergence/evidence/cgd3r4-audit.md"
+      ],
+      "overlap": [],
+      "mentions": null
+    },
+    {
+      "task_id": "T-1796865992543-9a871154",
+      "title": "复核 5 项遗留审查问题（账本崩溃/docstring/F401豁免/snapshot空壳/证据脚本依赖）",
+      "status": "open",
+      "workflow": "governance_blocked",
+      "targets": [],
+      "overlap": [],
+      "mentions": null
+    },
+    {
+      "task_id": "T-1796809247954-b97d410c",
+      "title": "功能盘点：10 目录 md 文档功能点状态梳理",
+      "status": "open",
+      "workflow": "governance_blocked",
+      "targets": [],
+      "overlap": [],
+      "mentions": null
+    },
+    {
+      "task_id": "T-1796709870507-9c0d7b08",
+      "title": "[ADR-S3] CG-B0：file_instance_map 映射表（G1）",
+      "status": "open",
+      "workflow": "superseded",
+      "targets": [
+        ".design/architecture-adr-convergence/evidence/cg-b0-precheck.md",
+        ".design/architecture-adr-convergence/evidence/cg-b0-build.md",
+        ".design/architecture-adr-convergence/evidence/cg-b0-verify.md",
+        ".design/architecture-adr-convergence/evidence/cg-b0-checkpoint.md"
+      ],
+      "overlap": [],
+      "mentions": null
+    },
+    {
+      "task_id": "T-1796654835333-bc0f8c10",
+      "title": "[ADR-S3] CG-D3：停写旧库观察期与 #6 移库（阶段 3 后置收口）",
+      "status": "in_progress",
+      "workflow": "execution_in_progress",
+      "targets": [
+        ".design/architecture-adr-convergence/evidence/cgd3-precheck.md",
+        ".design/architecture-adr-convergence/evidence/cgd3-rollback-drill.md",
+        ".design/architecture-adr-convergence/evidence/cgd3-observation.md",
+        ".design/architecture-adr-convergence/evidence/cgd3-move.md",
+        ".design/architecture-adr-convergence/evidence/cgd3-checkpoint.md"
+      ],
+      "overlap": [],
+      "mentions": null
+    },
+    {
+      "task_id": "T-1796181694505-0d118fe8",
+      "title": "baseline_backup verify_integrity FTS5 只读校验误判修复（S0 检查点 F-1 整改）",
+      "status": "open",
+      "workflow": "superseded",
+      "targets": [
+        "rust_ext/src/daemon/migration/baseline_backup.rs",
+        "rust_ext/tests/baseline_backup.rs"
+      ],
+      "overlap": [],
+      "mentions": null
+    },
+    {
+      "task_id": "T-1796181677851-2c6887ec",
+      "title": "迁移冻结门禁接线 CI（S0 检查点 F-2 整改）",
+      "status": "open",
+      "workflow": "superseded",
+      "targets": [
+        ".github/workflows/ci.yml"
+      ],
+      "overlap": [],
+      "mentions": null
+    },
+    {
+      "task_id": "T-1796108999469-6b442af4",
+      "title": "[EPIC] architecture-adr-convergence 架构 ADR 收敛（阶段 0–5）",
+      "status": "in_progress",
+      "workflow": "governance_blocked",
+      "targets": [
+        ".design/architecture-adr-convergence/task-map.md"
+      ],
+      "overlap": [],
+      "mentions": null
+    },
+    {
+      "task_id": "T-1795491554078-3616ae10",
+      "title": "[BACKLOG] rust_ext/src/daemon/fs_handlers.rs:handle_build_graph_async 修复 cw refresh 全仓构建同步阻塞致 daemon 拥塞超时",
+      "status": "review",
+      "workflow": "superseded",
+      "targets": [
+        "rust_ext/src/daemon/fs_handlers.rs",
+        "tests/test_refresh_build_availability.py"
+      ],
+      "overlap": [],
+      "mentions": null
+    },
+    {
+      "task_id": "T-1795466501274-269961ec",
+      "title": "probe-role-contracts",
+      "status": "review",
+      "workflow": "governance_blocked",
+      "targets": [],
+      "overlap": [],
+      "mentions": null
+    },
+    {
+      "task_id": "T-1795451985855-842b3b64",
+      "title": "receipts 审计：build_graph 成功/失败/转后台均落可验证审计回执",
+      "status": "in_progress",
+      "workflow": "superseded",
+      "targets": [
+        "rust_ext/src/daemon/build_flight.rs",
+        "rust_ext/src/daemon/fs_handlers.rs"
+      ],
+      "overlap": [],
+      "mentions": null
+    }
+  ],
+  "anchors": [
+    [
+      "tests/acceptance/inventory/mcp/extract_mcp_tools.extract",
+      "aa217cd60e42e0e8"
+    ],
+    [
+      "tests/test_http_compat_read_cutover._register_tools",
+      "c09ed190743f63a5"
+    ],
+    [
+      "tests/test_d3_real_process_spawn_guard.test_concurrent_spawn_two_real_processes_only_one_popen",
+      "1ba24c1174c6c276"
+    ],
+    [
+      "tests/test_d2_concurrent_read_during_long_write._assert_unblocked",
+      "387332587af4f5d0"
+    ],
+    [
+      "tests/test_architecture_doc.test_doc_mcp_tool_count_consistent",
+      "2fb94180d0a36865"
+    ]
+  ],
+  "A6_recovery": {
+    "first": "E_REVIEW_EVIDENCE_MISSING",
+    "second": "he-7ac19778c5b27b1655fe3302",
+    "manifest": "evidence/A6/r1-20261226/review/r90_evidence_manifest.json",
+    "sha256": "dbdca978385d30d392b0ecf48dbe1effc97cc56185e988d1854799bf30531bc0",
+    "receipt": "evidence/A6/r3-20261226-adjudicator/a50_apply_close_receipt.json"
+  },
+  "integration": {
+    "code": "020d8a49ca5f713ec5c204a9f9d7569d9194bd6c",
+    "route": "eba2aaa088133356dc94678ab98087617f1f2018",
+    "doc": "e3762773ab77bea9400f7d22f4ee7e52cdfa3cf0",
+    "doc_junit": {
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "42"
+    },
+    "matrix": "gen --check + verify 258"
+  }
+}

@@ -1,15 +1,15 @@
 # 验收与追溯
 
-每项 AC 采用同名合同节点中的正向、负向与复验条件。状态为本次工作进度，历史结论见 task-map.md。未提交任何正式验收。
+每项 AC 采用同名合同节点中的正向、负向与复验条件。状态为本次工作进度，历史结论见 task-map.md。首批已由独立角色关单，第二批尚未验收。
 
 |需求|节点|前置|任务 ID 或候选|验收|证据位置|
 |---|---|---|---|---|---|
-|REQ-01|A1|无|T-1798254669711-0d8f93c7|AC-A1 未验收|evidence/A1/|
+|REQ-01|A1|无|T-1798254669711-0d8f93c7|AC-A1 已关单 PASS|evidence/A1/|
 |REQ-01|A2|A1|待冻结|AC-A2 未验收|evidence/A2/|
 |REQ-01|A3|A2|待冻结|AC-A3 未验收|evidence/A3/|
 |REQ-01|A4|A3|待冻结|AC-A4 未验收|evidence/A4/|
-|REQ-01|A5|无|T-1798254669712-9c7367bc|AC-A5 未验收|evidence/A5/|
-|REQ-01|A6|无|T-1798254669713-d5f873e3|AC-A6 未验收|evidence/A6/|
+|REQ-01|A5|无|T-1798254669712-9c7367bc|AC-A5 已关单 PASS|evidence/A5/|
+|REQ-01|A6|无|T-1798254669713-d5f873e3|AC-A6 已关单 PASS|evidence/A6/|
 |REQ-01|A7|A6|待冻结|AC-A7 未验收|evidence/A7/|
 |REQ-01|A8|A4|待冻结|AC-A8 未验收|evidence/A8/|
 |REQ-01|A9|A4|待冻结|AC-A9 未验收|evidence/A9/|

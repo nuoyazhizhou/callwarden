@@ -20,3 +20,13 @@
 HO 分支记录历史 runtime 6389EC4E…，本轮进程 PID 18372 指向 runtime/current/cw-daemon.exe，路径文件 SHA256 为 1BF9469074A6475930DBF0603D63F891CB629D3AC62659F1CF229A0139BFD3B3。磁盘文件摘要不能替代内存版本与发布回执。禁止推断当前仍缺表或已部署某提交。
 
 规则 47 核对。route_matrix.rs 473 行，测试文件 272/358/278/877/359 行，gen_test_cases.py 308 行。DA 涉及 12813 行的 snapshot_state.rs，本计划不新增该文件写范围。实际重入前须查已有独立拆分债，缺则登记按 admin 路由与快照领域拆分，禁止同文件并行。
+
+## CT-01 实测锚点
+
+get_status 的图谱来源 legacy。get_file_symbols 返回结果与代码对照如下。B5 的 Cargo.toml 无函数，降级直接读 [lib] name=callwarden_core。A7 图谱缺少后增 helper，file_grep 及源码补核 _assert_doc_mcp_tool_count_consistent，仅作参考。
+
+- A2 · tests/acceptance/inventory/mcp/extract_mcp_tools.extract · aa217cd60e42e0e8 · extend
+- B1 · tests/test_http_compat_read_cutover._register_tools · c09ed190743f63a5 · extend
+- B2 · tests/test_d3_real_process_spawn_guard.test_concurrent_spawn_two_real_processes_only_one_popen · 1ba24c1174c6c276 · reuse
+- B3 · tests/test_d2_concurrent_read_during_long_write._assert_unblocked · 387332587af4f5d0 · extend
+- A7 · tests/test_architecture_doc.test_doc_mcp_tool_count_consistent · 2fb94180d0a36865 · extend + new CLI assertions

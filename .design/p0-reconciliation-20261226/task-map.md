@@ -104,3 +104,7 @@ cw task prompt T-1798254669712-9c7367bc --format llm
 ```powershell
 cw task prompt T-1798254669713-d5f873e3 --format llm
 ```
+
+## CT-01 查重
+
+规范工作区 1 / 4baea3ff12c2ea5c。task_list 1961 条，按实际状态筛得 18 条，再回读步骤及工作流，8 条 superseded，余 10 条无同目标交付。见 wave2-preflight.json。HO T-1797300767880-a0067788 由用户推进，仅交接 Markdown。DA 受写路由白名单限制，R4v4 为生产观察。既有 OBS003 只验 MCP 与旧文档，A7 新增 CLI 逐行验证。A1 构建 release，B5 新跑集成版 lib，二者同路径不同交付。六张均为独立根任务，依赖见各卡 description 和 envelope，顺序由调度控制。

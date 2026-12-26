@@ -313,3 +313,103 @@ REQ-03 | must | audit | T-1796865992543-9a871154 | 前置 无
 - 负向 新回归独立归属，不覆盖历史。
 - 验证 task_status_tree + task_governance_projection
 - 证据 `evidence/C7/<run>/manifest.json`，须按 test-plan.md 补原件。
+
+## CT-01 第二批冻结合同（优先于上方同名候选）
+
+代码基线 020d8a49ca5f713ec5c204a9f9d7569d9194bd6c，独立干净工作树。A1 release 取 C:/Users/wanpi/cw-build/a1-0d8f93c7-20261226-r1/target/release/cw-daemon.exe，SHA256 2ee78746d809fc6c82991874d15005fc65b3627624bc1fb2e1570ed23341d57f。只在每卡隔离树中使用经校验的独立副本。D2/D3 与 w3_live 须核对实际解析位置，收集前放到该树 rust_ext/target/release/cw-daemon.exe。禁止共享发现。独立 HOME、USERPROFILE、CALLWARDEN_HOME、DB、registry、端口和日志，清除继承端点。Python 测试设置 CW_TEST_MODE=1、PYTHONPATH=隔离树父目录，树名 callwarden。 每卡一个独立交付目标，沿原卡处理退回。回滚只撤回本卡未集成候选，保留所有历史与首败。步骤及三角色约束见 second-wave.json。
+
+### CT-01 B5 · Rust 全量基线与历史六项归因
+
+REQ-02 · AC-B5 · audit · A5 T-1798254669712-9c7367bc 已关闭 · 预分配 T-1798280087729-f6feb98e
+
+文件 rust_ext/Cargo.toml，入口 lib。仅取证，不改仓内文件，不作空提交。不改白名单外源码、共享 runtime、历史记录或其他任务。禁止合并、推送、部署和全量刷新。
+
+1) callwarden_core [lib]、Cargo.lock、Rust 1.96.0，独占空 CARGO_TARGET_DIR。以 -- --list 对照实际全量运行，按完整测试名记录集合、计数、rc、诊断和首败，不过滤。
+
+2) 将旧 test_coverage_is_248、test_meta_tools_length 对应到 test_coverage_matches_matrix、test_meta_tools_matches_matrix。逐项定位 client_class、CAS 表数、迁移容差、无步骤退回，按版本差异解释消失或改名。输出每项文件、符号、归属、关联任务与最小复现。
+
+3) 模拟空列表、漏跑、ignored、失败和同数异名清单应被识别。任何实红保留原状，不将诊断完成等同基线通过，不以无新增失败放行 DA。仅提报实红，另行去重拆修，禁止改源码或更新快照。
+
+4) tokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib。B6 与 C4 需另核其他前置。
+
+5) evidence/B5/<run>/manifest.json，树外分轮保存基线、候选 SHA、实际输入与摘要、命令、退出码、原始输出、集合差异、正负例和脱敏回执。提交交接前检查 evidence_path 是存在的普通清单文件且 SHA256 匹配，禁止传目录。保留首败，复验、verdict 与裁决须同版。
+
+### CT-01 A2 · 隔离 MCP 采集及写入前校验
+
+REQ-01 · AC-A2 · fix · A1 T-1798254669711-0d8f93c7 已关闭 · 预分配 T-1798280087754-6ccaffb7
+
+文件 tests/acceptance/inventory/mcp/extract_mcp_tools.py，入口 extract。仅允许修改 tests/acceptance/inventory/mcp/extract_mcp_tools.py。不改白名单外源码、共享 runtime、历史记录或其他任务。禁止合并、推送、部署和全量刷新。
+
+1) 复用 isolated_env、extract、main。为本轮提供显式离线候选路径、受信摘要与树外输出，保留 TP-06 原路径配置和冻结摘要可回放。清除继承的共享端点、凭据与发现路径，独占 HOME、registry、loopback 和子进程。
+
+2) 启动前验实际二进制路径及字节。仅 initialize 与 tools/list，遍历到 cursor 耗尽，逐名验证非空唯一名称及非空对象 inputSchema。报告页数、实际数量与矩阵 258 差集。成功才原子提交到本轮树外输出，清理自有进程。
+
+3) 缺件、共享路径、摘要不符不得启动。空结果、重名、空 schema、cursor 循环、超限、断连均非零退出，旧输出字节不变。保留故障注入记录，禁止业务 RPC、覆盖正式清单或更改 TP-06 期望。
+
+4) tokenslim run python tests/acceptance/inventory/mcp/extract_mcp_tools.py。仅在显式隔离参数就绪后执行并记录实参。独立测试归 A3，正式采集和入库归 A4。
+
+5) evidence/A2/<run>/manifest.json，树外分轮保存基线、候选 SHA、实际输入与摘要、命令、退出码、原始输出、集合差异、正负例和脱敏回执。提交交接前检查 evidence_path 是存在的普通清单文件且 SHA256 匹配，禁止传目录。保留首败，复验、verdict 与裁决须同版。
+
+### CT-01 B1 · 修复 HTTP 兼容测试的 meta 注册替身
+
+REQ-02 · AC-B1 · fix · A1 T-1798254669711-0d8f93c7 已关闭 · 预分配 T-1798280087755-42563be8
+
+文件 tests/test_http_compat_read_cutover.py，入口 _register_tools。仅允许修改 tests/test_http_compat_read_cutover.py。不改白名单外源码、共享 runtime、历史记录或其他任务。禁止合并、推送、部署和全量刷新。
+
+1) 以 tools_summary、tools_semantic 的真实装饰器调用为输入，仅调整 _register_tools 内 tool_capture，显式兼容 name 与 meta，保留函数名映射和已有路由断言。
+
+2) 先复现 TypeError。逐名复验 test_all_tools_route_to_daemon[tools_summary]、test_no_daemon_rpc_pseudo_route、test_every_tool_uses_route_thin_shell、test_tool_fails_closed_without_daemon[tools_summary]。全文件运行，含 w3_live 三项。
+
+3) 未知关键字仍拒绝，不得 **kwargs 吞参。注入错误路由、伪路由、daemon 缺失时仍能检出或失败关闭，禁止 SQLite 回落、跳过真实进程或修改产品注册。
+
+4) tokenslim run python -m pytest tests/test_http_compat_read_cutover.py --import-mode=importlib。进入 B6，额外生产故障单独报告。
+
+5) evidence/B1/<run>/manifest.json，树外分轮保存基线、候选 SHA、实际输入与摘要、命令、退出码、原始输出、集合差异、正负例和脱敏回执。提交交接前检查 evidence_path 是存在的普通清单文件且 SHA256 匹配，禁止传目录。保留首败，复验、verdict 与裁决须同版。
+
+### CT-01 B2 · D3 双进程启动隔离复验
+
+REQ-02 · AC-B2 · audit · A1 T-1798254669711-0d8f93c7 已关闭 · 预分配 T-1798280087756-f3a408af
+
+文件 tests/test_d3_real_process_spawn_guard.py，入口 test_concurrent_spawn_two_real_processes_only_one_popen。仅取证，不改仓内文件，不作空提交。不改白名单外源码、共享 runtime、历史记录或其他任务。禁止合并、推送、部署和全量刷新。
+
+1) 只读现有四个用例。收集前在独立树 rust_ext/target/release/cw-daemon.exe 放置 A1 字节副本，核 realpath、文件类型、摘要、父子进程实际解析路径与独占 manifest。不接受只设环境变量。
+
+2) 两个真实子进程均就绪、无异常，Popen 合计恰好 1。存活实例时 0 次启动，PID 与 manifest 一致。第二实例被拒，原实例仍存活。无权威 bind 时失败关闭。
+
+3) 缺件、错件必须在启动前阻止且无共享回落。0 次与多次均不能通过并发场景。保留进程树、结果、时间线及退出证据。条件齐备仍失败则归因后另定修改范围，禁止改锁和断言。
+
+4) tokenslim run python -m pytest tests/test_d3_real_process_spawn_guard.py --import-mode=importlib。进入 B6，审计无空提交。
+
+5) evidence/B2/<run>/manifest.json，树外分轮保存基线、候选 SHA、实际输入与摘要、命令、退出码、原始输出、集合差异、正负例和脱敏回执。提交交接前检查 evidence_path 是存在的普通清单文件且 SHA256 匹配，禁止传目录。保留首败，复验、verdict 与裁决须同版。
+
+### CT-01 B3 · 修复 D2 失败分支标签引用
+
+REQ-02 · AC-B3 · fix · A1 T-1798254669711-0d8f93c7 已关闭 · 预分配 T-1798280087757-895dbc3e
+
+文件 tests/test_d2_concurrent_read_during_long_write.py，入口 _assert_unblocked。仅允许修改 tests/test_d2_concurrent_read_during_long_write.py。不改白名单外源码、共享 runtime、历史记录或其他任务。禁止合并、推送、部署和全量刷新。
+
+1) 输入为 phase 与各探针的 fail、ok、lat 统计。只改 _assert_unblocked 三处 PROBE_LABELS 引用为 _PROBE_LABELS。成功路径返回的 maxima、_MIN_PROBES、_D2_BOUND_SECS、事务时序均保持不变。
+
+2) 先用隔离合成统计复现 NameError。验证合法输入 maxima 不变，逐项运行 registry 长写、任务库长写、提交可见性三个真实用例，保留各探针样本与最大延迟。
+
+3) 分别注入读失败、样本不足含零样本、延迟等于或超过 2 秒，均应触发带阶段及正确标签的 AssertionError，不得 NameError。真实超时必须保留，不调阈值。
+
+4) tokenslim run python -m pytest tests/test_d2_concurrent_read_during_long_write.py --import-mode=importlib。进入 B6。在 B5 等重负载结束后运行计时验收。
+
+5) evidence/B3/<run>/manifest.json，树外分轮保存基线、候选 SHA、实际输入与摘要、命令、退出码、原始输出、集合差异、正负例和脱敏回执。提交交接前检查 evidence_path 是存在的普通清单文件且 SHA256 匹配，禁止传目录。保留首败，复验、verdict 与裁决须同版。
+
+### CT-01 A7 · 新增 CLI 分类表逐名一致性门禁
+
+REQ-01 · AC-A7 · test · A6 T-1798254669713-d5f873e3 已关闭 · 预分配 T-1798280087759-9ebb7489
+
+文件 tests/test_architecture_doc.py，入口 test_doc_mcp_tool_count_consistent。仅允许修改 tests/test_architecture_doc.py。不改白名单外源码、共享 runtime、历史记录或其他任务。禁止合并、推送、部署和全量刷新。
+
+1) 以 cli/categories.py 的 COMMAND_CATEGORIES 为独立期望，复用同文件读文档方式，新增 CLI 断言和正负用例，保留原 MCP 校验。仅测试文件，不改文档与分类源。
+
+2) 按分类键逐项核 21 行及总声明 87，含 workspace_database=7、identity=2。检查唯一性、键集合、每行与总计，MCP 258 原约束不变。原 42 项加新增用例均通过。
+
+3) 内存变异同总数错行、缺行、重复、未知分类、声明突变、非数字及历史 85 表，均需明确拒绝，禁止用总数或自身解析结果自证。
+
+4) tokenslim run python -m pytest tests/test_architecture_doc.py tests/test_category_source.py --import-mode=importlib。进入 B6/A11。原文件 877 行，按规则 47 本次不拆分以保留同一解析边界，净增超过 200 行先给拆分建议。
+
+5) evidence/A7/<run>/manifest.json，树外分轮保存基线、候选 SHA、实际输入与摘要、命令、退出码、原始输出、集合差异、正负例和脱敏回执。提交交接前检查 evidence_path 是存在的普通清单文件且 SHA256 匹配，禁止传目录。保留首败，复验、verdict 与裁决须同版。

@@ -25,3 +25,5 @@ sequenceDiagram
   end
 ```
 所有步骤需绑定实际 ID、request、lease、fencing、证据与日志，任何角色不得借用别人的身份。缺少能力或哈希无效停在前置处。
+
+CT-01 · 读取精确 ID → 核合同及基线 → 本人领取 → 隔离执行与逐步报告 → 独立 Reviewer → 同版复验 → 独立 Adjudicator。交接前逐次核实清单文件和摘要，失败停止并回读。
