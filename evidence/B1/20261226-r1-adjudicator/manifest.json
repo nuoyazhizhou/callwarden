@@ -17,20 +17,27 @@
     "session_id": "sess-wb-adj-b1-42563be8-20261226-r1",
     "model_id": "sage-2.1-flash",
     "role": "adjudicator",
-    "lease_id": "L-804ec6f7786b6d80",
-    "fencing_counter": 4,
+    "lease_ids": {
+      "adjudicator_handoff": "L-93cb33e23fbdf33a (fencing 4, released)",
+      "reviewer_apply_close": "L-b0551d958f9cbe3d (fencing 6, released)"
+    },
     "independence": "与 executor(wb-exec-b1-42563be8-r1) / reviewer(wb-rev-b1-42563be8-r1) 不同 agent_id/instance/session，只读核验，未借用他人身份或租约"
   },
   "scope": "B1 修复卡终审：同版 Reviewer PASS + tester 六条件验收 + 独立性 + 租约/fencing + 投影一致性核验；接受后 apply/close 关单",
   "conclusion": {
     "decision": "accept",
-    "summary": "REQ→AC 逐条闭环；verdict V-709e12a829bcfed6b1e7b953 pass（findings=0）；tester 六条件 6/6 PASS；apply/close 被 daemon 结构化拒绝（E_REVIEWER_PASS_HANDOFF_REQUIRED，链断于 reviewer_pass 未绑定当前 verdict），任务保持 review/adjudication_pending 原状；候选 b0f78425 未合并（隔离树）"
+    "summary": "REQ→AC 逐条闭环；verdict V-709e12a829bcfed6b1e7b953 pass（findings=0）；tester 六条件 6/6 PASS；adjudicator_accepted handoff（he-1676f8fcea2e60da2803b720，request_id adj-accept-3）入账后 apply/close 成功，任务 closed/completed/COMPLETE；候选 b0f78425 未合并（隔离树）"
   },
   "artifacts": [
     {
       "path": "evidence/B1/20261226-r1-adjudicator/adjudication_matrix.md",
       "sha256": "a4fb1cb7ae7bf62bd2676c9bee93c426448e358da0949055a54c6fd734f6a92f",
       "note": "裁决矩阵：REQ→卡片→task_id→AC-id→evidence→状态 逐条对齐 + 治理披露"
+    },
+    {
+      "path": "evidence/B1/20261226-r1-adjudicator/closeout.md",
+      "sha256": "722d5f7f1df6da6c294a66850200a1576f382682b2b1e6ce1d5c2968d27f6cd5",
+      "note": "收尾棒 closeout：handoff/apply/close 回执、终投影、披露项"
     },
     {
       "path": "evidence/B1/20261226-r1-adjudicator/manifest.json",
@@ -62,17 +69,26 @@
   },
   "disclosures": [
     "reviewer handoff envelope 的 evidence_hash 绑定提交时点旧版 manifest（sha256:1f3238a2…），随后 manifest 被 finalize 改写（现 f40c5584…）；verdict V-709e12a 绑定 finalize 后版本，核验以 V-709e12a + 现版 manifest 为准，漂移属 finalize 时序产物，不阻断关单",
-    "相邻缺陷 tests/test_query_stats_rpc_http.py 12 failed（同款 _register_tools 旧替身 TypeError: meta，白名单外预存在，owner_route=executor）不阻断本卡，建议另立修复卡"
+    "相邻缺陷 tests/test_query_stats_rpc_http.py 12 failed（同款 _register_tools 旧替身 TypeError: meta，白名单外预存在，owner_route=executor）不阻断本卡，建议另立修复卡",
+    "收尾棒过程披露：首次 RPC handoff 因 evidence_path 绝对路径被 E_REVIEW_EVIDENCE_PATH_INVALID 拒绝（改为可信根下相对路径后成功）；期间遗留 adjudicator orphan lease（L-9a7db723efa0ab41）经 holder 心跳 stale 由 daemon 自动回收；request_id adj-accept-1/2 被 E_REQUEST_ID_REUSE_MISMATCH 拒绝（上一棒已用同 id 不同 params），以 adj-accept-3 成功",
+    "本卡候选 b0f78425 为隔离树候选，未合并入主仓（关单不等于合并）"
   ],
   "apply_close": {
-    "applied": false,
-    "closed": false,
-    "blocker": {
-      "code": "E_REVIEWER_PASS_HANDOFF_REQUIRED",
-      "detail": "verdict V-709e12a829bcfed6b1e7b953 无对应 reviewer_pass handoff_structured 事件（handoff event 25621 绑定旧 verdict V-072ddeda）；豁免探测 E_EXEMPTION_NOT_ELIGIBLE（review entry 1798296883.99 晚于门禁界线 1798041489.33）",
-      "repair_path": "reviewer 重新提交绑定当前 verdict 的 reviewer_pass handoff（新 request_id）→ adjudicator 提交 adjudicator_accepted → apply/close"
+    "applied": true,
+    "closed": true,
+    "apply_receipt": {
+      "status": "applied",
+      "applied_at": 1798299705.5836174,
+      "reviewer": "wb-adj-b1-42563be8-r1",
+      "lease": "L-b0551d958f9cbe3d (reviewer 作用域, fencing 6)"
     },
-    "final_projection": "lifecycle=review, workflow=adjudication_pending, decision=READY/ADJUDICATE（未变更）"
+    "close_receipt": {
+      "status": "closed",
+      "closed_at": 1798299705.7356417,
+      "completed_assignments": ["A-7ac3b14e758dc53798403f63"]
+    },
+    "final_projection": "lifecycle=closed, workflow=completed, decision=COMPLETE, action=NONE（close 后 next-action 复读确认；reviewer lease 已释放）",
+    "archive_commit": "见 git 归档提交（本 manifest 所在 commit）"
   },
   "redaction": "本清单与全部产物不含 lease token、凭据、mTLS 密钥明文（token 仅进程内存/本地凭据文件）",
   "self_hash_convention": "sha256 over manifest bytes with the self-hash field zero-filled (64x0)"
