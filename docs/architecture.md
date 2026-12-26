@@ -969,7 +969,7 @@ Call Warden 把 87 个顶层 CLI 命令和 258 个 MCP 工具按功能聚合为 
 
 | #   | 主分类                       | CLI 命令数 | MCP 工具数 |
 | --- | ---------------------------- | ---------- | ---------- |
-| 1   | **Workspace & Database**     | 6          | 26         |
+| 1   | **Workspace & Database**     | 7          | 26         |
 | 2   | **Query & Search**           | 13         | 24         |
 | 3   | **Call Chain Analysis**      | 13         | 14         |
 | 4   | **Code Health & Metrics**    | 11         | 12         |
@@ -985,7 +985,7 @@ Call Warden 把 87 个顶层 CLI 命令和 258 个 MCP 工具按功能聚合为 
 | 14  | **只读协同查询**             | 1          | 6          |
 | 15  | **依赖图与环检测**           | 1          | 10         |
 | 16  | **Assignment 与 Lease**      | 2          | 8          |
-| 17  | **Identity 与 Attestation**  | 1          | 7          |
+| 17  | **Identity 与 Attestation**  | 2          | 7          |
 | 18  | **Migration Rollback**（CLI 独有） | 1    | —          |
 | 19  | **Daemon 运维**（CLI 独有）  | 1          | —          |
 | 20  | **安装与初始化**（CLI 独有） | 6          | —          |
@@ -993,7 +993,7 @@ Call Warden 把 87 个顶层 CLI 命令和 258 个 MCP 工具按功能聚合为 
 
 > 详细子分类设计见 `cli/categories.py`（`COMMAND_CATEGORIES`）；MCP 工具分组明细见 `server/tools/_categories.py`（`TOOL_CATEGORIES`）。
 
-> 观察项（2026-12-25 实测对齐，OBS003-F1）：MCP 工具数已与 `server/tools/_categories.py`（`TOOL_CATEGORIES` 逐分类实测）及 `server/tools/*.py` 的 AST `@mcp.tool()` 实测数三方对齐（声明 = 分类表合计 = 代码实测 = 258）；CLI 侧本段声明的 87 个顶层命令与上表 CLI 列逐行求和 85 之间存在 2 个历史漂移，按观察项如实登记、不强行对齐（以 `cli/categories.py` 实测为准另行收口）。计数门禁见 `tests/test_architecture_doc.py`。
+> 观察项（2026-12-25 实测对齐，OBS003-F1；2026-12-26 A6 CLI 漂移收口）：MCP 工具数已与 `server/tools/_categories.py`（`TOOL_CATEGORIES` 逐分类实测）及 `server/tools/*.py` 的 AST `@mcp.tool()` 实测数三方对齐（声明 = 分类表合计 = 代码实测 = 258）；CLI 侧上表 CLI 列已逐行按 `cli/categories.py`（`COMMAND_CATEGORIES` 逐分类实测）对齐，逐行求和 87 与本段声明的 87 个顶层命令一致（历史漂移：workspace_database 曾记 6、identity 曾记 1，合计少 2，2026-12-25 OBS003-F1 按观察项如实登记，本卡逐行收口；MCP 列与历史记录未改动）。计数门禁见 `tests/test_architecture_doc.py`。
 
 ### 迁移时间线（三阶段）
 
