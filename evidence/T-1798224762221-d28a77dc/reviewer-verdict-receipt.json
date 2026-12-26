@@ -1,0 +1,30 @@
+{
+  "task_id": "T-1798224762221-d28a77dc",
+  "step_id": "S-1798224762227-d2db73e4",
+  "lease": {
+    "lease_id": "L-23d42b48682acf86",
+    "fencing_counter": 2,
+    "note": "verdict/handoff 经 _reviewer_submit.py 执行成功；lease.release 首次因缺 role 参数失败，补 role=reviewer 后独立重试成功（released_at=1798248943.0）"
+  },
+  "verdict_request_id": "verdict-t1798224-r1-blind-r1",
+  "verdict_response": {
+    "verdict_id": "V-c2284c240b899e174dac6bdb",
+    "event_id": 1405,
+    "success": true
+  },
+  "handoff_request_id": "handoff-t1798224-reviewer-pass-r1",
+  "handoff_response": {
+    "status": "review",
+    "event_id": 25434,
+    "replayed": false,
+    "request_id": "handoff-t1798224-reviewer-pass-r1"
+  },
+  "lease_release": {
+    "lease_id": "L-23d42b48682acf86",
+    "task_id": "T-1798224762221-d28a77dc",
+    "role": "reviewer",
+    "fencing_counter": 2,
+    "released_at": 1798248943.0,
+    "status": "released"
+  }
+}

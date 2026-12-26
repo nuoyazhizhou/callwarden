@@ -1,0 +1,19 @@
+{
+  "task_id": "T-1798224762221-d28a77dc",
+  "register": {
+    "agent_id": "wb-rev-t1798224-r1",
+    "status": "registered",
+    "agent_instance_id": "inst-wb-rev-t1798224-r1-20261225b",
+    "session_id": "sess-wb-rev-t1798224-r1-20261225b",
+    "role": "reviewer"
+  },
+  "lease": {
+    "lease_id": "L-23d42b48682acf86",
+    "fencing_counter": 2,
+    "acquired_at": 1798248597.0,
+    "expires_at": 1798255797.0,
+    "role": "reviewer",
+    "task_id": "T-1798224762221-d28a77dc"
+  },
+  "role_session_handle": "wb-rev-t1798224-r1"
+}
