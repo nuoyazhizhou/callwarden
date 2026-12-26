@@ -1,0 +1,93 @@
+{
+  "task_id": "T-1798280087755-42563be8",
+  "lifecycle_status": "review",
+  "workflow_status": "review_pending",
+  "current_role": "executor",
+  "next_role": null,
+  "next_action": "wait_for_current_lease",
+  "review": {
+    "state": "unverified"
+  },
+  "decision": "WAITING",
+  "action": "WAIT",
+  "required_role": "executor",
+  "step_id": "",
+  "task_contract": {
+    "id": "TC-T-1798280087755-42563be8",
+    "revision": 1,
+    "hash": "sha256:c4c97c6dfbc33749e460dd36800fea8eec6511f411d4d2fbdf7c484c9348d1ec"
+  },
+  "role_contract": {
+    "id": "rcl-T-1798280087755-42563be8-executor",
+    "revision_id": "rcr-T-1798280087755-42563be8-executor-r1",
+    "revision": 1,
+    "hash": "sha256:c787b1e6bd83fe956c9cc7aae947a0cc2a3622981fcb185f1da26c79bc41b7fd",
+    "canonicalization_version": "role-contract-c14n/v1",
+    "canonicalization_rules_hash": "sha256:59ad755be8740794624c927294f95515d2b17790ffc21b58f6d9cf7155ff188d",
+    "skill_id": "cw-executor-senior-engineer",
+    "skill_version": "1",
+    "prompt_template_id": "cw.aprime.executor.startup.v5",
+    "handoff_to": "reviewer"
+  },
+  "authorization": {
+    "acting_role": "executor",
+    "lease_role": "implementer",
+    "lease_required": false,
+    "fencing_required": false,
+    "different_agent_instance_from": [],
+    "different_session_from": []
+  },
+  "allowed_paths": [
+    "tests/test_http_compat_read_cutover.py"
+  ],
+  "forbidden_paths": [
+    "禁止代审、裁决、apply、close 或修改白名单外文件。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。"
+  ],
+  "eligibility": {
+    "verdict": "not_evaluated",
+    "evidence_gate": "not_evaluated",
+    "snapshot": "not_evaluated",
+    "mutation_recheck_required": true
+  },
+  "blocking_conditions": [
+    "task 存在 active 未过期 lease（持有角色 executor），等待其释放"
+  ],
+  "blocking_reasons": [
+    "task 存在 active 未过期 lease（持有角色 executor），等待其释放"
+  ],
+  "prerequisites": [],
+  "revision_hint": null,
+  "routing": {
+    "origin_kind": "system_evaluator",
+    "next_role": null,
+    "next_action": "wait_for_current_lease",
+    "reason": [
+      "当前 lease 未过期，持有角色 executor（不泄露 token）"
+    ]
+  },
+  "next_session": null,
+  "source": {
+    "task_status": "review",
+    "task_contract_hash": "sha256:c4c97c6dfbc33749e460dd36800fea8eec6511f411d4d2fbdf7c484c9348d1ec",
+    "role_contract_hash": "sha256:c787b1e6bd83fe956c9cc7aae947a0cc2a3622981fcb185f1da26c79bc41b7fd",
+    "evaluated_at": "1798291735.262797"
+  },
+  "inbound_handoff": {
+    "diagnosis": "no_handoff"
+  },
+  "work_order": {
+    "objective": null,
+    "task_title": "tests/test_http_compat_read_cutover.py:_register_tools fix B1 修复 HTTP 兼容测试的 meta 注册替身",
+    "allowed_paths": [],
+    "excluded_paths": [],
+    "acceptance_checks": [],
+    "required_evidence": [],
+    "commands": [],
+    "prior_attempts": [],
+    "prior_handoffs": []
+  },
+  "assignment": null,
+  "assignment_status": "unassigned",
+  "identity_policy": "legacy_identity_v1",
+  "identity_policy_status": "declared"
+}

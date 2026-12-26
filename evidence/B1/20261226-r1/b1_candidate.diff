@@ -1,0 +1,17 @@
+diff --git a/tests/test_http_compat_read_cutover.py b/tests/test_http_compat_read_cutover.py
+index cb1d5f9f..4ce79a52 100644
+--- a/tests/test_http_compat_read_cutover.py
++++ b/tests/test_http_compat_read_cutover.py
+@@ -56,7 +56,11 @@ def _register_tools(module, mcp=None):
+         mcp = MagicMock()
+     registrations = {}
+ 
+-    def tool_capture(name=None):
++    def tool_capture(name=None, meta=None):
++        # B1（T-1798280087755-42563be8）：生产侧真实装饰器调用为
++        # `@mcp.tool()` 与 `@mcp.tool(meta={"anthropic/alwaysLoad": True})`
++        # （权威来源：tools_summary.py:221），故替身须显式兼容 `meta`；
++        # 未知关键字仍按 Python 默认语义抛 TypeError（禁 **kwargs 吞参）。
+         def decorator(fn):
+             registrations[fn.__name__] = fn
+             return fn

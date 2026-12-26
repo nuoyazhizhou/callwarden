@@ -1,0 +1,135 @@
+{
+  "dispatch_id": "DSP-B1-FIX-20261226-01",
+  "task_id": "T-1798280087755-42563be8",
+  "step_id": "S-1798280238201-549cf244",
+  "step_action": "fix",
+  "contract": "TC-T-1798280087755-42563be8 rev1 sha256:c4c97c6dfbc33749e460dd36800fea8eec6511f411d4d2fbdf7c484c9348d1ec",
+  "role_contract": "rcl-T-1798280087755-42563be8-executor / rcr-T-1798280087755-42563be8-executor-r1",
+  "agent": {
+    "agent_id": "wb-exec-b1-42563be8-r1",
+    "agent_instance_id": "inst-wb-exec-b1-42563be8-20261226",
+    "session_id": "sess-wb-exec-b1-42563be8-20261226-r1",
+    "model_id": "sage-2.1-flash",
+    "role": "executor",
+    "lease_role": "implementer"
+  },
+  "claim": {
+    "assignment_id": "A-7ac3b14e758dc53798403f63",
+    "lease_id": "L-27d271cd79cb7cf8",
+    "fencing_counter": 1,
+    "claim_status": "in_progress",
+    "token_handling": "明文 lease token 仅存本地凭据文件 ~/.callwarden/role-sessions/wb-exec-b1-42563be8-r1/credentials.bin，未写入任何证据/回执/聊天"
+  },
+  "code_baseline": {
+    "isolated_tree": "C:/git_work/cw-b1-iso/callwarden",
+    "base_commit": "020d8a49ca5f713ec5c204a9f9d7569d9194bd6c",
+    "base_commit_subject": "[T-1798254669713-d5f873e3] Integrate independently accepted A6 CLI category counts",
+    "tree_state_at_start": "detached @ 020d8a49, clean, 唯一写入者=本 executor",
+    "whitelist": "tests/test_http_compat_read_cutover.py",
+    "baseline_file_sha256": "08ba6a25c84715e2a5e37314cc53817b4d18e18fabe6279b8147c3c3870a6b5d",
+    "candidate_file_sha256": "4660086a0dcf74d2d074de2abd9ca0da17bc80163b9f50aaab92cf6a888a4558",
+    "source_change": "server/ 与其余源码零改动（git status 仅 tests/test_http_compat_read_cutover.py 一个 M）"
+  },
+  "daemon_binary": {
+    "source": "C:/Users/wanpi/cw-build/a1-0d8f93c7-20261226-r1/target/release/cw-daemon.exe",
+    "expected_sha256": "2ee78746d809fc6c82991874d15005fc65b3627624bc1fb2e1570ed23341d57f",
+    "copy_verification": "复制前后 sha256sum 均为 2ee78746d809fc6c82991874d15005fc65b3627624bc1fb2e1570ed23341d57f（与主理人登记值一致）",
+    "installed_path": "C:/git_work/cw-b1-iso/callwarden/rust_ext/target/release/cw-daemon.exe",
+    "runtime_confirmation": "r3_full_file.log: [w3_harness] find_daemon_binary -> C:\\git_work\\cw-b1-iso\\callwarden\\rust_ext\\target\\release\\cw-daemon.exe sha256=2EE78746D809FC6C82991874D15005FC65B3627624BC1FB2E1570ED23341D57F",
+    "shared_runtime_usage": "无（CW_DAEMON_BIN 已剥离，未使用共享 runtime 二进制）"
+  },
+  "test_env": {
+    "cwd": "C:/git_work/cw-b1-iso/callwarden",
+    "python": "C:/Python314/python.exe (3.14.3)",
+    "CW_TEST_MODE": "1",
+    "PYTHONPATH": "C:/git_work/cw-b1-iso;C:/git_work/cw-b1-iso/callwarden/tests",
+    "pythonpath_rationale": "第二项仅为此文件 w3_live 三项在 --import-mode=importlib 下可导入 conftest 依赖的 tests/_w3_harness（importlib 模式不插入 tests/ 到 sys.path）；conftest.py 与 _w3_harness.py 零改动，真实进程未跳过",
+    "stripped_env": ["CW_DAEMON_BIN", "CALLWARDEN_HOME", "CALLWARDEN_WORKSPACE", "CALLWARDEN_DAEMON_ENDPOINT", "CW_DAEMON_ENDPOINT"],
+    "tokenslim_note": "tokenslim run python 默认解析到 workbuddy python 3.13.12（无 pytest），故 PATH 前置 C:/Python314；tokenslim 对该命令不做压缩（passthrough），日志为原始输出"
+  },
+  "fix": {
+    "entry": "_register_tools 内 tool_capture",
+    "before": "def tool_capture(name=None):",
+    "after": "def tool_capture(name=None, meta=None):（附注释；无 **kwargs，未知关键字仍 TypeError）",
+    "diff_file": "b1_candidate.diff"
+  },
+  "rounds": [
+    {
+      "round": "r0_first_fail",
+      "command": "tokenslim run python -m pytest tests/test_http_compat_read_cutover.py --import-mode=importlib",
+      "exit_code": 1,
+      "log": "r0_first_fail_tokenslim.log",
+      "summary": "首败复现：4 failed 3 passed 3 errors。4 failed 全部 TypeError: tool_capture() got an unexpected keyword argument 'meta'（tools_summary.py:221）；3 errors 为 w3_live 三项 setup 阶段 ModuleNotFoundError: _w3_harness（importlib 模式 sys.path 伪影，非本修复目标）"
+    },
+    {
+      "round": "r1_named_reverify",
+      "command": "tokenslim run python -m pytest <4 个指定用例逐名> --import-mode=importlib",
+      "exit_code": 0,
+      "log": "r1_named_reverify.log",
+      "summary": "修复后逐名复验：4 passed（test_all_tools_route_to_daemon[tools_summary]、test_no_daemon_rpc_pseudo_route、test_every_tool_uses_route_thin_shell、test_tool_fails_closed_without_daemon[tools_summary]）"
+    },
+    {
+      "round": "r2_INVALID",
+      "command": "（无效轮：Bash CWD 漂移导致在主仓运行，已废弃保留）",
+      "exit_code": 1,
+      "log": "r2_INVALID_cwd_drift_mainrepo.log",
+      "summary": "该轮在主仓 C:/git_work/callwarden 执行（收集主仓旧测试文件 + 主仓旧 daemon beddc215...），证据无效，仅作 CWD 漂移警示保留；有效轮均为显式 cd 隔离树后执行"
+    },
+    {
+      "round": "r3_full_file",
+      "command": "tokenslim run python -m pytest tests/test_http_compat_read_cutover.py --import-mode=importlib -s",
+      "exit_code": 0,
+      "log": "r3_full_file.log",
+      "summary": "全文件 10 passed（含 w3_live 三项真实进程）；harness 实测二进制 sha256=2EE78746...41D57F 与 A1 一致"
+    },
+    {
+      "round": "r4_frozen_exact",
+      "command": "tokenslim run python -m pytest tests/test_http_compat_read_cutover.py --import-mode=importlib（冻结命令原文，无 -s）",
+      "exit_code": 0,
+      "log": "r4_frozen_exact.log",
+      "summary": "10 passed"
+    },
+    {
+      "round": "r5_raw_direct",
+      "command": "C:/Python314/python.exe -u -m pytest tests/test_http_compat_read_cutover.py --import-mode=importlib（直跑权威原始输出）",
+      "exit_code": 0,
+      "log": "r5_raw_direct.log",
+      "summary": "10 passed"
+    },
+    {
+      "round": "r6_negative_injection",
+      "command": "C:/Python314/python.exe -u C:/git_work/cw-b1-iso/_work/b1_negative_injection.py（树外脚本）",
+      "exit_code": 0,
+      "log": "r6_negative_injection.log",
+      "summary": "9/9 PASS：签名=(name, meta) 无 VAR_KEYWORD；未知关键字 TypeError；name/meta 显式兼容；伪路由(_call_daemon_rpc/_get_daemon_client)注入被源码断言检出；非法 op_class 注入检出；回包不透传注入检出；真实两模块 31+19=50 条路由三元组全合法；daemon 缺失（HTTP 模式+空 manifest 目录）fail-closed 抛 E_HTTP_MANIFEST_MISSING，无 SQLite 回落"
+    }
+  ],
+  "set_difference": {
+    "before_fix": {
+      "failed": [
+        "TestToolsRouteViaThinShell::test_all_tools_route_to_daemon[tools_summary]",
+        "TestNoPseudoRoutes::test_no_daemon_rpc_pseudo_route",
+        "TestNoPseudoRoutes::test_every_tool_uses_route_thin_shell",
+        "TestFailClosedWithoutDaemon::test_tool_fails_closed_without_daemon[tools_summary]"
+      ],
+      "errors_w3_live_setup": [
+        "TestRealDaemonCompatRpcAlignment::test_compat_registered_method_has_route",
+        "TestRealDaemonCompatRpcAlignment::test_summary_pseudo_route_returns_method_not_found",
+        "TestRealDaemonCompatRpcAlignment::test_semantic_pseudo_route_returns_method_not_found"
+      ],
+      "passed": [
+        "TestToolsRouteViaThinShell::test_all_tools_route_to_daemon[tools_semantic]",
+        "TestNoPseudoRoutes::test_no_sqlite_fallback_in_module",
+        "TestFailClosedWithoutDaemon::test_tool_fails_closed_without_daemon[tools_semantic]"
+      ]
+    },
+    "after_fix": {
+      "failed": [],
+      "errors": [],
+      "passed_count": 10,
+      "note": "4 个目标 failed→passed；w3_live 三项 error→passed（经 PYTHONPATH 提供 tests 目录导入 _w3_harness，conftest 零改动，真实隔离 daemon 进程照常启动）"
+    }
+  },
+  "adjacent_defects": [],
+  "desensitization": "本清单与所有日志不含 lease token、凭据、mTLS 密钥明文；claim 回执仅含脱敏字段"
+}
