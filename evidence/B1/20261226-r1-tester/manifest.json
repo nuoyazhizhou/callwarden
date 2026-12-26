@@ -1,0 +1,86 @@
+{
+  "manifest_version": "cw-tester-manifest/v1",
+  "dispatch_id": "DSP-B1-FIX-20261226-01-TEST1",
+  "task": {
+    "task_id": "T-1798280087755-42563be8",
+    "step_id": "S-1798280238201-549cf244",
+    "task_contract_id": "TC-T-1798280087755-42563be8",
+    "contract_clause": "CT-01 B1 (contracts.md:353-367), AC-B1 条款 1-3"
+  },
+  "tester": {
+    "agent_id": "b1-tester",
+    "role": "tester",
+    "governance_identity": "none（只读验收，不 claim/report/verdict/handoff）"
+  },
+  "scope": "B1 修复卡同版独立验收：候选树逐名 4 用例 + 全文件 10 项复跑 + tester 自做三个负向（未知关键字 TypeError、伪路由注入检出、daemon 缺失 fail-closed）",
+  "conclusion": {
+    "overall": "pass",
+    "six_conditions": "①②③④⑤⑥ 全 PASS，AC-B1 条款 1-3 逐条满足，实红为零",
+    "summary": "同版复跑逐名 4/4、全文件 10/10（w3_live 三项真实进程实证）；tester 独立负向 5/5 PASS"
+  },
+  "code_baseline": {
+    "isolated_tree": "C:/git_work/cw-b1-iso/callwarden",
+    "candidate_head": "b0f78425712ee4cf9cd11af5ed39b732f3cf8d7f",
+    "base_commit": "020d8a49",
+    "candidate_file": "tests/test_http_compat_read_cutover.py",
+    "candidate_file_sha256": "4660086a0dcf74d2d074de2abd9ca0da17bc80163b9f50aaab92cf6a888a4558",
+    "diff": "+5/-1（tool_capture(name=None, meta=None)，无 **kwargs，白名单内唯一改动）"
+  },
+  "test_env": {
+    "cwd": "C:/git_work/cw-b1-iso/callwarden",
+    "python": "C:/Python314/python.exe (3.14.3, pytest 9.0.2)",
+    "CW_TEST_MODE": "1",
+    "PYTHONPATH": "C:/git_work/cw-b1-iso;C:/git_work/cw-b1-iso/callwarden/tests",
+    "stripped_env": ["CW_DAEMON_BIN", "CALLWARDEN_HOME", "CALLWARDEN_WORKSPACE", "CALLWARDEN_DAEMON_ENDPOINT", "CW_DAEMON_ENDPOINT", "CW_DAEMON_HTTP_ENDPOINT"],
+    "daemon_binary": "C:/git_work/cw-b1-iso/callwarden/rust_ext/target/release/cw-daemon.exe sha256=2ee78746d809fc6c82991874d15005fc65b3627624bc1fb2e1570ed23341d57f（t03 harness 实测一致）"
+  },
+  "artifacts": [
+    {
+      "path": "evidence/B1/20261226-r1-tester/t01_named_4cases.log",
+      "sha256": "7a9fb0ab81837e8cae7cd7501cdc1478c1e09e8c59a026602b0c152604b01acb",
+      "note": "逐名复跑：4 passed，exit 0"
+    },
+    {
+      "path": "evidence/B1/20261226-r1-tester/t02_full_file.log",
+      "sha256": "04bbd74512270a8e4b83476584912d5070135b4a6d6a551fd81b60927cf9a45b",
+      "note": "全文件复跑（冻结命令原文）：10 passed，exit 0"
+    },
+    {
+      "path": "evidence/B1/20261226-r1-tester/t03_full_file_verbose.log",
+      "sha256": "f72650a972b560a2eb65716812622c71d4f9abd700dc8fcb1c827093bb33031e",
+      "note": "-v -s 复跑：10 passed；harness 实测树内 cw-daemon.exe sha256 一致，w3_live 三项真实进程无跳过"
+    },
+    {
+      "path": "evidence/B1/20261226-r1-tester/t04_negative.log",
+      "sha256": "8f165ee0f45a7dce8315a210aecde69b699dbe121e5a5c7d98e86611aa5d1415",
+      "note": "tester 独立负向取证：5/5 PASS"
+    },
+    {
+      "path": "evidence/B1/20261226-r1-tester/scripts/tester_negative_checks.py",
+      "sha256": "ee46a96b6648cd88984d24055d10c241b6e86f67a3e9376491bcaf00e01c6234",
+      "note": "tester 独立负向脚本（逻辑独立重写，不依赖 executor/reviewer 脚本）"
+    },
+    {
+      "path": "evidence/B1/20261226-r1-tester/ac_b1.md",
+      "sha256": "3d995684c5b4c3fe4983278701a03b1fbbda3ec2e17c12a2b442cfe757a0dec1",
+      "note": "六条件逐条判定 + 证据指针"
+    },
+    {
+      "path": "evidence/B1/20261226-r1-tester/manifest.json",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "note": "本 manifest（普通文件，最后写）。自引用约定：sha256 字段保持 64 个零，验证者对文件原样 bytes 复算 sha256 即得本清单的 zero-filled 序列化哈希（自引用值）；落盘后再算会因字段非零而不同，属该约定本意（与 executor/reviewer 同约定）"
+    }
+  ],
+  "negative_cases": {
+    "neg1_unknown_keyword": "TypeError: tool_capture() got an unexpected keyword argument 'bogus_kw'（无 **kwargs 吞参）",
+    "neg2_pseudo_route_injection": "注入 _call_daemon_rpc 的 evil_tool 源码断言必命中；真实两模块全部工具体无伪路由符号",
+    "neg3_daemon_missing": "HTTP 模式 + 剥离端点环境 + 空 manifest 目录 → DaemonRemoteError code=E_HTTP_MANIFEST_MISSING，模块无 get_db 门面（无 SQLite 回落）"
+  },
+  "references": {
+    "executor_evidence": "evidence/B1/20261226-r1/manifest.json（sha256 71b5b709…，只读参考）",
+    "reviewer_evidence": "evidence/B1/20261226-r1-review/（verdict V-072ddeda… pass，只读参考）",
+    "adjacent_defect_out_of_scope": "tests/test_query_stats_rpc_http.py 12 failed（reviewer 定性白名单外，另立卡，非本卡范围）"
+  },
+  "redaction": "本清单与全部产物不含 lease token、凭据、mTLS 密钥明文",
+  "self_hash_convention": "sha256 over manifest bytes with the self-hash field zero-filled (64x0)"
+}

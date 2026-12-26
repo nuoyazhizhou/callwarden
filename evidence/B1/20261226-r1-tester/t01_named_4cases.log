@@ -1,0 +1,10 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.3, pytest-9.0.2, pluggy-1.6.0
+rootdir: C:\git_work\cw-b1-iso\callwarden
+configfile: pyproject.toml
+plugins: timeout-2.4.0, xdist-3.8.0, anyio-4.12.1
+collected 4 items
+
+tests\test_http_compat_read_cutover.py ....                              [100%]
+
+============================== 4 passed in 2.79s ==============================

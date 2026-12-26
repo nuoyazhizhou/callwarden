@@ -1,0 +1,12 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.3, pytest-9.0.2, pluggy-1.6.0
+rootdir: C:\git_work\cw-b1-iso\callwarden
+configfile: pyproject.toml
+plugins: timeout-2.4.0, xdist-3.8.0, anyio-4.12.1
+collected 10 items
+
+tests\test_http_compat_read_cutover.py .......[w3_harness] find_daemon_binary -> C:\git_work\cw-b1-iso\callwarden\rust_ext\target\release\cw-daemon.exe sha256=2EE78746D809FC6C82991874D15005FC65B3627624BC1FB2E1570ED23341D57F
+[w3_harness] find_daemon_binary -> C:\git_work\cw-b1-iso\callwarden\rust_ext\target\release\cw-daemon.exe sha256=2EE78746D809FC6C82991874D15005FC65B3627624BC1FB2E1570ED23341D57F
+...
+
+============================= 10 passed in 3.24s ==============================

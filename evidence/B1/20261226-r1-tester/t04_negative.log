@@ -1,0 +1,7 @@
+[PASS] neg1_signature: params=['name', 'meta'], VAR_KEYWORD=False
+[PASS] neg1_unknown_kw: TypeError: _register_tools.<locals>.tool_capture() got an unexpected keyword argument 'bogus_kw'
+[PASS] neg2_pseudo_route_injected_detected: 注入 _call_daemon_rpc 的 evil_tool 源码断言必命中（对照：真实工具源码无此符号）
+[PASS] neg2_real_modules_clean: 真实两模块全部工具体无伪路由符号
+[PASS] neg3_fail_closed: DaemonRemoteError code=E_HTTP_MANIFEST_MISSING, 无 get_db 门面=True
+
+==== tester 独立负向取证: 5/5 PASS ====
