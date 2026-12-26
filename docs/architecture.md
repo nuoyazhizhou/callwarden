@@ -965,17 +965,17 @@ Call Warden 在 C8 系列改造中确立了 **"subcommand 为主，--flag deprec
 
 ### 21 主分类设计
 
-Call Warden 把 87 个顶层 CLI 命令和 243 个 MCP 工具按功能聚合为 21 个主分类，CLI 与 MCP 共用同一套分类体系（[1]-[17] 同构对齐，[18]-[21] 为 CLI 独有运维面）。
+Call Warden 把 87 个顶层 CLI 命令和 258 个 MCP 工具按功能聚合为 21 个主分类，CLI 与 MCP 共用同一套分类体系（[1]-[17] 同构对齐，[18]-[21] 为 CLI 独有运维面）。
 
 | #   | 主分类                       | CLI 命令数 | MCP 工具数 |
 | --- | ---------------------------- | ---------- | ---------- |
-| 1   | **Workspace & Database**     | 6          | 16         |
+| 1   | **Workspace & Database**     | 6          | 26         |
 | 2   | **Query & Search**           | 13         | 24         |
 | 3   | **Call Chain Analysis**      | 13         | 14         |
 | 4   | **Code Health & Metrics**    | 11         | 12         |
-| 5   | **Task Orchestration**       | 1          | 36         |
+| 5   | **Task Orchestration**       | 1          | 40         |
 | 6   | **Agent Rule Memory**        | 1          | 11         |
-| 7   | **Audit & Bootstrap**        | 4          | 10         |
+| 7   | **Audit & Bootstrap**        | 4          | 11         |
 | 8   | **Git Integration**          | 2          | 6          |
 | 9   | **Semgrep & Defects**        | 6          | 18         |
 | 10  | **Coverage & Ownership**     | 9          | 19         |
@@ -992,6 +992,8 @@ Call Warden 把 87 个顶层 CLI 命令和 243 个 MCP 工具按功能聚合为 
 | 21  | **盲评实验**（CLI 独有）     | 1          | —          |
 
 > 详细子分类设计见 `cli/categories.py`（`COMMAND_CATEGORIES`）；MCP 工具分组明细见 `server/tools/_categories.py`（`TOOL_CATEGORIES`）。
+
+> 观察项（2026-12-25 实测对齐，OBS003-F1）：MCP 工具数已与 `server/tools/_categories.py`（`TOOL_CATEGORIES` 逐分类实测）及 `server/tools/*.py` 的 AST `@mcp.tool()` 实测数三方对齐（声明 = 分类表合计 = 代码实测 = 258）；CLI 侧本段声明的 87 个顶层命令与上表 CLI 列逐行求和 85 之间存在 2 个历史漂移，按观察项如实登记、不强行对齐（以 `cli/categories.py` 实测为准另行收口）。计数门禁见 `tests/test_architecture_doc.py`。
 
 ### 迁移时间线（三阶段）
 
@@ -1012,9 +1014,9 @@ Call Warden 把 87 个顶层 CLI 命令和 243 个 MCP 工具按功能聚合为 
 
 | 工作项                   | 状态 | 说明                                                                         |
 | ------------------------ | ---- | ---------------------------------------------------------------------------- |
-| MCP 工具命名审计         | ✅    | 243 个 `@mcp.tool()` 全量审计，结论：无严重不一致                              |
+| MCP 工具命名审计         | ✅    | 258 个 `@mcp.tool()` 全量审计，结论：无严重不一致                              |
 | 功能分类分组注释         | ✅    | `server/mcp_server.py` 中用统一注释格式标注每个分类起点                      |
-| CLI↔MCP 映射对照表       | ✅    | `docs/mcp_tools.md` 末尾添加 153 条有 CLI 入口的 CLI↔MCP 命名映射（另 90 条 MCP 专属） |
+| CLI↔MCP 映射对照表       | ✅    | `docs/mcp_tools.md` 末尾添加 164 条有 CLI 入口的 CLI↔MCP 命名映射（另 94 条 MCP 专属） |
 | CLI 命令参考分类重构     | ✅    | `docs/cli_reference.md` 开头概览表替换为功能分类                             |
 | MCP 工具参考分类重组     | ✅    | `docs/mcp_tools.md` 开头概览表替换为功能分类                                 |
 | 架构规范文档化           | ✅    | 本节（architecture.md 命令风格统一规范）                                     |
@@ -1043,14 +1045,14 @@ Call Warden 把 87 个顶层 CLI 命令和 243 个 MCP 工具按功能聚合为 
 
 #### 2. 不重命名 MCP 工具
 
-**决策**：243 个 MCP 工具的命名保持不变，仅审计和归档。
+**决策**：258 个 MCP 工具的命名保持不变，仅审计和归档。
 
 **理由**：
 - MCP 工具名是 Agent 集成的稳定接口，重命名会破坏已部署的 Agent workflow
 - 现有命名前缀（`get_` / `list_` / `find_` / `task_` / `gc_` / `rule_` 等）基本符合约定
 - 部分工具名（如 `blast_radius` / `who_to_ask` / `bootstrap_status`）使用业务领域术语而非动词前缀，但已成为稳定接口
 
-**实现**：在 `server/mcp_server.py` 中添加 17 分类分组注释（`# === [N] <Category> ===`），不修改任何 `@mcp.tool()` 注册。当前分组真相源为 `server/tools/_categories.py`（17 分类，243 工具）。
+**实现**：在 `server/mcp_server.py` 中添加 17 分类分组注释（`# === [N] <Category> ===`），不修改任何 `@mcp.tool()` 注册。当前分组真相源为 `server/tools/_categories.py`（17 分类，258 工具）。
 
 #### 3. subcommand 与 `--flag` 并存
 
@@ -1570,6 +1572,6 @@ CLI 与 MCP 都是**薄适配层**，只做参数解析/校验、RPC 调用和�
 
 ## 下一步
 
-- [MCP 工具参考](mcp_tools.md)：243 个工具详情
+- [MCP 工具参考](mcp_tools.md)：258 个工具详情
 - [CLI 命令参考](cli_reference.md)：87 个顶层命令详情
 - [部署指南](deployment.md)：Docker 部署与升级

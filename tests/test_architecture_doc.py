@@ -12,12 +12,13 @@ OBS-003（T-1797347832876-cc6ef220）恢复严格文档验收。
   callwarden.db.db 运行时）；章节/表格缺失、重复、声明数与行数不符、
   同数错名、重复或漏项一律失败，禁止静默跳过
 - 关键表分组章节齐全（v14/v16/v17/v19/v20/v21/v22/v23/v25）
-- MCP 工具数与文档声称的数量一致
+- MCP 工具数：文档声明 ↔ 21 主分类表 ↔ 代码 AST 实测三方一致（OBS003-F1）
 """
 
 import ast
 import os
 import re
+import sys
 
 import pytest
 
@@ -37,6 +38,12 @@ ABI_CONTRACT_RS = os.path.normpath(
 
 # db/db.py 路径（CodeGraphDB 直接基类的 AST 权威源）
 DB_PY = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "db", "db.py"))
+
+# server/tools 目录与分类真相源路径（MCP 工具数 AST 实测权威源，OBS003-F1）
+SERVER_TOOLS_DIR = os.path.normpath(
+    os.path.join(os.path.dirname(__file__), "..", "server", "tools")
+)
+CATEGORIES_PY = os.path.join(SERVER_TOOLS_DIR, "_categories.py")
 
 
 def _read_arch_doc():
@@ -430,20 +437,24 @@ def test_doc_has_all_table_group_sections():
 
 
 # ---------------------------------------------------------------------------
-# MCP 工具数结构化声明比对（OBS003-R1 后续）
+# MCP 工具数结构化声明比对 + 代码实测比对（OBS003-R1 后续；OBS003-F1 本卡收口）
 # ---------------------------------------------------------------------------
-# 观察事实（不在本卡单文件白名单内修复）：server/mcp_server.py 的 @mcp.tool()
-# 计数为 0（工具已迁移到 server/tools/*.py，AST 精确统计为 257，与
-# tests/test_category_source.py::test_mcp_tool_count_257 及 docs/mcp_tools.md
-# 一致）；docs/architecture.md 的 5 处声明与 21 主分类表仍为 243（14 个工具的
-# 历史漂移）。另观察到主分类段落声明 87 个顶层 CLI 命令，而表格 CLI 列逐行求和为 85
-# （本卡目标仅针对 MCP 工具数，CLI 漂移同样作为观察事实记录）。
-# 本用例在冻结白名单内把原来的弱存在性数字检查
-# （仅判断数字字符串是否出现在文档任意位置）强化为严格结构化声明比对：定位主分类段落的
-# MCP 工具数声明行与 21 行分类表，逐项精确比对（声明值 ↔ 表格 MCP 列求和、
-# 主分类数 ↔ 标题/行数、全部 5 处 MCP 工具数声明互相一致）。
-# 声明缺失、任一数字矛盾、表格单元格突变、行数/行号异常一律 AssertionError；
-# 不静默跳过、不因 243 vs 257 漂移而放宽断言（漂移作为独立观察另立文档修复卡）。
+# 演进：OBS003-R1 后续把弱存在性数字检查强化为文档内部自洽的结构化声明比对
+# （声明值 ↔ 表格 MCP 列求和、主分类数 ↔ 标题/行数、全部 5 处 MCP 工具数声明
+# 互相一致），当时 docs/architecture.md 仍为 243 而代码 AST 实测 257，漂移按
+# 观察记录另立文档修复卡。本卡（OBS003-F1 遗留）已把文档对齐到实测值 258，并把
+# 断言再加严一层「文档 ↔ 代码」比对：
+# 1) 文档内部自洽（原有）：全部 5 处声明 + 21 主分类表精确一致；
+# 2) 文档 ↔ 代码：声明总数 == server/tools/*.py AST @mcp.tool() 实测数
+#    （新增工具漏改文档在此拦截——正是 OBS003-F1 的漂移形态）；
+# 3) 逐分类：主分类表 [1]-[17] 行 MCP 工具数按分类标题绑定
+#    server/tools/_categories.py TOOL_CATEGORIES 逐项实测数；[18]-[21] CLI
+#    独有行 MCP 列必须为 "—"。
+# 声明缺失、任一数字矛盾、表格单元格突变、行数/行号异常、文档漂移、分类错位
+# 一律 AssertionError；不静默跳过、不放宽断言。
+# 遗留观察（不在本卡白名单内修复）：主分类段落声明 87 个顶层 CLI 命令，而表格
+# CLI 列逐行求和为 85（CLI 漂移按观察项登记，不强行对齐）；docs/mcp_tools.md
+# 概览仍写 257 个工具（本卡白名单仅 architecture.md + 本测试文件）。
 
 # "### 21 主分类设计" 标题
 _MAIN_CATEGORY_HEADING_RE = re.compile(r"^###\s+(\d+)\s+主分类设计\s*$", re.MULTILINE)
@@ -542,16 +553,119 @@ def _parse_mcp_tool_count_declarations(text):
     return declared_cli, declared_mcp, declared_categories, cli_sum, mcp_sum, rows
 
 
-def _assert_doc_mcp_tool_count_consistent(text):
-    """严格结构化声明比对：所有工具数声明与主分类表精确自洽。
+def _is_mcp_tool_decorator(dec):
+    """判定装饰器是否为 @mcp.tool / @mcp.tool(...)（限定 mcp.tool 属性链）。"""
+    if isinstance(dec, ast.Attribute):
+        return (
+            dec.attr == "tool"
+            and isinstance(dec.value, ast.Name)
+            and dec.value.id == "mcp"
+        )
+    if isinstance(dec, ast.Call) and isinstance(dec.func, ast.Attribute):
+        return (
+            dec.func.attr == "tool"
+            and isinstance(dec.func.value, ast.Name)
+            and dec.func.value.id == "mcp"
+        )
+    return False
 
-    返回已核实的结构化工具数；任意声明缺失/矛盾、表格突变一律 AssertionError。
+
+def _ast_mcp_tool_count():
+    """AST 静态统计 server/tools/*.py 全部 @mcp.tool() 注册数（不导入运行时）。
+
+    覆盖 @mcp.tool() 与 @mcp.tool(meta=...) 两种形态；唯一权威为磁盘源码，
+    不依赖 mcp 包安装与 FastMCP 装配。
+    """
+    total = 0
+    for name in sorted(os.listdir(SERVER_TOOLS_DIR)):
+        if not name.endswith(".py"):
+            continue
+        path = os.path.join(SERVER_TOOLS_DIR, name)
+        with open(path, encoding="utf-8") as f:
+            tree = ast.parse(f.read(), filename=path)
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                total += sum(
+                    1 for d in node.decorator_list if _is_mcp_tool_decorator(d)
+                )
+    return total
+
+
+def _tool_category_counts():
+    """按文件路径加载 server/tools/_categories.py，返回 [(key, title, tool_count)]。
+
+    不经 server.tools 包导入（其 __init__ 依赖 FastMCP 运行时），仅加载该
+    纯数据模块；dataclass 处理要求模块先注册进 sys.modules。
+    """
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "_cw_arch_doc_tool_categories", CATEGORIES_PY
+    )
+    assert spec is not None and spec.loader is not None, (
+        f"无法加载分类真相源: {CATEGORIES_PY}"
+    )
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    try:
+        spec.loader.exec_module(mod)
+    finally:
+        sys.modules.pop(spec.name, None)
+    return [(cat.key, cat.title, len(cat.tools)) for cat in mod.TOOL_CATEGORIES]
+
+
+def _assert_doc_mcp_tool_count_consistent(text, ast_count=None, category_counts=None):
+    """严格结构化声明比对 + 代码实测比对：文档声明与代码 AST 双重门禁。
+
+    1) 文档内部自洽（原有）：所有工具数声明与主分类表精确一致；
+    2) 文档 ↔ 代码：声明总数 == server/tools/*.py AST @mcp.tool() 实测数
+       （文档漂移在此拦截；ast_count 供负向样例注入模拟代码侧变化）；
+    3) 逐分类：主分类表 [1]-[17] 行 MCP 工具数按分类标题绑定
+       TOOL_CATEGORIES 逐项实测数（标题不符/重复/漏分类即失败）；
+       [18]-[21] CLI 独有行 MCP 列必须为 "—"（category_counts 供负向样例注入）。
+
+    返回已核实的声明总数；任意声明缺失/矛盾、表格突变、文档漂移一律
+    AssertionError。
     """
     _, declared_mcp, _, _, mcp_sum, rows = _parse_mcp_tool_count_declarations(text)
     assert declared_mcp > 0, f"文档声明的 MCP 工具数必须为正数，实际 {declared_mcp}"
     assert sum(r[3] for r in rows) == mcp_sum == declared_mcp, (
         f"结构化表格 MCP 工具列求和 {mcp_sum} 与声明 {declared_mcp} 不一致"
     )
+    # 2) 文档 ↔ 代码 AST 实测（文档漂移必报错）
+    if ast_count is None:
+        ast_count = _ast_mcp_tool_count()
+    assert declared_mcp == ast_count, (
+        f"文档声明 {declared_mcp} 个 MCP 工具，与 server/tools/*.py AST "
+        f"@mcp.tool() 实测 {ast_count} 不一致（文档漂移，禁止用放宽断言掩盖）"
+    )
+    # 3) 逐分类双对齐（按分类标题绑定，防错位/漏项）
+    if category_counts is None:
+        category_counts = _tool_category_counts()
+    by_title = {title: (key, count) for key, title, count in category_counts}
+    assert len(by_title) == len(category_counts), "TOOL_CATEGORIES 分类标题重复"
+    doc_rows = rows[: len(category_counts)]
+    cli_only_rows = rows[len(category_counts):]
+    seen = set()
+    for num, title, _cli, mcp_count in doc_rows:
+        clean = title.strip().strip("*").strip()
+        assert clean in by_title, (
+            f"主分类表第 {num} 行分类 {clean!r} 在 TOOL_CATEGORIES 中不存在"
+        )
+        assert clean not in seen, f"主分类表分类 {clean!r} 重复"
+        seen.add(clean)
+        key, expected = by_title[clean]
+        assert mcp_count == expected, (
+            f"主分类表第 {num} 行 {clean} MCP 工具数为 {mcp_count}，"
+            f"与 TOOL_CATEGORIES[{key}] 实测 {expected} 不一致"
+        )
+    missing = [t for _, t, _ in category_counts if t not in seen]
+    assert not missing, f"主分类表缺少 TOOL_CATEGORIES 分类: {missing}"
+    for num, title, _cli, mcp_count in cli_only_rows:
+        assert mcp_count == 0, (
+            f"主分类表第 {num} 行 {title} 为 CLI 独有分类，MCP 列应为 '—'，"
+            f"实际 {mcp_count}"
+        )
     return declared_mcp
 
 
@@ -639,6 +753,85 @@ def test_doc_mcp_tool_count_rejects_table_cell_mutation():
     dup_num_row = "| " + " | ".join([cells1[0]] + cells2[1:]) + " |"
     with pytest.raises(AssertionError):
         _assert_doc_mcp_tool_count_consistent(real.replace(row2, dup_num_row, 1))
+
+
+def test_doc_mcp_tool_count_matches_code_actual():
+    """文档 MCP 工具数与代码 AST 实测、TOOL_CATEGORIES 逐分类三方双对齐（OBS003-F1）。
+
+    历史：docs/architecture.md 曾滞后在 243，而 server/tools/*.py AST 实测
+    257/258，旧断言只校验文档内部自洽，漂移无人发现（OBS003-R1-FOLLOWUP 遗留
+    F1）。现文档已对齐 258，且本断言把「文档声明 == 分类表合计 == AST 实测」与
+    「逐分类 == TOOL_CATEGORIES 实测」固化为门禁：未来新增工具漏改文档时本用例
+    必须失败，而不是靠人工发现。
+    """
+    text = _read_arch_doc()
+    declared = _assert_doc_mcp_tool_count_consistent(text)
+    ast_count = _ast_mcp_tool_count()
+    category_counts = _tool_category_counts()
+    assert declared == ast_count == sum(n for _, _, n in category_counts), (
+        f"三方总数不一致：文档声明 {declared} / AST 实测 {ast_count} / "
+        f"TOOL_CATEGORIES 合计 {sum(n for _, _, n in category_counts)}"
+    )
+
+
+def test_doc_mcp_tool_count_rejects_ast_drift():
+    """负向样例：文档自洽但代码 AST 实测前进（新增工具漏改文档）时必须报错。
+
+    生产漂移形态（OBS003-F1）：代码新增工具后文档停在旧数，文档内部自洽未被
+    破坏——只有「文档 ↔ 代码」比对能拦截。用 ast_count 注入模拟代码侧 +1，
+    断言失败信息必须来自 AST 比对而非内部自洽。
+    """
+    real = _read_arch_doc()
+    declared = _assert_doc_mcp_tool_count_consistent(real)  # 正向先过
+    with pytest.raises(AssertionError) as exc_info:
+        _assert_doc_mcp_tool_count_consistent(real, ast_count=declared + 1)
+    assert "AST" in str(exc_info.value), (
+        f"失败应来自文档↔代码 AST 比对，实际: {exc_info.value}"
+    )
+
+
+def test_doc_mcp_tool_count_rejects_category_drift():
+    """负向样例：某分类实测数变化而文档表格未跟（逐分类漂移）时必须报错。"""
+    real = _read_arch_doc()
+    category_counts = _tool_category_counts()
+    _assert_doc_mcp_tool_count_consistent(real)  # 正向先过
+    drifted = list(category_counts)
+    key0, title0, count0 = drifted[0]
+    drifted[0] = (key0, title0, count0 + 1)
+    with pytest.raises(AssertionError) as exc_info:
+        _assert_doc_mcp_tool_count_consistent(real, category_counts=drifted)
+    assert "TOOL_CATEGORIES" in str(exc_info.value), (
+        f"失败应来自逐分类比对，实际: {exc_info.value}"
+    )
+
+
+def test_doc_mcp_tool_count_rejects_category_cell_mutation():
+    """负向样例：真实文档文本的分类单元格此消彼长（总数不变）时必须报错。
+
+    行 1 +1、行 2 -1：声明与表格求和保持 258、AST 比对也通过，只有逐分类
+    绑定比对能拦截——证明逐分类断言不是总数比对的换皮。
+    """
+    real = _read_arch_doc()
+    _, _, _, _, _, rows = _parse_mcp_tool_count_declarations(real)
+    _, table_lines = _category_table_lines(real)
+    assert len(rows) >= 2, "负样例构造失败：分类表数据行不足"
+    row1, row2 = table_lines[2], table_lines[3]
+    cells1 = [c.strip() for c in row1.strip().strip("|").split("|")]
+    cells2 = [c.strip() for c in row2.strip().strip("|").split("|")]
+    assert len(cells1) == 4 and len(cells2) == 4, "负样例构造失败：单元格数异常"
+    up1 = "| " + " | ".join(
+        [cells1[0], cells1[1], cells1[2], str(rows[0][3] + 1)]
+    ) + " |"
+    down2 = "| " + " | ".join(
+        [cells2[0], cells2[1], cells2[2], str(rows[1][3] - 1)]
+    ) + " |"
+    mutated = real.replace(row1, up1, 1).replace(row2, down2, 1)
+    assert mutated != real, "负样例构造失败：未定位到分类表前两行"
+    with pytest.raises(AssertionError) as exc_info:
+        _assert_doc_mcp_tool_count_consistent(mutated)
+    assert "TOOL_CATEGORIES" in str(exc_info.value), (
+        f"失败应来自逐分类比对，实际: {exc_info.value}"
+    )
 
 
 def test_doc_archived_files_documented():
