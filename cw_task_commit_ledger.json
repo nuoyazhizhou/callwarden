@@ -7611,4 +7611,21 @@
     "evidence_path": "evidence/T-1797300767880-a0067788/v1/manifest.json",
     "evidence_sha256": "2b2c545094c2f3dd5929fd833b9918499c9b538cddf49ff525fe86dda6c9ac5e"
   }
+,
+  "t179828008775542563be8_b0f78425":   {
+    "task_id": "T-1798280087755-42563be8",
+    "step_id": "S-1798280238201-549cf244",
+    "commit_id": "b0f78425712ee4cf9cd11af5ed39b732f3cf8d7f",
+    "base_commit": "020d8a49ca5f713ec5c204a9f9d7569d9194bd6c",
+    "scope": "tests/test_http_compat_read_cutover.py（_register_tools 内 tool_capture 显式兼容 name 与 meta，无 **kwargs；白名单外零源码改动，5 insertions/1 deletion）",
+    "status": "isolated_candidate_not_merged",
+    "candidate_tree": "C:/git_work/cw-b1-iso/callwarden (detached @ 020d8a49)",
+    "report_request_id": "req-d56a20842bd8",
+    "snapshot_id": "88e9c60e18a93d75",
+    "evidence_sha256": "71b5b709b775d4f544d2a323163e9ae040c831b1550ceaec75f33dfe82f316e5",
+    "evidence_path": "evidence/B1/20261226-r1/manifest.json",
+    "note": "仅交付隔离候选及证据：不合并/不推送/不部署/不作共享刷新。冻结命令 tokenslim run python -m pytest tests/test_http_compat_read_cutover.py --import-mode=importlib 全文件 10 passed（含 w3_live 三项真实隔离 daemon，实测二进制 sha256=2ee78746...41d57f 与 A1 一致）；逐名复验 4/4 passed；负向注入 9/9 PASS（未知关键字拒绝/伪路由/错误路由注入检出/daemon 缺失 fail-closed E_HTTP_MANIFEST_MISSING，无 SQLite 回落）。r2 轮因 Bash CWD 漂移误在主仓执行已作废留痕（r2_INVALID_cwd_drift_mainrepo.log），有效轮均显式 cd 隔离树。",
+    "recorded_by": "wb-exec-b1-42563be8-r1（executor，独立会话）",
+    "recorded_at": "2026-12-26"
+  }
 }
