@@ -1,0 +1,158 @@
+{
+  "task_id": "T-1797300767880-a0067788",
+  "step_id": "S-1797300767903-a165c96c",
+  "checks": {
+    "a1.lifecycle_workflow": {
+      "pass": true,
+      "detail": "review/adjudication_pending"
+    },
+    "a2.ready_adjudicate": {
+      "pass": true,
+      "detail": "READY/ADJUDICATE/adjudicate_current_verdict"
+    },
+    "a3.review_passed_verdict": {
+      "pass": true,
+      "detail": "{\"state\": \"passed\", \"verdict_id\": \"V-eee76526db5427abe8ddc639\", \"findings_count\": 3}"
+    },
+    "a4.authorization_split": {
+      "pass": true,
+      "detail": "{\"acting_role\": \"adjudicator\", \"lease_role\": \"reviewer\", \"lease_required\": true, \"fencing_required\": true, \"different_agent_instance_from\": [], \"different_session_from\": []}"
+    },
+    "a5.task_contract": {
+      "pass": true,
+      "detail": "{\"id\": \"TC-T-1797300767880-a0067788\", \"revision\": 1, \"hash\": \"sha256:06857044dabf6e00919ea17e8b172b95045db304cd805b9fb9ce5e8f7cc17193\"}"
+    },
+    "a6.role_contract": {
+      "pass": true,
+      "detail": "{\"id\": \"rcl-T-1797300767880-a0067788-adjudicator\", \"revision_id\": \"rcr-T-1797300767880-a0067788-adjudicator-r1\", \"revision\": 1, \"hash\": \"sha256:3a0004bbdd458b688bad1b9efaae0bd612c7c5dfa2d5ad2a0cc8457da6b21b25\", \"skill_id\": \"none\", \"prompt_template_id\": \"cw.aprime.adjudicator.startup.v1\"}"
+    },
+    "a7.inbound_handoff": {
+      "pass": true,
+      "detail": "{\"handoff_event_id\": \"he-fef5c71eb9c9a4934d212925\", \"from_role\": \"reviewer\", \"outcome\": \"reviewer_pass\", \"request_id\": \"rq-t1797300767880-ho-rev-handoff-2\", \"step_id\": \"S-1797300767903-a165c96c\", \"matches_current_routing\": true}"
+    },
+    "a8.no_blockers": {
+      "pass": true,
+      "detail": "blocking_conditions=[] blocking_reasons=[]"
+    },
+    "b1.progress_1_of_1": {
+      "pass": true,
+      "detail": "Progress: 1/1"
+    },
+    "b2.single_step_done": {
+      "pass": true,
+      "detail": "[[\"0\", \"done\", \"handoff\"]]"
+    },
+    "b3.no_pending_blocked_failed": {
+      "pass": true,
+      "detail": "bad_states=[]"
+    },
+    "c1.register_receipts_consistent": {
+      "pass": true,
+      "detail": "[\"inst-wb-adj-t1797300767880-ho-r1-20261226\", \"sess-wb-adj-t1797300767880-ho-r1-20261226-25da\"]"
+    },
+    "c2.instances_all_different": {
+      "pass": true,
+      "detail": "{\"executor\": \"inst-wb-exec-t1797300767880-ho-r1-20261226\", \"reviewer\": \"inst-wb-rev-t1797300767880-ho-r1-20261226\", \"adjudicator\": \"inst-wb-adj-t1797300767880-ho-r1-20261226\"}"
+    },
+    "c3.sessions_all_different": {
+      "pass": true,
+      "detail": "{\"executor\": \"sess-wb-exec-t1797300767880-ho-r1-20261226-h0a1\", \"reviewer\": \"sess-wb-rev-t1797300767880-ho-r1-20261226-c7d2\", \"adjudicator\": \"sess-wb-adj-t1797300767880-ho-r1-20261226-25da\"}"
+    },
+    "c4.daemon_events_match_evidence": {
+      "pass": true,
+      "detail": "exec=sess-wb-exec-t1797300767880-ho-r1-20261226-h0a1 rev=sess-wb-rev-t1797300767880-ho-r1-20261226-c7d2 adj=sess-wb-adj-t1797300767880-ho-r1-20261226-25da"
+    },
+    "c5.adjudicator_session_not_in_prior_events": {
+      "pass": true,
+      "detail": "adjudicator session absent from all prior 15 events"
+    },
+    "d1.r40_verdict_matches_projection": {
+      "pass": true,
+      "detail": "{\"verdict_id\": \"V-eee76526db5427abe8ddc639\", \"overall\": \"pass\", \"findings_count\": 3, \"task_event_id\": 25542, \"request_id\": \"rq-t1797300767880-ho-rev-verdict-1\"}"
+    },
+    "d2.r40_handoff_success_event": {
+      "pass": true,
+      "detail": "{\"event_id\": 25544, \"request_id\": \"rq-t1797300767880-ho-rev-handoff-2\"}"
+    },
+    "d3.r40_handoff_fields_match_daemon_event": {
+      "pass": true,
+      "detail": "evidence_path=evidence/T-1797300767880-a0067788/r1-20261226/review/r90_evidence_manifest.json"
+    },
+    "d4.reviewer_lease_released_receipt": {
+      "pass": true,
+      "detail": "{\"lease_id\": \"L-bbd471329d4c475b\", \"fencing_counter\": 4, \"status\": \"released\", \"released_at\": 1798283557.0}"
+    },
+    "d5.r90_manifest_sha256": {
+      "pass": true,
+      "detail": "sha256=87a1aff1204484fb5d7ce361b63abad011b16c4ae3240279d2313fe5887cfe01"
+    },
+    "d6.r90_files_recompute": {
+      "pass": true,
+      "detail": "11 files checked, mismatches=[]"
+    },
+    "d7.whitelist_373aff41": {
+      "pass": true,
+      "detail": "12 files, outside=[]"
+    },
+    "d7.whitelist_30af7ca3": {
+      "pass": true,
+      "detail": "4 files, outside=[]"
+    },
+    "e1.executor_manifest_sha256": {
+      "pass": true,
+      "detail": "sha256=7265a388bb95a7e66bac6565f7789f451f4a49031a68cd2f8f4f3177b6d1862d"
+    },
+    "e2.executor_files_recompute": {
+      "pass": true,
+      "detail": "7 files checked, mismatches=[]"
+    },
+    "e3.executor_handoff_event_evidence": {
+      "pass": true,
+      "detail": "event 25541 evidence_hash=7265a388bb95a7e6…"
+    },
+    "f1.lease_status_released": {
+      "pass": true,
+      "detail": "{\"lease_id\": \"L-bbd471329d4c475b\", \"role\": \"reviewer\", \"status\": \"released\", \"fencing_counter\": 4}"
+    },
+    "f2.executor_lease_released_record": {
+      "pass": true,
+      "detail": "{\"lease_id\": \"L-61eb8dcd39b87b60\", \"task_id\": \"T-1797300767880-a0067788\", \"role\": \"executor\", \"fencing_counter\": 1, \"released_at\": 1798281770.0, \"status\": \"released\"}"
+    },
+    "f3.no_active_lease_blocking": {
+      "pass": true,
+      "detail": "projection blocking_conditions empty (an active lease would surface as blocking condition)"
+    },
+    "g1.three_findings": {
+      "pass": true,
+      "detail": "[\"warn\", \"info\", \"info\"]"
+    },
+    "g2.severities_non_blocking": {
+      "pass": true,
+      "detail": "[\"warn\", \"info\", \"info\"]"
+    }
+  },
+  "findings_assessment": [
+    {
+      "index": 1,
+      "severity": "warn",
+      "subject": "owner_route=executor | 台账 e144eb8f 条目 evidence_path 与 evidence_sha256 不对应（suggestion，非阻断）",
+      "adjudicator_rationale": "台账 side-record 元数据瑕疵：daemon 权威绑定（task_events 25541 evidence_path=evidence/T-.../v1/manifest.json 且 evidence_hash=7265a388… 与 manifest 实际复算一致）正确，仅 cw_task_commit_led.json 条目 evidence_sha256 误填 handoff-receipt.md 哈希；证据链权威绑定不受影响，非阻断。",
+      "blocking": false
+    },
+    {
+      "index": 2,
+      "severity": "info",
+      "subject": "owner_route=executor | raw/05 lease.acquire 请求 role=implementer 与响应 role=executor 不一致（nit，非阻断）",
+      "adjudicator_rationale": "raw/05 记录的 lease 请求 role=implementer 与响应 role=executor 不一致已由 Executor 如实记录；daemon 权威事件（25533-25541）与 addendum lease_release 显示租约完整走完 acquire→claim→report→handoff→release 且 role=executor，无治理影响，非阻断。",
+      "blocking": false
+    },
+    {
+      "index": 3,
+      "severity": "info",
+      "subject": "owner_route=planner | 交接单文档自带事实陈旧（runtime hash/master HEAD/skill_id 三处 stale），建议交接模板固定加现场复读条款（nit，非阻断）",
+      "adjudicator_rationale": "交接单三处 stale fact（runtime hash/master HEAD/skill_id）已被 Executor 逐条标注并以 daemon 实测为准（handoff-receipt.md §2 对照表 #8、补充 stale facts 节、raw/05 E_CONTRACT_SKILL_MISMATCH resolution），未造成后果；属交接模板改进建议（owner_route=planner），非阻断。",
+      "blocking": false
+    }
+  ],
+  "conclusion": "ALL CHECKS PASSED — gates satisfied for adjudicator_accepted"
+}

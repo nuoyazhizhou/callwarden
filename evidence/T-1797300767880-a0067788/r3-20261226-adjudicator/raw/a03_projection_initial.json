@@ -1,0 +1,149 @@
+rc=0
+{
+  "task_id": "T-1797300767880-a0067788",
+  "lifecycle_status": "review",
+  "workflow_status": "adjudication_pending",
+  "current_role": "adjudicator",
+  "next_role": "adjudicator",
+  "next_action": "adjudicate_current_verdict",
+  "review": {
+    "state": "passed",
+    "verdict_id": "V-eee76526db5427abe8ddc639",
+    "findings_count": 3
+  },
+  "decision": "READY",
+  "action": "ADJUDICATE",
+  "required_role": "adjudicator",
+  "step_id": null,
+  "task_contract": {
+    "id": "TC-T-1797300767880-a0067788",
+    "revision": 1,
+    "hash": "sha256:06857044dabf6e00919ea17e8b172b95045db304cd805b9fb9ce5e8f7cc17193"
+  },
+  "role_contract": {
+    "id": "rcl-T-1797300767880-a0067788-adjudicator",
+    "revision_id": "rcr-T-1797300767880-a0067788-adjudicator-r1",
+    "revision": 1,
+    "hash": "sha256:3a0004bbdd458b688bad1b9efaae0bd612c7c5dfa2d5ad2a0cc8457da6b21b25",
+    "canonicalization_version": "role-contract-c14n/v1",
+    "canonicalization_rules_hash": "sha256:59ad755be8740794624c927294f95515d2b17790ffc21b58f6d9cf7155ff188d",
+    "skill_id": "none",
+    "skill_version": "",
+    "prompt_template_id": "cw.aprime.adjudicator.startup.v1",
+    "handoff_to": "complete"
+  },
+  "authorization": {
+    "acting_role": "adjudicator",
+    "lease_role": "reviewer",
+    "lease_required": true,
+    "fencing_required": true,
+    "different_agent_instance_from": [],
+    "different_session_from": []
+  },
+  "allowed_paths": [
+    "final review and protected task finalization within daemon authority"
+  ],
+  "forbidden_paths": [
+    "production edits; local SQLite fallback; status forgery"
+  ],
+  "eligibility": {
+    "verdict": "passed",
+    "evidence_gate": "not_evaluated",
+    "snapshot": "not_evaluated",
+    "mutation_recheck_required": true
+  },
+  "blocking_conditions": [],
+  "blocking_reasons": [],
+  "prerequisites": [],
+  "revision_hint": null,
+  "routing": {
+    "origin_kind": "system_evaluator",
+    "next_role": "adjudicator",
+    "next_action": "adjudicate_current_verdict",
+    "reason": [
+      "reviewer 有效 verdict 为 PASS，交独立 Adjudicator 裁决（不等于 apply/close）"
+    ]
+  },
+  "next_session": {
+    "role": "adjudicator",
+    "task_id": "T-1797300767880-a0067788",
+    "step_id": null,
+    "must_be_new_session": true
+  },
+  "source": {
+    "task_status": "review",
+    "task_contract_hash": "sha256:06857044dabf6e00919ea17e8b172b95045db304cd805b9fb9ce5e8f7cc17193",
+    "role_contract_hash": "sha256:3a0004bbdd458b688bad1b9efaae0bd612c7c5dfa2d5ad2a0cc8457da6b21b25",
+    "evaluated_at": "1798284049.385268"
+  },
+  "inbound_handoff": {
+    "handoff_event_id": "he-fef5c71eb9c9a4934d212925",
+    "from_role": "reviewer",
+    "target_role": "adjudicator",
+    "outcome": "reviewer_pass",
+    "reason": "CG-D3-HO 交接接收核验独立盲审 PASS：7/7 任务状态与交接单一致（Parent 27→28/52 为本卡 step#0 report 置 done 的可解释漂移）；runtime SHA-256 独立重算 1BF94690…BFD3B3 与 PID 18372 进程二进制一致（交接单 6389EC4E… 为 stale fact）；manifest sha256 两树复算均 7265a388…、7 文件逐一匹配；5 提交仅白名单路径、14 个脏文件未吸入；capture-diff scan 7 quality pass 0 findings；E_TASK_WORKSPACE_UNBOUND 精确复现无写入；token 脱敏无泄漏。四处偏差（skill_id=none 冻结合同、空 changes 设计内、request_id 去重恢复、canonical 归档有 A5/A6 先例且未触碰脏文件）均判定合规。3 条非阻断 finding（1 warn 2 info，已标 owner_route）。交独立 Adjudicator 同版复验。",
+    "request_id": "rq-t1797300767880-ho-rev-handoff-2",
+    "step_id": "S-1797300767903-a165c96c",
+    "monotonic_seq": 1786265419156,
+    "authoritative_timestamp": 1798283370.0505319,
+    "matches_current_routing": true
+  },
+  "work_order": {
+    "objective": "adjudicate_current_verdict",
+    "task_title": "[CG-D3-HO] 交接 DA/R4 未完成治理与外部失败修复",
+    "allowed_paths": [
+      "final review and protected task finalization within daemon authority"
+    ],
+    "excluded_paths": [
+      "production edits; local SQLite fallback; status forgery"
+    ],
+    "acceptance_checks": [
+      "ACCEPT requires valid reviewer lease/fencing then apply, close and next_action=COMPLETE"
+    ],
+    "required_evidence": [
+      "final review; lease/fencing provenance; apply/close/COMPLETE verification"
+    ],
+    "commands": [
+      "task.next_action; task.apply; task.close; task.handoff; task.supersede when separately authorized"
+    ],
+    "prior_attempts": [],
+    "prior_handoffs": [
+      {
+        "handoff_event_id": "he-a25ae7d1e2d69afc7f7a5a9d",
+        "outcome": "executor_ready_for_review",
+        "reason": "交接核验完成：7/7 任务状态与交接单一致；runtime 已换版（1BF94690…，交接单 6389EC4E… 为 stale fact）；live DA capture-diff 成功（scan 7 quality pass 0 findings）；R4v4 assignment.create 的 E_TASK_WORKSPACE_UNBOUND 精确复现；6 个外部测试失败按声明值存档未复跑。回执+manifest+原始输出 8 文件落候选树（92ff279e）与 canonical（51c5341e），台账 e144eb8f。未违反任何禁止事项。",
+        "monotonic_seq": 1786265419151
+      },
+      {
+        "handoff_event_id": "he-fef5c71eb9c9a4934d212925",
+        "outcome": "reviewer_pass",
+        "reason": "CG-D3-HO 交接接收核验独立盲审 PASS：7/7 任务状态与交接单一致（Parent 27→28/52 为本卡 step#0 report 置 done 的可解释漂移）；runtime SHA-256 独立重算 1BF94690…BFD3B3 与 PID 18372 进程二进制一致（交接单 6389EC4E… 为 stale fact）；manifest sha256 两树复算均 7265a388…、7 文件逐一匹配；5 提交仅白名单路径、14 个脏文件未吸入；capture-diff scan 7 quality pass 0 findings；E_TASK_WORKSPACE_UNBOUND 精确复现无写入；token 脱敏无泄漏。四处偏差（skill_id=none 冻结合同、空 changes 设计内、request_id 去重恢复、canonical 归档有 A5/A6 先例且未触碰脏文件）均判定合规。3 条非阻断 finding（1 warn 2 info，已标 owner_route）。交独立 Adjudicator 同版复验。",
+        "monotonic_seq": 1786265419156
+      }
+    ]
+  },
+  "assignment": {
+    "assignment_id": "A-2b59a6e178b29e867b81a663",
+    "task_id": "T-1797300767880-a0067788",
+    "step_id": "S-1797300767903-a165c96c",
+    "role": "adjudicator",
+    "status": "queued",
+    "holder_agent_id": "",
+    "holder_session_id": "",
+    "holder_model_id": "",
+    "queued_at": 1798283370.050532,
+    "claimed_at": null,
+    "last_heartbeat_at": null,
+    "source_request_id": "rq-t1797300767880-ho-rev-handoff-2",
+    "source_event_id": 25544,
+    "last_event_id": 25546,
+    "execution": null,
+    "finisher": null,
+    "completed_at": null
+  },
+  "assignment_status": "queued",
+  "identity_policy": "legacy_identity_v1",
+  "identity_policy_status": "declared"
+}
+
+--- stderr ---

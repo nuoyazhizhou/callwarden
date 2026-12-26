@@ -1,0 +1,14 @@
+{
+  "status": "released",
+  "lease_id": "L-bbd471329d4c475b",
+  "task_id": "T-1797300767880-a0067788",
+  "role": "reviewer",
+  "agent_id": "wb-rev-t1797300767880-ho-r1",
+  "session_id": "sess-wb-rev-t1797300767880-ho-r1-20261226-c7d2",
+  "model_id": "sage-2.1-flash",
+  "token_hash": "b4708e8d9ca0c1a8c14d8aa8456538c6439e0069a2a1c1f97ef27b07308aa961",
+  "fencing_counter": 4,
+  "acquired_at": 1798283557.0,
+  "expires_at": 1798287157.0,
+  "released_at": 1798283557.0
+}

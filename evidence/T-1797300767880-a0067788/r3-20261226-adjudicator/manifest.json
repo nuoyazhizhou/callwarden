@@ -1,0 +1,80 @@
+{
+  "schema": "cw.adjudicator.evidence.manifest.v1",
+  "task_id": "T-1797300767880-a0067788",
+  "step_id": "S-1797300767903-a165c96c",
+  "action": "adjudicate_current_verdict",
+  "title": "CG-D3-HO adjudicator final adjudication evidence manifest",
+  "generated": "2026-12-26",
+  "adjudicator": {
+    "agent_id": "wb-adj-t1797300767880-ho-r1",
+    "agent_instance_id": "inst-wb-adj-t1797300767880-ho-r1-20261226",
+    "session_id": "sess-wb-adj-t1797300767880-ho-r1-20261226-25da",
+    "model_id": "sage-2.1-flash",
+    "role": "adjudicator"
+  },
+  "verdict_under_adjudication": "V-eee76526db5427abe8ddc639",
+  "core_evidence": "adjudication_matrix.md",
+  "snapshot": {
+    "snapshot_id": "fe25cf2f5934d91a",
+    "generation": 4,
+    "note": "content-addressed id unchanged from reviewer generation 3 re-publish (symbol 948932 / call 291606 unchanged); not a stale reuse"
+  },
+  "files": [
+    {
+      "path": "a10_register_recheck.py",
+      "sha256": "e42ee99123ae951966b157de4342ea558592f63e7dfa3c0074a102f05904bdf2",
+      "bytes": 2954
+    },
+    {
+      "path": "a20_independent_checks.py",
+      "sha256": "1def95832e9e518b47de948e7c1cf3caf494a6f31e333db111da23e387a76cf9",
+      "bytes": 15000
+    },
+    {
+      "path": "adjudication_matrix.md",
+      "sha256": "984521bc3bbe04e8dcba87700b781c5e000c6418256a2bf0120de0b7446a6933",
+      "bytes": 8531
+    },
+    {
+      "path": "raw/a01_register_receipt.json",
+      "sha256": "f1b51415ffc0990dc53bc7380491ca72fa6362dc74a2e7bbfd19f3824c0faad4",
+      "bytes": 425
+    },
+    {
+      "path": "raw/a02_prompt_bundle.txt",
+      "sha256": "4003b9d8ee3cc63d9804379358cd21dd1928f50149bf0ed489ad0be11f361c6c",
+      "bytes": 15180
+    },
+    {
+      "path": "raw/a03_projection_initial.json",
+      "sha256": "d6d47bec1d9ed2e153e9e9b22504971892ff3608d4a46ff23478d6afa3d7517f",
+      "bytes": 7036
+    },
+    {
+      "path": "raw/a04_task_events.json",
+      "sha256": "68894c1968b71a5c5a068fbf2da51e6f896324b8770ee7eab985a55b67a602a2",
+      "bytes": 21243
+    },
+    {
+      "path": "raw/a05_projection_recheck.json",
+      "sha256": "4974edc6d71197e504df41c7269d5e59632a2ce6857b430910736ba9c30bec41",
+      "bytes": 7012
+    },
+    {
+      "path": "raw/a06_task_show.txt",
+      "sha256": "88d4370d894a3d582e5d1e7af183fd0fef8192fcf9c2fca2a9234e8ea4ce3e80",
+      "bytes": 1444
+    },
+    {
+      "path": "raw/a07_lease_status.json",
+      "sha256": "dda065e643948d92f0e162be11e826582054926fcbf110f9e618e416e803be69",
+      "bytes": 483
+    },
+    {
+      "path": "raw/a08_independent_checks.json",
+      "sha256": "c0411ef3c1625245b33b16fe874a6fd81c80434f87b35a8895eb32fee274a793",
+      "bytes": 7792
+    }
+  ],
+  "note": "lease token 不入盘；handoff/apply/close 回执在 a41/a50 receipt（后续追加）"
+}

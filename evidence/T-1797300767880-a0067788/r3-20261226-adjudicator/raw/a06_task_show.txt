@@ -1,0 +1,20 @@
+Task Detail
+--------------------------------------------------
+  ID: T-1797300767880-a0067788
+  Title: [CG-D3-HO] 交接 DA/R4 未完成治理与外部失败修复
+  Status: review
+  Description: Handoff for another agent. Branch nuoyazhizhou-cg-d3-handoff-correction is clean and has no uncommitted files. DA T-1797188374438-fcdaa4ec remains in_progress 4/7, with two failed fix_defect steps and one pending T-1797269530172-878c5a90. R4 T-1797186538480-854078f0 remains in_progress 0/5 with precheck failed. SN T-1797246351007-b5ae3990 and FI T-1797254138632-e8497150 are closed/completed. SN-RD T-1797249165011-e559c380 is open/0/4. Runtime 6389EC4E live; live DA capture-diff succeeded. Full suite: 2789 passed, 6 failed, 1 ignored; failures are outside the DA allowed scope. R4v4 assignment.create remains E_TASK_WORKSPACE_UNBOUND. Preserve old DB files, no delete/move, no SQL, no attest mutation without an adjudicator route.
+  Creator: S-1-5-21-1583625257-826939952-3615027596-1001
+  Created: 2026-12-14 18:12:47
+  Progress: 1/1 (100.00%)
+  Steps (1):
+    #0 [done] handoff
+        File: .design/architecture-adr-convergence/evidence/cgd3-handoff-for-other-agent.md
+── Governance ──
+  lifecycle_status: review
+  workflow_status: adjudication_pending
+  current_role: adjudicator
+  next_role: adjudicator
+  next_action: adjudicate_current_verdict
+  review: passed verdict=V-eee76526db5427abe8ddc639 findings=3
+
