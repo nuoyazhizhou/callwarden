@@ -7548,5 +7548,14 @@
     "evidence_path": "evidence/T-1797386768943-4ed6f6f4",
     "recorded_by": "Codex Team Lead",
     "recorded_at": "2026-12-25"
+  },
+  "t1798224762221_f401_closeout_20261225": {
+    "task_id": "T-1798224762221-d28a77dc",
+    "commit_id": "64f89e87",
+    "status": "new_in_master",
+    "scope": "LEFTOVER5-R1 pyproject F401 豁免收口：server 搭车导入删除（agent_protocol subprocess、agent_watcher watchdog×4、daemon_mutex/metrics wintypes×2）+ tests 11 文件 12 条未用导入删除 + pyproject 撤销 3 个 server F401 豁免（cli/main、db/db_lsp 真实探测保留）",
+    "report_request_id": "req-10c56476efa2",
+    "evidence_sha256": "c4afccea0545ff93f998abc1952996d7288cbf103f4d86f798dee0c864932e93",
+    "evidence_path": "evidence/T-1798224762221-d28a77dc/step3-verify-ac.md"
   }
 }
