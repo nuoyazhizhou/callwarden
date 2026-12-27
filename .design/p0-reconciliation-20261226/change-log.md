@@ -30,3 +30,5 @@ CT-03 冻结 8cac9b622711ea8ff9da8fe0b10eca743b1b6a4f，A4 完成原子建单及
 Role Planner / RuntimeRole 内部设计 / Task A9 T-1798381093958-59975bc3、B4 T-1798381093990-377ace9d / Skill requirements-cw、cw-planner-architect、cw-task-loop / Allowed 独立审计规划、查重、签发 / Forbidden 代领、代审、改产品、发布 / Handoff 独立 Executor。
 
 用户要求继续并行分派。查 1974 张任务，逐卡比对 20 条未关闭且未撤销记录（含已替代项），无同范围在途执行。A4 与 D1 沿用原卡。B5b review_pending，Rust 组合回归仍待四项正式关单。
+
+CT-04 冻结 7d572c4a6eafc216a476bb4193ec2afe01fa6c98。两卡已通过 CLI 建单，MCP 回读任务、步骤、派工、角色绑定和治理路由。均待领取，未验收。

@@ -152,3 +152,12 @@ cw task prompt T-1798254669713-d5f873e3 --format llm
 ## CT-03 签发
 
 设计 8cac9b622711ea8ff9da8fe0b10eca743b1b6a4f。A4 已创建 T-1798379995655-741a98ca，步骤 S-1798380063619-bf317ac4，Executor queued，READY/CLAIM。与 D1 原单 T-1798334273168-c29cfc76 可并行。B5b T-1798334273161-c2ec0ba7 按原单最新角色提示接续。回读见 wave4-issued.json。
+
+## CT-04 签发
+
+设计 7d572c4a6eafc216a476bb4193ec2afe01fa6c98，回读见 parallel-issued.json。独立窗口和工作树，执行前重新读取当前角色。
+
+|卡片|任务|步骤|派工|签发时路由|
+|---|---|---|---|---|
+|A9|T-1798381093958-59975bc3|S-1798381151330-ffccc3d8|A-de975e8b7dfcf50149963573|READY/CLAIM|
+|B4|T-1798381093990-377ace9d|S-1798381152058-2b3177f8|A-e4f75e9aef513a98b297f947|READY/CLAIM|
