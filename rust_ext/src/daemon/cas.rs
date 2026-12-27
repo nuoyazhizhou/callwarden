@@ -2563,42 +2563,170 @@ mod tests {
     // graph.db blob 层模式（tasks.md 12.3 / Req 4.11）
     // ============================================
 
-    /// graph.db 模式：CAS 四表 + cas 辅助表与 graph 23 表共存于同一库
+    /// graph.db 模式：独立 schema 期望逐名核对 graph（12 K + 11 H +
+    /// file_instance_map + graph_fts_state + FTS5 虚表与影子表）与 CAS 七表共库。
+    /// SQLite 内部表与 FTS5 影子表分别归类，不混入业务表集合；严格相等检出
+    /// 漏必需表、同数替换与意外业务表。
     #[test]
     fn graph_backed_creates_cas_and_graph_tables() {
+        use std::collections::BTreeSet;
+
         let store = CasStore::open_graph_backed_in_memory().unwrap();
         let conn = store.conn.lock().unwrap();
-        for t in [
+
+        // 独立期望清单（源自 graph_store/schema.rs 各层 DDL 与 CAS_SCHEMA_DDL_GRAPH，
+        // 不读取运行期被测常量）。32 张逻辑表 + 1 张 FTS5 虚表 + 4 张影子表 = 37。
+        const K_TABLES: &[&str] = &[
+            "snapshots",
+            "paths",
+            "snapshot_entries",
+            "overlay_entries",
+            "blobs",
+            "git_oid_cache",
+            "blob_parses",
+            "blob_symbols",
+            "blob_raw_calls",
+            "blob_imports",
+            "resolution_scopes",
+            "resolved_edges",
+        ];
+        const H_TABLES: &[&str] = &[
+            "file_versions",
+            "file_symbol_versions",
+            "call_versions",
+            "comments",
+            "symbol_summaries",
+            "symbol_embeddings",
+            "symbol_rationale",
+            "test_runs",
+            "defect_patterns",
+            "defect_fixes",
+            "archived_files",
+        ];
+        const BRIDGE_AND_FTS_STATE: &[&str] = &["file_instance_map", "graph_fts_state"];
+        const CAS_TABLES: &[&str] = &[
             "cas_file_cache",
+            "cas_symbol_contents",
             "cas_symbols",
             "cas_raw_calls",
             "cas_imports",
-            "cas_symbol_contents",
             "cas_pending_refs",
             "file_generations",
-            "blobs",
-            "blob_parses",
-            "snapshots",
+        ];
+        const FTS_VIRTUAL: &str = "blob_symbols_fts";
+        const FTS_SHADOW: &[&str] = &[
+            "blob_symbols_fts_config",
+            "blob_symbols_fts_data",
+            "blob_symbols_fts_docsize",
+            "blob_symbols_fts_idx",
+        ];
+        const SQLITE_INTERNAL: &[&str] = &["sqlite_sequence"];
+
+        let mut expected: BTreeSet<String> = BTreeSet::new();
+        for group in [
+            K_TABLES,
+            H_TABLES,
+            BRIDGE_AND_FTS_STATE,
+            CAS_TABLES,
+            FTS_SHADOW,
         ] {
-            let n: i64 = conn
-                .query_row(
-                    "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?1",
-                    params![t],
-                    |r| r.get(0),
-                )
-                .unwrap();
-            assert_eq!(n, 1, "表 {t} 必须存在于 graph.db");
+            for name in group {
+                assert!(expected.insert((*name).to_string()), "期望表重复: {name}");
+            }
         }
-        // graph 12 K + 11 H + CAS 7 = 30 张用户表（sqlite_sequence 被过滤）
-        let total: i64 = conn
-            .query_row(
-                "SELECT COUNT(*) FROM sqlite_master
-                 WHERE type='table' AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\'",
-                [],
-                |r| r.get(0),
+        assert!(expected.insert(FTS_VIRTUAL.to_string()));
+        assert_eq!(expected.len(), 37, "独立期望应为 37 张用户表");
+
+        let rows: Vec<(String, String)> = conn
+            .prepare(
+                "SELECT name, COALESCE(sql, '') FROM sqlite_master
+                 WHERE type='table' ORDER BY name",
             )
-            .unwrap();
-        assert_eq!(total, 30);
+            .unwrap()
+            .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
+            .unwrap()
+            .map(|r| r.unwrap())
+            .collect();
+        let actual_all: BTreeSet<String> = rows.iter().map(|(n, _)| n.clone()).collect();
+        let internal: BTreeSet<String> = actual_all
+            .iter()
+            .filter(|n| n.starts_with("sqlite_"))
+            .cloned()
+            .collect();
+        assert_eq!(
+            internal,
+            SQLITE_INTERNAL
+                .iter()
+                .map(|s| (*s).to_string())
+                .collect::<BTreeSet<_>>(),
+            "SQLite 内部表仅限 sqlite_sequence，不混入业务表计数"
+        );
+        let actual: BTreeSet<String> = actual_all.difference(&internal).cloned().collect();
+
+        // 按表名严格相等：漏必需表、同数替换、意外业务表均失败（非下限、非全局排除 FTS）。
+        assert_eq!(
+            actual, expected,
+            "graph.db 用户表集合必须与独立 schema 期望逐名一致"
+        );
+
+        // 按职责分层核对：FTS5 虚表、影子表与逻辑表分别定界。
+        let virtual_tables: BTreeSet<String> = rows
+            .iter()
+            .filter(|(_, sql)| sql.starts_with("CREATE VIRTUAL TABLE"))
+            .map(|(n, _)| n.clone())
+            .collect();
+        assert_eq!(
+            virtual_tables,
+            BTreeSet::from([FTS_VIRTUAL.to_string()]),
+            "FTS5 虚表应仅 blob_symbols_fts"
+        );
+        let shadow_prefix = format!("{FTS_VIRTUAL}_");
+        let shadow: BTreeSet<String> = actual
+            .iter()
+            .filter(|n| n.starts_with(&shadow_prefix))
+            .cloned()
+            .collect();
+        assert_eq!(
+            shadow,
+            FTS_SHADOW
+                .iter()
+                .map(|s| (*s).to_string())
+                .collect::<BTreeSet<_>>(),
+            "FTS5 影子表应仅为 4 张，不与业务表混计"
+        );
+        let non_shadow: BTreeSet<String> = actual.difference(&shadow).cloned().collect();
+        let logical: BTreeSet<String> = non_shadow
+            .difference(&virtual_tables)
+            .cloned()
+            .collect();
+        assert_eq!(
+            logical.len(),
+            32,
+            "逻辑表应为 12 K + 11 H + 2 桥接/状态 + 7 CAS = 32（不含 FTS 虚表与影子表）"
+        );
+
+        // 变异自检（MASKING 判据）：同一严格相等判据必须拒收三类缺陷。
+        let rejects = |candidate: &BTreeSet<String>| candidate != &actual;
+        let missing_one: BTreeSet<String> = expected
+            .iter()
+            .filter(|n| *n != "cas_symbols")
+            .cloned()
+            .collect();
+        let same_count_swap: BTreeSet<String> = expected
+            .iter()
+            .filter(|n| *n != "file_instance_map")
+            .cloned()
+            .chain(["unexpected_business_table".to_string()])
+            .collect();
+        let extra_business: BTreeSet<String> = expected
+            .iter()
+            .cloned()
+            .chain(["unexpected_business_table".to_string()])
+            .collect();
+        assert!(
+            rejects(&missing_one) && rejects(&same_count_swap) && rejects(&extra_business),
+            "严格集合判据必须检出漏必需表、同数替换与意外业务表"
+        );
     }
 
     /// graph.db 零外键单规则（Req 4.6）：graph 模式 CAS DDL 已剥离 FK 声明
