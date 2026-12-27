@@ -161,3 +161,7 @@ cw task prompt T-1798254669713-d5f873e3 --format llm
 |---|---|---|---|---|
 |A9|T-1798381093958-59975bc3|S-1798381151330-ffccc3d8|A-de975e8b7dfcf50149963573|READY/CLAIM|
 |B4|T-1798381093990-377ace9d|S-1798381152058-2b3177f8|A-e4f75e9aef513a98b297f947|READY/CLAIM|
+
+## CT-05 签发
+
+REQ-02 → B5e → T-1798383702661-bf92bff1 → AC-B5e → evidence/B5e/<run>/manifest.json。冻结 2e8de83f2c67ea0139df74975d7dd7d285522dfb。步骤 S-1798383758279-fa1370e8，派工 A-c150994b86b548ef152493fa，Executor queued，READY/CLAIM。回读见 rust-integration-issued.json。四个上游均关闭，集成和全量回归待执行。

@@ -29,7 +29,7 @@
 |REQ-02|B5b|B5|T-1798334273161-c2ec0ba7|AC-B5b 已关单|evidence/B5b/|
 |REQ-02|B5c|B5|T-1798334273166-a07ae03f|AC-B5c 已关单|evidence/B5c/|
 |REQ-02|B5d|B5|T-1798334273167-a7d27783|AC-B5d 已关单（整改后通过）|evidence/B5d/|
-|REQ-02|B5e|B5a B5b B5c B5d|T-1798383702661-bf92bff1 待签发|AC-B5e 未验收|evidence/B5e/|
+|REQ-02|B5e|B5a B5b B5c B5d|T-1798383702661-bf92bff1|AC-B5e 未验收|evidence/B5e/|
 |REQ-02|D1|B5|T-1798334273168-c29cfc76|AC-D1 未验收|evidence/D1/|
 |REQ-02|B6|A4 B1 B2 B3 B4 证据问题解决 B5e 集成回归通过 A7 A8|待冻结|AC-B6 未验收|evidence/B6/|
 |REQ-02|B7|A11a A11b A11c A10 B6|待冻结|AC-B7 未验收|evidence/B7/|

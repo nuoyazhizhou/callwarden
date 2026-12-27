@@ -38,3 +38,5 @@ CT-04 冻结 7d572c4a6eafc216a476bb4193ec2afe01fa6c98。两卡已通过 CLI 建�
 Role Planner / RuntimeRole 内部设计 / Task T-1798383702661-bf92bff1 / Skill cw-planner-architect、requirements-cw、cw-task-loop / Allowed 查重、冻结和授权建单 / Forbidden 代领、代审、合入和部署 / Handoff 独立 Executor。
 
 B5b closed / completed / COMPLETE，三角色派工 completed，步骤 done，阻塞为空。B5a/b/c/d 均已关单。查 1976 张任务，无重复集成单。B5 为历史归因，D1 只读拆分方案，B6 为后续跨套件复验。设计前 HEAD 3051fb0b。
+
+CT-05 冻结 2e8de83f2c67ea0139df74975d7dd7d285522dfb。CLI 创建 B5e，MCP 回读绑定、步骤、执行合同模板、派工与治理状态。尚未领取。
