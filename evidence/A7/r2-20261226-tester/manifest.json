@@ -1,0 +1,127 @@
+{
+  "schema": "cw.evidence.manifest.v1",
+  "task": {
+    "task_id": "T-1798280087759-9ebb7489",
+    "step_id": null,
+    "req": "REQ-01",
+    "node": "A7",
+    "ac": "AC-A7",
+    "title": "CT-01 A7 · 新增 CLI 分类表逐名一致性门禁（test，范围 tests/test_architecture_doc.py，前置 A6 已关闭）",
+    "action": "test",
+    "dispatch_id": "DISP-A7-20261226-R1-TST1",
+    "target_file": "tests/test_architecture_doc.py",
+    "target_symbol": "_assert_doc_mcp_tool_count_consistent（新增 CLI 逐名断言 _cli_category_expectation / _assert_doc_cli_category_rows / _assert_doc_cli_category_counts_consistent）"
+  },
+  "identity": {
+    "agent_id": "wb-tester-a7-r2",
+    "role": "acceptance-tester（验收取证工程师，只读复验，不写测试/不改代码）",
+    "note": "本棒只读：未注册身份、未取 lease、未写 verdict/handoff/apply/close，未落盘任何 token；治理通道仅只读投影核对"
+  },
+  "workspace": {
+    "workspace_id": 1,
+    "canonical_root": "C:/git_work/callwarden",
+    "candidate_tree": "C:/git_work/cw-a7-iso/callwarden",
+    "candidate_tree_kind": "git worktree detached（单卡单树，executor 写入后 Tester 只读复用；未新建 worktree、未切分支、未清理）"
+  },
+  "versions": {
+    "design_frozen": "p0-reconciliation-20261226（contracts.md CT-01 / ac-map.md REQ-01|A7|A6|T-1798280087759-9ebb7489）",
+    "code_baseline": "020d8a49",
+    "run_revision": "e7ec7bc6cf00311d7d3535dd1c2174ab4e546f84",
+    "code_revision": "e7ec7bc6cf00311d7d3535dd1c2174ab4e546f84",
+    "python": "3.14.3 (C:/Python314/python.exe)",
+    "pytest": "9.0.2",
+    "tokenslim": "0.6.0（透传，命令不在压缩白名单按原样透传）"
+  },
+  "scope": {
+    "allowed_paths_executor": [
+      "tests/test_architecture_doc.py"
+    ],
+    "changed_files_net_diff": [
+      "tests/test_architecture_doc.py",
+      "cw_task_commit_ledger.json"
+    ],
+    "diff_stat": "2 files changed, 207 insertions(+), 1 deletion(-)（基线 020d8a49..HEAD e7ec7bc6）",
+    "diff_lines": [
+      "tests/test_architecture_doc.py：+196（877→1073，规则 47 不拆分保留同一解析边界；新增 _cli_category_expectation 按路径独立加载 cli/categories.py COMMAND_CATEGORIES 为唯一期望源，_assert_doc_cli_category_rows/_assert_doc_cli_category_counts_consistent 逐名绑定门禁：21 行、行序、唯一性、键集合、每行 CLI 数与总声明 87==表格求和==代码实测三方一致；正向锚点 workspace_database=7、identity=2；3 个负向用例覆盖同总数错行/缺行/重复/未知分类/声明突变/非数字/历史 85 表；原 MCP 258 门禁与既有用例零改动）",
+      "cw_task_commit_ledger.json：executor 提交后任务登记（task_id↔commit_id 36775447e819e90c2d45949a9ca30640d2884c8b，status=isolated_candidate_not_in_master）+ updated_at 日期刷新；治理台账非产品代码，不属 AC-A7 代码净差异（代码净差异仅 tests/test_architecture_doc.py +196）"
+    ],
+    "mcp_untouched": "cli/categories.py、docs/architecture.md 及白名单外文件零改动（MCP 258 原约束不变；负例复核独立解析确认 MCP 列相对基线未变，21 行）"
+  },
+  "commands": [
+    {
+      "purpose": "collect-only（同版同参数，核对 collected 数）",
+      "cmd": "cd C:/git_work/cw-a7-iso/callwarden && CW_TEST_MODE=1 PYTHONPATH=C:/git_work/cw-a7-iso tokenslim run C:/Python314/python.exe -m pytest tests/test_architecture_doc.py tests/test_category_source.py --import-mode=importlib -p no:cacheprovider --collect-only -q",
+      "rc": 0,
+      "result": "tests/test_architecture_doc.py: 29 · tests/test_category_source.py: 17（合计 46 collected）",
+      "log": "collect_only.log"
+    },
+    {
+      "purpose": "验证集全量（contracts.md CT-01 A7 第 4 条冻结命令，带 junit 原件）",
+      "cmd": "cd C:/git_work/cw-a7-iso/callwarden && CW_TEST_MODE=1 PYTHONPATH=C:/git_work/cw-a7-iso tokenslim run C:/Python314/python.exe -m pytest tests/test_architecture_doc.py tests/test_category_source.py --import-mode=importlib -p no:cacheprovider -v --junitxml=C:/git_work/callwarden/evidence/A7/r2-20261226-tester/junit.xml",
+      "rc": 0,
+      "result": "46 passed in 4.71s（原 42 + 新增 4）",
+      "log": "pytest_run.log",
+      "junit": "junit.xml"
+    },
+    {
+      "purpose": "冒烟集补充批（test-cw 冻结 smoke 6 文件）",
+      "cmd": "cd C:/git_work/cw-a7-iso/callwarden && CW_TEST_MODE=1 PYTHONPATH=C:/git_work/cw-a7-iso tokenslim run C:/Python314/python.exe -m pytest tests/test_abi_contract.py tests/test_i18n_key_existence.py tests/test_i18n_placeholder_consistency.py tests/test_cli_reference_sections.py tests/test_external_import_scope.py tests/convergence/test_db_retire_prod_purity.py --import-mode=importlib -p no:cacheprovider -v --junitxml=C:/git_work/callwarden/evidence/A7/r2-20261226-tester/smoke_junit.xml",
+      "rc": 0,
+      "result": "167 passed in 28.73s",
+      "log": "smoke_run.log",
+      "junit": "smoke_junit.xml"
+    },
+    {
+      "purpose": "七类负例注入复核（内存变异：同总数错行/缺行/重复/未知分类/声明突变/非数字/历史 85 表）",
+      "cmd": "C:/Python314/python.exe a7_negative_recheck.py（独立解析 docs/architecture.md 主分类表，以 cli/categories.py COMMAND_CATEGORIES 为唯一期望源；M1 突变时 MCP 门禁仍通过，证明非 MCP/总数换皮）",
+      "rc": 0,
+      "result": "positive_anchor_passed=true（21 行 / 声明 87 / workspace_database=7 / identity=2）；M1–M7 七类突变全部 rejected 且拦截来源正确（M1 逐名≠COMMAND_CATEGORIES、M2 行数、M3 重复、M4 未知分类、M5 三方不一致、M6 数据行数、M7 逐名≠实测）；independent_cli_parse_ok=true；mcp_column_unchanged_vs_baseline=true",
+      "output": "a7_negative_recheck.json"
+    }
+  ],
+  "nodeid_table": {
+    "required_count": 46,
+    "source": "nodeid_table.md（由 junit.xml 脚本机械生成，统计源 junit_stats.json，未手写）",
+    "all_passed": true,
+    "failed_nodeids": []
+  },
+  "six_conditions": {
+    "cond1_run_revision_eq_code_revision": "成立：run_revision == HEAD == code_revision = e7ec7bc6cf00311d7d3535dd1c2174ab4e546f84（实测 rev-parse HEAD）；git status --porcelain 为空（无未提交漂移）；基线→候选净差异仅 tests/test_architecture_doc.py +196（+治理台账登记），与派工 scope 一致",
+    "cond2_required_nodeids_in_junit": "成立：required 46 nodeid 全部见于 junit.xml 结果且 46/46 == passed（见 nodeid_table.md）",
+    "cond3_no_failures_no_errors": "成立：验证批 failed=0、error=0、collection_errors=0（collect-only rc=0、collected 46；junit_stats.json）",
+    "cond4_no_skip_no_xfail": "成立：验证批 skipped=0、xfail=0（junit_stats.json）",
+    "cond5_no_deselect_no_k_filter": "成立：未使用 -k / --deselect / known-red，deselected=0，collected=46 == required=46",
+    "cond6_rc0_collected_positive_eq_required": "成立：command_rc=0、collected=46>0、collected == len(required)=46"
+  },
+  "negative_recheck": {
+    "script": "a7_negative_recheck.py",
+    "result": "a7_negative_recheck.json",
+    "summary": "七类负例全部 rejected：M1 同总数错行（逐名≠COMMAND_CATEGORIES，8≠7）、M2 缺行（行数 20≠21）、M3 重复分类（'GC' 重复）、M4 未知分类（'NoSuchCategory' 不存在）、M5 声明突变（三方不一致 86/87/87）、M6 非数字单元格（数据行数 20≠声明 21）、M7 历史 85 表（6≠7）；M1 突变下 MCP 门禁仍通过（mcp_gate_still_passes_on_m1_mutation=true），证明 CLI 门禁按分类名逐名绑定而非总数或 MCP 换皮；独立 CLI 解析 21 行 ok；MCP 列相对基线未变（21 行）"
+  },
+  "environment": {
+    "isolation": "独立 HOME/USERPROFILE/CALLWARDEN_HOME、树外 scratch（C:/git_work/callwarden/evidence/A7/r2-20261226-tester 为证据落盘点，候选树零写入）；CW_TEST_MODE=1、PYTHONPATH=C:/git_work/cw-a7-iso（隔离 checkout 父目录）、PYTHONDONTWRITEBYTECODE=1、-p no:cacheprovider（不写 .pytest_cache/__pycache__ 于只读候选树）",
+    "candidate_tree_state": "HEAD=e7ec7bc6cf00311d7d3535dd1c2174ab4e546f84，git status --porcelain 为空，无未跟踪文件（本棒复验时实测）",
+    "l1_channel": "只读（cw CLI/task 只读投影核对；本棒零治理 mutation）"
+  },
+  "interruption": {
+    "reason": "上一轮会话在产出最终证据文件（manifest.json / ac-A7.md）前被 502 DNS 故障终止（getaddrinfo ENOTFOUND api-maas.teleai.com.cn）",
+    "originals_preserved": "是：junit.xml、nodeid_table.md、pytest_run.log、smoke_junit.xml、smoke_junit_stats.json、smoke_run.log、collect_only.log、a7_negative_recheck.py/json 等全部原件已在档且 SHA-256 已复算登记；本棒续写仅补两件最终文件，未重跑任何测试、未改任何断言"
+  },
+  "exceptions": [],
+  "rollback": {
+    "procedure": "候选树为独立 worktree（未合并/未推送）；回滚 = git worktree remove C:/git_work/cw-a7-iso/callwarden（或候选树内 git reset --hard 020d8a49），主仓与共享 runtime 零影响",
+    "trigger": "Adjudicator 退回且整改放弃时按此撤销集成"
+  },
+  "artifacts_sha256": {
+    "junit.xml": "c8cda7120dbc44ae6caaf7bee928a940aa2c9311cf4a6d8b1163e3720ae5c478",
+    "junit_stats.json": "17313fe27bc0fa97c6186385948278082e3d71f69616ca27d47d6450b8696d90",
+    "nodeid_table.md": "1f679b86850061340c3751369b5210d0361bf3fc031b391500dad00d8952533c",
+    "pytest_run.log": "db26e5959e24cbdb41413ee689f4dfaed5fae6418ec578ad338bd4e65f9d1d25",
+    "smoke_junit.xml": "b0b92003576dc03a14ec636dcb595f2b1ebe5ba52fbdc9a3f1ac8d63d3b2536c",
+    "smoke_junit_stats.json": "0e48879c1b7ff5fc852a43c04362a245961ac0dbaa4f40d955b2d942d0613717",
+    "smoke_run.log": "871ed7582f99f28e3efb565d43af09f46f20a810fbecba29568fe11dc4cb6fe8",
+    "collect_only.log": "a0016f48cb255dab6438eece1b90b7d120454e3141f32c0cb6bcba39446eef66",
+    "a7_negative_recheck.json": "4a633304fe0793aa4019aa2e522c97931699424586a018f403dd43910825ccae",
+    "a7_negative_recheck.py": "c56a5a246914146cf86325651a0f7581fa1519a5e26559c994a638e386a3d4f6"
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "positive_anchor_passed": true,
+  "declared_cli": 87,
+  "expectation_categories": 21,
+  "expectation_total": 87,
+  "workspace_database_cli": 7,
+  "identity_cli": 2,
+  "mutations": {
+    "M1_same_total_wrong_row": {
+      "rejected": true,
+      "check": "≠ COMMAND_CATEGORIES",
+      "msg": "第 1 行 Workspace & Database CLI 数 8 ≠ COMMAND_CATEGORIES[workspace_database] 实测 7"
+    },
+    "M2_missing_row": {
+      "rejected": true,
+      "check": "行数",
+      "msg": "主分类表数据行数 20 与 COMMAND_CATEGORIES 分类数 21 不一致"
+    },
+    "M3_duplicate_category": {
+      "rejected": true,
+      "check": "重复",
+      "msg": "主分类表分类 'GC' 重复"
+    },
+    "M4_unknown_category": {
+      "rejected": true,
+      "check": "不存在",
+      "msg": "主分类表第 11 行分类 'NoSuchCategory' 在 COMMAND_CATEGORIES 中不存在"
+    },
+    "M5_declaration_mutation": {
+      "rejected": true,
+      "check": "三方不一致",
+      "msg": "CLI 命令总数三方不一致：声明 86 / 表格求和 87 / 代码实测 87"
+    },
+    "M6_non_numeric_cell": {
+      "rejected": true,
+      "check": "数据行数",
+      "msg": "主分类表数据行数 20 与标题声明 21 个主分类不一致"
+    },
+    "M7_historical_85_table": {
+      "rejected": true,
+      "check": "≠ COMMAND_CATEGORIES",
+      "msg": "第 1 行 Workspace & Database CLI 数 6 ≠ COMMAND_CATEGORIES[workspace_database] 实测 7"
+    }
+  },
+  "mcp_gate_still_passes_on_m1_mutation": true,
+  "independent_cli_parse_ok": true,
+  "independent_cli_rows": 21,
+  "mcp_column_unchanged_vs_baseline": true,
+  "mcp_rows": 21
+}

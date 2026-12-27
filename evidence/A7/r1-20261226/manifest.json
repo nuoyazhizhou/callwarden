@@ -1,0 +1,119 @@
+{
+  "schema": "cw.evidence.manifest.v1",
+  "task": {
+    "task_id": "T-1798280087759-9ebb7489",
+    "step_id": "S-1798280240379-d6738288",
+    "req": "REQ-01",
+    "node": "A7",
+    "ac": "AC-A7",
+    "title": "tests/test_architecture_doc.py:test_doc_mcp_tool_count_consistent test A7 新增 CLI 分类表逐名一致性门禁",
+    "action": "test",
+    "target_file": "tests/test_architecture_doc.py",
+    "target_symbol": "test_doc_mcp_tool_count_consistent"
+  },
+  "identity": {
+    "agent_id": "wb-exec-a7-r1",
+    "agent_instance_id": "inst-wb-exec-a7-r1-20261226",
+    "session_id": "sess-wb-exec-a7-r1-20261226-r1",
+    "model_id": "claude-opus-6",
+    "role": "executor",
+    "note": "lease token 按 Req 11.2 不入盘；lease_id=L-9c613ad4729063f8 fencing=1（随 report 使用后释放，见回执段）"
+  },
+  "workspace": {
+    "workspace_id": 1,
+    "workspace_instance_id": "4baea3ff12c2ea5c",
+    "canonical_root": "C:/git_work/callwarden",
+    "candidate_tree": "C:/git_work/cw-a7-iso/callwarden",
+    "candidate_tree_kind": "git worktree detached（单卡单树、单写入者，Reviewer/Tester/Adjudicator 只读复用）"
+  },
+  "versions": {
+    "design_frozen": "17360ca695a2e31eb172bbb742b489c060c75981",
+    "code_baseline": "020d8a49ca5f713ec5c204a9f9d7569d9194bd6c",
+    "candidate_content_sha256": "df7a9b846e3b5f37e24d8132c3cf93fe226b5d0404ffad46ae795249a29e7d1e",
+    "candidate_commit_note": "提交在 task.report 成功后按 §7 白名单流程创建（commit message 内嵌 task_id），见 redacted_receipts 与 cw_task_commit_ledger",
+    "python": "3.14.3 (C:/Python314/python.exe)",
+    "pytest": "9.0.2",
+    "tokenslim": "0.6.0 (04176c96-dirty)",
+    "test_file_sha256_before": "84f026715782c586fc6dab56980c6565915f973d3f5e88f4ab142eca5eb5cb8e",
+    "test_file_sha256_after": "df7a9b846e3b5f37e24d8132c3cf93fe226b5d0404ffad46ae795249a29e7d1e"
+  },
+  "scope": {
+    "allowed_paths": [
+      "tests/test_architecture_doc.py"
+    ],
+    "changed_files": [
+      "tests/test_architecture_doc.py"
+    ],
+    "diff_stat": "1 file changed, 196 insertions(+), 0 deletions(-)",
+    "net_growth": 196,
+    "net_growth_note": "原文件 877 行 → 1073 行，净增 196 ≤ 200（规则 47 本次不拆分，保留同一解析边界）",
+    "added_symbols": [
+      "CLI_CATEGORIES_PY",
+      "_CLI_ONLY_SUFFIX_RE",
+      "_normalize_doc_category_title",
+      "_cli_category_expectation",
+      "_assert_doc_cli_category_rows",
+      "_assert_doc_cli_category_counts_consistent",
+      "test_doc_cli_category_counts_consistent",
+      "test_doc_cli_category_counts_rejects_same_total_wrong_row",
+      "test_doc_cli_category_counts_rejects_missing_duplicate_unknown",
+      "test_doc_cli_category_counts_rejects_declaration_and_bad_cells"
+    ],
+    "mcp_untouched": "原 MCP 门禁（_assert_doc_mcp_tool_count_consistent 及全部既有用例）零改动；MCP 258 约束不变"
+  },
+  "commands": [
+    {
+      "purpose": "验证集（contracts.md A7 验证命令；独立 HOME/USERPROFILE/CALLWARDEN_HOME 并清除继承端点；CW_TEST_MODE=1、PYTHONPATH=隔离树父目录 C:/git_work/cw-a7-iso）",
+      "cmd": "cd C:/git_work/cw-a7-iso/callwarden && env -u CW_DAEMON_BIN -u CW_CLIENT_CERT -u CALLWARDEN_DAEMON_ENDPOINT HOME=C:/git_work/cw-a7-scratch/home USERPROFILE=C:/git_work/cw-a7-scratch/home CALLWARDEN_HOME=C:/git_work/cw-a7-scratch/home CW_TEST_MODE=1 PYTHONPATH=C:/git_work/cw-a7-iso PYTHONUNBUFFERED=1 tokenslim run C:/Python314/python.exe -m pytest tests/test_architecture_doc.py tests/test_category_source.py --import-mode=importlib -v --junitxml=C:/git_work/cw-a7-scratch/a7_tests.junit.xml",
+      "rc": 1,
+      "result": "首败：4 failed（全部为本次新增 CLI 用例，标题规范化顺序缺陷：先 strip(*) 后去「（CLI 独有）」后缀导致第 18 行解析为 'Migration Rollback**'），42 passed（原 42 项全过）",
+      "log": "a7_tests_run1_first_failure.log"
+    },
+    {
+      "purpose": "修复后复验（同命令；修复 _normalize_doc_category_title 顺序：先去注记后去 **）",
+      "cmd": "同上（完整命令见上条，仅重跑）",
+      "rc": 0,
+      "result": "46 passed in 4.37s（原 42 + 新增 4）",
+      "log": "a7_tests_run2_passed.log",
+      "junit": "a7_tests.junit.xml"
+    }
+  ],
+  "positive_checks": {
+    "rows": 21,
+    "declared_cli_total": 87,
+    "cli_sum": 87,
+    "code_total": 87,
+    "workspace_database": 7,
+    "identity": 2,
+    "uniqueness": "21 行标题去注记后唯一",
+    "key_set": "文档 21 行标题与 COMMAND_CATEGORIES 21 个 title 一一对应（含 4 个「（CLI 独有）」注记行）",
+    "order": "行序与 COMMAND_CATEGORIES 排列顺序一致",
+    "mcp_constraint": "MCP 258 原约束不变（test_mcp_tool_count_258 等既有用例全过）"
+  },
+  "negative_examples": {
+    "same_total_wrong_row": "row1 7→8、row2 13→12（总和仍 87）：MCP 门禁仍通过，CLI 门禁由逐名绑定拦截（消息含 COMMAND_CATEGORIES）；整行计数对调（code_health=11 ↔ task=1）同样拦截",
+    "missing_row": "rows[:-1]（20 行 ≠ 21 分类）被行数检查拦截",
+    "duplicate": "末行替换为 GC 行：唯一性检查拦截（'重复'）",
+    "unknown_category": "行标题改 'NoSuchCategory'：键集合检查拦截（'不存在'）",
+    "declaration_mutation": "主声明 87→86：三方一致检查拦截（'三方不一致'）",
+    "non_numeric": "CLI 单元格改 '未知'：结构化解析失败、行数 20≠21 拦截",
+    "historical_85_table": "workspace_database 7→6、identity 2→1（A6 收口前形态，总和 85）：逐名绑定先行拦截",
+    "no_self_verify": "期望值全部来自 cli/categories.py COMMAND_CATEGORIES（按路径独立加载，非文档非本文件解析结果）；同总数错行负例证明拒绝来自逐名绑定而非总数"
+  },
+  "exceptions": [],
+  "rollback": {
+    "procedure": "候选树为独立 worktree，未合并/未推送；回滚 = 候选树内 git checkout -- tests/test_architecture_doc.py（或 git reset --hard 020d8a49ca5f713ec5c204a9f9d7569d9194bd6c），主仓与共享 runtime 零影响",
+    "trigger": "Reviewer BLOCKED / Adjudicator 退回且整改放弃时按此撤销"
+  },
+  "redacted_receipts": {
+    "lease": "lease_id=L-9c613ad4729063f8, role=implementer, fencing_counter=1, token 已脱敏（仅进程内使用，不入盘不入证据）",
+    "claim": "task.next 返回 step S-1798280240379-d6738288 status=in_progress, action=test, target_file=tests/test_architecture_doc.py, target_symbol=test_doc_mcp_tool_count_consistent",
+    "snapshot": "snapshot_id=88e9c60e18a93d75, generation=2（report 前现场 publish）"
+  },
+  "artifacts_sha256": {
+    "a7_tests_run1_first_failure.log": "e85e067c3d10aadeb4622e53630521826d24955e5e8e1041c9f0a36e6dc0c0fa",
+    "a7_tests_run2_passed.log": "58391ea3205135db15bab7cadbcca30b2c8c662bb09f00a44857ba977e9911a1",
+    "a7_tests.junit.xml": "dc8678bfe39bb01d3e3eeef631edefb0c0fd6dafedca782f5f1c5409b6d488af",
+    "diff.patch": "37a1ac01ce0c3a0fcb6ef692b1111a629f4cdceb10b9e30d8aea3a6feb068816"
+  }
+}

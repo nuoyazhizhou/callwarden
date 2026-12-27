@@ -1,0 +1,242 @@
+{
+  "dispatch_id": "DISP-A7-20261226-R1-ADJ1",
+  "task_id": "T-1798280087759-9ebb7489",
+  "step_id": "S-1798280240379-d6738288",
+  "outer_lease_scope_role": "reviewer",
+  "identity": {
+    "agent_id": "wb-adj-a7-r1",
+    "agent_instance_id": "inst-wb-adj-a7-r1-20261226",
+    "session_id": "sess-wb-adj-a7-r1-20261226-r1",
+    "model_id": "custom-local:Xing4.1-Preview",
+    "role": "adjudicator"
+  },
+  "entry_route": "direct daemon HTTP RPC lease.acquire/task.apply/task.close/lease.release (CLI generic lease wrapper cannot split outer scope role from identity.role); all protection on",
+  "accepted_handoff_event": "he-352af45745b2e96304e6507e",
+  "accepted_handoff_request": "rq-T-1798280087759-9ebb7489-adj-handoff-1",
+  "projection_before": {
+    "lifecycle_status": "review",
+    "workflow_status": "adjudication_pending",
+    "current_role": "adjudicator",
+    "next_role": "adjudicator",
+    "next_action": "adjudicate_current_verdict",
+    "decision": "READY",
+    "action": "ADJUDICATE",
+    "required_role": "adjudicator",
+    "step_id": null,
+    "review": {
+      "state": "passed",
+      "verdict_id": "V-de36b5a1569bf7e129f7b0f8",
+      "findings_count": 4
+    },
+    "blocking_reasons": [],
+    "status": null,
+    "inbound_handoff": {
+      "handoff_event_id": "he-352af45745b2e96304e6507e",
+      "from_role": "adjudicator",
+      "target_role": "complete",
+      "outcome": "adjudicator_accepted",
+      "request_id": "rq-T-1798280087759-9ebb7489-adj-handoff-1"
+    }
+  },
+  "lease_acquire": {
+    "lease_id": "L-c8037a821691380f",
+    "role": "reviewer",
+    "fencing_counter": 2,
+    "expires_at": 1798333745.0,
+    "acquired_at": 1798331945.0,
+    "holder_identity_sent": {
+      "agent_id": "wb-adj-a7-r1",
+      "agent_instance_id": "inst-wb-adj-a7-r1-20261226",
+      "session_id": "sess-wb-adj-a7-r1-20261226-r1",
+      "model_id": "custom-local:Xing4.1-Preview",
+      "role": "adjudicator"
+    }
+  },
+  "apply_response": {
+    "task_id": "T-1798280087759-9ebb7489",
+    "status": "applied",
+    "applied_at": 1798331945.7679524,
+    "reviewer": "reviewer"
+  },
+  "projection_after_apply": {
+    "lifecycle_status": "applied",
+    "workflow_status": "applied_pending_close",
+    "current_role": "reviewer",
+    "next_role": null,
+    "next_action": "wait_for_current_lease",
+    "decision": "WAITING",
+    "action": "WAIT",
+    "required_role": "reviewer",
+    "step_id": "",
+    "review": {
+      "state": "not_in_review"
+    },
+    "blocking_reasons": [
+      "task 存在 active 未过期 lease（持有角色 reviewer），等待其释放"
+    ],
+    "status": null,
+    "inbound_handoff": {
+      "handoff_event_id": "he-352af45745b2e96304e6507e",
+      "from_role": "adjudicator",
+      "target_role": "complete",
+      "outcome": "adjudicator_accepted",
+      "request_id": "rq-T-1798280087759-9ebb7489-adj-handoff-1"
+    }
+  },
+  "close_response": {
+    "task_id": "T-1798280087759-9ebb7489",
+    "status": "closed",
+    "closed_at": 1798331946.7181761,
+    "reviewer": "reviewer",
+    "completed_assignments": [
+      "A-c5a60baaffe53a8ffa1ff9b3"
+    ]
+  },
+  "projection_after_close": {
+    "lifecycle_status": "closed",
+    "workflow_status": "completed",
+    "current_role": null,
+    "next_role": "complete",
+    "next_action": "finalize",
+    "decision": "COMPLETE",
+    "action": "NONE",
+    "required_role": null,
+    "step_id": null,
+    "review": {
+      "state": "not_in_review"
+    },
+    "blocking_reasons": [],
+    "status": null,
+    "inbound_handoff": {
+      "handoff_event_id": "he-352af45745b2e96304e6507e",
+      "from_role": "adjudicator",
+      "target_role": "complete",
+      "outcome": "adjudicator_accepted",
+      "request_id": "rq-T-1798280087759-9ebb7489-adj-handoff-1"
+    }
+  },
+  "lease_release": {
+    "lease_id": "L-c8037a821691380f",
+    "task_id": "T-1798280087759-9ebb7489",
+    "role": "reviewer",
+    "fencing_counter": 2,
+    "released_at": 1798331947.0,
+    "status": "released"
+  },
+  "projection_final": {
+    "lifecycle_status": "closed",
+    "workflow_status": "completed",
+    "current_role": null,
+    "next_role": "complete",
+    "next_action": "finalize",
+    "decision": "COMPLETE",
+    "action": "NONE",
+    "required_role": null,
+    "step_id": null,
+    "review": {
+      "state": "not_in_review"
+    },
+    "blocking_reasons": [],
+    "status": null,
+    "inbound_handoff": {
+      "handoff_event_id": "he-352af45745b2e96304e6507e",
+      "from_role": "adjudicator",
+      "target_role": "complete",
+      "outcome": "adjudicator_accepted",
+      "request_id": "rq-T-1798280087759-9ebb7489-adj-handoff-1"
+    }
+  },
+  "projection_final_full": {
+    "task_id": "T-1798280087759-9ebb7489",
+    "lifecycle_status": "closed",
+    "workflow_status": "completed",
+    "current_role": null,
+    "next_role": "complete",
+    "next_action": "finalize",
+    "review": {
+      "state": "not_in_review"
+    },
+    "decision": "COMPLETE",
+    "action": "NONE",
+    "required_role": null,
+    "step_id": null,
+    "task_contract": null,
+    "role_contract": null,
+    "authorization": {
+      "acting_role": null,
+      "lease_role": null,
+      "lease_required": false,
+      "fencing_required": false,
+      "different_agent_instance_from": [],
+      "different_session_from": []
+    },
+    "allowed_paths": [],
+    "forbidden_paths": [],
+    "eligibility": {
+      "verdict": "not_evaluated",
+      "evidence_gate": "not_evaluated",
+      "snapshot": "not_evaluated",
+      "mutation_recheck_required": true
+    },
+    "blocking_conditions": [],
+    "blocking_reasons": [],
+    "prerequisites": [],
+    "revision_hint": null,
+    "routing": {
+      "origin_kind": "system_evaluator",
+      "next_role": "complete",
+      "next_action": "finalize",
+      "reason": [
+        "任务已 closed，所有终态门禁满足"
+      ]
+    },
+    "next_session": null,
+    "source": {
+      "task_status": "closed",
+      "task_contract_hash": "",
+      "role_contract_hash": "",
+      "evaluated_at": "1798331948.355798"
+    },
+    "inbound_handoff": {
+      "handoff_event_id": "he-352af45745b2e96304e6507e",
+      "from_role": "adjudicator",
+      "target_role": "complete",
+      "outcome": "adjudicator_accepted",
+      "reason": "A7 独立 Adjudicator 终审接受（dispatch DISP-A7-20261226-R1-ADJ1，全新独立会话 r3）。同版复核结论：1) 候选树 C:/git_work/cw-a7-iso/callwarden detached HEAD e7ec7bc6cf00311d7d3535dd1c2174ab4e546f84，基线 020d8a49，git status --porcelain 为空；git diff 020d8a49..HEAD 仅 tests/test_architecture_doc.py +196 与 cw_task_commit_ledger.json 纯追加（治理台账非产品代码），与派工 scope 一致。2) 本棒自写 a10_recheck.py 独立解析 docs/architecture.md 主分类表 21 行，与 cli/categories.py COMMAND_CATEGORIES（按路径独立加载，唯一期望源）逐名逐行比对：titles_match_in_order=true、cli_counts_match=true、cli_sum=87==声明==代码实测、workspace_database=7、identity=2、mcp_sum=258，positive_anchor_passed=true；八类负例内存突变（同总数错行/缺行/重复/未知分类/声明突变/非数字单元格/非数字 CLI/历史 85 表）全部 rejected 且拦截来源为逐名绑定，M1 同总数错行下 cli_sum 仍 87——证明按分类名逐名绑定、禁止总数或自身解析结果自证（合同第 3 条）。3) 本棒自跑同版同参 pytest tests/test_architecture_doc.py tests/test_category_source.py --import-mode=importlib -p no:cacheprovider -q：rc=0、46 dots 全过；运行前后候选树 porcelain 均空（零写入）。4) 哈希抽核：Tester r2 manifest 11 件 artifacts_sha256 全部复算匹配（junit c8cda712…、nodeid_table 1f679b86…、neg_json 4a633304… 等）；Executor r1 manifest 4 件匹配；AC-A7.md 与 manifest 在档。5) 门禁：Progress 1/1、唯一步骤 #0 done、无 pending/blocked/failed、无子任务、blocking_reasons=[]、verdict V-de36b5a1569bf7e129f7b0f8 同版 PASS findings=4、入站 handoff he-7cde5158b69a7863b885c341 (rq-handoff-T-1798280087759-9ebb7489-rev2-20261226-02, matches_current_routing=true)、合同 TC-T-1798280087759-9ebb7489 rev1 sha256:2803355d…0bdad 与 role contract rcr-…-adjudicator-r1 sha256:8cc2fe72…a435 现场一致。AC-A7 六条件逐条成立。裁决证据：evidence/A7/r3-20261226-adjudicator/adjudication_matrix.md。相邻非阻断（Reviewer 4 条建议，均不阻断交付）：junit 首败覆盖卫生已披露（r1 manifest 分版保留首败原件）；tests/test_architecture_doc.py:545 注释 85 漂移属 A6 遗留（owner_route=executor，backlog 后续卡）；锚点重复与冗余检查 nit 归 backlog。结论：ACCEPTED，转入受保护 apply/close。",
+      "request_id": "rq-T-1798280087759-9ebb7489-adj-handoff-1",
+      "step_id": "S-1798280240379-d6738288",
+      "monotonic_seq": 1786265419357,
+      "authoritative_timestamp": 1798331920.836668,
+      "matches_current_routing": true
+    },
+    "work_order": {
+      "objective": null,
+      "task_title": "tests/test_architecture_doc.py:test_doc_mcp_tool_count_consistent test A7 新增 CLI 分类表逐名一致性门禁",
+      "allowed_paths": [],
+      "excluded_paths": [],
+      "acceptance_checks": [],
+      "required_evidence": [],
+      "commands": [],
+      "prior_attempts": [],
+      "prior_handoffs": [
+        {
+          "handoff_event_id": "he-7cde5158b69a7863b885c341",
+          "outcome": "reviewer_pass",
+          "reason": "Independent review PASS: A7 CLI per-name consistency gate verified green (46 passed same-version re-run) with 7 negative mutation classes genuinely rejected by COMMAND_CATEGORIES per-name binding (empirically confirmed same-total wrong-row keeps cli_sum=87 and MCP gate green while CLI gate rejects per-row); MCP 258 gate untouched; scope respected (tests/test_architecture_doc.py +196 only, ledger pure append); evidence chain hash-verified. Independence: reviewer wb-rev-a7-r2 (inst/sess distinct from executor wb-exec-a7-r1), read-only reuse, zero writes to candidate tree. Non-blocking suggestions: junit first-failure overwrite hygiene, stale comment at tests/test_architecture_doc.py:545, anchor duplication nit, redundant check 5 nit.",
+          "monotonic_seq": 1786265419353
+        },
+        {
+          "handoff_event_id": "he-352af45745b2e96304e6507e",
+          "outcome": "adjudicator_accepted",
+          "reason": "A7 独立 Adjudicator 终审接受（dispatch DISP-A7-20261226-R1-ADJ1，全新独立会话 r3）。同版复核结论：1) 候选树 C:/git_work/cw-a7-iso/callwarden detached HEAD e7ec7bc6cf00311d7d3535dd1c2174ab4e546f84，基线 020d8a49，git status --porcelain 为空；git diff 020d8a49..HEAD 仅 tests/test_architecture_doc.py +196 与 cw_task_commit_ledger.json 纯追加（治理台账非产品代码），与派工 scope 一致。2) 本棒自写 a10_recheck.py 独立解析 docs/architecture.md 主分类表 21 行，与 cli/categories.py COMMAND_CATEGORIES（按路径独立加载，唯一期望源）逐名逐行比对：titles_match_in_order=true、cli_counts_match=true、cli_sum=87==声明==代码实测、workspace_database=7、identity=2、mcp_sum=258，positive_anchor_passed=true；八类负例内存突变（同总数错行/缺行/重复/未知分类/声明突变/非数字单元格/非数字 CLI/历史 85 表）全部 rejected 且拦截来源为逐名绑定，M1 同总数错行下 cli_sum 仍 87——证明按分类名逐名绑定、禁止总数或自身解析结果自证（合同第 3 条）。3) 本棒自跑同版同参 pytest tests/test_architecture_doc.py tests/test_category_source.py --import-mode=importlib -p no:cacheprovider -q：rc=0、46 dots 全过；运行前后候选树 porcelain 均空（零写入）。4) 哈希抽核：Tester r2 manifest 11 件 artifacts_sha256 全部复算匹配（junit c8cda712…、nodeid_table 1f679b86…、neg_json 4a633304… 等）；Executor r1 manifest 4 件匹配；AC-A7.md 与 manifest 在档。5) 门禁：Progress 1/1、唯一步骤 #0 done、无 pending/blocked/failed、无子任务、blocking_reasons=[]、verdict V-de36b5a1569bf7e129f7b0f8 同版 PASS findings=4、入站 handoff he-7cde5158b69a7863b885c341 (rq-handoff-T-1798280087759-9ebb7489-rev2-20261226-02, matches_current_routing=true)、合同 TC-T-1798280087759-9ebb7489 rev1 sha256:2803355d…0bdad 与 role contract rcr-…-adjudicator-r1 sha256:8cc2fe72…a435 现场一致。AC-A7 六条件逐条成立。裁决证据：evidence/A7/r3-20261226-adjudicator/adjudication_matrix.md。相邻非阻断（Reviewer 4 条建议，均不阻断交付）：junit 首败覆盖卫生已披露（r1 manifest 分版保留首败原件）；tests/test_architecture_doc.py:545 注释 85 漂移属 A6 遗留（owner_route=executor，backlog 后续卡）；锚点重复与冗余检查 nit 归 backlog。结论：ACCEPTED，转入受保护 apply/close。",
+          "monotonic_seq": 1786265419357
+        }
+      ]
+    },
+    "assignment": null,
+    "assignment_status": "unassigned",
+    "identity_policy": "legacy_identity_v1",
+    "identity_policy_status": "declared"
+  },
+  "token_redaction": "raw lease token 仅本进程内存使用，未打印、未落盘、未写入 argv"
+}

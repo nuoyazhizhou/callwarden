@@ -1,0 +1,47 @@
+{
+  "expectation_categories": 21,
+  "table_rows": 21,
+  "declared_cli_total": 87,
+  "titles_match_in_order": true,
+  "cli_counts_match": true,
+  "cli_sum": 87,
+  "mcp_sum": 258,
+  "workspace_database": 7,
+  "identity": 2,
+  "positive_anchor_passed": true,
+  "negative": {
+    "M1_same_total_wrong_row": {
+      "rejected": true,
+      "why": "逐行 CLI 数≠COMMAND_CATEGORIES"
+    },
+    "M2_missing_row": {
+      "rejected": true,
+      "why": "逐名≠COMMAND_CATEGORIES"
+    },
+    "M3_duplicate": {
+      "rejected": true,
+      "why": "逐名≠COMMAND_CATEGORIES"
+    },
+    "M4_unknown_category": {
+      "rejected": true,
+      "why": "逐名≠COMMAND_CATEGORIES"
+    },
+    "M5_declaration_mutation": {
+      "rejected": true,
+      "why": "逐行 CLI 数≠COMMAND_CATEGORIES"
+    },
+    "M6_non_numeric_cell": {
+      "rejected": true,
+      "why": "逐名≠COMMAND_CATEGORIES"
+    },
+    "M6b_non_numeric_cli": {
+      "rejected": true,
+      "why": "逐行 CLI 数≠COMMAND_CATEGORIES"
+    },
+    "M7_historical_85_table": {
+      "rejected": true,
+      "why": "逐行 CLI 数≠COMMAND_CATEGORIES"
+    }
+  },
+  "m1_keeps_cli_sum_87": true
+}

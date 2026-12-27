@@ -1,0 +1,84 @@
+{
+  "schema": "cw.evidence.manifest.v1",
+  "task": {
+    "task_id": "T-1798280087759-9ebb7489",
+    "step_id": "S-1798280240379-d6738288",
+    "req": "REQ-01",
+    "node": "A7",
+    "ac": "AC-A7",
+    "title": "A7 终审裁决（Adjudicator r3，apply/close 关单）",
+    "action": "adjudicate",
+    "dispatch_id": "DISP-A7-20261226-R1-ADJ1"
+  },
+  "identity": {
+    "agent_id": "wb-adj-a7-r1",
+    "agent_instance_id": "inst-wb-adj-a7-r1-20261226",
+    "session_id": "sess-wb-adj-a7-r1-20261226-r1",
+    "model_id": "custom-local:Xing4.1-Preview",
+    "role": "adjudicator",
+    "note": "独立于 Executor wb-exec-a7-r1 与 Reviewer wb-rev-a7-r2；lease token 不入盘"
+  },
+  "workspace": {
+    "workspace_id": 1,
+    "canonical_root": "C:/git_work/callwarden",
+    "candidate_tree": "C:/git_work/cw-a7-iso/callwarden",
+    "candidate_tree_kind": "只读复用（零写入，运行前后 porcelain 空）"
+  },
+  "versions": {
+    "code_baseline": "020d8a49",
+    "code_revision": "e7ec7bc6cf00311d7d3535dd1c2174ab4e546f84",
+    "run_revision": "e7ec7bc6cf00311d7d3535dd1c2174ab4e546f84",
+    "verdict_id": "V-de36b5a1569bf7e129f7b0f8"
+  },
+  "verification": {
+    "independent_recheck": "a10_recheck.py：21 行逐名逐行 vs COMMAND_CATEGORIES 一致；cli_sum=87==声明==代码实测；workspace_database=7、identity=2、mcp_sum=258；八类负例全部 rejected（逐名绑定拦截，M1 同总数 cli_sum 仍 87）",
+    "own_pytest_run": "a11_pytest_run.log：rc=0、46 dots 全过（同版同参）",
+    "hash_recheck": "Tester r2 manifest 11 件 + Executor r1 manifest 4 件 artifacts_sha256 全部复算匹配",
+    "candidate_tree": "HEAD=e7ec7bc6、porcelain 空、diff 仅 tests/test_architecture_doc.py +196 与治理台账追加"
+  },
+  "governance_events": {
+    "handoff": {
+      "event_id": 25699,
+      "request_id": "rq-T-1798280087759-9ebb7489-adj-handoff-1",
+      "outcome": "adjudicator_accepted",
+      "handoff_event_id": "he-352af45745b2e96304e6507e"
+    },
+    "apply": {
+      "status": "applied",
+      "applied_at": 1798331945.7679524
+    },
+    "close": {
+      "status": "closed",
+      "closed_at": 1798331946.7181761
+    },
+    "final_projection": {
+      "lifecycle_status": "closed",
+      "workflow_status": "completed",
+      "decision": "COMPLETE"
+    },
+    "leases": {
+      "adjudicator_scope": {
+        "lease_id": "L-4a06ed5865c22304",
+        "fencing_counter": 1,
+        "released": true
+      },
+      "reviewer_scope": {
+        "lease_id": "L-c8037a821691380f",
+        "fencing_counter": 2,
+        "released": true
+      }
+    }
+  },
+  "artifacts_sha256": {
+    "a10_recheck.py": "1d2372908db07cdc33396492884c33031fabd5f35d665497bce804726dc936e6",
+    "a10_recheck.json": "6ad3ecac601871f2efbad61f643f343dcaa848049e9985647ef8e3e4ccdae038",
+    "a11_pytest_run.log": "2c91283aa8beed85011506e4fae2d7a750df8428affa0bda3d2ab5775e8fe85a",
+    "a30_register.py": "6ceb913841c27970682c874d920d21116a6d0c28c5e821cfb36b6c291cb9ec58",
+    "a30_register_receipt.json": "2934758fc590112cf7f03b89d04c4c8a47fa52548ccd50913d895b8c45685769",
+    "a41_adjudicator_handoff.py": "dc2495f52838a5f2b91aecadbae491431e3ee19f685165c6010c2a1d9209ba2d",
+    "a41_handoff_receipt.json": "633a06245c076fc76bcfb90e110f8940db68ace6f146e3bc8f74a1d45917aced",
+    "a50_apply_close.py": "e0e018defdfea9911c59f2bf682e933b689a3373851cb0873d3a4da9a1ec9c52",
+    "a50_apply_close_receipt.json": "e9799b5d309b4e2e95b983f1a1edb7b8938f3e0e3524bc6c26776813311e0d75",
+    "adjudication_matrix.md": "ef0e6af85691b2f1af0c57aaea254ce1df9384594683aaa986d91f8e949ebf47"
+  }
+}

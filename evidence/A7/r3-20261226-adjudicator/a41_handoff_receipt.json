@@ -1,0 +1,121 @@
+{
+  "dispatch_id": "DISP-A7-20261226-R1-ADJ1",
+  "task_id": "T-1798280087759-9ebb7489",
+  "step_id": "S-1798280240379-d6738288",
+  "scope_role": "adjudicator",
+  "request_id": "rq-T-1798280087759-9ebb7489-adj-handoff-1",
+  "report_request_id": "unavailable",
+  "identity": {
+    "agent_id": "wb-adj-a7-r1",
+    "agent_instance_id": "inst-wb-adj-a7-r1-20261226",
+    "session_id": "sess-wb-adj-a7-r1-20261226-r1",
+    "model_id": "custom-local:Xing4.1-Preview",
+    "role": "adjudicator"
+  },
+  "evidence_path": "evidence/A7/r3-20261226-adjudicator/adjudication_matrix.md",
+  "evidence_sha256": "sha256:ef0e6af85691b2f1af0c57aaea254ce1df9384594683aaa986d91f8e949ebf47",
+  "projection_before": {
+    "lifecycle_status": "review",
+    "workflow_status": "adjudication_pending",
+    "current_role": "adjudicator",
+    "next_role": "adjudicator",
+    "next_action": "adjudicate_current_verdict",
+    "decision": "READY",
+    "action": "ADJUDICATE",
+    "required_role": "adjudicator",
+    "step_id": null,
+    "review": {
+      "state": "passed",
+      "verdict_id": "V-de36b5a1569bf7e129f7b0f8",
+      "findings_count": 4
+    },
+    "blocking_reasons": [],
+    "inbound_handoff": {
+      "handoff_event_id": "he-7cde5158b69a7863b885c341",
+      "from_role": "reviewer",
+      "target_role": "adjudicator",
+      "outcome": "reviewer_pass",
+      "request_id": "handoff-T-1798280087759-9ebb7489-rev2-20261226-02",
+      "matches_current_routing": true
+    }
+  },
+  "lease_acquire": {
+    "lease_id": "L-4a06ed5865c22304",
+    "role": "adjudicator",
+    "fencing_counter": 1,
+    "expires_at": 1798333720.0,
+    "acquired_at": 1798331920.0,
+    "status": null
+  },
+  "handoff_response": {
+    "task_id": "T-1798280087759-9ebb7489",
+    "status": "review",
+    "event_id": 25699,
+    "request_id": "rq-T-1798280087759-9ebb7489-adj-handoff-1",
+    "remediation_step_id": null,
+    "replayed": false,
+    "completed_assignment_ids": [
+      "A-441fbbc617fd2578d85ffff9"
+    ],
+    "assignment_id": null
+  },
+  "projection_after_handoff": {
+    "lifecycle_status": "review",
+    "workflow_status": "review_pending",
+    "current_role": "adjudicator",
+    "next_role": null,
+    "next_action": "wait_for_current_lease",
+    "decision": "WAITING",
+    "action": "WAIT",
+    "required_role": "adjudicator",
+    "step_id": "",
+    "review": {
+      "state": "unverified"
+    },
+    "blocking_reasons": [
+      "task 存在 active 未过期 lease（持有角色 adjudicator），等待其释放"
+    ],
+    "inbound_handoff": {
+      "handoff_event_id": "he-352af45745b2e96304e6507e",
+      "from_role": "adjudicator",
+      "target_role": "complete",
+      "outcome": "adjudicator_accepted",
+      "request_id": "rq-T-1798280087759-9ebb7489-adj-handoff-1",
+      "matches_current_routing": false
+    }
+  },
+  "lease_release": {
+    "lease_id": "L-4a06ed5865c22304",
+    "task_id": "T-1798280087759-9ebb7489",
+    "role": "adjudicator",
+    "fencing_counter": 1,
+    "released_at": 1798331922.0,
+    "status": "released"
+  },
+  "projection_final": {
+    "lifecycle_status": "review",
+    "workflow_status": "adjudication_pending",
+    "current_role": "adjudicator",
+    "next_role": "adjudicator",
+    "next_action": "adjudicate_current_verdict",
+    "decision": "READY",
+    "action": "ADJUDICATE",
+    "required_role": "adjudicator",
+    "step_id": null,
+    "review": {
+      "state": "passed",
+      "verdict_id": "V-de36b5a1569bf7e129f7b0f8",
+      "findings_count": 4
+    },
+    "blocking_reasons": [],
+    "inbound_handoff": {
+      "handoff_event_id": "he-352af45745b2e96304e6507e",
+      "from_role": "adjudicator",
+      "target_role": "complete",
+      "outcome": "adjudicator_accepted",
+      "request_id": "rq-T-1798280087759-9ebb7489-adj-handoff-1",
+      "matches_current_routing": false
+    }
+  },
+  "token_redaction": "raw lease token 仅本进程内存使用，未打印、未落盘、未写入 argv"
+}
