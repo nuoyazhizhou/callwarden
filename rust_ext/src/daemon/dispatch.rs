@@ -4515,6 +4515,7 @@ mod tests {
             "task_contract_envelope",
             "identity_policy",
             "request_id",
+            "client_class",
         ];
         assert_eq!(fields, &expected[..]);
 
