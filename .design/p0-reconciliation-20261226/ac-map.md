@@ -12,8 +12,8 @@
 |REQ-01|A6|无|T-1798254669713-d5f873e3|AC-A6 已关单 PASS|evidence/A6/|
 |REQ-01|A7|A6|T-1798280087759-9ebb7489|AC-A7 已关单|evidence/A7/|
 |REQ-01|A8|A4|待冻结|AC-A8 未验收|evidence/A8/|
-|REQ-01|A9|A4|待冻结|AC-A9 未验收|evidence/A9/|
-|REQ-01|A9a|A9 + B6 + 变更单|待冻结|AC-A9a 未验收|evidence/A9a/|
+|REQ-01|A9|无（CT-04 静态）|T-1798381093958-59975bc3 待签发|AC-A9 未验收|evidence/A9/|
+|REQ-01|A9a|A4 + A9 + B6 + 变更单|待冻结|AC-A9a 未验收|evidence/A9a/|
 |REQ-01|A9b|A9a + 变更单|待冻结|AC-A9b 未验收|evidence/A9b/|
 |REQ-01|A10|A9b + 变更单|待冻结|AC-A10 未验收|evidence/A10/|
 |REQ-01|A11|A4 A5 A7 A8 B6|待冻结|AC-A11 未验收|evidence/A11/|
@@ -23,14 +23,14 @@
 |REQ-02|B1|A1|T-1798280087755-42563be8|AC-B1 已关单|evidence/B1/|
 |REQ-02|B2|A1|T-1798280087756-f3a408af|AC-B2 已关单（整改已解决）|evidence/B2/|
 |REQ-02|B3|A1|T-1798280087757-895dbc3e|AC-B3 已关单|evidence/B3/|
-|REQ-02|B4|A4|待冻结|AC-B4 未验收|evidence/B4/|
+|REQ-02|B4|无（CT-04 历史）|T-1798381093990-377ace9d 待签发|AC-B4 未验收|evidence/B4/|
 |REQ-02|B5|A5|T-1798280087729-f6feb98e|AC-B5 已关单（仅诊断）|evidence/B5/|
 |REQ-02|B5a|B5|T-1798334273140-ce92b12e|AC-B5a 已关单|evidence/B5a/|
 |REQ-02|B5b|B5|T-1798334273161-c2ec0ba7|AC-B5b 未验收|evidence/B5b/|
 |REQ-02|B5c|B5|T-1798334273166-a07ae03f|AC-B5c 已关单|evidence/B5c/|
 |REQ-02|B5d|B5|T-1798334273167-a7d27783|AC-B5d 已关单（整改后通过）|evidence/B5d/|
 |REQ-02|D1|B5|T-1798334273168-c29cfc76|AC-D1 未验收|evidence/D1/|
-|REQ-02|B6|B1 B2 B3 B4 B5及四项修复复验 A7 A8|待冻结|AC-B6 未验收|evidence/B6/|
+|REQ-02|B6|A4 B1 B2 B3 B4 证据问题解决 B5及四项修复复验 A7 A8|待冻结|AC-B6 未验收|evidence/B6/|
 |REQ-02|B7|A11a A11b A11c A10 B6|待冻结|AC-B7 未验收|evidence/B7/|
 |REQ-03|C1|无|T-1797300767880-a0067788|AC-C1 已关单|evidence/C1/|
 |REQ-03|C2|C1|T-1797249165011-e559c380|AC-C2 未验收|evidence/C2/|

@@ -46,3 +46,9 @@
 四项修复集成后再在具名分支复跑 Rust 全量，并核 probe_source_tree_finds_git_repo。r2_full_build_probe 默认 ignored，单独隔离执行，R2_PROBE_ROOT 用授权测试树，R2_PROBE_DB 必须新建专属临时目录下的空闲路径（探针会删库），记录 R2_PROBE_PHASE。单测通过前保留缺口。B2 记录 raw 4/4 和包装命令的历史时序失败，B6 再按同版核验。
 
 CT-03 · AC-A4 见 contracts.md。先核原件，原子写入，再换全新 CW_A3_RUN_ROOT 复验。采集原件、正式清单、矩阵三方对账，工具名与 schema 必须逐项匹配原件。记录首次采集时实际 HEAD。不得将当前清单写入之后的提交号回填为原始来源。
+
+## CT-04 · 2026-12-27 · 并行只读取证
+
+- AC-A9 对照 CONTRACT.md 和 validate.py 自检，保存名称、分类、消费者、原始摘要及同数量换名反例。已观察到 BUILD_ENV.md、COVERAGE_AUDIT.md、STATIC_AUDIT.json、TESTING_PLAN.md、TEST_CASES.md 五处漂移，按固定版本复核。变更提案须能逐项追溯到来源。
+- AC-B4 对照测试函数及历史对象，保存检索清单、来源验证、仅有数字的反例与 JUnit。未找到时完整记录覆盖范围和缺口，提出替代验收条件。不可见的归档单列。使用树外临时目录，禁写字节码。
+- 诊断交付与产品验收分别判定。必需节点与收集、执行结果须逐名一致，失败、缺失、skip、xfail 或数量差异均阻断对应验收。无原件且无批准替代方案不得放行。记录各轮原始结果并核验 manifest 摘要。

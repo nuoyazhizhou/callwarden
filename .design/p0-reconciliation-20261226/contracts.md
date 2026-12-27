@@ -541,3 +541,40 @@ tokenslim run python -m pytest --noconftest tests/acceptance/inventory/mcp/test_
 tokenslim run python scripts/verify_route_matrix.py
 
 5) evidence/A4/<run>/manifest.json，分轮归档输入、源码及产物 SHA、原始 JSON 与正式清单差异、实际命令、日志、JUnit、24 项收集与结果集合、首败及脱敏回执。缺测/跳过/失败阻断。交接前复核清单文件与摘要，独立审查、复验与裁决均绑定同版。
+
+## CT-04 · 2026-12-27 · 并行只读取证
+
+本节替代原 A9、B4 候选条目的时序和范围。精确条款与角色模板绑定见 parallel-audits.json。两张卡各 1 步，代码固定 a8f399c8eb983658307a4a5bdad6a50b35a1a1d7，编辑白名单为空。证据写树外，交接引用路径与摘要。撤销时停止本轮并保留所有证据。
+
+### A9 · T-1798381093958-59975bc3 · AC-A9
+
+REQ-01 | must | A9 | blocked-by: none (CT-04)
+只读独立工作树，固定代码 a8f399c8eb983658307a4a5bdad6a50b35a1a1d7。在规范仓查 contracts.md CT-04、test-plan.md 的 AC-A9。不依赖或读取 A4 候选产物，最终对账仍须 A4 关单。
+从静态源与注册代码独立枚举历史和当前名称，逐名双向比较 MCP 245/258 与 CLI 84/87，解释增删改名、重复项与分类偏差。核对 op_class、backend、skip、矩阵、哈希和消费者。提交版本化变更提案、影响与回滚清单。
+数字仅作历史参照。证明同数换名和哈希漂移可检测。不得放松 real_new、改历史基线、批准或重生成冻结数据。
+运行 self_check，逐个保存漂移文件、期望与实际摘要，区分已知五处和新差异。异常或来源不完整须标明阻断项。
+只交审计结果。缺证或必需测试未过须明确阻断对应验收。禁止改仓、空提交、合并、推送、共享数据写入、全量刷新或部署。
+
+1) 只读独立工作树，固定代码 a8f399c8eb983658307a4a5bdad6a50b35a1a1d7。在规范仓查 contracts.md CT-04、test-plan.md 的 AC-A9。不依赖或读取 A4 候选产物，最终对账仍须 A4 关单。
+2) 从静态源与注册代码独立枚举历史和当前名称，逐名双向比较 MCP 245/258 与 CLI 84/87，解释增删改名、重复项与分类偏差。核对 op_class、backend、skip、矩阵、哈希和消费者。提交版本化变更提案、影响与回滚清单。
+3) 数字仅作历史参照。证明同数换名和哈希漂移可检测。不得放松 real_new、改历史基线、批准或重生成冻结数据。
+4) 运行 self_check，逐个保存漂移文件、期望与实际摘要，区分已知五处和新差异。异常或来源不完整须标明阻断项。
+tokenslim run python docs/testing/planning/inventory/validate.py --self-check
+5) 树外独立 evidence/A9/<run>/manifest.json。记录 SHA、环境、命令、原始日志、逐项结果、首败、负例、脱敏来源与散列。交接前核普通文件及摘要，审查、复验与裁决须同版。只交审计结果。缺证或必需测试未过须明确阻断对应验收。禁止改仓、空提交、合并、推送、共享数据写入、全量刷新或部署。
+
+
+### B4 · T-1798381093990-377ace9d · AC-B4
+
+REQ-02 | must | B4 | blocked-by: none (CT-04)
+只读独立工作树，固定代码 a8f399c8eb983658307a4a5bdad6a50b35a1a1d7。在规范仓查 contracts.md CT-04、test-plan.md 的 AC-B4。不依赖或读取 A4 候选产物，最终对账仍须 A4 关单。
+核查根 .mcp_audit.md、忽略规则、本地 Git 全部可见引用、获准的项目归档和历史证据。逐源记录检索范围、命令、命中和不可访问项。核 173/206 原件来源、版本、内容与 SHA256。找不到可信原件时交缺口清单和替代验收建议，交规划侧审批。分开记录当前注册与历史证据。
+以仅含数字的伪阳性和缺件场景核对断言边界。禁造报告、用当前 258 替代、改测试或把 skip 算通过。未解决则阻断 B6。
+先收集必需节点，再运行命名测试并保留树外 JUnit，逐名核对失败、skip、xfail 与未执行项。将 <out> 替换为树外本轮目录。
+只交审计结果。缺证或必需测试未过须明确阻断对应验收。禁止改仓、空提交、合并、推送、共享数据写入、全量刷新或部署。
+
+1) 只读独立工作树，固定代码 a8f399c8eb983658307a4a5bdad6a50b35a1a1d7。在规范仓查 contracts.md CT-04、test-plan.md 的 AC-B4。不依赖或读取 A4 候选产物，最终对账仍须 A4 关单。
+2) 核查根 .mcp_audit.md、忽略规则、本地 Git 全部可见引用、获准的项目归档和历史证据。逐源记录检索范围、命令、命中和不可访问项。核 173/206 原件来源、版本、内容与 SHA256。找不到可信原件时交缺口清单和替代验收建议，交规划侧审批。分开记录当前注册与历史证据。
+3) 以仅含数字的伪阳性和缺件场景核对断言边界。禁造报告、用当前 258 替代、改测试或把 skip 算通过。未解决则阻断 B6。
+4) 先收集必需节点，再运行命名测试并保留树外 JUnit，逐名核对失败、skip、xfail 与未执行项。将 <out> 替换为树外本轮目录。
+tokenslim run git rev-list --objects --all; tokenslim run python -m pytest tests/test_mcp_tools_naming.py -p no:cacheprovider --import-mode=importlib -v --junitxml=<out>/naming.xml
+5) 树外独立 evidence/B4/<run>/manifest.json。记录 SHA、环境、命令、原始日志、逐项结果、首败、负例、脱敏来源与散列。交接前核普通文件及摘要，审查、复验与裁决须同版。只交审计结果。缺证或必需测试未过须明确阻断对应验收。禁止改仓、空提交、合并、推送、共享数据写入、全量刷新或部署。

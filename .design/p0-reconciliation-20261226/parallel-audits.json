@@ -1,0 +1,209 @@
+{
+  "state": "frozen_input_only",
+  "workspace": {
+    "registry_workspace_id": 36,
+    "registry_instance_id": "4baea3ff12c2ea5c",
+    "registry_owner_uid": 4294967295,
+    "task_db_workspace_id": 1,
+    "task_db_instance_id": "4baea3ff12c2ea5c",
+    "has_authority_capture": true,
+    "client_view_root": "c:/git_work/callwarden",
+    "status": "active"
+  },
+  "cards": [
+    {
+      "plan_id": "A9",
+      "scope_key": "REQ-01/CT04/A9/docs/testing/planning/inventory/CONTRACT.md",
+      "task_id": "T-1798381093958-59975bc3",
+      "title": "docs/testing/planning/inventory/CONTRACT.md:TP-01 audit A9 静态基线差异与版本化变更提案",
+      "description": "REQ-01 | must | A9 | blocked-by: none (CT-04)\n只读独立工作树，固定代码 a8f399c8eb983658307a4a5bdad6a50b35a1a1d7。在规范仓查 contracts.md CT-04、test-plan.md 的 AC-A9。不依赖或读取 A4 候选产物，最终对账仍须 A4 关单。\n从静态源与注册代码独立枚举历史和当前名称，逐名双向比较 MCP 245/258 与 CLI 84/87，解释增删改名、重复项与分类偏差。核对 op_class、backend、skip、矩阵、哈希和消费者。提交版本化变更提案、影响与回滚清单。\n数字仅作历史参照。证明同数换名和哈希漂移可检测。不得放松 real_new、改历史基线、批准或重生成冻结数据。\n运行 self_check，逐个保存漂移文件、期望与实际摘要，区分已知五处和新差异。异常或来源不完整须标明阻断项。\n只交审计结果。缺证或必需测试未过须明确阻断对应验收。禁止改仓、空提交、合并、推送、共享数据写入、全量刷新或部署。",
+      "steps": [
+        {
+          "action": "audit",
+          "target_file": "docs/testing/planning/inventory/CONTRACT.md",
+          "target_symbol": "TP-01",
+          "check_items": "1) 只读独立工作树，固定代码 a8f399c8eb983658307a4a5bdad6a50b35a1a1d7。在规范仓查 contracts.md CT-04、test-plan.md 的 AC-A9。不依赖或读取 A4 候选产物，最终对账仍须 A4 关单。\n2) 从静态源与注册代码独立枚举历史和当前名称，逐名双向比较 MCP 245/258 与 CLI 84/87，解释增删改名、重复项与分类偏差。核对 op_class、backend、skip、矩阵、哈希和消费者。提交版本化变更提案、影响与回滚清单。\n3) 数字仅作历史参照。证明同数换名和哈希漂移可检测。不得放松 real_new、改历史基线、批准或重生成冻结数据。\n4) 运行 self_check，逐个保存漂移文件、期望与实际摘要，区分已知五处和新差异。异常或来源不完整须标明阻断项。\ntokenslim run python docs/testing/planning/inventory/validate.py --self-check\n5) 树外独立 evidence/A9/<run>/manifest.json。记录 SHA、环境、命令、原始日志、逐项结果、首败、负例、脱敏来源与散列。交接前核普通文件及摘要，审查、复验与裁决须同版。只交审计结果。缺证或必需测试未过须明确阻断对应验收。禁止改仓、空提交、合并、推送、共享数据写入、全量刷新或部署。"
+        }
+      ],
+      "allowed_edit_scope": [],
+      "acceptance": "AC-A9",
+      "envelope": {
+        "contract_id": "TC-T-1798381093958-59975bc3",
+        "revision": 1,
+        "profile": "review",
+        "identity_policy": "legacy_identity_v1",
+        "objective": "docs/testing/planning/inventory/CONTRACT.md:TP-01 audit A9 静态基线差异与版本化变更提案。从静态源与注册代码独立枚举历史和当前名称，逐名双向比较 MCP 245/258 与 CLI 84/87，解释增删改名、重复项与分类偏差。核对 op_class、backend、skip、矩阵、哈希和消费者。提交版本化变更提案、影响与回滚清单。",
+        "source_provenance": ".design/p0-reconciliation-20261226/contracts.md CT-04 A9 | REQ-01 | AC-A9 | base a8f399c8eb983658307a4a5bdad6a50b35a1a1d7",
+        "interfaces": [
+          "docs/testing/planning/inventory/CONTRACT.md / TP-01"
+        ],
+        "allowed_edit_scope": [],
+        "acceptance_clauses": [
+          "1) 只读独立工作树，固定代码 a8f399c8eb983658307a4a5bdad6a50b35a1a1d7。在规范仓查 contracts.md CT-04、test-plan.md 的 AC-A9。不依赖或读取 A4 候选产物，最终对账仍须 A4 关单。",
+          "2) 从静态源与注册代码独立枚举历史和当前名称，逐名双向比较 MCP 245/258 与 CLI 84/87，解释增删改名、重复项与分类偏差。核对 op_class、backend、skip、矩阵、哈希和消费者。提交版本化变更提案、影响与回滚清单。",
+          "3) 数字仅作历史参照。证明同数换名和哈希漂移可检测。不得放松 real_new、改历史基线、批准或重生成冻结数据。",
+          "4) 运行 self_check，逐个保存漂移文件、期望与实际摘要，区分已知五处和新差异。异常或来源不完整须标明阻断项。\ntokenslim run python docs/testing/planning/inventory/validate.py --self-check",
+          "5) 树外独立 evidence/A9/<run>/manifest.json。记录 SHA、环境、命令、原始日志、逐项结果、首败、负例、脱敏来源与散列。交接前核普通文件及摘要，审查、复验与裁决须同版。只交审计结果。缺证或必需测试未过须明确阻断对应验收。禁止改仓、空提交、合并、推送、共享数据写入、全量刷新或部署。"
+        ],
+        "risks": [
+          "数字仅作历史参照。证明同数换名和哈希漂移可检测。不得放松 real_new、改历史基线、批准或重生成冻结数据。"
+        ],
+        "rollback": [
+          "停止本轮，保留首败与隔离候选，撤回本卡候选，不删除历史证据。"
+        ],
+        "dependencies": [
+          "code baseline a8f399c8eb983658307a4a5bdad6a50b35a1a1d7"
+        ],
+        "step_mapping": [
+          "1. audit docs/testing/planning/inventory/CONTRACT.md → AC-A9"
+        ],
+        "handoff": {
+          "independence_requirement": "required",
+          "from": "executor",
+          "to": "reviewer"
+        }
+      },
+      "roles": [
+        {
+          "role": "executor",
+          "skill_id": "cw-executor-senior-engineer",
+          "skill_version": "1",
+          "prompt_template_id": "cw.aprime.executor.startup.v5",
+          "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+          "allowed_paths": "只读 docs/testing/planning/inventory/CONTRACT.md 及关联来源，树外存证",
+          "forbidden_paths": "禁止代审、裁决、apply、close 或修改白名单外文件。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.claim; task.report; task.handoff; tokenslim run python docs/testing/planning/inventory/validate.py --self-check",
+          "acceptance_checks": "AC-A9。从静态源与注册代码独立枚举历史和当前名称，逐名双向比较 MCP 245/258 与 CLI 84/87，解释增删改名、重复项与分类偏差。核对 op_class、backend、skip、矩阵、哈希和消费者。提交版本化变更提案、影响与回滚清单。数字仅作历史参照。证明同数换名和哈希漂移可检测。不得放松 real_new、改历史基线、批准或重生成冻结数据。运行 self_check，逐个保存漂移文件、期望与实际摘要，区分已知五处和新差异。异常或来源不完整须标明阻断项。",
+          "required_evidence": "树外独立 evidence/A9/<run>/manifest.json。记录 SHA、环境、命令、原始日志、逐项结果、首败、负例、脱敏来源与散列。交接前核普通文件及摘要，审查、复验与裁决须同版。",
+          "handoff_to": "reviewer",
+          "independence": "required"
+        },
+        {
+          "role": "reviewer",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.reviewer.startup.v5",
+          "prompt_hash": "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3",
+          "allowed_paths": "只读固定候选与本卡证据",
+          "forbidden_paths": "禁止代码写入、apply、close 或代执行。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; verdict.submit; task.handoff",
+          "acceptance_checks": "AC-A9。从静态源与注册代码独立枚举历史和当前名称，逐名双向比较 MCP 245/258 与 CLI 84/87，解释增删改名、重复项与分类偏差。核对 op_class、backend、skip、矩阵、哈希和消费者。提交版本化变更提案、影响与回滚清单。数字仅作历史参照。证明同数换名和哈希漂移可检测。不得放松 real_new、改历史基线、批准或重生成冻结数据。运行 self_check，逐个保存漂移文件、期望与实际摘要，区分已知五处和新差异。异常或来源不完整须标明阻断项。",
+          "required_evidence": "树外独立 evidence/A9/<run>/manifest.json。记录 SHA、环境、命令、原始日志、逐项结果、首败、负例、脱敏来源与散列。交接前核普通文件及摘要，审查、复验与裁决须同版。",
+          "handoff_to": "adjudicator",
+          "independence": "required"
+        },
+        {
+          "role": "adjudicator",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.adjudicator.startup.v5",
+          "prompt_hash": "sha256:88ea86e22230c01cc1a25c185e352ba5eeb3149e01ba21235c24ccde869de288",
+          "allowed_paths": "只读同版证据与本卡受保护终审",
+          "forbidden_paths": "禁止代码写入、代执行或代审。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; task.handoff; task.apply; task.close",
+          "acceptance_checks": "AC-A9。从静态源与注册代码独立枚举历史和当前名称，逐名双向比较 MCP 245/258 与 CLI 84/87，解释增删改名、重复项与分类偏差。核对 op_class、backend、skip、矩阵、哈希和消费者。提交版本化变更提案、影响与回滚清单。数字仅作历史参照。证明同数换名和哈希漂移可检测。不得放松 real_new、改历史基线、批准或重生成冻结数据。运行 self_check，逐个保存漂移文件、期望与实际摘要，区分已知五处和新差异。异常或来源不完整须标明阻断项。",
+          "required_evidence": "树外独立 evidence/A9/<run>/manifest.json。记录 SHA、环境、命令、原始日志、逐项结果、首败、负例、脱敏来源与散列。交接前核普通文件及摘要，审查、复验与裁决须同版。",
+          "handoff_to": "complete",
+          "independence": "required"
+        }
+      ]
+    },
+    {
+      "plan_id": "B4",
+      "scope_key": "REQ-02/CT04/B4/tests/test_mcp_tools_naming.py",
+      "task_id": "T-1798381093990-377ace9d",
+      "title": "tests/test_mcp_tools_naming.py:test_mcp_audit_report_exists audit B4 历史 MCP 审计报告来源追溯",
+      "description": "REQ-02 | must | B4 | blocked-by: none (CT-04)\n只读独立工作树，固定代码 a8f399c8eb983658307a4a5bdad6a50b35a1a1d7。在规范仓查 contracts.md CT-04、test-plan.md 的 AC-B4。不依赖或读取 A4 候选产物，最终对账仍须 A4 关单。\n核查根 .mcp_audit.md、忽略规则、本地 Git 全部可见引用、获准的项目归档和历史证据。逐源记录检索范围、命令、命中和不可访问项。核 173/206 原件来源、版本、内容与 SHA256。找不到可信原件时交缺口清单和替代验收建议，交规划侧审批。分开记录当前注册与历史证据。\n以仅含数字的伪阳性和缺件场景核对断言边界。禁造报告、用当前 258 替代、改测试或把 skip 算通过。未解决则阻断 B6。\n先收集必需节点，再运行命名测试并保留树外 JUnit，逐名核对失败、skip、xfail 与未执行项。将 <out> 替换为树外本轮目录。\n只交审计结果。缺证或必需测试未过须明确阻断对应验收。禁止改仓、空提交、合并、推送、共享数据写入、全量刷新或部署。",
+      "steps": [
+        {
+          "action": "audit",
+          "target_file": "tests/test_mcp_tools_naming.py",
+          "target_symbol": "test_mcp_audit_report_exists",
+          "check_items": "1) 只读独立工作树，固定代码 a8f399c8eb983658307a4a5bdad6a50b35a1a1d7。在规范仓查 contracts.md CT-04、test-plan.md 的 AC-B4。不依赖或读取 A4 候选产物，最终对账仍须 A4 关单。\n2) 核查根 .mcp_audit.md、忽略规则、本地 Git 全部可见引用、获准的项目归档和历史证据。逐源记录检索范围、命令、命中和不可访问项。核 173/206 原件来源、版本、内容与 SHA256。找不到可信原件时交缺口清单和替代验收建议，交规划侧审批。分开记录当前注册与历史证据。\n3) 以仅含数字的伪阳性和缺件场景核对断言边界。禁造报告、用当前 258 替代、改测试或把 skip 算通过。未解决则阻断 B6。\n4) 先收集必需节点，再运行命名测试并保留树外 JUnit，逐名核对失败、skip、xfail 与未执行项。将 <out> 替换为树外本轮目录。\ntokenslim run git rev-list --objects --all; tokenslim run python -m pytest tests/test_mcp_tools_naming.py -p no:cacheprovider --import-mode=importlib -v --junitxml=<out>/naming.xml\n5) 树外独立 evidence/B4/<run>/manifest.json。记录 SHA、环境、命令、原始日志、逐项结果、首败、负例、脱敏来源与散列。交接前核普通文件及摘要，审查、复验与裁决须同版。只交审计结果。缺证或必需测试未过须明确阻断对应验收。禁止改仓、空提交、合并、推送、共享数据写入、全量刷新或部署。"
+        }
+      ],
+      "allowed_edit_scope": [],
+      "acceptance": "AC-B4",
+      "envelope": {
+        "contract_id": "TC-T-1798381093990-377ace9d",
+        "revision": 1,
+        "profile": "review",
+        "identity_policy": "legacy_identity_v1",
+        "objective": "tests/test_mcp_tools_naming.py:test_mcp_audit_report_exists audit B4 历史 MCP 审计报告来源追溯。核查根 .mcp_audit.md、忽略规则、本地 Git 全部可见引用、获准的项目归档和历史证据。逐源记录检索范围、命令、命中和不可访问项。核 173/206 原件来源、版本、内容与 SHA256。找不到可信原件时交缺口清单和替代验收建议，交规划侧审批。分开记录当前注册与历史证据。",
+        "source_provenance": ".design/p0-reconciliation-20261226/contracts.md CT-04 B4 | REQ-02 | AC-B4 | base a8f399c8eb983658307a4a5bdad6a50b35a1a1d7",
+        "interfaces": [
+          "tests/test_mcp_tools_naming.py / test_mcp_audit_report_exists"
+        ],
+        "allowed_edit_scope": [],
+        "acceptance_clauses": [
+          "1) 只读独立工作树，固定代码 a8f399c8eb983658307a4a5bdad6a50b35a1a1d7。在规范仓查 contracts.md CT-04、test-plan.md 的 AC-B4。不依赖或读取 A4 候选产物，最终对账仍须 A4 关单。",
+          "2) 核查根 .mcp_audit.md、忽略规则、本地 Git 全部可见引用、获准的项目归档和历史证据。逐源记录检索范围、命令、命中和不可访问项。核 173/206 原件来源、版本、内容与 SHA256。找不到可信原件时交缺口清单和替代验收建议，交规划侧审批。分开记录当前注册与历史证据。",
+          "3) 以仅含数字的伪阳性和缺件场景核对断言边界。禁造报告、用当前 258 替代、改测试或把 skip 算通过。未解决则阻断 B6。",
+          "4) 先收集必需节点，再运行命名测试并保留树外 JUnit，逐名核对失败、skip、xfail 与未执行项。将 <out> 替换为树外本轮目录。\ntokenslim run git rev-list --objects --all; tokenslim run python -m pytest tests/test_mcp_tools_naming.py -p no:cacheprovider --import-mode=importlib -v --junitxml=<out>/naming.xml",
+          "5) 树外独立 evidence/B4/<run>/manifest.json。记录 SHA、环境、命令、原始日志、逐项结果、首败、负例、脱敏来源与散列。交接前核普通文件及摘要，审查、复验与裁决须同版。只交审计结果。缺证或必需测试未过须明确阻断对应验收。禁止改仓、空提交、合并、推送、共享数据写入、全量刷新或部署。"
+        ],
+        "risks": [
+          "以仅含数字的伪阳性和缺件场景核对断言边界。禁造报告、用当前 258 替代、改测试或把 skip 算通过。未解决则阻断 B6。"
+        ],
+        "rollback": [
+          "停止本轮，保留首败与隔离候选，撤回本卡候选，不删除历史证据。"
+        ],
+        "dependencies": [
+          "code baseline a8f399c8eb983658307a4a5bdad6a50b35a1a1d7"
+        ],
+        "step_mapping": [
+          "1. audit tests/test_mcp_tools_naming.py → AC-B4"
+        ],
+        "handoff": {
+          "independence_requirement": "required",
+          "from": "executor",
+          "to": "reviewer"
+        }
+      },
+      "roles": [
+        {
+          "role": "executor",
+          "skill_id": "cw-executor-senior-engineer",
+          "skill_version": "1",
+          "prompt_template_id": "cw.aprime.executor.startup.v5",
+          "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+          "allowed_paths": "只读 tests/test_mcp_tools_naming.py 及关联来源，树外存证",
+          "forbidden_paths": "禁止代审、裁决、apply、close 或修改白名单外文件。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.claim; task.report; task.handoff; tokenslim run git rev-list --objects --all; tokenslim run python -m pytest tests/test_mcp_tools_naming.py -p no:cacheprovider --import-mode=importlib -v --junitxml=<out>/naming.xml",
+          "acceptance_checks": "AC-B4。核查根 .mcp_audit.md、忽略规则、本地 Git 全部可见引用、获准的项目归档和历史证据。逐源记录检索范围、命令、命中和不可访问项。核 173/206 原件来源、版本、内容与 SHA256。找不到可信原件时交缺口清单和替代验收建议，交规划侧审批。分开记录当前注册与历史证据。以仅含数字的伪阳性和缺件场景核对断言边界。禁造报告、用当前 258 替代、改测试或把 skip 算通过。未解决则阻断 B6。先收集必需节点，再运行命名测试并保留树外 JUnit，逐名核对失败、skip、xfail 与未执行项。将 <out> 替换为树外本轮目录。",
+          "required_evidence": "树外独立 evidence/B4/<run>/manifest.json。记录 SHA、环境、命令、原始日志、逐项结果、首败、负例、脱敏来源与散列。交接前核普通文件及摘要，审查、复验与裁决须同版。",
+          "handoff_to": "reviewer",
+          "independence": "required"
+        },
+        {
+          "role": "reviewer",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.reviewer.startup.v5",
+          "prompt_hash": "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3",
+          "allowed_paths": "只读固定候选与本卡证据",
+          "forbidden_paths": "禁止代码写入、apply、close 或代执行。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; verdict.submit; task.handoff",
+          "acceptance_checks": "AC-B4。核查根 .mcp_audit.md、忽略规则、本地 Git 全部可见引用、获准的项目归档和历史证据。逐源记录检索范围、命令、命中和不可访问项。核 173/206 原件来源、版本、内容与 SHA256。找不到可信原件时交缺口清单和替代验收建议，交规划侧审批。分开记录当前注册与历史证据。以仅含数字的伪阳性和缺件场景核对断言边界。禁造报告、用当前 258 替代、改测试或把 skip 算通过。未解决则阻断 B6。先收集必需节点，再运行命名测试并保留树外 JUnit，逐名核对失败、skip、xfail 与未执行项。将 <out> 替换为树外本轮目录。",
+          "required_evidence": "树外独立 evidence/B4/<run>/manifest.json。记录 SHA、环境、命令、原始日志、逐项结果、首败、负例、脱敏来源与散列。交接前核普通文件及摘要，审查、复验与裁决须同版。",
+          "handoff_to": "adjudicator",
+          "independence": "required"
+        },
+        {
+          "role": "adjudicator",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.adjudicator.startup.v5",
+          "prompt_hash": "sha256:88ea86e22230c01cc1a25c185e352ba5eeb3149e01ba21235c24ccde869de288",
+          "allowed_paths": "只读同版证据与本卡受保护终审",
+          "forbidden_paths": "禁止代码写入、代执行或代审。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; task.handoff; task.apply; task.close",
+          "acceptance_checks": "AC-B4。核查根 .mcp_audit.md、忽略规则、本地 Git 全部可见引用、获准的项目归档和历史证据。逐源记录检索范围、命令、命中和不可访问项。核 173/206 原件来源、版本、内容与 SHA256。找不到可信原件时交缺口清单和替代验收建议，交规划侧审批。分开记录当前注册与历史证据。以仅含数字的伪阳性和缺件场景核对断言边界。禁造报告、用当前 258 替代、改测试或把 skip 算通过。未解决则阻断 B6。先收集必需节点，再运行命名测试并保留树外 JUnit，逐名核对失败、skip、xfail 与未执行项。将 <out> 替换为树外本轮目录。",
+          "required_evidence": "树外独立 evidence/B4/<run>/manifest.json。记录 SHA、环境、命令、原始日志、逐项结果、首败、负例、脱敏来源与散列。交接前核普通文件及摘要，审查、复验与裁决须同版。",
+          "handoff_to": "complete",
+          "independence": "required"
+        }
+      ]
+    }
+  ]
+}

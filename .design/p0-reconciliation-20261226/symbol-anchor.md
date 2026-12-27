@@ -47,3 +47,8 @@ get_status 的图谱来源 legacy。get_file_symbols 返回结果与代码对照
 ## CT-03 A4
 
 代码基线 2e5df9477aaca6dd3630e05d64acb2252539b55e。复用 extract_mcp_tools.extract 和 test_mcp_tools.a3_run，file_grep 命中规范仓旧版 extract，图来源 legacy，语义查找与 JSON 符号未命中。以候选源码和正式 JSON 解析补核。tools 当前 257 个唯一名称，相对独立矩阵 258 项仅缺 task_handoff。旧文件 SHA256 bfdee0f9b1c4cbe962fc5a74f219e5fe444a4e7bddfad81f7f2c69184a5d4215。
+
+## CT-04 · 2026-12-27 · 并行只读取证
+
+- A9 从 docs/testing/planning/inventory/CONTRACT.md 的 TP-01 到同目录 validate.py 的 self_check，跟踪 source_baseline.json 和 candidate_entries.json 的输入与消费者。
+- B4 从 tests/test_mcp_tools_naming.py 的 test_mcp_audit_report_exists 核根 .mcp_audit.md 与 .gitignore 规则，分别判定存在性、历史来源与测试结果。

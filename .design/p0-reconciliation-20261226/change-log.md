@@ -24,3 +24,9 @@ Role Planner / RuntimeRole 内部设计 / Task A4 见 wave4-a4.json / Skill requ
 设计前 HEAD 242227ee。用户要求核对 B5b/c/d 并分派下一阶段。仅冻结已完成 A3 的直接下游 A4，原 D1 可独立只读推进。B5b 尚在审查，保留所有历史回执，组合 Rust 验收等四修复全部关单。
 
 CT-03 冻结 8cac9b622711ea8ff9da8fe0b10eca743b1b6a4f，A4 完成原子建单及工作区、合同、逐项验收条款和角色路由回读。
+
+## CT-04 · 2026-12-27 · 并行只读取证
+
+Role Planner / RuntimeRole 内部设计 / Task A9 T-1798381093958-59975bc3、B4 T-1798381093990-377ace9d / Skill requirements-cw、cw-planner-architect、cw-task-loop / Allowed 独立审计规划、查重、签发 / Forbidden 代领、代审、改产品、发布 / Handoff 独立 Executor。
+
+用户要求继续并行分派。查 1974 张任务，逐卡比对 20 条未关闭且未撤销记录（含已替代项），无同范围在途执行。A4 与 D1 沿用原卡。B5b review_pending，Rust 组合回归仍待四项正式关单。

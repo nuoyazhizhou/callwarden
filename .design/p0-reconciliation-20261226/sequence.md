@@ -29,3 +29,17 @@ sequenceDiagram
 CT-01 · 读取精确 ID → 核合同及基线 → 本人领取 → 隔离执行与逐步报告 → 独立 Reviewer → 同版复验 → 独立 Adjudicator。交接前逐次核实清单文件和摘要，失败停止并回读。
 
 CT-02 · 先 B5a 和 A3。B5b、B5c、B5d 独立树错峰构建，D1 只读可并行。各卡独立审查、同版复验和裁决。A4 等 A3，组合回归等四项修复落定。
+
+## CT-04 · 2026-12-27 · 并行只读取证
+
+~~~mermaid
+sequenceDiagram
+  par A9
+    Planner->>ExecutorA: 固定版本，核静态差异
+    ExecutorA->>ReviewerA: 提案及原始摘要
+  and B4
+    Planner->>ExecutorB: 固定版本，追溯原件
+    ExecutorB->>ReviewerB: 来源、缺口及 JUnit
+  end
+  Note over ReviewerA,ReviewerB: 各自独立审查和裁决，保留 A4 与未解决的证据门禁
+~~~
