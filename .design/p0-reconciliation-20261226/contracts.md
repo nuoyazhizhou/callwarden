@@ -523,3 +523,21 @@ REQ-02 · B5 T-1798280087729-f6feb98e 已关闭。代码基线 020d8a49ca5f713ec
 tokenslim run python scripts/verify_route_matrix.py
 
 5) evidence/D1/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。
+
+## CT-03 A4 · REQ-01 · AC-A4
+
+docs/testing/manifests/mcp/mcp_tools.json:tools fix A4 真实 stdio 清单逐名与 schema 对账
+
+前置 T-1798334273160-d2dfba4f 已关单。预分配 T-1798379995655-741a98ca。失败撤回本卡隔离候选并保留首败和原输出，退回沿本卡整改。
+
+1) 唯一写入路径 docs/testing/manifests/mcp/mcp_tools.json。以 A3 实现提交 2e5df9477aaca6dd3630e05d64acb2252539b55e 建独立干净具名工作树，路径如 C:/git_work/cw-a4-iso/callwarden。禁止使用共享仓、cw-build 或 cw-acceptance 作执行树。规范仓只读取设计与证据。A1 来源 C:/Users/wanpi/cw-build/a1-0d8f93c7-20261226-r1/target/release/cw-daemon.exe，独立核验 56653312 字节及 SHA256 2ee78746d809fc6c82991874d15005fc65b3627624bc1fb2e1570ed23341d57f，复制至隔离树 rust_ext/target/release/cw-daemon.exe 再验。清除共享端点，隔离 HOME、USERPROFILE、.callwarden、registry、DB 和端口。显式设置 CW_A3_RUN_ROOT 为每轮全新树外根，避免写入 A3 历史证据。
+
+2) 先运行完整 A3 套件，由 a3_run 调用 A2 真实子进程，仅 initialize 与 tools/list 至 cursor 耗尽。原件 out/mcp_tools_a2.json 固定哈希并留存，核 source_revision 等于采集 HEAD、工具名与 tool_migration_matrix.json 精确相等、258 唯一且相对旧版只增 task_handoff，逐名核 schema、摘要、初始化、隔离与页数。
+
+3) 保留树外原件 card=TP-08M-A2。正式清单按既有 mcp-tools/v1 合同使用 card=TP-08M，保留 mode、真实来源和采集数据。只允许该 card 字段差异及 UTF-8 LF 序列化，做结构化差异断言。未经验证或含凭据则停止。原子替换后用新树外根复跑 A3（24 项）及路由校验。禁止改测试、提取器、矩阵、冻结账本和共享运行时。
+
+4) 用树外副本变异同数换名、漏项、重名、空 schema、假摘要、未耗尽 cursor 均须检出，失败不覆盖原件。保留 TP-06 回放，不手填缺失工具。
+tokenslim run python -m pytest --noconftest tests/acceptance/inventory/mcp/test_mcp_tools.py -p no:cacheprovider -v --junitxml=<本轮树外路径>/a4.xml
+tokenslim run python scripts/verify_route_matrix.py
+
+5) evidence/A4/<run>/manifest.json，分轮归档输入、源码及产物 SHA、原始 JSON 与正式清单差异、实际命令、日志、JUnit、24 项收集与结果集合、首败及脱敏回执。缺测/跳过/失败阻断。交接前复核清单文件与摘要，独立审查、复验与裁决均绑定同版。

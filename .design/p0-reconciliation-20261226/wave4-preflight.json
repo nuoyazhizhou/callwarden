@@ -1,0 +1,373 @@
+{
+  "third_wave": {
+    "B5c": {
+      "id": "T-1798334273166-a07ae03f",
+      "status": "closed",
+      "workflow": "completed",
+      "step_states": [
+        "done"
+      ],
+      "decision": "COMPLETE",
+      "action": "NONE",
+      "blocking": [],
+      "workspace": "4baea3ff12c2ea5c",
+      "binding": "tb-T-1798334273166-a07ae03f-4baea3ff12c2ea5c",
+      "verdicts": [
+        [
+          "V-0a781aeaedee57d0371d2320",
+          "pass"
+        ]
+      ],
+      "queue": [
+        [
+          "executor",
+          "completed"
+        ],
+        [
+          "adjudicator",
+          "completed"
+        ],
+        [
+          "reviewer",
+          "completed"
+        ]
+      ]
+    },
+    "B5d": {
+      "id": "T-1798334273167-a7d27783",
+      "status": "closed",
+      "workflow": "completed",
+      "step_states": [
+        "done",
+        "done"
+      ],
+      "decision": "COMPLETE",
+      "action": "NONE",
+      "blocking": [],
+      "workspace": "4baea3ff12c2ea5c",
+      "binding": "tb-T-1798334273167-a7d27783-4baea3ff12c2ea5c",
+      "verdicts": [
+        [
+          "V-20dd24d5dbd1e4913163aa32",
+          "pass"
+        ],
+        [
+          "V-f7d273220c81f597b30fe9f6",
+          "block"
+        ]
+      ],
+      "queue": [
+        [
+          "adjudicator",
+          "completed"
+        ],
+        [
+          "reviewer",
+          "completed"
+        ],
+        [
+          "executor",
+          "completed"
+        ],
+        [
+          "executor",
+          "completed"
+        ],
+        [
+          "reviewer",
+          "completed"
+        ]
+      ]
+    },
+    "B5b": {
+      "id": "T-1798334273161-c2ec0ba7",
+      "status": "review",
+      "workflow": "review_pending",
+      "step_states": [
+        "done"
+      ],
+      "decision": "READY",
+      "action": "REVIEW",
+      "blocking": [],
+      "workspace": "4baea3ff12c2ea5c",
+      "binding": "tb-T-1798334273161-c2ec0ba7-4baea3ff12c2ea5c",
+      "verdicts": [
+        [
+          "V-ddba95362cb3d74dff2532ae",
+          "pass"
+        ]
+      ],
+      "queue": [
+        [
+          "reviewer",
+          "completed"
+        ],
+        [
+          "adjudicator",
+          "queued"
+        ],
+        [
+          "executor",
+          "completed"
+        ]
+      ]
+    },
+    "A3": {
+      "id": "T-1798334273160-d2dfba4f",
+      "status": "closed",
+      "workflow": "completed",
+      "step_states": [
+        "done"
+      ],
+      "decision": "COMPLETE",
+      "action": "NONE",
+      "blocking": [],
+      "workspace": "4baea3ff12c2ea5c",
+      "binding": "tb-T-1798334273160-d2dfba4f-4baea3ff12c2ea5c",
+      "verdicts": [
+        [
+          "V-e0763acac4a013a8cdad64e0",
+          "pass"
+        ]
+      ],
+      "queue": [
+        [
+          "executor",
+          "completed"
+        ],
+        [
+          "reviewer",
+          "completed"
+        ],
+        [
+          "adjudicator",
+          "completed"
+        ]
+      ]
+    },
+    "B5a": {
+      "id": "T-1798334273140-ce92b12e",
+      "status": "closed",
+      "workflow": "completed",
+      "step_states": [
+        "done"
+      ],
+      "decision": "COMPLETE",
+      "action": "NONE",
+      "blocking": [],
+      "workspace": "4baea3ff12c2ea5c",
+      "binding": "tb-T-1798334273140-ce92b12e-4baea3ff12c2ea5c",
+      "verdicts": [
+        [
+          "V-9a0672fbe912b7f70e918d40",
+          "pass"
+        ]
+      ],
+      "queue": [
+        [
+          "reviewer",
+          "completed"
+        ],
+        [
+          "adjudicator",
+          "completed"
+        ],
+        [
+          "executor",
+          "completed"
+        ]
+      ]
+    },
+    "D1": {
+      "id": "T-1798334273168-c29cfc76",
+      "status": "open",
+      "workflow": "queued",
+      "step_states": [
+        "pending"
+      ],
+      "decision": "READY",
+      "action": "CLAIM",
+      "blocking": [],
+      "workspace": "4baea3ff12c2ea5c",
+      "binding": "tb-T-1798334273168-c29cfc76-4baea3ff12c2ea5c",
+      "verdicts": [],
+      "queue": [
+        [
+          "executor",
+          "queued"
+        ]
+      ]
+    }
+  },
+  "count": 1973,
+  "active_checks": [
+    [
+      "T-1798334273168-c29cfc76",
+      "queued",
+      [
+        "rust_ext/src/daemon/dispatch.rs"
+      ],
+      null
+    ],
+    [
+      "T-1798334273161-c2ec0ba7",
+      "review_pending",
+      [
+        "rust_ext/src/daemon/dispatch.rs"
+      ],
+      null
+    ],
+    [
+      "T-1797249165011-e559c380",
+      "queued",
+      [
+        "rust_ext/src/sqlite_query.rs",
+        "scripts/refresh_shared_runtime.ps1",
+        ".design/architecture-adr-convergence/evidence/cgd3-replan-r1.md"
+      ],
+      null
+    ],
+    [
+      "T-1797237477509-aff9d8ac",
+      "review_pending",
+      [
+        "scripts/cw_context.py"
+      ],
+      null
+    ],
+    [
+      "T-1797188374438-fcdaa4ec",
+      "execution_in_progress",
+      [
+        ""
+      ],
+      null
+    ],
+    [
+      "T-1797186538480-854078f0",
+      "execution_in_progress",
+      [
+        ""
+      ],
+      null
+    ],
+    [
+      "T-1796654835333-bc0f8c10-sub-1",
+      "superseded",
+      [
+        ".design/architecture-adr-convergence/evidence/cgd3r1-precheck.md",
+        "rust_ext/src/daemon/snapshot_state.rs",
+        ".design/architecture-adr-convergence/evidence/cgd3r1-test.md",
+        ".design/architecture-adr-convergence/evidence/cgd3r1-audit.md"
+      ],
+      null
+    ],
+    [
+      "T-1796654835333-bc0f8c10-sub-3",
+      "superseded",
+      [
+        ".design/architecture-adr-convergence/evidence/cgd3r3-precheck.md",
+        "install.py",
+        "AGENTS.md",
+        ".design/architecture-adr-convergence/evidence/cgd3r3-test.md",
+        ".design/architecture-adr-convergence/evidence/cgd3r3-audit.md"
+      ],
+      null
+    ],
+    [
+      "T-1796654835333-bc0f8c10-sub-4",
+      "superseded",
+      [
+        ".design/architecture-adr-convergence/evidence/cgd3r4-precheck.md",
+        ".design/architecture-adr-convergence/evidence/cgd3r4-deploy.md",
+        ".design/architecture-adr-convergence/evidence/cgd3r4-baseline.md",
+        ".design/architecture-adr-convergence/evidence/cgd3r4-audit.md"
+      ],
+      null
+    ],
+    [
+      "T-1796865992543-9a871154",
+      "governance_blocked",
+      [],
+      null
+    ],
+    [
+      "T-1796809247954-b97d410c",
+      "governance_blocked",
+      [],
+      null
+    ],
+    [
+      "T-1796709870507-9c0d7b08",
+      "superseded",
+      [
+        ".design/architecture-adr-convergence/evidence/cg-b0-precheck.md",
+        ".design/architecture-adr-convergence/evidence/cg-b0-build.md",
+        ".design/architecture-adr-convergence/evidence/cg-b0-verify.md",
+        ".design/architecture-adr-convergence/evidence/cg-b0-checkpoint.md"
+      ],
+      null
+    ],
+    [
+      "T-1796654835333-bc0f8c10",
+      "execution_in_progress",
+      [
+        ".design/architecture-adr-convergence/evidence/cgd3-precheck.md",
+        ".design/architecture-adr-convergence/evidence/cgd3-rollback-drill.md",
+        ".design/architecture-adr-convergence/evidence/cgd3-observation.md",
+        ".design/architecture-adr-convergence/evidence/cgd3-move.md",
+        ".design/architecture-adr-convergence/evidence/cgd3-checkpoint.md"
+      ],
+      null
+    ],
+    [
+      "T-1796181694505-0d118fe8",
+      "superseded",
+      [
+        "rust_ext/src/daemon/migration/baseline_backup.rs",
+        "rust_ext/tests/baseline_backup.rs"
+      ],
+      null
+    ],
+    [
+      "T-1796181677851-2c6887ec",
+      "superseded",
+      [
+        ".github/workflows/ci.yml"
+      ],
+      null
+    ],
+    [
+      "T-1796108999469-6b442af4",
+      "governance_blocked",
+      [
+        ".design/architecture-adr-convergence/task-map.md"
+      ],
+      null
+    ],
+    [
+      "T-1795491554078-3616ae10",
+      "superseded",
+      [
+        "rust_ext/src/daemon/fs_handlers.rs",
+        "tests/test_refresh_build_availability.py"
+      ],
+      null
+    ],
+    [
+      "T-1795466501274-269961ec",
+      "governance_blocked",
+      [],
+      null
+    ],
+    [
+      "T-1795451985855-842b3b64",
+      "superseded",
+      [
+        "rust_ext/src/daemon/build_flight.rs",
+        "rust_ext/src/daemon/fs_handlers.rs"
+      ],
+      null
+    ]
+  ]
+}

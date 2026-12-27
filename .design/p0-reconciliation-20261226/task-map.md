@@ -144,3 +144,7 @@ cw task prompt T-1798254669713-d5f873e3 --format llm
 |D1|T-1798334273168-c29cfc76|S-1798334379374-0dfaa858|`$cw-task-loop T-1798334273168-c29cfc76`|
 
 优先并行 B5a 与 A3。B5b、B5c、B5d 独立，建议 Rust 大型构建错峰。D1 是规则 47 要求的独立技术债规划，只读运行。每张卡的审查和裁决由新的独立会话按原 ID 接续。
+
+## CT-03 前置与去重
+
+共 1973 张，19 张逐单核对，8 张 superseded，11 张无重复范围。详见 wave4-preflight.json。A3 2e5df947 的父提交为 A2 6ac75ece，跳过后续 ledger。B5a aaaa673e、B5c 0456c723、B5d 88011fb4 关闭。B5d 第二轮证据整改后通过。B5b 独立仓 C:/Users/wanpi/cw-build/b5b-c2ec0ba7-20261226-r1/callwarden 的 2966ca22 相对 020d8a49 仅 dispatch.rs 一行新增。预检时有 PASS 历史和待裁决队列，但当前角色 bundle 为 READY/REVIEW，须按原单复核后续路由。D1 原单可只读领取。

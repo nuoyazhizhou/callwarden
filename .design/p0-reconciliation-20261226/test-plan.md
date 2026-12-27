@@ -44,3 +44,5 @@
 命令及必测项见 contracts.md。Rust 1.96.0、锁文件、独立命名分支和专属 target。保留基线复现、原生列表、准确过滤名与最终逐项结果。Python 记录收集集合和 JUnit。所有证据需有实际版本、命令、退出码、正负例和摘要。每卡独立审批，失败按原卡处理。
 
 四项修复集成后再在具名分支复跑 Rust 全量，并核 probe_source_tree_finds_git_repo。r2_full_build_probe 默认 ignored，单独隔离执行，R2_PROBE_ROOT 用授权测试树，R2_PROBE_DB 必须新建专属临时目录下的空闲路径（探针会删库），记录 R2_PROBE_PHASE。单测通过前保留缺口。B2 记录 raw 4/4 和包装命令的历史时序失败，B6 再按同版核验。
+
+CT-03 · AC-A4 见 contracts.md。先核原件，原子写入，再换全新 CW_A3_RUN_ROOT 复验。采集原件、正式清单、矩阵三方对账，工具名与 schema 必须逐项匹配原件。记录首次采集时实际 HEAD。不得将当前清单写入之后的提交号回填为原始来源。

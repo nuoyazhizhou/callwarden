@@ -43,3 +43,7 @@ get_status 的图谱来源 legacy。get_file_symbols 返回结果与代码对照
 |B5c|rust_ext/src/daemon/cas.rs|graph_backed_creates_cas_and_graph_tables|2693|extend|
 |B5d|rust_ext/src/daemon/handlers/graph_model_migration.rs|compare_uses_governance_baseline_and_tolerance|720|extend|
 |D1|rust_ext/src/daemon/dispatch.rs|dispatch|6080|reuse 只读|
+
+## CT-03 A4
+
+代码基线 2e5df9477aaca6dd3630e05d64acb2252539b55e。复用 extract_mcp_tools.extract 和 test_mcp_tools.a3_run，file_grep 命中规范仓旧版 extract，图来源 legacy，语义查找与 JSON 符号未命中。以候选源码和正式 JSON 解析补核。tools 当前 257 个唯一名称，相对独立矩阵 258 项仅缺 task_handoff。旧文件 SHA256 bfdee0f9b1c4cbe962fc5a74f219e5fe444a4e7bddfad81f7f2c69184a5d4215。

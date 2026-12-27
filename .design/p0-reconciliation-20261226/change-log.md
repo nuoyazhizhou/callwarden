@@ -16,3 +16,9 @@ Role Planner / RuntimeRole 内部规划 design-only / Task 见 third-wave.json /
 按用户本轮指令核对七卡并分派下一批。第二批均已关闭，B2 有解析更正及整改，B3 经退回，B1 有两份 PASS。以新的六卡快照单独签发，保留历史异常。B2 未解决的时序波动交 B6 再测。B5 关单仅完成诊断。现有签发历史与本次合计 15 张。设计前 HEAD 142313e58f923ce60fb688bfcba939a59e5210bc。冻结提交见 wave3-issued.json。
 
 CT-02 设计冻结 12a4e51cd6cac248fa58e61f04908c909d3a69ff。第三批六张原子创建回执核对完成，详见 wave3-issued.json。
+
+## 2026-12-27 · CT-03 · REQ-01 A4
+
+Role Planner / RuntimeRole 内部设计 / Task A4 见 wave4-a4.json / Skill requirements-cw、cw-planner-architect、cw-task-loop / Allowed 查重、规划与本轮授权签发 / Forbidden 代领、代审、共享发布 / Handoff 待独立 Executor。
+
+设计前 HEAD 242227ee。用户要求核对 B5b/c/d 并分派下一阶段。仅冻结已完成 A3 的直接下游 A4，原 D1 可独立只读推进。B5b 尚在审查，保留所有历史回执，组合 Rust 验收等四修复全部关单。

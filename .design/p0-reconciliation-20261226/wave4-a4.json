@@ -1,0 +1,117 @@
+{
+  "state": "frozen_input_only",
+  "workspace": {
+    "registry_workspace_id": 36,
+    "registry_instance_id": "4baea3ff12c2ea5c",
+    "registry_owner_uid": 4294967295,
+    "task_db_workspace_id": 1,
+    "task_db_instance_id": "4baea3ff12c2ea5c",
+    "has_authority_capture": true,
+    "client_view_root": "c:/git_work/callwarden",
+    "status": "active"
+  },
+  "cards": [
+    {
+      "plan_id": "A4",
+      "scope_key": "REQ-01/wave4/A4/docs/testing/manifests/mcp/mcp_tools.json",
+      "task_id": "T-1798379995655-741a98ca",
+      "title": "docs/testing/manifests/mcp/mcp_tools.json:tools fix A4 真实 stdio 清单逐名与 schema 对账",
+      "description": "REQ-01 | must | A4 | blocked-by: T-1798334273160-d2dfba4f (A3 closed)\n唯一写入路径 docs/testing/manifests/mcp/mcp_tools.json。以 A3 实现提交 2e5df9477aaca6dd3630e05d64acb2252539b55e 建独立干净具名工作树，路径如 C:/git_work/cw-a4-iso/callwarden。禁止使用共享仓、cw-build 或 cw-acceptance 作执行树。规范仓只读取设计与证据。\nA1 来源 C:/Users/wanpi/cw-build/a1-0d8f93c7-20261226-r1/target/release/cw-daemon.exe，独立核验 56653312 字节及 SHA256 2ee78746d809fc6c82991874d15005fc65b3627624bc1fb2e1570ed23341d57f，复制至隔离树 rust_ext/target/release/cw-daemon.exe 再验。清除共享端点，隔离 HOME、USERPROFILE、.callwarden、registry、DB 和端口。显式设置 CW_A3_RUN_ROOT 为每轮全新树外根，避免写入 A3 历史证据。\n先运行完整 A3 套件，由 a3_run 调用 A2 真实子进程，仅 initialize 与 tools/list 至 cursor 耗尽。原件 out/mcp_tools_a2.json 固定哈希并留存，核 source_revision 等于采集 HEAD、工具名与 tool_migration_matrix.json 精确相等、258 唯一且相对旧版只增 task_handoff，逐名核 schema、摘要、初始化、隔离与页数。\n保留树外原件 card=TP-08M-A2。正式清单按既有 mcp-tools/v1 合同使用 card=TP-08M，保留 mode、真实来源和采集数据。只允许该 card 字段差异及 UTF-8 LF 序列化，做结构化差异断言。未经验证或含凭据则停止。原子替换后用新树外根复跑 A3（24 项）及路由校验。禁止改测试、提取器、矩阵、冻结账本和共享运行时。\n用树外副本变异同数换名、漏项、重名、空 schema、假摘要、未耗尽 cursor 均须检出，失败不覆盖原件。保留 TP-06 回放，不手填缺失工具。\nevidence/A4/<run>/manifest.json，分轮归档输入、源码及产物 SHA、原始 JSON 与正式清单差异、实际命令、日志、JUnit、24 项收集与结果集合、首败及脱敏回执。缺测/跳过/失败阻断。交接前复核清单文件与摘要，独立审查、复验与裁决均绑定同版。\n按 .design/p0-reconciliation-20261226/ CT-03 执行。禁止合并、推送、部署、共享刷新及改历史。",
+      "steps": [
+        {
+          "action": "fix",
+          "target_file": "docs/testing/manifests/mcp/mcp_tools.json",
+          "target_symbol": "tools",
+          "check_items": "1) 唯一写入路径 docs/testing/manifests/mcp/mcp_tools.json。以 A3 实现提交 2e5df9477aaca6dd3630e05d64acb2252539b55e 建独立干净具名工作树，路径如 C:/git_work/cw-a4-iso/callwarden。禁止使用共享仓、cw-build 或 cw-acceptance 作执行树。规范仓只读取设计与证据。A1 来源 C:/Users/wanpi/cw-build/a1-0d8f93c7-20261226-r1/target/release/cw-daemon.exe，独立核验 56653312 字节及 SHA256 2ee78746d809fc6c82991874d15005fc65b3627624bc1fb2e1570ed23341d57f，复制至隔离树 rust_ext/target/release/cw-daemon.exe 再验。清除共享端点，隔离 HOME、USERPROFILE、.callwarden、registry、DB 和端口。显式设置 CW_A3_RUN_ROOT 为每轮全新树外根，避免写入 A3 历史证据。\n2) 先运行完整 A3 套件，由 a3_run 调用 A2 真实子进程，仅 initialize 与 tools/list 至 cursor 耗尽。原件 out/mcp_tools_a2.json 固定哈希并留存，核 source_revision 等于采集 HEAD、工具名与 tool_migration_matrix.json 精确相等、258 唯一且相对旧版只增 task_handoff，逐名核 schema、摘要、初始化、隔离与页数。\n3) 保留树外原件 card=TP-08M-A2。正式清单按既有 mcp-tools/v1 合同使用 card=TP-08M，保留 mode、真实来源和采集数据。只允许该 card 字段差异及 UTF-8 LF 序列化，做结构化差异断言。未经验证或含凭据则停止。原子替换后用新树外根复跑 A3（24 项）及路由校验。禁止改测试、提取器、矩阵、冻结账本和共享运行时。\n4) 用树外副本变异同数换名、漏项、重名、空 schema、假摘要、未耗尽 cursor 均须检出，失败不覆盖原件。保留 TP-06 回放，不手填缺失工具。\ntokenslim run python -m pytest --noconftest tests/acceptance/inventory/mcp/test_mcp_tools.py -p no:cacheprovider -v --junitxml=<本轮树外路径>/a4.xml\ntokenslim run python scripts/verify_route_matrix.py\n5) evidence/A4/<run>/manifest.json，分轮归档输入、源码及产物 SHA、原始 JSON 与正式清单差异、实际命令、日志、JUnit、24 项收集与结果集合、首败及脱敏回执。缺测/跳过/失败阻断。交接前复核清单文件与摘要，独立审查、复验与裁决均绑定同版。"
+        }
+      ],
+      "allowed_edit_scope": [
+        "docs/testing/manifests/mcp/mcp_tools.json"
+      ],
+      "acceptance": "AC-A4",
+      "envelope": {
+        "contract_id": "TC-T-1798379995655-741a98ca",
+        "revision": 1,
+        "profile": "code_change",
+        "identity_policy": "legacy_identity_v1",
+        "objective": "docs/testing/manifests/mcp/mcp_tools.json:tools fix A4 真实 stdio 清单逐名与 schema 对账。先运行完整 A3 套件，由 a3_run 调用 A2 真实子进程，仅 initialize 与 tools/list 至 cursor 耗尽。原件 out/mcp_tools_a2.json 固定哈希并留存，核 source_revision 等于采集 HEAD、工具名与 tool_migration_matrix.json 精确相等、258 唯一且相对旧版只增 task_handoff，逐名核 schema、摘要、初始化、隔离与页数。",
+        "source_provenance": ".design/p0-reconciliation-20261226/contracts.md CT-03 A4 | REQ-01 | AC-A4 | base 2e5df9477aaca6dd3630e05d64acb2252539b55e",
+        "interfaces": [
+          "docs/testing/manifests/mcp/mcp_tools.json / tools"
+        ],
+        "allowed_edit_scope": [
+          "docs/testing/manifests/mcp/mcp_tools.json"
+        ],
+        "acceptance_clauses": [
+          "1) 唯一写入路径 docs/testing/manifests/mcp/mcp_tools.json。以 A3 实现提交 2e5df9477aaca6dd3630e05d64acb2252539b55e 建独立干净具名工作树，路径如 C:/git_work/cw-a4-iso/callwarden。禁止使用共享仓、cw-build 或 cw-acceptance 作执行树。规范仓只读取设计与证据。A1 来源 C:/Users/wanpi/cw-build/a1-0d8f93c7-20261226-r1/target/release/cw-daemon.exe，独立核验 56653312 字节及 SHA256 2ee78746d809fc6c82991874d15005fc65b3627624bc1fb2e1570ed23341d57f，复制至隔离树 rust_ext/target/release/cw-daemon.exe 再验。清除共享端点，隔离 HOME、USERPROFILE、.callwarden、registry、DB 和端口。显式设置 CW_A3_RUN_ROOT 为每轮全新树外根，避免写入 A3 历史证据。",
+          "2) 先运行完整 A3 套件，由 a3_run 调用 A2 真实子进程，仅 initialize 与 tools/list 至 cursor 耗尽。原件 out/mcp_tools_a2.json 固定哈希并留存，核 source_revision 等于采集 HEAD、工具名与 tool_migration_matrix.json 精确相等、258 唯一且相对旧版只增 task_handoff，逐名核 schema、摘要、初始化、隔离与页数。",
+          "3) 保留树外原件 card=TP-08M-A2。正式清单按既有 mcp-tools/v1 合同使用 card=TP-08M，保留 mode、真实来源和采集数据。只允许该 card 字段差异及 UTF-8 LF 序列化，做结构化差异断言。未经验证或含凭据则停止。原子替换后用新树外根复跑 A3（24 项）及路由校验。禁止改测试、提取器、矩阵、冻结账本和共享运行时。",
+          "4) 用树外副本变异同数换名、漏项、重名、空 schema、假摘要、未耗尽 cursor 均须检出，失败不覆盖原件。保留 TP-06 回放，不手填缺失工具。\ntokenslim run python -m pytest --noconftest tests/acceptance/inventory/mcp/test_mcp_tools.py -p no:cacheprovider -v --junitxml=<本轮树外路径>/a4.xml\ntokenslim run python scripts/verify_route_matrix.py",
+          "5) evidence/A4/<run>/manifest.json，分轮归档输入、源码及产物 SHA、原始 JSON 与正式清单差异、实际命令、日志、JUnit、24 项收集与结果集合、首败及脱敏回执。缺测/跳过/失败阻断。交接前复核清单文件与摘要，独立审查、复验与裁决均绑定同版。"
+        ],
+        "risks": [
+          "用树外副本变异同数换名、漏项、重名、空 schema、假摘要、未耗尽 cursor 均须检出，失败不覆盖原件。保留 TP-06 回放，不手填缺失工具。"
+        ],
+        "rollback": [
+          "停止本轮，保留首败与隔离候选，撤回本卡候选，不删除历史证据。"
+        ],
+        "dependencies": [
+          "code baseline 2e5df9477aaca6dd3630e05d64acb2252539b55e",
+          "T-1798334273160-d2dfba4f A3 closed"
+        ],
+        "step_mapping": [
+          "1. fix docs/testing/manifests/mcp/mcp_tools.json → AC-A4"
+        ],
+        "handoff": {
+          "independence_requirement": "required",
+          "from": "executor",
+          "to": "reviewer"
+        }
+      },
+      "roles": [
+        {
+          "role": "executor",
+          "skill_id": "cw-executor-senior-engineer",
+          "skill_version": "1",
+          "prompt_template_id": "cw.aprime.executor.startup.v5",
+          "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+          "allowed_paths": "docs/testing/manifests/mcp/mcp_tools.json",
+          "forbidden_paths": "禁止代审、裁决、apply、close 或修改白名单外文件。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.claim; task.report; task.handoff; tokenslim run python -m pytest --noconftest tests/acceptance/inventory/mcp/test_mcp_tools.py -p no:cacheprovider -v --junitxml=<本轮树外路径>/a4.xml\ntokenslim run python scripts/verify_route_matrix.py",
+          "acceptance_checks": "AC-A4。先运行完整 A3 套件，由 a3_run 调用 A2 真实子进程，仅 initialize 与 tools/list 至 cursor 耗尽。原件 out/mcp_tools_a2.json 固定哈希并留存，核 source_revision 等于采集 HEAD、工具名与 tool_migration_matrix.json 精确相等、258 唯一且相对旧版只增 task_handoff，逐名核 schema、摘要、初始化、隔离与页数。保留树外原件 card=TP-08M-A2。正式清单按既有 mcp-tools/v1 合同使用 card=TP-08M，保留 mode、真实来源和采集数据。只允许该 card 字段差异及 UTF-8 LF 序列化，做结构化差异断言。未经验证或含凭据则停止。原子替换后用新树外根复跑 A3（24 项）及路由校验。禁止改测试、提取器、矩阵、冻结账本和共享运行时。用树外副本变异同数换名、漏项、重名、空 schema、假摘要、未耗尽 cursor 均须检出，失败不覆盖原件。保留 TP-06 回放，不手填缺失工具。",
+          "required_evidence": "evidence/A4/<run>/manifest.json，分轮归档输入、源码及产物 SHA、原始 JSON 与正式清单差异、实际命令、日志、JUnit、24 项收集与结果集合、首败及脱敏回执。缺测/跳过/失败阻断。交接前复核清单文件与摘要，独立审查、复验与裁决均绑定同版。",
+          "handoff_to": "reviewer",
+          "independence": "required"
+        },
+        {
+          "role": "reviewer",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.reviewer.startup.v5",
+          "prompt_hash": "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3",
+          "allowed_paths": "只读固定候选与本卡证据",
+          "forbidden_paths": "禁止代码写入、apply、close 或代执行。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; verdict.submit; task.handoff",
+          "acceptance_checks": "AC-A4。先运行完整 A3 套件，由 a3_run 调用 A2 真实子进程，仅 initialize 与 tools/list 至 cursor 耗尽。原件 out/mcp_tools_a2.json 固定哈希并留存，核 source_revision 等于采集 HEAD、工具名与 tool_migration_matrix.json 精确相等、258 唯一且相对旧版只增 task_handoff，逐名核 schema、摘要、初始化、隔离与页数。保留树外原件 card=TP-08M-A2。正式清单按既有 mcp-tools/v1 合同使用 card=TP-08M，保留 mode、真实来源和采集数据。只允许该 card 字段差异及 UTF-8 LF 序列化，做结构化差异断言。未经验证或含凭据则停止。原子替换后用新树外根复跑 A3（24 项）及路由校验。禁止改测试、提取器、矩阵、冻结账本和共享运行时。用树外副本变异同数换名、漏项、重名、空 schema、假摘要、未耗尽 cursor 均须检出，失败不覆盖原件。保留 TP-06 回放，不手填缺失工具。",
+          "required_evidence": "evidence/A4/<run>/manifest.json，分轮归档输入、源码及产物 SHA、原始 JSON 与正式清单差异、实际命令、日志、JUnit、24 项收集与结果集合、首败及脱敏回执。缺测/跳过/失败阻断。交接前复核清单文件与摘要，独立审查、复验与裁决均绑定同版。",
+          "handoff_to": "adjudicator",
+          "independence": "required"
+        },
+        {
+          "role": "adjudicator",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.adjudicator.startup.v5",
+          "prompt_hash": "sha256:88ea86e22230c01cc1a25c185e352ba5eeb3149e01ba21235c24ccde869de288",
+          "allowed_paths": "只读同版证据与本卡受保护终审",
+          "forbidden_paths": "禁止代码写入、代执行或代审。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; task.handoff; task.apply; task.close",
+          "acceptance_checks": "AC-A4。先运行完整 A3 套件，由 a3_run 调用 A2 真实子进程，仅 initialize 与 tools/list 至 cursor 耗尽。原件 out/mcp_tools_a2.json 固定哈希并留存，核 source_revision 等于采集 HEAD、工具名与 tool_migration_matrix.json 精确相等、258 唯一且相对旧版只增 task_handoff，逐名核 schema、摘要、初始化、隔离与页数。保留树外原件 card=TP-08M-A2。正式清单按既有 mcp-tools/v1 合同使用 card=TP-08M，保留 mode、真实来源和采集数据。只允许该 card 字段差异及 UTF-8 LF 序列化，做结构化差异断言。未经验证或含凭据则停止。原子替换后用新树外根复跑 A3（24 项）及路由校验。禁止改测试、提取器、矩阵、冻结账本和共享运行时。用树外副本变异同数换名、漏项、重名、空 schema、假摘要、未耗尽 cursor 均须检出，失败不覆盖原件。保留 TP-06 回放，不手填缺失工具。",
+          "required_evidence": "evidence/A4/<run>/manifest.json，分轮归档输入、源码及产物 SHA、原始 JSON 与正式清单差异、实际命令、日志、JUnit、24 项收集与结果集合、首败及脱敏回执。缺测/跳过/失败阻断。交接前复核清单文件与摘要，独立审查、复验与裁决均绑定同版。",
+          "handoff_to": "complete",
+          "independence": "required"
+        }
+      ]
+    }
+  ]
+}

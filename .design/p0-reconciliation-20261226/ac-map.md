@@ -6,7 +6,7 @@
 |---|---|---|---|---|---|
 |REQ-01|A1|无|T-1798254669711-0d8f93c7|AC-A1 已关单 PASS|evidence/A1/|
 |REQ-01|A2|A1|T-1798280087754-6ccaffb7|AC-A2 已关单|evidence/A2/|
-|REQ-01|A3|A2|T-1798334273160-d2dfba4f|AC-A3 未验收|evidence/A3/|
+|REQ-01|A3|A2|T-1798334273160-d2dfba4f|AC-A3 已关单|evidence/A3/|
 |REQ-01|A4|A3|待冻结|AC-A4 未验收|evidence/A4/|
 |REQ-01|A5|无|T-1798254669712-9c7367bc|AC-A5 已关单 PASS|evidence/A5/|
 |REQ-01|A6|无|T-1798254669713-d5f873e3|AC-A6 已关单 PASS|evidence/A6/|
@@ -25,10 +25,10 @@
 |REQ-02|B3|A1|T-1798280087757-895dbc3e|AC-B3 已关单|evidence/B3/|
 |REQ-02|B4|A4|待冻结|AC-B4 未验收|evidence/B4/|
 |REQ-02|B5|A5|T-1798280087729-f6feb98e|AC-B5 已关单（仅诊断）|evidence/B5/|
-|REQ-02|B5a|B5|T-1798334273140-ce92b12e|AC-B5a 未验收|evidence/B5a/|
+|REQ-02|B5a|B5|T-1798334273140-ce92b12e|AC-B5a 已关单|evidence/B5a/|
 |REQ-02|B5b|B5|T-1798334273161-c2ec0ba7|AC-B5b 未验收|evidence/B5b/|
-|REQ-02|B5c|B5|T-1798334273166-a07ae03f|AC-B5c 未验收|evidence/B5c/|
-|REQ-02|B5d|B5|T-1798334273167-a7d27783|AC-B5d 未验收|evidence/B5d/|
+|REQ-02|B5c|B5|T-1798334273166-a07ae03f|AC-B5c 已关单|evidence/B5c/|
+|REQ-02|B5d|B5|T-1798334273167-a7d27783|AC-B5d 已关单（整改后通过）|evidence/B5d/|
 |REQ-02|D1|B5|T-1798334273168-c29cfc76|AC-D1 未验收|evidence/D1/|
 |REQ-02|B6|B1 B2 B3 B4 B5及四项修复复验 A7 A8|待冻结|AC-B6 未验收|evidence/B6/|
 |REQ-02|B7|A11a A11b A11c A10 B6|待冻结|AC-B7 未验收|evidence/B7/|
