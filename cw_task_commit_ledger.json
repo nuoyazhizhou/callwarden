@@ -7655,5 +7655,21 @@
     "note": "仅交付隔离候选及证据：不合并/不推送/不部署/不作共享刷新。基线首败为 task_collab_tests_governance.rs:3275（有步骤任务 adjudicator_accepted 传 null 被接受并写事件）；修复后必测 exact 1 passed / filter 2 passed rc=0 逐名零漏跑零跳过；隔离 daemon 往返证明拒绝零新增事件/无分配完成/无状态漂移、成功重放零增量、角色/租约/fencing 保留、adjudicator_returned 仍报 E_REMEDIATION_VERDICT_STEP_MISMATCH。保留 2 条非阻断 finding（F1 planner 补常驻单测卡；F2 executor 清单回执文件名）。",
     "recorded_by": "callwarden-alm-team-lead",
     "recorded_at": "2026-12-26"
+  },
+  "t1798379995655741a98ca_ef5d8c7d": {
+    "task_id": "T-1798379995655-741a98ca",
+    "step_id": "S-1798380063619-bf317ac4",
+    "commit_id": "ef5d8c7dc11cba76602a23f14491b6600b7b02c1",
+    "base_commit": "2e5df9477aaca6dd3630e05d64acb2252539b55e",
+    "scope": "docs/testing/manifests/mcp/mcp_tools.json:tools A4 真实 stdio 258 工具清单逐名与 schema 对账（仅 card=TP-08M，UTF-8 LF；白名单外零改动）",
+    "status": "isolated_candidate_not_merged",
+    "candidate_tree": "C:/git_work/cw-a4-iso/callwarden (branch alm/a4-T-1798379995655-741a98ca)",
+    "report_request_id": "req-1523b4b4cd91",
+    "snapshot_id": "29a7e5f4e1736fa7",
+    "evidence_sha256": "b5111c97534cf925dee7bbcb2e1897a125a11022ffac04b22f435c50d9e63b42",
+    "evidence_path": "evidence/A4/20261227-r1/manifest.json",
+    "note": "两轮全新树外根各完整 A3 24/24 全绿；A2 原件 TP-08M-A2 固定哈希 8f6fa010；路由校验 0 错；6 类树外变异与提取器负例全检出且原件不变；不合并/不推送/不部署/不作共享刷新。",
+    "recorded_by": "wb-exec-a4-741a98ca",
+    "recorded_at": "2026-12-27"
   }
 }
