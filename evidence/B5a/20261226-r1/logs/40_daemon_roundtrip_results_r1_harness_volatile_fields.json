@@ -1,0 +1,2361 @@
+{
+  "schema": "b5a-real-daemon-roundtrip/v1",
+  "daemon_binary": "C:\\Users\\wanpi\\cw-build\\b5a-ce92b12e-20261226-r1\\target\\debug\\cw-daemon.exe",
+  "daemon_sha256": "ccaa33f9a9913e96e197685571e553b0d626f7563948570135a970da0fe291c6",
+  "isolation": {
+    "data_root": "C:\\Users\\wanpi\\AppData\\Local\\Temp\\cw_b5a_roundtrip_hkrqcyau",
+    "userprofile_redirected": true,
+    "shared_daemon_contacted": false,
+    "snapshot_id": "155ceaca690534cb"
+  },
+  "results": [
+    {
+      "label": "N1_stepful_accepted_null_step",
+      "expected_code": "E_HANDOFF_STEP_REQUIRED",
+      "actual_code": "E_HANDOFF_STEP_REQUIRED",
+      "message": "E_HANDOFF_STEP_REQUIRED: 有步骤任务（task_steps 非空）必须绑定真实 step_id，不接受 task-level adjudicator_accepted handoff（step_id=null）",
+      "rejected": true,
+      "zero_db_delta": true,
+      "zero_status_delta": false,
+      "db_digest_before": "fc0bb6617c2ecc800d14ca46855037a30c0222cf02eacd43839a4ddea4f077e4",
+      "db_digest_after": "fc0bb6617c2ecc800d14ca46855037a30c0222cf02eacd43839a4ddea4f077e4",
+      "code_matches": true,
+      "status_before": {
+        "task_id": "T-B5A-RT-STEPFUL-1",
+        "title": "b5a-rt1",
+        "description": "",
+        "parent_id": "",
+        "status": "review",
+        "lifecycle_status": "review",
+        "workflow_status": "review_pending",
+        "review": {
+          "state": "pending"
+        },
+        "blocking_reasons": [],
+        "prerequisites": [],
+        "governance": {
+          "task_id": "T-B5A-RT-STEPFUL-1",
+          "lifecycle_status": "review",
+          "workflow_status": "review_pending",
+          "current_role": "reviewer",
+          "next_role": "reviewer",
+          "next_action": "review_current_step",
+          "review": {
+            "state": "pending"
+          },
+          "decision": "READY",
+          "action": "REVIEW",
+          "required_role": "reviewer",
+          "step_id": null,
+          "task_contract": {
+            "id": "TC-T-B5A-RT-STEPFUL-1",
+            "revision": 1,
+            "hash": "sha256:5853622ac8da9a55eff433d8aecded48ba31f1acfa5c98e8754c86f4ac328e9b"
+          },
+          "role_contract": {
+            "id": "rcl-T-B5A-RT-STEPFUL-1-reviewer",
+            "revision_id": "rcr-T-B5A-RT-STEPFUL-1-reviewer-r1",
+            "revision": 1,
+            "hash": "sha256:10e36a9464482f9fdbc69eb37e9a24c8e5373e836412693f11ad209402ae7b7f",
+            "canonicalization_version": "role-contract-c14n/v1",
+            "canonicalization_rules_hash": "sha256:59ad755be8740794624c927294f95515d2b17790ffc21b58f6d9cf7155ff188d",
+            "skill_id": "none",
+            "skill_version": "",
+            "prompt_template_id": "cw.aprime.reviewer.startup.v1",
+            "handoff_to": "adjudicator"
+          },
+          "authorization": {
+            "acting_role": "reviewer",
+            "lease_role": "reviewer",
+            "lease_required": true,
+            "fencing_required": true,
+            "different_agent_instance_from": [],
+            "different_session_from": []
+          },
+          "allowed_paths": [
+            "read-only review"
+          ],
+          "forbidden_paths": [
+            "task.apply; task.close"
+          ],
+          "eligibility": {
+            "verdict": "pending_review",
+            "evidence_gate": "not_evaluated",
+            "snapshot": "not_evaluated",
+            "mutation_recheck_required": true
+          },
+          "blocking_conditions": [],
+          "blocking_reasons": [],
+          "prerequisites": [],
+          "revision_hint": null,
+          "routing": {
+            "origin_kind": "system_evaluator",
+            "next_role": "reviewer",
+            "next_action": "review_current_step",
+            "reason": [
+              "任务在 review 且尚无有效持久化 verdict"
+            ]
+          },
+          "next_session": {
+            "role": "reviewer",
+            "task_id": "T-B5A-RT-STEPFUL-1",
+            "step_id": null,
+            "must_be_new_session": true
+          },
+          "source": {
+            "task_status": "review",
+            "task_contract_hash": "sha256:5853622ac8da9a55eff433d8aecded48ba31f1acfa5c98e8754c86f4ac328e9b",
+            "role_contract_hash": "sha256:10e36a9464482f9fdbc69eb37e9a24c8e5373e836412693f11ad209402ae7b7f",
+            "evaluated_at": "1798336063.378664"
+          },
+          "inbound_handoff": {
+            "handoff_event_id": "he-3ca8fd1524477f7347af0280",
+            "from_role": "reviewer",
+            "target_role": "adjudicator",
+            "outcome": "reviewer_pass",
+            "reason": "rt1 reviewer pass",
+            "request_id": "req-rt1-vp-1",
+            "step_id": "S-1798336062920-092c32f4",
+            "monotonic_seq": 10,
+            "authoritative_timestamp": 1798336063.3238633,
+            "matches_current_routing": false
+          },
+          "work_order": {
+            "objective": "review_current_step",
+            "task_title": "b5a-rt1",
+            "allowed_paths": [
+              "read-only review"
+            ],
+            "excluded_paths": [
+              "task.apply; task.close"
+            ],
+            "acceptance_checks": [
+              "verdict with findings"
+            ],
+            "required_evidence": [
+              "fresh-run review notes"
+            ],
+            "commands": [
+              "task.report; task.handoff"
+            ],
+            "prior_attempts": [],
+            "prior_handoffs": [
+              {
+                "handoff_event_id": "he-3ca8fd1524477f7347af0280",
+                "outcome": "reviewer_pass",
+                "reason": "rt1 reviewer pass",
+                "monotonic_seq": 10
+              }
+            ]
+          },
+          "identity_policy": "legacy_identity_v1",
+          "identity_policy_status": "declared"
+        },
+        "steps": [
+          {
+            "step_id": "S-1798336062920-092c32f4",
+            "step_index": 0,
+            "action": "实现",
+            "target_file": "f.py",
+            "target_symbol": "",
+            "check_items": "",
+            "status": "done",
+            "result": "rt1 done",
+            "created_at": 1798336062.9080882,
+            "completed_at": 1798336063.0517037
+          }
+        ],
+        "progress": {
+          "total": 1,
+          "done": 1,
+          "progress": 1.0,
+          "ratio": 1.0,
+          "percent": 100.0
+        },
+        "creator": "S-1-5-21-1583625257-826939952-3615027596-1001",
+        "claimed_by": "sess-b5a-impl",
+        "created_at": 1798336062.9080882,
+        "updated_at": 1798336063.0517037,
+        "workspace_id": 1,
+        "workspace_binding_id": "tb-T-B5A-RT-STEPFUL-1-d486a384cabecf8f",
+        "workspace_capture_id": "wc-d486a384cabecf8f-153533572",
+        "workspace_instance_id": "d486a384cabecf8f",
+        "assignment_id": "A-bd6d0c5c6f4a5ee384a36043"
+      },
+      "status_after": {
+        "task_id": "T-B5A-RT-STEPFUL-1",
+        "title": "b5a-rt1",
+        "description": "",
+        "parent_id": "",
+        "status": "review",
+        "lifecycle_status": "review",
+        "workflow_status": "review_pending",
+        "review": {
+          "state": "pending"
+        },
+        "blocking_reasons": [],
+        "prerequisites": [],
+        "governance": {
+          "task_id": "T-B5A-RT-STEPFUL-1",
+          "lifecycle_status": "review",
+          "workflow_status": "review_pending",
+          "current_role": "reviewer",
+          "next_role": "reviewer",
+          "next_action": "review_current_step",
+          "review": {
+            "state": "pending"
+          },
+          "decision": "READY",
+          "action": "REVIEW",
+          "required_role": "reviewer",
+          "step_id": null,
+          "task_contract": {
+            "id": "TC-T-B5A-RT-STEPFUL-1",
+            "revision": 1,
+            "hash": "sha256:5853622ac8da9a55eff433d8aecded48ba31f1acfa5c98e8754c86f4ac328e9b"
+          },
+          "role_contract": {
+            "id": "rcl-T-B5A-RT-STEPFUL-1-reviewer",
+            "revision_id": "rcr-T-B5A-RT-STEPFUL-1-reviewer-r1",
+            "revision": 1,
+            "hash": "sha256:10e36a9464482f9fdbc69eb37e9a24c8e5373e836412693f11ad209402ae7b7f",
+            "canonicalization_version": "role-contract-c14n/v1",
+            "canonicalization_rules_hash": "sha256:59ad755be8740794624c927294f95515d2b17790ffc21b58f6d9cf7155ff188d",
+            "skill_id": "none",
+            "skill_version": "",
+            "prompt_template_id": "cw.aprime.reviewer.startup.v1",
+            "handoff_to": "adjudicator"
+          },
+          "authorization": {
+            "acting_role": "reviewer",
+            "lease_role": "reviewer",
+            "lease_required": true,
+            "fencing_required": true,
+            "different_agent_instance_from": [],
+            "different_session_from": []
+          },
+          "allowed_paths": [
+            "read-only review"
+          ],
+          "forbidden_paths": [
+            "task.apply; task.close"
+          ],
+          "eligibility": {
+            "verdict": "pending_review",
+            "evidence_gate": "not_evaluated",
+            "snapshot": "not_evaluated",
+            "mutation_recheck_required": true
+          },
+          "blocking_conditions": [],
+          "blocking_reasons": [],
+          "prerequisites": [],
+          "revision_hint": null,
+          "routing": {
+            "origin_kind": "system_evaluator",
+            "next_role": "reviewer",
+            "next_action": "review_current_step",
+            "reason": [
+              "任务在 review 且尚无有效持久化 verdict"
+            ]
+          },
+          "next_session": {
+            "role": "reviewer",
+            "task_id": "T-B5A-RT-STEPFUL-1",
+            "step_id": null,
+            "must_be_new_session": true
+          },
+          "source": {
+            "task_status": "review",
+            "task_contract_hash": "sha256:5853622ac8da9a55eff433d8aecded48ba31f1acfa5c98e8754c86f4ac328e9b",
+            "role_contract_hash": "sha256:10e36a9464482f9fdbc69eb37e9a24c8e5373e836412693f11ad209402ae7b7f",
+            "evaluated_at": "1798336063.468477"
+          },
+          "inbound_handoff": {
+            "handoff_event_id": "he-3ca8fd1524477f7347af0280",
+            "from_role": "reviewer",
+            "target_role": "adjudicator",
+            "outcome": "reviewer_pass",
+            "reason": "rt1 reviewer pass",
+            "request_id": "req-rt1-vp-1",
+            "step_id": "S-1798336062920-092c32f4",
+            "monotonic_seq": 10,
+            "authoritative_timestamp": 1798336063.3238633,
+            "matches_current_routing": false
+          },
+          "work_order": {
+            "objective": "review_current_step",
+            "task_title": "b5a-rt1",
+            "allowed_paths": [
+              "read-only review"
+            ],
+            "excluded_paths": [
+              "task.apply; task.close"
+            ],
+            "acceptance_checks": [
+              "verdict with findings"
+            ],
+            "required_evidence": [
+              "fresh-run review notes"
+            ],
+            "commands": [
+              "task.report; task.handoff"
+            ],
+            "prior_attempts": [],
+            "prior_handoffs": [
+              {
+                "handoff_event_id": "he-3ca8fd1524477f7347af0280",
+                "outcome": "reviewer_pass",
+                "reason": "rt1 reviewer pass",
+                "monotonic_seq": 10
+              }
+            ]
+          },
+          "identity_policy": "legacy_identity_v1",
+          "identity_policy_status": "declared"
+        },
+        "steps": [
+          {
+            "step_id": "S-1798336062920-092c32f4",
+            "step_index": 0,
+            "action": "实现",
+            "target_file": "f.py",
+            "target_symbol": "",
+            "check_items": "",
+            "status": "done",
+            "result": "rt1 done",
+            "created_at": 1798336062.9080882,
+            "completed_at": 1798336063.0517037
+          }
+        ],
+        "progress": {
+          "total": 1,
+          "done": 1,
+          "progress": 1.0,
+          "ratio": 1.0,
+          "percent": 100.0
+        },
+        "creator": "S-1-5-21-1583625257-826939952-3615027596-1001",
+        "claimed_by": "sess-b5a-impl",
+        "created_at": 1798336062.9080882,
+        "updated_at": 1798336063.0517037,
+        "workspace_id": 1,
+        "workspace_binding_id": "tb-T-B5A-RT-STEPFUL-1-d486a384cabecf8f",
+        "workspace_capture_id": "wc-d486a384cabecf8f-153533572",
+        "workspace_instance_id": "d486a384cabecf8f",
+        "assignment_id": "A-bd6d0c5c6f4a5ee384a36043"
+      }
+    },
+    {
+      "label": "N2_stepful_accepted_bogus_step",
+      "expected_code": "E_HANDOFF_STEP_REQUIRED",
+      "actual_code": "E_HANDOFF_STEP_REQUIRED",
+      "message": "E_HANDOFF_STEP_REQUIRED: adjudicator_accepted 的 step_id 必须绑定当前任务的真实步骤（task_steps 中不存在该 step_id）",
+      "rejected": true,
+      "zero_db_delta": true,
+      "zero_status_delta": false,
+      "db_digest_before": "fc0bb6617c2ecc800d14ca46855037a30c0222cf02eacd43839a4ddea4f077e4",
+      "db_digest_after": "fc0bb6617c2ecc800d14ca46855037a30c0222cf02eacd43839a4ddea4f077e4",
+      "code_matches": true,
+      "status_before": {
+        "task_id": "T-B5A-RT-STEPFUL-1",
+        "title": "b5a-rt1",
+        "description": "",
+        "parent_id": "",
+        "status": "review",
+        "lifecycle_status": "review",
+        "workflow_status": "review_pending",
+        "review": {
+          "state": "pending"
+        },
+        "blocking_reasons": [],
+        "prerequisites": [],
+        "governance": {
+          "task_id": "T-B5A-RT-STEPFUL-1",
+          "lifecycle_status": "review",
+          "workflow_status": "review_pending",
+          "current_role": "reviewer",
+          "next_role": "reviewer",
+          "next_action": "review_current_step",
+          "review": {
+            "state": "pending"
+          },
+          "decision": "READY",
+          "action": "REVIEW",
+          "required_role": "reviewer",
+          "step_id": null,
+          "task_contract": {
+            "id": "TC-T-B5A-RT-STEPFUL-1",
+            "revision": 1,
+            "hash": "sha256:5853622ac8da9a55eff433d8aecded48ba31f1acfa5c98e8754c86f4ac328e9b"
+          },
+          "role_contract": {
+            "id": "rcl-T-B5A-RT-STEPFUL-1-reviewer",
+            "revision_id": "rcr-T-B5A-RT-STEPFUL-1-reviewer-r1",
+            "revision": 1,
+            "hash": "sha256:10e36a9464482f9fdbc69eb37e9a24c8e5373e836412693f11ad209402ae7b7f",
+            "canonicalization_version": "role-contract-c14n/v1",
+            "canonicalization_rules_hash": "sha256:59ad755be8740794624c927294f95515d2b17790ffc21b58f6d9cf7155ff188d",
+            "skill_id": "none",
+            "skill_version": "",
+            "prompt_template_id": "cw.aprime.reviewer.startup.v1",
+            "handoff_to": "adjudicator"
+          },
+          "authorization": {
+            "acting_role": "reviewer",
+            "lease_role": "reviewer",
+            "lease_required": true,
+            "fencing_required": true,
+            "different_agent_instance_from": [],
+            "different_session_from": []
+          },
+          "allowed_paths": [
+            "read-only review"
+          ],
+          "forbidden_paths": [
+            "task.apply; task.close"
+          ],
+          "eligibility": {
+            "verdict": "pending_review",
+            "evidence_gate": "not_evaluated",
+            "snapshot": "not_evaluated",
+            "mutation_recheck_required": true
+          },
+          "blocking_conditions": [],
+          "blocking_reasons": [],
+          "prerequisites": [],
+          "revision_hint": null,
+          "routing": {
+            "origin_kind": "system_evaluator",
+            "next_role": "reviewer",
+            "next_action": "review_current_step",
+            "reason": [
+              "任务在 review 且尚无有效持久化 verdict"
+            ]
+          },
+          "next_session": {
+            "role": "reviewer",
+            "task_id": "T-B5A-RT-STEPFUL-1",
+            "step_id": null,
+            "must_be_new_session": true
+          },
+          "source": {
+            "task_status": "review",
+            "task_contract_hash": "sha256:5853622ac8da9a55eff433d8aecded48ba31f1acfa5c98e8754c86f4ac328e9b",
+            "role_contract_hash": "sha256:10e36a9464482f9fdbc69eb37e9a24c8e5373e836412693f11ad209402ae7b7f",
+            "evaluated_at": "1798336063.500249"
+          },
+          "inbound_handoff": {
+            "handoff_event_id": "he-3ca8fd1524477f7347af0280",
+            "from_role": "reviewer",
+            "target_role": "adjudicator",
+            "outcome": "reviewer_pass",
+            "reason": "rt1 reviewer pass",
+            "request_id": "req-rt1-vp-1",
+            "step_id": "S-1798336062920-092c32f4",
+            "monotonic_seq": 10,
+            "authoritative_timestamp": 1798336063.3238633,
+            "matches_current_routing": false
+          },
+          "work_order": {
+            "objective": "review_current_step",
+            "task_title": "b5a-rt1",
+            "allowed_paths": [
+              "read-only review"
+            ],
+            "excluded_paths": [
+              "task.apply; task.close"
+            ],
+            "acceptance_checks": [
+              "verdict with findings"
+            ],
+            "required_evidence": [
+              "fresh-run review notes"
+            ],
+            "commands": [
+              "task.report; task.handoff"
+            ],
+            "prior_attempts": [],
+            "prior_handoffs": [
+              {
+                "handoff_event_id": "he-3ca8fd1524477f7347af0280",
+                "outcome": "reviewer_pass",
+                "reason": "rt1 reviewer pass",
+                "monotonic_seq": 10
+              }
+            ]
+          },
+          "identity_policy": "legacy_identity_v1",
+          "identity_policy_status": "declared"
+        },
+        "steps": [
+          {
+            "step_id": "S-1798336062920-092c32f4",
+            "step_index": 0,
+            "action": "实现",
+            "target_file": "f.py",
+            "target_symbol": "",
+            "check_items": "",
+            "status": "done",
+            "result": "rt1 done",
+            "created_at": 1798336062.9080882,
+            "completed_at": 1798336063.0517037
+          }
+        ],
+        "progress": {
+          "total": 1,
+          "done": 1,
+          "progress": 1.0,
+          "ratio": 1.0,
+          "percent": 100.0
+        },
+        "creator": "S-1-5-21-1583625257-826939952-3615027596-1001",
+        "claimed_by": "sess-b5a-impl",
+        "created_at": 1798336062.9080882,
+        "updated_at": 1798336063.0517037,
+        "workspace_id": 1,
+        "workspace_binding_id": "tb-T-B5A-RT-STEPFUL-1-d486a384cabecf8f",
+        "workspace_capture_id": "wc-d486a384cabecf8f-153533572",
+        "workspace_instance_id": "d486a384cabecf8f",
+        "assignment_id": "A-bd6d0c5c6f4a5ee384a36043"
+      },
+      "status_after": {
+        "task_id": "T-B5A-RT-STEPFUL-1",
+        "title": "b5a-rt1",
+        "description": "",
+        "parent_id": "",
+        "status": "review",
+        "lifecycle_status": "review",
+        "workflow_status": "review_pending",
+        "review": {
+          "state": "pending"
+        },
+        "blocking_reasons": [],
+        "prerequisites": [],
+        "governance": {
+          "task_id": "T-B5A-RT-STEPFUL-1",
+          "lifecycle_status": "review",
+          "workflow_status": "review_pending",
+          "current_role": "reviewer",
+          "next_role": "reviewer",
+          "next_action": "review_current_step",
+          "review": {
+            "state": "pending"
+          },
+          "decision": "READY",
+          "action": "REVIEW",
+          "required_role": "reviewer",
+          "step_id": null,
+          "task_contract": {
+            "id": "TC-T-B5A-RT-STEPFUL-1",
+            "revision": 1,
+            "hash": "sha256:5853622ac8da9a55eff433d8aecded48ba31f1acfa5c98e8754c86f4ac328e9b"
+          },
+          "role_contract": {
+            "id": "rcl-T-B5A-RT-STEPFUL-1-reviewer",
+            "revision_id": "rcr-T-B5A-RT-STEPFUL-1-reviewer-r1",
+            "revision": 1,
+            "hash": "sha256:10e36a9464482f9fdbc69eb37e9a24c8e5373e836412693f11ad209402ae7b7f",
+            "canonicalization_version": "role-contract-c14n/v1",
+            "canonicalization_rules_hash": "sha256:59ad755be8740794624c927294f95515d2b17790ffc21b58f6d9cf7155ff188d",
+            "skill_id": "none",
+            "skill_version": "",
+            "prompt_template_id": "cw.aprime.reviewer.startup.v1",
+            "handoff_to": "adjudicator"
+          },
+          "authorization": {
+            "acting_role": "reviewer",
+            "lease_role": "reviewer",
+            "lease_required": true,
+            "fencing_required": true,
+            "different_agent_instance_from": [],
+            "different_session_from": []
+          },
+          "allowed_paths": [
+            "read-only review"
+          ],
+          "forbidden_paths": [
+            "task.apply; task.close"
+          ],
+          "eligibility": {
+            "verdict": "pending_review",
+            "evidence_gate": "not_evaluated",
+            "snapshot": "not_evaluated",
+            "mutation_recheck_required": true
+          },
+          "blocking_conditions": [],
+          "blocking_reasons": [],
+          "prerequisites": [],
+          "revision_hint": null,
+          "routing": {
+            "origin_kind": "system_evaluator",
+            "next_role": "reviewer",
+            "next_action": "review_current_step",
+            "reason": [
+              "任务在 review 且尚无有效持久化 verdict"
+            ]
+          },
+          "next_session": {
+            "role": "reviewer",
+            "task_id": "T-B5A-RT-STEPFUL-1",
+            "step_id": null,
+            "must_be_new_session": true
+          },
+          "source": {
+            "task_status": "review",
+            "task_contract_hash": "sha256:5853622ac8da9a55eff433d8aecded48ba31f1acfa5c98e8754c86f4ac328e9b",
+            "role_contract_hash": "sha256:10e36a9464482f9fdbc69eb37e9a24c8e5373e836412693f11ad209402ae7b7f",
+            "evaluated_at": "1798336063.584694"
+          },
+          "inbound_handoff": {
+            "handoff_event_id": "he-3ca8fd1524477f7347af0280",
+            "from_role": "reviewer",
+            "target_role": "adjudicator",
+            "outcome": "reviewer_pass",
+            "reason": "rt1 reviewer pass",
+            "request_id": "req-rt1-vp-1",
+            "step_id": "S-1798336062920-092c32f4",
+            "monotonic_seq": 10,
+            "authoritative_timestamp": 1798336063.3238633,
+            "matches_current_routing": false
+          },
+          "work_order": {
+            "objective": "review_current_step",
+            "task_title": "b5a-rt1",
+            "allowed_paths": [
+              "read-only review"
+            ],
+            "excluded_paths": [
+              "task.apply; task.close"
+            ],
+            "acceptance_checks": [
+              "verdict with findings"
+            ],
+            "required_evidence": [
+              "fresh-run review notes"
+            ],
+            "commands": [
+              "task.report; task.handoff"
+            ],
+            "prior_attempts": [],
+            "prior_handoffs": [
+              {
+                "handoff_event_id": "he-3ca8fd1524477f7347af0280",
+                "outcome": "reviewer_pass",
+                "reason": "rt1 reviewer pass",
+                "monotonic_seq": 10
+              }
+            ]
+          },
+          "identity_policy": "legacy_identity_v1",
+          "identity_policy_status": "declared"
+        },
+        "steps": [
+          {
+            "step_id": "S-1798336062920-092c32f4",
+            "step_index": 0,
+            "action": "实现",
+            "target_file": "f.py",
+            "target_symbol": "",
+            "check_items": "",
+            "status": "done",
+            "result": "rt1 done",
+            "created_at": 1798336062.9080882,
+            "completed_at": 1798336063.0517037
+          }
+        ],
+        "progress": {
+          "total": 1,
+          "done": 1,
+          "progress": 1.0,
+          "ratio": 1.0,
+          "percent": 100.0
+        },
+        "creator": "S-1-5-21-1583625257-826939952-3615027596-1001",
+        "claimed_by": "sess-b5a-impl",
+        "created_at": 1798336062.9080882,
+        "updated_at": 1798336063.0517037,
+        "workspace_id": 1,
+        "workspace_binding_id": "tb-T-B5A-RT-STEPFUL-1-d486a384cabecf8f",
+        "workspace_capture_id": "wc-d486a384cabecf8f-153533572",
+        "workspace_instance_id": "d486a384cabecf8f",
+        "assignment_id": "A-bd6d0c5c6f4a5ee384a36043"
+      }
+    },
+    {
+      "label": "N3_accepted_wrong_role_identity",
+      "expected_code": "E_HANDOFF_ROLE_IDENTITY_MISMATCH",
+      "actual_code": "E_HANDOFF_ROLE_IDENTITY_MISMATCH",
+      "message": "E_HANDOFF_ROLE_IDENTITY_MISMATCH: from_role 与 identity.role 不匹配",
+      "rejected": true,
+      "zero_db_delta": true,
+      "zero_status_delta": false,
+      "db_digest_before": "fc0bb6617c2ecc800d14ca46855037a30c0222cf02eacd43839a4ddea4f077e4",
+      "db_digest_after": "fc0bb6617c2ecc800d14ca46855037a30c0222cf02eacd43839a4ddea4f077e4",
+      "code_matches": true,
+      "status_before": {
+        "task_id": "T-B5A-RT-STEPFUL-1",
+        "title": "b5a-rt1",
+        "description": "",
+        "parent_id": "",
+        "status": "review",
+        "lifecycle_status": "review",
+        "workflow_status": "review_pending",
+        "review": {
+          "state": "pending"
+        },
+        "blocking_reasons": [],
+        "prerequisites": [],
+        "governance": {
+          "task_id": "T-B5A-RT-STEPFUL-1",
+          "lifecycle_status": "review",
+          "workflow_status": "review_pending",
+          "current_role": "reviewer",
+          "next_role": "reviewer",
+          "next_action": "review_current_step",
+          "review": {
+            "state": "pending"
+          },
+          "decision": "READY",
+          "action": "REVIEW",
+          "required_role": "reviewer",
+          "step_id": null,
+          "task_contract": {
+            "id": "TC-T-B5A-RT-STEPFUL-1",
+            "revision": 1,
+            "hash": "sha256:5853622ac8da9a55eff433d8aecded48ba31f1acfa5c98e8754c86f4ac328e9b"
+          },
+          "role_contract": {
+            "id": "rcl-T-B5A-RT-STEPFUL-1-reviewer",
+            "revision_id": "rcr-T-B5A-RT-STEPFUL-1-reviewer-r1",
+            "revision": 1,
+            "hash": "sha256:10e36a9464482f9fdbc69eb37e9a24c8e5373e836412693f11ad209402ae7b7f",
+            "canonicalization_version": "role-contract-c14n/v1",
+            "canonicalization_rules_hash": "sha256:59ad755be8740794624c927294f95515d2b17790ffc21b58f6d9cf7155ff188d",
+            "skill_id": "none",
+            "skill_version": "",
+            "prompt_template_id": "cw.aprime.reviewer.startup.v1",
+            "handoff_to": "adjudicator"
+          },
+          "authorization": {
+            "acting_role": "reviewer",
+            "lease_role": "reviewer",
+            "lease_required": true,
+            "fencing_required": true,
+            "different_agent_instance_from": [],
+            "different_session_from": []
+          },
+          "allowed_paths": [
+            "read-only review"
+          ],
+          "forbidden_paths": [
+            "task.apply; task.close"
+          ],
+          "eligibility": {
+            "verdict": "pending_review",
+            "evidence_gate": "not_evaluated",
+            "snapshot": "not_evaluated",
+            "mutation_recheck_required": true
+          },
+          "blocking_conditions": [],
+          "blocking_reasons": [],
+          "prerequisites": [],
+          "revision_hint": null,
+          "routing": {
+            "origin_kind": "system_evaluator",
+            "next_role": "reviewer",
+            "next_action": "review_current_step",
+            "reason": [
+              "任务在 review 且尚无有效持久化 verdict"
+            ]
+          },
+          "next_session": {
+            "role": "reviewer",
+            "task_id": "T-B5A-RT-STEPFUL-1",
+            "step_id": null,
+            "must_be_new_session": true
+          },
+          "source": {
+            "task_status": "review",
+            "task_contract_hash": "sha256:5853622ac8da9a55eff433d8aecded48ba31f1acfa5c98e8754c86f4ac328e9b",
+            "role_contract_hash": "sha256:10e36a9464482f9fdbc69eb37e9a24c8e5373e836412693f11ad209402ae7b7f",
+            "evaluated_at": "1798336063.623134"
+          },
+          "inbound_handoff": {
+            "handoff_event_id": "he-3ca8fd1524477f7347af0280",
+            "from_role": "reviewer",
+            "target_role": "adjudicator",
+            "outcome": "reviewer_pass",
+            "reason": "rt1 reviewer pass",
+            "request_id": "req-rt1-vp-1",
+            "step_id": "S-1798336062920-092c32f4",
+            "monotonic_seq": 10,
+            "authoritative_timestamp": 1798336063.3238633,
+            "matches_current_routing": false
+          },
+          "work_order": {
+            "objective": "review_current_step",
+            "task_title": "b5a-rt1",
+            "allowed_paths": [
+              "read-only review"
+            ],
+            "excluded_paths": [
+              "task.apply; task.close"
+            ],
+            "acceptance_checks": [
+              "verdict with findings"
+            ],
+            "required_evidence": [
+              "fresh-run review notes"
+            ],
+            "commands": [
+              "task.report; task.handoff"
+            ],
+            "prior_attempts": [],
+            "prior_handoffs": [
+              {
+                "handoff_event_id": "he-3ca8fd1524477f7347af0280",
+                "outcome": "reviewer_pass",
+                "reason": "rt1 reviewer pass",
+                "monotonic_seq": 10
+              }
+            ]
+          },
+          "identity_policy": "legacy_identity_v1",
+          "identity_policy_status": "declared"
+        },
+        "steps": [
+          {
+            "step_id": "S-1798336062920-092c32f4",
+            "step_index": 0,
+            "action": "实现",
+            "target_file": "f.py",
+            "target_symbol": "",
+            "check_items": "",
+            "status": "done",
+            "result": "rt1 done",
+            "created_at": 1798336062.9080882,
+            "completed_at": 1798336063.0517037
+          }
+        ],
+        "progress": {
+          "total": 1,
+          "done": 1,
+          "progress": 1.0,
+          "ratio": 1.0,
+          "percent": 100.0
+        },
+        "creator": "S-1-5-21-1583625257-826939952-3615027596-1001",
+        "claimed_by": "sess-b5a-impl",
+        "created_at": 1798336062.9080882,
+        "updated_at": 1798336063.0517037,
+        "workspace_id": 1,
+        "workspace_binding_id": "tb-T-B5A-RT-STEPFUL-1-d486a384cabecf8f",
+        "workspace_capture_id": "wc-d486a384cabecf8f-153533572",
+        "workspace_instance_id": "d486a384cabecf8f",
+        "assignment_id": "A-bd6d0c5c6f4a5ee384a36043"
+      },
+      "status_after": {
+        "task_id": "T-B5A-RT-STEPFUL-1",
+        "title": "b5a-rt1",
+        "description": "",
+        "parent_id": "",
+        "status": "review",
+        "lifecycle_status": "review",
+        "workflow_status": "review_pending",
+        "review": {
+          "state": "pending"
+        },
+        "blocking_reasons": [],
+        "prerequisites": [],
+        "governance": {
+          "task_id": "T-B5A-RT-STEPFUL-1",
+          "lifecycle_status": "review",
+          "workflow_status": "review_pending",
+          "current_role": "reviewer",
+          "next_role": "reviewer",
+          "next_action": "review_current_step",
+          "review": {
+            "state": "pending"
+          },
+          "decision": "READY",
+          "action": "REVIEW",
+          "required_role": "reviewer",
+          "step_id": null,
+          "task_contract": {
+            "id": "TC-T-B5A-RT-STEPFUL-1",
+            "revision": 1,
+            "hash": "sha256:5853622ac8da9a55eff433d8aecded48ba31f1acfa5c98e8754c86f4ac328e9b"
+          },
+          "role_contract": {
+            "id": "rcl-T-B5A-RT-STEPFUL-1-reviewer",
+            "revision_id": "rcr-T-B5A-RT-STEPFUL-1-reviewer-r1",
+            "revision": 1,
+            "hash": "sha256:10e36a9464482f9fdbc69eb37e9a24c8e5373e836412693f11ad209402ae7b7f",
+            "canonicalization_version": "role-contract-c14n/v1",
+            "canonicalization_rules_hash": "sha256:59ad755be8740794624c927294f95515d2b17790ffc21b58f6d9cf7155ff188d",
+            "skill_id": "none",
+            "skill_version": "",
+            "prompt_template_id": "cw.aprime.reviewer.startup.v1",
+            "handoff_to": "adjudicator"
+          },
+          "authorization": {
+            "acting_role": "reviewer",
+            "lease_role": "reviewer",
+            "lease_required": true,
+            "fencing_required": true,
+            "different_agent_instance_from": [],
+            "different_session_from": []
+          },
+          "allowed_paths": [
+            "read-only review"
+          ],
+          "forbidden_paths": [
+            "task.apply; task.close"
+          ],
+          "eligibility": {
+            "verdict": "pending_review",
+            "evidence_gate": "not_evaluated",
+            "snapshot": "not_evaluated",
+            "mutation_recheck_required": true
+          },
+          "blocking_conditions": [],
+          "blocking_reasons": [],
+          "prerequisites": [],
+          "revision_hint": null,
+          "routing": {
+            "origin_kind": "system_evaluator",
+            "next_role": "reviewer",
+            "next_action": "review_current_step",
+            "reason": [
+              "任务在 review 且尚无有效持久化 verdict"
+            ]
+          },
+          "next_session": {
+            "role": "reviewer",
+            "task_id": "T-B5A-RT-STEPFUL-1",
+            "step_id": null,
+            "must_be_new_session": true
+          },
+          "source": {
+            "task_status": "review",
+            "task_contract_hash": "sha256:5853622ac8da9a55eff433d8aecded48ba31f1acfa5c98e8754c86f4ac328e9b",
+            "role_contract_hash": "sha256:10e36a9464482f9fdbc69eb37e9a24c8e5373e836412693f11ad209402ae7b7f",
+            "evaluated_at": "1798336063.721762"
+          },
+          "inbound_handoff": {
+            "handoff_event_id": "he-3ca8fd1524477f7347af0280",
+            "from_role": "reviewer",
+            "target_role": "adjudicator",
+            "outcome": "reviewer_pass",
+            "reason": "rt1 reviewer pass",
+            "request_id": "req-rt1-vp-1",
+            "step_id": "S-1798336062920-092c32f4",
+            "monotonic_seq": 10,
+            "authoritative_timestamp": 1798336063.3238633,
+            "matches_current_routing": false
+          },
+          "work_order": {
+            "objective": "review_current_step",
+            "task_title": "b5a-rt1",
+            "allowed_paths": [
+              "read-only review"
+            ],
+            "excluded_paths": [
+              "task.apply; task.close"
+            ],
+            "acceptance_checks": [
+              "verdict with findings"
+            ],
+            "required_evidence": [
+              "fresh-run review notes"
+            ],
+            "commands": [
+              "task.report; task.handoff"
+            ],
+            "prior_attempts": [],
+            "prior_handoffs": [
+              {
+                "handoff_event_id": "he-3ca8fd1524477f7347af0280",
+                "outcome": "reviewer_pass",
+                "reason": "rt1 reviewer pass",
+                "monotonic_seq": 10
+              }
+            ]
+          },
+          "identity_policy": "legacy_identity_v1",
+          "identity_policy_status": "declared"
+        },
+        "steps": [
+          {
+            "step_id": "S-1798336062920-092c32f4",
+            "step_index": 0,
+            "action": "实现",
+            "target_file": "f.py",
+            "target_symbol": "",
+            "check_items": "",
+            "status": "done",
+            "result": "rt1 done",
+            "created_at": 1798336062.9080882,
+            "completed_at": 1798336063.0517037
+          }
+        ],
+        "progress": {
+          "total": 1,
+          "done": 1,
+          "progress": 1.0,
+          "ratio": 1.0,
+          "percent": 100.0
+        },
+        "creator": "S-1-5-21-1583625257-826939952-3615027596-1001",
+        "claimed_by": "sess-b5a-impl",
+        "created_at": 1798336062.9080882,
+        "updated_at": 1798336063.0517037,
+        "workspace_id": 1,
+        "workspace_binding_id": "tb-T-B5A-RT-STEPFUL-1-d486a384cabecf8f",
+        "workspace_capture_id": "wc-d486a384cabecf8f-153533572",
+        "workspace_instance_id": "d486a384cabecf8f",
+        "assignment_id": "A-bd6d0c5c6f4a5ee384a36043"
+      }
+    },
+    {
+      "label": "N4_accepted_stale_fencing",
+      "expected_code": "E_LEASE_FENCING_STALE",
+      "actual_code": "E_LEASE_FENCING_STALE",
+      "message": "E_LEASE_FENCING_STALE: fencing counter 0 != 当前 1；旧持有者写入被拒绝",
+      "rejected": true,
+      "zero_db_delta": true,
+      "zero_status_delta": false,
+      "db_digest_before": "fc0bb6617c2ecc800d14ca46855037a30c0222cf02eacd43839a4ddea4f077e4",
+      "db_digest_after": "fc0bb6617c2ecc800d14ca46855037a30c0222cf02eacd43839a4ddea4f077e4",
+      "code_matches": true,
+      "status_before": {
+        "task_id": "T-B5A-RT-STEPFUL-1",
+        "title": "b5a-rt1",
+        "description": "",
+        "parent_id": "",
+        "status": "review",
+        "lifecycle_status": "review",
+        "workflow_status": "review_pending",
+        "review": {
+          "state": "pending"
+        },
+        "blocking_reasons": [],
+        "prerequisites": [],
+        "governance": {
+          "task_id": "T-B5A-RT-STEPFUL-1",
+          "lifecycle_status": "review",
+          "workflow_status": "review_pending",
+          "current_role": "reviewer",
+          "next_role": "reviewer",
+          "next_action": "review_current_step",
+          "review": {
+            "state": "pending"
+          },
+          "decision": "READY",
+          "action": "REVIEW",
+          "required_role": "reviewer",
+          "step_id": null,
+          "task_contract": {
+            "id": "TC-T-B5A-RT-STEPFUL-1",
+            "revision": 1,
+            "hash": "sha256:5853622ac8da9a55eff433d8aecded48ba31f1acfa5c98e8754c86f4ac328e9b"
+          },
+          "role_contract": {
+            "id": "rcl-T-B5A-RT-STEPFUL-1-reviewer",
+            "revision_id": "rcr-T-B5A-RT-STEPFUL-1-reviewer-r1",
+            "revision": 1,
+            "hash": "sha256:10e36a9464482f9fdbc69eb37e9a24c8e5373e836412693f11ad209402ae7b7f",
+            "canonicalization_version": "role-contract-c14n/v1",
+            "canonicalization_rules_hash": "sha256:59ad755be8740794624c927294f95515d2b17790ffc21b58f6d9cf7155ff188d",
+            "skill_id": "none",
+            "skill_version": "",
+            "prompt_template_id": "cw.aprime.reviewer.startup.v1",
+            "handoff_to": "adjudicator"
+          },
+          "authorization": {
+            "acting_role": "reviewer",
+            "lease_role": "reviewer",
+            "lease_required": true,
+            "fencing_required": true,
+            "different_agent_instance_from": [],
+            "different_session_from": []
+          },
+          "allowed_paths": [
+            "read-only review"
+          ],
+          "forbidden_paths": [
+            "task.apply; task.close"
+          ],
+          "eligibility": {
+            "verdict": "pending_review",
+            "evidence_gate": "not_evaluated",
+            "snapshot": "not_evaluated",
+            "mutation_recheck_required": true
+          },
+          "blocking_conditions": [],
+          "blocking_reasons": [],
+          "prerequisites": [],
+          "revision_hint": null,
+          "routing": {
+            "origin_kind": "system_evaluator",
+            "next_role": "reviewer",
+            "next_action": "review_current_step",
+            "reason": [
+              "任务在 review 且尚无有效持久化 verdict"
+            ]
+          },
+          "next_session": {
+            "role": "reviewer",
+            "task_id": "T-B5A-RT-STEPFUL-1",
+            "step_id": null,
+            "must_be_new_session": true
+          },
+          "source": {
+            "task_status": "review",
+            "task_contract_hash": "sha256:5853622ac8da9a55eff433d8aecded48ba31f1acfa5c98e8754c86f4ac328e9b",
+            "role_contract_hash": "sha256:10e36a9464482f9fdbc69eb37e9a24c8e5373e836412693f11ad209402ae7b7f",
+            "evaluated_at": "1798336063.756814"
+          },
+          "inbound_handoff": {
+            "handoff_event_id": "he-3ca8fd1524477f7347af0280",
+            "from_role": "reviewer",
+            "target_role": "adjudicator",
+            "outcome": "reviewer_pass",
+            "reason": "rt1 reviewer pass",
+            "request_id": "req-rt1-vp-1",
+            "step_id": "S-1798336062920-092c32f4",
+            "monotonic_seq": 10,
+            "authoritative_timestamp": 1798336063.3238633,
+            "matches_current_routing": false
+          },
+          "work_order": {
+            "objective": "review_current_step",
+            "task_title": "b5a-rt1",
+            "allowed_paths": [
+              "read-only review"
+            ],
+            "excluded_paths": [
+              "task.apply; task.close"
+            ],
+            "acceptance_checks": [
+              "verdict with findings"
+            ],
+            "required_evidence": [
+              "fresh-run review notes"
+            ],
+            "commands": [
+              "task.report; task.handoff"
+            ],
+            "prior_attempts": [],
+            "prior_handoffs": [
+              {
+                "handoff_event_id": "he-3ca8fd1524477f7347af0280",
+                "outcome": "reviewer_pass",
+                "reason": "rt1 reviewer pass",
+                "monotonic_seq": 10
+              }
+            ]
+          },
+          "identity_policy": "legacy_identity_v1",
+          "identity_policy_status": "declared"
+        },
+        "steps": [
+          {
+            "step_id": "S-1798336062920-092c32f4",
+            "step_index": 0,
+            "action": "实现",
+            "target_file": "f.py",
+            "target_symbol": "",
+            "check_items": "",
+            "status": "done",
+            "result": "rt1 done",
+            "created_at": 1798336062.9080882,
+            "completed_at": 1798336063.0517037
+          }
+        ],
+        "progress": {
+          "total": 1,
+          "done": 1,
+          "progress": 1.0,
+          "ratio": 1.0,
+          "percent": 100.0
+        },
+        "creator": "S-1-5-21-1583625257-826939952-3615027596-1001",
+        "claimed_by": "sess-b5a-impl",
+        "created_at": 1798336062.9080882,
+        "updated_at": 1798336063.0517037,
+        "workspace_id": 1,
+        "workspace_binding_id": "tb-T-B5A-RT-STEPFUL-1-d486a384cabecf8f",
+        "workspace_capture_id": "wc-d486a384cabecf8f-153533572",
+        "workspace_instance_id": "d486a384cabecf8f",
+        "assignment_id": "A-bd6d0c5c6f4a5ee384a36043"
+      },
+      "status_after": {
+        "task_id": "T-B5A-RT-STEPFUL-1",
+        "title": "b5a-rt1",
+        "description": "",
+        "parent_id": "",
+        "status": "review",
+        "lifecycle_status": "review",
+        "workflow_status": "review_pending",
+        "review": {
+          "state": "pending"
+        },
+        "blocking_reasons": [],
+        "prerequisites": [],
+        "governance": {
+          "task_id": "T-B5A-RT-STEPFUL-1",
+          "lifecycle_status": "review",
+          "workflow_status": "review_pending",
+          "current_role": "reviewer",
+          "next_role": "reviewer",
+          "next_action": "review_current_step",
+          "review": {
+            "state": "pending"
+          },
+          "decision": "READY",
+          "action": "REVIEW",
+          "required_role": "reviewer",
+          "step_id": null,
+          "task_contract": {
+            "id": "TC-T-B5A-RT-STEPFUL-1",
+            "revision": 1,
+            "hash": "sha256:5853622ac8da9a55eff433d8aecded48ba31f1acfa5c98e8754c86f4ac328e9b"
+          },
+          "role_contract": {
+            "id": "rcl-T-B5A-RT-STEPFUL-1-reviewer",
+            "revision_id": "rcr-T-B5A-RT-STEPFUL-1-reviewer-r1",
+            "revision": 1,
+            "hash": "sha256:10e36a9464482f9fdbc69eb37e9a24c8e5373e836412693f11ad209402ae7b7f",
+            "canonicalization_version": "role-contract-c14n/v1",
+            "canonicalization_rules_hash": "sha256:59ad755be8740794624c927294f95515d2b17790ffc21b58f6d9cf7155ff188d",
+            "skill_id": "none",
+            "skill_version": "",
+            "prompt_template_id": "cw.aprime.reviewer.startup.v1",
+            "handoff_to": "adjudicator"
+          },
+          "authorization": {
+            "acting_role": "reviewer",
+            "lease_role": "reviewer",
+            "lease_required": true,
+            "fencing_required": true,
+            "different_agent_instance_from": [],
+            "different_session_from": []
+          },
+          "allowed_paths": [
+            "read-only review"
+          ],
+          "forbidden_paths": [
+            "task.apply; task.close"
+          ],
+          "eligibility": {
+            "verdict": "pending_review",
+            "evidence_gate": "not_evaluated",
+            "snapshot": "not_evaluated",
+            "mutation_recheck_required": true
+          },
+          "blocking_conditions": [],
+          "blocking_reasons": [],
+          "prerequisites": [],
+          "revision_hint": null,
+          "routing": {
+            "origin_kind": "system_evaluator",
+            "next_role": "reviewer",
+            "next_action": "review_current_step",
+            "reason": [
+              "任务在 review 且尚无有效持久化 verdict"
+            ]
+          },
+          "next_session": {
+            "role": "reviewer",
+            "task_id": "T-B5A-RT-STEPFUL-1",
+            "step_id": null,
+            "must_be_new_session": true
+          },
+          "source": {
+            "task_status": "review",
+            "task_contract_hash": "sha256:5853622ac8da9a55eff433d8aecded48ba31f1acfa5c98e8754c86f4ac328e9b",
+            "role_contract_hash": "sha256:10e36a9464482f9fdbc69eb37e9a24c8e5373e836412693f11ad209402ae7b7f",
+            "evaluated_at": "1798336063.857954"
+          },
+          "inbound_handoff": {
+            "handoff_event_id": "he-3ca8fd1524477f7347af0280",
+            "from_role": "reviewer",
+            "target_role": "adjudicator",
+            "outcome": "reviewer_pass",
+            "reason": "rt1 reviewer pass",
+            "request_id": "req-rt1-vp-1",
+            "step_id": "S-1798336062920-092c32f4",
+            "monotonic_seq": 10,
+            "authoritative_timestamp": 1798336063.3238633,
+            "matches_current_routing": false
+          },
+          "work_order": {
+            "objective": "review_current_step",
+            "task_title": "b5a-rt1",
+            "allowed_paths": [
+              "read-only review"
+            ],
+            "excluded_paths": [
+              "task.apply; task.close"
+            ],
+            "acceptance_checks": [
+              "verdict with findings"
+            ],
+            "required_evidence": [
+              "fresh-run review notes"
+            ],
+            "commands": [
+              "task.report; task.handoff"
+            ],
+            "prior_attempts": [],
+            "prior_handoffs": [
+              {
+                "handoff_event_id": "he-3ca8fd1524477f7347af0280",
+                "outcome": "reviewer_pass",
+                "reason": "rt1 reviewer pass",
+                "monotonic_seq": 10
+              }
+            ]
+          },
+          "identity_policy": "legacy_identity_v1",
+          "identity_policy_status": "declared"
+        },
+        "steps": [
+          {
+            "step_id": "S-1798336062920-092c32f4",
+            "step_index": 0,
+            "action": "实现",
+            "target_file": "f.py",
+            "target_symbol": "",
+            "check_items": "",
+            "status": "done",
+            "result": "rt1 done",
+            "created_at": 1798336062.9080882,
+            "completed_at": 1798336063.0517037
+          }
+        ],
+        "progress": {
+          "total": 1,
+          "done": 1,
+          "progress": 1.0,
+          "ratio": 1.0,
+          "percent": 100.0
+        },
+        "creator": "S-1-5-21-1583625257-826939952-3615027596-1001",
+        "claimed_by": "sess-b5a-impl",
+        "created_at": 1798336062.9080882,
+        "updated_at": 1798336063.0517037,
+        "workspace_id": 1,
+        "workspace_binding_id": "tb-T-B5A-RT-STEPFUL-1-d486a384cabecf8f",
+        "workspace_capture_id": "wc-d486a384cabecf8f-153533572",
+        "workspace_instance_id": "d486a384cabecf8f",
+        "assignment_id": "A-bd6d0c5c6f4a5ee384a36043"
+      }
+    },
+    {
+      "label": "N5_accepted_foreign_lease_token",
+      "expected_code": "E_LEASE_TOKEN_MISMATCH",
+      "actual_code": "E_LEASE_TOKEN_MISMATCH",
+      "message": "E_LEASE_TOKEN_MISMATCH: token hash 不匹配 (lease_id=L-263a72dda1357dac)",
+      "rejected": true,
+      "zero_db_delta": true,
+      "zero_status_delta": false,
+      "db_digest_before": "fc0bb6617c2ecc800d14ca46855037a30c0222cf02eacd43839a4ddea4f077e4",
+      "db_digest_after": "fc0bb6617c2ecc800d14ca46855037a30c0222cf02eacd43839a4ddea4f077e4",
+      "code_matches": true,
+      "status_before": {
+        "task_id": "T-B5A-RT-STEPFUL-1",
+        "title": "b5a-rt1",
+        "description": "",
+        "parent_id": "",
+        "status": "review",
+        "lifecycle_status": "review",
+        "workflow_status": "review_pending",
+        "review": {
+          "state": "pending"
+        },
+        "blocking_reasons": [],
+        "prerequisites": [],
+        "governance": {
+          "task_id": "T-B5A-RT-STEPFUL-1",
+          "lifecycle_status": "review",
+          "workflow_status": "review_pending",
+          "current_role": "reviewer",
+          "next_role": "reviewer",
+          "next_action": "review_current_step",
+          "review": {
+            "state": "pending"
+          },
+          "decision": "READY",
+          "action": "REVIEW",
+          "required_role": "reviewer",
+          "step_id": null,
+          "task_contract": {
+            "id": "TC-T-B5A-RT-STEPFUL-1",
+            "revision": 1,
+            "hash": "sha256:5853622ac8da9a55eff433d8aecded48ba31f1acfa5c98e8754c86f4ac328e9b"
+          },
+          "role_contract": {
+            "id": "rcl-T-B5A-RT-STEPFUL-1-reviewer",
+            "revision_id": "rcr-T-B5A-RT-STEPFUL-1-reviewer-r1",
+            "revision": 1,
+            "hash": "sha256:10e36a9464482f9fdbc69eb37e9a24c8e5373e836412693f11ad209402ae7b7f",
+            "canonicalization_version": "role-contract-c14n/v1",
+            "canonicalization_rules_hash": "sha256:59ad755be8740794624c927294f95515d2b17790ffc21b58f6d9cf7155ff188d",
+            "skill_id": "none",
+            "skill_version": "",
+            "prompt_template_id": "cw.aprime.reviewer.startup.v1",
+            "handoff_to": "adjudicator"
+          },
+          "authorization": {
+            "acting_role": "reviewer",
+            "lease_role": "reviewer",
+            "lease_required": true,
+            "fencing_required": true,
+            "different_agent_instance_from": [],
+            "different_session_from": []
+          },
+          "allowed_paths": [
+            "read-only review"
+          ],
+          "forbidden_paths": [
+            "task.apply; task.close"
+          ],
+          "eligibility": {
+            "verdict": "pending_review",
+            "evidence_gate": "not_evaluated",
+            "snapshot": "not_evaluated",
+            "mutation_recheck_required": true
+          },
+          "blocking_conditions": [],
+          "blocking_reasons": [],
+          "prerequisites": [],
+          "revision_hint": null,
+          "routing": {
+            "origin_kind": "system_evaluator",
+            "next_role": "reviewer",
+            "next_action": "review_current_step",
+            "reason": [
+              "任务在 review 且尚无有效持久化 verdict"
+            ]
+          },
+          "next_session": {
+            "role": "reviewer",
+            "task_id": "T-B5A-RT-STEPFUL-1",
+            "step_id": null,
+            "must_be_new_session": true
+          },
+          "source": {
+            "task_status": "review",
+            "task_contract_hash": "sha256:5853622ac8da9a55eff433d8aecded48ba31f1acfa5c98e8754c86f4ac328e9b",
+            "role_contract_hash": "sha256:10e36a9464482f9fdbc69eb37e9a24c8e5373e836412693f11ad209402ae7b7f",
+            "evaluated_at": "1798336063.881893"
+          },
+          "inbound_handoff": {
+            "handoff_event_id": "he-3ca8fd1524477f7347af0280",
+            "from_role": "reviewer",
+            "target_role": "adjudicator",
+            "outcome": "reviewer_pass",
+            "reason": "rt1 reviewer pass",
+            "request_id": "req-rt1-vp-1",
+            "step_id": "S-1798336062920-092c32f4",
+            "monotonic_seq": 10,
+            "authoritative_timestamp": 1798336063.3238633,
+            "matches_current_routing": false
+          },
+          "work_order": {
+            "objective": "review_current_step",
+            "task_title": "b5a-rt1",
+            "allowed_paths": [
+              "read-only review"
+            ],
+            "excluded_paths": [
+              "task.apply; task.close"
+            ],
+            "acceptance_checks": [
+              "verdict with findings"
+            ],
+            "required_evidence": [
+              "fresh-run review notes"
+            ],
+            "commands": [
+              "task.report; task.handoff"
+            ],
+            "prior_attempts": [],
+            "prior_handoffs": [
+              {
+                "handoff_event_id": "he-3ca8fd1524477f7347af0280",
+                "outcome": "reviewer_pass",
+                "reason": "rt1 reviewer pass",
+                "monotonic_seq": 10
+              }
+            ]
+          },
+          "identity_policy": "legacy_identity_v1",
+          "identity_policy_status": "declared"
+        },
+        "steps": [
+          {
+            "step_id": "S-1798336062920-092c32f4",
+            "step_index": 0,
+            "action": "实现",
+            "target_file": "f.py",
+            "target_symbol": "",
+            "check_items": "",
+            "status": "done",
+            "result": "rt1 done",
+            "created_at": 1798336062.9080882,
+            "completed_at": 1798336063.0517037
+          }
+        ],
+        "progress": {
+          "total": 1,
+          "done": 1,
+          "progress": 1.0,
+          "ratio": 1.0,
+          "percent": 100.0
+        },
+        "creator": "S-1-5-21-1583625257-826939952-3615027596-1001",
+        "claimed_by": "sess-b5a-impl",
+        "created_at": 1798336062.9080882,
+        "updated_at": 1798336063.0517037,
+        "workspace_id": 1,
+        "workspace_binding_id": "tb-T-B5A-RT-STEPFUL-1-d486a384cabecf8f",
+        "workspace_capture_id": "wc-d486a384cabecf8f-153533572",
+        "workspace_instance_id": "d486a384cabecf8f",
+        "assignment_id": "A-bd6d0c5c6f4a5ee384a36043"
+      },
+      "status_after": {
+        "task_id": "T-B5A-RT-STEPFUL-1",
+        "title": "b5a-rt1",
+        "description": "",
+        "parent_id": "",
+        "status": "review",
+        "lifecycle_status": "review",
+        "workflow_status": "review_pending",
+        "review": {
+          "state": "pending"
+        },
+        "blocking_reasons": [],
+        "prerequisites": [],
+        "governance": {
+          "task_id": "T-B5A-RT-STEPFUL-1",
+          "lifecycle_status": "review",
+          "workflow_status": "review_pending",
+          "current_role": "reviewer",
+          "next_role": "reviewer",
+          "next_action": "review_current_step",
+          "review": {
+            "state": "pending"
+          },
+          "decision": "READY",
+          "action": "REVIEW",
+          "required_role": "reviewer",
+          "step_id": null,
+          "task_contract": {
+            "id": "TC-T-B5A-RT-STEPFUL-1",
+            "revision": 1,
+            "hash": "sha256:5853622ac8da9a55eff433d8aecded48ba31f1acfa5c98e8754c86f4ac328e9b"
+          },
+          "role_contract": {
+            "id": "rcl-T-B5A-RT-STEPFUL-1-reviewer",
+            "revision_id": "rcr-T-B5A-RT-STEPFUL-1-reviewer-r1",
+            "revision": 1,
+            "hash": "sha256:10e36a9464482f9fdbc69eb37e9a24c8e5373e836412693f11ad209402ae7b7f",
+            "canonicalization_version": "role-contract-c14n/v1",
+            "canonicalization_rules_hash": "sha256:59ad755be8740794624c927294f95515d2b17790ffc21b58f6d9cf7155ff188d",
+            "skill_id": "none",
+            "skill_version": "",
+            "prompt_template_id": "cw.aprime.reviewer.startup.v1",
+            "handoff_to": "adjudicator"
+          },
+          "authorization": {
+            "acting_role": "reviewer",
+            "lease_role": "reviewer",
+            "lease_required": true,
+            "fencing_required": true,
+            "different_agent_instance_from": [],
+            "different_session_from": []
+          },
+          "allowed_paths": [
+            "read-only review"
+          ],
+          "forbidden_paths": [
+            "task.apply; task.close"
+          ],
+          "eligibility": {
+            "verdict": "pending_review",
+            "evidence_gate": "not_evaluated",
+            "snapshot": "not_evaluated",
+            "mutation_recheck_required": true
+          },
+          "blocking_conditions": [],
+          "blocking_reasons": [],
+          "prerequisites": [],
+          "revision_hint": null,
+          "routing": {
+            "origin_kind": "system_evaluator",
+            "next_role": "reviewer",
+            "next_action": "review_current_step",
+            "reason": [
+              "任务在 review 且尚无有效持久化 verdict"
+            ]
+          },
+          "next_session": {
+            "role": "reviewer",
+            "task_id": "T-B5A-RT-STEPFUL-1",
+            "step_id": null,
+            "must_be_new_session": true
+          },
+          "source": {
+            "task_status": "review",
+            "task_contract_hash": "sha256:5853622ac8da9a55eff433d8aecded48ba31f1acfa5c98e8754c86f4ac328e9b",
+            "role_contract_hash": "sha256:10e36a9464482f9fdbc69eb37e9a24c8e5373e836412693f11ad209402ae7b7f",
+            "evaluated_at": "1798336063.973247"
+          },
+          "inbound_handoff": {
+            "handoff_event_id": "he-3ca8fd1524477f7347af0280",
+            "from_role": "reviewer",
+            "target_role": "adjudicator",
+            "outcome": "reviewer_pass",
+            "reason": "rt1 reviewer pass",
+            "request_id": "req-rt1-vp-1",
+            "step_id": "S-1798336062920-092c32f4",
+            "monotonic_seq": 10,
+            "authoritative_timestamp": 1798336063.3238633,
+            "matches_current_routing": false
+          },
+          "work_order": {
+            "objective": "review_current_step",
+            "task_title": "b5a-rt1",
+            "allowed_paths": [
+              "read-only review"
+            ],
+            "excluded_paths": [
+              "task.apply; task.close"
+            ],
+            "acceptance_checks": [
+              "verdict with findings"
+            ],
+            "required_evidence": [
+              "fresh-run review notes"
+            ],
+            "commands": [
+              "task.report; task.handoff"
+            ],
+            "prior_attempts": [],
+            "prior_handoffs": [
+              {
+                "handoff_event_id": "he-3ca8fd1524477f7347af0280",
+                "outcome": "reviewer_pass",
+                "reason": "rt1 reviewer pass",
+                "monotonic_seq": 10
+              }
+            ]
+          },
+          "identity_policy": "legacy_identity_v1",
+          "identity_policy_status": "declared"
+        },
+        "steps": [
+          {
+            "step_id": "S-1798336062920-092c32f4",
+            "step_index": 0,
+            "action": "实现",
+            "target_file": "f.py",
+            "target_symbol": "",
+            "check_items": "",
+            "status": "done",
+            "result": "rt1 done",
+            "created_at": 1798336062.9080882,
+            "completed_at": 1798336063.0517037
+          }
+        ],
+        "progress": {
+          "total": 1,
+          "done": 1,
+          "progress": 1.0,
+          "ratio": 1.0,
+          "percent": 100.0
+        },
+        "creator": "S-1-5-21-1583625257-826939952-3615027596-1001",
+        "claimed_by": "sess-b5a-impl",
+        "created_at": 1798336062.9080882,
+        "updated_at": 1798336063.0517037,
+        "workspace_id": 1,
+        "workspace_binding_id": "tb-T-B5A-RT-STEPFUL-1-d486a384cabecf8f",
+        "workspace_capture_id": "wc-d486a384cabecf8f-153533572",
+        "workspace_instance_id": "d486a384cabecf8f",
+        "assignment_id": "A-bd6d0c5c6f4a5ee384a36043"
+      }
+    },
+    {
+      "label": "P1_stepful_accepted_real_step",
+      "ok": true,
+      "replayed": false,
+      "status": "review",
+      "remediation_step_id": null
+    },
+    {
+      "label": "P2_stepful_accepted_replay",
+      "replayed": false,
+      "status": "review",
+      "zero_db_delta_on_replay": true,
+      "db_digest_before": "82ae38e6a7d03db682e21da255942d93b472b73cef2905b42244d34d47bf01aa",
+      "db_digest_after": "82ae38e6a7d03db682e21da255942d93b472b73cef2905b42244d34d47bf01aa"
+    },
+    {
+      "label": "R1_stepful_reviewer_pass_null_step",
+      "expected_code": "E_HANDOFF_STEP_REQUIRED",
+      "actual_code": "E_HANDOFF_STEP_REQUIRED",
+      "message": "E_HANDOFF_STEP_REQUIRED: reviewer_pass 必须绑定 source step",
+      "rejected": true,
+      "zero_db_delta": true,
+      "zero_status_delta": false,
+      "db_digest_before": "c536051c00f86b657118ee360e119bd9773962c1c5ba664447a30b7cc2e44003",
+      "db_digest_after": "c536051c00f86b657118ee360e119bd9773962c1c5ba664447a30b7cc2e44003",
+      "code_matches": true,
+      "status_before": {
+        "task_id": "T-B5A-RT-STEPFUL-2",
+        "title": "b5a-rt2",
+        "description": "",
+        "parent_id": "",
+        "status": "review",
+        "lifecycle_status": "review",
+        "workflow_status": "review_pending",
+        "review": {
+          "state": "pending"
+        },
+        "blocking_reasons": [],
+        "prerequisites": [],
+        "governance": {
+          "task_id": "T-B5A-RT-STEPFUL-2",
+          "lifecycle_status": "review",
+          "workflow_status": "review_pending",
+          "current_role": "reviewer",
+          "next_role": "reviewer",
+          "next_action": "review_current_step",
+          "review": {
+            "state": "pending"
+          },
+          "decision": "READY",
+          "action": "REVIEW",
+          "required_role": "reviewer",
+          "step_id": null,
+          "task_contract": {
+            "id": "TC-T-B5A-RT-STEPFUL-2",
+            "revision": 1,
+            "hash": "sha256:20ba68c8ab66cc289772ca5fe1926340d1269d2cfa8cd40e595052da1b84ef54"
+          },
+          "role_contract": {
+            "id": "rcl-T-B5A-RT-STEPFUL-2-reviewer",
+            "revision_id": "rcr-T-B5A-RT-STEPFUL-2-reviewer-r1",
+            "revision": 1,
+            "hash": "sha256:10e36a9464482f9fdbc69eb37e9a24c8e5373e836412693f11ad209402ae7b7f",
+            "canonicalization_version": "role-contract-c14n/v1",
+            "canonicalization_rules_hash": "sha256:59ad755be8740794624c927294f95515d2b17790ffc21b58f6d9cf7155ff188d",
+            "skill_id": "none",
+            "skill_version": "",
+            "prompt_template_id": "cw.aprime.reviewer.startup.v1",
+            "handoff_to": "adjudicator"
+          },
+          "authorization": {
+            "acting_role": "reviewer",
+            "lease_role": "reviewer",
+            "lease_required": true,
+            "fencing_required": true,
+            "different_agent_instance_from": [],
+            "different_session_from": []
+          },
+          "allowed_paths": [
+            "read-only review"
+          ],
+          "forbidden_paths": [
+            "task.apply; task.close"
+          ],
+          "eligibility": {
+            "verdict": "pending_review",
+            "evidence_gate": "not_evaluated",
+            "snapshot": "not_evaluated",
+            "mutation_recheck_required": true
+          },
+          "blocking_conditions": [],
+          "blocking_reasons": [],
+          "prerequisites": [],
+          "revision_hint": null,
+          "routing": {
+            "origin_kind": "system_evaluator",
+            "next_role": "reviewer",
+            "next_action": "review_current_step",
+            "reason": [
+              "任务在 review 且尚无有效持久化 verdict"
+            ]
+          },
+          "next_session": {
+            "role": "reviewer",
+            "task_id": "T-B5A-RT-STEPFUL-2",
+            "step_id": null,
+            "must_be_new_session": true
+          },
+          "source": {
+            "task_status": "review",
+            "task_contract_hash": "sha256:20ba68c8ab66cc289772ca5fe1926340d1269d2cfa8cd40e595052da1b84ef54",
+            "role_contract_hash": "sha256:10e36a9464482f9fdbc69eb37e9a24c8e5373e836412693f11ad209402ae7b7f",
+            "evaluated_at": "1798336064.526450"
+          },
+          "inbound_handoff": {
+            "diagnosis": "no_handoff"
+          },
+          "work_order": {
+            "objective": "review_current_step",
+            "task_title": "b5a-rt2",
+            "allowed_paths": [
+              "read-only review"
+            ],
+            "excluded_paths": [
+              "task.apply; task.close"
+            ],
+            "acceptance_checks": [
+              "verdict with findings"
+            ],
+            "required_evidence": [
+              "fresh-run review notes"
+            ],
+            "commands": [
+              "task.report; task.handoff"
+            ],
+            "prior_attempts": [],
+            "prior_handoffs": []
+          },
+          "identity_policy": "legacy_identity_v1",
+          "identity_policy_status": "declared"
+        },
+        "steps": [
+          {
+            "step_id": "S-1798336064099-4f71de08",
+            "step_index": 0,
+            "action": "实现",
+            "target_file": "f.py",
+            "target_symbol": "",
+            "check_items": "",
+            "status": "done",
+            "result": "rt2 done",
+            "created_at": 1798336064.0967247,
+            "completed_at": 1798336064.266056
+          }
+        ],
+        "progress": {
+          "total": 1,
+          "done": 1,
+          "progress": 1.0,
+          "ratio": 1.0,
+          "percent": 100.0
+        },
+        "creator": "S-1-5-21-1583625257-826939952-3615027596-1001",
+        "claimed_by": "sess-b5a-impl",
+        "created_at": 1798336064.0967247,
+        "updated_at": 1798336064.266056,
+        "workspace_id": 1,
+        "workspace_binding_id": "tb-T-B5A-RT-STEPFUL-2-d486a384cabecf8f",
+        "workspace_capture_id": "wc-d486a384cabecf8f-1332684872",
+        "workspace_instance_id": "d486a384cabecf8f",
+        "assignment_id": "A-bbc223cc6782695f10a3013e"
+      },
+      "status_after": {
+        "task_id": "T-B5A-RT-STEPFUL-2",
+        "title": "b5a-rt2",
+        "description": "",
+        "parent_id": "",
+        "status": "review",
+        "lifecycle_status": "review",
+        "workflow_status": "review_pending",
+        "review": {
+          "state": "pending"
+        },
+        "blocking_reasons": [],
+        "prerequisites": [],
+        "governance": {
+          "task_id": "T-B5A-RT-STEPFUL-2",
+          "lifecycle_status": "review",
+          "workflow_status": "review_pending",
+          "current_role": "reviewer",
+          "next_role": "reviewer",
+          "next_action": "review_current_step",
+          "review": {
+            "state": "pending"
+          },
+          "decision": "READY",
+          "action": "REVIEW",
+          "required_role": "reviewer",
+          "step_id": null,
+          "task_contract": {
+            "id": "TC-T-B5A-RT-STEPFUL-2",
+            "revision": 1,
+            "hash": "sha256:20ba68c8ab66cc289772ca5fe1926340d1269d2cfa8cd40e595052da1b84ef54"
+          },
+          "role_contract": {
+            "id": "rcl-T-B5A-RT-STEPFUL-2-reviewer",
+            "revision_id": "rcr-T-B5A-RT-STEPFUL-2-reviewer-r1",
+            "revision": 1,
+            "hash": "sha256:10e36a9464482f9fdbc69eb37e9a24c8e5373e836412693f11ad209402ae7b7f",
+            "canonicalization_version": "role-contract-c14n/v1",
+            "canonicalization_rules_hash": "sha256:59ad755be8740794624c927294f95515d2b17790ffc21b58f6d9cf7155ff188d",
+            "skill_id": "none",
+            "skill_version": "",
+            "prompt_template_id": "cw.aprime.reviewer.startup.v1",
+            "handoff_to": "adjudicator"
+          },
+          "authorization": {
+            "acting_role": "reviewer",
+            "lease_role": "reviewer",
+            "lease_required": true,
+            "fencing_required": true,
+            "different_agent_instance_from": [],
+            "different_session_from": []
+          },
+          "allowed_paths": [
+            "read-only review"
+          ],
+          "forbidden_paths": [
+            "task.apply; task.close"
+          ],
+          "eligibility": {
+            "verdict": "pending_review",
+            "evidence_gate": "not_evaluated",
+            "snapshot": "not_evaluated",
+            "mutation_recheck_required": true
+          },
+          "blocking_conditions": [],
+          "blocking_reasons": [],
+          "prerequisites": [],
+          "revision_hint": null,
+          "routing": {
+            "origin_kind": "system_evaluator",
+            "next_role": "reviewer",
+            "next_action": "review_current_step",
+            "reason": [
+              "任务在 review 且尚无有效持久化 verdict"
+            ]
+          },
+          "next_session": {
+            "role": "reviewer",
+            "task_id": "T-B5A-RT-STEPFUL-2",
+            "step_id": null,
+            "must_be_new_session": true
+          },
+          "source": {
+            "task_status": "review",
+            "task_contract_hash": "sha256:20ba68c8ab66cc289772ca5fe1926340d1269d2cfa8cd40e595052da1b84ef54",
+            "role_contract_hash": "sha256:10e36a9464482f9fdbc69eb37e9a24c8e5373e836412693f11ad209402ae7b7f",
+            "evaluated_at": "1798336064.597455"
+          },
+          "inbound_handoff": {
+            "diagnosis": "no_handoff"
+          },
+          "work_order": {
+            "objective": "review_current_step",
+            "task_title": "b5a-rt2",
+            "allowed_paths": [
+              "read-only review"
+            ],
+            "excluded_paths": [
+              "task.apply; task.close"
+            ],
+            "acceptance_checks": [
+              "verdict with findings"
+            ],
+            "required_evidence": [
+              "fresh-run review notes"
+            ],
+            "commands": [
+              "task.report; task.handoff"
+            ],
+            "prior_attempts": [],
+            "prior_handoffs": []
+          },
+          "identity_policy": "legacy_identity_v1",
+          "identity_policy_status": "declared"
+        },
+        "steps": [
+          {
+            "step_id": "S-1798336064099-4f71de08",
+            "step_index": 0,
+            "action": "实现",
+            "target_file": "f.py",
+            "target_symbol": "",
+            "check_items": "",
+            "status": "done",
+            "result": "rt2 done",
+            "created_at": 1798336064.0967247,
+            "completed_at": 1798336064.266056
+          }
+        ],
+        "progress": {
+          "total": 1,
+          "done": 1,
+          "progress": 1.0,
+          "ratio": 1.0,
+          "percent": 100.0
+        },
+        "creator": "S-1-5-21-1583625257-826939952-3615027596-1001",
+        "claimed_by": "sess-b5a-impl",
+        "created_at": 1798336064.0967247,
+        "updated_at": 1798336064.266056,
+        "workspace_id": 1,
+        "workspace_binding_id": "tb-T-B5A-RT-STEPFUL-2-d486a384cabecf8f",
+        "workspace_capture_id": "wc-d486a384cabecf8f-1332684872",
+        "workspace_instance_id": "d486a384cabecf8f",
+        "assignment_id": "A-bbc223cc6782695f10a3013e"
+      }
+    },
+    {
+      "label": "R2_stepful_reviewer_pass_real_step",
+      "ok": true,
+      "replayed": false,
+      "status": "review"
+    },
+    {
+      "label": "N6_stepful_returned_null_step",
+      "expected_code": "E_REMEDIATION_VERDICT_STEP_MISMATCH",
+      "actual_code": "E_REMEDIATION_VERDICT_STEP_MISMATCH",
+      "message": "E_REMEDIATION_VERDICT_STEP_MISMATCH: task-level handoff 不得引用带 source step 的 verdict",
+      "rejected": true,
+      "zero_db_delta": true,
+      "zero_status_delta": false,
+      "db_digest_before": "02c3231a6956041c1113191ac383ec6eb82d18e190c0d31174e91c4f6416e134",
+      "db_digest_after": "02c3231a6956041c1113191ac383ec6eb82d18e190c0d31174e91c4f6416e134",
+      "code_matches": true,
+      "status_before": {
+        "task_id": "T-B5A-RT-STEPFUL-2",
+        "title": "b5a-rt2",
+        "description": "",
+        "parent_id": "",
+        "status": "review",
+        "lifecycle_status": "review",
+        "workflow_status": "review_pending",
+        "review": {
+          "state": "pending"
+        },
+        "blocking_reasons": [],
+        "prerequisites": [],
+        "governance": {
+          "task_id": "T-B5A-RT-STEPFUL-2",
+          "lifecycle_status": "review",
+          "workflow_status": "review_pending",
+          "current_role": "reviewer",
+          "next_role": "reviewer",
+          "next_action": "review_current_step",
+          "review": {
+            "state": "pending"
+          },
+          "decision": "READY",
+          "action": "REVIEW",
+          "required_role": "reviewer",
+          "step_id": null,
+          "task_contract": {
+            "id": "TC-T-B5A-RT-STEPFUL-2",
+            "revision": 1,
+            "hash": "sha256:20ba68c8ab66cc289772ca5fe1926340d1269d2cfa8cd40e595052da1b84ef54"
+          },
+          "role_contract": {
+            "id": "rcl-T-B5A-RT-STEPFUL-2-reviewer",
+            "revision_id": "rcr-T-B5A-RT-STEPFUL-2-reviewer-r1",
+            "revision": 1,
+            "hash": "sha256:10e36a9464482f9fdbc69eb37e9a24c8e5373e836412693f11ad209402ae7b7f",
+            "canonicalization_version": "role-contract-c14n/v1",
+            "canonicalization_rules_hash": "sha256:59ad755be8740794624c927294f95515d2b17790ffc21b58f6d9cf7155ff188d",
+            "skill_id": "none",
+            "skill_version": "",
+            "prompt_template_id": "cw.aprime.reviewer.startup.v1",
+            "handoff_to": "adjudicator"
+          },
+          "authorization": {
+            "acting_role": "reviewer",
+            "lease_role": "reviewer",
+            "lease_required": true,
+            "fencing_required": true,
+            "different_agent_instance_from": [],
+            "different_session_from": []
+          },
+          "allowed_paths": [
+            "read-only review"
+          ],
+          "forbidden_paths": [
+            "task.apply; task.close"
+          ],
+          "eligibility": {
+            "verdict": "pending_review",
+            "evidence_gate": "not_evaluated",
+            "snapshot": "not_evaluated",
+            "mutation_recheck_required": true
+          },
+          "blocking_conditions": [],
+          "blocking_reasons": [],
+          "prerequisites": [],
+          "revision_hint": null,
+          "routing": {
+            "origin_kind": "system_evaluator",
+            "next_role": "reviewer",
+            "next_action": "review_current_step",
+            "reason": [
+              "任务在 review 且尚无有效持久化 verdict"
+            ]
+          },
+          "next_session": {
+            "role": "reviewer",
+            "task_id": "T-B5A-RT-STEPFUL-2",
+            "step_id": null,
+            "must_be_new_session": true
+          },
+          "source": {
+            "task_status": "review",
+            "task_contract_hash": "sha256:20ba68c8ab66cc289772ca5fe1926340d1269d2cfa8cd40e595052da1b84ef54",
+            "role_contract_hash": "sha256:10e36a9464482f9fdbc69eb37e9a24c8e5373e836412693f11ad209402ae7b7f",
+            "evaluated_at": "1798336064.723735"
+          },
+          "inbound_handoff": {
+            "handoff_event_id": "he-ea06c5f80a4b889de861a745",
+            "from_role": "reviewer",
+            "target_role": "adjudicator",
+            "outcome": "reviewer_pass",
+            "reason": "rt2 reviewer pass null step",
+            "request_id": "req-rt2-vp-1",
+            "step_id": "S-1798336064099-4f71de08",
+            "monotonic_seq": 25,
+            "authoritative_timestamp": 1798336064.6515443,
+            "matches_current_routing": false
+          },
+          "work_order": {
+            "objective": "review_current_step",
+            "task_title": "b5a-rt2",
+            "allowed_paths": [
+              "read-only review"
+            ],
+            "excluded_paths": [
+              "task.apply; task.close"
+            ],
+            "acceptance_checks": [
+              "verdict with findings"
+            ],
+            "required_evidence": [
+              "fresh-run review notes"
+            ],
+            "commands": [
+              "task.report; task.handoff"
+            ],
+            "prior_attempts": [],
+            "prior_handoffs": [
+              {
+                "handoff_event_id": "he-ea06c5f80a4b889de861a745",
+                "outcome": "reviewer_pass",
+                "reason": "rt2 reviewer pass null step",
+                "monotonic_seq": 25
+              }
+            ]
+          },
+          "identity_policy": "legacy_identity_v1",
+          "identity_policy_status": "declared"
+        },
+        "steps": [
+          {
+            "step_id": "S-1798336064099-4f71de08",
+            "step_index": 0,
+            "action": "实现",
+            "target_file": "f.py",
+            "target_symbol": "",
+            "check_items": "",
+            "status": "done",
+            "result": "rt2 done",
+            "created_at": 1798336064.0967247,
+            "completed_at": 1798336064.266056
+          }
+        ],
+        "progress": {
+          "total": 1,
+          "done": 1,
+          "progress": 1.0,
+          "ratio": 1.0,
+          "percent": 100.0
+        },
+        "creator": "S-1-5-21-1583625257-826939952-3615027596-1001",
+        "claimed_by": "sess-b5a-impl",
+        "created_at": 1798336064.0967247,
+        "updated_at": 1798336064.266056,
+        "workspace_id": 1,
+        "workspace_binding_id": "tb-T-B5A-RT-STEPFUL-2-d486a384cabecf8f",
+        "workspace_capture_id": "wc-d486a384cabecf8f-1332684872",
+        "workspace_instance_id": "d486a384cabecf8f",
+        "assignment_id": "A-bbc223cc6782695f10a3013e"
+      },
+      "status_after": {
+        "task_id": "T-B5A-RT-STEPFUL-2",
+        "title": "b5a-rt2",
+        "description": "",
+        "parent_id": "",
+        "status": "review",
+        "lifecycle_status": "review",
+        "workflow_status": "review_pending",
+        "review": {
+          "state": "pending"
+        },
+        "blocking_reasons": [],
+        "prerequisites": [],
+        "governance": {
+          "task_id": "T-B5A-RT-STEPFUL-2",
+          "lifecycle_status": "review",
+          "workflow_status": "review_pending",
+          "current_role": "reviewer",
+          "next_role": "reviewer",
+          "next_action": "review_current_step",
+          "review": {
+            "state": "pending"
+          },
+          "decision": "READY",
+          "action": "REVIEW",
+          "required_role": "reviewer",
+          "step_id": null,
+          "task_contract": {
+            "id": "TC-T-B5A-RT-STEPFUL-2",
+            "revision": 1,
+            "hash": "sha256:20ba68c8ab66cc289772ca5fe1926340d1269d2cfa8cd40e595052da1b84ef54"
+          },
+          "role_contract": {
+            "id": "rcl-T-B5A-RT-STEPFUL-2-reviewer",
+            "revision_id": "rcr-T-B5A-RT-STEPFUL-2-reviewer-r1",
+            "revision": 1,
+            "hash": "sha256:10e36a9464482f9fdbc69eb37e9a24c8e5373e836412693f11ad209402ae7b7f",
+            "canonicalization_version": "role-contract-c14n/v1",
+            "canonicalization_rules_hash": "sha256:59ad755be8740794624c927294f95515d2b17790ffc21b58f6d9cf7155ff188d",
+            "skill_id": "none",
+            "skill_version": "",
+            "prompt_template_id": "cw.aprime.reviewer.startup.v1",
+            "handoff_to": "adjudicator"
+          },
+          "authorization": {
+            "acting_role": "reviewer",
+            "lease_role": "reviewer",
+            "lease_required": true,
+            "fencing_required": true,
+            "different_agent_instance_from": [],
+            "different_session_from": []
+          },
+          "allowed_paths": [
+            "read-only review"
+          ],
+          "forbidden_paths": [
+            "task.apply; task.close"
+          ],
+          "eligibility": {
+            "verdict": "pending_review",
+            "evidence_gate": "not_evaluated",
+            "snapshot": "not_evaluated",
+            "mutation_recheck_required": true
+          },
+          "blocking_conditions": [],
+          "blocking_reasons": [],
+          "prerequisites": [],
+          "revision_hint": null,
+          "routing": {
+            "origin_kind": "system_evaluator",
+            "next_role": "reviewer",
+            "next_action": "review_current_step",
+            "reason": [
+              "任务在 review 且尚无有效持久化 verdict"
+            ]
+          },
+          "next_session": {
+            "role": "reviewer",
+            "task_id": "T-B5A-RT-STEPFUL-2",
+            "step_id": null,
+            "must_be_new_session": true
+          },
+          "source": {
+            "task_status": "review",
+            "task_contract_hash": "sha256:20ba68c8ab66cc289772ca5fe1926340d1269d2cfa8cd40e595052da1b84ef54",
+            "role_contract_hash": "sha256:10e36a9464482f9fdbc69eb37e9a24c8e5373e836412693f11ad209402ae7b7f",
+            "evaluated_at": "1798336064.821938"
+          },
+          "inbound_handoff": {
+            "handoff_event_id": "he-ea06c5f80a4b889de861a745",
+            "from_role": "reviewer",
+            "target_role": "adjudicator",
+            "outcome": "reviewer_pass",
+            "reason": "rt2 reviewer pass null step",
+            "request_id": "req-rt2-vp-1",
+            "step_id": "S-1798336064099-4f71de08",
+            "monotonic_seq": 25,
+            "authoritative_timestamp": 1798336064.6515443,
+            "matches_current_routing": false
+          },
+          "work_order": {
+            "objective": "review_current_step",
+            "task_title": "b5a-rt2",
+            "allowed_paths": [
+              "read-only review"
+            ],
+            "excluded_paths": [
+              "task.apply; task.close"
+            ],
+            "acceptance_checks": [
+              "verdict with findings"
+            ],
+            "required_evidence": [
+              "fresh-run review notes"
+            ],
+            "commands": [
+              "task.report; task.handoff"
+            ],
+            "prior_attempts": [],
+            "prior_handoffs": [
+              {
+                "handoff_event_id": "he-ea06c5f80a4b889de861a745",
+                "outcome": "reviewer_pass",
+                "reason": "rt2 reviewer pass null step",
+                "monotonic_seq": 25
+              }
+            ]
+          },
+          "identity_policy": "legacy_identity_v1",
+          "identity_policy_status": "declared"
+        },
+        "steps": [
+          {
+            "step_id": "S-1798336064099-4f71de08",
+            "step_index": 0,
+            "action": "实现",
+            "target_file": "f.py",
+            "target_symbol": "",
+            "check_items": "",
+            "status": "done",
+            "result": "rt2 done",
+            "created_at": 1798336064.0967247,
+            "completed_at": 1798336064.266056
+          }
+        ],
+        "progress": {
+          "total": 1,
+          "done": 1,
+          "progress": 1.0,
+          "ratio": 1.0,
+          "percent": 100.0
+        },
+        "creator": "S-1-5-21-1583625257-826939952-3615027596-1001",
+        "claimed_by": "sess-b5a-impl",
+        "created_at": 1798336064.0967247,
+        "updated_at": 1798336064.266056,
+        "workspace_id": 1,
+        "workspace_binding_id": "tb-T-B5A-RT-STEPFUL-2-d486a384cabecf8f",
+        "workspace_capture_id": "wc-d486a384cabecf8f-1332684872",
+        "workspace_instance_id": "d486a384cabecf8f",
+        "assignment_id": "A-bbc223cc6782695f10a3013e"
+      }
+    },
+    {
+      "label": "P3_stepful_returned_real_step",
+      "ok": true,
+      "replayed": false,
+      "status": "in_progress",
+      "remediation_step_id": "S-63fe9bf5b8743181631d927a"
+    }
+  ]
+}

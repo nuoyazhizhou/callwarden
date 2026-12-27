@@ -1,0 +1,11 @@
+{
+  "id": "71_release_receipt",
+  "op": "release",
+  "ok": true,
+  "release": {
+    "status": "released",
+    "fencing_counter": 1,
+    "released_at": 1798336345.0,
+    "lease_id": "L-bfd60dc79ad5af2c"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "task_id": "T-1798334273140-ce92b12e",
+  "step_id": "S-1798334370817-0fefa4a8",
+  "dispatch_id": "DSP-B5A-20261226-02",
+  "identity": {
+    "agent_id": "wb-rev-b5a-ce92b12e-r1",
+    "agent_instance_id": "inst-wb-rev-b5a-ce92b12e-r1-20261226",
+    "session_id": "sess-wb-rev-b5a-ce92b12e-r1-20261226",
+    "model_id": "claude-sonnet-4.5",
+    "role": "reviewer"
+  },
+  "lease": {
+    "lease_id": "L-e1cfe2f39620d9a4",
+    "fencing_counter": 1,
+    "expires_at": 1798344154.0,
+    "raw_token_persisted": false
+  },
+  "verdict_request_id": "verdict-b5a-ce92b12e-rev-886b36c2a6d6",
+  "handoff_request_id": "handoff-b5a-ce92b12e-rev-d825be0dcd80",
+  "executor_manifest_sha256": "6bb601e5405235b4a4e2783ae20a7cd57473b83a4359ba4fe5250ed9843d58ad",
+  "review_manifest_sha256": "00783f2cd7cbe918471906acea7fd3f5ba4978b3226f4d24ee90a8c55ed679f0",
+  "review_report_sha256": "9447fea06c1f8f35ba4bfa202e8cbb436130789fa6d2ac383e7b8a5a201caac0",
+  "receipts": {
+    "10_verdict_submit_receipt": "evidence\\B5a\\20261226-r1-review\\receipts\\10_verdict_submit_receipt.json",
+    "20_handoff_receipt": "evidence\\B5a\\20261226-r1-review\\receipts\\20_handoff_receipt.json",
+    "30_projection_pre_release": "evidence\\B5a\\20261226-r1-review\\receipts\\30_projection_pre_release.json",
+    "40_lease_release_receipt": "evidence\\B5a\\20261226-r1-review\\receipts\\40_lease_release_receipt.json",
+    "50_final_projection": "evidence\\B5a\\20261226-r1-review\\receipts\\50_final_projection.json"
+  },
+  "exit_code": 0
+}

@@ -1,0 +1,168 @@
+{
+  "dispatch_id": "DSP-B5A-20261226-04",
+  "task_id": "T-1798334273140-ce92b12e",
+  "step_id": "S-1798334370817-0fefa4a8",
+  "scope_role": "adjudicator",
+  "request_id": "rq-T-1798334273140-ce92b12e-adj-handoff-1",
+  "report_request_id": "req-b5a-ce92b12e-report-1",
+  "identity": {
+    "agent_id": "wb-adj-b5a-ce92b12e-r1",
+    "agent_instance_id": "inst-wb-adj-b5a-ce92b12e-r1-20261226",
+    "session_id": "sess-wb-adj-b5a-ce92b12e-r1-20261226",
+    "model_id": "hy4.1-flash",
+    "role": "adjudicator"
+  },
+  "evidence_path": "evidence/B5a/20261226-r1-adjudicator/adjudication_matrix.md",
+  "evidence_hash": "sha256:e62c0206bc6c3d2e6a4cf55a34e71826c12b9d9bcac203c75f5399e863628b8f",
+  "projection_before": {
+    "lifecycle_status": "review",
+    "workflow_status": "adjudication_pending",
+    "current_role": "adjudicator",
+    "next_role": "adjudicator",
+    "next_action": "adjudicate_current_verdict",
+    "decision": "READY",
+    "action": "ADJUDICATE",
+    "required_role": "adjudicator",
+    "step_id": null,
+    "review": {
+      "state": "passed",
+      "verdict_id": "V-9a0672fbe912b7f70e918d40",
+      "findings_count": 2
+    },
+    "blocking_reasons": [],
+    "blocking_conditions": [],
+    "authorization": {
+      "acting_role": "adjudicator",
+      "lease_role": "reviewer",
+      "lease_required": true,
+      "fencing_required": true,
+      "different_agent_instance_from": [],
+      "different_session_from": []
+    },
+    "task_contract": {
+      "id": "TC-T-1798334273140-ce92b12e",
+      "revision": 1,
+      "hash": "sha256:ab8a734b62c106519a8b62a93aaaae34e10643e6be943d11e8b7609f2b14e52f"
+    },
+    "inbound_handoff": {
+      "handoff_event_id": "he-d315b132cbdb3345042c8a57",
+      "from_role": "reviewer",
+      "target_role": "adjudicator",
+      "outcome": "reviewer_pass",
+      "request_id": "handoff-b5a-ce92b12e-rev-d825be0dcd80",
+      "matches_current_routing": true
+    },
+    "prior_handoffs_tail": []
+  },
+  "lease_acquire": {
+    "lease_id": "L-cc12b0f044d0a53a",
+    "role": "adjudicator",
+    "fencing_counter": 1,
+    "expires_at": 1798340508.0,
+    "acquired_at": 1798338708.0,
+    "status": null
+  },
+  "handoff_response": {
+    "task_id": "T-1798334273140-ce92b12e",
+    "status": "review",
+    "event_id": 25751,
+    "request_id": "rq-T-1798334273140-ce92b12e-adj-handoff-1",
+    "remediation_step_id": null,
+    "replayed": false,
+    "completed_assignment_ids": [
+      "A-35a77c3ff386a90ae6b9cec2"
+    ],
+    "assignment_id": null
+  },
+  "projection_after_handoff": {
+    "lifecycle_status": "review",
+    "workflow_status": "review_pending",
+    "current_role": "adjudicator",
+    "next_role": null,
+    "next_action": "wait_for_current_lease",
+    "decision": "WAITING",
+    "action": "WAIT",
+    "required_role": "adjudicator",
+    "step_id": "",
+    "review": {
+      "state": "unverified"
+    },
+    "blocking_reasons": [
+      "task 存在 active 未过期 lease（持有角色 adjudicator），等待其释放"
+    ],
+    "blocking_conditions": [
+      "task 存在 active 未过期 lease（持有角色 adjudicator），等待其释放"
+    ],
+    "authorization": {
+      "acting_role": "adjudicator",
+      "lease_role": "reviewer",
+      "lease_required": false,
+      "fencing_required": false,
+      "different_agent_instance_from": [],
+      "different_session_from": []
+    },
+    "task_contract": {
+      "id": "TC-T-1798334273140-ce92b12e",
+      "revision": 1,
+      "hash": "sha256:ab8a734b62c106519a8b62a93aaaae34e10643e6be943d11e8b7609f2b14e52f"
+    },
+    "inbound_handoff": {
+      "handoff_event_id": "he-d0b34cf783fef4dee5e8b61b",
+      "from_role": "adjudicator",
+      "target_role": "complete",
+      "outcome": "adjudicator_accepted",
+      "request_id": "rq-T-1798334273140-ce92b12e-adj-handoff-1",
+      "matches_current_routing": false
+    },
+    "prior_handoffs_tail": []
+  },
+  "lease_release": {
+    "lease_id": "L-cc12b0f044d0a53a",
+    "task_id": "T-1798334273140-ce92b12e",
+    "role": "adjudicator",
+    "fencing_counter": 1,
+    "released_at": 1798338709.0,
+    "status": "released"
+  },
+  "projection_final": {
+    "lifecycle_status": "review",
+    "workflow_status": "adjudication_pending",
+    "current_role": "adjudicator",
+    "next_role": "adjudicator",
+    "next_action": "adjudicate_current_verdict",
+    "decision": "READY",
+    "action": "ADJUDICATE",
+    "required_role": "adjudicator",
+    "step_id": null,
+    "review": {
+      "state": "passed",
+      "verdict_id": "V-9a0672fbe912b7f70e918d40",
+      "findings_count": 2
+    },
+    "blocking_reasons": [],
+    "blocking_conditions": [],
+    "authorization": {
+      "acting_role": "adjudicator",
+      "lease_role": "reviewer",
+      "lease_required": true,
+      "fencing_required": true,
+      "different_agent_instance_from": [],
+      "different_session_from": []
+    },
+    "task_contract": {
+      "id": "TC-T-1798334273140-ce92b12e",
+      "revision": 1,
+      "hash": "sha256:ab8a734b62c106519a8b62a93aaaae34e10643e6be943d11e8b7609f2b14e52f"
+    },
+    "inbound_handoff": {
+      "handoff_event_id": "he-d0b34cf783fef4dee5e8b61b",
+      "from_role": "adjudicator",
+      "target_role": "complete",
+      "outcome": "adjudicator_accepted",
+      "request_id": "rq-T-1798334273140-ce92b12e-adj-handoff-1",
+      "matches_current_routing": false
+    },
+    "prior_handoffs_tail": []
+  },
+  "token_redaction": "raw lease token 仅本进程内存使用，未打印、未落盘、未写入 argv"
+}

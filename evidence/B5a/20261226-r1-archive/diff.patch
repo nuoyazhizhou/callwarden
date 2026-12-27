@@ -1,0 +1,107 @@
+diff --git a/rust_ext/src/daemon/task_collab_lifecycle.rs b/rust_ext/src/daemon/task_collab_lifecycle.rs
+index 7ba9f355..2d21c6f9 100644
+--- a/rust_ext/src/daemon/task_collab_lifecycle.rs
++++ b/rust_ext/src/daemon/task_collab_lifecycle.rs
+@@ -1455,9 +1455,11 @@ impl TaskCollabStore {
+         let independence_requirement = text_field("independence_requirement")?;
+         let request_id = text_field("request_id")?;
+         // task-level Reviewer BLOCKED 没有具体源步骤，必须用显式 JSON null
+-        // 表示，而不是让 CLI/Reviewer 伪造一个 step id。stepless（task_steps 为空）
+-        // 任务的 reviewer_pass/adjudicator_accepted/adjudicator_returned 也允许
+-        // null（放行条件由事务内权威判定）。其它 outcome 仍要求非空步骤。
++        // 表示，而不是让 CLI/Reviewer 伪造一个 step id。仅 stepless（task_steps
++        // 为空）任务的 reviewer_pass/adjudicator_accepted/adjudicator_returned 才
++        // 允许 null；有步骤任务必须绑定属于当前任务的真实 step_id
++        // （adjudicator_accepted 的步骤绑定由事务内权威判定）。其它 outcome 仍
++        // 要求非空步骤。
+         let step_id = match params.get("step_id") {
+             Some(Value::String(value)) if !value.trim().is_empty() => {
+                 Some(value.trim().to_string())
+@@ -1466,7 +1468,7 @@ impl TaskCollabStore {
+             _ => {
+                 return Err(DaemonRpcError::new(
+                     "E_HANDOFF_STRUCTURED_REQUIRED",
+-                    "task.handoff 缺少结构化字段 step_id（task-level reviewer_blocked 可为 null）",
++                    "task.handoff 缺少结构化字段 step_id（task-level reviewer_blocked 或 stepless 任务收口可为 null）",
+                 ));
+             }
+         };
+@@ -1499,8 +1501,9 @@ impl TaskCollabStore {
+         // （step_id=null）handoff 允许 reviewer_blocked（既有语义）、reviewer_pass
+         // （上游卡放行，仅 stepless 任务）以及 adjudicator_accepted /
+         // adjudicator_returned（仅 stepless 任务，即 task_steps 为空，见各自
+-        // 分支事务内校验）。其余 outcome 仍要求非空步骤；stepless 条件由事务内
+-        // 权威判定，envelope 层不猜测。
++        // 分支事务内校验）。其余 outcome 仍要求非空步骤；stepless 条件与
++        // 「有步骤必须绑定当前任务真实步骤」均由事务内权威判定，envelope 层
++        // 不猜测任务上下文。
+         if step_id.is_none()
+             && !matches!(
+                 outcome.as_str(),
+@@ -1785,10 +1788,12 @@ impl TaskCollabStore {
+                 None
+             };
+ 
+-        // REQ-GOV-STEPLESS-ADJ：adjudicator_accepted 的 stepless 放行——task_steps
+-        // 为空的任务允许 task-level 收口（step_id=null），非空 step_id 拒绝
+-        // （不得伪造 step 引用）；task_steps 非空时维持现语义零变化（envelope 层
+-        // 已要求非空 step_id，此处不再追加其它校验）。
++        // REQ-GOV-STEPLESS-ADJ / B5a：adjudicator_accepted 的步骤绑定由同一事务
++        // 内权威判定（在任何账本/事件写入之前，拒绝即不提交、零写入）。task_steps
++        // 为空的任务只接受 task-level 收口（step_id=null），非空 step_id 拒绝
++        // （不得伪造 step 引用）；task_steps 非空的任务必须绑定属于当前任务的真实
++        // 步骤，step_id=null 或不存在于 task_steps 的 step_id 一律拒绝（fail-closed，
++        // 两个方向错配同报 E_HANDOFF_STEP_REQUIRED）。
+         if outcome == "adjudicator_accepted" {
+             let task_step_count: i64 = tx
+                 .query_row(
+@@ -1802,11 +1807,44 @@ impl TaskCollabStore {
+                         e
+                     ))
+                 })?;
+-            if task_step_count == 0 && step_id.is_some() {
+-                return Err(DaemonRpcError::new(
+-                    "E_HANDOFF_STEP_REQUIRED",
+-                    "stepless 任务（task_steps 为空）不接受 step_id，请提交 task-level adjudicator_accepted handoff（step_id=null）",
+-                ));
++            match (task_step_count, step_id.as_deref()) {
++                // stepless 任务：task-level 收口（step_id=null）唯一合法形态。
++                (0, None) => {}
++                // stepless 任务携带非空 step_id：拒绝（不得伪造 step 引用）。
++                (0, Some(_)) => {
++                    return Err(DaemonRpcError::new(
++                        "E_HANDOFF_STEP_REQUIRED",
++                        "stepless 任务（task_steps 为空）不接受 step_id，请提交 task-level adjudicator_accepted handoff（step_id=null）",
++                    ));
++                }
++                // 有步骤任务传 null：拒绝（必须绑定真实步骤）。
++                (_, None) => {
++                    return Err(DaemonRpcError::new(
++                        "E_HANDOFF_STEP_REQUIRED",
++                        "有步骤任务（task_steps 非空）必须绑定真实 step_id，不接受 task-level adjudicator_accepted handoff（step_id=null）",
++                    ));
++                }
++                // 有步骤任务：step_id 必须命中当前任务的真实步骤。
++                (_, Some(bound_step_id)) => {
++                    let bound_step_exists: i64 = tx
++                        .query_row(
++                            "SELECT COUNT(*) FROM task_steps WHERE task_id = ?1 AND id = ?2",
++                            params![task_id, bound_step_id],
++                            |row| row.get(0),
++                        )
++                        .map_err(|e| {
++                            DaemonRpcError::internal_error(format!(
++                                "查询 adjudicator_accepted 绑定步骤失败: {}",
++                                e
++                            ))
++                        })?;
++                    if bound_step_exists == 0 {
++                        return Err(DaemonRpcError::new(
++                            "E_HANDOFF_STEP_REQUIRED",
++                            "adjudicator_accepted 的 step_id 必须绑定当前任务的真实步骤（task_steps 中不存在该 step_id）",
++                        ));
++                    }
++                }
+             }
+         }
+ 

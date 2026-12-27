@@ -1,0 +1,17 @@
+{
+  "op": "task.handoff",
+  "ok": true,
+  "request_id": "handoff-b5a-ce92b12e-rev-d825be0dcd80",
+  "response": {
+    "task_id": "T-1798334273140-ce92b12e",
+    "status": "review",
+    "event_id": 25736,
+    "request_id": "handoff-b5a-ce92b12e-rev-d825be0dcd80",
+    "remediation_step_id": null,
+    "replayed": false,
+    "completed_assignment_ids": [
+      "A-0747f20c3df06c9d957633af"
+    ],
+    "assignment_id": "A-35a77c3ff386a90ae6b9cec2"
+  }
+}

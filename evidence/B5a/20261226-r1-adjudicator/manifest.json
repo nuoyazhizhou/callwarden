@@ -1,0 +1,60 @@
+{
+  "schema": "callwarden-adjudicator-evidence-manifest/v1",
+  "dispatch_id": "DSP-B5A-20261226-04",
+  "task_id": "T-1798334273140-ce92b12e",
+  "step_id": "S-1798334370817-0fefa4a8",
+  "node": "B5a",
+  "ac": "AC-B5a",
+  "role": "adjudicator",
+  "identity": {
+    "agent_id": "wb-adj-b5a-ce92b12e-r1",
+    "agent_instance_id": "inst-wb-adj-b5a-ce92b12e-r1-20261226",
+    "session_id": "sess-wb-adj-b5a-ce92b12e-r1-20261226",
+    "model_id": "hy4.1-flash",
+    "role": "adjudicator"
+  },
+  "outcome": "adjudicator_accepted",
+  "terminal_projection": {
+    "lifecycle_status": "closed",
+    "workflow_status": "completed",
+    "review_state": "not_in_review",
+    "blocking_reasons": [],
+    "inbound_handoff_event_id": "he-d0b34cf783fef4dee5e8b61b",
+    "inbound_handoff_outcome": "adjudicator_accepted"
+  },
+  "verdict_id": "V-9a0672fbe912b7f70e918d40",
+  "handoff_event_id": "he-d0b34cf783fef4dee5e8b61b",
+  "handoff_request_id": "rq-T-1798334273140-ce92b12e-adj-handoff-1",
+  "candidate_head": "aaaa673e33e80383813d67f85badda0cc9864914",
+  "candidate_diff_sha256": "260d99c61cd74fa9d07e9f91e25493af49f617aeb91f8786c4ad171129c44425",
+  "frozen_inputs_sha256": {
+    "evidence/B5a/20261226-r1/manifest.json": "6bb601e5405235b4a4e2783ae20a7cd57473b83a4359ba4fe5250ed9843d58ad",
+    "evidence/B5a/20261226-r1-review/manifest.json": "00783f2cd7cbe918471906acea7fd3f5ba4978b3226f4d24ee90a8c55ed679f0",
+    "docs/reports/review-T-1798334273140-ce92b12e-20261226.md": "9447fea06c1f8f35ba4bfa202e8cbb436130789fa6d2ac383e7b8a5a201caac0",
+    "evidence/B5a/20261226-r1-tester/manifest.json": "c6200f1e3729e42af55ad4cced8b1849a7bc8311da8d569e27e1cffed010311e",
+    "evidence/B5a/20261226-r1-tester/AC-B5a.md": "a45975b9fb1e652ad3813c8192be1967674758e57546ef09699ee7a8c40a3275"
+  },
+  "non_blocking_findings": [
+    "F1 suggestion owner_route=planner",
+    "F2 info owner_route=executor"
+  ],
+  "redaction": {
+    "raw_lease_token_in_evidence": false,
+    "token_like_hits": []
+  },
+  "artifacts_sha256": {
+    "a10_recheck.json": "d01c01bc9497a758a136f713342d2c8825dea8906bd57ae62fc7fe7869782686",
+    "a10_recheck.py": "95b1083d24d670a5e55be47b0228c04bdcf604002ffbc50a9333bbfb2b08f301",
+    "a30_register.py": "06cba90a4705694233f32d4e23e15b6bf57dd154d949f7b61c0f2391217ecab7",
+    "a30_register_receipt.json": "3db485617f44eef19890d5f584825da2ce0bd041fa22c179a28758f990dd9412",
+    "a41_adjudicator_handoff.py": "7d3a37850d2ee1bc56f1fe73a6cb3c406df068d0a6c1d1a80df341591b0e08f2",
+    "a41_handoff_receipt.json": "eda59e4b319715d7178c2f8d233d81133216f21f39f468457c90eada05f40936",
+    "a50_apply_close.py": "6d32022104ff92a7713545412e941c59f7c49d834282212f58da051fb9685fbf",
+    "a50_apply_close_receipt.json": "a493aa16c7caf7af74942b42c926edfd09d18689b08aecbe8bdc807f1a4aa0c1",
+    "a90_manifest.py": "39096dbeb6d54737e989f7fb38ce70059dee05e2d55dc85dc20cb91db815aeae",
+    "adjudication_matrix.md": "e62c0206bc6c3d2e6a4cf55a34e71826c12b9d9bcac203c75f5399e863628b8f",
+    "adjudication_report.md": "c1b6aecf1b08d1319d4f48fc46e3ceee6b68d62add27ee36fe87a6a6a1afe8cb"
+  },
+  "artifacts_count": 11,
+  "manifest_self_sha256_note": "本清单不含自身哈希；交付时由接收方现场复算"
+}

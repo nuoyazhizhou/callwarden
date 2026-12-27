@@ -1,0 +1,686 @@
+{
+  "schema": "b5a-zero-drift-probe/v1",
+  "daemon_sha256": "ccaa33f9a9913e96e197685571e553b0d626f7563948570135a970da0fe291c6",
+  "probes": [
+    {
+      "label": "stepful_accepted_null_step",
+      "code": "E_HANDOFF_STEP_REQUIRED",
+      "message": "E_HANDOFF_STEP_REQUIRED: 有步骤任务（task_steps 非空）必须绑定真实 step_id，不接受 task-level adjudicator_accepted handoff（step_id=null）",
+      "db_identical": true,
+      "db_digest_before": "48c3e150a334da1edf9c392c61091181091ad03a90b219ee30fc69843b55380a",
+      "db_digest_after": "48c3e150a334da1edf9c392c61091181091ad03a90b219ee30fc69843b55380a",
+      "status_drift_fields": [],
+      "aux_tables_captured": [
+        "task_assignments",
+        "task_lease_events",
+        "task_leases"
+      ],
+      "before": {
+        "tasks_row": {
+          "id": "T-B5A-ZERODRIFT-1",
+          "title": "b5a-zerodrift",
+          "description": "",
+          "creator": "S-1-5-21-1583625257-826939952-3615027596-1001",
+          "status": "review",
+          "created_at": 1798336168.262305,
+          "updated_at": 1798336168.4033008,
+          "applied_at": null,
+          "closed_at": null,
+          "parent_id": "",
+          "depth": 0,
+          "sort_order": 0
+        },
+        "task_events_count": 11,
+        "task_events_max_id": 11,
+        "action_identities_count": 2,
+        "task_steps": [
+          [
+            "S-1798336168272-90a43494",
+            0,
+            "实现",
+            "done"
+          ]
+        ],
+        "aux_tables": {
+          "task_assignments": {
+            "columns": [
+              "id",
+              "workspace_id",
+              "assignment_id",
+              "task_id",
+              "role",
+              "agent_id",
+              "session_id",
+              "model_id",
+              "status",
+              "created_at",
+              "revoked_at"
+            ],
+            "rows": [
+              [
+                2,
+                1,
+                "A-a555ac0f26355e15da20f8e0",
+                "T-B5A-ZERODRIFT-1",
+                "executor",
+                "agent-b5a-impl",
+                "sess-b5a-impl",
+                "model-executor",
+                "completed",
+                1798336168.4033008,
+                null
+              ]
+            ]
+          },
+          "task_lease_events": {
+            "columns": [
+              "id",
+              "workspace_id",
+              "event_id",
+              "lease_id",
+              "task_id",
+              "role",
+              "event_type",
+              "fencing_counter",
+              "event_at",
+              "actor_agent_id",
+              "actor_session_id",
+              "actor_model_id",
+              "detail"
+            ],
+            "rows": [
+              [
+                1,
+                1,
+                "EVT-3342d0bd9042a877",
+                "L-7b13202bead82991",
+                "T-B5A-ZERODRIFT-1",
+                "reviewer",
+                "acquire",
+                1,
+                1798336168.0,
+                "agent-b5a-rev",
+                "sess-b5a-rev",
+                "model-reviewer",
+                "acquired, expires_at=1798339768.0"
+              ],
+              [
+                2,
+                1,
+                "EVT-9f3b71ee13e24864",
+                "L-a49838034609ffd4",
+                "T-B5A-ZERODRIFT-1",
+                "adjudicator",
+                "acquire",
+                1,
+                1798336168.0,
+                "agent-b5a-adj",
+                "sess-b5a-adj",
+                "model-adjudicator",
+                "acquired, expires_at=1798339768.0"
+              ]
+            ]
+          },
+          "task_leases": {
+            "columns": [
+              "id",
+              "workspace_id",
+              "lease_id",
+              "task_id",
+              "role",
+              "agent_id",
+              "session_id",
+              "model_id",
+              "token_hash",
+              "fencing_counter",
+              "acquired_at",
+              "expires_at",
+              "renewed_at",
+              "released_at",
+              "status"
+            ],
+            "rows": [
+              [
+                1,
+                1,
+                "L-7b13202bead82991",
+                "T-B5A-ZERODRIFT-1",
+                "reviewer",
+                "agent-b5a-rev",
+                "sess-b5a-rev",
+                "model-reviewer",
+                "5bb70c59cda7db1daa4fab150111c70cbe4dbd846eeb9ae6744a0f1bcfb27908",
+                1,
+                1798336168.0,
+                1798339768.0,
+                null,
+                null,
+                "active"
+              ],
+              [
+                2,
+                1,
+                "L-a49838034609ffd4",
+                "T-B5A-ZERODRIFT-1",
+                "adjudicator",
+                "agent-b5a-adj",
+                "sess-b5a-adj",
+                "model-adjudicator",
+                "d490c04026cce0903a3435f2943418234e6c88e41093313f50ae909760187a8a",
+                1,
+                1798336168.0,
+                1798339768.0,
+                null,
+                null,
+                "active"
+              ]
+            ]
+          }
+        }
+      },
+      "after": {
+        "tasks_row": {
+          "id": "T-B5A-ZERODRIFT-1",
+          "title": "b5a-zerodrift",
+          "description": "",
+          "creator": "S-1-5-21-1583625257-826939952-3615027596-1001",
+          "status": "review",
+          "created_at": 1798336168.262305,
+          "updated_at": 1798336168.4033008,
+          "applied_at": null,
+          "closed_at": null,
+          "parent_id": "",
+          "depth": 0,
+          "sort_order": 0
+        },
+        "task_events_count": 11,
+        "task_events_max_id": 11,
+        "action_identities_count": 2,
+        "task_steps": [
+          [
+            "S-1798336168272-90a43494",
+            0,
+            "实现",
+            "done"
+          ]
+        ],
+        "aux_tables": {
+          "task_assignments": {
+            "columns": [
+              "id",
+              "workspace_id",
+              "assignment_id",
+              "task_id",
+              "role",
+              "agent_id",
+              "session_id",
+              "model_id",
+              "status",
+              "created_at",
+              "revoked_at"
+            ],
+            "rows": [
+              [
+                2,
+                1,
+                "A-a555ac0f26355e15da20f8e0",
+                "T-B5A-ZERODRIFT-1",
+                "executor",
+                "agent-b5a-impl",
+                "sess-b5a-impl",
+                "model-executor",
+                "completed",
+                1798336168.4033008,
+                null
+              ]
+            ]
+          },
+          "task_lease_events": {
+            "columns": [
+              "id",
+              "workspace_id",
+              "event_id",
+              "lease_id",
+              "task_id",
+              "role",
+              "event_type",
+              "fencing_counter",
+              "event_at",
+              "actor_agent_id",
+              "actor_session_id",
+              "actor_model_id",
+              "detail"
+            ],
+            "rows": [
+              [
+                1,
+                1,
+                "EVT-3342d0bd9042a877",
+                "L-7b13202bead82991",
+                "T-B5A-ZERODRIFT-1",
+                "reviewer",
+                "acquire",
+                1,
+                1798336168.0,
+                "agent-b5a-rev",
+                "sess-b5a-rev",
+                "model-reviewer",
+                "acquired, expires_at=1798339768.0"
+              ],
+              [
+                2,
+                1,
+                "EVT-9f3b71ee13e24864",
+                "L-a49838034609ffd4",
+                "T-B5A-ZERODRIFT-1",
+                "adjudicator",
+                "acquire",
+                1,
+                1798336168.0,
+                "agent-b5a-adj",
+                "sess-b5a-adj",
+                "model-adjudicator",
+                "acquired, expires_at=1798339768.0"
+              ]
+            ]
+          },
+          "task_leases": {
+            "columns": [
+              "id",
+              "workspace_id",
+              "lease_id",
+              "task_id",
+              "role",
+              "agent_id",
+              "session_id",
+              "model_id",
+              "token_hash",
+              "fencing_counter",
+              "acquired_at",
+              "expires_at",
+              "renewed_at",
+              "released_at",
+              "status"
+            ],
+            "rows": [
+              [
+                1,
+                1,
+                "L-7b13202bead82991",
+                "T-B5A-ZERODRIFT-1",
+                "reviewer",
+                "agent-b5a-rev",
+                "sess-b5a-rev",
+                "model-reviewer",
+                "5bb70c59cda7db1daa4fab150111c70cbe4dbd846eeb9ae6744a0f1bcfb27908",
+                1,
+                1798336168.0,
+                1798339768.0,
+                null,
+                null,
+                "active"
+              ],
+              [
+                2,
+                1,
+                "L-a49838034609ffd4",
+                "T-B5A-ZERODRIFT-1",
+                "adjudicator",
+                "agent-b5a-adj",
+                "sess-b5a-adj",
+                "model-adjudicator",
+                "d490c04026cce0903a3435f2943418234e6c88e41093313f50ae909760187a8a",
+                1,
+                1798336168.0,
+                1798339768.0,
+                null,
+                null,
+                "active"
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "label": "stepful_accepted_bogus_step",
+      "code": "E_HANDOFF_STEP_REQUIRED",
+      "message": "E_HANDOFF_STEP_REQUIRED: adjudicator_accepted 的 step_id 必须绑定当前任务的真实步骤（task_steps 中不存在该 step_id）",
+      "db_identical": true,
+      "db_digest_before": "48c3e150a334da1edf9c392c61091181091ad03a90b219ee30fc69843b55380a",
+      "db_digest_after": "48c3e150a334da1edf9c392c61091181091ad03a90b219ee30fc69843b55380a",
+      "status_drift_fields": [],
+      "aux_tables_captured": [
+        "task_assignments",
+        "task_lease_events",
+        "task_leases"
+      ],
+      "before": {
+        "tasks_row": {
+          "id": "T-B5A-ZERODRIFT-1",
+          "title": "b5a-zerodrift",
+          "description": "",
+          "creator": "S-1-5-21-1583625257-826939952-3615027596-1001",
+          "status": "review",
+          "created_at": 1798336168.262305,
+          "updated_at": 1798336168.4033008,
+          "applied_at": null,
+          "closed_at": null,
+          "parent_id": "",
+          "depth": 0,
+          "sort_order": 0
+        },
+        "task_events_count": 11,
+        "task_events_max_id": 11,
+        "action_identities_count": 2,
+        "task_steps": [
+          [
+            "S-1798336168272-90a43494",
+            0,
+            "实现",
+            "done"
+          ]
+        ],
+        "aux_tables": {
+          "task_assignments": {
+            "columns": [
+              "id",
+              "workspace_id",
+              "assignment_id",
+              "task_id",
+              "role",
+              "agent_id",
+              "session_id",
+              "model_id",
+              "status",
+              "created_at",
+              "revoked_at"
+            ],
+            "rows": [
+              [
+                2,
+                1,
+                "A-a555ac0f26355e15da20f8e0",
+                "T-B5A-ZERODRIFT-1",
+                "executor",
+                "agent-b5a-impl",
+                "sess-b5a-impl",
+                "model-executor",
+                "completed",
+                1798336168.4033008,
+                null
+              ]
+            ]
+          },
+          "task_lease_events": {
+            "columns": [
+              "id",
+              "workspace_id",
+              "event_id",
+              "lease_id",
+              "task_id",
+              "role",
+              "event_type",
+              "fencing_counter",
+              "event_at",
+              "actor_agent_id",
+              "actor_session_id",
+              "actor_model_id",
+              "detail"
+            ],
+            "rows": [
+              [
+                1,
+                1,
+                "EVT-3342d0bd9042a877",
+                "L-7b13202bead82991",
+                "T-B5A-ZERODRIFT-1",
+                "reviewer",
+                "acquire",
+                1,
+                1798336168.0,
+                "agent-b5a-rev",
+                "sess-b5a-rev",
+                "model-reviewer",
+                "acquired, expires_at=1798339768.0"
+              ],
+              [
+                2,
+                1,
+                "EVT-9f3b71ee13e24864",
+                "L-a49838034609ffd4",
+                "T-B5A-ZERODRIFT-1",
+                "adjudicator",
+                "acquire",
+                1,
+                1798336168.0,
+                "agent-b5a-adj",
+                "sess-b5a-adj",
+                "model-adjudicator",
+                "acquired, expires_at=1798339768.0"
+              ]
+            ]
+          },
+          "task_leases": {
+            "columns": [
+              "id",
+              "workspace_id",
+              "lease_id",
+              "task_id",
+              "role",
+              "agent_id",
+              "session_id",
+              "model_id",
+              "token_hash",
+              "fencing_counter",
+              "acquired_at",
+              "expires_at",
+              "renewed_at",
+              "released_at",
+              "status"
+            ],
+            "rows": [
+              [
+                1,
+                1,
+                "L-7b13202bead82991",
+                "T-B5A-ZERODRIFT-1",
+                "reviewer",
+                "agent-b5a-rev",
+                "sess-b5a-rev",
+                "model-reviewer",
+                "5bb70c59cda7db1daa4fab150111c70cbe4dbd846eeb9ae6744a0f1bcfb27908",
+                1,
+                1798336168.0,
+                1798339768.0,
+                null,
+                null,
+                "active"
+              ],
+              [
+                2,
+                1,
+                "L-a49838034609ffd4",
+                "T-B5A-ZERODRIFT-1",
+                "adjudicator",
+                "agent-b5a-adj",
+                "sess-b5a-adj",
+                "model-adjudicator",
+                "d490c04026cce0903a3435f2943418234e6c88e41093313f50ae909760187a8a",
+                1,
+                1798336168.0,
+                1798339768.0,
+                null,
+                null,
+                "active"
+              ]
+            ]
+          }
+        }
+      },
+      "after": {
+        "tasks_row": {
+          "id": "T-B5A-ZERODRIFT-1",
+          "title": "b5a-zerodrift",
+          "description": "",
+          "creator": "S-1-5-21-1583625257-826939952-3615027596-1001",
+          "status": "review",
+          "created_at": 1798336168.262305,
+          "updated_at": 1798336168.4033008,
+          "applied_at": null,
+          "closed_at": null,
+          "parent_id": "",
+          "depth": 0,
+          "sort_order": 0
+        },
+        "task_events_count": 11,
+        "task_events_max_id": 11,
+        "action_identities_count": 2,
+        "task_steps": [
+          [
+            "S-1798336168272-90a43494",
+            0,
+            "实现",
+            "done"
+          ]
+        ],
+        "aux_tables": {
+          "task_assignments": {
+            "columns": [
+              "id",
+              "workspace_id",
+              "assignment_id",
+              "task_id",
+              "role",
+              "agent_id",
+              "session_id",
+              "model_id",
+              "status",
+              "created_at",
+              "revoked_at"
+            ],
+            "rows": [
+              [
+                2,
+                1,
+                "A-a555ac0f26355e15da20f8e0",
+                "T-B5A-ZERODRIFT-1",
+                "executor",
+                "agent-b5a-impl",
+                "sess-b5a-impl",
+                "model-executor",
+                "completed",
+                1798336168.4033008,
+                null
+              ]
+            ]
+          },
+          "task_lease_events": {
+            "columns": [
+              "id",
+              "workspace_id",
+              "event_id",
+              "lease_id",
+              "task_id",
+              "role",
+              "event_type",
+              "fencing_counter",
+              "event_at",
+              "actor_agent_id",
+              "actor_session_id",
+              "actor_model_id",
+              "detail"
+            ],
+            "rows": [
+              [
+                1,
+                1,
+                "EVT-3342d0bd9042a877",
+                "L-7b13202bead82991",
+                "T-B5A-ZERODRIFT-1",
+                "reviewer",
+                "acquire",
+                1,
+                1798336168.0,
+                "agent-b5a-rev",
+                "sess-b5a-rev",
+                "model-reviewer",
+                "acquired, expires_at=1798339768.0"
+              ],
+              [
+                2,
+                1,
+                "EVT-9f3b71ee13e24864",
+                "L-a49838034609ffd4",
+                "T-B5A-ZERODRIFT-1",
+                "adjudicator",
+                "acquire",
+                1,
+                1798336168.0,
+                "agent-b5a-adj",
+                "sess-b5a-adj",
+                "model-adjudicator",
+                "acquired, expires_at=1798339768.0"
+              ]
+            ]
+          },
+          "task_leases": {
+            "columns": [
+              "id",
+              "workspace_id",
+              "lease_id",
+              "task_id",
+              "role",
+              "agent_id",
+              "session_id",
+              "model_id",
+              "token_hash",
+              "fencing_counter",
+              "acquired_at",
+              "expires_at",
+              "renewed_at",
+              "released_at",
+              "status"
+            ],
+            "rows": [
+              [
+                1,
+                1,
+                "L-7b13202bead82991",
+                "T-B5A-ZERODRIFT-1",
+                "reviewer",
+                "agent-b5a-rev",
+                "sess-b5a-rev",
+                "model-reviewer",
+                "5bb70c59cda7db1daa4fab150111c70cbe4dbd846eeb9ae6744a0f1bcfb27908",
+                1,
+                1798336168.0,
+                1798339768.0,
+                null,
+                null,
+                "active"
+              ],
+              [
+                2,
+                1,
+                "L-a49838034609ffd4",
+                "T-B5A-ZERODRIFT-1",
+                "adjudicator",
+                "agent-b5a-adj",
+                "sess-b5a-adj",
+                "model-adjudicator",
+                "d490c04026cce0903a3435f2943418234e6c88e41093313f50ae909760187a8a",
+                1,
+                1798336168.0,
+                1798339768.0,
+                null,
+                null,
+                "active"
+              ]
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

@@ -7628,4 +7628,32 @@
     "recorded_by": "wb-exec-b1-42563be8-r1（executor，独立会话）",
     "recorded_at": "2026-12-26"
   }
+,
+  "t1798334273140_ce92b12e_b5a":   {
+    "task_id": "T-1798334273140-ce92b12e",
+    "step_id": "S-1798334370817-0fefa4a8",
+    "commit_id": "aaaa673e33e80383813d67f85badda0cc9864914",
+    "base_commit": "020d8a49ca5f713ec5c204a9f9d7569d9194bd6c",
+    "scope": "rust_ext/src/daemon/task_collab_lifecycle.rs:handle_task_handoff adjudicator_accepted 同一事务双向+真实步骤绑定校验与陈旧注释（+53/-15，2512→2550 行；白名单外零改动）",
+    "status": "isolated_candidate_not_merged",
+    "candidate_tree": "C:/Users/wanpi/cw-build/b5a-ce92b12e-20261226-r1/callwarden",
+    "candidate_branch": "candidate/b5a-t1798334273140-ce92b12e",
+    "diff_sha256": "260d99c61cd74fa9d07e9f91e25493af49f617aeb91f8786c4ad171129c44425",
+    "diff_archive": "evidence/B5a/20261226-r1-archive/diff.patch",
+    "report_request_id": "req-b5a-ce92b12e-report-1",
+    "snapshot_id": "46215ce184c213c4",
+    "evidence_path": "evidence/B5a/20261226-r1/manifest.json",
+    "evidence_sha256": "6bb601e5405235b4a4e2783ae20a7cd57473b83a4359ba4fe5250ed9843d58ad",
+    "review_evidence_path": "evidence/B5a/20261226-r1-review/manifest.json",
+    "review_evidence_sha256": "00783f2cd7cbe918471906acea7fd3f5ba4978b3226f4d24ee90a8c55ed679f0",
+    "tester_evidence_path": "evidence/B5a/20261226-r1-tester/manifest.json",
+    "tester_evidence_sha256": "c6200f1e3729e42af55ad4cced8b1849a7bc8311da8d569e27e1cffed010311e",
+    "adjudicator_evidence_path": "evidence/B5a/20261226-r1-adjudicator/manifest.json",
+    "adjudicator_evidence_sha256": "21c50a5d6d5a9f9ffd52f57e370e0de99b72fd9513205d9c18f34c0e50597181",
+    "verdict_id": "V-9a0672fbe912b7f70e918d40",
+    "final_projection": "closed / completed",
+    "note": "仅交付隔离候选及证据：不合并/不推送/不部署/不作共享刷新。基线首败为 task_collab_tests_governance.rs:3275（有步骤任务 adjudicator_accepted 传 null 被接受并写事件）；修复后必测 exact 1 passed / filter 2 passed rc=0 逐名零漏跑零跳过；隔离 daemon 往返证明拒绝零新增事件/无分配完成/无状态漂移、成功重放零增量、角色/租约/fencing 保留、adjudicator_returned 仍报 E_REMEDIATION_VERDICT_STEP_MISMATCH。保留 2 条非阻断 finding（F1 planner 补常驻单测卡；F2 executor 清单回执文件名）。",
+    "recorded_by": "callwarden-alm-team-lead",
+    "recorded_at": "2026-12-26"
+  }
 }

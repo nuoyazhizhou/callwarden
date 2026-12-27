@@ -1,0 +1,122 @@
+{
+  "schema": "b5a-post-manifest-receipts-index/v1",
+  "note": "清单冻结后产生的回执与实时日志索引；不修改 manifest.json（分版不可变）",
+  "files": {
+    "claim_receipt_sanitized.json": {
+      "sha256": "b78252e09f63465bae1e78e57c31e1c420955ec66456fff14c508da723c95ed3",
+      "size": 5020
+    },
+    "logs/10_baseline_collect_list.log": {
+      "sha256": "6836c288377847ed2dd7d4be0cdc01b0fba4bb5e9e3def2e48066e11ccff7b19",
+      "size": 61242
+    },
+    "logs/11_baseline_exact.log": {
+      "sha256": "f3dc8f8157f000f41fd2bb1ca546d760c549cad9d6d6ba8d5dc48353022bf4a2",
+      "size": 62091
+    },
+    "logs/12_baseline_filter.log": {
+      "sha256": "d5e7aa36578511d025b711543ff861cc1227775cbcea581ee05b11ba473825f2",
+      "size": 62068
+    },
+    "logs/20_fixed_exact.log": {
+      "sha256": "9f04b5c64c63a8b7b85b5965de4344de03a6c7b64d9a962d859d061d1e0d0ae7",
+      "size": 61209
+    },
+    "logs/21_fixed_filter.log": {
+      "sha256": "3e67b47656b52837c336e1fd030ee9b53b11d15366e26d893a8354dfc334adcd",
+      "size": 61077
+    },
+    "logs/22_fixed_exact_raw.log": {
+      "sha256": "2c289627705c71b894093dedfe67d2a96d872eb8970188c1b228b9d155143c31",
+      "size": 231
+    },
+    "logs/23_fixed_filter_raw.log": {
+      "sha256": "84eeae68f3a26fdbc08baecab8b7243c3b0e12bcbe2d1d7e7c16623ed30371a6",
+      "size": 344
+    },
+    "logs/30_build_daemon_debug.log": {
+      "sha256": "0398dafb5b31b72ae07b0abaa97dcc263945021c659da344adcba944d0fb30a8",
+      "size": 70216
+    },
+    "logs/40_daemon_roundtrip_results_r1_harness_volatile_fields.json": {
+      "sha256": "7209ea9ff5a4e9f2cd36a162883389ea9008607f739a97c9537bc495c8e0c707",
+      "size": 87473
+    },
+    "logs/40_daemon_roundtrip_results_r2.json": {
+      "sha256": "0f2813249fc8dda35d2852b9b8b9cb4f3c43e66f48f4bd8403cfa54aab607c94",
+      "size": 6468
+    },
+    "logs/41_daemon_roundtrip_stdout_r1.log": {
+      "sha256": "9924d089c64984896428224bffd8906d58f20f39dfa3260ea288227c734aa5b3",
+      "size": 3548
+    },
+    "logs/41_daemon_roundtrip_stdout_r2.log": {
+      "sha256": "5c480497fa3beb6c47c3be673e21e23a4837bfa1955dd35ad1ab4844377455f4",
+      "size": 3731
+    },
+    "logs/42_zerodrift_probe.json": {
+      "sha256": "cfa8e9a4f6b3a4ab0004981cac9e3c9a315fc8ea5043d6b7ad1e4fae72d5f468",
+      "size": 19902
+    },
+    "logs/43_zerodrift_probe_stdout.log": {
+      "sha256": "f382c9d20206809b400e7d64b6c08f6d1987dc1da944ef627e0b6b243cce760d",
+      "size": 1326
+    },
+    "logs/50_snapshot_publish.json": {
+      "sha256": "eb5225916c319b08c776242219f04d51417f9e48db303433c09dc1ccc0128c8e",
+      "size": 163
+    },
+    "logs/holder.log": {
+      "sha256": "86e7965fea04d07a59fe0e8ad0fe99c38a2ebf43dde3ea7790238a22aed773f8",
+      "size": 5206
+    },
+    "receipts/51_report_receipt.result.json": {
+      "sha256": "86c878ac52a75d1ce842745956e1707647da4a5d08feee4342df42afe4804b2b",
+      "size": 521
+    },
+    "receipts/52_next_action_after_report.result.json": {
+      "sha256": "95ff63d4a314e4c4da274cac5088ce923afb5bec4e36f04eac1fef007d643811",
+      "size": 3252
+    },
+    "receipts/61_handoff_receipt.result.json": {
+      "sha256": "edf0a6a53c24ddfea05705b6af5d9d56c872c9bbcf945c3884c94be5f6e1d8bf",
+      "size": 379
+    },
+    "receipts/62_next_action_after_handoff_pre_release.result.json": {
+      "sha256": "7a298746186218d92ff20fec6aaa007bbebe371e8f99778ab2bf710188a39c9f",
+      "size": 6948
+    },
+    "receipts/71_release_receipt.result.json": {
+      "sha256": "fdd3e79618905faeff4e43849f4b7a6eea48318b03a3b60958c123bb5d59a190",
+      "size": 217
+    },
+    "receipts/80_final_projection.json": {
+      "sha256": "38fde60823ff23bee4d44f326597bd1e484c38a48673bdec4d23687436d83ae2",
+      "size": 8261
+    },
+    "scripts/40_daemon_roundtrip.py": {
+      "sha256": "66d2acaa185159a4ad508cb2fe1978aaf32718f3c50914edd012575e08229627",
+      "size": 23464
+    },
+    "scripts/42_zerodrift_probe.py": {
+      "sha256": "6b291d33ac8c9622b158dbb5c2cfc304d18924071086645dc35e5643c978ab50",
+      "size": 6633
+    },
+    "scripts/51_report.py": {
+      "sha256": "cb5a77af1fe8f09fdff7c89b25593cc9e918cc83f614aa2ee4e1126cbd3cb0d7",
+      "size": 6401
+    },
+    "scripts/55_send_op.py": {
+      "sha256": "9e9fa0e018fa56303845f6c5d36a396cac9041c42b83d3837a21a3eb4a1ffd44",
+      "size": 1278
+    },
+    "scripts/60_write_manifest.py": {
+      "sha256": "19b0247d4b241bdb413284b1348a57bf003776f67abf384ce4338981f6aa0e5e",
+      "size": 19340
+    },
+    "scripts/holder.py": {
+      "sha256": "b4dc0760f0af18c8ebe7f0b4194f02d172e79ed8f3ce2f188adda92dbb63c8a4",
+      "size": 13628
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "dispatch_id": "DSP-B5A-20261226-04",
+  "task_id": "T-1798334273140-ce92b12e",
+  "identity": {
+    "agent_id": "wb-adj-b5a-ce92b12e-r1",
+    "agent_instance_id": "inst-wb-adj-b5a-ce92b12e-r1-20261226",
+    "session_id": "sess-wb-adj-b5a-ce92b12e-r1-20261226",
+    "model_id": "hy4.1-flash",
+    "role": "adjudicator"
+  },
+  "model_id_note": "model_id 为宿主 env 自报标识 CODEBUDDY_CURRENT_MODEL_ID=hy4.1-flash；未冒用其他模型或前棒身份",
+  "register": {
+    "agent_id": "wb-adj-b5a-ce92b12e-r1",
+    "agent_instance_id": "inst-wb-adj-b5a-ce92b12e-r1-20261226",
+    "session_id": "sess-wb-adj-b5a-ce92b12e-r1-20261226",
+    "role": "adjudicator",
+    "status": "registered",
+    "model_id": "hy4.1-flash"
+  }
+}

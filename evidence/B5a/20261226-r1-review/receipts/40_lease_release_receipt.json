@@ -1,0 +1,12 @@
+{
+  "op": "lease.release",
+  "ok": true,
+  "response": {
+    "lease_id": "L-e1cfe2f39620d9a4",
+    "task_id": "T-1798334273140-ce92b12e",
+    "role": "reviewer",
+    "fencing_counter": 1,
+    "released_at": 1798336955.0,
+    "status": "released"
+  }
+}

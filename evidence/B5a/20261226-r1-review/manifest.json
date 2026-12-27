@@ -1,0 +1,127 @@
+{
+  "schema": "callwarden-review-evidence-manifest/v1",
+  "dispatch_id": "DSP-B5A-20261226-02",
+  "task_id": "T-1798334273140-ce92b12e",
+  "step_id": "S-1798334370817-0fefa4a8",
+  "node": "B5a",
+  "ac": "AC-B5a",
+  "role": "reviewer",
+  "identity": {
+    "agent_id": "wb-rev-b5a-ce92b12e-r1",
+    "agent_instance_id": "inst-wb-rev-b5a-ce92b12e-r1-20261226",
+    "session_id": "sess-wb-rev-b5a-ce92b12e-r1-20261226",
+    "model_id": "claude-sonnet-4.5",
+    "role": "reviewer"
+  },
+  "independence": {
+    "executor_identity": {
+      "agent_id": "wb-exec-b5a-ce92b12e-r1",
+      "agent_instance_id": "inst-wb-exec-b5a-ce92b12e-r1-20261226",
+      "session_id": "sess-wb-exec-b5a-ce92b12e-r1-20261226",
+      "model_id": "deepseek-v4.1-flash",
+      "role": "executor"
+    },
+    "all_five_fields_differ": true,
+    "participated_in_implementation": false,
+    "candidate_tree_written": false
+  },
+  "contract": {
+    "task_contract_id": "TC-T-1798334273140-ce92b12e",
+    "task_contract_revision": 1,
+    "task_contract_hash": "sha256:ab8a734b62c106519a8b62a93aaaae34e10643e6be943d11e8b7609f2b14e52f",
+    "role_contract_id": "rcl-T-1798334273140-ce92b12e-reviewer",
+    "role_contract_revision_id": "rcr-T-1798334273140-ce92b12e-reviewer-r1",
+    "role_contract_revision": 1,
+    "role_contract_hash": "sha256:922ea57f7aeed143145dc91c7ad41ed64d66056a8680dffba6236a149c708763",
+    "prompt_template_id": "cw.aprime.reviewer.startup.v5",
+    "skill_id": "code-review-cw"
+  },
+  "candidate": {
+    "tree": "C:/Users/wanpi/cw-build/b5a-ce92b12e-20261226-r1/callwarden",
+    "branch": "candidate/b5a-t1798334273140-ce92b12e",
+    "head": "aaaa673e33e80383813d67f85badda0cc9864914",
+    "baseline": "020d8a49ca5f713ec5c204a9f9d7569d9194bd6c",
+    "git_status_porcelain": "",
+    "changed_files_vs_baseline": [
+      "rust_ext/src/daemon/task_collab_lifecycle.rs"
+    ],
+    "diff_sha256": "260d99c61cd74fa9d07e9f91e25493af49f617aeb91f8786c4ad171129c44425",
+    "file": "rust_ext/src/daemon/task_collab_lifecycle.rs",
+    "lines_before": 2512,
+    "lines_after": 2550,
+    "canonical_head": "73c29513b6997c79e41805945f3c398988536b7e",
+    "canonical_committed_by_reviewer": false
+  },
+  "verification": {
+    "executor_manifest_sha256_recomputed": "6bb601e5405235b4a4e2783ae20a7cd57473b83a4359ba4fe5250ed9843d58ad",
+    "executor_manifest_sha256_declared": "6bb601e5405235b4a4e2783ae20a7cd57473b83a4359ba4fe5250ed9843d58ad",
+    "executor_manifest_match": true,
+    "executor_artifacts_recomputed_count": 20,
+    "executor_artifacts_missing": [],
+    "executor_artifacts_mismatch": [],
+    "diff_sha256_matches_manifest": true,
+    "test_binary_sha256_recomputed": "e219c85b6b0b2cbe12ff7fe9c6efe35e3b1e33783a20b27e0207ff786a0e1d0a",
+    "daemon_binary_sha256_recomputed": "ccaa33f9a9913e96e197685571e553b0d626f7563948570135a970da0fe291c6",
+    "raw_lease_token_found_in_executor_evidence": false,
+    "graph": {
+      "get_callers_handle_task_handoff": [
+        "dispatch.rs::DaemonStateExt.handle_task_handoff (candidate L1683/L1689)",
+        "dispatch.rs::dispatch_inner route \"task.handoff\" (candidate L3976, method registry L2793)"
+      ],
+      "get_impact_total_upstream": 0,
+      "graph_status": "stale (graph dispatch.rs line numbers 1289/3171 != candidate 1689/3976); qname-only used, source re-read for call chain",
+      "fallback": "source-level call chain verified in candidate tree"
+    },
+    "clause_results": {
+      "AC-B5a-1": "pass",
+      "AC-B5a-2": "pass",
+      "AC-B5a-3": "pass",
+      "AC-B5a-4": "pass",
+      "AC-B5a-5": "pass"
+    },
+    "findings": [
+      {
+        "id": "F1",
+        "severity": "suggestion",
+        "scope": "adjacent_defect",
+        "owner_route": "planner",
+        "blocking": false,
+        "summary": "new adjudicator_accepted step-existence branch has no permanent unit test; card forbids test edits; follow-up test card required"
+      },
+      {
+        "id": "F2",
+        "severity": "info",
+        "scope": "in_scope",
+        "owner_route": "executor",
+        "blocking": false,
+        "summary": "manifest post_manifest_receipts references *.json while actual files are *.result.json; INDEX lists real names; no hash impact"
+      }
+    ]
+  },
+  "artifacts_sha256": {
+    "docs/reports/review-T-1798334273140-ce92b12e-20261226.md": "9447fea06c1f8f35ba4bfa202e8cbb436130789fa6d2ac383e7b8a5a201caac0",
+    "governance/rev_b5a_ce92b12e_r1.py": "6b03cb8f1c270817b20a56fbdfc029d66034ea64026b50e814e0589643baaf27",
+    "evidence/B5a/20261226-r1/manifest.json": "6bb601e5405235b4a4e2783ae20a7cd57473b83a4359ba4fe5250ed9843d58ad",
+    "evidence/B5a/20261226-r1/logs/10_baseline_collect_list.log": "6836c288377847ed2dd7d4be0cdc01b0fba4bb5e9e3def2e48066e11ccff7b19",
+    "evidence/B5a/20261226-r1/logs/11_baseline_exact.log": "f3dc8f8157f000f41fd2bb1ca546d760c549cad9d6d6ba8d5dc48353022bf4a2",
+    "evidence/B5a/20261226-r1/logs/12_baseline_filter.log": "d5e7aa36578511d025b711543ff861cc1227775cbcea581ee05b11ba473825f2",
+    "evidence/B5a/20261226-r1/logs/20_fixed_exact.log": "9f04b5c64c63a8b7b85b5965de4344de03a6c7b64d9a962d859d061d1e0d0ae7",
+    "evidence/B5a/20261226-r1/logs/21_fixed_filter.log": "3e67b47656b52837c336e1fd030ee9b53b11d15366e26d893a8354dfc334adcd",
+    "evidence/B5a/20261226-r1/logs/22_fixed_exact_raw.log": "2c289627705c71b894093dedfe67d2a96d872eb8970188c1b228b9d155143c31",
+    "evidence/B5a/20261226-r1/logs/23_fixed_filter_raw.log": "84eeae68f3a26fdbc08baecab8b7243c3b0e12bcbe2d1d7e7c16623ed30371a6",
+    "evidence/B5a/20261226-r1/logs/40_daemon_roundtrip_results_r2.json": "0f2813249fc8dda35d2852b9b8b9cb4f3c43e66f48f4bd8403cfa54aab607c94",
+    "evidence/B5a/20261226-r1/logs/41_daemon_roundtrip_stdout_r2.log": "5c480497fa3beb6c47c3be673e21e23a4837bfa1955dd35ad1ab4844377455f4",
+    "evidence/B5a/20261226-r1/logs/42_zerodrift_probe.json": "cfa8e9a4f6b3a4ab0004981cac9e3c9a315fc8ea5043d6b7ad1e4fae72d5f468",
+    "evidence/B5a/20261226-r1/receipts/51_report_receipt.result.json": "86c878ac52a75d1ce842745956e1707647da4a5d08feee4342df42afe4804b2b",
+    "evidence/B5a/20261226-r1/receipts/61_handoff_receipt.result.json": "edf0a6a53c24ddfea05705b6af5d9d56c872c9bbcf945c3884c94be5f6e1d8bf",
+    "evidence/B5a/20261226-r1/receipts/71_release_receipt.result.json": "fdd3e79618905faeff4e43849f4b7a6eea48318b03a3b60958c123bb5d59a190",
+    "evidence/B5a/20261226-r1/receipts/80_final_projection.json": "38fde60823ff23bee4d44f326597bd1e484c38a48673bdec4d23687436d83ae2",
+    "evidence/B5a/20261226-r1/receipts/INDEX_post_manifest.json": "803ba7ce81f96bc37580fece718ca49f5f25dc7a2ed7cc8064fc5c161d99c329"
+  },
+  "redaction": {
+    "raw_lease_token_in_this_manifest": false,
+    "raw_lease_token_in_reviewer_logs": false,
+    "token_custody": "in-process memory only; verdict/handoff/release called in same process"
+  },
+  "manifest_self_sha256_note": "manifest 自身 SHA-256 由治理脚本运行前现场计算，作为 handoff evidence_hash 提交；不写入自身"
+}

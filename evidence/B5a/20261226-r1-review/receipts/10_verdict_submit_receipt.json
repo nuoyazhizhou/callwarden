@@ -1,0 +1,14 @@
+{
+  "op": "verdict.submit",
+  "ok": true,
+  "request_id": "verdict-b5a-ce92b12e-rev-886b36c2a6d6",
+  "response": {
+    "success": true,
+    "task_id": "T-1798334273140-ce92b12e",
+    "verdict_id": "V-9a0672fbe912b7f70e918d40",
+    "event_id": 1420,
+    "task_event_id": 25734,
+    "submitted_at": 1798336954.787385,
+    "replayed": false
+  }
+}

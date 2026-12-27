@@ -1,0 +1,15 @@
+{
+  "id": "61_handoff_receipt",
+  "op": "handoff",
+  "ok": true,
+  "response": {
+    "task_id": "T-1798334273140-ce92b12e",
+    "status": "review",
+    "event_id": 25726,
+    "request_id": "rq-b5a-ce92b12e-handoff-1",
+    "remediation_step_id": null,
+    "replayed": false,
+    "completed_assignment_ids": [],
+    "assignment_id": "A-0747f20c3df06c9d957633af"
+  }
+}

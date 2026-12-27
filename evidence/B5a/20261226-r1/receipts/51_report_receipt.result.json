@@ -1,0 +1,20 @@
+{
+  "id": "51_report_receipt",
+  "op": "report",
+  "ok": true,
+  "response": {
+    "task_id": "T-1798334273140-ce92b12e",
+    "status": "review",
+    "request_id": "req-b5a-ce92b12e-report-1",
+    "snapshot_id": "46215ce184c213c4",
+    "step_id": "S-1798334370817-0fefa4a8",
+    "change_ids": [
+      "CA-3bd5273baf788da24b40a555"
+    ],
+    "completed_assignment_ids": [
+      "A-81948801421bec7c426526b4"
+    ],
+    "assignment_id": "A-0747f20c3df06c9d957633af",
+    "remediation_step_id": null
+  }
+}

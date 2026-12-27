@@ -1,0 +1,61 @@
+{
+  "dispatch_id": "DSP-B5A-20261226-01",
+  "task_id": "T-1798334273140-ce92b12e",
+  "step_id": "S-1798334370817-0fefa4a8",
+  "identity": {
+    "agent_id": "wb-exec-b5a-ce92b12e-r1",
+    "agent_instance_id": "inst-wb-exec-b5a-ce92b12e-r1-20261226",
+    "session_id": "sess-wb-exec-b5a-ce92b12e-r1-20261226",
+    "model_id": "deepseek-v4.1-flash",
+    "role": "executor"
+  },
+  "register": {
+    "agent_id": "wb-exec-b5a-ce92b12e-r1",
+    "status": "registered",
+    "agent_instance_id": "inst-wb-exec-b5a-ce92b12e-r1-20261226",
+    "session_id": "sess-wb-exec-b5a-ce92b12e-r1-20261226",
+    "role": "executor"
+  },
+  "lease": {
+    "lease_id": "L-bfd60dc79ad5af2c",
+    "fencing_counter": 1,
+    "acquired_at": 1798335760.0,
+    "expires_at": 1798350160.0,
+    "role": "executor",
+    "task_id": "T-1798334273140-ce92b12e"
+  },
+  "claim": {
+    "task_id": "T-1798334273140-ce92b12e",
+    "status": "in_progress",
+    "claimed_by": "sess-wb-exec-b5a-ce92b12e-r1-20261226",
+    "claim_recovered": false,
+    "assignment_id": "A-81948801421bec7c426526b4",
+    "step_id": "S-1798334370817-0fefa4a8",
+    "step_index": 0,
+    "action": "fix",
+    "target_file": "rust_ext/src/daemon/task_collab_lifecycle.rs",
+    "target_symbol": "handle_task_handoff",
+    "check_items": "1) 白名单仅 rust_ext/src/daemon/task_collab_lifecycle.rs。仅限 handle_task_handoff 的 adjudicator_accepted 事务校验和陈旧注释。输入为当前任务步骤数及 step_id。复现有步骤任务传 null 被错误接受。 规则 47 原文件 2512 行，本轮限定局部修复并显式豁免同卡拆分。报告记录前后行数和按职责拆分方案。\n2) 同一事务判定。有步骤须绑定真实步骤，无步骤允许 null。拒绝时核对零新增事件、无分配完成、无状态漂移。保留成功重放、角色、租约及 fencing 检查。\n3) 两个方向错配均应报 E_HANDOFF_STEP_REQUIRED。adjudicator_returned 引用带步骤 verdict 却传 null 仍报 E_REMEDIATION_VERDICT_STEP_MISMATCH。禁止全局禁止 null 或改测试。\n4) 独立命名分支及干净工作树，独占 HOME、registry、DB、端点和 CARGO_TARGET_DIR。先收集必测集合，再同版运行，逐名核对，零命中、漏跑、失败或必测跳过均阻断。\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib daemon::task_collab::tests::governance::test_task_handoff_stepless_adjudicator_arms_and_step_guard -- --exact\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib test_task_handoff_stepless\n5) evidence/B5a/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。",
+    "step_status": "in_progress",
+    "task_title": "rust_ext/src/daemon/task_collab_lifecycle.rs:handle_task_handoff fix B5a 修复有步骤任务的裁决交接校验",
+    "role_contract": {
+      "contract_id": "RC-T-1798334273140-ce92b12e-executor-0",
+      "task_id": "T-1798334273140-ce92b12e",
+      "role": "executor",
+      "skill_id": "cw-executor-senior-engineer",
+      "skill_version": "1",
+      "prompt_template_id": "cw.aprime.executor.startup.v5",
+      "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+      "allowed_paths": "rust_ext/src/daemon/task_collab_lifecycle.rs",
+      "forbidden_paths": "禁止代审、裁决、apply、close 或修改白名单外文件。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+      "commands": "task.claim; task.report; task.handoff; tokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib daemon::task_collab::tests::governance::test_task_handoff_stepless_adjudicator_arms_and_step_guard -- --exact\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib test_task_handoff_stepless",
+      "acceptance_checks": "AC-B5a。同一事务判定。有步骤须绑定真实步骤，无步骤允许 null。拒绝时核对零新增事件、无分配完成、无状态漂移。保留成功重放、角色、租约及 fencing 检查。两个方向错配均应报 E_HANDOFF_STEP_REQUIRED。adjudicator_returned 引用带步骤 verdict 却传 null 仍报 E_REMEDIATION_VERDICT_STEP_MISMATCH。禁止全局禁止 null 或改测试。",
+      "required_evidence": "evidence/B5a/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。",
+      "handoff_to": "reviewer",
+      "independence": "required",
+      "revision": 1,
+      "created_by": "S-1-5-21-1583625257-826939952-3615027596-1001"
+    }
+  },
+  "token_redaction": "raw lease token 仅 holder 进程内存使用；未落盘、未进 argv、未回显"
+}

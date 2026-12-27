@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite name="cargo-test-lib" tests="2" failures="0" errors="0" skipped="0"><testcase classname="lib" name="lib#daemon::task_collab::tests::governance::test_task_handoff_stepless_task_level_pass_and_blocked_arms" /><testcase classname="lib" name="lib#daemon::task_collab::tests::governance::test_task_handoff_stepless_adjudicator_arms_and_step_guard" /></testsuite>

@@ -1,0 +1,157 @@
+{
+  "schema": "b5a-real-daemon-roundtrip/v1",
+  "daemon_binary": "C:\\Users\\wanpi\\cw-build\\b5a-ce92b12e-20261226-r1\\target\\debug\\cw-daemon.exe",
+  "daemon_sha256": "ccaa33f9a9913e96e197685571e553b0d626f7563948570135a970da0fe291c6",
+  "isolation": {
+    "data_root": "C:\\Users\\wanpi\\AppData\\Local\\Temp\\cw_b5a_roundtrip_a8zeqiqr",
+    "userprofile_redirected": true,
+    "shared_daemon_contacted": false,
+    "snapshot_id": "93e7c8fa27a53b25"
+  },
+  "results": [
+    {
+      "label": "N1_stepful_accepted_null_step",
+      "expected_code": "E_HANDOFF_STEP_REQUIRED",
+      "actual_code": "E_HANDOFF_STEP_REQUIRED",
+      "message": "E_HANDOFF_STEP_REQUIRED: 有步骤任务（task_steps 非空）必须绑定真实 step_id，不接受 task-level adjudicator_accepted handoff（step_id=null）",
+      "rejected": true,
+      "zero_db_delta": true,
+      "zero_status_drift": true,
+      "status_delta_fields": [],
+      "volatile_status_fields": [
+        "governance.source.evaluated_at"
+      ],
+      "db_digest_before": "7a25a3dd31736d3d77bc0a2b965d317a6c9396483e00cbb854f4b41f0eb48d8a",
+      "db_digest_after": "7a25a3dd31736d3d77bc0a2b965d317a6c9396483e00cbb854f4b41f0eb48d8a",
+      "code_matches": true
+    },
+    {
+      "label": "N2_stepful_accepted_bogus_step",
+      "expected_code": "E_HANDOFF_STEP_REQUIRED",
+      "actual_code": "E_HANDOFF_STEP_REQUIRED",
+      "message": "E_HANDOFF_STEP_REQUIRED: adjudicator_accepted 的 step_id 必须绑定当前任务的真实步骤（task_steps 中不存在该 step_id）",
+      "rejected": true,
+      "zero_db_delta": true,
+      "zero_status_drift": true,
+      "status_delta_fields": [],
+      "volatile_status_fields": [
+        "governance.source.evaluated_at"
+      ],
+      "db_digest_before": "7a25a3dd31736d3d77bc0a2b965d317a6c9396483e00cbb854f4b41f0eb48d8a",
+      "db_digest_after": "7a25a3dd31736d3d77bc0a2b965d317a6c9396483e00cbb854f4b41f0eb48d8a",
+      "code_matches": true
+    },
+    {
+      "label": "N3_accepted_wrong_role_identity",
+      "expected_code": "E_HANDOFF_ROLE_IDENTITY_MISMATCH",
+      "actual_code": "E_HANDOFF_ROLE_IDENTITY_MISMATCH",
+      "message": "E_HANDOFF_ROLE_IDENTITY_MISMATCH: from_role 与 identity.role 不匹配",
+      "rejected": true,
+      "zero_db_delta": true,
+      "zero_status_drift": true,
+      "status_delta_fields": [],
+      "volatile_status_fields": [
+        "governance.source.evaluated_at"
+      ],
+      "db_digest_before": "7a25a3dd31736d3d77bc0a2b965d317a6c9396483e00cbb854f4b41f0eb48d8a",
+      "db_digest_after": "7a25a3dd31736d3d77bc0a2b965d317a6c9396483e00cbb854f4b41f0eb48d8a",
+      "code_matches": true
+    },
+    {
+      "label": "N4_accepted_stale_fencing",
+      "expected_code": "E_LEASE_FENCING_STALE",
+      "actual_code": "E_LEASE_FENCING_STALE",
+      "message": "E_LEASE_FENCING_STALE: fencing counter 0 != 当前 1；旧持有者写入被拒绝",
+      "rejected": true,
+      "zero_db_delta": true,
+      "zero_status_drift": true,
+      "status_delta_fields": [],
+      "volatile_status_fields": [
+        "governance.source.evaluated_at"
+      ],
+      "db_digest_before": "7a25a3dd31736d3d77bc0a2b965d317a6c9396483e00cbb854f4b41f0eb48d8a",
+      "db_digest_after": "7a25a3dd31736d3d77bc0a2b965d317a6c9396483e00cbb854f4b41f0eb48d8a",
+      "code_matches": true
+    },
+    {
+      "label": "N5_accepted_foreign_lease_token",
+      "expected_code": "E_LEASE_TOKEN_MISMATCH",
+      "actual_code": "E_LEASE_TOKEN_MISMATCH",
+      "message": "E_LEASE_TOKEN_MISMATCH: token hash 不匹配 (lease_id=L-3f73bfca836b92fc)",
+      "rejected": true,
+      "zero_db_delta": true,
+      "zero_status_drift": true,
+      "status_delta_fields": [],
+      "volatile_status_fields": [
+        "governance.source.evaluated_at"
+      ],
+      "db_digest_before": "7a25a3dd31736d3d77bc0a2b965d317a6c9396483e00cbb854f4b41f0eb48d8a",
+      "db_digest_after": "7a25a3dd31736d3d77bc0a2b965d317a6c9396483e00cbb854f4b41f0eb48d8a",
+      "code_matches": true
+    },
+    {
+      "label": "P1_stepful_accepted_real_step",
+      "ok": true,
+      "replayed": false,
+      "status": "review",
+      "remediation_step_id": null
+    },
+    {
+      "label": "P2_stepful_accepted_replay",
+      "replayed": true,
+      "status": "review",
+      "event_id": 12,
+      "original_event_id": 12,
+      "same_event_id": true,
+      "same_status": true,
+      "zero_db_delta_on_replay": true,
+      "db_digest_before": "ac211fd5804adeda8858f9312c8f93cbf5f60681619a35ef3c827ef1ceeccd50",
+      "db_digest_after": "ac211fd5804adeda8858f9312c8f93cbf5f60681619a35ef3c827ef1ceeccd50"
+    },
+    {
+      "label": "R1_stepful_reviewer_pass_null_step",
+      "expected_code": "E_HANDOFF_STEP_REQUIRED",
+      "actual_code": "E_HANDOFF_STEP_REQUIRED",
+      "message": "E_HANDOFF_STEP_REQUIRED: reviewer_pass 必须绑定 source step",
+      "rejected": true,
+      "zero_db_delta": true,
+      "zero_status_drift": true,
+      "status_delta_fields": [],
+      "volatile_status_fields": [
+        "governance.source.evaluated_at"
+      ],
+      "db_digest_before": "b913f838f694bd692b79126e2787fe64b4849a6de1e01d6599a933ca571b43ad",
+      "db_digest_after": "b913f838f694bd692b79126e2787fe64b4849a6de1e01d6599a933ca571b43ad",
+      "code_matches": true
+    },
+    {
+      "label": "R2_stepful_reviewer_pass_real_step",
+      "ok": true,
+      "replayed": false,
+      "status": "review"
+    },
+    {
+      "label": "N6_stepful_returned_null_step",
+      "expected_code": "E_REMEDIATION_VERDICT_STEP_MISMATCH",
+      "actual_code": "E_REMEDIATION_VERDICT_STEP_MISMATCH",
+      "message": "E_REMEDIATION_VERDICT_STEP_MISMATCH: task-level handoff 不得引用带 source step 的 verdict",
+      "rejected": true,
+      "zero_db_delta": true,
+      "zero_status_drift": true,
+      "status_delta_fields": [],
+      "volatile_status_fields": [
+        "governance.source.evaluated_at"
+      ],
+      "db_digest_before": "f1a4feb656a6b6ec6dbe1a7a3ff88560667aa213ba8ea32b8df08e73a73e94b5",
+      "db_digest_after": "f1a4feb656a6b6ec6dbe1a7a3ff88560667aa213ba8ea32b8df08e73a73e94b5",
+      "code_matches": true
+    },
+    {
+      "label": "P3_stepful_returned_real_step",
+      "ok": true,
+      "replayed": false,
+      "status": "in_progress",
+      "remediation_step_id": "S-17ad4e583e7bef277e3ddeb9"
+    }
+  ]
+}
