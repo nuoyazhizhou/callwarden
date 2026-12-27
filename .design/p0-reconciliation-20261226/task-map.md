@@ -148,3 +148,7 @@ cw task prompt T-1798254669713-d5f873e3 --format llm
 ## CT-03 前置与去重
 
 共 1973 张，19 张逐单核对，8 张 superseded，11 张无重复范围。详见 wave4-preflight.json。A3 2e5df947 的父提交为 A2 6ac75ece，跳过后续 ledger。B5a aaaa673e、B5c 0456c723、B5d 88011fb4 关闭。B5d 第二轮证据整改后通过。B5b 独立仓 C:/Users/wanpi/cw-build/b5b-c2ec0ba7-20261226-r1/callwarden 的 2966ca22 相对 020d8a49 仅 dispatch.rs 一行新增。预检时有 PASS 历史和待裁决队列，但当前角色 bundle 为 READY/REVIEW，须按原单复核后续路由。D1 原单可只读领取。
+
+## CT-03 签发
+
+设计 8cac9b622711ea8ff9da8fe0b10eca743b1b6a4f。A4 已创建 T-1798379995655-741a98ca，步骤 S-1798380063619-bf317ac4，Executor queued，READY/CLAIM。与 D1 原单 T-1798334273168-c29cfc76 可并行。B5b T-1798334273161-c2ec0ba7 按原单最新角色提示接续。回读见 wave4-issued.json。

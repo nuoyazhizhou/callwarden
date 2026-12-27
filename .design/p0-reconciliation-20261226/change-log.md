@@ -22,3 +22,5 @@ CT-02 设计冻结 12a4e51cd6cac248fa58e61f04908c909d3a69ff。第三批六张原
 Role Planner / RuntimeRole 内部设计 / Task A4 见 wave4-a4.json / Skill requirements-cw、cw-planner-architect、cw-task-loop / Allowed 查重、规划与本轮授权签发 / Forbidden 代领、代审、共享发布 / Handoff 待独立 Executor。
 
 设计前 HEAD 242227ee。用户要求核对 B5b/c/d 并分派下一阶段。仅冻结已完成 A3 的直接下游 A4，原 D1 可独立只读推进。B5b 尚在审查，保留所有历史回执，组合 Rust 验收等四修复全部关单。
+
+CT-03 冻结 8cac9b622711ea8ff9da8fe0b10eca743b1b6a4f，A4 完成原子建单及工作区、合同、逐项验收条款和角色路由回读。
