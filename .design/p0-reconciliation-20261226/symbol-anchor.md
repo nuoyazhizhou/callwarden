@@ -52,3 +52,14 @@ get_status 的图谱来源 legacy。get_file_symbols 返回结果与代码对照
 
 - A9 从 docs/testing/planning/inventory/CONTRACT.md 的 TP-01 到同目录 validate.py 的 self_check，跟踪 source_baseline.json 和 candidate_entries.json 的输入与消费者。
 - B4 从 tests/test_mcp_tools_naming.py 的 test_mcp_audit_report_exists 核根 .mcp_audit.md 与 .gitignore 规则，分别判定存在性、历史来源与测试结果。
+
+## CT-05 · 2026-12-27 · REQ-02 B5e
+
+|来源|任务|文件|符号|提交|
+|---|---|---|---|---|
+|B5a|T-1798334273140-ce92b12e|rust_ext/src/daemon/task_collab_lifecycle.rs|handle_task_handoff|aaaa673e33e80383813d67f85badda0cc9864914|
+|B5b|T-1798334273161-c2ec0ba7|rust_ext/src/daemon/dispatch.rs|test_task_create_strict_field_registration_is_thin_and_frozen|2966ca22000ba13c562c5af8bd82dd765e95f0f1|
+|B5c|T-1798334273166-a07ae03f|rust_ext/src/daemon/cas.rs|graph_backed_creates_cas_and_graph_tables|0456c723a3adfd20aa083b0ddba1c5edbc9da6a6|
+|B5d|T-1798334273167-a7d27783|rust_ext/src/daemon/handlers/graph_model_migration.rs|compare_uses_governance_baseline_and_tolerance|88011fb4a799313ebc70483ef89d3a6b9b9ab899|
+
+入口 rust_ext/Cargo.toml 的 lib 与同包默认目标。环境检查位于 identity/git_probe.rs 的 probe_source_tree_finds_git_repo 及 daemon/fs_handlers.rs 的 r2_full_build_probe。

@@ -1,0 +1,208 @@
+{
+  "state": "frozen_input_only",
+  "workspace": {
+    "registry_workspace_id": 36,
+    "registry_instance_id": "4baea3ff12c2ea5c",
+    "registry_owner_uid": 4294967295,
+    "task_db_workspace_id": 1,
+    "task_db_instance_id": "4baea3ff12c2ea5c",
+    "has_authority_capture": true,
+    "client_view_root": "c:/git_work/callwarden",
+    "status": "active"
+  },
+  "base": "020d8a49ca5f713ec5c204a9f9d7569d9194bd6c",
+  "lock_blob": "6eeadb4927a40b6d78ab6eb42a6bc122af86bfb8",
+  "inputs": [
+    {
+      "k": "B5a",
+      "id": "T-1798334273140-ce92b12e",
+      "sha": "aaaa673e33e80383813d67f85badda0cc9864914",
+      "file": "rust_ext/src/daemon/task_collab_lifecycle.rs",
+      "sym": "handle_task_handoff",
+      "blob": "2d21c6f999304db055240555d8d08c5afede0373",
+      "source": "C:/git_work/callwarden",
+      "status": "closed",
+      "workflow": "completed",
+      "steps": [
+        [
+          "S-1798334370817-0fefa4a8",
+          "done"
+        ]
+      ]
+    },
+    {
+      "k": "B5b",
+      "id": "T-1798334273161-c2ec0ba7",
+      "sha": "2966ca22000ba13c562c5af8bd82dd765e95f0f1",
+      "file": "rust_ext/src/daemon/dispatch.rs",
+      "sym": "test_task_create_strict_field_registration_is_thin_and_frozen",
+      "blob": "02f23ea7a3543983cd3b2492387a3e5053ef7dc2",
+      "source": "C:/Users/wanpi/cw-build/b5b-c2ec0ba7-20261226-r1/callwarden",
+      "status": "closed",
+      "workflow": "completed",
+      "steps": [
+        [
+          "S-1798334377395-98082a80",
+          "done"
+        ]
+      ]
+    },
+    {
+      "k": "B5c",
+      "id": "T-1798334273166-a07ae03f",
+      "sha": "0456c723a3adfd20aa083b0ddba1c5edbc9da6a6",
+      "file": "rust_ext/src/daemon/cas.rs",
+      "sym": "graph_backed_creates_cas_and_graph_tables",
+      "blob": "d6ed0b7e2cfcb63de55aa913af4ad4e827640aba",
+      "source": "C:/git_work/callwarden",
+      "status": "closed",
+      "workflow": "completed",
+      "steps": [
+        [
+          "S-1798334378077-c0b4f83c",
+          "done"
+        ]
+      ]
+    },
+    {
+      "k": "B5d",
+      "id": "T-1798334273167-a7d27783",
+      "sha": "88011fb4a799313ebc70483ef89d3a6b9b9ab899",
+      "file": "rust_ext/src/daemon/handlers/graph_model_migration.rs",
+      "sym": "compare_uses_governance_baseline_and_tolerance",
+      "blob": "c77c616b492b4cb969ff2da3ffc0fc3f253de78e",
+      "source": "C:/git_work/callwarden",
+      "status": "closed",
+      "workflow": "completed",
+      "steps": [
+        [
+          "S-1798334378702-e5f621e8",
+          "done"
+        ],
+        [
+          "S-50ddcd811b421a60cbfffbd1",
+          "done"
+        ]
+      ]
+    }
+  ],
+  "preflight": {
+    "total": 1976,
+    "duplicate": null,
+    "B5b_verdict": "V-ddba95362cb3d74dff2532ae",
+    "B5b_decision": "COMPLETE",
+    "B5b_assignments": [
+      "executor completed",
+      "reviewer completed",
+      "adjudicator completed"
+    ]
+  },
+  "cards": [
+    {
+      "plan_id": "B5e",
+      "scope_key": "REQ-02/CT05/B5e/020d8a49ca5f713ec5c204a9f9d7569d9194bd6c",
+      "task_id": "T-1798383702661-bf92bff1",
+      "title": "rust_ext/Cargo.toml:lib audit B5e Rust 四项修复集成及全量回归",
+      "description": "REQ-02 | must | B5e | blocked-by: T-1798334273140-ce92b12e T-1798334273161-c2ec0ba7 T-1798334273166-a07ae03f T-1798334273167-a7d27783 (all closed)\n仅在树外独立克隆的干净具名分支，以 020d8a49ca5f713ec5c204a9f9d7569d9194bd6c 为父基线，按 a→b→c→d 原样集成已批准提交，留存可复验候选 SHA、分支及树。规范仓读取 .design/p0-reconciliation-20261226/rust-integration.json 的 inputs 和 test-plan.md CT-05。B5b 从 C:/Users/wanpi/cw-build/b5b-c2ec0ba7-20261226-r1/callwarden 取，另三项从规范仓取。核每项 parent、唯一文件与 blob，组合差异恰为四文件，冲突或取件缺失停止。禁止手改源码、断言、快照、锁文件及共享分支。\nB5a aaaa673e33e80383813d67f85badda0cc9864914 rust_ext/src/daemon/task_collab_lifecycle.rs\nB5b 2966ca22000ba13c562c5af8bd82dd765e95f0f1 rust_ext/src/daemon/dispatch.rs\nB5c 0456c723a3adfd20aa083b0ddba1c5edbc9da6a6 rust_ext/src/daemon/cas.rs\nB5d 88011fb4a799313ebc70483ef89d3a6b9b9ab899 rust_ext/src/daemon/handlers/graph_model_migration.rs\nRust 1.96.0，--locked，隔离空 target、HOME、DB、端点、证书和日志。先列全再实跑默认特性 lib、bin、集成测试及 doctest。以目标和完整名核 B5 旧 2937 项与现有集合、增删改名、四项回归、A5 两项矩阵测试与具名分支 git_probe。逐批 ≤300，保留原始日志、机器生成 JUnit 和汇总。\n单列所有 ignored。r2_full_build_probe 必须用实际完整名 --ignored --exact 单跑，R2_PROBE_PHASE=full，R2_PROBE_ROOT 指向授权隔离源码，R2_PROBE_DB 仅可用本轮全新私有临时目录下不存在的路径，先验证无链接和越界，探针会删库。其余忽略项逐名证明范围，必测跳过即阻断。\n核候选与输入完全一致、required 集等于实跑集且全部通过、退出码为零。验证空集、同数换名、遗漏、重复、失败、必测跳过均能拦截。未通过保留首败及最小复现和归属，禁止重跑刷绿、改测、自动放行 DA、推送、发布、全量刷新或写共享库。",
+      "steps": [
+        {
+          "action": "audit",
+          "target_file": "rust_ext/Cargo.toml",
+          "target_symbol": "lib",
+          "check_items": "1) 仅在树外独立克隆的干净具名分支，以 020d8a49ca5f713ec5c204a9f9d7569d9194bd6c 为父基线，按 a→b→c→d 原样集成已批准提交，留存可复验候选 SHA、分支及树。规范仓读取 .design/p0-reconciliation-20261226/rust-integration.json 的 inputs 和 test-plan.md CT-05。B5b 从 C:/Users/wanpi/cw-build/b5b-c2ec0ba7-20261226-r1/callwarden 取，另三项从规范仓取。核每项 parent、唯一文件与 blob，组合差异恰为四文件，冲突或取件缺失停止。禁止手改源码、断言、快照、锁文件及共享分支。\nB5a aaaa673e33e80383813d67f85badda0cc9864914 rust_ext/src/daemon/task_collab_lifecycle.rs\nB5b 2966ca22000ba13c562c5af8bd82dd765e95f0f1 rust_ext/src/daemon/dispatch.rs\nB5c 0456c723a3adfd20aa083b0ddba1c5edbc9da6a6 rust_ext/src/daemon/cas.rs\nB5d 88011fb4a799313ebc70483ef89d3a6b9b9ab899 rust_ext/src/daemon/handlers/graph_model_migration.rs\n2) Rust 1.96.0，--locked，隔离空 target、HOME、DB、端点、证书和日志。先列全再实跑默认特性 lib、bin、集成测试及 doctest。以目标和完整名核 B5 旧 2937 项与现有集合、增删改名、四项回归、A5 两项矩阵测试与具名分支 git_probe。逐批 ≤300，保留原始日志、机器生成 JUnit 和汇总。\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib -- --list\n3) 单列所有 ignored。r2_full_build_probe 必须用实际完整名 --ignored --exact 单跑，R2_PROBE_PHASE=full，R2_PROBE_ROOT 指向授权隔离源码，R2_PROBE_DB 仅可用本轮全新私有临时目录下不存在的路径，先验证无链接和越界，探针会删库。其余忽略项逐名证明范围，必测跳过即阻断。\n4) 核候选与输入完全一致、required 集等于实跑集且全部通过、退出码为零。验证空集、同数换名、遗漏、重复、失败、必测跳过均能拦截。未通过保留首败及最小复现和归属，禁止重跑刷绿、改测、自动放行 DA、推送、发布、全量刷新或写共享库。\n5) 树外 evidence/B5e/<run>/manifest.json，含版本、输入及组合摘要、分支和提交、实际命令、原始收集和执行日志、退出码、JUnit、集合差异、探针隔离证明与脱敏回执。交接前验普通文件和 SHA256。独立 Reviewer 与 Adjudicator 须同版核验。"
+        }
+      ],
+      "allowed_edit_scope": [],
+      "acceptance": "AC-B5e",
+      "envelope": {
+        "contract_id": "TC-T-1798383702661-bf92bff1",
+        "revision": 1,
+        "profile": "review",
+        "identity_policy": "legacy_identity_v1",
+        "objective": "rust_ext/Cargo.toml:lib audit B5e Rust 四项修复集成及全量回归。仅在树外独立克隆的干净具名分支，以 020d8a49ca5f713ec5c204a9f9d7569d9194bd6c 为父基线，按 a→b→c→d 原样集成已批准提交，留存可复验候选 SHA、分支及树。规范仓读取 .design/p0-reconciliation-20261226/rust-integration.json 的 inputs 和 test-plan.md CT-05。B5b 从 C:/Users/wanpi/cw-build/b5b-c2ec0ba7-20261226-r1/callwarden 取，另三项从规范仓取。核每项 parent、唯一文件与 blob，组合差异恰为四文件，冲突或取件缺失停止。禁止手改源码、断言、快照、锁文件及共享分支。",
+        "source_provenance": ".design/p0-reconciliation-20261226/contracts.md CT-05 B5e | REQ-02 | AC-B5e | base 020d8a49ca5f713ec5c204a9f9d7569d9194bd6c",
+        "interfaces": [
+          "rust_ext/Cargo.toml / lib",
+          "rust_ext/src/daemon/task_collab_lifecycle.rs / handle_task_handoff",
+          "rust_ext/src/daemon/dispatch.rs / test_task_create_strict_field_registration_is_thin_and_frozen",
+          "rust_ext/src/daemon/cas.rs / graph_backed_creates_cas_and_graph_tables",
+          "rust_ext/src/daemon/handlers/graph_model_migration.rs / compare_uses_governance_baseline_and_tolerance"
+        ],
+        "allowed_edit_scope": [],
+        "acceptance_clauses": [
+          "1) 仅在树外独立克隆的干净具名分支，以 020d8a49ca5f713ec5c204a9f9d7569d9194bd6c 为父基线，按 a→b→c→d 原样集成已批准提交，留存可复验候选 SHA、分支及树。规范仓读取 .design/p0-reconciliation-20261226/rust-integration.json 的 inputs 和 test-plan.md CT-05。B5b 从 C:/Users/wanpi/cw-build/b5b-c2ec0ba7-20261226-r1/callwarden 取，另三项从规范仓取。核每项 parent、唯一文件与 blob，组合差异恰为四文件，冲突或取件缺失停止。禁止手改源码、断言、快照、锁文件及共享分支。\nB5a aaaa673e33e80383813d67f85badda0cc9864914 rust_ext/src/daemon/task_collab_lifecycle.rs\nB5b 2966ca22000ba13c562c5af8bd82dd765e95f0f1 rust_ext/src/daemon/dispatch.rs\nB5c 0456c723a3adfd20aa083b0ddba1c5edbc9da6a6 rust_ext/src/daemon/cas.rs\nB5d 88011fb4a799313ebc70483ef89d3a6b9b9ab899 rust_ext/src/daemon/handlers/graph_model_migration.rs",
+          "2) Rust 1.96.0，--locked，隔离空 target、HOME、DB、端点、证书和日志。先列全再实跑默认特性 lib、bin、集成测试及 doctest。以目标和完整名核 B5 旧 2937 项与现有集合、增删改名、四项回归、A5 两项矩阵测试与具名分支 git_probe。逐批 ≤300，保留原始日志、机器生成 JUnit 和汇总。\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib -- --list",
+          "3) 单列所有 ignored。r2_full_build_probe 必须用实际完整名 --ignored --exact 单跑，R2_PROBE_PHASE=full，R2_PROBE_ROOT 指向授权隔离源码，R2_PROBE_DB 仅可用本轮全新私有临时目录下不存在的路径，先验证无链接和越界，探针会删库。其余忽略项逐名证明范围，必测跳过即阻断。",
+          "4) 核候选与输入完全一致、required 集等于实跑集且全部通过、退出码为零。验证空集、同数换名、遗漏、重复、失败、必测跳过均能拦截。未通过保留首败及最小复现和归属，禁止重跑刷绿、改测、自动放行 DA、推送、发布、全量刷新或写共享库。",
+          "5) 树外 evidence/B5e/<run>/manifest.json，含版本、输入及组合摘要、分支和提交、实际命令、原始收集和执行日志、退出码、JUnit、集合差异、探针隔离证明与脱敏回执。交接前验普通文件和 SHA256。独立 Reviewer 与 Adjudicator 须同版核验。"
+        ],
+        "risks": [
+          "单列所有 ignored。r2_full_build_probe 必须用实际完整名 --ignored --exact 单跑，R2_PROBE_PHASE=full，R2_PROBE_ROOT 指向授权隔离源码，R2_PROBE_DB 仅可用本轮全新私有临时目录下不存在的路径，先验证无链接和越界，探针会删库。其余忽略项逐名证明范围，必测跳过即阻断。",
+          "核候选与输入完全一致、required 集等于实跑集且全部通过、退出码为零。验证空集、同数换名、遗漏、重复、失败、必测跳过均能拦截。未通过保留首败及最小复现和归属，禁止重跑刷绿、改测、自动放行 DA、推送、发布、全量刷新或写共享库。"
+        ],
+        "rollback": [
+          "停止本轮并保留独立候选、首败与原始证据，不回写共享仓或切换运行时。"
+        ],
+        "dependencies": [
+          "code baseline 020d8a49ca5f713ec5c204a9f9d7569d9194bd6c",
+          "T-1798334273140-ce92b12e B5a closed aaaa673e33e80383813d67f85badda0cc9864914",
+          "T-1798334273161-c2ec0ba7 B5b closed 2966ca22000ba13c562c5af8bd82dd765e95f0f1",
+          "T-1798334273166-a07ae03f B5c closed 0456c723a3adfd20aa083b0ddba1c5edbc9da6a6",
+          "T-1798334273167-a7d27783 B5d closed 88011fb4a799313ebc70483ef89d3a6b9b9ab899"
+        ],
+        "step_mapping": [
+          "1. audit 集成固定候选与全量回归 → AC-B5e"
+        ],
+        "handoff": {
+          "independence_requirement": "required",
+          "from": "executor",
+          "to": "reviewer"
+        }
+      },
+      "roles": [
+        {
+          "role": "executor",
+          "skill_id": "cw-executor-senior-engineer",
+          "skill_version": "1",
+          "prompt_template_id": "cw.aprime.executor.startup.v5",
+          "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+          "allowed_paths": "只读各来源仓，仅树外独立克隆组装四个既有提交及隔离测试、树外存证，禁止源码编辑",
+          "forbidden_paths": "禁止手改文件、合入共享分支、改历史证据、推送、部署、全量刷新、写共享库、代审、裁决、apply 或 close。",
+          "commands": "task.claim; task.report; task.handoff; tokenslim run git (isolated clone/fetch/switch/cherry-pick of pinned inputs only); tokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib -- --list; tokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml; cargo_test_evidence.py",
+          "acceptance_checks": "AC-B5e。Rust 1.96.0，--locked，隔离空 target、HOME、DB、端点、证书和日志。先列全再实跑默认特性 lib、bin、集成测试及 doctest。以目标和完整名核 B5 旧 2937 项与现有集合、增删改名、四项回归、A5 两项矩阵测试与具名分支 git_probe。逐批 ≤300，保留原始日志、机器生成 JUnit 和汇总。单列所有 ignored。r2_full_build_probe 必须用实际完整名 --ignored --exact 单跑，R2_PROBE_PHASE=full，R2_PROBE_ROOT 指向授权隔离源码，R2_PROBE_DB 仅可用本轮全新私有临时目录下不存在的路径，先验证无链接和越界，探针会删库。其余忽略项逐名证明范围，必测跳过即阻断。核候选与输入完全一致、required 集等于实跑集且全部通过、退出码为零。验证空集、同数换名、遗漏、重复、失败、必测跳过均能拦截。未通过保留首败及最小复现和归属，禁止重跑刷绿、改测、自动放行 DA、推送、发布、全量刷新或写共享库。",
+          "required_evidence": "树外 evidence/B5e/<run>/manifest.json，含版本、输入及组合摘要、分支和提交、实际命令、原始收集和执行日志、退出码、JUnit、集合差异、探针隔离证明与脱敏回执。交接前验普通文件和 SHA256。独立 Reviewer 与 Adjudicator 须同版核验。",
+          "handoff_to": "reviewer",
+          "independence": "required"
+        },
+        {
+          "role": "reviewer",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.reviewer.startup.v5",
+          "prompt_hash": "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3",
+          "allowed_paths": "只读固定候选与本卡证据",
+          "forbidden_paths": "禁止代码写入、apply、close 或代执行。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; verdict.submit; task.handoff",
+          "acceptance_checks": "AC-B5e。Rust 1.96.0，--locked，隔离空 target、HOME、DB、端点、证书和日志。先列全再实跑默认特性 lib、bin、集成测试及 doctest。以目标和完整名核 B5 旧 2937 项与现有集合、增删改名、四项回归、A5 两项矩阵测试与具名分支 git_probe。逐批 ≤300，保留原始日志、机器生成 JUnit 和汇总。单列所有 ignored。r2_full_build_probe 必须用实际完整名 --ignored --exact 单跑，R2_PROBE_PHASE=full，R2_PROBE_ROOT 指向授权隔离源码，R2_PROBE_DB 仅可用本轮全新私有临时目录下不存在的路径，先验证无链接和越界，探针会删库。其余忽略项逐名证明范围，必测跳过即阻断。核候选与输入完全一致、required 集等于实跑集且全部通过、退出码为零。验证空集、同数换名、遗漏、重复、失败、必测跳过均能拦截。未通过保留首败及最小复现和归属，禁止重跑刷绿、改测、自动放行 DA、推送、发布、全量刷新或写共享库。",
+          "required_evidence": "树外 evidence/B5e/<run>/manifest.json，含版本、输入及组合摘要、分支和提交、实际命令、原始收集和执行日志、退出码、JUnit、集合差异、探针隔离证明与脱敏回执。交接前验普通文件和 SHA256。独立 Reviewer 与 Adjudicator 须同版核验。",
+          "handoff_to": "adjudicator",
+          "independence": "required"
+        },
+        {
+          "role": "adjudicator",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.adjudicator.startup.v5",
+          "prompt_hash": "sha256:88ea86e22230c01cc1a25c185e352ba5eeb3149e01ba21235c24ccde869de288",
+          "allowed_paths": "只读同版证据与本卡受保护终审",
+          "forbidden_paths": "禁止代码写入、代执行或代审。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; task.handoff; task.apply; task.close",
+          "acceptance_checks": "AC-B5e。Rust 1.96.0，--locked，隔离空 target、HOME、DB、端点、证书和日志。先列全再实跑默认特性 lib、bin、集成测试及 doctest。以目标和完整名核 B5 旧 2937 项与现有集合、增删改名、四项回归、A5 两项矩阵测试与具名分支 git_probe。逐批 ≤300，保留原始日志、机器生成 JUnit 和汇总。单列所有 ignored。r2_full_build_probe 必须用实际完整名 --ignored --exact 单跑，R2_PROBE_PHASE=full，R2_PROBE_ROOT 指向授权隔离源码，R2_PROBE_DB 仅可用本轮全新私有临时目录下不存在的路径，先验证无链接和越界，探针会删库。其余忽略项逐名证明范围，必测跳过即阻断。核候选与输入完全一致、required 集等于实跑集且全部通过、退出码为零。验证空集、同数换名、遗漏、重复、失败、必测跳过均能拦截。未通过保留首败及最小复现和归属，禁止重跑刷绿、改测、自动放行 DA、推送、发布、全量刷新或写共享库。",
+          "required_evidence": "树外 evidence/B5e/<run>/manifest.json，含版本、输入及组合摘要、分支和提交、实际命令、原始收集和执行日志、退出码、JUnit、集合差异、探针隔离证明与脱敏回执。交接前验普通文件和 SHA256。独立 Reviewer 与 Adjudicator 须同版核验。",
+          "handoff_to": "complete",
+          "independence": "required"
+        }
+      ]
+    }
+  ]
+}

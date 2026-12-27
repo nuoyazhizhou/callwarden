@@ -578,3 +578,22 @@ REQ-02 | must | B4 | blocked-by: none (CT-04)
 4) 先收集必需节点，再运行命名测试并保留树外 JUnit，逐名核对失败、skip、xfail 与未执行项。将 <out> 替换为树外本轮目录。
 tokenslim run git rev-list --objects --all; tokenslim run python -m pytest tests/test_mcp_tools_naming.py -p no:cacheprovider --import-mode=importlib -v --junitxml=<out>/naming.xml
 5) 树外独立 evidence/B4/<run>/manifest.json。记录 SHA、环境、命令、原始日志、逐项结果、首败、负例、脱敏来源与散列。交接前核普通文件及摘要，审查、复验与裁决须同版。只交审计结果。缺证或必需测试未过须明确阻断对应验收。禁止改仓、空提交、合并、推送、共享数据写入、全量刷新或部署。
+
+## CT-05 · 2026-12-27 · REQ-02 B5e
+
+T-1798383702661-bf92bff1 · AC-B5e · audit · 步骤 1 · Owner Executor。精确角色、输入来源、四个文件的 Git blob 与锁文件见 rust-integration.json。唯一产物为隔离组合候选及证据。无需改写任何源文件。撤回只停止该轮候选，保存历史。
+
+1) 仅在树外独立克隆的干净具名分支，以 020d8a49ca5f713ec5c204a9f9d7569d9194bd6c 为父基线，按 a→b→c→d 原样集成已批准提交，留存可复验候选 SHA、分支及树。规范仓读取 .design/p0-reconciliation-20261226/rust-integration.json 的 inputs 和 test-plan.md CT-05。B5b 从 C:/Users/wanpi/cw-build/b5b-c2ec0ba7-20261226-r1/callwarden 取，另三项从规范仓取。核每项 parent、唯一文件与 blob，组合差异恰为四文件，冲突或取件缺失停止。禁止手改源码、断言、快照、锁文件及共享分支。
+B5a aaaa673e33e80383813d67f85badda0cc9864914 rust_ext/src/daemon/task_collab_lifecycle.rs
+B5b 2966ca22000ba13c562c5af8bd82dd765e95f0f1 rust_ext/src/daemon/dispatch.rs
+B5c 0456c723a3adfd20aa083b0ddba1c5edbc9da6a6 rust_ext/src/daemon/cas.rs
+B5d 88011fb4a799313ebc70483ef89d3a6b9b9ab899 rust_ext/src/daemon/handlers/graph_model_migration.rs
+
+2) Rust 1.96.0，--locked，隔离空 target、HOME、DB、端点、证书和日志。先列全再实跑默认特性 lib、bin、集成测试及 doctest。以目标和完整名核 B5 旧 2937 项与现有集合、增删改名、四项回归、A5 两项矩阵测试与具名分支 git_probe。逐批 ≤300，保留原始日志、机器生成 JUnit 和汇总。
+tokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib -- --list
+
+3) 单列所有 ignored。r2_full_build_probe 必须用实际完整名 --ignored --exact 单跑，R2_PROBE_PHASE=full，R2_PROBE_ROOT 指向授权隔离源码，R2_PROBE_DB 仅可用本轮全新私有临时目录下不存在的路径，先验证无链接和越界，探针会删库。其余忽略项逐名证明范围，必测跳过即阻断。
+
+4) 核候选与输入完全一致、required 集等于实跑集且全部通过、退出码为零。验证空集、同数换名、遗漏、重复、失败、必测跳过均能拦截。未通过保留首败及最小复现和归属，禁止重跑刷绿、改测、自动放行 DA、推送、发布、全量刷新或写共享库。
+
+5) 树外 evidence/B5e/<run>/manifest.json，含版本、输入及组合摘要、分支和提交、实际命令、原始收集和执行日志、退出码、JUnit、集合差异、探针隔离证明与脱敏回执。交接前验普通文件和 SHA256。独立 Reviewer 与 Adjudicator 须同版核验。

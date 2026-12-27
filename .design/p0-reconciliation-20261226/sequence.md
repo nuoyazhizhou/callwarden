@@ -43,3 +43,14 @@ sequenceDiagram
   end
   Note over ReviewerA,ReviewerB: 各自独立审查和裁决，保留 A4 与未解决的证据门禁
 ~~~
+
+## CT-05 · 2026-12-27 · REQ-02 B5e
+
+~~~mermaid
+sequenceDiagram
+ Planner->>Executor: B5e 四项来源与单步合同
+ Executor->>Executor: 组装和逐目标验证
+ Executor->>Reviewer: 候选 SHA 与清单摘要
+ Reviewer->>Adjudicator: 同版通过后交接
+ Note over Reviewer,Adjudicator: 失败保留证据，阻断下游
+~~~

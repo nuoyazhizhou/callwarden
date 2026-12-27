@@ -52,3 +52,13 @@ CT-03 · AC-A4 见 contracts.md。先核原件，原子写入，再换全新 CW_
 - AC-A9 对照 CONTRACT.md 和 validate.py 自检，保存名称、分类、消费者、原始摘要及同数量换名反例。已观察到 BUILD_ENV.md、COVERAGE_AUDIT.md、STATIC_AUDIT.json、TESTING_PLAN.md、TEST_CASES.md 五处漂移，按固定版本复核。变更提案须能逐项追溯到来源。
 - AC-B4 对照测试函数及历史对象，保存检索清单、来源验证、仅有数字的反例与 JUnit。未找到时完整记录覆盖范围和缺口，提出替代验收条件。不可见的归档单列。使用树外临时目录，禁写字节码。
 - 诊断交付与产品验收分别判定。必需节点与收集、执行结果须逐名一致，失败、缺失、skip、xfail 或数量差异均阻断对应验收。无原件且无批准替代方案不得放行。记录各轮原始结果并核验 manifest 摘要。
+
+## CT-05 · 2026-12-27 · REQ-02 B5e
+
+AC-B5e 的执行顺序如下。
+
+1. 规范仓和 B5b 独立来源均只读。树外创建无共享对象依赖的独立克隆，用 tokenslim run git 从各本地来源精确取件并核父提交、路径、模式和 blob。切到基线上的新具名分支，依次原样 cherry-pick 四项，追溯原 SHA 和任务 ID。核 HEAD、树、锁文件、干净状态及组合差异。留存可独立访问的候选，禁止共享合入。冲突或漂移停止，禁止手解。
+2. 使用独立空 CARGO_TARGET_DIR，记录工具链、依赖锁及隔离环境。以 tokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml 为命令前缀，分别对 --lib、--bins、--tests、--doc 收集并运行。使用 -- --list，按实际目标去除 --tests 重复覆盖。用 --bin 或 --test 按目标执行。长列表用完整名称 --exact 分批，按 Windows 命令长度缩小批次，单批最多 300。记录 cargo 原始输出，按 test-cw/scripts/cargo_test_evidence.py 适用范围生成 JUnit 并以原始结果复核。不得把列表、零命中或重复运行计作新增通过。
+3. 按目标名和测试全名对账。旧 B5 lib 2937 项（2931 通过、5 失败、1 忽略）仅为比较基准。四项须命中 test_task_handoff_stepless_adjudicator_arms_and_step_guard、test_task_create_strict_field_registration_is_thin_and_frozen、graph_backed_creates_cas_and_graph_tables、compare_uses_governance_baseline_and_tolerance。另核 test_coverage_matches_matrix、test_meta_tools_matches_matrix 和 probe_source_tree_finds_git_repo。核新增分支、改名、删项与 B5a 至 B5d 原正负例。空目标须有清单与定义依据。
+4. 逐目标收集 ignored。r2_full_build_probe 按完整路径 --lib -- <完整名> --ignored --exact 单跑，先核 R2_PROBE_ROOT 为本轮授权测试树，R2_PROBE_DB 在新建私有非链接临时目录且不存在，R2_PROBE_PHASE=full。该函数会删除传入库，禁止传任何已有路径。未知或依赖共享环境的忽略项先隔离核范围，无法证明则阻断相应验收。
+5. 负例仅用树外结果副本，核同数异名、空集、重复、漏项、失败、必测跳过。原始结果与 required 集逐名一致、退出码均为 0、必测无失败或未执行且可复现才准交审。失败保留原始现场与精确归属，禁止改断言或用补跑替换失败。证据清单按 contracts.md 执行，含相同 SHA 的独立验收回执。
