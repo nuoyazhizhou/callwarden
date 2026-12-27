@@ -30,3 +30,16 @@ get_status 的图谱来源 legacy。get_file_symbols 返回结果与代码对照
 - B2 · tests/test_d3_real_process_spawn_guard.test_concurrent_spawn_two_real_processes_only_one_popen · 1ba24c1174c6c276 · reuse
 - B3 · tests/test_d2_concurrent_read_during_long_write._assert_unblocked · 387332587af4f5d0 · extend
 - A7 · tests/test_architecture_doc.test_doc_mcp_tool_count_consistent · 2fb94180d0a36865 · extend + new CLI assertions
+
+## CT-02 源码锚点
+
+图来源 legacy，semantic_search 未命中，按 file_grep 与源码逐一确认。
+
+|节点|文件|符号|基线行数|处置|
+|---|---|---|---|---|
+|B5a|rust_ext/src/daemon/task_collab_lifecycle.rs|handle_task_handoff|2512|extend|
+|A3|tests/acceptance/inventory/mcp/test_mcp_tools.py|test_startup_isolation_pins_daemon_binary|139|extend|
+|B5b|rust_ext/src/daemon/dispatch.rs|test_task_create_strict_field_registration_is_thin_and_frozen|6080|extend|
+|B5c|rust_ext/src/daemon/cas.rs|graph_backed_creates_cas_and_graph_tables|2693|extend|
+|B5d|rust_ext/src/daemon/handlers/graph_model_migration.rs|compare_uses_governance_baseline_and_tolerance|720|extend|
+|D1|rust_ext/src/daemon/dispatch.rs|dispatch|6080|reuse 只读|

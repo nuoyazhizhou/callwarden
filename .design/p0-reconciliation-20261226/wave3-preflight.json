@@ -1,0 +1,477 @@
+{
+  "tasks": {
+    "HO": {
+      "task_id": "T-1797300767880-a0067788",
+      "status": "closed",
+      "workflow": "completed",
+      "workspace": "4baea3ff12c2ea5c",
+      "binding": "tb-T-1797300767880-a0067788-4baea3ff12c2ea5c",
+      "step_states": [
+        "done"
+      ],
+      "contract": "TC-T-1797300767880-a0067788",
+      "decision": "COMPLETE",
+      "action": "NONE",
+      "blocking": [],
+      "snapshot": "fe25cf2f5934d91a",
+      "verdicts": [
+        {
+          "verdict_id": "V-eee76526db5427abe8ddc639",
+          "overall": "pass",
+          "normalized_state": "verdict-normalization/v1",
+          "submitted_at": 1798283190.0432515
+        }
+      ]
+    },
+    "A2": {
+      "task_id": "T-1798280087754-6ccaffb7",
+      "status": "closed",
+      "workflow": "completed",
+      "workspace": "4baea3ff12c2ea5c",
+      "binding": "tb-T-1798280087754-6ccaffb7-4baea3ff12c2ea5c",
+      "step_states": [
+        "done"
+      ],
+      "contract": "TC-T-1798280087754-6ccaffb7",
+      "decision": "COMPLETE",
+      "action": "NONE",
+      "blocking": [],
+      "snapshot": "fe25cf2f5934d91a",
+      "verdicts": [
+        {
+          "verdict_id": "V-4419b1de69a2cbfb852ce28b",
+          "overall": "pass",
+          "normalized_state": "verdict-normalization/v1",
+          "submitted_at": 1798291229.464132
+        }
+      ]
+    },
+    "B1": {
+      "task_id": "T-1798280087755-42563be8",
+      "status": "closed",
+      "workflow": "completed",
+      "workspace": "4baea3ff12c2ea5c",
+      "binding": "tb-T-1798280087755-42563be8-4baea3ff12c2ea5c",
+      "step_states": [
+        "done"
+      ],
+      "contract": "TC-T-1798280087755-42563be8",
+      "decision": "COMPLETE",
+      "action": "NONE",
+      "blocking": [],
+      "snapshot": "580def64d53fc98e",
+      "verdicts": [
+        {
+          "verdict_id": "V-709e12a829bcfed6b1e7b953",
+          "overall": "pass",
+          "normalized_state": "verdict-normalization/v1",
+          "submitted_at": 1798296883.9985175
+        },
+        {
+          "verdict_id": "V-072ddeda2f28890b8f26f9ba",
+          "overall": "pass",
+          "normalized_state": "verdict-normalization/v1",
+          "submitted_at": 1798296651.5331008
+        }
+      ]
+    },
+    "B5": {
+      "task_id": "T-1798280087729-f6feb98e",
+      "status": "closed",
+      "workflow": "completed",
+      "workspace": "4baea3ff12c2ea5c",
+      "binding": "tb-T-1798280087729-f6feb98e-4baea3ff12c2ea5c",
+      "step_states": [
+        "done"
+      ],
+      "contract": "TC-T-1798280087729-f6feb98e",
+      "decision": "COMPLETE",
+      "action": "NONE",
+      "blocking": [],
+      "snapshot": "94ef34d440d05bc9",
+      "verdicts": [
+        {
+          "verdict_id": "V-ad6220982d44cd81e7fe156d",
+          "overall": "pass",
+          "normalized_state": "verdict-normalization/v1",
+          "submitted_at": 1798291980.1748035
+        }
+      ]
+    },
+    "B2": {
+      "task_id": "T-1798280087756-f3a408af",
+      "status": "closed",
+      "workflow": "completed",
+      "workspace": "4baea3ff12c2ea5c",
+      "binding": "tb-T-1798280087756-f3a408af-4baea3ff12c2ea5c",
+      "step_states": [
+        "failed",
+        "done"
+      ],
+      "contract": "TC-T-1798280087756-f3a408af",
+      "decision": "COMPLETE",
+      "action": "NONE",
+      "blocking": [],
+      "snapshot": "580def64d53fc98e",
+      "verdicts": [
+        {
+          "verdict_id": "V-e9635eedf0cbdc6d7acdaf75",
+          "overall": "pass",
+          "normalized_state": "verdict-normalization/v1",
+          "submitted_at": 1798308021.436238
+        },
+        {
+          "verdict_id": "V-b9e402de0118c21aeec905b9",
+          "overall": "pass",
+          "normalized_state": "verdict-normalization/v1",
+          "submitted_at": 1798300663.8644588
+        }
+      ]
+    },
+    "B3": {
+      "task_id": "T-1798280087757-895dbc3e",
+      "status": "closed",
+      "workflow": "completed",
+      "workspace": "4baea3ff12c2ea5c",
+      "binding": "tb-T-1798280087757-895dbc3e-4baea3ff12c2ea5c",
+      "step_states": [
+        "done",
+        "done"
+      ],
+      "contract": "TC-T-1798280087757-895dbc3e",
+      "decision": "COMPLETE",
+      "action": "NONE",
+      "blocking": [],
+      "snapshot": "580def64d53fc98e",
+      "verdicts": [
+        {
+          "verdict_id": "V-6ff57f0a28ec15319997aa8d",
+          "overall": "pass",
+          "normalized_state": "verdict-normalization/v1",
+          "submitted_at": 1798303462.635074
+        },
+        {
+          "verdict_id": "V-22c1250501fe8b8c88589424",
+          "overall": "pass",
+          "normalized_state": "verdict-normalization/v1",
+          "submitted_at": 1798300385.7698267
+        }
+      ]
+    },
+    "A7": {
+      "task_id": "T-1798280087759-9ebb7489",
+      "status": "closed",
+      "workflow": "completed",
+      "workspace": "4baea3ff12c2ea5c",
+      "binding": "tb-T-1798280087759-9ebb7489-4baea3ff12c2ea5c",
+      "step_states": [
+        "done"
+      ],
+      "contract": "TC-T-1798280087759-9ebb7489",
+      "decision": "COMPLETE",
+      "action": "NONE",
+      "blocking": [],
+      "snapshot": "88e9c60e18a93d75",
+      "verdicts": [
+        {
+          "verdict_id": "V-de36b5a1569bf7e129f7b0f8",
+          "overall": "pass",
+          "normalized_state": "verdict-normalization/v1",
+          "submitted_at": 1798330662.9700007
+        }
+      ]
+    },
+    "SN": {
+      "task_id": "T-1797249165011-e559c380",
+      "status": "open",
+      "workflow": "queued",
+      "workspace": "4baea3ff12c2ea5c",
+      "binding": "tb-T-1797249165011-e559c380-4baea3ff12c2ea5c",
+      "step_states": [
+        "pending",
+        "pending",
+        "pending",
+        "pending"
+      ],
+      "contract": "TC-T-1797249165011-e559c380",
+      "decision": "READY",
+      "action": "CLAIM",
+      "blocking": [],
+      "verdicts": []
+    },
+    "R4": {
+      "task_id": "T-1797186538480-854078f0",
+      "status": "in_progress",
+      "workflow": "execution_in_progress",
+      "workspace": "4baea3ff12c2ea5c",
+      "binding": "tb-T-1797186538480-854078f0-4baea3ff12c2ea5c",
+      "step_states": [
+        "failed",
+        "pending",
+        "pending",
+        "pending",
+        "pending"
+      ],
+      "contract": "TC-T-1797186538480-854078f0",
+      "decision": "READY",
+      "action": "CLAIM",
+      "blocking": [],
+      "snapshot": "7e9058afb991f1aa",
+      "verdicts": []
+    },
+    "DA": {
+      "task_id": "T-1797188374438-fcdaa4ec",
+      "status": "in_progress",
+      "workflow": "execution_in_progress",
+      "workspace": "4baea3ff12c2ea5c",
+      "binding": "tb-T-1797188374438-fcdaa4ec-4baea3ff12c2ea5c",
+      "step_states": [
+        "done",
+        "done",
+        "done",
+        "done",
+        "failed",
+        "failed",
+        "pending"
+      ],
+      "contract": "TC-T-1797188374438-fcdaa4ec",
+      "decision": "READY",
+      "action": "CLAIM",
+      "blocking": [],
+      "snapshot": "8d84a30f7c40d5d4",
+      "verdicts": [
+        {
+          "verdict_id": "V-99f7ea32f75a13bd718fdf9a",
+          "overall": "block",
+          "normalized_state": "verdict-normalization/v1",
+          "submitted_at": 1797267080
+        }
+      ]
+    }
+  },
+  "dedup": [
+    [
+      "T-1797249165011-e559c380",
+      "queued",
+      [
+        "rust_ext/src/sqlite_query.rs",
+        "scripts/refresh_shared_runtime.ps1",
+        ".design/architecture-adr-convergence/evidence/cgd3-replan-r1.md"
+      ],
+      null
+    ],
+    [
+      "T-1797237477509-aff9d8ac",
+      "review_pending",
+      [
+        "scripts/cw_context.py"
+      ],
+      null
+    ],
+    [
+      "T-1797188374438-fcdaa4ec",
+      "execution_in_progress",
+      [
+        ""
+      ],
+      [
+        "assignment.create",
+        "client_class",
+        "assignment.create",
+        "client_class",
+        "assignment.create"
+      ]
+    ],
+    [
+      "T-1797186538480-854078f0",
+      "execution_in_progress",
+      [
+        ""
+      ],
+      [
+        "assignment.create"
+      ]
+    ],
+    [
+      "T-1796654835333-bc0f8c10-sub-1",
+      "superseded",
+      [
+        ".design/architecture-adr-convergence/evidence/cgd3r1-precheck.md",
+        "rust_ext/src/daemon/snapshot_state.rs",
+        ".design/architecture-adr-convergence/evidence/cgd3r1-test.md",
+        ".design/architecture-adr-convergence/evidence/cgd3r1-audit.md"
+      ],
+      null
+    ],
+    [
+      "T-1796654835333-bc0f8c10-sub-3",
+      "superseded",
+      [
+        ".design/architecture-adr-convergence/evidence/cgd3r3-precheck.md",
+        "install.py",
+        "AGENTS.md",
+        ".design/architecture-adr-convergence/evidence/cgd3r3-test.md",
+        ".design/architecture-adr-convergence/evidence/cgd3r3-audit.md"
+      ],
+      null
+    ],
+    [
+      "T-1796654835333-bc0f8c10-sub-4",
+      "superseded",
+      [
+        ".design/architecture-adr-convergence/evidence/cgd3r4-precheck.md",
+        ".design/architecture-adr-convergence/evidence/cgd3r4-deploy.md",
+        ".design/architecture-adr-convergence/evidence/cgd3r4-baseline.md",
+        ".design/architecture-adr-convergence/evidence/cgd3r4-audit.md"
+      ],
+      null
+    ],
+    [
+      "T-1796865992543-9a871154",
+      "governance_blocked",
+      [],
+      null
+    ],
+    [
+      "T-1796809247954-b97d410c",
+      "governance_blocked",
+      [],
+      null
+    ],
+    [
+      "T-1796709870507-9c0d7b08",
+      "superseded",
+      [
+        ".design/architecture-adr-convergence/evidence/cg-b0-precheck.md",
+        ".design/architecture-adr-convergence/evidence/cg-b0-build.md",
+        ".design/architecture-adr-convergence/evidence/cg-b0-verify.md",
+        ".design/architecture-adr-convergence/evidence/cg-b0-checkpoint.md"
+      ],
+      null
+    ],
+    [
+      "T-1796654835333-bc0f8c10",
+      "execution_in_progress",
+      [
+        ".design/architecture-adr-convergence/evidence/cgd3-precheck.md",
+        ".design/architecture-adr-convergence/evidence/cgd3-rollback-drill.md",
+        ".design/architecture-adr-convergence/evidence/cgd3-observation.md",
+        ".design/architecture-adr-convergence/evidence/cgd3-move.md",
+        ".design/architecture-adr-convergence/evidence/cgd3-checkpoint.md"
+      ],
+      null
+    ],
+    [
+      "T-1796181694505-0d118fe8",
+      "superseded",
+      [
+        "rust_ext/src/daemon/migration/baseline_backup.rs",
+        "rust_ext/tests/baseline_backup.rs"
+      ],
+      null
+    ],
+    [
+      "T-1796181677851-2c6887ec",
+      "superseded",
+      [
+        ".github/workflows/ci.yml"
+      ],
+      null
+    ],
+    [
+      "T-1796108999469-6b442af4",
+      "governance_blocked",
+      [
+        ".design/architecture-adr-convergence/task-map.md"
+      ],
+      null
+    ],
+    [
+      "T-1795491554078-3616ae10",
+      "superseded",
+      [
+        "rust_ext/src/daemon/fs_handlers.rs",
+        "tests/test_refresh_build_availability.py"
+      ],
+      null
+    ],
+    [
+      "T-1795466501274-269961ec",
+      "governance_blocked",
+      [],
+      null
+    ],
+    [
+      "T-1795451985855-842b3b64",
+      "superseded",
+      [
+        "rust_ext/src/daemon/build_flight.rs",
+        "rust_ext/src/daemon/fs_handlers.rs"
+      ],
+      null
+    ]
+  ],
+  "count": 1967,
+  "anchors": [
+    [
+      "A3",
+      [
+        {
+          "file_path": "tests/acceptance/inventory/mcp/test_mcp_tools.py",
+          "line": 103,
+          "text": "def test_startup_isolation_pins_daemon_binary(tree):"
+        }
+      ]
+    ],
+    [
+      "B5a",
+      [
+        {
+          "file_path": "rust_ext/src/daemon/task_collab_lifecycle.rs",
+          "line": 1429,
+          "text": "    pub fn handle_task_handoff("
+        }
+      ]
+    ],
+    [
+      "B5b",
+      [
+        {
+          "file_path": "rust_ext/src/daemon/dispatch.rs",
+          "line": 4504,
+          "text": "    fn test_task_create_strict_field_registration_is_thin_and_frozen() {"
+        }
+      ]
+    ],
+    [
+      "B5c",
+      [
+        {
+          "file_path": "rust_ext/src/daemon/cas.rs",
+          "line": 2568,
+          "text": "    fn graph_backed_creates_cas_and_graph_tables() {"
+        }
+      ]
+    ],
+    [
+      "B5d",
+      [
+        {
+          "file_path": "rust_ext/src/daemon/handlers/graph_model_migration.rs",
+          "line": 571,
+          "text": "    fn compare_uses_governance_baseline_and_tolerance() {"
+        }
+      ]
+    ]
+  ],
+  "SN_prompt_error": "E_TASK_PROMPT_TEMPLATE_HASH_REQUIRED",
+  "B2_resolution": {
+    "source": "task_status remediation result",
+    "event": 25618,
+    "manifest_sha256": "2ce1da8b28c4f7269ddea3a8360ad5953cccf37946377d5664078300fef0af8f"
+  },
+  "B5_audit": {
+    "source": "evidence/B5/20261226-r1/set_comparison.txt",
+    "result": "list_count=2937 (unique=2937) run_count=2937\nset_equal=True count_equal=True\nfailed=5 ignored=1 missed=0 duplicates=0\n  failed: daemon::cas::tests::graph_backed_creates_cas_and_graph_tables\n  failed: daemon::dispatch::tests::test_task_create_strict_field_registration_is_thin_and_frozen\n  failed: daemon::handlers::graph_model_migration::tests::compare_uses_governance_baseline_and_tolerance\n  failed: daemon::identity::git_probe::tests::probe_source_tree_finds_git_repo\n  failed: daemon::task_collab::tests::governance::test_task_handoff_stepless_adjudicator_arms_and_step_guard\n  ignored: daemon::fs_handlers::tests::r2_full_build_probe\nsame_count_different_names=False\nBASELINE_PASS=False\n"
+  }
+}

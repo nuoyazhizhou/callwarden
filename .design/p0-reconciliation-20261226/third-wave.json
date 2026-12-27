@@ -1,0 +1,623 @@
+{
+  "state": "frozen_input_only",
+  "workspace": {
+    "registry_workspace_id": 36,
+    "registry_instance_id": "4baea3ff12c2ea5c",
+    "registry_owner_uid": 4294967295,
+    "task_db_workspace_id": 1,
+    "task_db_instance_id": "4baea3ff12c2ea5c",
+    "has_authority_capture": true,
+    "client_view_root": "c:/git_work/callwarden",
+    "status": "active"
+  },
+  "cards": [
+    {
+      "plan_id": "B5a",
+      "scope_key": "REQ-02/wave3/B5a/rust_ext/src/daemon/task_collab_lifecycle.rs",
+      "task_id": "T-1798334273140-ce92b12e",
+      "title": "rust_ext/src/daemon/task_collab_lifecycle.rs:handle_task_handoff fix B5a 修复有步骤任务的裁决交接校验",
+      "description": "REQ-02 | must | B5a | blocked-by: T-1798280087729-f6feb98e (B5 closed)\n基线 020d8a49ca5f713ec5c204a9f9d7569d9194bd6c。从规范仓只读 .design/p0-reconciliation-20261226/contracts.md CT-02 与 test-plan.md，按 AC-B5a 复验。\n白名单仅 rust_ext/src/daemon/task_collab_lifecycle.rs。仅限 handle_task_handoff 的 adjudicator_accepted 事务校验和陈旧注释。输入为当前任务步骤数及 step_id。复现有步骤任务传 null 被错误接受。 规则 47 原文件 2512 行，本轮限定局部修复并显式豁免同卡拆分。报告记录前后行数和按职责拆分方案。\n同一事务判定。有步骤须绑定真实步骤，无步骤允许 null。拒绝时核对零新增事件、无分配完成、无状态漂移。保留成功重放、角色、租约及 fencing 检查。\n两个方向错配均应报 E_HANDOFF_STEP_REQUIRED。adjudicator_returned 引用带步骤 verdict 却传 null 仍报 E_REMEDIATION_VERDICT_STEP_MISMATCH。禁止全局禁止 null 或改测试。\n独立命名分支及干净工作树，独占 HOME、registry、DB、端点和 CARGO_TARGET_DIR。先收集必测集合，再同版运行，逐名核对，零命中、漏跑、失败或必测跳过均阻断。\n禁止合并、推送、部署、改共享数据或全量刷新。独立角色交接前核清单文件和摘要。",
+      "steps": [
+        {
+          "action": "fix",
+          "target_file": "rust_ext/src/daemon/task_collab_lifecycle.rs",
+          "target_symbol": "handle_task_handoff",
+          "check_items": "1) 白名单仅 rust_ext/src/daemon/task_collab_lifecycle.rs。仅限 handle_task_handoff 的 adjudicator_accepted 事务校验和陈旧注释。输入为当前任务步骤数及 step_id。复现有步骤任务传 null 被错误接受。 规则 47 原文件 2512 行，本轮限定局部修复并显式豁免同卡拆分。报告记录前后行数和按职责拆分方案。\n2) 同一事务判定。有步骤须绑定真实步骤，无步骤允许 null。拒绝时核对零新增事件、无分配完成、无状态漂移。保留成功重放、角色、租约及 fencing 检查。\n3) 两个方向错配均应报 E_HANDOFF_STEP_REQUIRED。adjudicator_returned 引用带步骤 verdict 却传 null 仍报 E_REMEDIATION_VERDICT_STEP_MISMATCH。禁止全局禁止 null 或改测试。\n4) 独立命名分支及干净工作树，独占 HOME、registry、DB、端点和 CARGO_TARGET_DIR。先收集必测集合，再同版运行，逐名核对，零命中、漏跑、失败或必测跳过均阻断。\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib daemon::task_collab::tests::governance::test_task_handoff_stepless_adjudicator_arms_and_step_guard -- --exact\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib test_task_handoff_stepless\n5) evidence/B5a/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。"
+        }
+      ],
+      "allowed_edit_scope": [
+        "rust_ext/src/daemon/task_collab_lifecycle.rs"
+      ],
+      "acceptance": "AC-B5a",
+      "envelope": {
+        "contract_id": "TC-T-1798334273140-ce92b12e",
+        "revision": 1,
+        "profile": "code_change",
+        "identity_policy": "legacy_identity_v1",
+        "objective": "rust_ext/src/daemon/task_collab_lifecycle.rs:handle_task_handoff fix B5a 修复有步骤任务的裁决交接校验。白名单仅 rust_ext/src/daemon/task_collab_lifecycle.rs。仅限 handle_task_handoff 的 adjudicator_accepted 事务校验和陈旧注释。输入为当前任务步骤数及 step_id。复现有步骤任务传 null 被错误接受。 规则 47 原文件 2512 行，本轮限定局部修复并显式豁免同卡拆分。报告记录前后行数和按职责拆分方案。",
+        "source_provenance": ".design/p0-reconciliation-20261226/contracts.md CT-02 B5a | REQ-02 | AC-B5a | base 020d8a49ca5f713ec5c204a9f9d7569d9194bd6c",
+        "interfaces": [
+          "rust_ext/src/daemon/task_collab_lifecycle.rs / handle_task_handoff"
+        ],
+        "allowed_edit_scope": [
+          "rust_ext/src/daemon/task_collab_lifecycle.rs"
+        ],
+        "acceptance_clauses": [
+          "1) 白名单仅 rust_ext/src/daemon/task_collab_lifecycle.rs。仅限 handle_task_handoff 的 adjudicator_accepted 事务校验和陈旧注释。输入为当前任务步骤数及 step_id。复现有步骤任务传 null 被错误接受。 规则 47 原文件 2512 行，本轮限定局部修复并显式豁免同卡拆分。报告记录前后行数和按职责拆分方案。",
+          "2) 同一事务判定。有步骤须绑定真实步骤，无步骤允许 null。拒绝时核对零新增事件、无分配完成、无状态漂移。保留成功重放、角色、租约及 fencing 检查。",
+          "3) 两个方向错配均应报 E_HANDOFF_STEP_REQUIRED。adjudicator_returned 引用带步骤 verdict 却传 null 仍报 E_REMEDIATION_VERDICT_STEP_MISMATCH。禁止全局禁止 null 或改测试。",
+          "4) 独立命名分支及干净工作树，独占 HOME、registry、DB、端点和 CARGO_TARGET_DIR。先收集必测集合，再同版运行，逐名核对，零命中、漏跑、失败或必测跳过均阻断。\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib daemon::task_collab::tests::governance::test_task_handoff_stepless_adjudicator_arms_and_step_guard -- --exact\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib test_task_handoff_stepless",
+          "5) evidence/B5a/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。"
+        ],
+        "risks": [
+          "两个方向错配均应报 E_HANDOFF_STEP_REQUIRED。adjudicator_returned 引用带步骤 verdict 却传 null 仍报 E_REMEDIATION_VERDICT_STEP_MISMATCH。禁止全局禁止 null 或改测试。"
+        ],
+        "rollback": [
+          "停止本轮，保留首败与隔离候选，撤回本卡候选，不删除历史证据。"
+        ],
+        "dependencies": [
+          "code baseline 020d8a49ca5f713ec5c204a9f9d7569d9194bd6c",
+          "T-1798280087729-f6feb98e B5 closed"
+        ],
+        "step_mapping": [
+          "1. fix rust_ext/src/daemon/task_collab_lifecycle.rs → AC-B5a"
+        ],
+        "handoff": {
+          "independence_requirement": "required",
+          "from": "executor",
+          "to": "reviewer"
+        }
+      },
+      "roles": [
+        {
+          "role": "executor",
+          "skill_id": "cw-executor-senior-engineer",
+          "skill_version": "1",
+          "prompt_template_id": "cw.aprime.executor.startup.v5",
+          "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+          "allowed_paths": "rust_ext/src/daemon/task_collab_lifecycle.rs",
+          "forbidden_paths": "禁止代审、裁决、apply、close 或修改白名单外文件。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.claim; task.report; task.handoff; tokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib daemon::task_collab::tests::governance::test_task_handoff_stepless_adjudicator_arms_and_step_guard -- --exact\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib test_task_handoff_stepless",
+          "acceptance_checks": "AC-B5a。同一事务判定。有步骤须绑定真实步骤，无步骤允许 null。拒绝时核对零新增事件、无分配完成、无状态漂移。保留成功重放、角色、租约及 fencing 检查。两个方向错配均应报 E_HANDOFF_STEP_REQUIRED。adjudicator_returned 引用带步骤 verdict 却传 null 仍报 E_REMEDIATION_VERDICT_STEP_MISMATCH。禁止全局禁止 null 或改测试。",
+          "required_evidence": "evidence/B5a/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。",
+          "handoff_to": "reviewer",
+          "independence": "required"
+        },
+        {
+          "role": "reviewer",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.reviewer.startup.v5",
+          "prompt_hash": "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3",
+          "allowed_paths": "只读固定候选与本卡证据",
+          "forbidden_paths": "禁止代码写入、apply、close 或代执行。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; verdict.submit; task.handoff",
+          "acceptance_checks": "AC-B5a。同一事务判定。有步骤须绑定真实步骤，无步骤允许 null。拒绝时核对零新增事件、无分配完成、无状态漂移。保留成功重放、角色、租约及 fencing 检查。两个方向错配均应报 E_HANDOFF_STEP_REQUIRED。adjudicator_returned 引用带步骤 verdict 却传 null 仍报 E_REMEDIATION_VERDICT_STEP_MISMATCH。禁止全局禁止 null 或改测试。",
+          "required_evidence": "evidence/B5a/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。",
+          "handoff_to": "adjudicator",
+          "independence": "required"
+        },
+        {
+          "role": "adjudicator",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.adjudicator.startup.v5",
+          "prompt_hash": "sha256:88ea86e22230c01cc1a25c185e352ba5eeb3149e01ba21235c24ccde869de288",
+          "allowed_paths": "只读同版证据与本卡受保护终审",
+          "forbidden_paths": "禁止代码写入、代执行或代审。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; task.handoff; task.apply; task.close",
+          "acceptance_checks": "AC-B5a。同一事务判定。有步骤须绑定真实步骤，无步骤允许 null。拒绝时核对零新增事件、无分配完成、无状态漂移。保留成功重放、角色、租约及 fencing 检查。两个方向错配均应报 E_HANDOFF_STEP_REQUIRED。adjudicator_returned 引用带步骤 verdict 却传 null 仍报 E_REMEDIATION_VERDICT_STEP_MISMATCH。禁止全局禁止 null 或改测试。",
+          "required_evidence": "evidence/B5a/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。",
+          "handoff_to": "complete",
+          "independence": "required"
+        }
+      ]
+    },
+    {
+      "plan_id": "A3",
+      "scope_key": "REQ-01/wave3/A3/tests/acceptance/inventory/mcp/test_mcp_tools.py",
+      "task_id": "T-1798334273160-d2dfba4f",
+      "title": "tests/acceptance/inventory/mcp/test_mcp_tools.py:test_startup_isolation_pins_daemon_binary test A3 独立验证 A2 隔离采集契约",
+      "description": "REQ-01 | must | A3 | blocked-by: T-1798280087754-6ccaffb7 (A2 closed)\n基线 6ac75ece70efe527628f389dbd2e27570fec3d84。从规范仓只读 .design/p0-reconciliation-20261226/contracts.md CT-02 与 test-plan.md，按 AC-A3 复验。\n白名单仅 tests/acceptance/inventory/mcp/test_mcp_tools.py。限定测试文件。基于 A2 代码提交新建独立树。A1 产物 C:/Users/wanpi/cw-build/a1-0d8f93c7-20261226-r1/target/release/cw-daemon.exe，受信 SHA256 2ee78746d809fc6c82991874d15005fc65b3627624bc1fb2e1570ed23341d57f。启动前现场复算并复制到独立树，继承端点清零，显式设置 CW_A2_DAEMON_EXE、CW_A2_DAEMON_SHA256、CW_A2_OUT、CW_A2_RUN_ROOT、CW_A2_MATRIX。\n独立观测真实子进程路径、摘要和隔离根，核 initialize 与 tools/list 翻页、258 名称集合和非空 schema。清单取本轮树外输出，保留 TP-06 历史契约测试。用独立前后快照证明共享 manifest 未触动。\n改摘要或越界路径必须在启动前失败。伪造清单期望和实测同值、重名、空 schema、cursor 循环或中断必须检出，失败保留旧输出。禁止改提取器、正式清单、运行时，禁用自述值自证或跳过缺件。\n独立命名分支及干净工作树，独占 HOME、registry、DB、端点和 CARGO_TARGET_DIR。先收集必测集合，再同版运行，逐名核对，零命中、漏跑、失败或必测跳过均阻断。 使用树外报告，命令中路径替换为本轮实际值。\n禁止合并、推送、部署、改共享数据或全量刷新。独立角色交接前核清单文件和摘要。",
+      "steps": [
+        {
+          "action": "test",
+          "target_file": "tests/acceptance/inventory/mcp/test_mcp_tools.py",
+          "target_symbol": "test_startup_isolation_pins_daemon_binary",
+          "check_items": "1) 白名单仅 tests/acceptance/inventory/mcp/test_mcp_tools.py。限定测试文件。基于 A2 代码提交新建独立树。A1 产物 C:/Users/wanpi/cw-build/a1-0d8f93c7-20261226-r1/target/release/cw-daemon.exe，受信 SHA256 2ee78746d809fc6c82991874d15005fc65b3627624bc1fb2e1570ed23341d57f。启动前现场复算并复制到独立树，继承端点清零，显式设置 CW_A2_DAEMON_EXE、CW_A2_DAEMON_SHA256、CW_A2_OUT、CW_A2_RUN_ROOT、CW_A2_MATRIX。\n2) 独立观测真实子进程路径、摘要和隔离根，核 initialize 与 tools/list 翻页、258 名称集合和非空 schema。清单取本轮树外输出，保留 TP-06 历史契约测试。用独立前后快照证明共享 manifest 未触动。\n3) 改摘要或越界路径必须在启动前失败。伪造清单期望和实测同值、重名、空 schema、cursor 循环或中断必须检出，失败保留旧输出。禁止改提取器、正式清单、运行时，禁用自述值自证或跳过缺件。\n4) 独立命名分支及干净工作树，独占 HOME、registry、DB、端点和 CARGO_TARGET_DIR。先收集必测集合，再同版运行，逐名核对，零命中、漏跑、失败或必测跳过均阻断。 使用树外报告，命令中路径替换为本轮实际值。\ntokenslim run python -m pytest --noconftest tests/acceptance/inventory/mcp/test_mcp_tools.py -p no:cacheprovider -v --junitxml=<独立证据目录>/a3.xml\n5) evidence/A3/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。"
+        }
+      ],
+      "allowed_edit_scope": [
+        "tests/acceptance/inventory/mcp/test_mcp_tools.py"
+      ],
+      "acceptance": "AC-A3",
+      "envelope": {
+        "contract_id": "TC-T-1798334273160-d2dfba4f",
+        "revision": 1,
+        "profile": "code_change",
+        "identity_policy": "legacy_identity_v1",
+        "objective": "tests/acceptance/inventory/mcp/test_mcp_tools.py:test_startup_isolation_pins_daemon_binary test A3 独立验证 A2 隔离采集契约。白名单仅 tests/acceptance/inventory/mcp/test_mcp_tools.py。限定测试文件。基于 A2 代码提交新建独立树。A1 产物 C:/Users/wanpi/cw-build/a1-0d8f93c7-20261226-r1/target/release/cw-daemon.exe，受信 SHA256 2ee78746d809fc6c82991874d15005fc65b3627624bc1fb2e1570ed23341d57f。启动前现场复算并复制到独立树，继承端点清零，显式设置 CW_A2_DAEMON_EXE、CW_A2_DAEMON_SHA256、CW_A2_OUT、CW_A2_RUN_ROOT、CW_A2_MATRIX。",
+        "source_provenance": ".design/p0-reconciliation-20261226/contracts.md CT-02 A3 | REQ-01 | AC-A3 | base 6ac75ece70efe527628f389dbd2e27570fec3d84",
+        "interfaces": [
+          "tests/acceptance/inventory/mcp/test_mcp_tools.py / test_startup_isolation_pins_daemon_binary"
+        ],
+        "allowed_edit_scope": [
+          "tests/acceptance/inventory/mcp/test_mcp_tools.py"
+        ],
+        "acceptance_clauses": [
+          "1) 白名单仅 tests/acceptance/inventory/mcp/test_mcp_tools.py。限定测试文件。基于 A2 代码提交新建独立树。A1 产物 C:/Users/wanpi/cw-build/a1-0d8f93c7-20261226-r1/target/release/cw-daemon.exe，受信 SHA256 2ee78746d809fc6c82991874d15005fc65b3627624bc1fb2e1570ed23341d57f。启动前现场复算并复制到独立树，继承端点清零，显式设置 CW_A2_DAEMON_EXE、CW_A2_DAEMON_SHA256、CW_A2_OUT、CW_A2_RUN_ROOT、CW_A2_MATRIX。",
+          "2) 独立观测真实子进程路径、摘要和隔离根，核 initialize 与 tools/list 翻页、258 名称集合和非空 schema。清单取本轮树外输出，保留 TP-06 历史契约测试。用独立前后快照证明共享 manifest 未触动。",
+          "3) 改摘要或越界路径必须在启动前失败。伪造清单期望和实测同值、重名、空 schema、cursor 循环或中断必须检出，失败保留旧输出。禁止改提取器、正式清单、运行时，禁用自述值自证或跳过缺件。",
+          "4) 独立命名分支及干净工作树，独占 HOME、registry、DB、端点和 CARGO_TARGET_DIR。先收集必测集合，再同版运行，逐名核对，零命中、漏跑、失败或必测跳过均阻断。 使用树外报告，命令中路径替换为本轮实际值。\ntokenslim run python -m pytest --noconftest tests/acceptance/inventory/mcp/test_mcp_tools.py -p no:cacheprovider -v --junitxml=<独立证据目录>/a3.xml",
+          "5) evidence/A3/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。"
+        ],
+        "risks": [
+          "改摘要或越界路径必须在启动前失败。伪造清单期望和实测同值、重名、空 schema、cursor 循环或中断必须检出，失败保留旧输出。禁止改提取器、正式清单、运行时，禁用自述值自证或跳过缺件。"
+        ],
+        "rollback": [
+          "停止本轮，保留首败与隔离候选，撤回本卡候选，不删除历史证据。"
+        ],
+        "dependencies": [
+          "code baseline 6ac75ece70efe527628f389dbd2e27570fec3d84",
+          "T-1798280087754-6ccaffb7 A2 closed"
+        ],
+        "step_mapping": [
+          "1. test tests/acceptance/inventory/mcp/test_mcp_tools.py → AC-A3"
+        ],
+        "handoff": {
+          "independence_requirement": "required",
+          "from": "executor",
+          "to": "reviewer"
+        }
+      },
+      "roles": [
+        {
+          "role": "executor",
+          "skill_id": "cw-executor-senior-engineer",
+          "skill_version": "1",
+          "prompt_template_id": "cw.aprime.executor.startup.v5",
+          "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+          "allowed_paths": "tests/acceptance/inventory/mcp/test_mcp_tools.py",
+          "forbidden_paths": "禁止代审、裁决、apply、close 或修改白名单外文件。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.claim; task.report; task.handoff; tokenslim run python -m pytest --noconftest tests/acceptance/inventory/mcp/test_mcp_tools.py -p no:cacheprovider -v --junitxml=<独立证据目录>/a3.xml",
+          "acceptance_checks": "AC-A3。独立观测真实子进程路径、摘要和隔离根，核 initialize 与 tools/list 翻页、258 名称集合和非空 schema。清单取本轮树外输出，保留 TP-06 历史契约测试。用独立前后快照证明共享 manifest 未触动。改摘要或越界路径必须在启动前失败。伪造清单期望和实测同值、重名、空 schema、cursor 循环或中断必须检出，失败保留旧输出。禁止改提取器、正式清单、运行时，禁用自述值自证或跳过缺件。",
+          "required_evidence": "evidence/A3/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。",
+          "handoff_to": "reviewer",
+          "independence": "required"
+        },
+        {
+          "role": "reviewer",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.reviewer.startup.v5",
+          "prompt_hash": "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3",
+          "allowed_paths": "只读固定候选与本卡证据",
+          "forbidden_paths": "禁止代码写入、apply、close 或代执行。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; verdict.submit; task.handoff",
+          "acceptance_checks": "AC-A3。独立观测真实子进程路径、摘要和隔离根，核 initialize 与 tools/list 翻页、258 名称集合和非空 schema。清单取本轮树外输出，保留 TP-06 历史契约测试。用独立前后快照证明共享 manifest 未触动。改摘要或越界路径必须在启动前失败。伪造清单期望和实测同值、重名、空 schema、cursor 循环或中断必须检出，失败保留旧输出。禁止改提取器、正式清单、运行时，禁用自述值自证或跳过缺件。",
+          "required_evidence": "evidence/A3/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。",
+          "handoff_to": "adjudicator",
+          "independence": "required"
+        },
+        {
+          "role": "adjudicator",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.adjudicator.startup.v5",
+          "prompt_hash": "sha256:88ea86e22230c01cc1a25c185e352ba5eeb3149e01ba21235c24ccde869de288",
+          "allowed_paths": "只读同版证据与本卡受保护终审",
+          "forbidden_paths": "禁止代码写入、代执行或代审。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; task.handoff; task.apply; task.close",
+          "acceptance_checks": "AC-A3。独立观测真实子进程路径、摘要和隔离根，核 initialize 与 tools/list 翻页、258 名称集合和非空 schema。清单取本轮树外输出，保留 TP-06 历史契约测试。用独立前后快照证明共享 manifest 未触动。改摘要或越界路径必须在启动前失败。伪造清单期望和实测同值、重名、空 schema、cursor 循环或中断必须检出，失败保留旧输出。禁止改提取器、正式清单、运行时，禁用自述值自证或跳过缺件。",
+          "required_evidence": "evidence/A3/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。",
+          "handoff_to": "complete",
+          "independence": "required"
+        }
+      ]
+    },
+    {
+      "plan_id": "B5b",
+      "scope_key": "REQ-02/wave3/B5b/rust_ext/src/daemon/dispatch.rs",
+      "task_id": "T-1798334273161-c2ec0ba7",
+      "title": "rust_ext/src/daemon/dispatch.rs:test_task_create_strict_field_registration_is_thin_and_frozen test B5b 同步建单严格字段测试的 client_class",
+      "description": "REQ-02 | must | B5b | blocked-by: T-1798280087729-f6feb98e (B5 closed)\n基线 020d8a49ca5f713ec5c204a9f9d7569d9194bd6c。从规范仓只读 .design/p0-reconciliation-20261226/contracts.md CT-02 与 test-plan.md，按 AC-B5b 复验。\n白名单仅 rust_ext/src/daemon/dispatch.rs。仅改指定测试的独立期望清单。核对 task_collab_shared.rs 的 TASK_CREATE_FROZEN_FIELDS 和客户端注入来源。复现 12 对 11 的差额。 规则 47 原文件 6080 行，本轮限定局部修复并显式豁免同卡拆分。报告记录前后行数和按职责拆分方案。拆分规划独立登记 D1。\n补齐末位 client_class，保留独立有序 12 字段、严格相等以及 dispatch 薄转发和 parent 业务逻辑隔离断言。生产字段集合与校验入口不变。\n隔离变异漏项、未知项、字段换序、同数异名均须检出。禁止直接复制运行期被测常量作期望。\n独立命名分支及干净工作树，独占 HOME、registry、DB、端点和 CARGO_TARGET_DIR。先收集必测集合，再同版运行，逐名核对，零命中、漏跑、失败或必测跳过均阻断。\n禁止合并、推送、部署、改共享数据或全量刷新。独立角色交接前核清单文件和摘要。",
+      "steps": [
+        {
+          "action": "test",
+          "target_file": "rust_ext/src/daemon/dispatch.rs",
+          "target_symbol": "test_task_create_strict_field_registration_is_thin_and_frozen",
+          "check_items": "1) 白名单仅 rust_ext/src/daemon/dispatch.rs。仅改指定测试的独立期望清单。核对 task_collab_shared.rs 的 TASK_CREATE_FROZEN_FIELDS 和客户端注入来源。复现 12 对 11 的差额。 规则 47 原文件 6080 行，本轮限定局部修复并显式豁免同卡拆分。报告记录前后行数和按职责拆分方案。拆分规划独立登记 D1。\n2) 补齐末位 client_class，保留独立有序 12 字段、严格相等以及 dispatch 薄转发和 parent 业务逻辑隔离断言。生产字段集合与校验入口不变。\n3) 隔离变异漏项、未知项、字段换序、同数异名均须检出。禁止直接复制运行期被测常量作期望。\n4) 独立命名分支及干净工作树，独占 HOME、registry、DB、端点和 CARGO_TARGET_DIR。先收集必测集合，再同版运行，逐名核对，零命中、漏跑、失败或必测跳过均阻断。\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib daemon::dispatch::tests::test_task_create_strict_field_registration_is_thin_and_frozen -- --exact\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib task_create_strict\n5) evidence/B5b/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。"
+        }
+      ],
+      "allowed_edit_scope": [
+        "rust_ext/src/daemon/dispatch.rs"
+      ],
+      "acceptance": "AC-B5b",
+      "envelope": {
+        "contract_id": "TC-T-1798334273161-c2ec0ba7",
+        "revision": 1,
+        "profile": "code_change",
+        "identity_policy": "legacy_identity_v1",
+        "objective": "rust_ext/src/daemon/dispatch.rs:test_task_create_strict_field_registration_is_thin_and_frozen test B5b 同步建单严格字段测试的 client_class。白名单仅 rust_ext/src/daemon/dispatch.rs。仅改指定测试的独立期望清单。核对 task_collab_shared.rs 的 TASK_CREATE_FROZEN_FIELDS 和客户端注入来源。复现 12 对 11 的差额。 规则 47 原文件 6080 行，本轮限定局部修复并显式豁免同卡拆分。报告记录前后行数和按职责拆分方案。拆分规划独立登记 D1。",
+        "source_provenance": ".design/p0-reconciliation-20261226/contracts.md CT-02 B5b | REQ-02 | AC-B5b | base 020d8a49ca5f713ec5c204a9f9d7569d9194bd6c",
+        "interfaces": [
+          "rust_ext/src/daemon/dispatch.rs / test_task_create_strict_field_registration_is_thin_and_frozen"
+        ],
+        "allowed_edit_scope": [
+          "rust_ext/src/daemon/dispatch.rs"
+        ],
+        "acceptance_clauses": [
+          "1) 白名单仅 rust_ext/src/daemon/dispatch.rs。仅改指定测试的独立期望清单。核对 task_collab_shared.rs 的 TASK_CREATE_FROZEN_FIELDS 和客户端注入来源。复现 12 对 11 的差额。 规则 47 原文件 6080 行，本轮限定局部修复并显式豁免同卡拆分。报告记录前后行数和按职责拆分方案。拆分规划独立登记 D1。",
+          "2) 补齐末位 client_class，保留独立有序 12 字段、严格相等以及 dispatch 薄转发和 parent 业务逻辑隔离断言。生产字段集合与校验入口不变。",
+          "3) 隔离变异漏项、未知项、字段换序、同数异名均须检出。禁止直接复制运行期被测常量作期望。",
+          "4) 独立命名分支及干净工作树，独占 HOME、registry、DB、端点和 CARGO_TARGET_DIR。先收集必测集合，再同版运行，逐名核对，零命中、漏跑、失败或必测跳过均阻断。\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib daemon::dispatch::tests::test_task_create_strict_field_registration_is_thin_and_frozen -- --exact\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib task_create_strict",
+          "5) evidence/B5b/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。"
+        ],
+        "risks": [
+          "隔离变异漏项、未知项、字段换序、同数异名均须检出。禁止直接复制运行期被测常量作期望。"
+        ],
+        "rollback": [
+          "停止本轮，保留首败与隔离候选，撤回本卡候选，不删除历史证据。"
+        ],
+        "dependencies": [
+          "code baseline 020d8a49ca5f713ec5c204a9f9d7569d9194bd6c",
+          "T-1798280087729-f6feb98e B5 closed"
+        ],
+        "step_mapping": [
+          "1. test rust_ext/src/daemon/dispatch.rs → AC-B5b"
+        ],
+        "handoff": {
+          "independence_requirement": "required",
+          "from": "executor",
+          "to": "reviewer"
+        }
+      },
+      "roles": [
+        {
+          "role": "executor",
+          "skill_id": "cw-executor-senior-engineer",
+          "skill_version": "1",
+          "prompt_template_id": "cw.aprime.executor.startup.v5",
+          "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+          "allowed_paths": "rust_ext/src/daemon/dispatch.rs",
+          "forbidden_paths": "禁止代审、裁决、apply、close 或修改白名单外文件。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.claim; task.report; task.handoff; tokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib daemon::dispatch::tests::test_task_create_strict_field_registration_is_thin_and_frozen -- --exact\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib task_create_strict",
+          "acceptance_checks": "AC-B5b。补齐末位 client_class，保留独立有序 12 字段、严格相等以及 dispatch 薄转发和 parent 业务逻辑隔离断言。生产字段集合与校验入口不变。隔离变异漏项、未知项、字段换序、同数异名均须检出。禁止直接复制运行期被测常量作期望。",
+          "required_evidence": "evidence/B5b/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。",
+          "handoff_to": "reviewer",
+          "independence": "required"
+        },
+        {
+          "role": "reviewer",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.reviewer.startup.v5",
+          "prompt_hash": "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3",
+          "allowed_paths": "只读固定候选与本卡证据",
+          "forbidden_paths": "禁止代码写入、apply、close 或代执行。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; verdict.submit; task.handoff",
+          "acceptance_checks": "AC-B5b。补齐末位 client_class，保留独立有序 12 字段、严格相等以及 dispatch 薄转发和 parent 业务逻辑隔离断言。生产字段集合与校验入口不变。隔离变异漏项、未知项、字段换序、同数异名均须检出。禁止直接复制运行期被测常量作期望。",
+          "required_evidence": "evidence/B5b/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。",
+          "handoff_to": "adjudicator",
+          "independence": "required"
+        },
+        {
+          "role": "adjudicator",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.adjudicator.startup.v5",
+          "prompt_hash": "sha256:88ea86e22230c01cc1a25c185e352ba5eeb3149e01ba21235c24ccde869de288",
+          "allowed_paths": "只读同版证据与本卡受保护终审",
+          "forbidden_paths": "禁止代码写入、代执行或代审。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; task.handoff; task.apply; task.close",
+          "acceptance_checks": "AC-B5b。补齐末位 client_class，保留独立有序 12 字段、严格相等以及 dispatch 薄转发和 parent 业务逻辑隔离断言。生产字段集合与校验入口不变。隔离变异漏项、未知项、字段换序、同数异名均须检出。禁止直接复制运行期被测常量作期望。",
+          "required_evidence": "evidence/B5b/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。",
+          "handoff_to": "complete",
+          "independence": "required"
+        }
+      ]
+    },
+    {
+      "plan_id": "B5c",
+      "scope_key": "REQ-02/wave3/B5c/rust_ext/src/daemon/cas.rs",
+      "task_id": "T-1798334273166-a07ae03f",
+      "title": "rust_ext/src/daemon/cas.rs:graph_backed_creates_cas_and_graph_tables test B5c 修复 graph 与 CAS 共库表集合断言",
+      "description": "REQ-02 | must | B5c | blocked-by: T-1798280087729-f6feb98e (B5 closed)\n基线 020d8a49ca5f713ec5c204a9f9d7569d9194bd6c。从规范仓只读 .design/p0-reconciliation-20261226/contracts.md CT-02 与 test-plan.md，按 AC-B5c 复验。\n白名单仅 rust_ext/src/daemon/cas.rs。仅改目标测试与紧邻说明。按独立 schema 定义核图表、CAS 七表、file_instance_map、graph_fts_state、FTS 虚表和影子表，复现 37 对 30。 规则 47 原文件 2693 行，本轮限定局部修复并显式豁免同卡拆分。报告记录前后行数和按职责拆分方案。\n以独立期望按表名和职责核对逻辑表集合，区分 SQLite 内部表和 FTS 影子表，报告 37 的实际组成。保留零外键与共库读写测试。\n漏必需表、同数替换、意外业务表须失败。禁止只改魔数、放宽为下限、全局排除 FTS 或修改生产 DDL。\n独立命名分支及干净工作树，独占 HOME、registry、DB、端点和 CARGO_TARGET_DIR。先收集必测集合，再同版运行，逐名核对，零命中、漏跑、失败或必测跳过均阻断。\n禁止合并、推送、部署、改共享数据或全量刷新。独立角色交接前核清单文件和摘要。",
+      "steps": [
+        {
+          "action": "test",
+          "target_file": "rust_ext/src/daemon/cas.rs",
+          "target_symbol": "graph_backed_creates_cas_and_graph_tables",
+          "check_items": "1) 白名单仅 rust_ext/src/daemon/cas.rs。仅改目标测试与紧邻说明。按独立 schema 定义核图表、CAS 七表、file_instance_map、graph_fts_state、FTS 虚表和影子表，复现 37 对 30。 规则 47 原文件 2693 行，本轮限定局部修复并显式豁免同卡拆分。报告记录前后行数和按职责拆分方案。\n2) 以独立期望按表名和职责核对逻辑表集合，区分 SQLite 内部表和 FTS 影子表，报告 37 的实际组成。保留零外键与共库读写测试。\n3) 漏必需表、同数替换、意外业务表须失败。禁止只改魔数、放宽为下限、全局排除 FTS 或修改生产 DDL。\n4) 独立命名分支及干净工作树，独占 HOME、registry、DB、端点和 CARGO_TARGET_DIR。先收集必测集合，再同版运行，逐名核对，零命中、漏跑、失败或必测跳过均阻断。\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib daemon::cas::tests::graph_backed_creates_cas_and_graph_tables -- --exact\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib graph_backed_\n5) evidence/B5c/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。"
+        }
+      ],
+      "allowed_edit_scope": [
+        "rust_ext/src/daemon/cas.rs"
+      ],
+      "acceptance": "AC-B5c",
+      "envelope": {
+        "contract_id": "TC-T-1798334273166-a07ae03f",
+        "revision": 1,
+        "profile": "code_change",
+        "identity_policy": "legacy_identity_v1",
+        "objective": "rust_ext/src/daemon/cas.rs:graph_backed_creates_cas_and_graph_tables test B5c 修复 graph 与 CAS 共库表集合断言。白名单仅 rust_ext/src/daemon/cas.rs。仅改目标测试与紧邻说明。按独立 schema 定义核图表、CAS 七表、file_instance_map、graph_fts_state、FTS 虚表和影子表，复现 37 对 30。 规则 47 原文件 2693 行，本轮限定局部修复并显式豁免同卡拆分。报告记录前后行数和按职责拆分方案。",
+        "source_provenance": ".design/p0-reconciliation-20261226/contracts.md CT-02 B5c | REQ-02 | AC-B5c | base 020d8a49ca5f713ec5c204a9f9d7569d9194bd6c",
+        "interfaces": [
+          "rust_ext/src/daemon/cas.rs / graph_backed_creates_cas_and_graph_tables"
+        ],
+        "allowed_edit_scope": [
+          "rust_ext/src/daemon/cas.rs"
+        ],
+        "acceptance_clauses": [
+          "1) 白名单仅 rust_ext/src/daemon/cas.rs。仅改目标测试与紧邻说明。按独立 schema 定义核图表、CAS 七表、file_instance_map、graph_fts_state、FTS 虚表和影子表，复现 37 对 30。 规则 47 原文件 2693 行，本轮限定局部修复并显式豁免同卡拆分。报告记录前后行数和按职责拆分方案。",
+          "2) 以独立期望按表名和职责核对逻辑表集合，区分 SQLite 内部表和 FTS 影子表，报告 37 的实际组成。保留零外键与共库读写测试。",
+          "3) 漏必需表、同数替换、意外业务表须失败。禁止只改魔数、放宽为下限、全局排除 FTS 或修改生产 DDL。",
+          "4) 独立命名分支及干净工作树，独占 HOME、registry、DB、端点和 CARGO_TARGET_DIR。先收集必测集合，再同版运行，逐名核对，零命中、漏跑、失败或必测跳过均阻断。\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib daemon::cas::tests::graph_backed_creates_cas_and_graph_tables -- --exact\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib graph_backed_",
+          "5) evidence/B5c/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。"
+        ],
+        "risks": [
+          "漏必需表、同数替换、意外业务表须失败。禁止只改魔数、放宽为下限、全局排除 FTS 或修改生产 DDL。"
+        ],
+        "rollback": [
+          "停止本轮，保留首败与隔离候选，撤回本卡候选，不删除历史证据。"
+        ],
+        "dependencies": [
+          "code baseline 020d8a49ca5f713ec5c204a9f9d7569d9194bd6c",
+          "T-1798280087729-f6feb98e B5 closed"
+        ],
+        "step_mapping": [
+          "1. test rust_ext/src/daemon/cas.rs → AC-B5c"
+        ],
+        "handoff": {
+          "independence_requirement": "required",
+          "from": "executor",
+          "to": "reviewer"
+        }
+      },
+      "roles": [
+        {
+          "role": "executor",
+          "skill_id": "cw-executor-senior-engineer",
+          "skill_version": "1",
+          "prompt_template_id": "cw.aprime.executor.startup.v5",
+          "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+          "allowed_paths": "rust_ext/src/daemon/cas.rs",
+          "forbidden_paths": "禁止代审、裁决、apply、close 或修改白名单外文件。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.claim; task.report; task.handoff; tokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib daemon::cas::tests::graph_backed_creates_cas_and_graph_tables -- --exact\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib graph_backed_",
+          "acceptance_checks": "AC-B5c。以独立期望按表名和职责核对逻辑表集合，区分 SQLite 内部表和 FTS 影子表，报告 37 的实际组成。保留零外键与共库读写测试。漏必需表、同数替换、意外业务表须失败。禁止只改魔数、放宽为下限、全局排除 FTS 或修改生产 DDL。",
+          "required_evidence": "evidence/B5c/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。",
+          "handoff_to": "reviewer",
+          "independence": "required"
+        },
+        {
+          "role": "reviewer",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.reviewer.startup.v5",
+          "prompt_hash": "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3",
+          "allowed_paths": "只读固定候选与本卡证据",
+          "forbidden_paths": "禁止代码写入、apply、close 或代执行。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; verdict.submit; task.handoff",
+          "acceptance_checks": "AC-B5c。以独立期望按表名和职责核对逻辑表集合，区分 SQLite 内部表和 FTS 影子表，报告 37 的实际组成。保留零外键与共库读写测试。漏必需表、同数替换、意外业务表须失败。禁止只改魔数、放宽为下限、全局排除 FTS 或修改生产 DDL。",
+          "required_evidence": "evidence/B5c/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。",
+          "handoff_to": "adjudicator",
+          "independence": "required"
+        },
+        {
+          "role": "adjudicator",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.adjudicator.startup.v5",
+          "prompt_hash": "sha256:88ea86e22230c01cc1a25c185e352ba5eeb3149e01ba21235c24ccde869de288",
+          "allowed_paths": "只读同版证据与本卡受保护终审",
+          "forbidden_paths": "禁止代码写入、代执行或代审。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; task.handoff; task.apply; task.close",
+          "acceptance_checks": "AC-B5c。以独立期望按表名和职责核对逻辑表集合，区分 SQLite 内部表和 FTS 影子表，报告 37 的实际组成。保留零外键与共库读写测试。漏必需表、同数替换、意外业务表须失败。禁止只改魔数、放宽为下限、全局排除 FTS 或修改生产 DDL。",
+          "required_evidence": "evidence/B5c/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。",
+          "handoff_to": "complete",
+          "independence": "required"
+        }
+      ]
+    },
+    {
+      "plan_id": "B5d",
+      "scope_key": "REQ-02/wave3/B5d/rust_ext/src/daemon/handlers/graph_model_migration.rs",
+      "task_id": "T-1798334273167-a7d27783",
+      "title": "rust_ext/src/daemon/handlers/graph_model_migration.rs:compare_uses_governance_baseline_and_tolerance test B5d 按相对路径修正迁移容差测试",
+      "description": "REQ-02 | must | B5d | blocked-by: T-1798280087729-f6feb98e (B5 closed)\n基线 020d8a49ca5f713ec5c204a9f9d7569d9194bd6c。从规范仓只读 .design/p0-reconciliation-20261226/contracts.md CT-02 与 test-plan.md，按 AC-B5d 复验。\n白名单仅 rust_ext/src/daemon/handlers/graph_model_migration.rs。仅改目标测试及同文件必要夹具。按 migration/reindex_compare.rs 共用相对路径语义复现仅旧库有 src/a.rs 时的 true。\n构造有共用路径且符号差超限的真实夹具，核 repo、两侧计数、默认容差及 exceeded。另验同路径一致、无交集及单边路径披露，保留 governance_path 缺失拒绝。\n相同总量但路径不同不得混配。超限不能算通过，单侧路径不得混入可比计数。禁止只翻转布尔断言、调整容差或改生产比较逻辑。\n独立命名分支及干净工作树，独占 HOME、registry、DB、端点和 CARGO_TARGET_DIR。先收集必测集合，再同版运行，逐名核对，零命中、漏跑、失败或必测跳过均阻断。\n禁止合并、推送、部署、改共享数据或全量刷新。独立角色交接前核清单文件和摘要。",
+      "steps": [
+        {
+          "action": "test",
+          "target_file": "rust_ext/src/daemon/handlers/graph_model_migration.rs",
+          "target_symbol": "compare_uses_governance_baseline_and_tolerance",
+          "check_items": "1) 白名单仅 rust_ext/src/daemon/handlers/graph_model_migration.rs。仅改目标测试及同文件必要夹具。按 migration/reindex_compare.rs 共用相对路径语义复现仅旧库有 src/a.rs 时的 true。\n2) 构造有共用路径且符号差超限的真实夹具，核 repo、两侧计数、默认容差及 exceeded。另验同路径一致、无交集及单边路径披露，保留 governance_path 缺失拒绝。\n3) 相同总量但路径不同不得混配。超限不能算通过，单侧路径不得混入可比计数。禁止只翻转布尔断言、调整容差或改生产比较逻辑。\n4) 独立命名分支及干净工作树，独占 HOME、registry、DB、端点和 CARGO_TARGET_DIR。先收集必测集合，再同版运行，逐名核对，零命中、漏跑、失败或必测跳过均阻断。\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib daemon::handlers::graph_model_migration::tests::compare_uses_governance_baseline_and_tolerance -- --exact\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib handlers::graph_model_migration::tests::\n5) evidence/B5d/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。"
+        }
+      ],
+      "allowed_edit_scope": [
+        "rust_ext/src/daemon/handlers/graph_model_migration.rs"
+      ],
+      "acceptance": "AC-B5d",
+      "envelope": {
+        "contract_id": "TC-T-1798334273167-a7d27783",
+        "revision": 1,
+        "profile": "code_change",
+        "identity_policy": "legacy_identity_v1",
+        "objective": "rust_ext/src/daemon/handlers/graph_model_migration.rs:compare_uses_governance_baseline_and_tolerance test B5d 按相对路径修正迁移容差测试。白名单仅 rust_ext/src/daemon/handlers/graph_model_migration.rs。仅改目标测试及同文件必要夹具。按 migration/reindex_compare.rs 共用相对路径语义复现仅旧库有 src/a.rs 时的 true。",
+        "source_provenance": ".design/p0-reconciliation-20261226/contracts.md CT-02 B5d | REQ-02 | AC-B5d | base 020d8a49ca5f713ec5c204a9f9d7569d9194bd6c",
+        "interfaces": [
+          "rust_ext/src/daemon/handlers/graph_model_migration.rs / compare_uses_governance_baseline_and_tolerance"
+        ],
+        "allowed_edit_scope": [
+          "rust_ext/src/daemon/handlers/graph_model_migration.rs"
+        ],
+        "acceptance_clauses": [
+          "1) 白名单仅 rust_ext/src/daemon/handlers/graph_model_migration.rs。仅改目标测试及同文件必要夹具。按 migration/reindex_compare.rs 共用相对路径语义复现仅旧库有 src/a.rs 时的 true。",
+          "2) 构造有共用路径且符号差超限的真实夹具，核 repo、两侧计数、默认容差及 exceeded。另验同路径一致、无交集及单边路径披露，保留 governance_path 缺失拒绝。",
+          "3) 相同总量但路径不同不得混配。超限不能算通过，单侧路径不得混入可比计数。禁止只翻转布尔断言、调整容差或改生产比较逻辑。",
+          "4) 独立命名分支及干净工作树，独占 HOME、registry、DB、端点和 CARGO_TARGET_DIR。先收集必测集合，再同版运行，逐名核对，零命中、漏跑、失败或必测跳过均阻断。\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib daemon::handlers::graph_model_migration::tests::compare_uses_governance_baseline_and_tolerance -- --exact\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib handlers::graph_model_migration::tests::",
+          "5) evidence/B5d/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。"
+        ],
+        "risks": [
+          "相同总量但路径不同不得混配。超限不能算通过，单侧路径不得混入可比计数。禁止只翻转布尔断言、调整容差或改生产比较逻辑。"
+        ],
+        "rollback": [
+          "停止本轮，保留首败与隔离候选，撤回本卡候选，不删除历史证据。"
+        ],
+        "dependencies": [
+          "code baseline 020d8a49ca5f713ec5c204a9f9d7569d9194bd6c",
+          "T-1798280087729-f6feb98e B5 closed"
+        ],
+        "step_mapping": [
+          "1. test rust_ext/src/daemon/handlers/graph_model_migration.rs → AC-B5d"
+        ],
+        "handoff": {
+          "independence_requirement": "required",
+          "from": "executor",
+          "to": "reviewer"
+        }
+      },
+      "roles": [
+        {
+          "role": "executor",
+          "skill_id": "cw-executor-senior-engineer",
+          "skill_version": "1",
+          "prompt_template_id": "cw.aprime.executor.startup.v5",
+          "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+          "allowed_paths": "rust_ext/src/daemon/handlers/graph_model_migration.rs",
+          "forbidden_paths": "禁止代审、裁决、apply、close 或修改白名单外文件。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.claim; task.report; task.handoff; tokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib daemon::handlers::graph_model_migration::tests::compare_uses_governance_baseline_and_tolerance -- --exact\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib handlers::graph_model_migration::tests::",
+          "acceptance_checks": "AC-B5d。构造有共用路径且符号差超限的真实夹具，核 repo、两侧计数、默认容差及 exceeded。另验同路径一致、无交集及单边路径披露，保留 governance_path 缺失拒绝。相同总量但路径不同不得混配。超限不能算通过，单侧路径不得混入可比计数。禁止只翻转布尔断言、调整容差或改生产比较逻辑。",
+          "required_evidence": "evidence/B5d/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。",
+          "handoff_to": "reviewer",
+          "independence": "required"
+        },
+        {
+          "role": "reviewer",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.reviewer.startup.v5",
+          "prompt_hash": "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3",
+          "allowed_paths": "只读固定候选与本卡证据",
+          "forbidden_paths": "禁止代码写入、apply、close 或代执行。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; verdict.submit; task.handoff",
+          "acceptance_checks": "AC-B5d。构造有共用路径且符号差超限的真实夹具，核 repo、两侧计数、默认容差及 exceeded。另验同路径一致、无交集及单边路径披露，保留 governance_path 缺失拒绝。相同总量但路径不同不得混配。超限不能算通过，单侧路径不得混入可比计数。禁止只翻转布尔断言、调整容差或改生产比较逻辑。",
+          "required_evidence": "evidence/B5d/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。",
+          "handoff_to": "adjudicator",
+          "independence": "required"
+        },
+        {
+          "role": "adjudicator",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.adjudicator.startup.v5",
+          "prompt_hash": "sha256:88ea86e22230c01cc1a25c185e352ba5eeb3149e01ba21235c24ccde869de288",
+          "allowed_paths": "只读同版证据与本卡受保护终审",
+          "forbidden_paths": "禁止代码写入、代执行或代审。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; task.handoff; task.apply; task.close",
+          "acceptance_checks": "AC-B5d。构造有共用路径且符号差超限的真实夹具，核 repo、两侧计数、默认容差及 exceeded。另验同路径一致、无交集及单边路径披露，保留 governance_path 缺失拒绝。相同总量但路径不同不得混配。超限不能算通过，单侧路径不得混入可比计数。禁止只翻转布尔断言、调整容差或改生产比较逻辑。",
+          "required_evidence": "evidence/B5d/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。",
+          "handoff_to": "complete",
+          "independence": "required"
+        }
+      ]
+    },
+    {
+      "plan_id": "D1",
+      "scope_key": "REQ-02/wave3/D1/rust_ext/src/daemon/dispatch.rs",
+      "task_id": "T-1798334273168-c29cfc76",
+      "title": "rust_ext/src/daemon/dispatch.rs:dispatch audit D1 dispatch.rs 职责拆分技术债规划",
+      "description": "REQ-02 | must | D1 | blocked-by: T-1798280087729-f6feb98e (B5 closed)\n基线 020d8a49ca5f713ec5c204a9f9d7569d9194bd6c。从规范仓只读 .design/p0-reconciliation-20261226/contracts.md CT-02 与 test-plan.md，按 AC-D1 复验。\n只读取证。规则 47 独立技术债。只读 dispatch.rs 的 dispatch、dispatch_rpc、dispatch_inner 与现有 handlers。固定原基线，和 B5b 使用不同树。\n按注册、身份与权限、路由、测试建立符号清单、依赖、迁移顺序和每批目标路径。给出至少两案、可审核差异、回滚点、行数预算及原调用入口与测试名映射。覆盖 B5b 后续合并的同文件冲突。\n用漏路由、重复归属、鉴权顺序漂移、测试选择器失配验证清单能发现缺口。禁止机械切行、直接搬代码、创建空提交或改共享图谱。\n独立只读工作树，记录命令、路由清单及两案对照结果。仅交拆分方案与验证证据。\n禁止合并、推送、部署、改共享数据或全量刷新。独立角色交接前核清单文件和摘要。",
+      "steps": [
+        {
+          "action": "audit",
+          "target_file": "rust_ext/src/daemon/dispatch.rs",
+          "target_symbol": "dispatch",
+          "check_items": "1) 只读取证。规则 47 独立技术债。只读 dispatch.rs 的 dispatch、dispatch_rpc、dispatch_inner 与现有 handlers。固定原基线，和 B5b 使用不同树。\n2) 按注册、身份与权限、路由、测试建立符号清单、依赖、迁移顺序和每批目标路径。给出至少两案、可审核差异、回滚点、行数预算及原调用入口与测试名映射。覆盖 B5b 后续合并的同文件冲突。\n3) 用漏路由、重复归属、鉴权顺序漂移、测试选择器失配验证清单能发现缺口。禁止机械切行、直接搬代码、创建空提交或改共享图谱。\n4) 独立只读工作树，记录命令、路由清单及两案对照结果。仅交拆分方案与验证证据。\ntokenslim run python scripts/verify_route_matrix.py\n5) evidence/D1/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。"
+        }
+      ],
+      "allowed_edit_scope": [],
+      "acceptance": "AC-D1",
+      "envelope": {
+        "contract_id": "TC-T-1798334273168-c29cfc76",
+        "revision": 1,
+        "profile": "review",
+        "identity_policy": "legacy_identity_v1",
+        "objective": "rust_ext/src/daemon/dispatch.rs:dispatch audit D1 dispatch.rs 职责拆分技术债规划。只读取证。规则 47 独立技术债。只读 dispatch.rs 的 dispatch、dispatch_rpc、dispatch_inner 与现有 handlers。固定原基线，和 B5b 使用不同树。",
+        "source_provenance": ".design/p0-reconciliation-20261226/contracts.md CT-02 D1 | REQ-02 | AC-D1 | base 020d8a49ca5f713ec5c204a9f9d7569d9194bd6c",
+        "interfaces": [
+          "rust_ext/src/daemon/dispatch.rs / dispatch"
+        ],
+        "allowed_edit_scope": [],
+        "acceptance_clauses": [
+          "1) 只读取证。规则 47 独立技术债。只读 dispatch.rs 的 dispatch、dispatch_rpc、dispatch_inner 与现有 handlers。固定原基线，和 B5b 使用不同树。",
+          "2) 按注册、身份与权限、路由、测试建立符号清单、依赖、迁移顺序和每批目标路径。给出至少两案、可审核差异、回滚点、行数预算及原调用入口与测试名映射。覆盖 B5b 后续合并的同文件冲突。",
+          "3) 用漏路由、重复归属、鉴权顺序漂移、测试选择器失配验证清单能发现缺口。禁止机械切行、直接搬代码、创建空提交或改共享图谱。",
+          "4) 独立只读工作树，记录命令、路由清单及两案对照结果。仅交拆分方案与验证证据。\ntokenslim run python scripts/verify_route_matrix.py",
+          "5) evidence/D1/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。"
+        ],
+        "risks": [
+          "用漏路由、重复归属、鉴权顺序漂移、测试选择器失配验证清单能发现缺口。禁止机械切行、直接搬代码、创建空提交或改共享图谱。"
+        ],
+        "rollback": [
+          "停止本轮，保留首败与隔离候选，撤回本卡候选，不删除历史证据。"
+        ],
+        "dependencies": [
+          "code baseline 020d8a49ca5f713ec5c204a9f9d7569d9194bd6c",
+          "T-1798280087729-f6feb98e B5 closed"
+        ],
+        "step_mapping": [
+          "1. audit rust_ext/src/daemon/dispatch.rs → AC-D1"
+        ],
+        "handoff": {
+          "independence_requirement": "required",
+          "from": "executor",
+          "to": "reviewer"
+        }
+      },
+      "roles": [
+        {
+          "role": "executor",
+          "skill_id": "cw-executor-senior-engineer",
+          "skill_version": "1",
+          "prompt_template_id": "cw.aprime.executor.startup.v5",
+          "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+          "allowed_paths": "只读 rust_ext/src/daemon/dispatch.rs，树外存证",
+          "forbidden_paths": "禁止代审、裁决、apply、close 或修改白名单外文件。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.claim; task.report; task.handoff; tokenslim run python scripts/verify_route_matrix.py",
+          "acceptance_checks": "AC-D1。按注册、身份与权限、路由、测试建立符号清单、依赖、迁移顺序和每批目标路径。给出至少两案、可审核差异、回滚点、行数预算及原调用入口与测试名映射。覆盖 B5b 后续合并的同文件冲突。用漏路由、重复归属、鉴权顺序漂移、测试选择器失配验证清单能发现缺口。禁止机械切行、直接搬代码、创建空提交或改共享图谱。",
+          "required_evidence": "evidence/D1/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。",
+          "handoff_to": "reviewer",
+          "independence": "required"
+        },
+        {
+          "role": "reviewer",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.reviewer.startup.v5",
+          "prompt_hash": "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3",
+          "allowed_paths": "只读固定候选与本卡证据",
+          "forbidden_paths": "禁止代码写入、apply、close 或代执行。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; verdict.submit; task.handoff",
+          "acceptance_checks": "AC-D1。按注册、身份与权限、路由、测试建立符号清单、依赖、迁移顺序和每批目标路径。给出至少两案、可审核差异、回滚点、行数预算及原调用入口与测试名映射。覆盖 B5b 后续合并的同文件冲突。用漏路由、重复归属、鉴权顺序漂移、测试选择器失配验证清单能发现缺口。禁止机械切行、直接搬代码、创建空提交或改共享图谱。",
+          "required_evidence": "evidence/D1/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。",
+          "handoff_to": "adjudicator",
+          "independence": "required"
+        },
+        {
+          "role": "adjudicator",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.adjudicator.startup.v5",
+          "prompt_hash": "sha256:88ea86e22230c01cc1a25c185e352ba5eeb3149e01ba21235c24ccde869de288",
+          "allowed_paths": "只读同版证据与本卡受保护终审",
+          "forbidden_paths": "禁止代码写入、代执行或代审。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; task.handoff; task.apply; task.close",
+          "acceptance_checks": "AC-D1。按注册、身份与权限、路由、测试建立符号清单、依赖、迁移顺序和每批目标路径。给出至少两案、可审核差异、回滚点、行数预算及原调用入口与测试名映射。覆盖 B5b 后续合并的同文件冲突。用漏路由、重复归属、鉴权顺序漂移、测试选择器失配验证清单能发现缺口。禁止机械切行、直接搬代码、创建空提交或改共享图谱。",
+          "required_evidence": "evidence/D1/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。",
+          "handoff_to": "complete",
+          "independence": "required"
+        }
+      ]
+    }
+  ]
+}

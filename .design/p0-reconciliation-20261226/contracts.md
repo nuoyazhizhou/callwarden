@@ -413,3 +413,113 @@ REQ-01 · AC-A7 · test · A6 T-1798254669713-d5f873e3 已关闭 · 预分配 T-
 4) tokenslim run python -m pytest tests/test_architecture_doc.py tests/test_category_source.py --import-mode=importlib。进入 B6/A11。原文件 877 行，按规则 47 本次不拆分以保留同一解析边界，净增超过 200 行先给拆分建议。
 
 5) evidence/A7/<run>/manifest.json，树外分轮保存基线、候选 SHA、实际输入与摘要、命令、退出码、原始输出、集合差异、正负例和脱敏回执。提交交接前检查 evidence_path 是存在的普通清单文件且 SHA256 匹配，禁止传目录。保留首败，复验、verdict 与裁决须同版。
+
+## CT-02 第三批冻结合同
+
+每卡单独领取，回滚时撤回本卡候选并保留原始证据和历史。修复退回用原任务。
+
+### CT-02 B5a · AC-B5a
+
+rust_ext/src/daemon/task_collab_lifecycle.rs:handle_task_handoff fix B5a 修复有步骤任务的裁决交接校验
+
+REQ-02 · B5 T-1798280087729-f6feb98e 已关闭。代码基线 020d8a49ca5f713ec5c204a9f9d7569d9194bd6c。预分配 T-1798334273140-ce92b12e。
+
+1) 白名单仅 rust_ext/src/daemon/task_collab_lifecycle.rs。仅限 handle_task_handoff 的 adjudicator_accepted 事务校验和陈旧注释。输入为当前任务步骤数及 step_id。复现有步骤任务传 null 被错误接受。 规则 47 原文件 2512 行，本轮限定局部修复并显式豁免同卡拆分。报告记录前后行数和按职责拆分方案。
+
+2) 同一事务判定。有步骤须绑定真实步骤，无步骤允许 null。拒绝时核对零新增事件、无分配完成、无状态漂移。保留成功重放、角色、租约及 fencing 检查。
+
+3) 两个方向错配均应报 E_HANDOFF_STEP_REQUIRED。adjudicator_returned 引用带步骤 verdict 却传 null 仍报 E_REMEDIATION_VERDICT_STEP_MISMATCH。禁止全局禁止 null 或改测试。
+
+4) 独立命名分支及干净工作树，独占 HOME、registry、DB、端点和 CARGO_TARGET_DIR。先收集必测集合，再同版运行，逐名核对，零命中、漏跑、失败或必测跳过均阻断。
+tokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib daemon::task_collab::tests::governance::test_task_handoff_stepless_adjudicator_arms_and_step_guard -- --exact
+tokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib test_task_handoff_stepless
+
+5) evidence/B5a/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。
+
+### CT-02 A3 · AC-A3
+
+tests/acceptance/inventory/mcp/test_mcp_tools.py:test_startup_isolation_pins_daemon_binary test A3 独立验证 A2 隔离采集契约
+
+REQ-01 · A2 T-1798280087754-6ccaffb7 已关闭。代码基线 6ac75ece70efe527628f389dbd2e27570fec3d84。预分配 T-1798334273160-d2dfba4f。
+
+1) 白名单仅 tests/acceptance/inventory/mcp/test_mcp_tools.py。限定测试文件。基于 A2 代码提交新建独立树。A1 产物 C:/Users/wanpi/cw-build/a1-0d8f93c7-20261226-r1/target/release/cw-daemon.exe，受信 SHA256 2ee78746d809fc6c82991874d15005fc65b3627624bc1fb2e1570ed23341d57f。启动前现场复算并复制到独立树，继承端点清零，显式设置 CW_A2_DAEMON_EXE、CW_A2_DAEMON_SHA256、CW_A2_OUT、CW_A2_RUN_ROOT、CW_A2_MATRIX。
+
+2) 独立观测真实子进程路径、摘要和隔离根，核 initialize 与 tools/list 翻页、258 名称集合和非空 schema。清单取本轮树外输出，保留 TP-06 历史契约测试。用独立前后快照证明共享 manifest 未触动。
+
+3) 改摘要或越界路径必须在启动前失败。伪造清单期望和实测同值、重名、空 schema、cursor 循环或中断必须检出，失败保留旧输出。禁止改提取器、正式清单、运行时，禁用自述值自证或跳过缺件。
+
+4) 独立命名分支及干净工作树，独占 HOME、registry、DB、端点和 CARGO_TARGET_DIR。先收集必测集合，再同版运行，逐名核对，零命中、漏跑、失败或必测跳过均阻断。 使用树外报告，命令中路径替换为本轮实际值。
+tokenslim run python -m pytest --noconftest tests/acceptance/inventory/mcp/test_mcp_tools.py -p no:cacheprovider -v --junitxml=<独立证据目录>/a3.xml
+
+5) evidence/A3/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。
+
+### CT-02 B5b · AC-B5b
+
+rust_ext/src/daemon/dispatch.rs:test_task_create_strict_field_registration_is_thin_and_frozen test B5b 同步建单严格字段测试的 client_class
+
+REQ-02 · B5 T-1798280087729-f6feb98e 已关闭。代码基线 020d8a49ca5f713ec5c204a9f9d7569d9194bd6c。预分配 T-1798334273161-c2ec0ba7。
+
+1) 白名单仅 rust_ext/src/daemon/dispatch.rs。仅改指定测试的独立期望清单。核对 task_collab_shared.rs 的 TASK_CREATE_FROZEN_FIELDS 和客户端注入来源。复现 12 对 11 的差额。 规则 47 原文件 6080 行，本轮限定局部修复并显式豁免同卡拆分。报告记录前后行数和按职责拆分方案。拆分规划独立登记 D1。
+
+2) 补齐末位 client_class，保留独立有序 12 字段、严格相等以及 dispatch 薄转发和 parent 业务逻辑隔离断言。生产字段集合与校验入口不变。
+
+3) 隔离变异漏项、未知项、字段换序、同数异名均须检出。禁止直接复制运行期被测常量作期望。
+
+4) 独立命名分支及干净工作树，独占 HOME、registry、DB、端点和 CARGO_TARGET_DIR。先收集必测集合，再同版运行，逐名核对，零命中、漏跑、失败或必测跳过均阻断。
+tokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib daemon::dispatch::tests::test_task_create_strict_field_registration_is_thin_and_frozen -- --exact
+tokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib task_create_strict
+
+5) evidence/B5b/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。
+
+### CT-02 B5c · AC-B5c
+
+rust_ext/src/daemon/cas.rs:graph_backed_creates_cas_and_graph_tables test B5c 修复 graph 与 CAS 共库表集合断言
+
+REQ-02 · B5 T-1798280087729-f6feb98e 已关闭。代码基线 020d8a49ca5f713ec5c204a9f9d7569d9194bd6c。预分配 T-1798334273166-a07ae03f。
+
+1) 白名单仅 rust_ext/src/daemon/cas.rs。仅改目标测试与紧邻说明。按独立 schema 定义核图表、CAS 七表、file_instance_map、graph_fts_state、FTS 虚表和影子表，复现 37 对 30。 规则 47 原文件 2693 行，本轮限定局部修复并显式豁免同卡拆分。报告记录前后行数和按职责拆分方案。
+
+2) 以独立期望按表名和职责核对逻辑表集合，区分 SQLite 内部表和 FTS 影子表，报告 37 的实际组成。保留零外键与共库读写测试。
+
+3) 漏必需表、同数替换、意外业务表须失败。禁止只改魔数、放宽为下限、全局排除 FTS 或修改生产 DDL。
+
+4) 独立命名分支及干净工作树，独占 HOME、registry、DB、端点和 CARGO_TARGET_DIR。先收集必测集合，再同版运行，逐名核对，零命中、漏跑、失败或必测跳过均阻断。
+tokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib daemon::cas::tests::graph_backed_creates_cas_and_graph_tables -- --exact
+tokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib graph_backed_
+
+5) evidence/B5c/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。
+
+### CT-02 B5d · AC-B5d
+
+rust_ext/src/daemon/handlers/graph_model_migration.rs:compare_uses_governance_baseline_and_tolerance test B5d 按相对路径修正迁移容差测试
+
+REQ-02 · B5 T-1798280087729-f6feb98e 已关闭。代码基线 020d8a49ca5f713ec5c204a9f9d7569d9194bd6c。预分配 T-1798334273167-a7d27783。
+
+1) 白名单仅 rust_ext/src/daemon/handlers/graph_model_migration.rs。仅改目标测试及同文件必要夹具。按 migration/reindex_compare.rs 共用相对路径语义复现仅旧库有 src/a.rs 时的 true。
+
+2) 构造有共用路径且符号差超限的真实夹具，核 repo、两侧计数、默认容差及 exceeded。另验同路径一致、无交集及单边路径披露，保留 governance_path 缺失拒绝。
+
+3) 相同总量但路径不同不得混配。超限不能算通过，单侧路径不得混入可比计数。禁止只翻转布尔断言、调整容差或改生产比较逻辑。
+
+4) 独立命名分支及干净工作树，独占 HOME、registry、DB、端点和 CARGO_TARGET_DIR。先收集必测集合，再同版运行，逐名核对，零命中、漏跑、失败或必测跳过均阻断。
+tokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib daemon::handlers::graph_model_migration::tests::compare_uses_governance_baseline_and_tolerance -- --exact
+tokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib handlers::graph_model_migration::tests::
+
+5) evidence/B5d/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。
+
+### CT-02 D1 · AC-D1
+
+rust_ext/src/daemon/dispatch.rs:dispatch audit D1 dispatch.rs 职责拆分技术债规划
+
+REQ-02 · B5 T-1798280087729-f6feb98e 已关闭。代码基线 020d8a49ca5f713ec5c204a9f9d7569d9194bd6c。预分配 T-1798334273168-c29cfc76。
+
+1) 只读取证。规则 47 独立技术债。只读 dispatch.rs 的 dispatch、dispatch_rpc、dispatch_inner 与现有 handlers。固定原基线，和 B5b 使用不同树。
+
+2) 按注册、身份与权限、路由、测试建立符号清单、依赖、迁移顺序和每批目标路径。给出至少两案、可审核差异、回滚点、行数预算及原调用入口与测试名映射。覆盖 B5b 后续合并的同文件冲突。
+
+3) 用漏路由、重复归属、鉴权顺序漂移、测试选择器失配验证清单能发现缺口。禁止机械切行、直接搬代码、创建空提交或改共享图谱。
+
+4) 独立只读工作树，记录命令、路由清单及两案对照结果。仅交拆分方案与验证证据。
+tokenslim run python scripts/verify_route_matrix.py
+
+5) evidence/D1/<run>/manifest.json，分轮保存基线、候选 SHA、命令、原始日志、结果集合、首败、负例、脱敏回执及摘要。交接前校验清单为普通文件且哈希相符，独立审查、复验与裁决须同版。

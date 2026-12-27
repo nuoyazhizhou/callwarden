@@ -1,16 +1,16 @@
 # 验收与追溯
 
-每项 AC 采用同名合同节点中的正向、负向与复验条件。状态为本次工作进度，历史结论见 task-map.md。首批已由独立角色关单，第二批尚未验收。
+每项 AC 采用同名合同节点中的正向、负向与复验条件。状态为本次工作进度，历史结论见 task-map.md。前两批及 C1 已关单。B5 为归因，Rust 全量仍有失败。
 
 |需求|节点|前置|任务 ID 或候选|验收|证据位置|
 |---|---|---|---|---|---|
 |REQ-01|A1|无|T-1798254669711-0d8f93c7|AC-A1 已关单 PASS|evidence/A1/|
-|REQ-01|A2|A1|T-1798280087754-6ccaffb7|AC-A2 未验收|evidence/A2/|
+|REQ-01|A2|A1|T-1798280087754-6ccaffb7|AC-A2 已关单|evidence/A2/|
 |REQ-01|A3|A2|待冻结|AC-A3 未验收|evidence/A3/|
 |REQ-01|A4|A3|待冻结|AC-A4 未验收|evidence/A4/|
 |REQ-01|A5|无|T-1798254669712-9c7367bc|AC-A5 已关单 PASS|evidence/A5/|
 |REQ-01|A6|无|T-1798254669713-d5f873e3|AC-A6 已关单 PASS|evidence/A6/|
-|REQ-01|A7|A6|T-1798280087759-9ebb7489|AC-A7 未验收|evidence/A7/|
+|REQ-01|A7|A6|T-1798280087759-9ebb7489|AC-A7 已关单|evidence/A7/|
 |REQ-01|A8|A4|待冻结|AC-A8 未验收|evidence/A8/|
 |REQ-01|A9|A4|待冻结|AC-A9 未验收|evidence/A9/|
 |REQ-01|A9a|A9 + B6 + 变更单|待冻结|AC-A9a 未验收|evidence/A9a/|
@@ -20,14 +20,19 @@
 |REQ-01|A11a|A11|待冻结|AC-A11a 未验收|evidence/A11a/|
 |REQ-01|A11b|A11|待冻结|AC-A11b 未验收|evidence/A11b/|
 |REQ-01|A11c|A11|待冻结|AC-A11c 未验收|evidence/A11c/|
-|REQ-02|B1|A1|T-1798280087755-42563be8|AC-B1 未验收|evidence/B1/|
-|REQ-02|B2|A1|T-1798280087756-f3a408af|AC-B2 未验收|evidence/B2/|
-|REQ-02|B3|A1|T-1798280087757-895dbc3e|AC-B3 未验收|evidence/B3/|
+|REQ-02|B1|A1|T-1798280087755-42563be8|AC-B1 已关单|evidence/B1/|
+|REQ-02|B2|A1|T-1798280087756-f3a408af|AC-B2 已关单（整改已解决）|evidence/B2/|
+|REQ-02|B3|A1|T-1798280087757-895dbc3e|AC-B3 已关单|evidence/B3/|
 |REQ-02|B4|A4|待冻结|AC-B4 未验收|evidence/B4/|
-|REQ-02|B5|A5|T-1798280087729-f6feb98e|AC-B5 未验收|evidence/B5/|
-|REQ-02|B6|B1 B2 B3 B4 B5 A7 A8|待冻结|AC-B6 未验收|evidence/B6/|
+|REQ-02|B5|A5|T-1798280087729-f6feb98e|AC-B5 已关单（仅诊断）|evidence/B5/|
+|REQ-02|B5a|B5|待冻结|AC-B5a 未验收|evidence/B5a/|
+|REQ-02|B5b|B5|待冻结|AC-B5b 未验收|evidence/B5b/|
+|REQ-02|B5c|B5|待冻结|AC-B5c 未验收|evidence/B5c/|
+|REQ-02|B5d|B5|待冻结|AC-B5d 未验收|evidence/B5d/|
+|REQ-02|D1|B5|待冻结|AC-D1 未验收|evidence/D1/|
+|REQ-02|B6|B1 B2 B3 B4 B5及四项修复复验 A7 A8|待冻结|AC-B6 未验收|evidence/B6/|
 |REQ-02|B7|A11a A11b A11c A10 B6|待冻结|AC-B7 未验收|evidence/B7/|
-|REQ-03|C1|无|T-1797300767880-a0067788|AC-C1 未验收|evidence/C1/|
+|REQ-03|C1|无|T-1797300767880-a0067788|AC-C1 已关单|evidence/C1/|
 |REQ-03|C2|C1|T-1797249165011-e559c380|AC-C2 未验收|evidence/C2/|
 |REQ-03|C2a|C2 + 经核确有差额 + 独立授权|T-1797249165011-e559c380|AC-C2a 未验收|evidence/C2a/|
 |REQ-03|C3|C1|T-1797186538480-854078f0|AC-C3 未验收|evidence/C3/|

@@ -8,3 +8,9 @@ Role Planner / RuntimeRole 内部设计 / Task 见 second-wave.json / Skill requ
 - 变更涉及任务索引、范围、RC 基线、六张候选卡转冻结与验收映射。A5 和 A6 两个 Git blob 均等于各自验收候选，集成后 42/42 文档测试、gen --check 及 verify 通过，Rust 全量留 B5。冻结提交由签发回执记录。
 
 CT-01 冻结提交 2cf5e424bc4e73c46ea1599ec0535801397369e2。已签发六卡，任务 ID 与正式回执见 task-map.md 及 wave2-issued.json。
+
+## 2026-12-26 · CT-02 · 第三批签发
+
+Role Planner / RuntimeRole 内部规划 design-only / Task 见 third-wave.json / Skill requirements-cw、cw-planner-architect、cw-task-loop / Allowed 对账、设计、用户授权建单 / Forbidden 代领和受保护操作 / Handoff 等待独立 Executor。
+
+按用户本轮指令核对七卡并分派下一批。第二批均已关闭，B2 有解析更正及整改，B3 经退回，B1 有两份 PASS。以新的六卡快照单独签发，保留历史异常。B2 未解决的时序波动交 B6 再测。B5 关单仅完成诊断。现有签发历史与本次合计 15 张。设计前 HEAD 142313e58f923ce60fb688bfcba939a59e5210bc。冻结提交见 wave3-issued.json。

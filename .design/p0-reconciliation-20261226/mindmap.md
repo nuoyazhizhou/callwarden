@@ -23,3 +23,5 @@ mindmap
 ```
 
 CT-01 · REQ-01 → A2 采集、A7 文档门禁。REQ-02 → B5 归因、B1 注册、B2 启动、B3 并发。
+
+CT-02 · 采集验证 A3。Rust 交接 B5a，字段 B5b，CAS B5c，迁移 B5d。dispatch 职责拆分规划 D1。

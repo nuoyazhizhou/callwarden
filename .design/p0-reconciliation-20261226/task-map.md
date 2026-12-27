@@ -123,3 +123,9 @@ cw task prompt T-1798254669713-d5f873e3 --format llm
 |6|B3|T-1798280087757-895dbc3e|S-1798280239600-a7f9b6fc|`$cw-task-loop T-1798280087757-895dbc3e`|
 
 优先 B5、A2。B1、B2、A7 可分树并行，B3 计时验收避开高负载。以上是调度建议，前置均已关闭。A2/B1/B2/B3 描述回读为带 sha256 前缀的同一 A1 摘要，逐字核对剔除该前缀后相符。六张标题与步骤（包括验收项）逐字匹配。每次领取前重读最新 bundle。
+
+## CT-02 对账
+
+1967 条记录，17 张非 closed/reverted 经步骤复查，8 张已 superseded，9 张无重复交付。DA 路由原单提及 client_class，白名单不负责 dispatch.rs 测试。HO 复现 R4 assignment.create 拒绝，R4 已有 queued Executor，避免重复创建。SN 原单 prompt 编译报 E_TASK_PROMPT_TEMPLATE_HASH_REQUIRED，原 ID 先恢复角色合同。DA 待组合回归和写路由条件。详情见 wave3-preflight.json。
+
+第二批候选提交 A2 6ac75ece、B1 b0f78425、B3 2c891ed9、A7 36775447。A3 使用 A2 实现提交，排除后续 ledger 提交。Rust 同 B5 代码基线。
