@@ -14,3 +14,5 @@ CT-01 冻结提交 2cf5e424bc4e73c46ea1599ec0535801397369e2。已签发六卡，
 Role Planner / RuntimeRole 内部规划 design-only / Task 见 third-wave.json / Skill requirements-cw、cw-planner-architect、cw-task-loop / Allowed 对账、设计、用户授权建单 / Forbidden 代领和受保护操作 / Handoff 等待独立 Executor。
 
 按用户本轮指令核对七卡并分派下一批。第二批均已关闭，B2 有解析更正及整改，B3 经退回，B1 有两份 PASS。以新的六卡快照单独签发，保留历史异常。B2 未解决的时序波动交 B6 再测。B5 关单仅完成诊断。现有签发历史与本次合计 15 张。设计前 HEAD 142313e58f923ce60fb688bfcba939a59e5210bc。冻结提交见 wave3-issued.json。
+
+CT-02 设计冻结 12a4e51cd6cac248fa58e61f04908c909d3a69ff。第三批六张原子创建回执核对完成，详见 wave3-issued.json。

@@ -129,3 +129,18 @@ cw task prompt T-1798254669713-d5f873e3 --format llm
 1967 条记录，17 张非 closed/reverted 经步骤复查，8 张已 superseded，9 张无重复交付。DA 路由原单提及 client_class，白名单不负责 dispatch.rs 测试。HO 复现 R4 assignment.create 拒绝，R4 已有 queued Executor，避免重复创建。SN 原单 prompt 编译报 E_TASK_PROMPT_TEMPLATE_HASH_REQUIRED，原 ID 先恢复角色合同。DA 待组合回归和写路由条件。详情见 wave3-preflight.json。
 
 第二批候选提交 A2 6ac75ece、B1 b0f78425、B3 2c891ed9、A7 36775447。A3 使用 A2 实现提交，排除后续 ledger 提交。Rust 同 B5 代码基线。
+
+## CT-02 第三批执行顺序
+
+设计冻结 12a4e51cd6cac248fa58e61f04908c909d3a69ff。签发回读六单均为 READY / CLAIM，Executor queued。每次在规范工作区按 ID 取最新 bundle，复核本人授权与有效快照后再领取。
+
+|节点|任务 ID|步骤|入口|
+|---|---|---|---|
+|B5a|T-1798334273140-ce92b12e|S-1798334370817-0fefa4a8|`$cw-task-loop T-1798334273140-ce92b12e`|
+|A3|T-1798334273160-d2dfba4f|S-1798334375754-363ce2dc|`$cw-task-loop T-1798334273160-d2dfba4f`|
+|B5b|T-1798334273161-c2ec0ba7|S-1798334377395-98082a80|`$cw-task-loop T-1798334273161-c2ec0ba7`|
+|B5c|T-1798334273166-a07ae03f|S-1798334378077-c0b4f83c|`$cw-task-loop T-1798334273166-a07ae03f`|
+|B5d|T-1798334273167-a7d27783|S-1798334378702-e5f621e8|`$cw-task-loop T-1798334273167-a7d27783`|
+|D1|T-1798334273168-c29cfc76|S-1798334379374-0dfaa858|`$cw-task-loop T-1798334273168-c29cfc76`|
+
+优先并行 B5a 与 A3。B5b、B5c、B5d 独立，建议 Rust 大型构建错峰。D1 是规则 47 要求的独立技术债规划，只读运行。每张卡的审查和裁决由新的独立会话按原 ID 接续。
