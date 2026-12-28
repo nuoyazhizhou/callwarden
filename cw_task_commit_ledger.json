@@ -7687,5 +7687,21 @@
     "note": "基线 --check 首败保留；--emit-mcp/--emit-mapping 二次生成 SHA 幂等；顺序 --check/verify_route_matrix/pytest tests/test_category_source.py 全 rc=0，17 必需节点 JUnit 逐名一致全通过；树外 10 类负例全检出；不合并/不推送/不部署/不作共享刷新。",
     "recorded_by": "wb-exec-a8-9501a617",
     "recorded_at": "2026-12-28"
+  },
+  "t179845637193819aa1bad_4f1f8616": {
+    "task_id": "T-1798456371938-19aa1bad",
+    "step_id": "S-1798456464126-20410354",
+    "commit_id": "4f1f8616bef783e585fd0db5bdb65e2435aa59ac",
+    "base_commit": "69bddb3d002798b190b9f3e86394457f696e8a39",
+    "scope": "tests/test_mcp_tools_naming.py:test_mcp_audit_report_exists 按 ALT-B4-1 退役（缺件 skip + 裸子串断言），替换为三方源命名审计 test_mcp_naming_audit_three_way_consistency + 9 个内存参数化负例（复用 _parse_mcp_server/_extract_mcp_tools；AST↔TP-08M↔迁移矩阵逐名双向差集；task_handoff/tool_count/非空 inputSchema/total_tools；白名单外零改动）",
+    "status": "isolated_candidate_not_merged",
+    "candidate_tree": "C:/git_work/cw-b4a-iso/callwarden (branch alm/b4a-T-1798456371938-19aa1bad)",
+    "report_request_id": "req-b4a-19aa1bad-report-03ccfd159911",
+    "snapshot_id": "5677dd15ebd387a7",
+    "evidence_sha256": "aa66bafe810dedaf2b08d0c377aa80dfa525feacd9e8655cd29446fe07b1a663",
+    "evidence_path": "evidence/B4a/20261228-r1/manifest.json",
+    "note": "基线轮复现 9 passed+1 skipped（首败=唯一 skip 节点，JUnit+日志同版保留）；候选轮 19 passed 无 skip/xfail 且收集逐名一致；category 17 passed；verify_route_matrix 核对通过（names(T)==names(M)==mirror 258）；树外 9 类负例全检出且差异点明来源；不合并/不推送/不部署/不作共享刷新。",
+    "recorded_by": "wb-exec-b4a-19aa1bad-r1",
+    "recorded_at": "2026-12-28"
   }
 }
