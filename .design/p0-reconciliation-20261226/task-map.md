@@ -169,3 +169,7 @@ REQ-02 → B5e → T-1798383702661-bf92bff1 → AC-B5e → evidence/B5e/<run>/ma
 ## CT-06 上游状态快照
 
 B5b T-1798334273161-c2ec0ba7、B5f T-1798404583439-33b3a070 均为 closed/completed，三角色完成。B5e T-1798383702661-bf92bff1 旧四提交首败保留，禁止追加第五项或覆盖历史结果。B5g T-1798415526764-81e7bcdb 承接五提交范围，候选 727c312af82801a418fbb93f4ca5e8a6e52d0886，执行报告 3151/3151，首轮异常与重跑须一起核验。规划时已有审查 PASS，尚待独立终审。待正式通过后再由有权角色核 B5e 替代收口。此处仅记录依赖，未执行替代或下游放行。
+
+## CT-06 签发
+
+REQ-01 → A8 → T-1798435858671-9501a617 → AC-A8 → evidence/A8/<run>/manifest.json。冻结 65bb1ef784c4ca1002e671c4ba6125843a062ad7。步骤 S-1798435973814-5a7cb938，派工 A-35fc84df29f742d4f1ccc3eb，Executor queued，READY/CLAIM。回读见 a8-issued.json。与 B5g 独立，尚未验收。

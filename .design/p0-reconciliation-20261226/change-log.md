@@ -46,3 +46,5 @@ CT-05 冻结 2e8de83f2c67ea0139df74975d7dd7d285522dfb。CLI 创建 B5e，MCP 回
 Role Planner / RuntimeRole 内部设计 / Task T-1798435858671-9501a617 / Skill cw-planner-architect、requirements-cw、cw-task-loop / Allowed 规划、查重及签发 / Forbidden 代领、代审、改产品或部署 / Handoff 独立 Executor。
 
 两张指定上游 B5b、B5f 均已正式关闭。1979 张任务中已有 B5g 承接五提交验证，复用原单。逐项比对在途目标，没有同范围 A8。A4 已正式关闭，固定提交上 --check 具体报告 MCP 概览和映射表两处不一致。
+
+CT-06 冻结 65bb1ef784c4ca1002e671c4ba6125843a062ad7。CLI 创建 A8，MCP 回读绑定、步骤、角色模板、派工与治理状态。

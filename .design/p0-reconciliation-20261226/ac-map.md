@@ -11,7 +11,7 @@
 |REQ-01|A5|无|T-1798254669712-9c7367bc|AC-A5 已关单 PASS|evidence/A5/|
 |REQ-01|A6|无|T-1798254669713-d5f873e3|AC-A6 已关单 PASS|evidence/A6/|
 |REQ-01|A7|A6|T-1798280087759-9ebb7489|AC-A7 已关单|evidence/A7/|
-|REQ-01|A8|A4|T-1798435858671-9501a617 待签发|AC-A8 未验收|evidence/A8/|
+|REQ-01|A8|A4|T-1798435858671-9501a617|AC-A8 未验收|evidence/A8/|
 |REQ-01|A9|无（CT-04 静态）|T-1798381093958-59975bc3|AC-A9 未验收|evidence/A9/|
 |REQ-01|A9a|A4 + A9 + B6 + 变更单|待冻结|AC-A9a 未验收|evidence/A9a/|
 |REQ-01|A9b|A9a + 变更单|待冻结|AC-A9b 未验收|evidence/A9b/|
