@@ -12,7 +12,7 @@
 |REQ-01|A6|无|T-1798254669713-d5f873e3|AC-A6 已关单 PASS|evidence/A6/|
 |REQ-01|A7|A6|T-1798280087759-9ebb7489|AC-A7 已关单|evidence/A7/|
 |REQ-01|A8|A4|T-1798435858671-9501a617|AC-A8 已关单并合入|evidence/A8/|
-|REQ-01|A8R|A2 A3 A4 A8 合并点|T-1798456371906-5ea116e1 待签发|AC-A8R 未验收|evidence/A8R/|
+|REQ-01|A8R|A2 A3 A4 A8 合并点|T-1798456371906-5ea116e1|AC-A8R 未验收|evidence/A8R/|
 |REQ-01|A9|无（CT-04 静态）|T-1798381093958-59975bc3|AC-A9 取证关单，变更待批准|evidence/A9/|
 |REQ-01|A9a|A4 + A9 + B6 + 变更单|待冻结|AC-A9a 未验收|evidence/A9a/|
 |REQ-01|A9b|A9a + 变更单|待冻结|AC-A9b 未验收|evidence/A9b/|
@@ -25,7 +25,7 @@
 |REQ-02|B2|A1|T-1798280087756-f3a408af|AC-B2 已关单（整改已解决）|evidence/B2/|
 |REQ-02|B3|A1|T-1798280087757-895dbc3e|AC-B3 已关单|evidence/B3/|
 |REQ-02|B4|无（CT-04 历史）|T-1798381093990-377ace9d|AC-B4 调查关单，历史原件缺失|evidence/B4/|
-|REQ-02|B4a|B4 A4 A8|T-1798456371938-19aa1bad 待签发|AC-B4a 未验收|evidence/B4a/|
+|REQ-02|B4a|B4 A4 A8|T-1798456371938-19aa1bad|AC-B4a 未验收|evidence/B4a/|
 |REQ-02|B5|A5|T-1798280087729-f6feb98e|AC-B5 已关单（仅诊断）|evidence/B5/|
 |REQ-02|B5a|B5|T-1798334273140-ce92b12e|AC-B5a 已关单|evidence/B5a/|
 |REQ-02|B5b|B5|T-1798334273161-c2ec0ba7|AC-B5b 已关单|evidence/B5b/|

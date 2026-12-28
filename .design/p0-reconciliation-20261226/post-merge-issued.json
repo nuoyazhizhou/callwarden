@@ -1,0 +1,73 @@
+{
+  "frozen_revision": "b8263b7576ad103be4477ec6fbcfed92ddcb8ba5",
+  "source_sha256": "d8d09d19da0ff50170154f376d19ca1feaf0e796afe6203d4ffaf57db305cafa",
+  "merged_revision": "69bddb3d002798b190b9f3e86394457f696e8a39",
+  "issued": [
+    {
+      "task_id": "T-1798456371906-5ea116e1",
+      "step_id": "S-1798456462936-d9588e6c",
+      "assignment_id": "A-22d415e459e6c9b6be231fb7",
+      "workflow": "queued",
+      "authority": {
+        "workspace_id": 1,
+        "workspace_instance_id": "4baea3ff12c2ea5c",
+        "workspace_binding_id": "tb-T-1798456371906-5ea116e1-4baea3ff12c2ea5c",
+        "workspace_capture_id": "wc-4baea3ff12c2ea5c-3645518600",
+        "snapshot_id": null,
+        "source_event_watermark": 26070
+      },
+      "routing": {
+        "decision": "READY",
+        "action": "CLAIM",
+        "required_role": "executor",
+        "next_action": "claim_current_step",
+        "step_id": "S-1798456462936-d9588e6c"
+      },
+      "contract": {
+        "task_contract_id": "TC-T-1798456371906-5ea116e1",
+        "task_contract_revision": 1,
+        "task_contract_hash": "sha256:751cf3ebefe9642af63479adbbce6c37e38f952e04856cbefa73648cf922c805",
+        "role_contract_revision_id": "rcr-T-1798456371906-5ea116e1-executor-r1",
+        "role_contract_hash": "sha256:2e37da19ac4834693406ef618cd1c8e81ff76c8cb5e023bc20689baf9bed0ddf",
+        "role_contract_prompt_template_id": "cw.aprime.executor.startup.v5",
+        "role_contract_prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+        "identity_policy_status": "resolved"
+      },
+      "bundle_hash": "sha256:caf665a83693bd6f0be5d0c805c18c87df1dd9531af9c6106244623fffd8d3d8",
+      "generated_at": "2026-12-28T11:14:43Z"
+    },
+    {
+      "task_id": "T-1798456371938-19aa1bad",
+      "step_id": "S-1798456464126-20410354",
+      "assignment_id": "A-1d93bb0ec5c5a2c787c3026c",
+      "workflow": "queued",
+      "authority": {
+        "workspace_id": 1,
+        "workspace_instance_id": "4baea3ff12c2ea5c",
+        "workspace_binding_id": "tb-T-1798456371938-19aa1bad-4baea3ff12c2ea5c",
+        "workspace_capture_id": "wc-4baea3ff12c2ea5c-539876804",
+        "snapshot_id": null,
+        "source_event_watermark": 26070
+      },
+      "routing": {
+        "decision": "READY",
+        "action": "CLAIM",
+        "required_role": "executor",
+        "next_action": "claim_current_step",
+        "step_id": "S-1798456464126-20410354"
+      },
+      "contract": {
+        "task_contract_id": "TC-T-1798456371938-19aa1bad",
+        "task_contract_revision": 1,
+        "task_contract_hash": "sha256:a151af92f15933fca3595904605559bf65d3d59df33395917ac93e832c243e3d",
+        "role_contract_revision_id": "rcr-T-1798456371938-19aa1bad-executor-r1",
+        "role_contract_hash": "sha256:3c8bf55540142638740fcbebff587d4251596f55fc5206740d3dd9bf941cfbf4",
+        "role_contract_prompt_template_id": "cw.aprime.executor.startup.v5",
+        "role_contract_prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+        "identity_policy_status": "resolved"
+      },
+      "bundle_hash": "sha256:52a2b65facaecf7d9a02d0e03e96026ae78160613698c224c90b2b79f313e196",
+      "generated_at": "2026-12-28T11:14:51Z"
+    }
+  ]
+}

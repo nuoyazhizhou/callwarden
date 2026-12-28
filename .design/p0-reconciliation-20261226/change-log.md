@@ -54,3 +54,5 @@ CT-06 冻结 65bb1ef784c4ca1002e671c4ba6125843a062ad7。CLI 创建 A8，MCP 回�
 Role Planner / RuntimeRole 内部设计 / Task A8R T-1798456371906-5ea116e1、B4a T-1798456371938-19aa1bad / Skill cw-planner-architect、requirements-cw、cw-task-loop / Allowed 用户指定四项本地整合、规划与派工 / Forbidden 代领、代审、部署与推送 / Handoff 分别交独立 Executor。
 
 合并 69bddb3d002798b190b9f3e86394457f696e8a39 保留双亲，台账取两侧键值并集。试合并树与实交树一致。四项都已关闭。回归使用新运行目录，试合并结果仅供对照。查 1988 条任务及在途步骤，未发现同范围卡。B4 为历史只读取证，B4a 为新测试交付，B6 为后续跨套件验收。
+
+CT-07 冻结 b8263b7576ad103be4477ec6fbcfed92ddcb8ba5。CLI 已建两单，MCP 核实绑定、合同、步骤、角色、授权路径和派工状态。均已排队，尚未验收。
