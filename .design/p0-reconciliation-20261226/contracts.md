@@ -616,3 +616,35 @@ tokenslim run python scripts/verify_route_matrix.py
 tokenslim run python -m pytest tests/test_category_source.py -p no:cacheprovider --import-mode=importlib -v --junitxml=<out>/category.xml
 
 5) 树外 evidence/A8/<run>/manifest.json。保留输入与候选 SHA、命令、退出码、原始日志、集合、JUnit、非生成区对照、负例、幂等摘要及脱敏回执。交接核普通文件及 SHA256，独立审查与裁决绑定同版。
+
+## CT-07 · 2026-12-28 · 合入后回归与独立命名审计开发
+
+A8R 只读。B4a 仅授权开发和验证替代候选，规划侧采用 B4 审计建议 ALT-B4-1 作为本版验证目标，不追认 173/206 报告已存在。旧 AC 的缺证与旧测试首个 skip 原样保留。新旧 nodeid 差集、历史边界、验收有效性须在独立审查与裁决中明确；未认可前 B6 不放行。每项独立工作树、证据和派工，失败只停止本卡，保留首败，不改共享分支。精确输入见 post-merge-cards.json。
+
+### A8R · T-1798456371906-5ea116e1 · AC-A8R
+
+REQ-01 | must | A8R | blocked-by: T-1798280087754-6ccaffb7 A2 closed, T-1798334273160-d2dfba4f A3 closed, T-1798379995655-741a98ca A4 closed, T-1798435858671-9501a617 A8 closed
+
+1) 从规范仓合并提交 69bddb3d002798b190b9f3e86394457f696e8a39 建独立干净具名树，核 tree 467914eba46fd20bda70f1507a102e4b44e9f463，禁止浮动 HEAD 或复用并行候选。规范仓读 .design/p0-reconciliation-20261226/contracts.md、test-plan.md CT-07 A8R。只读回归，不改跟踪文件、不生成空提交。核双亲 84ad095b、041a806f 及五个差异路径。台账按 JSON 键值核父一 402 与父二 399、共有 398 且无值冲突、并集 403 无遗漏，四个交付文件 blob 均与父二一致。禁止复用合并前报告代替实跑。
+2) 用已核 A1 产物副本和全新 CW_A3_RUN_ROOT 实跑 24 个隔离采集节点、17 个分类节点，两套分开。--check 与路由验证均通过。核 258 个唯一工具、17 类、214/44/0、task_handoff 及 schema、非生成区说明。A4 正式 JSON 与其他交付文件前后哈希不变。
+3) 必测不得 skip/xfail/deselect。仅树外副本验证同数换名、台账漏键和同键异值可被检出。禁止覆盖历史运行根、共享 daemon 或静态冻结产物。若失败保留原始记录、按归属阻断，不改测试、不重跑刷绿。
+4) 先逐套 --collect-only 核完整必测集合，再对照 JUnit 与实际运行逐名相等、全过、rc=0。<out> 为本轮树外目录，二进制和隔离参数见 CT-07。不得混入 B4a。
+tokenslim run python scripts/gen_category_overview.py --check
+tokenslim run python scripts/verify_route_matrix.py
+tokenslim run python -m pytest tests/acceptance/inventory/mcp/test_mcp_tools.py --noconftest -p no:cacheprovider -v --junitxml=<out>/A3.xml
+tokenslim run python -m pytest tests/test_category_source.py --import-mode=importlib -p no:cacheprovider -v --junitxml=<out>/A8.xml
+5) 树外独立 evidence/A8R/<run>/manifest.json，含版本、命令、退出码、输入、首败、收集列表、JUnit、逐名结果与反例、脱敏回执和 SHA256。冻结后不可覆盖，后续回执另存。交接、独立审查与裁决同版核普通文件及摘要。禁止推送、部署、合并、共享刷新、修改历史证据或其他工作树。
+
+
+### B4a · T-1798456371938-19aa1bad · AC-B4a
+
+REQ-02 | must | B4a | blocked-by: T-1798381093990-377ace9d B4 closed, T-1798379995655-741a98ca A4 closed, T-1798435858671-9501a617 A8 closed
+
+1) 从规范仓合并提交 69bddb3d002798b190b9f3e86394457f696e8a39 建独立干净具名树，核 tree 467914eba46fd20bda70f1507a102e4b44e9f463，禁止浮动 HEAD 或复用并行候选。规范仓读 .design/p0-reconciliation-20261226/contracts.md、test-plan.md CT-07 B4a。仅改 tests/test_mcp_tools_naming.py。按 CT-07 ALT-B4-1 开发替代验收候选，旧测试名到新节点逐项映射。历史 173/206 原件缺失仍如实记录，禁止造旧报告、把当前清单当作历史证明或自动放行 B6。
+2) 复现旧版缺件 skip 与裸数字伪阳性。在单文件内用有实质断言的当前命名审计测试替换可选存在性检查。复用 _parse_mcp_server 和 _extract_mcp_tools 独立提取注册名，多源对照正式 TP-08M tools 与工具迁移矩阵，先验结构、类型和唯一性，再逐名双向比较；核 task_handoff、tool_count 与非空 inputSchema。保留其他九个节点与既有 RPC、分类和文档断言。
+3) 新增树外临时夹具或内存参数化用例，验证缺件、损坏、错误 card、重复/漏项、同数异名、无 schema、伪造总数和纯数字报告明确失败，输出具体差异。禁止 skip/xfail、降低既有门槛、用计数代替集合、读共享环境或依赖未跟踪原件。
+4) 分别在原版与候选收集运行整个命名文件，旧版记录 9+1 来源与 nodeid 迁移，候选全部通过无跳过。复跑分类测试与路由校验。<out> 按轮次替换，必须保留首败，独立复核前不得认定替代验收完成。
+tokenslim run python -m pytest tests/test_mcp_tools_naming.py --import-mode=importlib -p no:cacheprovider -v --junitxml=<out>/naming.xml
+tokenslim run python -m pytest tests/test_category_source.py --import-mode=importlib -p no:cacheprovider -v --junitxml=<out>/category.xml
+tokenslim run python scripts/verify_route_matrix.py
+5) 树外独立 evidence/B4a/<run>/manifest.json，含版本、命令、退出码、输入、首败、收集列表、JUnit、逐名结果与反例、脱敏回执和 SHA256。冻结后不可覆盖，后续回执另存。交接、独立审查与裁决同版核普通文件及摘要。禁止推送、部署、合并、共享刷新、修改历史证据或其他工作树。

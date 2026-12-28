@@ -64,3 +64,17 @@ sequenceDiagram
  Executor->>Reviewer: 交候选 SHA 和独立清单
  Reviewer->>Adjudicator: 同版通过后提交裁决
 ~~~
+
+## CT-07 · 2026-12-28 · 合入后回归与独立命名审计开发
+
+~~~mermaid
+sequenceDiagram
+  par A8R
+    Planner->>Regression: 合并点与两套必测集
+    Regression->>ReviewerR: 同版清单、日志与 JUnit
+  and B4a
+    Planner->>Developer: B4 调查与替代合同
+    Developer->>ReviewerD: 候选提交、迁移表和负例
+  end
+  Note over ReviewerR,ReviewerD: 各自审查与裁决，未通过不得放行下游
+~~~

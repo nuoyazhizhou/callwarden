@@ -48,3 +48,9 @@ Role Planner / RuntimeRole 内部设计 / Task T-1798435858671-9501a617 / Skill 
 两张指定上游 B5b、B5f 均已正式关闭。1979 张任务中已有 B5g 承接五提交验证，复用原单。逐项比对在途目标，没有同范围 A8。A4 已正式关闭，固定提交上 --check 具体报告 MCP 概览和映射表两处不一致。
 
 CT-06 冻结 65bb1ef784c4ca1002e671c4ba6125843a062ad7。CLI 创建 A8，MCP 回读绑定、步骤、角色模板、派工与治理状态。
+
+## CT-07 · 2026-12-28 · 合入后回归与独立命名审计开发
+
+Role Planner / RuntimeRole 内部设计 / Task A8R T-1798456371906-5ea116e1、B4a T-1798456371938-19aa1bad / Skill cw-planner-architect、requirements-cw、cw-task-loop / Allowed 用户指定四项本地整合、规划与派工 / Forbidden 代领、代审、部署与推送 / Handoff 分别交独立 Executor。
+
+合并 69bddb3d002798b190b9f3e86394457f696e8a39 保留双亲，台账取两侧键值并集。试合并树与实交树一致。四项都已关闭。回归使用新运行目录，试合并结果仅供对照。查 1988 条任务及在途步骤，未发现同范围卡。B4 为历史只读取证，B4a 为新测试交付，B6 为后续跨套件验收。

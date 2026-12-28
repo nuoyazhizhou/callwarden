@@ -1,0 +1,31 @@
+{
+  "commit": "69bddb3d002798b190b9f3e86394457f696e8a39",
+  "tree": "467914eba46fd20bda70f1507a102e4b44e9f463",
+  "parents": [
+    "84ad095b370284a1d23df99ec2f1524d9ce2cb2f",
+    "041a806f4dc1a20313cf39ceec918e0561a41c89"
+  ],
+  "sha256_checkout": {
+    "docs/mcp_tools.md": "2e1031278e46883710e385ef5c4b47b1df94417a4bfcf572199e9797b3c5e37b",
+    "docs/testing/manifests/mcp/mcp_tools.json": "541c669c393230e65e91668e4331f692997fdb3359d5835c2dd0a83bf3d8d96a",
+    "tests/acceptance/inventory/mcp/extract_mcp_tools.py": "b258e92a479606b28a3a1de5b1f9e896ad948474f7f2222ec8c0433328a5e65b",
+    "tests/acceptance/inventory/mcp/test_mcp_tools.py": "2bca94a20e53abdb50d4e73199f599f6814568fcc24dfa99451efc6c5a6b3636",
+    "cw_task_commit_ledger.json": "5abe67e435cf29ce66867db1a508209a8e09639719c4d0702055b566a8298f26"
+  },
+  "ledger": {
+    "left": 402,
+    "right": 399,
+    "common": 398,
+    "union": 403
+  },
+  "preflight": "C:/Users/wanpi/cw-evidence/T-1798435858671-9501a617/merge-check-1798455657974/result.json",
+  "upstream": {
+    "A2": "T-1798280087754-6ccaffb7",
+    "A3": "T-1798334273160-d2dfba4f",
+    "A4": "T-1798379995655-741a98ca",
+    "A8": "T-1798435858671-9501a617",
+    "B4": "T-1798381093990-377ace9d"
+  },
+  "prior_audit": "evidence/B4/20261227-r1/manifest.json",
+  "prior_sha256": "48046cdc2422b697e7f7a66032f25190c2ba4e9313fb194497491598ce06c47e"
+}

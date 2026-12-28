@@ -66,3 +66,9 @@ AC-B5e 的执行顺序如下。
 ## CT-06 · REQ-01 · A8 · 2026-12-27
 
 先收集 tests/test_category_source.py 的全部 nodeid，再按 contracts.md CT-06 逐条运行。区分基线预期差异和候选结果。分别核生成区、文档摘要与交接说明；同版 --check、路由、分类测试和独立反例检查全部通过才能提交。核 A4 的 258 个唯一名称与工具类别、映射表及路由集合，按结构核对，历史日期原样保留。保存 JUnit、输入与输出哈希、实跑集合、首败及树外副本负例，交接清单见 AC-A8。
+
+## CT-07 · 2026-12-28 · 合入后回归与独立命名审计开发
+
+**AC-A8R**　先核 post-merge-inputs.json 的 commit、tree、双亲、五个文件和台账并集，按 Git blob 验版本；工作树 SHA 受行尾影响，差异须解释。保留 CRLF，git -c core.whitespace=cr-at-eol diff --check 通过 tokenslim run 执行并记录默认检查的差异。独立具名树及 CW_A3_RUN_ROOT 均不得在规范工作区、共享构建区、生产 HOME 或旧证据目录。禁止裸跑使用默认旧路径。隔离 HOME、CALLWARDEN_HOME、端点、证书、缓存及 DB。只读来源 C:/git_work/cw-a4-iso/callwarden/rust_ext/target/release/cw-daemon.exe，经核 56653312 字节、SHA256 2ee78746d809fc6c82991874d15005fc65b3627624bc1fb2e1570ed23341d57f，复制到本轮树 rust_ext/target/release 后重核。来源缺失可核同摘要 A1 产物，禁止切换共享 daemon。两套 pytest 先 --collect-only，按完整节点保存，不接受仅显示计数的输出。按合同分别运行并解析 JUnit，24+17 全部通过且注册、类别、文档逐项相符。独立比较生成区内容，严禁在原版执行 emit。原验收与本轮证据分开。
+
+**AC-B4a**　先在基线独立树复现缺件和裸数字伪阳性。候选仅改命名测试文件，原九个其他节点不得减少或弱化。新审计验证 mcp-tools/v1、TP-08M、合法 tools 条目、无重复、非空 inputSchema、tool_count 及矩阵 total_tools，按实际源枚举核三方名称。使用临时副本或内存参数化负例，单独证明结构完整但同数换名也失败，失败须点明来源与差异。缺失或无效的当前清单必须失败，禁止依赖本地 .mcp_audit.md 的存在或把当前计数冒充旧事实。记录替代前后 nodeid，收集全量、JUnit 逐项一致，无跳过、漏跑或预期失败。基线与候选分轮，Tester 不写测试。审查通过后仍须按同版正式裁决。

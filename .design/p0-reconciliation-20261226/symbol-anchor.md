@@ -67,3 +67,8 @@ get_status 的图谱来源 legacy。get_file_symbols 返回结果与代码对照
 ## CT-06 · REQ-01 · A8 · 2026-12-27
 
 docs/mcp_tools.md 的 MCP 工具参考。server/tools/_categories.py 的 TOOL_CATEGORIES、TOOL_CLI_MAPPING 经 scripts/gen_category_overview.py 的 build_mcp_overview、build_mapping_doc 和 build_cli_only_doc 写入三段。main 首个 emit 分支即返回。task_handoff 注册参数、路由及语义以 A4 的 tools 和同版实现为准。
+
+## CT-07 · 2026-12-28 · 合入后回归与独立命名审计开发
+
+- A8R 复用 tests/acceptance/inventory/mcp/test_mcp_tools.py 的 a3_run、extract_mcp_tools.py、tests/test_category_source.py、scripts/gen_category_overview.py 和 scripts/verify_route_matrix.py。合并点固定，禁止更新正式清单。
+- B4a 定位 tests/test_mcp_tools_naming.py 的 test_mcp_audit_report_exists、_parse_mcp_server、_extract_mcp_tools。以独立 AST 注册集合、TP-08M 的 tools[].name 和 deliverables/software-company/tool_migration_matrix.json 的 tools[].name 双向比对。合并点 AST 与正式 JSON 各 258 个，差集为空。

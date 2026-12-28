@@ -173,3 +173,9 @@ B5b T-1798334273161-c2ec0ba7、B5f T-1798404583439-33b3a070 均为 closed/comple
 ## CT-06 签发
 
 REQ-01 → A8 → T-1798435858671-9501a617 → AC-A8 → evidence/A8/<run>/manifest.json。冻结 65bb1ef784c4ca1002e671c4ba6125843a062ad7。步骤 S-1798435973814-5a7cb938，派工 A-35fc84df29f742d4f1ccc3eb，Executor queued，READY/CLAIM。回读见 a8-issued.json。与 B5g 独立，尚未验收。
+
+## CT-07 · 2026-12-28 · 合入后回归与独立命名审计开发
+
+A2 6ac75ece → A3 2e5df947 → A4 ef5d8c7d → A8 0044f84f 与台账 041a806f 已合入本地 master，合并点 69bddb3d002798b190b9f3e86394457f696e8a39，树 467914eba46fd20bda70f1507a102e4b44e9f463。原 master 84ad095b。仅五路径变更，台账 402 + 399 − 398 = 403。保留旧条目及其记录时刻的状态，实际整合结果在此追加。输入及摘要见 post-merge-inputs.json。
+
+A8R 和 B4a 同时从该合并点独立开树。后续规划提交仅作治理资料，不能把浮动 HEAD 当作回归版。A8R 失败先定位原版问题；B4a 独立评估，合入前需复核冲突，不能把新测试计入旧版结果。
