@@ -1,13 +1,13 @@
 # MCP 工具参考
 
-Call Warden 通过 MCP（Model Context Protocol）Server 暴露 257 个工具，供 AI Agent 通过标准协议调用。本文档按功能分组列出全部工具、关键参数和返回值格式。
+Call Warden 通过 MCP（Model Context Protocol）Server 暴露 258 个工具，供 AI Agent 通过标准协议调用。本文档按功能分组列出全部工具、关键参数和返回值格式。
 
-> **HTTP 路由状态（2026-09-29 文档-实现审计后刷新，权威核对：`scripts/verify_route_matrix.py` 三向一致，exit 0）**：
-> 257 个公开工具的调用链为 **257/257 工具壳 route_rpc → HTTP → rust daemon**，HTTP fail-closed
+> **HTTP 路由状态（2026-09-29 文档-实现审计后刷新；2026-12-27 A4/A8 按真实 stdio 258 工具清单与矩阵重核，权威核对：`scripts/verify_route_matrix.py` 三向一致，exit 0）**：
+> 258 个公开工具的调用链为 **258/258 工具壳 route_rpc → HTTP → rust daemon**，HTTP fail-closed
 > 仅对未知方法生效。当前 backend（`deliverables/software-company/tool_migration_matrix.json`，
 > `gen_route_matrix.py --report` 实测）：
-> **rust_native 201 / task_rpc 43 / python_compat 0**。HTTP 模式下：
-> - 257 个方法（rust_native 214 + task_rpc 43）全部走 Rust daemon dispatch 原生执行（无 Python 业务逻辑）；
+> **rust_native 214 / task_rpc 44 / python_compat 0**。HTTP 模式下：
+> - 258 个方法（rust_native 214 + task_rpc 44）全部走 Rust daemon dispatch 原生执行（无 Python 业务逻辑）；
 > - `python_compat` 已清零：`http_server.rs` 的 `COMPAT_ROUTE_WHITELIST` 与
 >   `compat_registry.py RUST_COMPAT_ROUTE` 均为 0，H3 compat worker 迁移承接卡
 >   T-1787293451688-c14b1e44 已分期清零完毕；
@@ -33,7 +33,7 @@ cw server --transport sse    # SSE 模式
 
 ## 按 17 大功能分类
 
-Call Warden 通过 MCP Server 暴露 257 个工具，按功能聚合为 17 个主分类（[1]-[12] 与 CLI 主分类对齐；[13]-[17] 为构建上下文感知 / 协同 / 依赖图 / Assignment-Lease / Identity 能力域，CLI 侧亦有同构分类）。各分类的详细工具说明见下方按功能分组的章节；CLI↔MCP 命名映射见 [CLI↔MCP 命名映射对照表](#climcp-命名映射对照表c8-step-6)。分类真相源为 `server/tools/_categories.py`（`TOOL_CATEGORIES`），下表由 `scripts/gen_category_overview.py --emit-mcp` 生成，勿手工编辑标记块内内容。
+Call Warden 通过 MCP Server 暴露 258 个工具，按功能聚合为 17 个主分类（[1]-[12] 与 CLI 主分类对齐；[13]-[17] 为构建上下文感知 / 协同 / 依赖图 / Assignment-Lease / Identity 能力域，CLI 侧亦有同构分类）。各分类的详细工具说明见下方按功能分组的章节；CLI↔MCP 命名映射见 [CLI↔MCP 命名映射对照表](#climcp-命名映射对照表c8-step-6)。分类真相源为 `server/tools/_categories.py`（`TOOL_CATEGORIES`），下表由 `scripts/gen_category_overview.py --emit-mcp` 生成，勿手工编辑标记块内内容。
 
 ### 概览表
 
@@ -45,7 +45,7 @@ Call Warden 通过 MCP Server 暴露 257 个工具，按功能聚合为 17 个�
 | 2 | **Query & Search** | 24 | 符号 / 文件 / 语义搜索 / 摘要 / RAG / Token 账本 | Query & Search |
 | 3 | **Call Chain Analysis** | 14 | 调用链 / 拓扑 / 循环 / 孤儿 / 模块图 / 热力图 / 调用差异 | Call Chain Analysis |
 | 4 | **Code Health & Metrics** | 12 | 度量 / 健康检查 / 演化 / 热点 / 流失 / 缺陷关联 | Code Health & Metrics |
-| 5 | **Task Orchestration** | 39 | 任务 CRUD / 审批 / 质量门禁 / 符号归因 / capture-diff / 后台 job / 任务-提交关联 / assignment / role prompt / remediation / step 解决 | Task Orchestration |
+| 5 | **Task Orchestration** | 40 | 任务 CRUD / 审批 / 质量门禁 / 符号归因 / capture-diff / 后台 job / 任务-提交关联 / assignment / role prompt / remediation / step 解决 | Task Orchestration |
 | 6 | **Agent Rule Memory** | 11 | 候选 / 审核 / 生效 / 同步 / 提取 / 清理 / 种子 | Agent Rule Memory |
 | 7 | **Audit & Bootstrap** | 11 | 审计链 / 密钥轮换 / 自举 / 检查门禁 / 安全护栏 | Audit & Bootstrap |
 | 8 | **Git Integration** | 6 | git 历史 / commit / 变更 / 统计 / 符号历史 / 快照对比 | Git Integration |
@@ -58,11 +58,11 @@ Call Warden 通过 MCP Server 暴露 257 个工具，按功能聚合为 17 个�
 | 15 | **依赖图与环检测** | 10 | 依赖边 / 接口提供者 / 环检测 / 版本校验 / 工件身份 | 依赖图与环检测 |
 | 16 | **Assignment 与 Lease** | 8 | lease 获取 / 续租 / 释放 / assignment 创建撤销 | Assignment 与 Lease |
 | 17 | **Identity 与 Attestation** | 7 | 动作身份 / 会话隔离 / attestation 撤销 / 注册 | Identity 与 Attestation |
-| **合计** | | **257** | | |
+| **合计** | | **258** | | |
 
 <!-- END:generated-overview -->
 
-> **注**：合计 257 与注册的 MCP 工具数一致（257 个工具全部归入 17 个主分类，无遗漏；权威核对 `scripts/gen_route_matrix.py --report`）。[1]-[17] 与 CLI 21 主分类中的 [1]-[17] 同构对齐（分类 key 一致，见 `cli/categories.py` 与 `server/tools/_categories.py`）；CLI 的 [18]-[21]（Migration Rollback / Daemon 运维 / 安装与初始化 / 盲评实验）为 CLI 独有运维面，无 MCP 对应分类。
+> **注**：合计 258 与注册的 MCP 工具数一致（258 个工具全部归入 17 个主分类，无遗漏；权威核对 `scripts/gen_route_matrix.py --report`，A4 清单 `docs/testing/manifests/mcp/mcp_tools.json` 同为 258 个唯一名称）。[1]-[17] 与 CLI 21 主分类中的 [1]-[17] 同构对齐（分类 key 一致，见 `cli/categories.py` 与 `server/tools/_categories.py`）；CLI 的 [18]-[21]（Migration Rollback / Daemon 运维 / 安装与初始化 / 盲评实验）为 CLI 独有运维面，无 MCP 对应分类。
 
 ## 场景 → MCP 工具索引（按 8 类能力维度）
 
@@ -610,6 +610,65 @@ Call Warden 通过 MCP Server 暴露 257 个工具，按功能聚合为 17 个�
 - **拒绝场景**：
   - 父任务（有子任务）手动 close：`{error, reason: "parent_task_must_cascade", subtask_count}`
   - 状态不是 applied：`{error, reason: "invalid_status"}`
+
+### `task_handoff`
+结构化交接（REQ15-GOVHANDOFF-R6）：MCP 写入口同构透传 daemon RPC `task.handoff`
+（`server/tools/tools_task.py::task_handoff` → `PROTECTED_MUTATION`），落入 append-only 治理账本
+`handoff_structured` 事件，不做本地补写；错误码与 daemon 一致。
+
+- **参数**（与 `task.handoff` 逐字段同构）：
+  - 必填：`task_id: str`, `from_role: str`, `outcome: str`, `next_role: str`,
+    `next_action: str`, `reason: str`, `independence_requirement: str`, `request_id: str`
+  - 可选/条件必填：`step_id: Optional[str] = None`（显式 `None` 透传 JSON `null`，
+    用于 task-level `reviewer_blocked` 与 stepless 任务的 `reviewer_pass` /
+    `adjudicator_accepted` / `adjudicator_returned`；其余 outcome 必须绑定非空步骤）、
+    `report_request_id: str = ""`, `evidence_path: str = ""`, `evidence_hash: str = ""`,
+    `identity: Any = None`（P3 结构化身份 JSON 字符串或对象，含
+    `{agent_id, agent_instance_id, session_id, model_id, role}`）、
+    `lease_token: str = ""`, `fencing_counter: int = 0`（真实 active lease 凭证，
+    仅在进程内存持有并透传，禁止持久化或复制到文档/证据）
+- **结果**：`dict` — `{task_id, status, event_id, request_id, remediation_step_id,
+  replayed, completed_assignment_ids, assignment_id}`；
+  `reviewer_blocked` / `adjudicator_returned` 在同一事务内原子追加 provenance-bound
+  `fix_defect` 整改步骤并返回其 `remediation_step_id`，同时把主任务置回 `in_progress`；
+  以同 `request_id` 重放返回已持久化原回执（`replayed=true`），异载荷拒绝。
+- **已实现路由三元组**（`from_role → next_role / independence_requirement`，daemon 逐字校验）：
+  - `executor_ready_for_review`: executor → reviewer / required
+  - `executor_blocked_to_user`: executor → user / not_applicable
+  - `reviewer_pass`: reviewer → adjudicator / required
+  - `reviewer_blocked`: reviewer → executor / not_required
+  - `adjudicator_accepted`: adjudicator → complete / not_applicable
+  - `adjudicator_returned`: adjudicator → executor / not_required
+  - `planner_governance_v1` 未声明前，设计态 outcome（`executor_replan_requested` /
+    `planner_ready_for_execution` / `planner_replan_required`）返回 `E_HANDOFF_OUTCOME_INVALID`。
+- **失败边界（fail-closed）**：
+  - 结构/路由/身份：缺结构化文本或 `step_id` → `E_HANDOFF_STRUCTURED_REQUIRED`；
+    未知 outcome → `E_HANDOFF_OUTCOME_INVALID`；`step_id=null` 用于不允许的 outcome →
+    `E_HANDOFF_STEP_REQUIRED`；路由三元组不符 → `E_HANDOFF_ROUTE_INVALID`；
+    `from_role` 与 `identity.role` 不符 → `E_HANDOFF_ROLE_IDENTITY_MISMATCH`；
+    缺 identity → `E_IDENTITY_REQUIRED`；注册 instance 与 `agent_instance_id` 不符 →
+    `E_IDENTITY_INSTANCE_MISMATCH`。
+  - 租约/fencing：缺凭证 → `E_LEASE_REQUIRED`；token/holder/过期/fencing 不符 →
+    `E_LEASE_TOKEN_MISMATCH` / `E_LEASE_HOLDER_MISMATCH` / `E_LEASE_EXPIRED` /
+    `E_LEASE_FENCING_STALE`。
+  - 证据与来源 provenance：缺 report → `E_HANDOFF_REPORT_NOT_FOUND`；证据缺失或来源不匹 →
+    `E_HANDOFF_REPORT_EVIDENCE_MISSING` / `E_HANDOFF_REPORT_PROVENANCE_MISMATCH`；
+    缺 review 状态 → `E_HANDOFF_REVIEW_STATE_REQUIRED`；缺 verdict 或来源不匹/身份不符 →
+    `E_HANDOFF_VERDICT_REQUIRED` / `E_HANDOFF_VERDICT_PROVENANCE_MISMATCH` /
+    `E_HANDOFF_VERDICT_PROVENANCE_INVALID` / `E_HANDOFF_VERDICT_IDENTITY_MISMATCH`；
+    整改来源步骤或 verdict 绑定非法 → `E_REMEDIATION_SOURCE_STEP_INVALID` /
+    `E_REMEDIATION_VERDICT_REQUIRED` / `E_REMEDIATION_REVIEW_PROVENANCE_REQUIRED` /
+    `E_REMEDIATION_REVIEW_PROVENANCE_MISMATCH` / `E_REMEDIATION_REVIEW_PROVENANCE_INVALID` /
+    `E_REMEDIATION_VERDICT_STEP_MISMATCH`。
+- **CLI 等价命令与映射**：`cw task handoff <task_id> --from-role ... --outcome ...
+  --next-role ... --next-action ... --reason ... --independence-requirement ...
+  --request-id ... --step-id ... --report-request-id ... --evidence-path ...
+  --evidence-hash ... --agent-id ... --agent-instance-id ... --session-id ...
+  --model-id ... --role ... --lease-token ... --fencing-counter ...`；
+  `TOOL_CLI_MAPPING["task_handoff"] = ("task handoff", "结构化交接")`，
+  归属概览表与映射表 `[5] Task Orchestration`。
+- **Workspace 解析**：MCP 经 daemon 权威路由直连 `task.handoff`，由 daemon 按 task_id
+  的不可变 workspace binding 定位任务，不依赖 CLI cwd 的 workspace 解析。
 
 ### `task_list`
 列出任务。
@@ -2094,7 +2153,7 @@ pip install tree-sitter tree-sitter-languages fastmcp
 
 ## CLI↔MCP 命名映射对照表（C8 Step #6）
 
-> 本表为 **257 个 MCP 工具的全量 CLI 入口映射**（每工具一行，`—` 表示 MCP 专属、无 CLI 入口），
+> 本表为 **258 个 MCP 工具的全量 CLI 入口映射**（每工具一行，`—` 表示 MCP 专属、无 CLI 入口），
 > 按 17 大类分组（与上方概览表同构）。数据源 `server/tools/_categories.py` 的
 > `TOOL_CLI_MAPPING`（单一真相源），由 `scripts/gen_category_overview.py --emit-mapping`
 > 生成，marker 区间请勿手改；映射的机器校验（顶层命令 + 子命令级存在性）见
@@ -2222,6 +2281,7 @@ pip install tree-sitter tree-sitter-languages fastmcp
 | `cw task rollback` | `task_rollback` | 回滚任务 |
 | `cw task apply` | `task_apply` | 审核通过 |
 | `cw task close` | `task_close` | 关闭任务 |
+| `cw task handoff` | `task_handoff` | 结构化交接 |
 | `cw task capture-diff` | `task_capture_diff` | 捕获改动 |
 | `cw task list` | `task_list` | 列出任务 |
 | `cw task show` | `task_status` | 任务详情 |
@@ -2250,7 +2310,7 @@ pip install tree-sitter tree-sitter-languages fastmcp
 | — | `task_gate_reject` | MCP 专属，无 CLI 入口 |
 | — | `task_retry_from` | MCP 专属，无 CLI 入口 |
 
-<!-- [5]: 39 工具（24 有 CLI 对应 / 15 MCP 专属） -->
+<!-- [5]: 40 工具（25 有 CLI 对应 / 15 MCP 专属） -->
 
 ### [6] Agent Rule Memory
 
@@ -2534,10 +2594,10 @@ pip install tree-sitter tree-sitter-languages fastmcp
 
 ### L10. MCP 工具优化方向：优化组合查询路径而非扩面
 
-**讨论结论**：243 个工具已够用，应优化组合查询路径而非继续扩功能面。
+**讨论结论（历史记录，非当前注册数）**：243 个工具已够用，应优化组合查询路径而非继续扩功能面。
 
-1. **当前状态盘点**：
-   - 工具数：243（含构建上下文感知、metrics 监控、协同/身份/依赖查询与写工具 + 若干跨分类工具）
+1. **当时状态盘点（历史基线）**：
+   - 工具数：243（含构建上下文感知、metrics 监控、协同/身份/依赖查询与写工具 + 若干跨分类工具；当前真实注册数为 258，不含本讨论新增的治理交接工具，见文首声明与概览表）
    - 17 主分类已覆盖所有 Agent 常见任务场景
    - 已实现的"组合工具"：`compare_snapshots` / `diff_callers` / `diff_callees` / `get_clone_aware_impact` / `get_defect_correlation` / `get_symbol_issues`（聚合 Semgrep + Guardrail findings）
 
@@ -2570,9 +2630,9 @@ pip install tree-sitter tree-sitter-languages fastmcp
 > `deliverables/software-company/tool_migration_matrix.json` 单一真相源维护
 > （项目：cw-rust-client-convergence）。
 
-- **自描述接口**：daemon 提供 `GET /v1/meta/tools`，返回 257 工具
+- **自描述接口**：daemon 提供 `GET /v1/meta/tools`，返回 258 工具
   `{name, module, target_backend, rpc_method, op_class, batch, status}`。
-- **一致性门禁**：`scripts/verify_route_matrix.py`（257/257 机器核对）、
+- **一致性门禁**：`scripts/verify_route_matrix.py`（258/258 机器核对）、
   `scripts/check_client_purity.py`（Python 薄壳 0 业务 SQL）。
 - **协议**：`docs/design/rust-client-convergence-protocol.md`。
 - **迁移指南**：`docs/design/cw-rust-client-convergence-migration-guide.md`。
