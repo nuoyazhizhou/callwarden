@@ -7671,5 +7671,21 @@
     "note": "两轮全新树外根各完整 A3 24/24 全绿；A2 原件 TP-08M-A2 固定哈希 8f6fa010；路由校验 0 错；6 类树外变异与提取器负例全检出且原件不变；不合并/不推送/不部署/不作共享刷新。",
     "recorded_by": "wb-exec-a4-741a98ca",
     "recorded_at": "2026-12-27"
+  },
+  "t17984358586719501a617_0044f84f": {
+    "task_id": "T-1798435858671-9501a617",
+    "step_id": "S-1798435973814-5a7cb938",
+    "commit_id": "0044f84f3339d3ea8c124adcac92b328e61daabc",
+    "base_commit": "ef5d8c7dc11cba76602a23f14491b6600b7b02c1",
+    "scope": "docs/mcp_tools.md:MCP工具参考 fix A8 公开工具概览、CLI 映射及 task_handoff 说明对账（三段生成区 258/17/214/44/0 与非生成区当前声明及 task_handoff 参数/结果/失败边界/CLI 映射；白名单外零生产改动）",
+    "status": "isolated_candidate_not_merged",
+    "candidate_tree": "C:/git_work/cw-a8-iso/callwarden (branch alm/a8-T-1798435858671-9501a617)",
+    "report_request_id": "req-a8-9501a617-step-report",
+    "snapshot_id": "5677dd15ebd387a7",
+    "evidence_sha256": "b10ba250016218f47871d058690dd35d137e50454269713535868e9c3d94a47c",
+    "evidence_path": "evidence/A8/20261228-r1/manifest.json",
+    "note": "基线 --check 首败保留；--emit-mcp/--emit-mapping 二次生成 SHA 幂等；顺序 --check/verify_route_matrix/pytest tests/test_category_source.py 全 rc=0，17 必需节点 JUnit 逐名一致全通过；树外 10 类负例全检出；不合并/不推送/不部署/不作共享刷新。",
+    "recorded_by": "wb-exec-a8-9501a617",
+    "recorded_at": "2026-12-28"
   }
 }
