@@ -192,3 +192,12 @@ A8R 和 B4a 同时从该合并点独立开树。后续规划提交仅作治理�
 ## CT-08 · 2026-12-28 · 步骤绑定回归和复测集预检
 
 B4a T-1798456371938-19aa1bad 已 closed/completed，PASS V-3e16ab7bd8b389c1c14148fa。候选 4f1f8616 仅改命名测试，尚未合入。候选与 Tester 命名分别 19/19、分类 17/17；复核命名 19/19。保留审查注意事项：26 个登记摘要中 24 个当前一致，holder.log 属动态日志，30_build_manifest.txt 构建时回写；先编辑后 claim 的顺序偏差已记录。后续必须先 claim，不得覆盖冻结证据。旧历史报告仍不可认证。两条新卡输入互不依赖，分别使用 next-wave.json 固定版本。
+
+## CT-08 签发
+
+冻结 ab02c48a9cba51fcc8fc572724c4b66abb6839ac，两单独立派工，回读见 next-wave-issued.json。Rust 基线 aaaa673e，Python 预检基线 4f1f8616。
+
+|卡片|任务|步骤|派工|签发时路由|
+|---|---|---|---|---|
+|B5a-T|T-1798472673246-eda140a2|S-1798472804653-b3960d80|A-d33e4c9cd2cf6d1fa2dc3c22|READY/CLAIM|
+|B6-P|T-1798472673248-e0d39df1|S-1798472805578-eab0bba8|A-0c1d9c517ed79991fc1f30b0|READY/CLAIM|

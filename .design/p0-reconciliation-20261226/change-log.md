@@ -62,3 +62,5 @@ CT-07 冻结 b8263b7576ad103be4477ec6fbcfed92ddcb8ba5。CLI 已建两单，MCP �
 Role Planner / RuntimeRole 内部设计 / Task B5a-T T-1798472673246-eda140a2、B6-P T-1798472673248-e0d39df1 / Skill cw-planner-architect、requirements-cw、cw-task-loop / Allowed 逐卡核实、规划、建单 / Forbidden 代执行、审查、裁决、合入或发布 / Handoff 独立 Executor。
 
 查 1990 条任务及在途步骤。B5a 仅改生产逻辑，F1 要求后续补常驻测试；B6-P 限定只读选集，不替代 B6。A8R、B5g 仍待裁决，B5e 首败保留，均沿用原卡。
+
+CT-08 冻结 ab02c48a9cba51fcc8fc572724c4b66abb6839ac。两单已由 CLI 创建，已核对 daemon 工作区、合同、步骤、派工和路由。均已排队，未验收。
