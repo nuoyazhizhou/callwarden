@@ -1,0 +1,15 @@
+{
+  "inputs": {
+    "C:/Users/wanpi/.codex/visualizations/2026/12/26/01a2b01f-d32c-7843-883b-e8cfc17898ba/select.txt": "a873b581a98eb2cb9a7776eefeb531b10d160103c63f3a0ae8fae0b48fff0513",
+    "C:/Users/wanpi/.codex/visualizations/2026/12/26/01a2b01f-d32c-7843-883b-e8cfc17898ba/current.xml": "5dd8ed9e1620613125860cd229621ee854c64da36906cf151606ce4a3a9a4e9e",
+    "evidence/B4a/20261228-r1/manifest.json": "aa66bafe810dedaf2b08d0c377aa80dfa525feacd9e8655cd29446fe07b1a663",
+    "evidence/B5a/20261226-r1-review/manifest.json": "00783f2cd7cbe918471906acea7fd3f5ba4978b3226f4d24ee90a8c55ed679f0",
+    "evidence-archive/T-1798224762221-d28a77dc/v1/evidence/T-1798224762221-d28a77dc/step3-verify-ac.md": "c4afccea0545ff93f998abc1952996d7288cbf103f4d86f798dee0c864932e93"
+  },
+  "source_tasks": {
+    "B4a": "T-1798456371938-19aa1bad",
+    "B5a": "T-1798334273140-ce92b12e",
+    "F401": "T-1798224762221-d28a77dc"
+  },
+  "registry_check_count": 1990
+}

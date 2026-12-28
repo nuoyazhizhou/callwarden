@@ -56,3 +56,9 @@ Role Planner / RuntimeRole 内部设计 / Task A8R T-1798456371906-5ea116e1、B4
 合并 69bddb3d002798b190b9f3e86394457f696e8a39 保留双亲，台账取两侧键值并集。试合并树与实交树一致。四项都已关闭。回归使用新运行目录，试合并结果仅供对照。查 1988 条任务及在途步骤，未发现同范围卡。B4 为历史只读取证，B4a 为新测试交付，B6 为后续跨套件验收。
 
 CT-07 冻结 b8263b7576ad103be4477ec6fbcfed92ddcb8ba5。CLI 已建两单，MCP 核实绑定、合同、步骤、角色、授权路径和派工状态。均已排队，尚未验收。
+
+## CT-08 · 2026-12-28 · 步骤绑定回归和复测集预检
+
+Role Planner / RuntimeRole 内部设计 / Task B5a-T T-1798472673246-eda140a2、B6-P T-1798472673248-e0d39df1 / Skill cw-planner-architect、requirements-cw、cw-task-loop / Allowed 逐卡核实、规划、建单 / Forbidden 代执行、审查、裁决、合入或发布 / Handoff 独立 Executor。
+
+查 1990 条任务及在途步骤。B5a 仅改生产逻辑，F1 要求后续补常驻测试；B6-P 限定只读选集，不替代 B6。A8R、B5g 仍待裁决，B5e 首败保留，均沿用原卡。

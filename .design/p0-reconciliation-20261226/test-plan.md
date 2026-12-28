@@ -72,3 +72,11 @@ AC-B5e 的执行顺序如下。
 **AC-A8R**　先核 post-merge-inputs.json 的 commit、tree、双亲、五个文件和台账并集，按 Git blob 验版本；工作树 SHA 受行尾影响，差异须解释。保留 CRLF，git -c core.whitespace=cr-at-eol diff --check 通过 tokenslim run 执行并记录默认检查的差异。独立具名树及 CW_A3_RUN_ROOT 均不得在规范工作区、共享构建区、生产 HOME 或旧证据目录。禁止裸跑使用默认旧路径。隔离 HOME、CALLWARDEN_HOME、端点、证书、缓存及 DB。只读来源 C:/git_work/cw-a4-iso/callwarden/rust_ext/target/release/cw-daemon.exe，经核 56653312 字节、SHA256 2ee78746d809fc6c82991874d15005fc65b3627624bc1fb2e1570ed23341d57f，复制到本轮树 rust_ext/target/release 后重核。来源缺失可核同摘要 A1 产物，禁止切换共享 daemon。两套 pytest 先 --collect-only，按完整节点保存，不接受仅显示计数的输出。按合同分别运行并解析 JUnit，24+17 全部通过且注册、类别、文档逐项相符。独立比较生成区内容，严禁在原版执行 emit。原验收与本轮证据分开。
 
 **AC-B4a**　先在基线独立树复现缺件和裸数字伪阳性。候选仅改命名测试文件，原九个其他节点不得减少或弱化。新审计验证 mcp-tools/v1、TP-08M、合法 tools 条目、无重复、非空 inputSchema、tool_count 及矩阵 total_tools，按实际源枚举核三方名称。使用临时副本或内存参数化负例，单独证明结构完整但同数换名也失败，失败须点明来源与差异。缺失或无效的当前清单必须失败，禁止依赖本地 .mcp_audit.md 的存在或把当前计数冒充旧事实。记录替代前后 nodeid，收集全量、JUnit 逐项一致，无跳过、漏跑或预期失败。基线与候选分轮，Tester 不写测试。审查通过后仍须按同版正式裁决。
+
+## CT-08 · 2026-12-28 · 步骤绑定回归和复测集预检
+
+**AC-B5a-T**　在规范仓核 aaaa673e 单父 020d8a49，分别建树外具名分支。新增测试仅在已修复候选提交，修复前对照仅用同一测试改动的临时副本。不得修改生产逻辑。先复核 B5a F1 及 evidence/B5a/20261226-r1/scripts 下 40_daemon_roundtrip.py、42_zerodrift_probe.py 的证据语义，不运行历史写入驱动。逐个拒绝场景使用隔离夹具核 before/after，明确 error code、无事件追加及无状态漂移。正例含重放，按完整名称收集与执行并留 JUnit，缺测、非预期失败或忽略均阻断。正反对照版本和目标目录分开，不靠其他四修复才能通过。
+
+**AC-B6-P**　以 C:/Users/wanpi/.codex/visualizations/2026/12/26/01a2b01f-d32c-7843-883b-e8cfc17898ba/select.txt、current.xml 与本文件起始集核对 21 个文件、345 条记录，旧 JUnit 不能反推的参数单列。以相同 Python/pytest 版本对照原版 69bddb3d 与候选 4f1f8616 命名测试清单。按本文件起始集显式展开 21 路径，另列 frozen、TP-08M、变更触发集及 F401。各批次隔离 HOME、registry、DB 和端点，禁止共享运行时和裸跑 TP-08M。只重收集不跑完整套件，不打开任何动态脚本写权限。
+
+F401 任务 T-1798224762221-d28a77dc 的步骤记载 11 文件、101+4，旧 B6 合同记 110，必须按版本、路径、实际 nodeid 和原始来源核对，不按数字补造。记录来源不可得、交集、去重、历史 skip 对应的环境准备和替代路径。required.json 至少含文件、nodeid、版本、归属、必测理由、单批命令及前置。delta.json 列增删、迁移、重复和不可判定项。可复现的缺口清单可作为诊断交付，不能宣称正式 B6 已通过。

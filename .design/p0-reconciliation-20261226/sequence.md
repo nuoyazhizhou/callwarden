@@ -78,3 +78,16 @@ sequenceDiagram
   end
   Note over ReviewerR,ReviewerD: 各自审查与裁决，未通过不得放行下游
 ~~~
+
+## CT-08 · 2026-12-28 · 步骤绑定回归和复测集预检
+
+~~~mermaid
+sequenceDiagram
+  par B5a-T
+    Planner->>ExecutorT: 固定 Rust 已修复版本
+    ExecutorT->>ReviewerT: 单文件测试与双版本结果
+  and B6-P
+    Planner->>ExecutorP: 命名审计候选与原始清单
+    ExecutorP->>ReviewerP: 必测集合与差异
+  end
+~~~

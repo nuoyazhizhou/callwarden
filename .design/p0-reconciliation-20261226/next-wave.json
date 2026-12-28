@@ -1,0 +1,215 @@
+{
+  "state": "frozen_input_only",
+  "workspace": {
+    "registry_workspace_id": 36,
+    "registry_instance_id": "4baea3ff12c2ea5c",
+    "registry_owner_uid": 4294967295,
+    "task_db_workspace_id": 1,
+    "task_db_instance_id": "4baea3ff12c2ea5c",
+    "has_authority_capture": true,
+    "client_view_root": "c:/git_work/callwarden",
+    "status": "active"
+  },
+  "cards": [
+    {
+      "plan_id": "B5a-T",
+      "scope_key": "REQ-02/CT08/B5a-T/rust_ext/src/daemon/task_collab_tests.rs",
+      "task_id": "T-1798472673246-eda140a2",
+      "title": "rust_ext/src/daemon/task_collab_tests.rs:handoff_step_guard test B5a-T 补齐 adjudicator_accepted 步骤归属及零写入回归",
+      "description": "REQ-02 | must | B5a-T | blocked-by: T-1798334273140-ce92b12e (B5a closed)\n以 aaaa673e33e80383813d67f85badda0cc9864914（tree eeb5bd47b67fcc70007740d538265b40fcd50163）建独立干净具名树，规范仓读 .design/p0-reconciliation-20261226/contracts.md 和 test-plan.md CT-08。禁止复用其他工作树、浮动 HEAD 或改共享分支。\n承接 B5a Reviewer F1。仅在 task_collab_tests.rs 追加独立内联测试模块 handoff_step_guard，复用现有测试支持与隔离临时库。禁止改生产逻辑、其他模块、Cargo、锁文件、既有断言及超线 governance 文件。本卡验证已关单 B5a 候选，不以 master 或 B5g 替代。\n经真实 handle_task_handoff 路径，在其余前置均合法时验证有步骤任务传 null、不存在步骤、其他任务真实步骤，无步骤任务传非空，均精确返回 E_HANDOFF_STEP_REQUIRED。每个拒绝比对前后任务、步骤、交接事件、派工完成和整改记录不变。正例覆盖有步骤合法步骤和无步骤 null，成功重放零增量。\n禁止靠缺失权限、租约、verdict 或输入字段伪造负例，禁止只检查错误字符串或源文本。保留原 adjudicator_returned 错配语义。仅在隔离临时副本把新增测试移植到修复前 020d8a49，实证原缺陷与修复版行为差异，编译失败不算复现。\n固定 Rust 1.96.0、--locked，独占空 target、HOME、端点、DB。先列出全名，核新增用例及所有既有 stepless 关联节点，再同版运行。必测全过无漏项、重复或 ignored，机器生成 JUnit，保留首败。\n禁止主干合入、推送、部署、全量刷新、共享库写入及改历史证据。",
+      "steps": [
+        {
+          "action": "test",
+          "target_file": "rust_ext/src/daemon/task_collab_tests.rs",
+          "target_symbol": "handoff_step_guard",
+          "check_items": "1) 以 aaaa673e33e80383813d67f85badda0cc9864914（tree eeb5bd47b67fcc70007740d538265b40fcd50163）建独立干净具名树，规范仓读 .design/p0-reconciliation-20261226/contracts.md 和 test-plan.md CT-08。禁止复用其他工作树、浮动 HEAD 或改共享分支。承接 B5a Reviewer F1。仅在 task_collab_tests.rs 追加独立内联测试模块 handoff_step_guard，复用现有测试支持与隔离临时库。禁止改生产逻辑、其他模块、Cargo、锁文件、既有断言及超线 governance 文件。本卡验证已关单 B5a 候选，不以 master 或 B5g 替代。\n2) 经真实 handle_task_handoff 路径，在其余前置均合法时验证有步骤任务传 null、不存在步骤、其他任务真实步骤，无步骤任务传非空，均精确返回 E_HANDOFF_STEP_REQUIRED。每个拒绝比对前后任务、步骤、交接事件、派工完成和整改记录不变。正例覆盖有步骤合法步骤和无步骤 null，成功重放零增量。\n3) 禁止靠缺失权限、租约、verdict 或输入字段伪造负例，禁止只检查错误字符串或源文本。保留原 adjudicator_returned 错配语义。仅在隔离临时副本把新增测试移植到修复前 020d8a49，实证原缺陷与修复版行为差异，编译失败不算复现。\n4) 固定 Rust 1.96.0、--locked，独占空 target、HOME、端点、DB。先列出全名，核新增用例及所有既有 stepless 关联节点，再同版运行。必测全过无漏项、重复或 ignored，机器生成 JUnit，保留首败。\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib -- --list\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib daemon::task_collab::tests::handoff_step_guard::\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib test_task_handoff_stepless\n5) 树外独占 evidence/B5a-T/<run>/manifest.json。先 claim 再写入。记录版本、输入 SHA、命令、退出码、收集与结果集合、原始日志、负例及脱敏回执，文件关闭后冻结。排除动态日志与后续回执，冻结后禁止覆盖。独立审查、验收、裁决核同版文件和 SHA256。禁止主干合入、推送、部署、全量刷新、共享库写入及改历史证据。"
+        }
+      ],
+      "allowed_edit_scope": [
+        "rust_ext/src/daemon/task_collab_tests.rs"
+      ],
+      "acceptance": "AC-B5a-T",
+      "envelope": {
+        "contract_id": "TC-T-1798472673246-eda140a2",
+        "revision": 1,
+        "profile": "code_change",
+        "identity_policy": "legacy_identity_v1",
+        "objective": "rust_ext/src/daemon/task_collab_tests.rs:handoff_step_guard test B5a-T 补齐 adjudicator_accepted 步骤归属及零写入回归。承接 B5a Reviewer F1。仅在 task_collab_tests.rs 追加独立内联测试模块 handoff_step_guard，复用现有测试支持与隔离临时库。禁止改生产逻辑、其他模块、Cargo、锁文件、既有断言及超线 governance 文件。本卡验证已关单 B5a 候选，不以 master 或 B5g 替代。",
+        "source_provenance": ".design/p0-reconciliation-20261226/contracts.md CT-08 B5a-T | REQ-02 | AC-B5a-T | base aaaa673e33e80383813d67f85badda0cc9864914",
+        "interfaces": [
+          "rust_ext/src/daemon/task_collab_tests.rs / handoff_step_guard"
+        ],
+        "allowed_edit_scope": [
+          "rust_ext/src/daemon/task_collab_tests.rs"
+        ],
+        "acceptance_clauses": [
+          "1) 以 aaaa673e33e80383813d67f85badda0cc9864914（tree eeb5bd47b67fcc70007740d538265b40fcd50163）建独立干净具名树，规范仓读 .design/p0-reconciliation-20261226/contracts.md 和 test-plan.md CT-08。禁止复用其他工作树、浮动 HEAD 或改共享分支。承接 B5a Reviewer F1。仅在 task_collab_tests.rs 追加独立内联测试模块 handoff_step_guard，复用现有测试支持与隔离临时库。禁止改生产逻辑、其他模块、Cargo、锁文件、既有断言及超线 governance 文件。本卡验证已关单 B5a 候选，不以 master 或 B5g 替代。",
+          "2) 经真实 handle_task_handoff 路径，在其余前置均合法时验证有步骤任务传 null、不存在步骤、其他任务真实步骤，无步骤任务传非空，均精确返回 E_HANDOFF_STEP_REQUIRED。每个拒绝比对前后任务、步骤、交接事件、派工完成和整改记录不变。正例覆盖有步骤合法步骤和无步骤 null，成功重放零增量。",
+          "3) 禁止靠缺失权限、租约、verdict 或输入字段伪造负例，禁止只检查错误字符串或源文本。保留原 adjudicator_returned 错配语义。仅在隔离临时副本把新增测试移植到修复前 020d8a49，实证原缺陷与修复版行为差异，编译失败不算复现。",
+          "4) 固定 Rust 1.96.0、--locked，独占空 target、HOME、端点、DB。先列出全名，核新增用例及所有既有 stepless 关联节点，再同版运行。必测全过无漏项、重复或 ignored，机器生成 JUnit，保留首败。\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib -- --list\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib daemon::task_collab::tests::handoff_step_guard::\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib test_task_handoff_stepless",
+          "5) 树外独占 evidence/B5a-T/<run>/manifest.json。先 claim 再写入。记录版本、输入 SHA、命令、退出码、收集与结果集合、原始日志、负例及脱敏回执，文件关闭后冻结。排除动态日志与后续回执，冻结后禁止覆盖。独立审查、验收、裁决核同版文件和 SHA256。禁止主干合入、推送、部署、全量刷新、共享库写入及改历史证据。"
+        ],
+        "risks": [
+          "禁止靠缺失权限、租约、verdict 或输入字段伪造负例，禁止只检查错误字符串或源文本。保留原 adjudicator_returned 错配语义。仅在隔离临时副本把新增测试移植到修复前 020d8a49，实证原缺陷与修复版行为差异，编译失败不算复现。"
+        ],
+        "rollback": [
+          "停止本轮，保留隔离候选、日志与首败，撤回仅限本卡候选，不回退其他提交。"
+        ],
+        "dependencies": [
+          "code baseline aaaa673e33e80383813d67f85badda0cc9864914",
+          "T-1798334273140-ce92b12e (B5a closed)"
+        ],
+        "step_mapping": [
+          "1. test rust_ext/src/daemon/task_collab_tests.rs → AC-B5a-T"
+        ],
+        "handoff": {
+          "independence_requirement": "required",
+          "from": "executor",
+          "to": "reviewer"
+        }
+      },
+      "roles": [
+        {
+          "role": "executor",
+          "skill_id": "cw-executor-senior-engineer",
+          "skill_version": "1",
+          "prompt_template_id": "cw.aprime.executor.startup.v5",
+          "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+          "allowed_paths": "rust_ext/src/daemon/task_collab_tests.rs",
+          "forbidden_paths": "禁止代审、代裁、apply、close 和修改白名单外文件。禁止主干合入、推送、部署、全量刷新、共享库写入及改历史证据。",
+          "commands": "task.claim; task.report; task.handoff; tokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib -- --list\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib daemon::task_collab::tests::handoff_step_guard::\ntokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib test_task_handoff_stepless",
+          "acceptance_checks": "AC-B5a-T。承接 B5a Reviewer F1。仅在 task_collab_tests.rs 追加独立内联测试模块 handoff_step_guard，复用现有测试支持与隔离临时库。禁止改生产逻辑、其他模块、Cargo、锁文件、既有断言及超线 governance 文件。本卡验证已关单 B5a 候选，不以 master 或 B5g 替代。经真实 handle_task_handoff 路径，在其余前置均合法时验证有步骤任务传 null、不存在步骤、其他任务真实步骤，无步骤任务传非空，均精确返回 E_HANDOFF_STEP_REQUIRED。每个拒绝比对前后任务、步骤、交接事件、派工完成和整改记录不变。正例覆盖有步骤合法步骤和无步骤 null，成功重放零增量。禁止靠缺失权限、租约、verdict 或输入字段伪造负例，禁止只检查错误字符串或源文本。保留原 adjudicator_returned 错配语义。仅在隔离临时副本把新增测试移植到修复前 020d8a49，实证原缺陷与修复版行为差异，编译失败不算复现。固定 Rust 1.96.0、--locked，独占空 target、HOME、端点、DB。先列出全名，核新增用例及所有既有 stepless 关联节点，再同版运行。必测全过无漏项、重复或 ignored，机器生成 JUnit，保留首败。",
+          "required_evidence": "树外独占 evidence/B5a-T/<run>/manifest.json。先 claim 再写入。记录版本、输入 SHA、命令、退出码、收集与结果集合、原始日志、负例及脱敏回执，文件关闭后冻结。排除动态日志与后续回执，冻结后禁止覆盖。独立审查、验收、裁决核同版文件和 SHA256。",
+          "handoff_to": "reviewer",
+          "independence": "required"
+        },
+        {
+          "role": "reviewer",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.reviewer.startup.v5",
+          "prompt_hash": "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3",
+          "allowed_paths": "只读固定候选与本卡证据",
+          "forbidden_paths": "禁止代码写入、apply、close 或代执行。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; verdict.submit; task.handoff",
+          "acceptance_checks": "AC-B5a-T。承接 B5a Reviewer F1。仅在 task_collab_tests.rs 追加独立内联测试模块 handoff_step_guard，复用现有测试支持与隔离临时库。禁止改生产逻辑、其他模块、Cargo、锁文件、既有断言及超线 governance 文件。本卡验证已关单 B5a 候选，不以 master 或 B5g 替代。经真实 handle_task_handoff 路径，在其余前置均合法时验证有步骤任务传 null、不存在步骤、其他任务真实步骤，无步骤任务传非空，均精确返回 E_HANDOFF_STEP_REQUIRED。每个拒绝比对前后任务、步骤、交接事件、派工完成和整改记录不变。正例覆盖有步骤合法步骤和无步骤 null，成功重放零增量。禁止靠缺失权限、租约、verdict 或输入字段伪造负例，禁止只检查错误字符串或源文本。保留原 adjudicator_returned 错配语义。仅在隔离临时副本把新增测试移植到修复前 020d8a49，实证原缺陷与修复版行为差异，编译失败不算复现。固定 Rust 1.96.0、--locked，独占空 target、HOME、端点、DB。先列出全名，核新增用例及所有既有 stepless 关联节点，再同版运行。必测全过无漏项、重复或 ignored，机器生成 JUnit，保留首败。",
+          "required_evidence": "树外独占 evidence/B5a-T/<run>/manifest.json。先 claim 再写入。记录版本、输入 SHA、命令、退出码、收集与结果集合、原始日志、负例及脱敏回执，文件关闭后冻结。排除动态日志与后续回执，冻结后禁止覆盖。独立审查、验收、裁决核同版文件和 SHA256。",
+          "handoff_to": "adjudicator",
+          "independence": "required"
+        },
+        {
+          "role": "adjudicator",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.adjudicator.startup.v5",
+          "prompt_hash": "sha256:88ea86e22230c01cc1a25c185e352ba5eeb3149e01ba21235c24ccde869de288",
+          "allowed_paths": "只读同版证据与本卡受保护终审",
+          "forbidden_paths": "禁止代码写入、代执行或代审。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; task.handoff; task.apply; task.close",
+          "acceptance_checks": "AC-B5a-T。承接 B5a Reviewer F1。仅在 task_collab_tests.rs 追加独立内联测试模块 handoff_step_guard，复用现有测试支持与隔离临时库。禁止改生产逻辑、其他模块、Cargo、锁文件、既有断言及超线 governance 文件。本卡验证已关单 B5a 候选，不以 master 或 B5g 替代。经真实 handle_task_handoff 路径，在其余前置均合法时验证有步骤任务传 null、不存在步骤、其他任务真实步骤，无步骤任务传非空，均精确返回 E_HANDOFF_STEP_REQUIRED。每个拒绝比对前后任务、步骤、交接事件、派工完成和整改记录不变。正例覆盖有步骤合法步骤和无步骤 null，成功重放零增量。禁止靠缺失权限、租约、verdict 或输入字段伪造负例，禁止只检查错误字符串或源文本。保留原 adjudicator_returned 错配语义。仅在隔离临时副本把新增测试移植到修复前 020d8a49，实证原缺陷与修复版行为差异，编译失败不算复现。固定 Rust 1.96.0、--locked，独占空 target、HOME、端点、DB。先列出全名，核新增用例及所有既有 stepless 关联节点，再同版运行。必测全过无漏项、重复或 ignored，机器生成 JUnit，保留首败。",
+          "required_evidence": "树外独占 evidence/B5a-T/<run>/manifest.json。先 claim 再写入。记录版本、输入 SHA、命令、退出码、收集与结果集合、原始日志、负例及脱敏回执，文件关闭后冻结。排除动态日志与后续回执，冻结后禁止覆盖。独立审查、验收、裁决核同版文件和 SHA256。",
+          "handoff_to": "complete",
+          "independence": "required"
+        }
+      ]
+    },
+    {
+      "plan_id": "B6-P",
+      "scope_key": "REQ-02/CT08/B6-P/tests/test_http_compat_read_cutover.py",
+      "task_id": "T-1798472673248-e0d39df1",
+      "title": "tests/test_http_compat_read_cutover.py:TestToolsRouteViaThinShell audit B6-P 统一复测前逐名核对 Python 范围和历史计数",
+      "description": "REQ-02 | must | B6-P | blocked-by: T-1798456371938-19aa1bad (B4a closed)\n以 4f1f8616bef783e585fd0db5bdb65e2435aa59ac（tree 933fdd40763726cef28e34367902efd2d4c90772）建独立干净具名树，规范仓读 .design/p0-reconciliation-20261226/contracts.md 和 test-plan.md CT-08。禁止复用其他工作树、浮动 HEAD 或改共享分支。\n只读预检。以 B4a 已关闭候选为 Python 采集输入，来源 C:/git_work/cw-b4a-iso/callwarden。基线 69bddb3d，差异仅 tests/test_mcp_tools_naming.py。仅交可复用的 B6 选择清单、差异和阻塞报告，禁止改代码、启动共享 daemon、执行 B6 全量验收或放行下游。\n依 test-plan.md 起始 21 文件和旧 345 例 JUnit 逐名重收集。单列 TP-08M、frozen、F401 关联集，核历史 110 说法与原卡 101+4 的版本和来源，列实际重叠和去重后全集。对照 B4a 保留 9、退役 1、新增正式审计 1 和负例 9，记录每一增删改名、选择理由、所需二进制和隔离参数。\n以树外清单副本证明同数换名、重复、漏收集、空集和缺来源可检出。不得用文件行数冒充节点数，禁止把历史缺件当通过、杜撰 110 例或复用旧结果。无法复原的集合逐一标缺证并保留为 B6 阻塞。\n先核旧证据摘要，再 --collect-only 收集完整 nodeid。提交机器可读 required.json、delta.json、批次命令和来源摘要，给出失败与未核范围。最终组合版本须重新收集，预检不等于 B6 通过。<files> 按 CT-08 展开。\n禁止主干合入、推送、部署、全量刷新、共享库写入及改历史证据。",
+      "steps": [
+        {
+          "action": "audit",
+          "target_file": "tests/test_http_compat_read_cutover.py",
+          "target_symbol": "TestToolsRouteViaThinShell",
+          "check_items": "1) 以 4f1f8616bef783e585fd0db5bdb65e2435aa59ac（tree 933fdd40763726cef28e34367902efd2d4c90772）建独立干净具名树，规范仓读 .design/p0-reconciliation-20261226/contracts.md 和 test-plan.md CT-08。禁止复用其他工作树、浮动 HEAD 或改共享分支。只读预检。以 B4a 已关闭候选为 Python 采集输入，来源 C:/git_work/cw-b4a-iso/callwarden。基线 69bddb3d，差异仅 tests/test_mcp_tools_naming.py。仅交可复用的 B6 选择清单、差异和阻塞报告，禁止改代码、启动共享 daemon、执行 B6 全量验收或放行下游。\n2) 依 test-plan.md 起始 21 文件和旧 345 例 JUnit 逐名重收集。单列 TP-08M、frozen、F401 关联集，核历史 110 说法与原卡 101+4 的版本和来源，列实际重叠和去重后全集。对照 B4a 保留 9、退役 1、新增正式审计 1 和负例 9，记录每一增删改名、选择理由、所需二进制和隔离参数。\n3) 以树外清单副本证明同数换名、重复、漏收集、空集和缺来源可检出。不得用文件行数冒充节点数，禁止把历史缺件当通过、杜撰 110 例或复用旧结果。无法复原的集合逐一标缺证并保留为 B6 阻塞。\n4) 先核旧证据摘要，再 --collect-only 收集完整 nodeid。提交机器可读 required.json、delta.json、批次命令和来源摘要，给出失败与未核范围。最终组合版本须重新收集，预检不等于 B6 通过。<files> 按 CT-08 展开。\ntokenslim run python -m pytest --collect-only -vv --import-mode=importlib -p no:cacheprovider <files>\ntokenslim run python -m pytest --collect-only -vv --noconftest -p no:cacheprovider tests/acceptance/inventory/mcp/test_mcp_tools.py\n5) 树外独占 evidence/B6-P/<run>/manifest.json。先 claim 再写入。记录版本、输入 SHA、命令、退出码、收集与结果集合、原始日志、负例及脱敏回执，文件关闭后冻结。排除动态日志与后续回执，冻结后禁止覆盖。独立审查、验收、裁决核同版文件和 SHA256。禁止主干合入、推送、部署、全量刷新、共享库写入及改历史证据。"
+        }
+      ],
+      "allowed_edit_scope": [],
+      "acceptance": "AC-B6-P",
+      "envelope": {
+        "contract_id": "TC-T-1798472673248-e0d39df1",
+        "revision": 1,
+        "profile": "review",
+        "identity_policy": "legacy_identity_v1",
+        "objective": "tests/test_http_compat_read_cutover.py:TestToolsRouteViaThinShell audit B6-P 统一复测前逐名核对 Python 范围和历史计数。只读预检。以 B4a 已关闭候选为 Python 采集输入，来源 C:/git_work/cw-b4a-iso/callwarden。基线 69bddb3d，差异仅 tests/test_mcp_tools_naming.py。仅交可复用的 B6 选择清单、差异和阻塞报告，禁止改代码、启动共享 daemon、执行 B6 全量验收或放行下游。",
+        "source_provenance": ".design/p0-reconciliation-20261226/contracts.md CT-08 B6-P | REQ-02 | AC-B6-P | base 4f1f8616bef783e585fd0db5bdb65e2435aa59ac",
+        "interfaces": [
+          "tests/test_http_compat_read_cutover.py / TestToolsRouteViaThinShell"
+        ],
+        "allowed_edit_scope": [],
+        "acceptance_clauses": [
+          "1) 以 4f1f8616bef783e585fd0db5bdb65e2435aa59ac（tree 933fdd40763726cef28e34367902efd2d4c90772）建独立干净具名树，规范仓读 .design/p0-reconciliation-20261226/contracts.md 和 test-plan.md CT-08。禁止复用其他工作树、浮动 HEAD 或改共享分支。只读预检。以 B4a 已关闭候选为 Python 采集输入，来源 C:/git_work/cw-b4a-iso/callwarden。基线 69bddb3d，差异仅 tests/test_mcp_tools_naming.py。仅交可复用的 B6 选择清单、差异和阻塞报告，禁止改代码、启动共享 daemon、执行 B6 全量验收或放行下游。",
+          "2) 依 test-plan.md 起始 21 文件和旧 345 例 JUnit 逐名重收集。单列 TP-08M、frozen、F401 关联集，核历史 110 说法与原卡 101+4 的版本和来源，列实际重叠和去重后全集。对照 B4a 保留 9、退役 1、新增正式审计 1 和负例 9，记录每一增删改名、选择理由、所需二进制和隔离参数。",
+          "3) 以树外清单副本证明同数换名、重复、漏收集、空集和缺来源可检出。不得用文件行数冒充节点数，禁止把历史缺件当通过、杜撰 110 例或复用旧结果。无法复原的集合逐一标缺证并保留为 B6 阻塞。",
+          "4) 先核旧证据摘要，再 --collect-only 收集完整 nodeid。提交机器可读 required.json、delta.json、批次命令和来源摘要，给出失败与未核范围。最终组合版本须重新收集，预检不等于 B6 通过。<files> 按 CT-08 展开。\ntokenslim run python -m pytest --collect-only -vv --import-mode=importlib -p no:cacheprovider <files>\ntokenslim run python -m pytest --collect-only -vv --noconftest -p no:cacheprovider tests/acceptance/inventory/mcp/test_mcp_tools.py",
+          "5) 树外独占 evidence/B6-P/<run>/manifest.json。先 claim 再写入。记录版本、输入 SHA、命令、退出码、收集与结果集合、原始日志、负例及脱敏回执，文件关闭后冻结。排除动态日志与后续回执，冻结后禁止覆盖。独立审查、验收、裁决核同版文件和 SHA256。禁止主干合入、推送、部署、全量刷新、共享库写入及改历史证据。"
+        ],
+        "risks": [
+          "以树外清单副本证明同数换名、重复、漏收集、空集和缺来源可检出。不得用文件行数冒充节点数，禁止把历史缺件当通过、杜撰 110 例或复用旧结果。无法复原的集合逐一标缺证并保留为 B6 阻塞。"
+        ],
+        "rollback": [
+          "停止本轮，保留隔离候选、日志与首败，撤回仅限本卡候选，不回退其他提交。"
+        ],
+        "dependencies": [
+          "code baseline 4f1f8616bef783e585fd0db5bdb65e2435aa59ac",
+          "T-1798456371938-19aa1bad (B4a closed)"
+        ],
+        "step_mapping": [
+          "1. audit tests/test_http_compat_read_cutover.py → AC-B6-P"
+        ],
+        "handoff": {
+          "independence_requirement": "required",
+          "from": "executor",
+          "to": "reviewer"
+        }
+      },
+      "roles": [
+        {
+          "role": "executor",
+          "skill_id": "cw-executor-senior-engineer",
+          "skill_version": "1",
+          "prompt_template_id": "cw.aprime.executor.startup.v5",
+          "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+          "allowed_paths": "仅只读候选和授权历史证据，树外独立存证",
+          "forbidden_paths": "禁止代审、代裁、apply、close 和修改白名单外文件。禁止主干合入、推送、部署、全量刷新、共享库写入及改历史证据。",
+          "commands": "task.claim; task.report; task.handoff; tokenslim run python -m pytest --collect-only -vv --import-mode=importlib -p no:cacheprovider <files>\ntokenslim run python -m pytest --collect-only -vv --noconftest -p no:cacheprovider tests/acceptance/inventory/mcp/test_mcp_tools.py",
+          "acceptance_checks": "AC-B6-P。只读预检。以 B4a 已关闭候选为 Python 采集输入，来源 C:/git_work/cw-b4a-iso/callwarden。基线 69bddb3d，差异仅 tests/test_mcp_tools_naming.py。仅交可复用的 B6 选择清单、差异和阻塞报告，禁止改代码、启动共享 daemon、执行 B6 全量验收或放行下游。依 test-plan.md 起始 21 文件和旧 345 例 JUnit 逐名重收集。单列 TP-08M、frozen、F401 关联集，核历史 110 说法与原卡 101+4 的版本和来源，列实际重叠和去重后全集。对照 B4a 保留 9、退役 1、新增正式审计 1 和负例 9，记录每一增删改名、选择理由、所需二进制和隔离参数。以树外清单副本证明同数换名、重复、漏收集、空集和缺来源可检出。不得用文件行数冒充节点数，禁止把历史缺件当通过、杜撰 110 例或复用旧结果。无法复原的集合逐一标缺证并保留为 B6 阻塞。先核旧证据摘要，再 --collect-only 收集完整 nodeid。提交机器可读 required.json、delta.json、批次命令和来源摘要，给出失败与未核范围。最终组合版本须重新收集，预检不等于 B6 通过。<files> 按 CT-08 展开。",
+          "required_evidence": "树外独占 evidence/B6-P/<run>/manifest.json。先 claim 再写入。记录版本、输入 SHA、命令、退出码、收集与结果集合、原始日志、负例及脱敏回执，文件关闭后冻结。排除动态日志与后续回执，冻结后禁止覆盖。独立审查、验收、裁决核同版文件和 SHA256。",
+          "handoff_to": "reviewer",
+          "independence": "required"
+        },
+        {
+          "role": "reviewer",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.reviewer.startup.v5",
+          "prompt_hash": "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3",
+          "allowed_paths": "只读固定候选与本卡证据",
+          "forbidden_paths": "禁止代码写入、apply、close 或代执行。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; verdict.submit; task.handoff",
+          "acceptance_checks": "AC-B6-P。只读预检。以 B4a 已关闭候选为 Python 采集输入，来源 C:/git_work/cw-b4a-iso/callwarden。基线 69bddb3d，差异仅 tests/test_mcp_tools_naming.py。仅交可复用的 B6 选择清单、差异和阻塞报告，禁止改代码、启动共享 daemon、执行 B6 全量验收或放行下游。依 test-plan.md 起始 21 文件和旧 345 例 JUnit 逐名重收集。单列 TP-08M、frozen、F401 关联集，核历史 110 说法与原卡 101+4 的版本和来源，列实际重叠和去重后全集。对照 B4a 保留 9、退役 1、新增正式审计 1 和负例 9，记录每一增删改名、选择理由、所需二进制和隔离参数。以树外清单副本证明同数换名、重复、漏收集、空集和缺来源可检出。不得用文件行数冒充节点数，禁止把历史缺件当通过、杜撰 110 例或复用旧结果。无法复原的集合逐一标缺证并保留为 B6 阻塞。先核旧证据摘要，再 --collect-only 收集完整 nodeid。提交机器可读 required.json、delta.json、批次命令和来源摘要，给出失败与未核范围。最终组合版本须重新收集，预检不等于 B6 通过。<files> 按 CT-08 展开。",
+          "required_evidence": "树外独占 evidence/B6-P/<run>/manifest.json。先 claim 再写入。记录版本、输入 SHA、命令、退出码、收集与结果集合、原始日志、负例及脱敏回执，文件关闭后冻结。排除动态日志与后续回执，冻结后禁止覆盖。独立审查、验收、裁决核同版文件和 SHA256。",
+          "handoff_to": "adjudicator",
+          "independence": "required"
+        },
+        {
+          "role": "adjudicator",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.adjudicator.startup.v5",
+          "prompt_hash": "sha256:88ea86e22230c01cc1a25c185e352ba5eeb3149e01ba21235c24ccde869de288",
+          "allowed_paths": "只读同版证据与本卡受保护终审",
+          "forbidden_paths": "禁止代码写入、代执行或代审。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; task.handoff; task.apply; task.close",
+          "acceptance_checks": "AC-B6-P。只读预检。以 B4a 已关闭候选为 Python 采集输入，来源 C:/git_work/cw-b4a-iso/callwarden。基线 69bddb3d，差异仅 tests/test_mcp_tools_naming.py。仅交可复用的 B6 选择清单、差异和阻塞报告，禁止改代码、启动共享 daemon、执行 B6 全量验收或放行下游。依 test-plan.md 起始 21 文件和旧 345 例 JUnit 逐名重收集。单列 TP-08M、frozen、F401 关联集，核历史 110 说法与原卡 101+4 的版本和来源，列实际重叠和去重后全集。对照 B4a 保留 9、退役 1、新增正式审计 1 和负例 9，记录每一增删改名、选择理由、所需二进制和隔离参数。以树外清单副本证明同数换名、重复、漏收集、空集和缺来源可检出。不得用文件行数冒充节点数，禁止把历史缺件当通过、杜撰 110 例或复用旧结果。无法复原的集合逐一标缺证并保留为 B6 阻塞。先核旧证据摘要，再 --collect-only 收集完整 nodeid。提交机器可读 required.json、delta.json、批次命令和来源摘要，给出失败与未核范围。最终组合版本须重新收集，预检不等于 B6 通过。<files> 按 CT-08 展开。",
+          "required_evidence": "树外独占 evidence/B6-P/<run>/manifest.json。先 claim 再写入。记录版本、输入 SHA、命令、退出码、收集与结果集合、原始日志、负例及脱敏回执，文件关闭后冻结。排除动态日志与后续回执，冻结后禁止覆盖。独立审查、验收、裁决核同版文件和 SHA256。",
+          "handoff_to": "complete",
+          "independence": "required"
+        }
+      ]
+    }
+  ]
+}

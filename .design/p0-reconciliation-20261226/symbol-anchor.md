@@ -72,3 +72,8 @@ docs/mcp_tools.md 的 MCP 工具参考。server/tools/_categories.py 的 TOOL_CA
 
 - A8R 复用 tests/acceptance/inventory/mcp/test_mcp_tools.py 的 a3_run、extract_mcp_tools.py、tests/test_category_source.py、scripts/gen_category_overview.py 和 scripts/verify_route_matrix.py。合并点固定，禁止更新正式清单。
 - B4a 定位 tests/test_mcp_tools_naming.py 的 test_mcp_audit_report_exists、_parse_mcp_server、_extract_mcp_tools。以独立 AST 注册集合、TP-08M 的 tools[].name 和 deliverables/software-company/tool_migration_matrix.json 的 tools[].name 双向比对。合并点 AST 与正式 JSON 各 258 个，差集为空。
+
+## CT-08 · 2026-12-28 · 步骤绑定回归和复测集预检
+
+- B5a-T 新增 rust_ext/src/daemon/task_collab_tests.rs 内联 handoff_step_guard。原入口 39 行，保持文件不超过 800 行。复用 support 的 temp_db、register_agent_with_identity、lease_identity。只读参照 task_collab_tests_governance.rs 的 test_task_handoff_stepless_adjudicator_arms_and_step_guard 和 task_collab_lifecycle.rs 的 handle_task_handoff，禁止向 3939 行治理测试文件追加。
+- B6-P 入口 tests/test_http_compat_read_cutover.py 的 TestToolsRouteViaThinShell，连同起始 21 文件、tests/test_mcp_tools_naming.py 的新审计节点及 F401 历史来源核对选择集合。
