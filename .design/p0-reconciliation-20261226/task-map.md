@@ -165,3 +165,7 @@ cw task prompt T-1798254669713-d5f873e3 --format llm
 ## CT-05 签发
 
 REQ-02 → B5e → T-1798383702661-bf92bff1 → AC-B5e → evidence/B5e/<run>/manifest.json。冻结 2e8de83f2c67ea0139df74975d7dd7d285522dfb。步骤 S-1798383758279-fa1370e8，派工 A-c150994b86b548ef152493fa，Executor queued，READY/CLAIM。回读见 rust-integration-issued.json。四个上游均关闭，集成和全量回归待执行。
+
+## CT-06 上游状态快照
+
+B5b T-1798334273161-c2ec0ba7、B5f T-1798404583439-33b3a070 均为 closed/completed，三角色完成。B5e T-1798383702661-bf92bff1 旧四提交首败保留，禁止追加第五项或覆盖历史结果。B5g T-1798415526764-81e7bcdb 承接五提交范围，候选 727c312af82801a418fbb93f4ca5e8a6e52d0886，执行报告 3151/3151，首轮异常与重跑须一起核验。规划时已有审查 PASS，尚待独立终审。待正式通过后再由有权角色核 B5e 替代收口。此处仅记录依赖，未执行替代或下游放行。

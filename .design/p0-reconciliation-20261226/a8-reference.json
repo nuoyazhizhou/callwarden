@@ -1,0 +1,118 @@
+{
+  "state": "frozen_input_only",
+  "workspace": {
+    "registry_workspace_id": 36,
+    "registry_instance_id": "4baea3ff12c2ea5c",
+    "registry_owner_uid": 4294967295,
+    "task_db_workspace_id": 1,
+    "task_db_instance_id": "4baea3ff12c2ea5c",
+    "has_authority_capture": true,
+    "client_view_root": "c:/git_work/callwarden",
+    "status": "active"
+  },
+  "cards": [
+    {
+      "plan_id": "A8",
+      "scope_key": "REQ-01/CT06/A8/docs/mcp_tools.md",
+      "task_id": "T-1798435858671-9501a617",
+      "title": "docs/mcp_tools.md:MCP工具参考 fix A8 公开工具概览、CLI 映射及 task_handoff 说明对账",
+      "description": "REQ-01 | must | A8 | blocked-by: T-1798379995655-741a98ca (A4 closed)\n唯一写入 docs/mcp_tools.md。从 A4 ef5d8c7dc11cba76602a23f14491b6600b7b02c1 创建独立干净具名分支，核 docs/testing/manifests/mcp/mcp_tools.json 的 Git blob 06288da1a97d33fabf8b6f2090b79c9480eb31e3。规范仓读取 .design/p0-reconciliation-20261226/contracts.md 与 test-plan.md CT-06。禁止在上游工作树或共享分支直接写入。\n核 A4 清单、注册、路由矩阵、TOOL_CATEGORIES 和 TOOL_CLI_MAPPING 的名称集合与唯一性，预期 258 工具、17 类、rust_native 214、task_rpc 44、python_compat 0，以同版来源核实。分别执行 --emit-mcp 和 --emit-mapping，验证三段生成内容与二次生成幂等。更新非生成区当前声明及 task_handoff 参数、结果、失败边界和 task handoff 映射，核真实接口，不复制凭证。保留日期、历史事实、锚点和其他手写说明。\n在树外副本验证缺失、同数换名、重复、错分类、旧计数、错误映射或旧交接说明均被检出。--check 不覆盖非生成区，须另附逐项来源对照。上游不一致即停止，禁止改脚本、测试、矩阵、历史报告、A4 或静态冻结数据。\n保留基线 --check 首败，再按顺序分别运行，<out> 替换为树外本轮目录。先收集必需节点，JUnit 集合与实跑逐名一致、全通过、无漏项或 skip/xfail；单文件 diff，检查生成区和手写区。禁止合并、推送、部署、共享数据写入或全量刷新。\n树外 evidence/A8/<run>/manifest.json。保留输入与候选 SHA、命令、退出码、原始日志、集合、JUnit、非生成区对照、负例、幂等摘要及脱敏回执。交接核普通文件及 SHA256，独立审查与裁决绑定同版。",
+      "steps": [
+        {
+          "action": "fix",
+          "target_file": "docs/mcp_tools.md",
+          "target_symbol": "MCP 工具参考",
+          "check_items": "1) 唯一写入 docs/mcp_tools.md。从 A4 ef5d8c7dc11cba76602a23f14491b6600b7b02c1 创建独立干净具名分支，核 docs/testing/manifests/mcp/mcp_tools.json 的 Git blob 06288da1a97d33fabf8b6f2090b79c9480eb31e3。规范仓读取 .design/p0-reconciliation-20261226/contracts.md 与 test-plan.md CT-06。禁止在上游工作树或共享分支直接写入。\n2) 核 A4 清单、注册、路由矩阵、TOOL_CATEGORIES 和 TOOL_CLI_MAPPING 的名称集合与唯一性，预期 258 工具、17 类、rust_native 214、task_rpc 44、python_compat 0，以同版来源核实。分别执行 --emit-mcp 和 --emit-mapping，验证三段生成内容与二次生成幂等。更新非生成区当前声明及 task_handoff 参数、结果、失败边界和 task handoff 映射，核真实接口，不复制凭证。保留日期、历史事实、锚点和其他手写说明。\n3) 在树外副本验证缺失、同数换名、重复、错分类、旧计数、错误映射或旧交接说明均被检出。--check 不覆盖非生成区，须另附逐项来源对照。上游不一致即停止，禁止改脚本、测试、矩阵、历史报告、A4 或静态冻结数据。\n4) 保留基线 --check 首败，再按顺序分别运行，<out> 替换为树外本轮目录。先收集必需节点，JUnit 集合与实跑逐名一致、全通过、无漏项或 skip/xfail；单文件 diff，检查生成区和手写区。禁止合并、推送、部署、共享数据写入或全量刷新。\ntokenslim run python scripts/gen_category_overview.py --emit-mcp\ntokenslim run python scripts/gen_category_overview.py --emit-mapping\ntokenslim run python scripts/gen_category_overview.py --check\ntokenslim run python scripts/verify_route_matrix.py\ntokenslim run python -m pytest tests/test_category_source.py -p no:cacheprovider --import-mode=importlib -v --junitxml=<out>/category.xml\n5) 树外 evidence/A8/<run>/manifest.json。保留输入与候选 SHA、命令、退出码、原始日志、集合、JUnit、非生成区对照、负例、幂等摘要及脱敏回执。交接核普通文件及 SHA256，独立审查与裁决绑定同版。"
+        }
+      ],
+      "allowed_edit_scope": [
+        "docs/mcp_tools.md"
+      ],
+      "acceptance": "AC-A8",
+      "envelope": {
+        "contract_id": "TC-T-1798435858671-9501a617",
+        "revision": 1,
+        "profile": "code_change",
+        "identity_policy": "legacy_identity_v1",
+        "objective": "docs/mcp_tools.md:MCP工具参考 fix A8 公开工具概览、CLI 映射及 task_handoff 说明对账。唯一写入 docs/mcp_tools.md。从 A4 ef5d8c7dc11cba76602a23f14491b6600b7b02c1 创建独立干净具名分支，核 docs/testing/manifests/mcp/mcp_tools.json 的 Git blob 06288da1a97d33fabf8b6f2090b79c9480eb31e3。规范仓读取 .design/p0-reconciliation-20261226/contracts.md 与 test-plan.md CT-06。禁止在上游工作树或共享分支直接写入。",
+        "source_provenance": ".design/p0-reconciliation-20261226/contracts.md CT-06 A8 | REQ-01 | AC-A8 | base ef5d8c7dc11cba76602a23f14491b6600b7b02c1",
+        "interfaces": [
+          "docs/mcp_tools.md / MCP 工具参考",
+          "scripts/gen_category_overview.py / build_mcp_overview, build_mapping_doc, build_cli_only_doc"
+        ],
+        "allowed_edit_scope": [
+          "docs/mcp_tools.md"
+        ],
+        "acceptance_clauses": [
+          "1) 唯一写入 docs/mcp_tools.md。从 A4 ef5d8c7dc11cba76602a23f14491b6600b7b02c1 创建独立干净具名分支，核 docs/testing/manifests/mcp/mcp_tools.json 的 Git blob 06288da1a97d33fabf8b6f2090b79c9480eb31e3。规范仓读取 .design/p0-reconciliation-20261226/contracts.md 与 test-plan.md CT-06。禁止在上游工作树或共享分支直接写入。",
+          "2) 核 A4 清单、注册、路由矩阵、TOOL_CATEGORIES 和 TOOL_CLI_MAPPING 的名称集合与唯一性，预期 258 工具、17 类、rust_native 214、task_rpc 44、python_compat 0，以同版来源核实。分别执行 --emit-mcp 和 --emit-mapping，验证三段生成内容与二次生成幂等。更新非生成区当前声明及 task_handoff 参数、结果、失败边界和 task handoff 映射，核真实接口，不复制凭证。保留日期、历史事实、锚点和其他手写说明。",
+          "3) 在树外副本验证缺失、同数换名、重复、错分类、旧计数、错误映射或旧交接说明均被检出。--check 不覆盖非生成区，须另附逐项来源对照。上游不一致即停止，禁止改脚本、测试、矩阵、历史报告、A4 或静态冻结数据。",
+          "4) 保留基线 --check 首败，再按顺序分别运行，<out> 替换为树外本轮目录。先收集必需节点，JUnit 集合与实跑逐名一致、全通过、无漏项或 skip/xfail；单文件 diff，检查生成区和手写区。禁止合并、推送、部署、共享数据写入或全量刷新。\ntokenslim run python scripts/gen_category_overview.py --emit-mcp\ntokenslim run python scripts/gen_category_overview.py --emit-mapping\ntokenslim run python scripts/gen_category_overview.py --check\ntokenslim run python scripts/verify_route_matrix.py\ntokenslim run python -m pytest tests/test_category_source.py -p no:cacheprovider --import-mode=importlib -v --junitxml=<out>/category.xml",
+          "5) 树外 evidence/A8/<run>/manifest.json。保留输入与候选 SHA、命令、退出码、原始日志、集合、JUnit、非生成区对照、负例、幂等摘要及脱敏回执。交接核普通文件及 SHA256，独立审查与裁决绑定同版。"
+        ],
+        "risks": [
+          "在树外副本验证缺失、同数换名、重复、错分类、旧计数、错误映射或旧交接说明均被检出。--check 不覆盖非生成区，须另附逐项来源对照。上游不一致即停止，禁止改脚本、测试、矩阵、历史报告、A4 或静态冻结数据。"
+        ],
+        "rollback": [
+          "停止候选，保留首败、清单和分支，撤回本卡文档改动，不触碰共享分支或历史证据。"
+        ],
+        "dependencies": [
+          "code baseline ef5d8c7dc11cba76602a23f14491b6600b7b02c1",
+          "T-1798379995655-741a98ca A4 closed"
+        ],
+        "step_mapping": [
+          "1. fix docs/mcp_tools.md → AC-A8"
+        ],
+        "handoff": {
+          "independence_requirement": "required",
+          "from": "executor",
+          "to": "reviewer"
+        }
+      },
+      "roles": [
+        {
+          "role": "executor",
+          "skill_id": "cw-executor-senior-engineer",
+          "skill_version": "1",
+          "prompt_template_id": "cw.aprime.executor.startup.v5",
+          "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+          "allowed_paths": "docs/mcp_tools.md",
+          "forbidden_paths": "禁止代审、裁决、apply、close 或修改白名单外文件。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.claim; task.report; task.handoff; tokenslim run python scripts/gen_category_overview.py --emit-mcp\ntokenslim run python scripts/gen_category_overview.py --emit-mapping\ntokenslim run python scripts/gen_category_overview.py --check\ntokenslim run python scripts/verify_route_matrix.py\ntokenslim run python -m pytest tests/test_category_source.py -p no:cacheprovider --import-mode=importlib -v --junitxml=<out>/category.xml",
+          "acceptance_checks": "AC-A8。核 A4 清单、注册、路由矩阵、TOOL_CATEGORIES 和 TOOL_CLI_MAPPING 的名称集合与唯一性，预期 258 工具、17 类、rust_native 214、task_rpc 44、python_compat 0，以同版来源核实。分别执行 --emit-mcp 和 --emit-mapping，验证三段生成内容与二次生成幂等。更新非生成区当前声明及 task_handoff 参数、结果、失败边界和 task handoff 映射，核真实接口，不复制凭证。保留日期、历史事实、锚点和其他手写说明。在树外副本验证缺失、同数换名、重复、错分类、旧计数、错误映射或旧交接说明均被检出。--check 不覆盖非生成区，须另附逐项来源对照。上游不一致即停止，禁止改脚本、测试、矩阵、历史报告、A4 或静态冻结数据。保留基线 --check 首败，再按顺序分别运行，<out> 替换为树外本轮目录。先收集必需节点，JUnit 集合与实跑逐名一致、全通过、无漏项或 skip/xfail；单文件 diff，检查生成区和手写区。禁止合并、推送、部署、共享数据写入或全量刷新。",
+          "required_evidence": "树外 evidence/A8/<run>/manifest.json。保留输入与候选 SHA、命令、退出码、原始日志、集合、JUnit、非生成区对照、负例、幂等摘要及脱敏回执。交接核普通文件及 SHA256，独立审查与裁决绑定同版。",
+          "handoff_to": "reviewer",
+          "independence": "required"
+        },
+        {
+          "role": "reviewer",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.reviewer.startup.v5",
+          "prompt_hash": "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3",
+          "allowed_paths": "只读固定候选与本卡证据",
+          "forbidden_paths": "禁止代码写入、apply、close 或代执行。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; verdict.submit; task.handoff",
+          "acceptance_checks": "AC-A8。核 A4 清单、注册、路由矩阵、TOOL_CATEGORIES 和 TOOL_CLI_MAPPING 的名称集合与唯一性，预期 258 工具、17 类、rust_native 214、task_rpc 44、python_compat 0，以同版来源核实。分别执行 --emit-mcp 和 --emit-mapping，验证三段生成内容与二次生成幂等。更新非生成区当前声明及 task_handoff 参数、结果、失败边界和 task handoff 映射，核真实接口，不复制凭证。保留日期、历史事实、锚点和其他手写说明。在树外副本验证缺失、同数换名、重复、错分类、旧计数、错误映射或旧交接说明均被检出。--check 不覆盖非生成区，须另附逐项来源对照。上游不一致即停止，禁止改脚本、测试、矩阵、历史报告、A4 或静态冻结数据。保留基线 --check 首败，再按顺序分别运行，<out> 替换为树外本轮目录。先收集必需节点，JUnit 集合与实跑逐名一致、全通过、无漏项或 skip/xfail；单文件 diff，检查生成区和手写区。禁止合并、推送、部署、共享数据写入或全量刷新。",
+          "required_evidence": "树外 evidence/A8/<run>/manifest.json。保留输入与候选 SHA、命令、退出码、原始日志、集合、JUnit、非生成区对照、负例、幂等摘要及脱敏回执。交接核普通文件及 SHA256，独立审查与裁决绑定同版。",
+          "handoff_to": "adjudicator",
+          "independence": "required"
+        },
+        {
+          "role": "adjudicator",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.adjudicator.startup.v5",
+          "prompt_hash": "sha256:88ea86e22230c01cc1a25c185e352ba5eeb3149e01ba21235c24ccde869de288",
+          "allowed_paths": "只读同版证据与本卡受保护终审",
+          "forbidden_paths": "禁止代码写入、代执行或代审。禁止合并、推送、部署、全量刷新、修改共享库和历史证据。",
+          "commands": "task.next_action; task.handoff; task.apply; task.close",
+          "acceptance_checks": "AC-A8。核 A4 清单、注册、路由矩阵、TOOL_CATEGORIES 和 TOOL_CLI_MAPPING 的名称集合与唯一性，预期 258 工具、17 类、rust_native 214、task_rpc 44、python_compat 0，以同版来源核实。分别执行 --emit-mcp 和 --emit-mapping，验证三段生成内容与二次生成幂等。更新非生成区当前声明及 task_handoff 参数、结果、失败边界和 task handoff 映射，核真实接口，不复制凭证。保留日期、历史事实、锚点和其他手写说明。在树外副本验证缺失、同数换名、重复、错分类、旧计数、错误映射或旧交接说明均被检出。--check 不覆盖非生成区，须另附逐项来源对照。上游不一致即停止，禁止改脚本、测试、矩阵、历史报告、A4 或静态冻结数据。保留基线 --check 首败，再按顺序分别运行，<out> 替换为树外本轮目录。先收集必需节点，JUnit 集合与实跑逐名一致、全通过、无漏项或 skip/xfail；单文件 diff，检查生成区和手写区。禁止合并、推送、部署、共享数据写入或全量刷新。",
+          "required_evidence": "树外 evidence/A8/<run>/manifest.json。保留输入与候选 SHA、命令、退出码、原始日志、集合、JUnit、非生成区对照、负例、幂等摘要及脱敏回执。交接核普通文件及 SHA256，独立审查与裁决绑定同版。",
+          "handoff_to": "complete",
+          "independence": "required"
+        }
+      ]
+    }
+  ]
+}

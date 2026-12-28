@@ -54,3 +54,13 @@ sequenceDiagram
  Reviewer->>Adjudicator: 同版通过后交接
  Note over Reviewer,Adjudicator: 失败保留证据，阻断下游
 ~~~
+
+## CT-06 · REQ-01 · A8 · 2026-12-27
+
+~~~mermaid
+sequenceDiagram
+ Planner->>Executor: A4 固定输入与单文件范围
+ Executor->>Executor: 生成、核手写说明、检验反例和幂等
+ Executor->>Reviewer: 交候选 SHA 和独立清单
+ Reviewer->>Adjudicator: 同版通过后提交裁决
+~~~

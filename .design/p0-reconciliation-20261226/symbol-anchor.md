@@ -63,3 +63,7 @@ get_status 的图谱来源 legacy。get_file_symbols 返回结果与代码对照
 |B5d|T-1798334273167-a7d27783|rust_ext/src/daemon/handlers/graph_model_migration.rs|compare_uses_governance_baseline_and_tolerance|88011fb4a799313ebc70483ef89d3a6b9b9ab899|
 
 入口 rust_ext/Cargo.toml 的 lib 与同包默认目标。环境检查位于 identity/git_probe.rs 的 probe_source_tree_finds_git_repo 及 daemon/fs_handlers.rs 的 r2_full_build_probe。
+
+## CT-06 · REQ-01 · A8 · 2026-12-27
+
+docs/mcp_tools.md 的 MCP 工具参考。server/tools/_categories.py 的 TOOL_CATEGORIES、TOOL_CLI_MAPPING 经 scripts/gen_category_overview.py 的 build_mcp_overview、build_mapping_doc 和 build_cli_only_doc 写入三段。main 首个 emit 分支即返回。task_handoff 注册参数、路由及语义以 A4 的 tools 和同版实现为准。

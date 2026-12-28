@@ -62,3 +62,7 @@ AC-B5e 的执行顺序如下。
 3. 按目标名和测试全名对账。旧 B5 lib 2937 项（2931 通过、5 失败、1 忽略）仅为比较基准。四项须命中 test_task_handoff_stepless_adjudicator_arms_and_step_guard、test_task_create_strict_field_registration_is_thin_and_frozen、graph_backed_creates_cas_and_graph_tables、compare_uses_governance_baseline_and_tolerance。另核 test_coverage_matches_matrix、test_meta_tools_matches_matrix 和 probe_source_tree_finds_git_repo。核新增分支、改名、删项与 B5a 至 B5d 原正负例。空目标须有清单与定义依据。
 4. 逐目标收集 ignored。r2_full_build_probe 按完整路径 --lib -- <完整名> --ignored --exact 单跑，先核 R2_PROBE_ROOT 为本轮授权测试树，R2_PROBE_DB 在新建私有非链接临时目录且不存在，R2_PROBE_PHASE=full。该函数会删除传入库，禁止传任何已有路径。未知或依赖共享环境的忽略项先隔离核范围，无法证明则阻断相应验收。
 5. 负例仅用树外结果副本，核同数异名、空集、重复、漏项、失败、必测跳过。原始结果与 required 集逐名一致、退出码均为 0、必测无失败或未执行且可复现才准交审。失败保留原始现场与精确归属，禁止改断言或用补跑替换失败。证据清单按 contracts.md 执行，含相同 SHA 的独立验收回执。
+
+## CT-06 · REQ-01 · A8 · 2026-12-27
+
+先收集 tests/test_category_source.py 的全部 nodeid，再按 contracts.md CT-06 逐条运行。区分基线预期差异和候选结果。分别核生成区、文档摘要与交接说明；同版 --check、路由、分类测试和独立反例检查全部通过才能提交。核 A4 的 258 个唯一名称与工具类别、映射表及路由集合，按结构核对，历史日期原样保留。保存 JUnit、输入与输出哈希、实跑集合、首败及树外副本负例，交接清单见 AC-A8。

@@ -597,3 +597,22 @@ tokenslim run cargo test --locked --manifest-path rust_ext/Cargo.toml --lib -- -
 4) 核候选与输入完全一致、required 集等于实跑集且全部通过、退出码为零。验证空集、同数换名、遗漏、重复、失败、必测跳过均能拦截。未通过保留首败及最小复现和归属，禁止重跑刷绿、改测、自动放行 DA、推送、发布、全量刷新或写共享库。
 
 5) 树外 evidence/B5e/<run>/manifest.json，含版本、输入及组合摘要、分支和提交、实际命令、原始收集和执行日志、退出码、JUnit、集合差异、探针隔离证明与脱敏回执。交接前验普通文件和 SHA256。独立 Reviewer 与 Adjudicator 须同版核验。
+
+## CT-06 · REQ-01 · A8 · 2026-12-27
+
+T-1798435858671-9501a617 · AC-A8 · 取代 A8 候选条目。独立 Executor 对 docs/mcp_tools.md 一步交付，源文件只读，版本及角色绑定见 a8-reference.json。失败保留证据，停止交付本卡候选，禁止动共享分支。
+
+1) 唯一写入 docs/mcp_tools.md。从 A4 ef5d8c7dc11cba76602a23f14491b6600b7b02c1 创建独立干净具名分支，核 docs/testing/manifests/mcp/mcp_tools.json 的 Git blob 06288da1a97d33fabf8b6f2090b79c9480eb31e3。规范仓读取 .design/p0-reconciliation-20261226/contracts.md 与 test-plan.md CT-06。禁止在上游工作树或共享分支直接写入。
+
+2) 核 A4 清单、注册、路由矩阵、TOOL_CATEGORIES 和 TOOL_CLI_MAPPING 的名称集合与唯一性，预期 258 工具、17 类、rust_native 214、task_rpc 44、python_compat 0，以同版来源核实。分别执行 --emit-mcp 和 --emit-mapping，验证三段生成内容与二次生成幂等。更新非生成区当前声明及 task_handoff 参数、结果、失败边界和 task handoff 映射，核真实接口，不复制凭证。保留日期、历史事实、锚点和其他手写说明。
+
+3) 在树外副本验证缺失、同数换名、重复、错分类、旧计数、错误映射或旧交接说明均被检出。--check 不覆盖非生成区，须另附逐项来源对照。上游不一致即停止，禁止改脚本、测试、矩阵、历史报告、A4 或静态冻结数据。
+
+4) 保留基线 --check 首败，再按顺序分别运行，<out> 替换为树外本轮目录。先收集必需节点，JUnit 集合与实跑逐名一致、全通过、无漏项或 skip/xfail；单文件 diff，检查生成区和手写区。禁止合并、推送、部署、共享数据写入或全量刷新。
+tokenslim run python scripts/gen_category_overview.py --emit-mcp
+tokenslim run python scripts/gen_category_overview.py --emit-mapping
+tokenslim run python scripts/gen_category_overview.py --check
+tokenslim run python scripts/verify_route_matrix.py
+tokenslim run python -m pytest tests/test_category_source.py -p no:cacheprovider --import-mode=importlib -v --junitxml=<out>/category.xml
+
+5) 树外 evidence/A8/<run>/manifest.json。保留输入与候选 SHA、命令、退出码、原始日志、集合、JUnit、非生成区对照、负例、幂等摘要及脱敏回执。交接核普通文件及 SHA256，独立审查与裁决绑定同版。
