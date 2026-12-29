@@ -7793,5 +7793,54 @@
   "note": "B4a 既有两项日志哈希差异与历史 173/206 原件缺失及 B6 不放行沿前版证据保留；本棒仅本地集成与追加台账，未刷新共享运行时，无 raw lease token。",
   "recorded_by": "wb-exec-b4ai-6e747f8b-r2",
   "recorded_at": "2026-12-28T20:13:00-08:00"
-}
+},
+  "t1798415526764_81e7bcdb_8ccb9486": {
+    "task_id": "T-1798415526764-81e7bcdb",
+    "step_id": "S-1798415758157-876bd14c",
+    "assignment_id": "A-23fdc397def2b7171e636ca9",
+    "commit_id": "8ccb9486575dd103a43666265d11e3377967ef24",
+    "commit_tree": "198ff9e383b23430ea714f67bac90d600d0d790d",
+    "base_commit": "b5e6c8224a2a31bd7ad5e429289fff2c7319f9a0",
+    "candidate_head": "727c312af82801a418fbb93f4ca5e8a6e52d0886",
+    "candidate_tree": "e823a25fe71cc08a0f6b44677d364aca4544b4fa",
+    "source_commits": [
+      "298717a4ad9e6c43d6efc5eb109ae32eb81bcfbd",
+      "75e064864779b6b99678ab679ccce26ab16cfd70",
+      "de63aec41cfd89e1a5aabdbf826ef74f8aee01df",
+      "292f27d801774e99b3da5c832c14c9fb25129490",
+      "727c312af82801a418fbb93f4ca5e8a6e52d0886"
+    ],
+    "scope": [
+      "rust_ext/src/daemon/cas.rs",
+      "rust_ext/src/daemon/dispatch.rs",
+      "rust_ext/src/daemon/git_repo.rs",
+      "rust_ext/src/daemon/handlers/graph_model_migration.rs",
+      "rust_ext/src/daemon/task_collab_lifecycle.rs"
+    ],
+    "blobs": {
+      "rust_ext/src/daemon/task_collab_lifecycle.rs": "2d21c6f999304db055240555d8d08c5afede0373",
+      "rust_ext/src/daemon/dispatch.rs": "02f23ea7a3543983cd3b2492387a3e5053ef7dc2",
+      "rust_ext/src/daemon/cas.rs": "d6ed0b7e2cfcb63de55aa913af4ad4e827640aba",
+      "rust_ext/src/daemon/handlers/graph_model_migration.rs": "c77c616b492b4cb969ff2da3ffc0fc3f253de78e",
+      "rust_ext/src/daemon/git_repo.rs": "b7e102d291044d0c4a86aebf41944b6d47be8a97"
+    },
+    "status": "integrated_in_local_master",
+    "verdict_id": "V-8856a6eb9cc8e21624eb62ac",
+    "handoff_outcome": "adjudicator_accepted",
+    "adjudicator_completion_event": 26300,
+    "executor_manifest_sha256": "bc2326997364fb578b6a639e2787aaa6716a98dffaa4f78a81eecde059225096",
+    "reviewer_evidence_versions": {
+      "archived_v1_path": "evidence-archive/T-1798415526764-81e7bcdb/v1/evidence/B5g/20261227-r2-review/manifest.json",
+      "archived_v1_sha256": "9b7c6fc2eb53ac292d1852ea5ebe99d569d37d9734f9432a17907754727656b8",
+      "current_working_copy_path": "evidence/B5g/20261227-r2-review/manifest.json",
+      "current_working_copy_sha256": "d9d6c1cb2eab1236a836dfad34dcc930af1bffaa0002c4058769705e5f248376"
+    },
+    "adjudicator_manifest_path": "evidence/B5g/20261228-adjudicator-r3/manifest.json",
+    "adjudicator_manifest_sha256": "2ed1568b779b1b6f411ae106e5a2ca89f9beb84958bfcdb586ec32180d6b6efd",
+    "archive_relative_path": "cw-evidence/T-1798415526764-81e7bcdb/local-integration-20261228-233445/evidence.zip",
+    "archive_sha256": "08aea4ca1ad1eb8f98a8d246caa5ae7c2fc17a57abef6be7a50558d39392f14b",
+    "prior_ledger_sha256": "3b3e8e0d40a01f9bc2af84565c71b31f51f2158619c31413187562e7537afa48",
+    "recorded_at": "2026-12-29T07:35:25.312823+00:00",
+    "verification": "Five approved blobs equal. Candidate regression evidence retained with fixture and timing reruns. Local merge verified by tree and blob comparison."
+  }
 }
