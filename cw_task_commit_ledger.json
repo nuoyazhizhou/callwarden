@@ -7842,5 +7842,45 @@
     "prior_ledger_sha256": "3b3e8e0d40a01f9bc2af84565c71b31f51f2158619c31413187562e7537afa48",
     "recorded_at": "2026-12-29T07:35:25.312823+00:00",
     "verification": "Five approved blobs equal. Candidate regression evidence retained with fixture and timing reruns. Local merge verified by tree and blob comparison."
+  },
+  "t179852988416024e398ae_75ee562c": {
+    "task_id": "T-1798529884160-24e398ae",
+    "step_id": "S-1798529920004-e7c8d5bc",
+    "assignment_id": "A-da737cb12ae756fb07e1f276",
+    "commit_id": "75ee562c3c9599275cfa94fb17c97ab415b73e7b",
+    "commit_tree": "c3dded7c502dab5c7a3d4da5ed62958dffe06b62",
+    "base_commit": "b1f4036b6d22386e47926e1846891ad73c3ca758",
+    "candidate_head": "75ee562c3c9599275cfa94fb17c97ab415b73e7b",
+    "candidate_tree": "c3dded7c502dab5c7a3d4da5ed62958dffe06b62",
+    "source_commits": [
+      "52892f020309f8ede5ab25846aa1dbdfbf97abc6"
+    ],
+    "source_parent": "aaaa673e33e80383813d67f85badda0cc9864914",
+    "scope": [
+      "rust_ext/src/daemon/task_collab_tests.rs"
+    ],
+    "blobs": {
+      "rust_ext/src/daemon/task_collab_tests.rs": "a832ce2c4ce6c66fe17468bd19a4a25817544210"
+    },
+    "blob_before": "0fb0b32ec86e2dcb61e9278e7d704fc754f71822",
+    "diff_sha256": "dc5859ffc6f12b6ac0d5978955e74733b42645fa74d1d210c3b7810b170af830",
+    "status": "integrated_in_local_master",
+    "verdict_id": "V-2ac472324278caa1f9050497",
+    "handoff_outcome": "adjudicator_accepted",
+    "adjudicator_handoff_event_id": 26344,
+    "adjudicator_completion_event": 26348,
+    "executor_manifest_path": "evidence/B5a-T-I/20261229-r1/manifest.json",
+    "executor_manifest_sha256": "60aa90d3cd160ff608f822be7b5810ddc5bf48397b52e9c932fe7775da76f5e5",
+    "reviewer_evidence": {
+      "manifest_path": "evidence/B5a-T-I/20261229-r1-review/manifest.json",
+      "manifest_sha256": "99f3fcba439b7f5e7602bd4a49c4432841915be37906163927b27e2097220544",
+      "report_sha256": "105914b5b9c3e10c4156fb5b7609138943844781f5439831f64c56661cf98d7a"
+    },
+    "adjudicator_manifest_path": "evidence/B5a-T-I/20261229-r1-adjudicator/manifest.json",
+    "adjudicator_manifest_sha256": "6a50d1aadb0b8fdb7ff11fe6071b523302d56e8a58bec7b1869112f6e1430def",
+    "prior_ledger_sha256": "c17bd4843ffb32c864218986f1760685565dbbcb05dea681b2789de9b42ff502",
+    "recorded_at": "2026-12-29T13:34:50+00:00",
+    "note": "B5a-T-I 单文件集成：候选 75ee562c 仅改 rust_ext/src/daemon/task_collab_tests.rs（+792/-0，blob 0fb0b32e→a832ce2c，diff sha256 与源单提交 52892f02 逐字节相等）；Rust 1.96.0 --locked 隔离环境定向 8+2 全 0，全量 35 批 3159/3159 passed（collected 3168/ignored 9，= B5g 3151 + 8 handoff_step_guard），ignored 9 项全证明，首败 adr_harness_b01 时序抖动原件保留并空闲机 rerun1 61/61 绿；Reviewer PASS + Adjudicator accepted/apply/close（closed/completed）；仅本地 master 快进合入，未推送、未部署、未共享刷新、未清理其他工作树；无 raw lease token。",
+    "verification": "Local master fast-forward b1f4036b -> 75ee562c (atomic CAS update-ref); master:rust_ext/src/daemon/task_collab_tests.rs blob equals a832ce2c; diff vs b1f4036b is exactly the single file +792/-0; checked-out worktree on alm/e03i branch untouched."
   }
 }
