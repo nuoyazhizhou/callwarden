@@ -58,8 +58,7 @@
 //! 对外路径保持稳定：history 与 diff 的公开函数在本模块 `pub use` 再导出，
 //! 既有调用方（external.rs / job_runner.rs / snapshot_state.rs 等）无需改动。
 
-use std::ffi::OsStr;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 pub use super::git_repo_diff::{file_diff, normalize_repo_rel_path, worktree_diff};
 pub use super::git_repo_history::{
@@ -207,7 +206,10 @@ pub fn open_repo(path: &Path) -> Result<GitRepoInfo, GitRepoError> {
         .map(|value| String::from_utf8_lossy(value.as_ref()).trim().to_string())
         .filter(|url| !url.is_empty());
 
-    let superproject = detect_superproject(&git_dir);
+    let superproject = match toplevel.as_deref() {
+        Some(work_dir) => detect_superproject(work_dir, &common_dir),
+        None => None,
+    };
 
     Ok(GitRepoInfo {
         shape,
@@ -496,81 +498,37 @@ pub(super) const MODE_TREE: u32 = 0o040000;
 
 /// 子模块的父工作树根；非子模块（含 linked worktree）返回 `None`。
 ///
-/// 判定完全基于 gitdir 布局，不读 `.gitmodules`：
+/// 判据对齐 `git rev-parse --show-superproject-working-tree`
+/// （git `submodule.c: get_superproject_working_tree()`），**不解析** `.gitmodules`、
+/// 也不看 `.git/config` 的 `submodule.<name>.url`：
 ///
-/// - 子模块的 gitdir 形如 `<super>/.git/modules/<name>`（嵌套子模块为
-///   `<super>/.git/modules/<a>/modules/<b>`），去掉末尾 `modules/<...>` 得到父仓 gitdir，
-///   再由父仓 gitdir 反推父工作树根；
-/// - 父工作树必须存在，且父仓 config 中登记了 `submodule.<name>.url`
-///   （对齐 `git rev-parse --show-superproject-working-tree` 的“已登记”语义）。
-fn detect_superproject(git_dir: &Path) -> Option<PathBuf> {
-    let comps: Vec<Component<'_>> = git_dir.components().collect();
-    let modules_pos = comps
-        .iter()
-        .rposition(|c| c.as_os_str() == OsStr::new("modules"))?;
-    let name: Vec<&OsStr> = comps[modules_pos + 1..]
-        .iter()
-        .map(|c| c.as_os_str())
-        .collect();
-    if name.is_empty() {
+/// 1. 取当前工作树顶层 `work_dir` 的父目录，在其上向上发现父仓（不继承 `GIT_DIR`）；
+/// 2. 计算 `work_dir` 相对父仓工作树的仓库内路径（统一 `/` 分隔）；
+/// 3. 只认父仓**索引**中该路径的条目，且模式必须是 gitlink（`160000`）——
+///    父仓索引有 gitlink 而 config 无 `submodule.*` 节仍算已登记；`git rm --cached`
+///    去掉 gitlink 后即不再是子模块；
+/// 4. 父目录不在任何 git 仓 / 与子仓同一仓库（linked worktree）/ 索引缺失或损坏 /
+///    条目不存在或非 gitlink / 路径不能表示为 UTF-8 → `None`（fail-closed，不 panic）。
+fn detect_superproject(work_dir: &Path, common_dir: &Path) -> Option<PathBuf> {
+    let parent = gix::discover(work_dir.parent()?).ok()?;
+    if parent.common_dir() == common_dir {
         return None;
     }
-
-    let super_git_dir: PathBuf = comps[..modules_pos].iter().map(|c| c.as_os_str()).collect();
-    let super_root = worktree_of_git_dir(&super_git_dir)?;
-    if !super_root.join(".git").exists() {
+    let parent_root = parent.work_dir()?.to_path_buf();
+    let rel = work_dir.strip_prefix(&parent_root).ok()?;
+    let rel = rel.to_str()?.replace('\\', "/");
+    if rel.is_empty() {
         return None;
     }
-
-    let name = name
-        .iter()
-        .map(|part| part.to_string_lossy().into_owned())
-        .collect::<Vec<_>>()
-        .join("/");
-    let key = format!("submodule.{name}.url");
-    let super_repo = gix::open(&super_root).ok()?;
-    super_repo
-        .config_snapshot()
-        .string(key.as_str())
-        .map(|_| super_root)
-}
-
-/// 由 gitdir 反推其工作树根。
-///
-/// - `.../.git` → 父目录（普通仓库 / 主仓）；
-/// - `.../.git/modules/<name>` → 递归父仓 gitdir 得到父工作树，再拼上 `<name>`；
-/// - 其它布局（如 `.git/worktrees/<name>`）→ `None`（linked worktree 不是子模块）。
-fn worktree_of_git_dir(git_dir: &Path) -> Option<PathBuf> {
-    let comps: Vec<Component<'_>> = git_dir.components().collect();
-    let last = comps.last()?;
-    if last.as_os_str() == OsStr::new(".git") {
-        let parent: PathBuf = comps[..comps.len() - 1]
+    let rel = gix::bstr::BStr::new(rel.as_str());
+    let index = parent.index().ok()?;
+    let entry = index.entry_by_path(rel).or_else(|| {
+        index
+            .entries()
             .iter()
-            .map(|c| c.as_os_str())
-            .collect();
-        return if parent.as_os_str().is_empty() {
-            None
-        } else {
-            Some(parent)
-        };
-    }
-
-    let modules_pos = comps
-        .iter()
-        .rposition(|c| c.as_os_str() == OsStr::new("modules"))?;
-    let name: Vec<&OsStr> = comps[modules_pos + 1..]
-        .iter()
-        .map(|c| c.as_os_str())
-        .collect();
-    if name.is_empty() {
-        return None;
-    }
-    let super_git_dir: PathBuf = comps[..modules_pos].iter().map(|c| c.as_os_str()).collect();
-    let mut root = worktree_of_git_dir(&super_git_dir)?;
-    for part in name {
-        root.push(part);
-    }
-    Some(root)
+            .find(|entry| entry.path(&index).eq_ignore_ascii_case(rel))
+    })?;
+    (entry.mode == gix::index::entry::Mode::COMMIT).then_some(parent_root)
 }
 
 /// 打开仓库（仅 `gix::discover` 的薄封装 + 错误分档）。
@@ -887,29 +845,165 @@ pub(crate) mod tests {
         assert_eq!(super_info.superproject, None, "父仓自身不是子模块");
     }
 
+    /// git oracle：`git rev-parse --show-superproject-working-tree`（仅测试夹具用 git）。
+    fn git_superproject(dir: &Path) -> Option<PathBuf> {
+        let out = git(dir, &["rev-parse", "--show-superproject-working-tree"]);
+        (!out.is_empty()).then(|| canon(Path::new(&out)))
+    }
+
+    /// 断言 `open_repo(dir).superproject` 与 git oracle 逐项一致（含 None/Some）。
+    fn assert_superproject_matches_git(dir: &Path) -> Option<PathBuf> {
+        let oracle = git_superproject(dir);
+        let info = open_repo(dir).expect("打开仓库");
+        let actual = info.superproject.as_deref().map(canon);
+        assert_eq!(
+            actual,
+            oracle,
+            "superproject 必须与 git rev-parse --show-superproject-working-tree 一致: {}",
+            dir.display()
+        );
+        actual
+    }
+
+    /// 在 `super_dir` 中 `git submodule add <upstream> <rel>` 并提交，返回子模块工作树路径。
+    fn add_submodule(super_dir: &Path, upstream: &Path, rel: &str) -> PathBuf {
+        git(
+            super_dir,
+            &[
+                "-c",
+                "protocol.file.allow=always",
+                "submodule",
+                "add",
+                "-q",
+                upstream.to_str().expect("UTF-8 临时路径"),
+                rel,
+            ],
+        );
+        git(super_dir, &["commit", "-q", "-m", "add submodule"]);
+        super_dir.join(rel)
+    }
+
     #[test]
-    fn worktree_of_git_dir_handles_nested_submodules() {
-        // 嵌套子模块：gitdir <top>/.git/modules/a/modules/b 对应工作树 <top>/a/b
-        let nested = Path::new("top")
-            .join(".git")
-            .join("modules")
-            .join("a")
-            .join("modules")
-            .join("b");
-        assert_eq!(
-            worktree_of_git_dir(&nested),
-            Some(Path::new("top").join("a").join("b")),
-            "嵌套子模块应递归逐层还原工作树"
+    fn superproject_matrix_a_to_c_paths_match_git() {
+        let tmp = tempfile::tempdir().expect("临时目录");
+        let upstream = setup_repo(tmp.path(), "upstream");
+        // a 顶层无斜杠 `sub`；b 含斜杠且含 `modules` 组件 `modules/lib`；c 多级 `a/b`
+        for (name, rel) in [("super-a", "sub"), ("super-b", "modules/lib"), ("super-c", "a/b")] {
+            let super_root = setup_repo(tmp.path(), name);
+            let sub = add_submodule(&super_root, &upstream, rel);
+            assert_eq!(
+                assert_superproject_matches_git(&sub),
+                Some(canon(&super_root)),
+                "{rel} 应返回父工作树根"
+            );
+        }
+        // b 的真实布局：子模块路径含 `modules` 组件 → gitdir 为 <super>/.git/modules/modules/lib
+        let b_git = tmp.path().join("super-b").join("modules").join("lib").join(".git");
+        assert!(
+            std::fs::read_to_string(&b_git).expect("读子模块 .git 文件").contains("gitdir: "),
+            "子模块 .git 应为 gitdir 指针文件"
         );
-        // 单层子模块：<top>/.git/modules/a → <top>/a
-        let single = Path::new("top").join(".git").join("modules").join("a");
-        assert_eq!(
-            worktree_of_git_dir(&single),
-            Some(Path::new("top").join("a"))
+        assert!(
+            tmp.path().join("super-b").join(".git").join("modules").join("modules").join("lib").is_dir(),
+            "夹具 gitdir 应为 <super>/.git/modules/modules/lib"
         );
-        // linked worktree 布局不是子模块
-        let worktree = Path::new("main").join(".git").join("worktrees").join("wt");
-        assert_eq!(worktree_of_git_dir(&worktree), None);
+    }
+
+    #[test]
+    fn superproject_matrix_d_nested_submodule_points_to_direct_parent() {
+        let tmp = tempfile::tempdir().expect("临时目录");
+        let upstream = setup_repo(tmp.path(), "upstream");
+        let super_root = setup_repo(tmp.path(), "super");
+        let mid = add_submodule(&super_root, &upstream, "a/b");
+        let leaf = add_submodule(&mid, &upstream, "n");
+        // d：<super>/a/b/n 的直接父工作树是 <super>/a/b，不是最外层 <super>
+        assert_eq!(
+            assert_superproject_matches_git(&leaf),
+            Some(canon(&mid)),
+            "嵌套子模块应返回直接父工作树"
+        );
+        assert_eq!(assert_superproject_matches_git(&mid), Some(canon(&super_root)));
+        assert!(
+            super_root.join(".git").join("modules").join("a").join("b").join("modules").join("n").is_dir(),
+            "嵌套 gitdir 应为 <super>/.git/modules/a/b/modules/n"
+        );
+    }
+
+    #[test]
+    fn superproject_matrix_e_negatives_match_git() {
+        let tmp = tempfile::tempdir().expect("临时目录");
+        let repo = setup_repo(tmp.path(), "plain");
+        let subdir = repo.join("src").join("deep");
+        std::fs::create_dir_all(&subdir).expect("建子目录");
+        assert_eq!(assert_superproject_matches_git(&repo), None, "普通仓库不是子模块");
+        assert_eq!(assert_superproject_matches_git(&subdir), None, "普通子目录不是子模块");
+        // linked worktree（位于普通目录，不在任何父仓内）
+        git(&repo, &["branch", "feature/x"]);
+        let wt = tmp.path().join("wt-feature");
+        git(&repo, &["worktree", "add", "-q", wt.to_str().expect("UTF-8 临时路径"), "feature/x"]);
+        assert_eq!(assert_superproject_matches_git(&wt), None, "linked worktree 不是子模块");
+        // 未登记 gitlink 的嵌套普通仓库：父仓索引无该路径条目
+        let inner = repo.join("inner-repo");
+        std::fs::create_dir_all(&inner).expect("建嵌套仓库");
+        init_worktree_with_commit(&inner);
+        assert_eq!(assert_superproject_matches_git(&inner), None, "索引未登记 gitlink 时不是子模块");
+    }
+
+    #[test]
+    fn superproject_matrix_f_g_index_gitlink_is_the_criterion() {
+        let tmp = tempfile::tempdir().expect("临时目录");
+        let upstream = setup_repo(tmp.path(), "upstream");
+        // f：索引有 gitlink，但父仓 config 删除 [submodule "modules/lib"] 整节
+        let super_f = setup_repo(tmp.path(), "super-f");
+        let sub_f = add_submodule(&super_f, &upstream, "modules/lib");
+        git(&super_f, &["config", "--local", "--remove-section", "submodule.modules/lib"]);
+        assert!(
+            !git(&super_f, &["config", "--local", "--list"]).contains("submodule."),
+            "夹具应已移除 submodule 配置节"
+        );
+        assert_eq!(
+            assert_superproject_matches_git(&sub_f),
+            Some(canon(&super_f)),
+            "判据是索引 gitlink：config 无 submodule 节仍应为 Some"
+        );
+        // g：父仓索引无 gitlink（git rm --cached 并提交），config/.gitmodules 仍在
+        let super_g = setup_repo(tmp.path(), "super-g");
+        let sub_g = add_submodule(&super_g, &upstream, "modules/lib");
+        git(&super_g, &["rm", "--cached", "-q", "modules/lib"]);
+        git(&super_g, &["commit", "-q", "-m", "rm cached gitlink"]);
+        assert!(
+            git(&super_g, &["ls-files", "--stage", "--", "modules/lib"]).is_empty(),
+            "夹具索引中应无 modules/lib 条目"
+        );
+        assert_eq!(
+            assert_superproject_matches_git(&sub_g),
+            None,
+            "索引无 gitlink 时必须为 None（即使 config/.gitmodules 仍在）"
+        );
+    }
+
+    #[test]
+    fn superproject_robustness_weird_paths_and_missing_index() {
+        let tmp = tempfile::tempdir().expect("临时目录");
+        let upstream = setup_repo(tmp.path(), "upstream");
+        // 含空格 + 非 ASCII 的合法子模块路径仍应与 git 一致
+        let super_h = setup_repo(tmp.path(), "super-h");
+        let sub_h = add_submodule(&super_h, &upstream, "dir with space/子模块");
+        assert_eq!(
+            assert_superproject_matches_git(&sub_h),
+            Some(canon(&super_h)),
+            "含空格/非 ASCII 路径的合法子模块应返回父工作树"
+        );
+        // 父仓索引缺失：安全降级为 None，不 panic、不升级错误码
+        let super_m = setup_repo(tmp.path(), "super-missing-index");
+        let sub_m = add_submodule(&super_m, &upstream, "modules/lib");
+        std::fs::remove_file(super_m.join(".git").join("index")).expect("删除父仓索引");
+        let info = open_repo(&sub_m).expect("子模块自身仓库仍可打开");
+        assert_eq!(info.superproject, None, "父仓索引缺失必须 fail-closed 为 None");
+        // 直接调用边界：空路径 / 无父目录 / 父目录不在任何 git 仓
+        assert_eq!(detect_superproject(Path::new(""), Path::new("")), None);
+        assert_eq!(detect_superproject(Path::new("no-parent"), Path::new("x")), None);
+        assert_eq!(detect_superproject(tmp.path(), Path::new("x")), None);
     }
 
     /// 建一个含嵌套目录、可执行位、symlink、gitlink 的仓库。

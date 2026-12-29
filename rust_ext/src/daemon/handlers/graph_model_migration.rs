@@ -439,9 +439,154 @@ mod tests {
     use super::*;
     use crate::daemon::governance_store::schema::create_governance_schema;
     use crate::daemon::graph_store::schema::ensure_graph_schema;
+    use crate::daemon::migration::reindex_compare::{
+        compare_reindexed_symbols, E_REINDEX_COMPARE_GOVERNANCE_UNREADABLE,
+    };
 
     fn call(method: &str, params: Value) -> Result<Value, DaemonRpcError> {
         dispatch_rpc(method, &params)
+    }
+
+    /// 旧库夹具：`(workspace_id, root_path, file_id, rel_path, symbol_count)`。
+    fn legacy_symbol_db(dir: &Path, name: &str, rows: &[(i64, &str, i64, &str, i64)]) -> PathBuf {
+        let path = dir.join(name);
+        let conn = Connection::open(&path).expect("建旧库");
+        conn.execute_batch(
+            "CREATE TABLE workspaces (id INTEGER PRIMARY KEY, root_path TEXT NOT NULL);
+             CREATE TABLE file_instances (
+                 id INTEGER PRIMARY KEY,
+                 workspace_id INTEGER NOT NULL,
+                 rel_path TEXT NOT NULL,
+                 abs_path TEXT NOT NULL DEFAULT ''
+             );
+             CREATE TABLE symbols (
+                 id INTEGER PRIMARY KEY,
+                 file_instance_id INTEGER NOT NULL,
+                 symbol_hash TEXT NOT NULL
+             );",
+        )
+        .expect("旧库符号 schema");
+        let mut workspaces: Vec<(i64, &str)> = Vec::new();
+        for (ws, root, file_id, rel_path, count) in rows {
+            if !workspaces.iter().any(|(id, _)| *id == *ws) {
+                workspaces.push((*ws, *root));
+                conn.execute(
+                    "INSERT INTO workspaces (id, root_path) VALUES (?1, ?2)",
+                    rusqlite::params![ws, root],
+                )
+                .expect("旧库 workspace");
+            }
+            conn.execute(
+                "INSERT INTO file_instances (id, workspace_id, rel_path, abs_path)
+                 VALUES (?1, ?2, ?3, ?3)",
+                rusqlite::params![file_id, ws, rel_path],
+            )
+            .expect("旧库文件");
+            for local in 0..*count {
+                conn.execute(
+                    "INSERT INTO symbols (file_instance_id, symbol_hash) VALUES (?1, ?2)",
+                    rusqlite::params![file_id, format!("legacy-{file_id}-{local}")],
+                )
+                .expect("旧库符号");
+            }
+        }
+        path
+    }
+
+    /// 图库夹具：最新 snapshot + 每个相对路径的最新 ok parse 与符号。
+    fn graph_symbol_db(
+        dir: &Path,
+        name: &str,
+        repo_id: i64,
+        snapshot_id: i64,
+        files: &[(&str, i64)],
+    ) -> PathBuf {
+        let path = dir.join(name);
+        let conn = Connection::open(&path).expect("建图库");
+        ensure_graph_schema(&conn).expect("图库 schema");
+        conn.execute(
+            "INSERT INTO snapshots (snapshot_id, repo_id, tree_sha, manifest_hash, ignore_rules_hash, created_at)
+             VALUES (?1, ?2, ?3, 'm', 'r1', 1.0)",
+            rusqlite::params![snapshot_id, repo_id, format!("tree-{snapshot_id}")],
+        )
+        .expect("snapshot");
+        for (idx, (rel_path, count)) in files.iter().enumerate() {
+            let path_id: i64 = conn
+                .query_row(
+                    "SELECT path_id FROM paths WHERE rel_path = ?1",
+                    [rel_path],
+                    |r| r.get(0),
+                )
+                .unwrap_or_else(|_| {
+                    conn.execute("INSERT INTO paths (rel_path) VALUES (?1)", [rel_path])
+                        .expect("path");
+                    conn.last_insert_rowid()
+                });
+            let blob_id = snapshot_id * 1000 + idx as i64;
+            conn.execute(
+                "INSERT INTO snapshot_entries (snapshot_id, path_id, blob_id, mode)
+                 VALUES (?1, ?2, ?3, 33188)",
+                rusqlite::params![snapshot_id, path_id, blob_id],
+            )
+            .expect("snapshot_entry");
+            let parse_id: i64 = conn
+                .query_row(
+                    "SELECT COALESCE(MAX(parse_id), 0) + 1 FROM blob_parses",
+                    [],
+                    |r| r.get(0),
+                )
+                .expect("parse id");
+            conn.execute(
+                "INSERT INTO blob_parses (parse_id, blob_id, language, parser_fingerprint, status)
+                 VALUES (?1, ?2, 'rust', 'fp-b5d', 'ok')",
+                rusqlite::params![parse_id, blob_id],
+            )
+            .expect("blob_parse");
+            for local in 0..*count {
+                conn.execute(
+                    "INSERT INTO blob_symbols (parse_id, local_id, symbol_hash, name, local_qualified_name,
+                        kind, visibility, start_line, end_line, start_col, end_col, signature, depth)
+                     VALUES (?1, ?2, ?3, 's', 's', 'function', 'public', 1, 2, 0, 0, '', 0)",
+                    rusqlite::params![parse_id, local, format!("graph-{blob_id}-{local}")],
+                )
+                .expect("blob_symbol");
+            }
+        }
+        path
+    }
+
+    /// 治理库夹具：单个 production repo 与 active workspace root 映射。
+    fn governance_symbol_db(
+        dir: &Path,
+        name: &str,
+        repo_id: i64,
+        identity_key: &str,
+        root: &str,
+    ) -> PathBuf {
+        let path = dir.join(name);
+        let conn = Connection::open(&path).expect("建治理库");
+        create_governance_schema(&conn).expect("治理 schema");
+        conn.execute(
+            "INSERT INTO repos (repo_id, kind, identity_key, owner_key, data_class, created_at)
+             VALUES (?1, 'plain', ?2, 'owner', 'production', 1.0)",
+            rusqlite::params![repo_id, identity_key],
+        )
+        .expect("repo");
+        conn.execute(
+            "INSERT INTO workspaces (id, name, root_path, canonical_root, display_root, created_at, repo_id)
+             VALUES (1, 'ws-1', ?1, ?1, ?1, 1.0, ?2)",
+            rusqlite::params![root, repo_id],
+        )
+        .expect("workspace");
+        path
+    }
+
+    fn compare_params(legacy: &Path, graph: &Path, governance: &Path) -> Value {
+        json!({
+            "legacy_path": legacy.display().to_string(),
+            "graph_path": graph.display().to_string(),
+            "governance_path": governance.display().to_string(),
+        })
     }
 
     /// 建带 H 层表的旧库（文件形态，验证只读迁移）
@@ -570,74 +715,165 @@ mod tests {
     #[test]
     fn compare_uses_governance_baseline_and_tolerance() {
         let dir = tempfile::tempdir().expect("临时目录");
-        let legacy_path = dir.path().join("callwarden.db");
-        {
-            let conn = Connection::open(&legacy_path).expect("建旧库");
-            conn.execute_batch(
-                "CREATE TABLE workspaces (id INTEGER PRIMARY KEY, root_path TEXT NOT NULL);
-                 CREATE TABLE file_instances (
-                     id INTEGER PRIMARY KEY,
-                     workspace_id INTEGER NOT NULL,
-                     rel_path TEXT NOT NULL,
-                     abs_path TEXT NOT NULL DEFAULT ''
-                 );
-                 CREATE TABLE symbols (
-                     id INTEGER PRIMARY KEY,
-                     file_instance_id INTEGER NOT NULL,
-                     symbol_hash TEXT NOT NULL
-                 );
-                 INSERT INTO workspaces (id, root_path) VALUES (1, '/repo/app');
-                 INSERT INTO file_instances (id, workspace_id, rel_path, abs_path)
-                     VALUES (10, 1, 'src/a.rs', 'src/a.rs');
-                 INSERT INTO symbols (file_instance_id, symbol_hash) VALUES (10, 'h1');",
-            )
-            .expect("旧库数据");
-        }
-        let graph_path = dir.path().join("graph.db");
-        {
-            let conn = Connection::open(&graph_path).expect("建图库");
-            ensure_graph_schema(&conn).expect("图库 schema");
-        }
-        let governance_path = dir.path().join("governance.db");
-        {
-            let conn = Connection::open(&governance_path).expect("建治理库");
-            create_governance_schema(&conn).expect("治理 schema");
-            conn.execute(
-                "INSERT INTO repos (repo_id, kind, identity_key, owner_key, data_class, created_at)
-                 VALUES (1, 'plain', '/repo/app', 'owner', 'production', 1.0)",
-                [],
-            )
-            .expect("repo");
-            conn.execute(
-                "INSERT INTO workspaces (id, name, root_path, canonical_root, display_root, created_at, repo_id)
-                 VALUES (1, 'ws-1', '/repo/app', '/repo/app', '/repo/app', 1.0, 1)",
-                [],
-            )
-            .expect("workspace");
-        }
+        let governance = governance_symbol_db(dir.path(), "governance.db", 1, "repo-app", "/repo/app");
+        assert_eq!(DEFAULT_SYMBOL_COUNT_TOLERANCE, 0.01);
 
-        let out = call(
+        // 1) 仅旧库有 src/a.rs：无交集路径，按 reindex_compare.rs 共用相对路径语义为 true
+        let legacy_only = legacy_symbol_db(
+            dir.path(),
+            "legacy_only.db",
+            &[(1, "/repo/app", 10, "src/a.rs", 100)],
+        );
+        let empty_graph = graph_symbol_db(dir.path(), "empty_graph.db", 1, 1, &[]);
+        let no_intersection = call(
             "graph_model.migration.compare",
-            json!({
-                "legacy_path": legacy_path.display().to_string(),
-                "graph_path": graph_path.display().to_string(),
-                "governance_path": governance_path.display().to_string(),
-            }),
+            compare_params(&legacy_only, &empty_graph, &governance),
         )
         .expect("比对成功");
-        assert_eq!(out["tolerance"], DEFAULT_SYMBOL_COUNT_TOLERANCE);
-        assert_eq!(out["within_tolerance"], false);
-        assert_eq!(out["repos"][0]["repo_id"], 1);
-        assert_eq!(out["repos"][0]["legacy_symbols"], 1);
-        assert_eq!(out["repos"][0]["graph_symbols"], 0);
-        assert_eq!(out["repos"][0]["status"], "exceeded");
+        assert_eq!(no_intersection["tolerance"], DEFAULT_SYMBOL_COUNT_TOLERANCE);
+        assert_eq!(no_intersection["within_tolerance"], true, "无交集路径不得判超限");
+        assert_eq!(no_intersection["repos"].as_array().map(|a| a.len()), Some(1));
+        assert_eq!(no_intersection["repos"][0]["repo_id"], 1);
+        assert_eq!(no_intersection["repos"][0]["identity_key"], "repo-app");
+        assert_eq!(no_intersection["repos"][0]["legacy_symbols"], 0);
+        assert_eq!(no_intersection["repos"][0]["graph_symbols"], 0);
+        assert_eq!(no_intersection["repos"][0]["deviation"], 0.0);
+        assert_eq!(no_intersection["repos"][0]["status"], "within_tolerance");
+        assert_eq!(no_intersection["exceeded_count"], 0);
+        assert_eq!(no_intersection["without_baseline_count"], 0);
+        assert_eq!(no_intersection["unmatched_legacy_roots"], json!([]));
 
-        // 缺 governance_path 必须 fail-closed（不回退隐式路径）
+        // 2) 共用路径一致：src/a.rs 100 vs 100，默认容差内
+        let same_graph = graph_symbol_db(dir.path(), "same_graph.db", 1, 2, &[("src/a.rs", 100)]);
+        let same = call(
+            "graph_model.migration.compare",
+            compare_params(&legacy_only, &same_graph, &governance),
+        )
+        .expect("同路径比对");
+        assert_eq!(same["tolerance"], DEFAULT_SYMBOL_COUNT_TOLERANCE);
+        assert_eq!(same["within_tolerance"], true);
+        assert_eq!(same["repos"][0]["repo_id"], 1);
+        assert_eq!(same["repos"][0]["legacy_symbols"], 100);
+        assert_eq!(same["repos"][0]["graph_symbols"], 100);
+        assert_eq!(same["repos"][0]["deviation"], 0.0);
+        assert_eq!(same["repos"][0]["status"], "within_tolerance");
+        assert_eq!(same["exceeded_count"], 0);
+
+        // 3) 共用路径符号差超限 + 单侧路径披露：100 vs 98（2% > 默认 1%）
+        //    仅旧库 src/deleted.rs 400 与仅图库 src/new.rs 50 不混入可比计数
+        let sided_legacy = legacy_symbol_db(
+            dir.path(),
+            "sided_legacy.db",
+            &[
+                (1, "/repo/app", 10, "src/a.rs", 100),
+                (1, "/repo/app", 11, "src/deleted.rs", 400),
+            ],
+        );
+        let sided_graph = graph_symbol_db(
+            dir.path(),
+            "sided_graph.db",
+            1,
+            3,
+            &[("src/a.rs", 98), ("src/new.rs", 50)],
+        );
+        let exceeded = call(
+            "graph_model.migration.compare",
+            compare_params(&sided_legacy, &sided_graph, &governance),
+        )
+        .expect("超限比对");
+        assert_eq!(exceeded["tolerance"], DEFAULT_SYMBOL_COUNT_TOLERANCE);
+        assert_eq!(exceeded["within_tolerance"], false, "超限不能算通过");
+        assert_eq!(exceeded["repos"][0]["repo_id"], 1);
+        assert_eq!(exceeded["repos"][0]["legacy_symbols"], 100);
+        assert_eq!(exceeded["repos"][0]["graph_symbols"], 98);
+        assert!((exceeded["repos"][0]["deviation"].as_f64().unwrap() - 0.02).abs() < 1e-9);
+        assert_eq!(exceeded["repos"][0]["status"], "exceeded");
+        assert_eq!(exceeded["exceeded_count"], 1);
+        assert_eq!(exceeded["without_baseline_count"], 0);
+        assert_eq!(exceeded["unmatched_legacy_roots"], json!([]));
+
+        // 直读逐路径报告核单侧路径披露与可比路径范围
+        let legacy_conn = open_readonly(&sided_legacy, E_MIGRATION_LEGACY_UNREADABLE).expect("只读旧库");
+        let graph_conn = open_readonly(&sided_graph, E_MIGRATION_GRAPH_UNREADABLE).expect("只读图库");
+        let gov_conn = open_readonly(&governance, E_REINDEX_COMPARE_GOVERNANCE_UNREADABLE)
+            .expect("只读治理库");
+        let detailed = compare_reindexed_symbols(
+            &legacy_conn,
+            &graph_conn,
+            &gov_conn,
+            &ReindexCompareOptions::default(),
+        )
+        .expect("逐路径明细");
+        let detail_repo = detailed.repos.iter().find(|r| r.repo_id == 1).expect("repo1");
+        assert_eq!(detail_repo.compared_paths, 1);
+        assert_eq!(detail_repo.legacy_only_paths, 1);
+        assert_eq!(detail_repo.graph_only_paths, 1);
+        assert_eq!(detail_repo.legacy_symbols, 100);
+        assert_eq!(detail_repo.graph_symbols, 98);
+        assert_eq!(detail_repo.legacy_total_symbols, 500, "单侧旧路径仅披露");
+        assert_eq!(detail_repo.graph_total_symbols, 148, "单侧新路径仅披露");
+        assert_eq!(detail_repo.status, ComparisonStatus::Exceeded);
+
+        // 相同总量但路径不同不得混配：旧 100@src/a.rs + 100@src/deleted.rs = 200，
+        // 图 98@src/a.rs + 100@src/new.rs = 198（总量偏差 1%，但共用路径偏差 2%）
+        let masked_legacy = legacy_symbol_db(
+            dir.path(),
+            "masked_legacy.db",
+            &[
+                (1, "/repo/app", 10, "src/a.rs", 100),
+                (1, "/repo/app", 12, "src/deleted.rs", 100),
+            ],
+        );
+        let masked_graph = graph_symbol_db(
+            dir.path(),
+            "masked_graph.db",
+            1,
+            4,
+            &[("src/a.rs", 98), ("src/new.rs", 100)],
+        );
+        let masked = call(
+            "graph_model.migration.compare",
+            compare_params(&masked_legacy, &masked_graph, &governance),
+        )
+        .expect("总量遮蔽比对");
+        assert_eq!(masked["within_tolerance"], false, "总量接近不得遮蔽共用路径超限");
+        assert_eq!(masked["repos"][0]["legacy_symbols"], 100);
+        assert_eq!(masked["repos"][0]["graph_symbols"], 98);
+        assert_eq!(masked["repos"][0]["status"], "exceeded");
+        assert_eq!(masked["exceeded_count"], 1);
+        // 与仅有共用路径的相同结论，证明单侧路径未混入可比计数
+        let minimal_graph = graph_symbol_db(dir.path(), "minimal_graph.db", 1, 5, &[("src/a.rs", 98)]);
+        let minimal = call(
+            "graph_model.migration.compare",
+            compare_params(&legacy_only, &minimal_graph, &governance),
+        )
+        .expect("最小共用路径比对");
+        assert_eq!(minimal["repos"][0]["legacy_symbols"], exceeded["repos"][0]["legacy_symbols"]);
+        assert_eq!(minimal["repos"][0]["graph_symbols"], exceeded["repos"][0]["graph_symbols"]);
+        assert_eq!(minimal["repos"][0]["deviation"], exceeded["repos"][0]["deviation"]);
+        assert_eq!(minimal["repos"][0]["status"], "exceeded");
+        assert_eq!(minimal["within_tolerance"], false);
+
+        // 4) 相同总量但路径完全不同：旧 100@src/a.rs vs 图 100@src/b.rs
+        //    不得按总量混配成 100 vs 100，可比计数必须为 0 vs 0
+        let shifted_graph = graph_symbol_db(dir.path(), "shifted_graph.db", 1, 6, &[("src/b.rs", 100)]);
+        let shifted = call(
+            "graph_model.migration.compare",
+            compare_params(&legacy_only, &shifted_graph, &governance),
+        )
+        .expect("异路径比对");
+        assert_eq!(shifted["within_tolerance"], true);
+        assert_eq!(shifted["repos"][0]["legacy_symbols"], 0);
+        assert_eq!(shifted["repos"][0]["graph_symbols"], 0);
+        assert_eq!(shifted["repos"][0]["status"], "within_tolerance");
+        assert_eq!(shifted["exceeded_count"], 0);
+
+        // 5) 缺 governance_path 必须 fail-closed（不回退隐式路径）
         let err = call(
             "graph_model.migration.compare",
             json!({
-                "legacy_path": legacy_path.display().to_string(),
-                "graph_path": graph_path.display().to_string(),
+                "legacy_path": sided_legacy.display().to_string(),
+                "graph_path": sided_graph.display().to_string(),
             }),
         )
         .unwrap_err();
