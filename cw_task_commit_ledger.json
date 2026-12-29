@@ -7883,4 +7883,48 @@
     "note": "B5a-T-I 单文件集成：候选 75ee562c 仅改 rust_ext/src/daemon/task_collab_tests.rs（+792/-0，blob 0fb0b32e→a832ce2c，diff sha256 与源单提交 52892f02 逐字节相等）；Rust 1.96.0 --locked 隔离环境定向 8+2 全 0，全量 35 批 3159/3159 passed（collected 3168/ignored 9，= B5g 3151 + 8 handoff_step_guard），ignored 9 项全证明，首败 adr_harness_b01 时序抖动原件保留并空闲机 rerun1 61/61 绿；Reviewer PASS + Adjudicator accepted/apply/close（closed/completed）；仅本地 master 快进合入，未推送、未部署、未共享刷新、未清理其他工作树；无 raw lease token。",
     "verification": "Local master fast-forward b1f4036b -> 75ee562c (atomic CAS update-ref); master:rust_ext/src/daemon/task_collab_tests.rs blob equals a832ce2c; diff vs b1f4036b is exactly the single file +792/-0; checked-out worktree on alm/e03i branch untouched."
   }
+,
+  "t1798442193054621d238c_9f2c0140": {
+    "task_id": "T-1798442193054-621d238c",
+    "step_id": "S-1798442193069-62f5b1d4",
+    "commit_id": "9f2c0140b7cf088161e84d0e9e4063ce078dd132",
+    "base_commit": "84ad095b370284a1d23df99ec2f1524d9ce2cb2f",
+    "dispatch_id": "D-E01I-EXEC-001",
+    "scope": "scripts/task_entry_policy.py 新增（冻结范围唯一写入）：parse_invocation/select_next_action 纯函数统一入口调用解析与动作选择；标准库 only、零副作用、确定性；cases.json P01-P10 全 10 场景决策语义 + ID 精确校验（合法历史子单后缀保留，前缀/通配/step_id 代替拒绝）",
+    "status": "isolated_candidate_not_merged",
+    "candidate_tree": "C:/Users/wanpi/cw-build/e01i-T-1798442193054-621d238c/callwarden (branch alm/e01i-T-1798442193054-621d238c)",
+    "assignment_id": "A-fafd28de1287d6c18275a7a1",
+    "report_request_id": "req-e01i-621d238c-report-001",
+    "snapshot_id": "5677dd15ebd387a7",
+    "evidence_sha256": "5e35b174727613519a2933bbe035c39dace6948337bb08ea27b9c646c424076d",
+    "evidence_path": "evidence/E01/executor-r1/08_verification_evidence.json",
+    "handoff_request_id": "req-e01i-621d238c-handoff-001",
+    "handoff_result": "rejected_fail_closed: daemon task.handoff E_LEASE_REQUIRED （envelope 无 lease_token/fencing_counter；executor 租约 L-b5e42909de9c946f 已于 report 后释放，恢复令 D-E01I-EXEC-001 禁止取新租约；拒绝为 require_lease_params 首道门禁 fail-closed，事务零写入，events_delta=0，inbound_handoff=no_handoff）",
+    "note": "白名单单文件提交（仅 scripts/task_entry_policy.py）；隔离重放 P01-P10+负例+正例+SUB01+确定性 35/35 PASS；基线回归 tests/test_role_prompt_skill.py + tests/test_task_next_action_e2e.py 候选树 35 passed/1 skipped RC=0 与主仓 parity；report 钉扎证据 08_verification_evidence.json；正式交接信封被 daemon 结构化拒绝（E_LEASE_REQUIRED），未落账 handoff_structured 事件，交主理人裁决后续治理路径（重派 executor 新租约棒补交接，或 adjudicator/planner 路径）；不合并/不推送/不部署；完整回执链见 evidence/E01/executor-r1/manifest.json",
+    "recorded_by": "wb-exec-e01i-621d238c",
+    "recorded_at": "2026-12-28"
+  },
+  "t1798450179982fc131538_ff345c8d": {
+    "task_id": "T-1798450179982-fc131538",
+    "step_id": "S-1798450180000-fd2f9090",
+    "commit_id": "ff345c8da695410543d78efc4c7cded62bb66a4e",
+    "base_commit": "8057877011fa09825a2cfaaba947b692bcfe5ee4",
+    "dispatch_id": "D-E01FIX-EXEC-001",
+    "scope": "scripts/task_entry_policy.py 整改（冻结范围唯一产品写入）：评审 V-ccd2821fc719e0a647906e89 F1 tasks 字典值形状投影 singles 收集扩展（run-tasks-map-shape 可达 claim，安全方向零写不变）；F2 prefix flag 仅在未绑定时置位、精确全等优先（已绑定历史子单后缀 ID 不再被前缀启发误拒，未绑定前缀兄弟拒绝语义不变）；F6 conflict_detail_sorted 函数内 sorted()（函数名/符号面/调用方输出不变）",
+    "status": "isolated_candidate_not_merged",
+    "candidate_tree": "C:/Users/wanpi/cw-build/e01fix-T-1798450179982-fc131538/callwarden (branch alm/e01fix-T-1798450179982-fc131538)",
+    "assignment_id": "A-34954e71afdb717b0eecaf3f",
+    "report_request_id": "req-e01fix-fc131538-report-001",
+    "snapshot_id": "5677dd15ebd387a7",
+    "evidence_sha256": "e1fda4c37d55b627fb79fcf5a5eef12a98b8da8b90453e76455b61fbb21160e3",
+    "evidence_path": "evidence/E01/fix-r1/08_verification_evidence.json",
+    "module_sha256": "433773b6bf407e82ab9905e9de5cfe26d4ee21595797ecc12b7633aef1fb6293",
+    "baseline_module_sha256": "5915a08379af820884696b7a6564d391bbcdfd9c247f75dcd4d6d84ba2ea92bb",
+    "decision_diff": "修复前后决策差异仅限 run-tasks-map-shape 与 run-exact-bound-prefix-sibling 两目标场景（none/run_projection_status_missing|run_prefix_rejected -> claim/run_single_bound_ready_claim）；其余 45 用例逐用例决策字节一致",
+    "handoff_request_id": "req-e01fix-fc131538-handoff-001",
+    "handoff_result": "executor_ready_for_review envelope 由同一受控驱动进程在本台账提交后立即提交（implementer 租约 L-6bb6ee07239ba414 保持 active 携带 lease_token+fencing_counter）；结果回执 evidence/E01/fix-r1/30_handoff_receipt.json（成功）或 32_handoff_attempt.json（拒绝原件保全），manifest governance_chain.handoff 含最终结果",
+    "note": "白名单单文件提交（仅 scripts/task_entry_policy.py，+24/-3）；重放 47/47 双模块全绿（基线 47/47 + 整改 47/47，E01-I 35 用例集 + 评审 12 探针，run-tasks-map-shape 与 run-exact-bound-prefix-sibling 复绿）；负例 N01-N12 零写断言保持绿；同输入双调用与跨跑 fc /b 字节一致；pytest parity 35 passed/1 skipped；验证窗口零治理写（events/assignment/lease 回读 delta=0）；report 钉扎证据 08_verification_evidence.json；不合并/不推送/不部署；完整回执链见 evidence/E01/fix-r1/manifest.json",
+    "recorded_by": "wb-exec-e01fix-fc131538",
+    "recorded_at": "2026-12-28"
+  }
 }
