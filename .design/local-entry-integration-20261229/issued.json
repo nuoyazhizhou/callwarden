@@ -1,0 +1,138 @@
+{
+  "planning_commit": "424cad005966bdd59175b61cb99eb92ba4445b59",
+  "ledger_commit": "55ceec5feb3c078217469c34bb3255a7e100a4fa",
+  "ledger_after_union": 411,
+  "registered": [
+    {
+      "task_id": "T-1798553981273-e291ca7b",
+      "workspace_instance_id": "4baea3ff12c2ea5c",
+      "workspace_binding_id": "tb-T-1798553981273-e291ca7b-4baea3ff12c2ea5c",
+      "revision": 1,
+      "contract_id": "TC-T-1798553981273-e291ca7b",
+      "contract_hash": "sha256:17309be074617a031cf0fbf03aeeb92c6ca6c3e72569859d8a171df3c2d27d3c",
+      "assignment_id": "A-c00021fce43178163dabcb7b",
+      "assignment_status": "queued",
+      "role": "executor",
+      "decision": "READY",
+      "action": "CLAIM",
+      "workflow_status": "queued",
+      "steps": [
+        [
+          "S-1798554122487-fc27e174",
+          "scripts/task_entry_policy.py",
+          "parse_invocation",
+          "pending"
+        ],
+        [
+          "S-1798554122487-fc2fa7b0",
+          "tests/test_task_entry_policy.py",
+          "TestModuleFrozenInterface",
+          "pending"
+        ],
+        [
+          "S-1798554122487-fc306d58",
+          ".agents/skills/cw-task-create/SKILL.md",
+          "cw-task-create",
+          "pending"
+        ],
+        [
+          "S-1798554122487-fc30de3c",
+          "tests/test_task_entry_create.py",
+          "test_c01_first_create_stops_after_readback",
+          "pending"
+        ]
+      ]
+    },
+    {
+      "task_id": "T-1798553981274-bf7076f5",
+      "workspace_instance_id": "4baea3ff12c2ea5c",
+      "workspace_binding_id": "tb-T-1798553981274-bf7076f5-4baea3ff12c2ea5c",
+      "revision": 1,
+      "contract_id": "TC-T-1798553981274-bf7076f5",
+      "contract_hash": "sha256:4814a8170d9f6f76abc77ccd95655b3926596158ba14f52ef6e7dbc33566cbe9",
+      "assignment_id": "A-d858390edddebe2634de8c4f",
+      "assignment_status": "queued",
+      "role": "executor",
+      "decision": "READY",
+      "action": "CLAIM",
+      "workflow_status": "queued",
+      "steps": [
+        [
+          "S-1798554124384-6d3e12ac",
+          "scripts/task_entry_run_guard.py",
+          "verify_role_independence",
+          "pending"
+        ],
+        [
+          "S-1798554124384-6d3ef7f8",
+          ".agents/skills/cw-task-run/SKILL.md",
+          "cw-task-run",
+          "pending"
+        ],
+        [
+          "S-1798554124384-6d3f46e0",
+          "tests/test_task_entry_run.py",
+          "test_r15_independence_pass",
+          "pending"
+        ]
+      ]
+    },
+    {
+      "task_id": "T-1798553981275-7c84e811",
+      "workspace_instance_id": "4baea3ff12c2ea5c",
+      "workspace_binding_id": "tb-T-1798553981275-7c84e811-4baea3ff12c2ea5c",
+      "revision": 1,
+      "contract_id": "TC-T-1798553981275-7c84e811",
+      "contract_hash": "sha256:e6692f7decc0ed8b615c242af87c13ef013f054a5f28e718edb7c409182b5bc0",
+      "assignment_id": "A-5d84507f8bda3450cffa7e90",
+      "assignment_status": "queued",
+      "role": "executor",
+      "decision": "READY",
+      "action": "CLAIM",
+      "workflow_status": "queued",
+      "steps": [
+        [
+          "S-1798554126209-da080118",
+          "scripts/cw_context.py",
+          "status",
+          "pending"
+        ],
+        [
+          "S-1798554126210-da11f5ec",
+          ".agents/skills/cw-task-loop/SKILL.md",
+          "Fixed Procedure",
+          "pending"
+        ],
+        [
+          "S-1798554126210-da12e434",
+          "tests/test_cw_context.py",
+          "test_nested_step_and_event_sources",
+          "pending"
+        ]
+      ]
+    }
+  ],
+  "reused": {
+    "task_id": "T-1798498670419-0b603cdc",
+    "workspace_instance_id": "4baea3ff12c2ea5c",
+    "workspace_binding_id": "tb-T-1798498670419-0b603cdc-4baea3ff12c2ea5c",
+    "revision": 1,
+    "contract_id": "TC-T-1798498670419-0b603cdc",
+    "contract_hash": "sha256:9c7846829de9899d90fd6742b23d54a1d1a78c5eeb245647e1608a7d7f868b9a",
+    "assignment_id": "A-fa0c2d34c776c4ea0cddc1b6",
+    "assignment_status": "queued",
+    "role": "executor",
+    "decision": "READY",
+    "action": "CLAIM",
+    "workflow_status": "queued",
+    "steps": [
+      [
+        "S-1798498670430-0c09b924",
+        "tests/test_task_entry_query.py",
+        "test_task_entry_query",
+        "pending"
+      ]
+    ]
+  },
+  "claims_by_planner": 0
+}
