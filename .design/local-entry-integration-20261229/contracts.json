@@ -1,0 +1,553 @@
+{
+  "workspace_instance_id": "4baea3ff12c2ea5c",
+  "workspace_id": 1,
+  "baseline": "abc7715e9ddf0144c77dec331ec062de3e770640",
+  "tree": "ac9832586802bf27bb2e4e358361fa8febc9c6cf",
+  "restoration": {
+    "task_id": "T-1798498666881-3877dec4",
+    "candidate": "d92766269cef3907be46d0ef42fd2a11b5567e69",
+    "verdict": "V-43fe2eafa89f1fed49c549f6",
+    "archive": "restore-20261229-061542",
+    "sha256": "a21b1b5ab1b9b8560c93400961d5be40799295b5c04d7fb8512d59f23f0bf133",
+    "candidate_ledger": 404,
+    "master_ledger": 409,
+    "candidate_only_keys": [
+      "t1798442193054621d238c_9f2c0140",
+      "t1798450179982fc131538_ff345c8d"
+    ]
+  },
+  "registry_count": 1998,
+  "relevant_tasks": [
+    [
+      "T-1798498670419-0b603cdc",
+      "open",
+      "tests/test_task_entry_query.py:新增 E03 查询技能测试 Q01-Q05 零写入与旧入口兼容断言"
+    ],
+    [
+      "T-1798498666881-3877dec4",
+      "closed",
+      ".agents/skills/cw-task-query/SKILL.md:新增 cw-task-query 技能严格只读单批查询与混合失败展示"
+    ],
+    [
+      "T-1798498663981-8ba7d398",
+      "closed",
+      "tests/test_task_entry_create.py:新增 E02 创建技能测试 C01-C06 幂等查重与停止断言"
+    ],
+    [
+      "T-1798498660377-b4cbc744",
+      "closed",
+      ".agents/skills/cw-task-create/SKILL.md:新增 cw-task-create 技能消费 E01 策略模块实现查重规划冻结合同建单即停"
+    ],
+    [
+      "T-1798450179982-fc131538",
+      "closed",
+      "scripts/task_entry_policy.py:fix E01-FIX 整改 F1 tasks-map 形状投影不可达 claim 与 F2 已绑定子单后缀前缀误拒（F6 排序命名随整改）"
+    ],
+    [
+      "T-1798445409510-45cabba0",
+      "closed",
+      "tests/test_task_entry_run.py:新增 E04 验收测试 R15–R25 覆盖真实角色独立性与 WAITING 本人租约兼容"
+    ],
+    [
+      "T-1798445408079-f086bf90",
+      "closed",
+      ".agents/skills/cw-task-run/SKILL.md:新增 cw-task-run 执行技能消费 E04 守卫与真实派工/WAITING 授权分支"
+    ],
+    [
+      "T-1798445333948-adf65980",
+      "open",
+      "tests/test_task_entry_run.py:新增 E04 验收测试 R15–R25 覆盖真实角色独立性与 WAITING 本人租约兼容"
+    ],
+    [
+      "T-1798445329676-af598c58",
+      "open",
+      ".agents/skills/cw-task-run/SKILL.md:新增 cw-task-run 执行技能消费 E04 守卫与真实派工/WAITING 授权分支"
+    ],
+    [
+      "T-1798445324920-93d6c0dc",
+      "closed",
+      "scripts/task_entry_run_guard.py:新增 verify_role_independence/classify_waiting_authority implement E04 真实角色独立性与 WAITING 本人租约联合核验"
+    ],
+    [
+      "T-1798442196343-261ed500",
+      "closed",
+      "tests/test_task_entry_policy.py:新增 E01 策略模块行为测试 test P01-P10 零写入断言"
+    ],
+    [
+      "T-1798442193054-621d238c",
+      "closed",
+      "scripts/task_entry_policy.py:新增 parse_invocation/select_next_action implement E01 统一入口调用解析与纯函数动作选择"
+    ],
+    [
+      "T-1797319853748-666ccba4",
+      "closed",
+      "scripts/cw_context_session.py:新增 implement P3-D 按动作读取、会话内去重及同题对照"
+    ],
+    [
+      "T-1797300807963-f52d2118",
+      "closed",
+      "AGENTS.md:治理与角色协议 fix P3-C 精简常驻入口、统一四角色指南与 cw-alm 派工、校验器及同题复测"
+    ],
+    [
+      "T-1797237477509-aff9d8ac",
+      "closed",
+      "[REQ-15] P3-B cw_context / cw-task-loop opt-in read-only tool output projection and document deduplication"
+    ]
+  ],
+  "design_inputs": {
+    "evidence/T-1797237477509-aff9d8ac/20261229-r3-adjudicator-evidence.json": "99a46149fd4fae730b2dce99a866ff1ee13fe1d0c520574d3d22093def2fa430",
+    "evidence/E01/interface-freeze-v1.md": "3a888af07c03c43b9e181207008a25d8815fb11f914784a0d90a5eda2b84fb14",
+    ".design/task-entrypoints-v1/contracts.md": "d7c24a6600114d9582641c85c9b9a825df55d81551bacbb2d5f5f3d82f444f13",
+    ".design/task-entrypoints-v1/test-plan.md": "c3087dcceb3a43fed2195d8e9819a47b7a8c11af13fd62f85ae931e5d896ae1c",
+    ".design/task-entrypoints-v1/cases.json": "fe3a52e8d875370c52d8712dec461e913029f051519283adf0e5b7e40559f701",
+    ".design/task-entrypoints-v1/task-map.md": "1b1f714633caad00e95f4fe913200ef9af700ed0b7dc45bbee968dc92eca3eb7"
+  },
+  "cards": [
+    {
+      "label": "E01-E02-I",
+      "req": "REQ-01",
+      "task_id": "T-1798553981273-e291ca7b",
+      "title": "scripts/task_entry_policy.py:parse_invocation integrate E01-E02-I 公共策略与创建入口",
+      "description": "REQ-01 | must | E01-E02-I | blocked-by: T-1798442193054-621d238c, T-1798450179982-fc131538, T-1798442196343-261ed500, T-1798498660377-b4cbc744, T-1798498663981-8ba7d398 (closed)\n公共策略与创建入口。独立干净具名树从 abc7715e9ddf0144c77dec331ec062de3e770640 起步，目录末级 callwarden，独占 HOME、临时目录及测试库。禁止占用规范仓与已有候选、修改共享 master、覆盖台账或旧证据、安装、推送、部署、全量刷新。执行前在规范仓只读 .design/local-entry-integration-20261229/ 下 contracts.json、test-plan.md、task-map.md。66+13 用例逐名复验。820/920 行为已验收原始文件，登记软阈值偏差，禁止临时拆分或放宽断言。仅取四份文件，保留候选台账差集，汇总人按键核对后追加。\n遇来源漂移、白名单外差异、负例漏检或必测缺项即保留首败并阻塞，按原任务整改或重规划。",
+      "steps": [
+        {
+          "action": "integrate",
+          "target_file": "scripts/task_entry_policy.py",
+          "target_symbol": "parse_invocation",
+          "check_items": "1) 从 ff345c8da695410543d78efc4c7cded62bb66a4e 核 scripts/task_entry_policy.py 的源 blob 3f1d3440a0daca2a665cd66bfe245360d05e24cb。\n2) 仅集成该路径，预期 blob 3f1d3440a0daca2a665cd66bfe245360d05e24cb。核 E01-FIX 最终字节 433773b6bf407e82ab9905e9de5cfe26d4ee21595797ecc12b7633aef1fb6293，select_next_action 与目标绑定保持冻结 v1。\n3) 记录来源、路径、前后对象及差异，按步骤回报。\n独立干净具名树从 abc7715e9ddf0144c77dec331ec062de3e770640 起步，目录末级 callwarden，独占 HOME、临时目录及测试库。禁止占用规范仓与已有候选、修改共享 master、覆盖台账或旧证据、安装、推送、部署、全量刷新。"
+        },
+        {
+          "action": "integrate",
+          "target_file": "tests/test_task_entry_policy.py",
+          "target_symbol": "TestModuleFrozenInterface",
+          "check_items": "1) 从 909044a50809e915349fe149fb60b34322d91546 核 tests/test_task_entry_policy.py 的源 blob f8ad7e286a6698b956bbd6f7c57787b6acd3e8ef。\n2) 仅集成该路径，预期 blob f8ad7e286a6698b956bbd6f7c57787b6acd3e8ef。P01–P10、N01–N12、F1/F2、边界及零写入，历史 66 例。\n3) 记录来源、路径、前后对象及差异，按步骤回报。"
+        },
+        {
+          "action": "integrate",
+          "target_file": ".agents/skills/cw-task-create/SKILL.md",
+          "target_symbol": "cw-task-create",
+          "check_items": "1) 从 6dda3eaa78daddf6f3522f6b0547f17e427af960 核 .agents/skills/cw-task-create/SKILL.md 的源 blob 496cca685f79dcc42f724cf5309ebaf76bdac210。\n2) 仅集成该路径，预期 blob 496cca685f79dcc42f724cf5309ebaf76bdac210。复核 E01 消费、五维去重、建单回读即停与无自动领取。保持路径引用可解析。\n3) 记录来源、路径、前后对象及差异，按步骤回报。"
+        },
+        {
+          "action": "integrate",
+          "target_file": "tests/test_task_entry_create.py",
+          "target_symbol": "test_c01_first_create_stops_after_readback",
+          "check_items": "1) 从 0ceac9d7505dd4c469b8f4e853dff36e60808913 核 tests/test_task_entry_create.py 的源 blob bbdb6e3e5994a5a22dd3b0acb9636e0ad0854f06。\n2) 仅集成该路径，预期 blob bbdb6e3e5994a5a22dd3b0acb9636e0ad0854f06。C01–C06 共 13 例。隔离替身检查并发去重、断线恢复、部分失败和依赖，真实建单及领取计数为零。\n3) 记录来源、路径、前后对象及差异，按步骤回报。\n66+13 用例逐名复验。820/920 行为已验收原始文件，登记软阈值偏差，禁止临时拆分或放宽断言。仅取四份文件，保留候选台账差集，汇总人按键核对后追加。 全卡运行 test-plan.md 中本卡命令并核 AC。遇来源漂移、白名单外差异、负例漏检或必测缺项即保留首败并阻塞，按原任务整改或重规划。"
+        }
+      ],
+      "envelope": {
+        "contract_id": "TC-T-1798553981273-e291ca7b",
+        "revision": 1,
+        "profile": "code_change",
+        "identity_policy": "legacy_identity_v1",
+        "objective": "REQ-01 | must | E01-E02-I | blocked-by: T-1798442193054-621d238c, T-1798450179982-fc131538, T-1798442196343-261ed500, T-1798498660377-b4cbc744, T-1798498663981-8ba7d398 (closed)\n公共策略与创建入口。独立干净具名树从 abc7715e9ddf0144c77dec331ec062de3e770640 起步，目录末级 callwarden，独占 HOME、临时目录及测试库。禁止占用规范仓与已有候选、修改共享 master、覆盖台账或旧证据、安装、推送、部署、全量刷新。执行前在规范仓只读 .design/local-entry-integration-20261229/ 下 contracts.json、test-plan.md、task-map.md。66+13 用例逐名复验。820/920 行为已验收原始文件，登记软阈值偏差，禁止临时拆分或放宽断言。仅取四份文件，保留候选台账差集，汇总人按键核对后追加。\n遇来源漂移、白名单外差异、负例漏检或必测缺项即保留首败并阻塞，按原任务整改或重规划。",
+        "source_provenance": ".design/local-entry-integration-20261229/contracts.json | E01-E02-I | abc7715e9ddf0144c77dec331ec062de3e770640",
+        "interfaces": [
+          "scripts/task_entry_policy.py / parse_invocation",
+          "tests/test_task_entry_policy.py / TestModuleFrozenInterface",
+          ".agents/skills/cw-task-create/SKILL.md / cw-task-create",
+          "tests/test_task_entry_create.py / test_c01_first_create_stops_after_readback"
+        ],
+        "allowed_edit_scope": [
+          "scripts/task_entry_policy.py",
+          "tests/test_task_entry_policy.py",
+          ".agents/skills/cw-task-create/SKILL.md",
+          "tests/test_task_entry_create.py"
+        ],
+        "acceptance_clauses": [
+          "AC-E01-E02-I：对照每步目标 blob，合计只允许 4 个路径。66+13 用例逐名复验。820/920 行为已验收原始文件，登记软阈值偏差，禁止临时拆分或放宽断言。仅取四份文件，保留候选台账差集，汇总人按键核对后追加。",
+          "先收集再运行，逐名核 required、执行和 JUnit 通过集合，退出码 0，无重复、缺失、skip、xfail 或 deselect。",
+          "独立 Tester、Reviewer、Adjudicator 核同一候选提交和清单。只交签收的本地集成候选、差异与台账增量，主干由唯一集成人串行推进。"
+        ],
+        "risks": [
+          "候选与主干漂移、并发写入、缺件或证据与运行版本不一致。"
+        ],
+        "rollback": [
+          "停止集成并留存独立分支、首败和回执，禁止回退共享提交。"
+        ],
+        "dependencies": [
+          "T-1798442193054-621d238c",
+          "T-1798450179982-fc131538",
+          "T-1798442196343-261ed500",
+          "T-1798498660377-b4cbc744",
+          "T-1798498663981-8ba7d398"
+        ],
+        "step_mapping": [
+          "1. scripts/task_entry_policy.py → AC-E01-E02-I",
+          "2. tests/test_task_entry_policy.py → AC-E01-E02-I",
+          "3. .agents/skills/cw-task-create/SKILL.md → AC-E01-E02-I",
+          "4. tests/test_task_entry_create.py → AC-E01-E02-I"
+        ],
+        "handoff": {
+          "independence_requirement": "required",
+          "from": "executor",
+          "to": "reviewer"
+        }
+      },
+      "roles": [
+        {
+          "role": "executor",
+          "skill_id": "cw-executor-senior-engineer",
+          "skill_version": "1",
+          "prompt_template_id": "cw.aprime.executor.startup.v5",
+          "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+          "allowed_paths": "scripts/task_entry_policy.py\ntests/test_task_entry_policy.py\n.agents/skills/cw-task-create/SKILL.md\ntests/test_task_entry_create.py",
+          "forbidden_paths": "禁止修改其他任务、主工作区、共享台账、历史证据、共享运行时及白名单外文件；禁止推送或部署。",
+          "commands": "git worktree add; git diff; tokenslim run python -B -m pytest tests/test_task_entry_policy.py tests/test_task_entry_create.py --import-mode=importlib -p no:cacheprovider; task.report; task.handoff",
+          "acceptance_checks": "AC-E01-E02-I：对照每步目标 blob，合计只允许 4 个路径。66+13 用例逐名复验。820/920 行为已验收原始文件，登记软阈值偏差，禁止临时拆分或放宽断言。仅取四份文件，保留候选台账差集，汇总人按键核对后追加。 先收集再运行，逐名核 required、执行和 JUnit 通过集合，退出码 0，无重复、缺失、skip、xfail 或 deselect。 独立 Tester、Reviewer、Adjudicator 核同一候选提交和清单。只交签收的本地集成候选、差异与台账增量，主干由唯一集成人串行推进。",
+          "required_evidence": "evidence/E01-E02-I/<run>/manifest.json，版本、命令、退出码、逐名收集、JUnit、负例、差异、脱敏回执、原始失败及 SHA256。",
+          "handoff_to": "reviewer",
+          "independence": "required"
+        },
+        {
+          "role": "reviewer",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.reviewer.startup.v5",
+          "prompt_hash": "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3",
+          "allowed_paths": "只读固定候选与本卡证据",
+          "forbidden_paths": "禁止修改其他任务、主工作区、共享台账、历史证据、共享运行时及白名单外文件；禁止推送或部署。",
+          "commands": "task.next_action; verdict.submit; task.handoff",
+          "acceptance_checks": "AC-E01-E02-I：对照每步目标 blob，合计只允许 4 个路径。66+13 用例逐名复验。820/920 行为已验收原始文件，登记软阈值偏差，禁止临时拆分或放宽断言。仅取四份文件，保留候选台账差集，汇总人按键核对后追加。 先收集再运行，逐名核 required、执行和 JUnit 通过集合，退出码 0，无重复、缺失、skip、xfail 或 deselect。 独立 Tester、Reviewer、Adjudicator 核同一候选提交和清单。只交签收的本地集成候选、差异与台账增量，主干由唯一集成人串行推进。",
+          "required_evidence": "evidence/E01-E02-I/<run>/manifest.json，版本、命令、退出码、逐名收集、JUnit、负例、差异、脱敏回执、原始失败及 SHA256。",
+          "handoff_to": "adjudicator",
+          "independence": "required"
+        },
+        {
+          "role": "adjudicator",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.adjudicator.startup.v5",
+          "prompt_hash": "sha256:88ea86e22230c01cc1a25c185e352ba5eeb3149e01ba21235c24ccde869de288",
+          "allowed_paths": "只读同版证据与本卡受保护终审",
+          "forbidden_paths": "禁止修改其他任务、主工作区、共享台账、历史证据、共享运行时及白名单外文件；禁止推送或部署。",
+          "commands": "task.next_action; task.handoff; task.apply; task.close",
+          "acceptance_checks": "AC-E01-E02-I：对照每步目标 blob，合计只允许 4 个路径。66+13 用例逐名复验。820/920 行为已验收原始文件，登记软阈值偏差，禁止临时拆分或放宽断言。仅取四份文件，保留候选台账差集，汇总人按键核对后追加。 先收集再运行，逐名核 required、执行和 JUnit 通过集合，退出码 0，无重复、缺失、skip、xfail 或 deselect。 独立 Tester、Reviewer、Adjudicator 核同一候选提交和清单。只交签收的本地集成候选、差异与台账增量，主干由唯一集成人串行推进。",
+          "required_evidence": "evidence/E01-E02-I/<run>/manifest.json，版本、命令、退出码、逐名收集、JUnit、负例、差异、脱敏回执、原始失败及 SHA256。",
+          "handoff_to": "complete",
+          "independence": "required"
+        }
+      ],
+      "inputs": [
+        {
+          "commit": "ff345c8da695410543d78efc4c7cded62bb66a4e",
+          "file": "scripts/task_entry_policy.py",
+          "symbol": "parse_invocation",
+          "source_blob": "3f1d3440a0daca2a665cd66bfe245360d05e24cb",
+          "expected_blob": "3f1d3440a0daca2a665cd66bfe245360d05e24cb",
+          "sha256": "433773b6bf407e82ab9905e9de5cfe26d4ee21595797ecc12b7633aef1fb6293"
+        },
+        {
+          "commit": "909044a50809e915349fe149fb60b34322d91546",
+          "file": "tests/test_task_entry_policy.py",
+          "symbol": "TestModuleFrozenInterface",
+          "source_blob": "f8ad7e286a6698b956bbd6f7c57787b6acd3e8ef",
+          "expected_blob": "f8ad7e286a6698b956bbd6f7c57787b6acd3e8ef",
+          "sha256": "839f9d48bdaa2b4289630a802938c59972095ee80afbc9cedfd0c8ab88707065"
+        },
+        {
+          "commit": "6dda3eaa78daddf6f3522f6b0547f17e427af960",
+          "file": ".agents/skills/cw-task-create/SKILL.md",
+          "symbol": "cw-task-create",
+          "source_blob": "496cca685f79dcc42f724cf5309ebaf76bdac210",
+          "expected_blob": "496cca685f79dcc42f724cf5309ebaf76bdac210",
+          "sha256": "23fd8e82a561cccc3fdb1bc07638715c777d9eeaf728634109d8cd0a022c4c4a"
+        },
+        {
+          "commit": "0ceac9d7505dd4c469b8f4e853dff36e60808913",
+          "file": "tests/test_task_entry_create.py",
+          "symbol": "test_c01_first_create_stops_after_readback",
+          "source_blob": "bbdb6e3e5994a5a22dd3b0acb9636e0ad0854f06",
+          "expected_blob": "bbdb6e3e5994a5a22dd3b0acb9636e0ad0854f06",
+          "sha256": "bf90c2ee061c6f3bed93f69ec4f1310052a5d7923308fabb2132020f8e6d0746"
+        }
+      ],
+      "tests": "tokenslim run python -B -m pytest tests/test_task_entry_policy.py tests/test_task_entry_create.py --import-mode=importlib -p no:cacheprovider"
+    },
+    {
+      "label": "E04-I",
+      "req": "REQ-04",
+      "task_id": "T-1798553981274-bf7076f5",
+      "title": "scripts/task_entry_run_guard.py:verify_role_independence integrate E04-I 执行守卫、运行入口与回归",
+      "description": "REQ-04 | must | E04-I | blocked-by: T-1798442193054-621d238c, T-1798450179982-fc131538, T-1798442196343-261ed500, T-1798445324920-93d6c0dc, T-1798445408079-f086bf90, T-1798445409510-45cabba0 (closed)\n执行守卫、运行入口与回归。独立干净具名树从 abc7715e9ddf0144c77dec331ec062de3e770640 起步，目录末级 callwarden，独占 HOME、临时目录及测试库。禁止占用规范仓与已有候选、修改共享 master、覆盖台账或旧证据、安装、推送、部署、全量刷新。执行前在规范仓只读 .design/local-entry-integration-20261229/ 下 contracts.json、test-plan.md、task-map.md。保留既往非阻断发现。另以树外输入探测授权字段缺失、过期 PASS 与 R24/R25；发生越权放行须阻塞。公共 E01 由已关单 ff345c8d 树外只读提供，记录注入前后差异。禁止领取两张重复旧卡。\n遇来源漂移、白名单外差异、负例漏检或必测缺项即保留首败并阻塞，按原任务整改或重规划。",
+      "steps": [
+        {
+          "action": "integrate",
+          "target_file": "scripts/task_entry_run_guard.py",
+          "target_symbol": "verify_role_independence",
+          "check_items": "1) 从 d251e502a903b068d52c77fa0ff5188d49de005c 核 scripts/task_entry_run_guard.py 的源 blob b04c8f899f40ffdb8a376cde21f80116a1757327。\n2) 仅集成该路径，预期 blob b04c8f899f40ffdb8a376cde21f80116a1757327。同时核 classify_waiting_authority，四源身份、真实回执、缺字段、作用域、当前 verdict 与本人租约的授权边界。\n3) 记录来源、路径、前后对象及差异，按步骤回报。\n独立干净具名树从 abc7715e9ddf0144c77dec331ec062de3e770640 起步，目录末级 callwarden，独占 HOME、临时目录及测试库。禁止占用规范仓与已有候选、修改共享 master、覆盖台账或旧证据、安装、推送、部署、全量刷新。"
+        },
+        {
+          "action": "integrate",
+          "target_file": ".agents/skills/cw-task-run/SKILL.md",
+          "target_symbol": "cw-task-run",
+          "check_items": "1) 从 7d7859bc99ff0e43ec7ef4362cc8134bbce1639b 核 .agents/skills/cw-task-run/SKILL.md 的源 blob d37ea2ba3835ce07f6b7752d422accf1ac6ba505。\n2) 仅集成该路径，预期 blob d37ea2ba3835ce07f6b7752d422accf1ac6ba505。核 AC-04a/04b、独立重派上限、WAITING 恢复、无代审代裁，守卫与角色协议引用可解析。\n3) 记录来源、路径、前后对象及差异，按步骤回报。"
+        },
+        {
+          "action": "integrate",
+          "target_file": "tests/test_task_entry_run.py",
+          "target_symbol": "test_r15_independence_pass",
+          "check_items": "1) 从 e64c01ef8e2c19529debe1a99aed194a8ce03e18 核 tests/test_task_entry_run.py 的源 blob b750e894b46ccc7706e90830bf5c5f54184153ea。\n2) 仅集成该路径，预期 blob b750e894b46ccc7706e90830bf5c5f54184153ea。R15–R25 共 22 例。隔离验证 502、取消、耗尽、伪身份、过期、他人租约与缺证拒绝。\n3) 记录来源、路径、前后对象及差异，按步骤回报。\n保留既往非阻断发现。另以树外输入探测授权字段缺失、过期 PASS 与 R24/R25；发生越权放行须阻塞。公共 E01 由已关单 ff345c8d 树外只读提供，记录注入前后差异。禁止领取两张重复旧卡。 全卡运行 test-plan.md 中本卡命令并核 AC。遇来源漂移、白名单外差异、负例漏检或必测缺项即保留首败并阻塞，按原任务整改或重规划。"
+        }
+      ],
+      "envelope": {
+        "contract_id": "TC-T-1798553981274-bf7076f5",
+        "revision": 1,
+        "profile": "code_change",
+        "identity_policy": "legacy_identity_v1",
+        "objective": "REQ-04 | must | E04-I | blocked-by: T-1798442193054-621d238c, T-1798450179982-fc131538, T-1798442196343-261ed500, T-1798445324920-93d6c0dc, T-1798445408079-f086bf90, T-1798445409510-45cabba0 (closed)\n执行守卫、运行入口与回归。独立干净具名树从 abc7715e9ddf0144c77dec331ec062de3e770640 起步，目录末级 callwarden，独占 HOME、临时目录及测试库。禁止占用规范仓与已有候选、修改共享 master、覆盖台账或旧证据、安装、推送、部署、全量刷新。执行前在规范仓只读 .design/local-entry-integration-20261229/ 下 contracts.json、test-plan.md、task-map.md。保留既往非阻断发现。另以树外输入探测授权字段缺失、过期 PASS 与 R24/R25；发生越权放行须阻塞。公共 E01 由已关单 ff345c8d 树外只读提供，记录注入前后差异。禁止领取两张重复旧卡。\n遇来源漂移、白名单外差异、负例漏检或必测缺项即保留首败并阻塞，按原任务整改或重规划。",
+        "source_provenance": ".design/local-entry-integration-20261229/contracts.json | E04-I | abc7715e9ddf0144c77dec331ec062de3e770640",
+        "interfaces": [
+          "scripts/task_entry_run_guard.py / verify_role_independence",
+          ".agents/skills/cw-task-run/SKILL.md / cw-task-run",
+          "tests/test_task_entry_run.py / test_r15_independence_pass"
+        ],
+        "allowed_edit_scope": [
+          "scripts/task_entry_run_guard.py",
+          ".agents/skills/cw-task-run/SKILL.md",
+          "tests/test_task_entry_run.py"
+        ],
+        "acceptance_clauses": [
+          "AC-E04-I：对照每步目标 blob，合计只允许 3 个路径。保留既往非阻断发现。另以树外输入探测授权字段缺失、过期 PASS 与 R24/R25；发生越权放行须阻塞。公共 E01 由已关单 ff345c8d 树外只读提供，记录注入前后差异。禁止领取两张重复旧卡。",
+          "先收集再运行，逐名核 required、执行和 JUnit 通过集合，退出码 0，无重复、缺失、skip、xfail 或 deselect。",
+          "独立 Tester、Reviewer、Adjudicator 核同一候选提交和清单。只交签收的本地集成候选、差异与台账增量，主干由唯一集成人串行推进。"
+        ],
+        "risks": [
+          "候选与主干漂移、并发写入、缺件或证据与运行版本不一致。"
+        ],
+        "rollback": [
+          "停止集成并留存独立分支、首败和回执，禁止回退共享提交。"
+        ],
+        "dependencies": [
+          "T-1798442193054-621d238c",
+          "T-1798450179982-fc131538",
+          "T-1798442196343-261ed500",
+          "T-1798445324920-93d6c0dc",
+          "T-1798445408079-f086bf90",
+          "T-1798445409510-45cabba0"
+        ],
+        "step_mapping": [
+          "1. scripts/task_entry_run_guard.py → AC-E04-I",
+          "2. .agents/skills/cw-task-run/SKILL.md → AC-E04-I",
+          "3. tests/test_task_entry_run.py → AC-E04-I"
+        ],
+        "handoff": {
+          "independence_requirement": "required",
+          "from": "executor",
+          "to": "reviewer"
+        }
+      },
+      "roles": [
+        {
+          "role": "executor",
+          "skill_id": "cw-executor-senior-engineer",
+          "skill_version": "1",
+          "prompt_template_id": "cw.aprime.executor.startup.v5",
+          "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+          "allowed_paths": "scripts/task_entry_run_guard.py\n.agents/skills/cw-task-run/SKILL.md\ntests/test_task_entry_run.py",
+          "forbidden_paths": "禁止修改其他任务、主工作区、共享台账、历史证据、共享运行时及白名单外文件；禁止推送或部署。",
+          "commands": "git worktree add; git diff; tokenslim run python -B -m pytest tests/test_task_entry_run.py tests/test_role_prompt_skill.py --import-mode=importlib -p no:cacheprovider; task.report; task.handoff",
+          "acceptance_checks": "AC-E04-I：对照每步目标 blob，合计只允许 3 个路径。保留既往非阻断发现。另以树外输入探测授权字段缺失、过期 PASS 与 R24/R25；发生越权放行须阻塞。公共 E01 由已关单 ff345c8d 树外只读提供，记录注入前后差异。禁止领取两张重复旧卡。 先收集再运行，逐名核 required、执行和 JUnit 通过集合，退出码 0，无重复、缺失、skip、xfail 或 deselect。 独立 Tester、Reviewer、Adjudicator 核同一候选提交和清单。只交签收的本地集成候选、差异与台账增量，主干由唯一集成人串行推进。",
+          "required_evidence": "evidence/E04-I/<run>/manifest.json，版本、命令、退出码、逐名收集、JUnit、负例、差异、脱敏回执、原始失败及 SHA256。",
+          "handoff_to": "reviewer",
+          "independence": "required"
+        },
+        {
+          "role": "reviewer",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.reviewer.startup.v5",
+          "prompt_hash": "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3",
+          "allowed_paths": "只读固定候选与本卡证据",
+          "forbidden_paths": "禁止修改其他任务、主工作区、共享台账、历史证据、共享运行时及白名单外文件；禁止推送或部署。",
+          "commands": "task.next_action; verdict.submit; task.handoff",
+          "acceptance_checks": "AC-E04-I：对照每步目标 blob，合计只允许 3 个路径。保留既往非阻断发现。另以树外输入探测授权字段缺失、过期 PASS 与 R24/R25；发生越权放行须阻塞。公共 E01 由已关单 ff345c8d 树外只读提供，记录注入前后差异。禁止领取两张重复旧卡。 先收集再运行，逐名核 required、执行和 JUnit 通过集合，退出码 0，无重复、缺失、skip、xfail 或 deselect。 独立 Tester、Reviewer、Adjudicator 核同一候选提交和清单。只交签收的本地集成候选、差异与台账增量，主干由唯一集成人串行推进。",
+          "required_evidence": "evidence/E04-I/<run>/manifest.json，版本、命令、退出码、逐名收集、JUnit、负例、差异、脱敏回执、原始失败及 SHA256。",
+          "handoff_to": "adjudicator",
+          "independence": "required"
+        },
+        {
+          "role": "adjudicator",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.adjudicator.startup.v5",
+          "prompt_hash": "sha256:88ea86e22230c01cc1a25c185e352ba5eeb3149e01ba21235c24ccde869de288",
+          "allowed_paths": "只读同版证据与本卡受保护终审",
+          "forbidden_paths": "禁止修改其他任务、主工作区、共享台账、历史证据、共享运行时及白名单外文件；禁止推送或部署。",
+          "commands": "task.next_action; task.handoff; task.apply; task.close",
+          "acceptance_checks": "AC-E04-I：对照每步目标 blob，合计只允许 3 个路径。保留既往非阻断发现。另以树外输入探测授权字段缺失、过期 PASS 与 R24/R25；发生越权放行须阻塞。公共 E01 由已关单 ff345c8d 树外只读提供，记录注入前后差异。禁止领取两张重复旧卡。 先收集再运行，逐名核 required、执行和 JUnit 通过集合，退出码 0，无重复、缺失、skip、xfail 或 deselect。 独立 Tester、Reviewer、Adjudicator 核同一候选提交和清单。只交签收的本地集成候选、差异与台账增量，主干由唯一集成人串行推进。",
+          "required_evidence": "evidence/E04-I/<run>/manifest.json，版本、命令、退出码、逐名收集、JUnit、负例、差异、脱敏回执、原始失败及 SHA256。",
+          "handoff_to": "complete",
+          "independence": "required"
+        }
+      ],
+      "inputs": [
+        {
+          "commit": "d251e502a903b068d52c77fa0ff5188d49de005c",
+          "file": "scripts/task_entry_run_guard.py",
+          "symbol": "verify_role_independence",
+          "source_blob": "b04c8f899f40ffdb8a376cde21f80116a1757327",
+          "expected_blob": "b04c8f899f40ffdb8a376cde21f80116a1757327",
+          "sha256": "09874dd299e8bdc9fcdb8ec19eb96c2602ea98e1f77059e4490f36ad81e98d16"
+        },
+        {
+          "commit": "7d7859bc99ff0e43ec7ef4362cc8134bbce1639b",
+          "file": ".agents/skills/cw-task-run/SKILL.md",
+          "symbol": "cw-task-run",
+          "source_blob": "d37ea2ba3835ce07f6b7752d422accf1ac6ba505",
+          "expected_blob": "d37ea2ba3835ce07f6b7752d422accf1ac6ba505",
+          "sha256": "622b5ad370a51011af686116e9a2305bc0a40a35d0a956b4f39f84be63becd12"
+        },
+        {
+          "commit": "e64c01ef8e2c19529debe1a99aed194a8ce03e18",
+          "file": "tests/test_task_entry_run.py",
+          "symbol": "test_r15_independence_pass",
+          "source_blob": "b750e894b46ccc7706e90830bf5c5f54184153ea",
+          "expected_blob": "b750e894b46ccc7706e90830bf5c5f54184153ea",
+          "sha256": "8ee319d1bd994522d84356d69d708c3eaebfa6bd8033b9fa50e5197850e6cd44"
+        }
+      ],
+      "tests": "tokenslim run python -B -m pytest tests/test_task_entry_run.py tests/test_role_prompt_skill.py --import-mode=importlib -p no:cacheprovider"
+    },
+    {
+      "label": "P3-B-I",
+      "req": "REQ-15",
+      "task_id": "T-1798553981275-7c84e811",
+      "title": "scripts/cw_context.py:status integrate P3-B-I 本地摘要及旧入口兼容",
+      "description": "REQ-15 | must | P3-B-I | blocked-by: T-1797237477509-aff9d8ac (closed)\n本地摘要及旧入口兼容。独立干净具名树从 abc7715e9ddf0144c77dec331ec062de3e770640 起步，目录末级 callwarden，独占 HOME、临时目录及测试库。禁止占用规范仓与已有候选、修改共享 master、覆盖台账或旧证据、安装、推送、部署、全量刷新。执行前在规范仓只读 .design/local-entry-integration-20261229/ 下 contracts.json、test-plan.md、task-map.md。三次整改链 03df4e93、8dce59a4、1b3be8b2 对照 499d19cd。预期树 1ebd9e745518e595c6be59eb653c4b8cf75e04f2。以 p3b-required.txt 对账 221 项，新增节点单列并执行，漏项阻塞。执行 tokenslim run python scripts/validate_template_compliance.py 及 --self-test。\n遇来源漂移、白名单外差异、负例漏检或必测缺项即保留首败并阻塞，按原任务整改或重规划。",
+      "steps": [
+        {
+          "action": "integrate",
+          "target_file": "scripts/cw_context.py",
+          "target_symbol": "status",
+          "check_items": "1) 从 1b3be8b21f74479d39c11f6f538aa1cc17d5c70e 核 scripts/cw_context.py 的源 blob 3f8e769fe5218e94a83051d2f6b3479880826d11。\n2) 仅集成该路径，预期 blob 3f8e769fe5218e94a83051d2f6b3479880826d11。同时核 section 与 main，校验显式会话、工作区绑定、嵌套步骤及事件变化、同数替换、限长、凭据脱敏、完整原文恢复。\n3) 记录来源、路径、前后对象及差异，按步骤回报。\n独立干净具名树从 abc7715e9ddf0144c77dec331ec062de3e770640 起步，目录末级 callwarden，独占 HOME、临时目录及测试库。禁止占用规范仓与已有候选、修改共享 master、覆盖台账或旧证据、安装、推送、部署、全量刷新。"
+        },
+        {
+          "action": "integrate",
+          "target_file": ".agents/skills/cw-task-loop/SKILL.md",
+          "target_symbol": "Fixed Procedure",
+          "check_items": "1) 从 1b3be8b21f74479d39c11f6f538aa1cc17d5c70e 核 .agents/skills/cw-task-loop/SKILL.md 的源 blob 589d16cc951704514f139ad8e29d31bdb44ff586。\n2) 仅集成该路径，预期 blob 03a24220d3bf23b97057c6b27a11645db6177b3f。按共同祖先三方合并，保留当前主干后续变更、Forbidden Shortcuts、只读和 prompt.text 逐字输出。禁止旧文件整份覆盖。\n3) 记录来源、路径、前后对象及差异，按步骤回报。"
+        },
+        {
+          "action": "integrate",
+          "target_file": "tests/test_cw_context.py",
+          "target_symbol": "test_nested_step_and_event_sources",
+          "check_items": "1) 从 1b3be8b21f74479d39c11f6f538aa1cc17d5c70e 核 tests/test_cw_context.py 的源 blob 7217c1097fb7231ecca95a2458a5d48be5f3e6fd。\n2) 仅集成该路径，预期 blob 7217c1097fb7231ecca95a2458a5d48be5f3e6fd。核 AC-1 至 AC-4 与 R3 的 221 个逐名节点。复测模板校验器、22 项自测和四次独立冷启动模拟对照，核对同会话省略与换会话恢复。\n3) 记录来源、路径、前后对象及差异，按步骤回报。\n三次整改链 03df4e93、8dce59a4、1b3be8b2 对照 499d19cd。预期树 1ebd9e745518e595c6be59eb653c4b8cf75e04f2。以 p3b-required.txt 对账 221 项，新增节点单列并执行，漏项阻塞。执行 tokenslim run python scripts/validate_template_compliance.py 及 --self-test。 全卡运行 test-plan.md 中本卡命令并核 AC。遇来源漂移、白名单外差异、负例漏检或必测缺项即保留首败并阻塞，按原任务整改或重规划。"
+        }
+      ],
+      "envelope": {
+        "contract_id": "TC-T-1798553981275-7c84e811",
+        "revision": 1,
+        "profile": "code_change",
+        "identity_policy": "legacy_identity_v1",
+        "objective": "REQ-15 | must | P3-B-I | blocked-by: T-1797237477509-aff9d8ac (closed)\n本地摘要及旧入口兼容。独立干净具名树从 abc7715e9ddf0144c77dec331ec062de3e770640 起步，目录末级 callwarden，独占 HOME、临时目录及测试库。禁止占用规范仓与已有候选、修改共享 master、覆盖台账或旧证据、安装、推送、部署、全量刷新。执行前在规范仓只读 .design/local-entry-integration-20261229/ 下 contracts.json、test-plan.md、task-map.md。三次整改链 03df4e93、8dce59a4、1b3be8b2 对照 499d19cd。预期树 1ebd9e745518e595c6be59eb653c4b8cf75e04f2。以 p3b-required.txt 对账 221 项，新增节点单列并执行，漏项阻塞。执行 tokenslim run python scripts/validate_template_compliance.py 及 --self-test。\n遇来源漂移、白名单外差异、负例漏检或必测缺项即保留首败并阻塞，按原任务整改或重规划。",
+        "source_provenance": ".design/local-entry-integration-20261229/contracts.json | P3-B-I | abc7715e9ddf0144c77dec331ec062de3e770640",
+        "interfaces": [
+          "scripts/cw_context.py / status",
+          ".agents/skills/cw-task-loop/SKILL.md / Fixed Procedure",
+          "tests/test_cw_context.py / test_nested_step_and_event_sources"
+        ],
+        "allowed_edit_scope": [
+          "scripts/cw_context.py",
+          ".agents/skills/cw-task-loop/SKILL.md",
+          "tests/test_cw_context.py"
+        ],
+        "acceptance_clauses": [
+          "AC-P3-B-I：对照每步目标 blob，合计只允许 3 个路径。三次整改链 03df4e93、8dce59a4、1b3be8b2 对照 499d19cd。预期树 1ebd9e745518e595c6be59eb653c4b8cf75e04f2。以 p3b-required.txt 对账 221 项，新增节点单列并执行，漏项阻塞。执行 tokenslim run python scripts/validate_template_compliance.py 及 --self-test。",
+          "先收集再运行，逐名核 required、执行和 JUnit 通过集合，退出码 0，无重复、缺失、skip、xfail 或 deselect。",
+          "独立 Tester、Reviewer、Adjudicator 核同一候选提交和清单。只交签收的本地集成候选、差异与台账增量，主干由唯一集成人串行推进。"
+        ],
+        "risks": [
+          "候选与主干漂移、并发写入、缺件或证据与运行版本不一致。"
+        ],
+        "rollback": [
+          "停止集成并留存独立分支、首败和回执，禁止回退共享提交。"
+        ],
+        "dependencies": [
+          "T-1797237477509-aff9d8ac"
+        ],
+        "step_mapping": [
+          "1. scripts/cw_context.py → AC-P3-B-I",
+          "2. .agents/skills/cw-task-loop/SKILL.md → AC-P3-B-I",
+          "3. tests/test_cw_context.py → AC-P3-B-I"
+        ],
+        "handoff": {
+          "independence_requirement": "required",
+          "from": "executor",
+          "to": "reviewer"
+        }
+      },
+      "roles": [
+        {
+          "role": "executor",
+          "skill_id": "cw-executor-senior-engineer",
+          "skill_version": "1",
+          "prompt_template_id": "cw.aprime.executor.startup.v5",
+          "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+          "allowed_paths": "scripts/cw_context.py\n.agents/skills/cw-task-loop/SKILL.md\ntests/test_cw_context.py",
+          "forbidden_paths": "禁止修改其他任务、主工作区、共享台账、历史证据、共享运行时及白名单外文件；禁止推送或部署。",
+          "commands": "git worktree add; git diff; tokenslim run python -B -m pytest tests/test_role_prompt_skill.py tests/test_cw_context.py tests/test_abi_contract.py tests/test_i18n_key_existence.py tests/test_i18n_placeholder_consistency.py tests/test_cli_reference_sections.py tests/test_external_import_scope.py tests/convergence/test_db_retire_prod_purity.py tests/test_task_next_action_e2e.py --import-mode=importlib -p no:cacheprovider; task.report; task.handoff",
+          "acceptance_checks": "AC-P3-B-I：对照每步目标 blob，合计只允许 3 个路径。三次整改链 03df4e93、8dce59a4、1b3be8b2 对照 499d19cd。预期树 1ebd9e745518e595c6be59eb653c4b8cf75e04f2。以 p3b-required.txt 对账 221 项，新增节点单列并执行，漏项阻塞。执行 tokenslim run python scripts/validate_template_compliance.py 及 --self-test。 先收集再运行，逐名核 required、执行和 JUnit 通过集合，退出码 0，无重复、缺失、skip、xfail 或 deselect。 独立 Tester、Reviewer、Adjudicator 核同一候选提交和清单。只交签收的本地集成候选、差异与台账增量，主干由唯一集成人串行推进。",
+          "required_evidence": "evidence/P3-B-I/<run>/manifest.json，版本、命令、退出码、逐名收集、JUnit、负例、差异、脱敏回执、原始失败及 SHA256。",
+          "handoff_to": "reviewer",
+          "independence": "required"
+        },
+        {
+          "role": "reviewer",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.reviewer.startup.v5",
+          "prompt_hash": "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3",
+          "allowed_paths": "只读固定候选与本卡证据",
+          "forbidden_paths": "禁止修改其他任务、主工作区、共享台账、历史证据、共享运行时及白名单外文件；禁止推送或部署。",
+          "commands": "task.next_action; verdict.submit; task.handoff",
+          "acceptance_checks": "AC-P3-B-I：对照每步目标 blob，合计只允许 3 个路径。三次整改链 03df4e93、8dce59a4、1b3be8b2 对照 499d19cd。预期树 1ebd9e745518e595c6be59eb653c4b8cf75e04f2。以 p3b-required.txt 对账 221 项，新增节点单列并执行，漏项阻塞。执行 tokenslim run python scripts/validate_template_compliance.py 及 --self-test。 先收集再运行，逐名核 required、执行和 JUnit 通过集合，退出码 0，无重复、缺失、skip、xfail 或 deselect。 独立 Tester、Reviewer、Adjudicator 核同一候选提交和清单。只交签收的本地集成候选、差异与台账增量，主干由唯一集成人串行推进。",
+          "required_evidence": "evidence/P3-B-I/<run>/manifest.json，版本、命令、退出码、逐名收集、JUnit、负例、差异、脱敏回执、原始失败及 SHA256。",
+          "handoff_to": "adjudicator",
+          "independence": "required"
+        },
+        {
+          "role": "adjudicator",
+          "skill_id": "none",
+          "skill_version": "",
+          "prompt_template_id": "cw.aprime.adjudicator.startup.v5",
+          "prompt_hash": "sha256:88ea86e22230c01cc1a25c185e352ba5eeb3149e01ba21235c24ccde869de288",
+          "allowed_paths": "只读同版证据与本卡受保护终审",
+          "forbidden_paths": "禁止修改其他任务、主工作区、共享台账、历史证据、共享运行时及白名单外文件；禁止推送或部署。",
+          "commands": "task.next_action; task.handoff; task.apply; task.close",
+          "acceptance_checks": "AC-P3-B-I：对照每步目标 blob，合计只允许 3 个路径。三次整改链 03df4e93、8dce59a4、1b3be8b2 对照 499d19cd。预期树 1ebd9e745518e595c6be59eb653c4b8cf75e04f2。以 p3b-required.txt 对账 221 项，新增节点单列并执行，漏项阻塞。执行 tokenslim run python scripts/validate_template_compliance.py 及 --self-test。 先收集再运行，逐名核 required、执行和 JUnit 通过集合，退出码 0，无重复、缺失、skip、xfail 或 deselect。 独立 Tester、Reviewer、Adjudicator 核同一候选提交和清单。只交签收的本地集成候选、差异与台账增量，主干由唯一集成人串行推进。",
+          "required_evidence": "evidence/P3-B-I/<run>/manifest.json，版本、命令、退出码、逐名收集、JUnit、负例、差异、脱敏回执、原始失败及 SHA256。",
+          "handoff_to": "complete",
+          "independence": "required"
+        }
+      ],
+      "inputs": [
+        {
+          "commit": "1b3be8b21f74479d39c11f6f538aa1cc17d5c70e",
+          "file": "scripts/cw_context.py",
+          "symbol": "status",
+          "source_blob": "3f8e769fe5218e94a83051d2f6b3479880826d11",
+          "expected_blob": "3f8e769fe5218e94a83051d2f6b3479880826d11",
+          "sha256": "fc6234614de690381f3ec7e2c4da07ce9d5cfd2eadef8eeccb0cd9d4bf39496b"
+        },
+        {
+          "commit": "1b3be8b21f74479d39c11f6f538aa1cc17d5c70e",
+          "file": ".agents/skills/cw-task-loop/SKILL.md",
+          "symbol": "Fixed Procedure",
+          "source_blob": "589d16cc951704514f139ad8e29d31bdb44ff586",
+          "expected_blob": "03a24220d3bf23b97057c6b27a11645db6177b3f",
+          "sha256": "ecbb2a36f27ebebdf58aaf3ef325147989aed317457eda64e2af3381bdbfe922"
+        },
+        {
+          "commit": "1b3be8b21f74479d39c11f6f538aa1cc17d5c70e",
+          "file": "tests/test_cw_context.py",
+          "symbol": "test_nested_step_and_event_sources",
+          "source_blob": "7217c1097fb7231ecca95a2458a5d48be5f3e6fd",
+          "expected_blob": "7217c1097fb7231ecca95a2458a5d48be5f3e6fd",
+          "sha256": "d6575d3c5848880003fca0caf6ec3504afa6d9b51549df0f5ba2f05b23e4f564"
+        }
+      ],
+      "tests": "tokenslim run python -B -m pytest tests/test_role_prompt_skill.py tests/test_cw_context.py tests/test_abi_contract.py tests/test_i18n_key_existence.py tests/test_i18n_placeholder_consistency.py tests/test_cli_reference_sections.py tests/test_external_import_scope.py tests/convergence/test_db_retire_prod_purity.py tests/test_task_next_action_e2e.py --import-mode=importlib -p no:cacheprovider"
+    }
+  ]
+}
