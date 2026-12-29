@@ -1,0 +1,20 @@
+{
+ "task_id": "T-1798498670419-0b603cdc",
+ "step_id": "S-1798498670430-0c09b924",
+ "dispatch_id": "D-E03T-EXEC-001",
+ "assignment_id": "A-fa0c2d34c776c4ea0cddc1b6",
+ "generated_at_utc": "2026-12-29T14:48:56.456173+00:00",
+ "identity": {
+  "agent_id": "wb-exec-e03t-0b603cdc",
+  "agent_instance_id": "inst-wb-exec-e03t-0b603cdc-20261229",
+  "session_id": "sess-wb-exec-e03t-0b603cdc-20261229-54f3b64eab744f7a",
+  "model_id": "aiwork-router:automodel",
+  "role": "executor"
+ },
+ "raw_lease_token_in_evidence": false,
+ "authority_rechecks": [],
+ "error": {
+  "type": "RuntimeError",
+  "message": "recheck failed: {'cand_head_match': True, 'cand_branch_match': True, 'cand_no_other_tracked_dirty': True, 'cand_untracked_only_deliverable': True, 'main_tracked_clean': False, 'target_present': True} -> {\"head\": \"d92766269cef3907be46d0ef42fd2a11b5567e69\", \"branch\": \"alm/e03t-T-1798498670419-0b603cdc\", \"untracked\": [\"tests/test_task_entry_query.py\"]}"
+ }
+}

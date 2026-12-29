@@ -1,0 +1,5 @@
+{
+ "source": "rpc:task.contract_get",
+ "skill_id": "none",
+ "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed"
+}

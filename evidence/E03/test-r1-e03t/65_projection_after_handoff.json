@@ -1,0 +1,109 @@
+{
+ "task_id": "T-1798498670419-0b603cdc",
+ "lifecycle_status": "review",
+ "workflow_status": "review_pending",
+ "current_role": "executor",
+ "next_role": null,
+ "next_action": "wait_for_current_lease",
+ "review": {
+  "state": "unverified"
+ },
+ "decision": "WAITING",
+ "action": "WAIT",
+ "required_role": "executor",
+ "step_id": "",
+ "task_contract": {
+  "id": "TC-T-1798498670419-0b603cdc",
+  "revision": 1,
+  "hash": "sha256:9c7846829de9899d90fd6742b23d54a1d1a78c5eeb245647e1608a7d7f868b9a"
+ },
+ "role_contract": {
+  "id": "rcl-T-1798498670419-0b603cdc-executor",
+  "revision_id": "rcr-T-1798498670419-0b603cdc-executor-r1",
+  "revision": 1,
+  "hash": "sha256:e438cfdd08ac14866f409e71685743dc03e04603df01718c86b8fed0d5a6b5a1",
+  "canonicalization_version": "role-contract-c14n/v1",
+  "canonicalization_rules_hash": "sha256:59ad755be8740794624c927294f95515d2b17790ffc21b58f6d9cf7155ff188d",
+  "skill_id": "none",
+  "skill_version": "",
+  "prompt_template_id": "cw.aprime.executor.startup.v5",
+  "handoff_to": "reviewer"
+ },
+ "authorization": {
+  "acting_role": "executor",
+  "lease_role": "implementer",
+  "lease_required": false,
+  "fencing_required": false,
+  "different_agent_instance_from": [],
+  "different_session_from": []
+ },
+ "allowed_paths": [
+  "task-card scoped paths only"
+ ],
+ "forbidden_paths": [
+  "task.apply; task.close; task.supersede; out-of-scope production/schema changes"
+ ],
+ "eligibility": {
+  "verdict": "not_evaluated",
+  "evidence_gate": "not_evaluated",
+  "snapshot": "not_evaluated",
+  "mutation_recheck_required": true
+ },
+ "blocking_conditions": [
+  "task 存在 active 未过期 lease（持有角色 executor），等待其释放"
+ ],
+ "blocking_reasons": [
+  "task 存在 active 未过期 lease（持有角色 executor），等待其释放"
+ ],
+ "prerequisites": [],
+ "revision_hint": null,
+ "routing": {
+  "origin_kind": "system_evaluator",
+  "next_role": null,
+  "next_action": "wait_for_current_lease",
+  "reason": [
+   "当前 lease 未过期，持有角色 executor（不泄露 token）"
+  ]
+ },
+ "next_session": null,
+ "source": {
+  "task_status": "review",
+  "task_contract_hash": "sha256:9c7846829de9899d90fd6742b23d54a1d1a78c5eeb245647e1608a7d7f868b9a",
+  "role_contract_hash": "sha256:e438cfdd08ac14866f409e71685743dc03e04603df01718c86b8fed0d5a6b5a1",
+  "evaluated_at": "1798555934.129838"
+ },
+ "inbound_handoff": {
+  "handoff_event_id": "he-a15580e501be18258311730f",
+  "from_role": "executor",
+  "target_role": "reviewer",
+  "outcome": "executor_ready_for_review",
+  "reason": "E03-T 交付：候选树 0fb0901f 新增 tests/test_task_entry_query.py（11 用例，Q01-Q05 全锚定 + 零治理写 AST/清单双断言 + Q03b/Q02b 负例），完整复验 46 passed 1 skipped 与 E01 先例基线一致；collect 11==实跑==树外双跑 junit，classname=tests.test_task_entry_query 合规；report 已落账（snapshot c36514bcf72515e7、manifest d146a095…95f5）。54 号回执曾在 argv 落盘 raw lease token，已脱敏并留痕（58_redaction_event.json），对应租约已 released 失效。",
+  "request_id": "req-e03t-0b603cdc-executor-ready-for-review-c841ce354013",
+  "step_id": "S-1798498670430-0c09b924",
+  "monotonic_seq": 1786265420291,
+  "authoritative_timestamp": 1798555933.7684016,
+  "matches_current_routing": false
+ },
+ "work_order": {
+  "objective": null,
+  "task_title": "tests/test_task_entry_query.py:新增 E03 查询技能测试 Q01-Q05 零写入与旧入口兼容断言",
+  "allowed_paths": [],
+  "excluded_paths": [],
+  "acceptance_checks": [],
+  "required_evidence": [],
+  "commands": [],
+  "prior_attempts": [],
+  "prior_handoffs": [
+   {
+    "handoff_event_id": "he-a15580e501be18258311730f",
+    "outcome": "executor_ready_for_review",
+    "reason": "E03-T 交付：候选树 0fb0901f 新增 tests/test_task_entry_query.py（11 用例，Q01-Q05 全锚定 + 零治理写 AST/清单双断言 + Q03b/Q02b 负例），完整复验 46 passed 1 skipped 与 E01 先例基线一致；collect 11==实跑==树外双跑 junit，classname=tests.test_task_entry_query 合规；report 已落账（snapshot c36514bcf72515e7、manifest d146a095…95f5）。54 号回执曾在 argv 落盘 raw lease token，已脱敏并留痕（58_redaction_event.json），对应租约已 released 失效。",
+    "monotonic_seq": 1786265420291
+   }
+  ]
+ },
+ "assignment": null,
+ "assignment_status": "unassigned",
+ "identity_policy": "legacy_identity_v1",
+ "identity_policy_status": "declared"
+}

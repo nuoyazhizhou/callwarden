@@ -1,0 +1,10 @@
+{
+ "task_id": "T-1798498670419-0b603cdc",
+ "lease_id": "L-439fc6280dbfee5d",
+ "role": "executor",
+ "fencing_counter": 1,
+ "status": "released",
+ "released_at": 1798554685.0,
+ "token_hash": "sha256:9040e924107b16826b584c72e07124b9caf8b89e98277e3f81a84c38ab5ac007",
+ "phase": "claim-phase-release（实现棒续走前净释放；补全棒按同身份新租约 fencing 递增续走，E01-T attempt1/E03-I 同款先例）"
+}

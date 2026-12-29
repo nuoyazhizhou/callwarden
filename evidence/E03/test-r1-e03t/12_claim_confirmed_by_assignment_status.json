@@ -1,0 +1,23 @@
+{
+ "schema": "e03t-claim-confirmation/v1",
+ "task_id": "T-1798498670419-0b603cdc",
+ "step_id": "S-1798498670430-0c09b924",
+ "dispatch_id": "D-E03T-EXEC-001",
+ "assignment_id": "A-fa0c2d34c776c4ea0cddc1b6",
+ "generated_at_utc": "2026-12-29T14:52:30+00:00",
+ "claim_phase": {
+  "driver": "10_claim_driver.py（run2，claim-phase-release 先例 E01-T attempt1/E03-I）",
+  "session_id": "sess-wb-exec-e03t-0b603cdc-20261229-54f3b64eab744f7a",
+  "agent_id": "wb-exec-e03t-0b603cdc",
+  "agent_instance_id": "inst-wb-exec-e03t-0b603cdc-20261229",
+  "model_id": "aiwork-router:automodel",
+  "role": "executor",
+  "contract_claim": {"skill_id": "none", "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed", "source": "rpc:task.contract_get（当场动态读）"},
+  "lease": {"lease_id": "L-439fc6280dbfee5d", "scope_requested": "implementer", "row_role": "executor", "fencing_counter": 1, "canonical_claim_role_note": "daemon 将 implementer/executor 归一为同一治理角色（rust task_collab_shared.rs:340-347；先例 review-T-1798445324920 §5.3 核实）", "release": {"status": "released", "released_at": 1798554685.0, "phase": "claim-phase-release"}},
+  "claim_channel": "rpc task.claim（lease_token+fencing_counter+contract_claim）",
+  "assignment_status_cli_readback": {"assignment_id": "A-fa0c2d34c776c4ea0cddc1b6", "status": "claimed", "holder_session_id": "sess-wb-exec-e03t-0b603cdc-20261229-54f3b64eab744f7a", "claimed_at": 1798554685.36461, "last_event_id": 26367},
+  "post_claim_projection": {"lifecycle_status": "in_progress", "workflow_status": "execution_in_progress", "current_role": "tester", "decision": "WAITING", "action": "WAIT", "next_action": "wait_for_current_lease", "blocking_reasons": ["task 存在 active 未过期 lease（持有角色 tester），等待其释放"]},
+  "projection_drift_note": "已知 daemon 投影漂移：本人已 claim 的 action=test 步骤复用 active-lease 文案且 current_role 由 step action 推导为 tester。同现象先例：E04 执行总结 §6.4 遗留 4（docs/reports/e04-entrypoints-execution-summary-20261228.md）、A3 评审 F-2（docs/reports/review-T-1798334273160-d2dfba4f-20261226.md，info/adjacent_defect/owner_route=planner/blocking=false）、B5d r1 manifest（evidence-archive/T-1798334273167-a7d27783）。claim 实际落账以 assignment-status CLI 回读为准（claimed + holder=本人 session）；该漂移不影响 report/handoff 推进（E04-P/E03-I 先例同路径成功）。",
+  "adjacent_defect_filing": "既有 adjacent_defect 已在 A3 F-2 与 E04 总结 §6.4 登记（owner_route=planner，blocking=false）；本棒证据复现该现象，不重复建卡。"
+ }
+}

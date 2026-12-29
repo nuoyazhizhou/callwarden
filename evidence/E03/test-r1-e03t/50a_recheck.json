@@ -1,0 +1,27 @@
+{
+ "gates": {
+  "cand_head_match": true,
+  "cand_branch_match": true,
+  "cand_no_other_tracked_dirty": true,
+  "cand_untracked_only_deliverable": true,
+  "main_tracked_dirty_not_from_this_run": true,
+  "target_present": true
+ },
+ "target_sha256": "3627ba6ed92c6d81d03a7c1eb9add63a8316f6504b736dc8316c923841fe0711",
+ "cand_untracked": [
+  "tests/test_task_entry_query.py"
+ ],
+ "main_tracked_dirty_others": [
+  "M .agents/skills/cw-task-loop/SKILL.md",
+  " M .agents/skills/cw-task-loop/references/role-protocol.md",
+  " M .agents/skills/cw-task-loop/references/user-guide.md",
+  " M AGENTS.md",
+  " M TOOLS.md",
+  " M docs/roles/adjudicator.md",
+  " M docs/roles/context-usage.md",
+  " M docs/roles/executor.md",
+  " M docs/roles/planner.md",
+  " M docs/roles/reviewer.md"
+ ],
+ "main_tracked_dirty_note": "他人并行修改面（本棒 Forbidden 清单一字未动），仅记录不阻断"
+}

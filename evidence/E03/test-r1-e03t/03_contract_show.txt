@@ -1,0 +1,46 @@
+✓ Task Contract：TC-T-1798498670419-0b603cdc r1 hash=sha256:9c7846829de9899d90fd6742b23d54a1d1a78c5eeb245647e1608a7d7f868b9a
+  created_by: S-1-5-21-1583625257-826939952-3615027596-1001  created_at: 1798498670.6382
+{
+  "acceptance_clauses": [
+    "1) Q01 连续两次查询：精简摘要、零写入、无整包 prompt\n2) Q02 批量混合：按首次顺序三项，成功与失败分列\n3) Q03 旧 loop 兼容：role_prompt_compiler_v1 已声明→原样展示真实 prompt.text 不领取\n4) Q04 审查 PASS 无交接：显示实际投影不报已关单\n5) Q05 审计单关闭产品失败：单据状态与验收缺口分开输出\n6) 兼容回归：tests/test_role_prompt_skill.py 与 tests/test_task_next_action_e2e.py 照旧绿\n7) pytest 全绿；--collect-only 集合非空；零治理写"
+  ],
+  "allowed_edit_scope": {
+    "files": [
+      "tests/test_task_entry_query.py"
+    ],
+    "generated_from": "task steps",
+    "symbols": []
+  },
+  "contract_id": "TC-T-1798498670419-0b603cdc",
+  "dependencies": [],
+  "handoff": {
+    "from": "executor",
+    "independence_requirement": "required",
+    "to": "reviewer"
+  },
+  "identity_policy": "legacy_identity_v1",
+  "interfaces": {
+    "rpc": "task.create",
+    "task_id": "T-1798498670419-0b603cdc"
+  },
+  "objective": {
+    "description": "REQ-03 | must | E03-T | blocked-by: E03-I\n\n目标：为 cw-task-query 技能建行为测试，锚定 AC-03，并核旧入口兼容回归。\n范围：仅新增 tests/test_task_entry_query.py；隔离替身；不修改被测技能以外文件。\n允许路径：tests/test_task_entry_query.py（新增）。\n排除路径：其他一切产品/测试/技能文件；daemon/DB/既有任务。\n覆盖：Q01 连续两次查询零写入且无整包 prompt；Q02 批量混合（T2 已关/MISSING 不存在）按首次顺序返回、成功失败分列；Q03 旧 loop 兼容（role_prompt_compiler_v1 已声明→原样展示真实 prompt.text 不领取）；Q04 审查 PASS 无正式交接（显示实际投影不报已关单）；Q05 审计单关闭但产品测试失败（单据状态与验收缺口分开输出）。\n兼容回归：tests/test_role_prompt_skill.py 与 tests/test_task_next_action_e2e.py 照旧通过（旧入口只读契约未动）。\n禁止：使用真实业务任务 ID；任何治理写入动作；skip/xfail/deselect。\n复验：tokenslim run python -m pytest tests/test_task_entry_query.py -v 全绿；--collect-only -q 集合非空；零治理写断言。\n证据目录：evidence/E03/。独立角色：Tester 按 test-cw 独立取证。",
+    "source": "task.create",
+    "statement": "tests/test_task_entry_query.py:新增 E03 查询技能测试 Q01-Q05 零写入与旧入口兼容断言"
+  },
+  "profile": "code_change",
+  "revision": 1,
+  "risks": [
+    {
+      "id": "governance",
+      "statement": "partial projection is forbidden"
+    }
+  ],
+  "rollback": {
+    "strategy": "append-only historical records; failed transaction rolls back"
+  },
+  "source": {
+    "kind": "task.create",
+    "task_id": "T-1798498670419-0b603cdc"
+  }
+}

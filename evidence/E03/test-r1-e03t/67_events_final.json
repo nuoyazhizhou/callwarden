@@ -1,0 +1,67 @@
+{
+ "schema": "e03t-events-final/v1",
+ "generated_at_utc": "2026-12-29T14:53:55.520090+00:00",
+ "events_total": 10,
+ "session_related_events": [
+  {
+   "event_id": 26366,
+   "reason_code": "claimed",
+   "role": "executor",
+   "session": null,
+   "from": null,
+   "to": null,
+   "request_id": null,
+   "task_id": "T-1798498670419-0b603cdc"
+  },
+  {
+   "event_id": 26367,
+   "reason_code": "assignment_claimed",
+   "role": "executor",
+   "session": null,
+   "from": null,
+   "to": null,
+   "request_id": null,
+   "task_id": "T-1798498670419-0b603cdc"
+  },
+  {
+   "event_id": 26369,
+   "reason_code": "assignment_completed",
+   "role": "executor",
+   "session": null,
+   "from": null,
+   "to": null,
+   "request_id": null,
+   "task_id": "T-1798498670419-0b603cdc"
+  },
+  {
+   "event_id": 26370,
+   "reason_code": "assignment_queued",
+   "role": "reviewer",
+   "session": null,
+   "from": null,
+   "to": null,
+   "request_id": null,
+   "task_id": "T-1798498670419-0b603cdc"
+  },
+  {
+   "event_id": 26371,
+   "reason_code": "reported",
+   "role": "executor",
+   "session": null,
+   "from": null,
+   "to": null,
+   "request_id": null,
+   "task_id": "T-1798498670419-0b603cdc"
+  },
+  {
+   "event_id": 26373,
+   "reason_code": "handoff_structured",
+   "role": "executor",
+   "session": null,
+   "from": null,
+   "to": null,
+   "request_id": null,
+   "task_id": "T-1798498670419-0b603cdc"
+  }
+ ]
+}

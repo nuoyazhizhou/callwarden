@@ -1,0 +1,106 @@
+{
+ "task_id": "T-1798498670419-0b603cdc",
+ "step_id": "S-1798498670430-0c09b924",
+ "dispatch_id": "D-E03T-EXEC-001",
+ "assignment_id": "A-fa0c2d34c776c4ea0cddc1b6",
+ "generated_at_utc": "2026-12-29T14:31:13.473051+00:00",
+ "identity": {
+  "agent_id": "wb-exec-e03t-0b603cdc",
+  "agent_instance_id": "inst-wb-exec-e03t-0b603cdc-20261229",
+  "session_id": "sess-wb-exec-e03t-0b603cdc-20261229-54f3b64eab744f7a",
+  "model_id": "aiwork-router:automodel",
+  "role": "executor"
+ },
+ "lease_scope_requested": "implementer",
+ "raw_lease_token_in_evidence": false,
+ "work_record": {
+  "Role": "executor（callwarden-alm 执行棒 D-E03T-EXEC-001）",
+  "RuntimeRole": "implementer",
+  "Task": "T-1798498670419-0b603cdc / S-1798498670430-0c09b924",
+  "Skill": "cw-executor-senior-engineer + callwarden-alm dispatch-protocol",
+  "Allowed": [
+   "tests/test_task_entry_query.py（候选树内唯一授权新增）",
+   "evidence/E03/test-r1-e03t/**（本棒证据）"
+  ],
+  "Forbidden": [
+   ".agents/skills/cw-task-loop/**（一字不动）",
+   ".agents/skills/cw-task-query/SKILL.md（只读消费）",
+   "scripts/task_entry_policy.py（只读消费）",
+   "其他产品/测试/技能文件、daemon/DB、既有任务",
+   "task.apply/close/supersede、review verdict、验收裁决"
+  ],
+  "Handoff": "executor_ready_for_review -> 独立 Reviewer（新 instance/session）"
+ },
+ "authority_rechecks": [
+  {
+   "phase": "pre_claim",
+   "verified": true,
+   "gates": {
+    "task_id_match": true,
+    "lifecycle_open": true,
+    "workflow_queued": true,
+    "decision_ready": true,
+    "action_claim": true,
+    "next_action_claim_current_step": true,
+    "step_id_match": true,
+    "contract_id": true,
+    "contract_hash_match": true,
+    "role_contract_id": true,
+    "role_contract_skill_id_none": true,
+    "lease_role_implementer": true,
+    "lease_required": true,
+    "fencing_required": true,
+    "assignment_id_match": true,
+    "assignment_queued": true,
+    "assignment_holder_empty": true,
+    "no_blocking": true
+   },
+   "task_contract": {
+    "id": "TC-T-1798498670419-0b603cdc",
+    "revision": 1,
+    "hash": "sha256:9c7846829de9899d90fd6742b23d54a1d1a78c5eeb245647e1608a7d7f868b9a"
+   },
+   "role_contract": {
+    "id": "rcl-T-1798498670419-0b603cdc-executor",
+    "revision_id": "rcr-T-1798498670419-0b603cdc-executor-r1",
+    "revision": 1,
+    "hash": "sha256:e438cfdd08ac14866f409e71685743dc03e04603df01718c86b8fed0d5a6b5a1",
+    "skill_id": "none"
+   },
+   "lease_role": "implementer",
+   "step_id": "S-1798498670430-0c09b924"
+  }
+ ],
+ "mutation_recheck": {
+  "cand_head": "d92766269cef3907be46d0ef42fd2a11b5567e69",
+  "expected_head": "d92766269cef3907be46d0ef42fd2a11b5567e69",
+  "cand_head_match": true,
+  "cand_branch": "alm/e03t-T-1798498670419-0b603cdc",
+  "expected_branch": "alm/e03t-T-1798498670419-0b603cdc",
+  "cand_branch_match": true,
+  "cand_tracked_dirty": [],
+  "cand_tracked_clean": true,
+  "main_tracked_dirty": [],
+  "main_tracked_clean": true,
+  "e01_module_sha256": "433773b6bf407e82ab9905e9de5cfe26d4ee21595797ecc12b7633aef1fb6293",
+  "e01_module_sha256_match": true,
+  "e01_module_lines": 820,
+  "expected_e01_module_lines": 820,
+  "skill_sha256": "d1e2ae5fd82ce7588211ae512996369ae7ea43772959f567a1fd14ae3a08519f",
+  "skill_sha256_match": true,
+  "skill_lines": 111,
+  "expected_skill_lines": 111,
+  "target_file_absent_pre_claim": true,
+  "target_file_rel": "tests/test_task_entry_query.py",
+  "legacy_loop_skill_dir_present": true,
+  "git_status_raw": ""
+ },
+ "register": {
+  "agent_id": "wb-exec-e03t-0b603cdc",
+  "agent_instance_id": "inst-wb-exec-e03t-0b603cdc-20261229",
+  "session_id": "sess-wb-exec-e03t-0b603cdc-20261229-54f3b64eab744f7a",
+  "model_id": "aiwork-router:automodel",
+  "role": "executor",
+  "status": "registered"
+ }
+}

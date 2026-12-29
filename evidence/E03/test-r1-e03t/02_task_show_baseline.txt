@@ -1,0 +1,31 @@
+Task Detail
+--------------------------------------------------
+  ID: T-1798498670419-0b603cdc
+  Title: tests/test_task_entry_query.py:新增 E03 查询技能测试 Q01-Q05 零写入与旧入口兼容断言
+  Status: open
+  Description: REQ-03 | must | E03-T | blocked-by: E03-I
+
+目标：为 cw-task-query 技能建行为测试，锚定 AC-03，并核旧入口兼容回归。
+范围：仅新增 tests/test_task_entry_query.py；隔离替身；不修改被测技能以外文件。
+允许路径：tests/test_task_entry_query.py（新增）。
+排除路径：其他一切产品/测试/技能文件；daemon/DB/既有任务。
+覆盖：Q01 连续两次查询零写入且无整包 prompt；Q02 批量混合（T2 已关/MISSING 不存在）按首次顺序返回、成功失败分列；Q03 旧 loop 兼容（role_prompt_compiler_v1 已声明→原样展示真实 prompt.text 不领取）；Q04 审查 PASS 无正式交接（显示实际投影不报已关单）；Q05 审计单关闭但产品测试失败（单据状态与验收缺口分开输出）。
+兼容回归：tests/test_role_prompt_skill.py 与 tests/test_task_next_action_e2e.py 照旧通过（旧入口只读契约未动）。
+禁止：使用真实业务任务 ID；任何治理写入动作；skip/xfail/deselect。
+复验：tokenslim run python -m pytest tests/test_task_entry_query.py -v 全绿；--collect-only -q 集合非空；零治理写断言。
+证据目录：evidence/E03/。独立角色：Tester 按 test-cw 独立取证。
+  Creator: S-1-5-21-1583625257-826939952-3615027596-1001
+  Created: 2026-12-28 14:57:50
+  Progress: 0/1 (0.00%)
+  Steps (1):
+    #0 [pending] test
+        File: tests/test_task_entry_query.py
+        Symbol: test_task_entry_query
+── Governance ──
+  lifecycle_status: open
+  workflow_status: queued
+  current_role: executor
+  next_role: executor
+  next_action: claim_current_step
+  review: not_in_review verdict=- findings=-
+

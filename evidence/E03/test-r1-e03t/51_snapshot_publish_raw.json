@@ -1,0 +1,11 @@
+{
+ "argv": [
+  "daemon",
+  "publish",
+  "4baea3ff12c2ea5c",
+  "C:/Users/wanpi/.callwarden/callwarden.db"
+ ],
+ "returncode": 0,
+ "stdout": "{\n  \"generation\": 4,\n  \"symbol_count\": 948932,\n  \"call_count\": 291606,\n  \"workspace_instance_id\": \"4baea3ff12c2ea5c\",\n  \"snapshot_id\": \"c36514bcf72515e7\"\n}\n",
+ "stderr": ""
+}

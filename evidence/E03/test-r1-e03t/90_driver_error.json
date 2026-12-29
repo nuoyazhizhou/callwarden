@@ -1,0 +1,63 @@
+{
+ "task_id": "T-1798498670419-0b603cdc",
+ "step_id": "S-1798498670430-0c09b924",
+ "dispatch_id": "D-E03T-EXEC-001",
+ "assignment_id": "A-fa0c2d34c776c4ea0cddc1b6",
+ "generated_at_utc": "2026-12-29T14:30:49.653549+00:00",
+ "identity": {
+  "agent_id": "wb-exec-e03t-0b603cdc",
+  "agent_instance_id": "inst-wb-exec-e03t-0b603cdc-20261229",
+  "session_id": "sess-wb-exec-e03t-0b603cdc-20261229-b6cfb3cf790c49e4",
+  "model_id": "aiwork-router:automodel",
+  "role": "executor"
+ },
+ "lease_scope_requested": "implementer",
+ "raw_lease_token_in_evidence": false,
+ "work_record": {
+  "Role": "executor（callwarden-alm 执行棒 D-E03T-EXEC-001）",
+  "RuntimeRole": "implementer",
+  "Task": "T-1798498670419-0b603cdc / S-1798498670430-0c09b924",
+  "Skill": "cw-executor-senior-engineer + callwarden-alm dispatch-protocol",
+  "Allowed": [
+   "tests/test_task_entry_query.py（候选树内唯一授权新增）",
+   "evidence/E03/test-r1-e03t/**（本棒证据）"
+  ],
+  "Forbidden": [
+   ".agents/skills/cw-task-loop/**（一字不动）",
+   ".agents/skills/cw-task-query/SKILL.md（只读消费）",
+   "scripts/task_entry_policy.py（只读消费）",
+   "其他产品/测试/技能文件、daemon/DB、既有任务",
+   "task.apply/close/supersede、review verdict、验收裁决"
+  ],
+  "Handoff": "executor_ready_for_review -> 独立 Reviewer（新 instance/session）"
+ },
+ "authority_rechecks": [],
+ "mutation_recheck": {
+  "cand_head": "d92766269cef3907be46d0ef42fd2a11b5567e69",
+  "expected_head": "d92766269cef3907be46d0ef42fd2a11b5567e69",
+  "cand_head_match": true,
+  "cand_branch": "alm/e03t-T-1798498670419-0b603cdc",
+  "expected_branch": "alm/e03t-T-1798498670419-0b603cdc",
+  "cand_branch_match": true,
+  "cand_tracked_dirty": [],
+  "cand_tracked_clean": true,
+  "main_tracked_dirty": [],
+  "main_tracked_clean": true,
+  "e01_module_sha256": "433773b6bf407e82ab9905e9de5cfe26d4ee21595797ecc12b7633aef1fb6293",
+  "e01_module_sha256_match": true,
+  "e01_module_lines": 820,
+  "expected_e01_module_lines": 820,
+  "skill_sha256": "d1e2ae5fd82ce7588211ae512996369ae7ea43772959f567a1fd14ae3a08519f",
+  "skill_sha256_match": true,
+  "skill_lines": 111,
+  "expected_skill_lines": 111,
+  "target_file_absent_pre_claim": true,
+  "target_file_rel": "tests/test_task_entry_query.py",
+  "legacy_loop_skill_dir_present": true,
+  "git_status_raw": ""
+ },
+ "error": {
+  "type": "DaemonRemoteError",
+  "message": "invalid_params: task.next_action 缺少字段: workspace_instance_id"
+ }
+}

@@ -1,0 +1,9 @@
+{
+ "channel": "implementer",
+ "lease_id": "L-439fc6280dbfee5d",
+ "role": "executor",
+ "fencing_counter": 1,
+ "expires_at": 1798558285.0,
+ "status": "acquired",
+ "token_hash": "sha256:9040e924107b16826b584c72e07124b9caf8b89e98277e3f81a84c38ab5ac007"
+}

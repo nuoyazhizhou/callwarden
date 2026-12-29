@@ -1,0 +1,125 @@
+{
+ "schema": "evidence-manifest/v1",
+ "task_id": "T-1798498670419-0b603cdc",
+ "step_id": "S-1798498670430-0c09b924",
+ "dispatch_id": "D-E03T-EXEC-001",
+ "assignment_id": "A-fa0c2d34c776c4ea0cddc1b6",
+ "workspace_instance_id": "4baea3ff12c2ea5c",
+ "role": "executor",
+ "runtime_role": "implementer",
+ "generated_at_utc": "2026-12-29T14:49:48.423395+00:00",
+ "candidate_tree": {
+  "path": "C:\\Users\\wanpi\\cw-build\\e03t-T-1798498670419-0b603cdc\\callwarden",
+  "branch": "alm/e03t-T-1798498670419-0b603cdc",
+  "baseline": "d92766269cef3907be46d0ef42fd2a11b5567e69",
+  "head_at_report": "d92766269cef3907be46d0ef42fd2a11b5567e69",
+  "deliverable_status": "tests/test_task_entry_query.py 为唯一新增未跟踪文件；commit 按规则 1 在 task.report 成功后执行"
+ },
+ "snapshot_id": "c36514bcf72515e7",
+ "deliverables": [
+  {
+   "path": "tests/test_task_entry_query.py",
+   "sha256": "3627ba6ed92c6d81d03a7c1eb9add63a8316f6504b736dc8316c923841fe0711",
+   "bytes": 25579,
+   "lines": 571
+  }
+ ],
+ "consumed_readonly": [
+  {
+   "path": ".agents/skills/cw-task-query/SKILL.md",
+   "sha256": "d1e2ae5fd82ce7588211ae512996369ae7ea43772959f567a1fd14ae3a08519f",
+   "lines": 111
+  },
+  {
+   "path": "scripts/task_entry_policy.py",
+   "sha256": "433773b6bf407e82ab9905e9de5cfe26d4ee21595797ecc12b7633aef1fb6293",
+   "lines": 820
+  }
+ ],
+ "verification": {
+  "pytest_command": "tokenslim run python -m pytest tests/test_task_entry_query.py tests/test_role_prompt_skill.py tests/test_task_next_action_e2e.py -v --import-mode=importlib（PYTHONPATH=<候选树>/tests；CW_DAEMON_BIN=C:/git_work/callwarden/rust_ext/target/release/cw-daemon.exe）",
+  "pytest_result": "46 passed, 1 skipped in 12.01s（1 skip 为 e2e 既有条件跳过，非本棒引入）",
+  "collect_only_count": 11,
+  "collected_equals_run": true,
+  "junit_tree_external_runs": 2,
+  "junit_counters_equal": true,
+  "junit_nodeid_sets_equal": true,
+  "junit_query_classname": "tests.test_task_entry_query",
+  "zero_governance_write": {
+   "ast_call_surface_hits": 0,
+   "runtime_ledger_write_calls": 0,
+   "mechanism": "FakeReadOnlyGateway 调用清单 + AST 三层调用面（RPC 字符串/snake_case 直呼/属性直呼）"
+  },
+  "fixture_keys_only": [
+   "T1",
+   "T2",
+   "MISSING",
+   "STEP",
+   "S-0000000000-abcdef01"
+  ],
+  "real_business_task_ids_in_code": 0,
+  "no_skip_xfail_deselect": true
+ },
+ "coverage": {
+  "Q01": "test_q01_two_consecutive_queries_concise_zero_write_no_full_prompt",
+  "Q02": [
+   "test_q02_batch_mixed_dedup_first_occurrence_success_failure_separated",
+   "test_q02b_target_flags_displayed_verbatim_no_autocorrect"
+  ],
+  "Q03": [
+   "test_q03_legacy_loop_prompt_verbatim_declared_capability_no_claim",
+   "test_q03b_legacy_loop_undeclared_capability_fails_closed"
+  ],
+  "Q04": "test_q04_review_pass_without_formal_handoff_not_reported_closed",
+  "Q05": "test_q05_closed_audit_ticket_with_failing_product_tests_separated"
+ },
+ "governance_flow": {
+  "claim": "见 12_claim_confirmed_by_assignment_status.json（claim-phase-release；assignment-status CLI 回读 claimed + holder=本人 session）",
+  "projection_drift": "post-claim tester/WAITING 为已知 daemon 投影漂移（E04 总结 §6.4 遗留 4、A3 F-2，owner_route=planner，blocking=false）"
+ },
+ "scope": {
+  "allowed": [
+   "tests/test_task_entry_query.py（候选树唯一新增）",
+   "evidence/E03/test-r1-e03t/**（本棒证据）"
+  ],
+  "forbidden": [
+   ".agents/skills/cw-task-loop/**（一字不动）",
+   ".agents/skills/cw-task-query/SKILL.md（只读消费）",
+   "scripts/task_entry_policy.py（只读消费）",
+   "daemon/DB/既有任务、task.apply/close/supersede"
+  ]
+ },
+ "preserved_first_failure": {
+  "90_driver_error.json": "首败原件（RPC next_action 无 ws 结构化 invalid_params）",
+  "90_driver_error-run1.json": "claim 判定失败原件（投影漂移窗口）"
+ },
+ "evidence_files": {
+  "01_projection_pre_claim.json": "169ea0c7eafea9d2650342fbe7589d6af61a1d8a73da0910295b4273a636439d",
+  "01b_projection_pre_claim_cli.txt": "64efb72b1d7e8dbef49cb5344d476f846c773325554ce814e1247d6f4d82fce9",
+  "02_task_show_baseline.txt": "7f8359a02cf9eee5d9d00f8f27f971d6ee21521acb279a590eae69944d3f5af8",
+  "03_contract_show.txt": "005df6dd8fbd7494f282eb72cd0f58cc0ed5cb7314ede56c07861fb613ef9cdf",
+  "04_candidate_tree_info-run1.json": "2ae0e9eeabea846b94b4779f6e28eb9e6217a99a0d98df6eb3e4bb1d5b75e499",
+  "04_candidate_tree_info.json": "2ae0e9eeabea846b94b4779f6e28eb9e6217a99a0d98df6eb3e4bb1d5b75e499",
+  "05_identity_register_receipt.json": "9ae06577c8e9218d8299465b1937fc6a9ec86d091f3e054c2317bf7c0c4b0606",
+  "06_contract_claim_dynamic.json": "cc36d8ebbb510ad67a5ab30bafd3227a628f5a8a91ba88b71e7e5aaacd921223",
+  "10_claim_driver.py": "31f31056252ce755c6d44621e1812c313ac4e205c0c33bd1782e02ca15221b89",
+  "11_driver_final_receipt-run1.json": "96c04271633724036807e164238600f7e2810e7f2354c4ff1666be02f70aef32",
+  "11_driver_final_receipt.json": "b1738d7324a4e7a12026ab84c081db77059e026914129ad6a9be417777b63cbc",
+  "12_claim_confirmed_by_assignment_status.json": "aa376cde5afb12dcb2798e8b1c48b52c5550a716d532bb4c4da53f6f67cb44aa",
+  "14b_assignment_pre_claim.json": "8f904125fd330d8e9648f3865902dfe1c903ff2a2ca645ddd8c921163e01cb4a",
+  "14c_lease_pre_claim.json": "f1f0dc1dc94057b7dd495f6e56b731731794d290a8e357995688dc6945690b40",
+  "15_lease_acquire.json": "bd7594ee8ad3e01d17ddbee35a433a49cdd93690efbaff5eedf5323e4819790d",
+  "30_junit.xml": "d8ecff2aad20568d185d9f0ae6aca44b0bb23aee90d22c4186979c5183aa81cb",
+  "31_junit-r2.xml": "65d245e33bd1815a9b3ea48d28699da996d27e70bd703c870a098a0a48ccac3e",
+  "32_collect_only.txt": "ac29c89dfad6befb2282035f9eef35fd5d50e6e6d6a3747ef2be6db192c0a428",
+  "33_junit_consistency.json": "ceb00275f79417fde99744d6c56e6b9ecd68478084f869c5057030df764550d7",
+  "33_junit_consistency_check.py": "7b66c4b19163c91b27d31c810ead4ee1867fb89eaab0f50d7226f9eedc0d0533",
+  "40_pytest_v_full.txt": "778bacd5a392f9a652d6c330b3ef3456999ff17208915dc1303d1b71681715d0",
+  "40a_lease_release_receipt_claim_phase.json": "bf16ca741cd36e94edffa1652633099f9986f1bc73c0268f519a492256dbc82d",
+  "41_projection_after_release.json": "0e32db20aa4b43af698939c709b41ae80a019ee148e003e34a99808cf0d15083",
+  "50a_recheck.json": "7fc6fc4e7b23e7261ca148336c10ee94d26bd06849b5613266cee717335d307a",
+  "51_snapshot_publish_raw.json": "a73718ae5f3a4c2107086fcec0107eb08fefd619ee767c7de053e233ca7c915c",
+  "60_report_handoff_driver.py": "f2a9a772ff8730e5255a2d024c2ab7cbf159feaeb46390550d4a4114ef608c70",
+  "79_final_driver_receipt.json": "827085f93ac011842f76cea905c1285344025891aa00c6d074061e2b00527bdb"
+ }
+}

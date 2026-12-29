@@ -1,0 +1,9 @@
+{
+ "task_id": "T-1798498670419-0b603cdc",
+ "lease_id": "L-05df7bec38280c58",
+ "role": "executor",
+ "fencing_counter": 3,
+ "status": "released",
+ "released_at": 1798555934.0,
+ "token_hash": "sha256:43244650d5bf5077bb000abd876c5716294475dba62ac4342d3d3a8559c5cc71"
+}

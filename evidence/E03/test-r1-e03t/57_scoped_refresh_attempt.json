@@ -1,0 +1,10 @@
+{
+ "argv": [
+  "refresh",
+  "tests/test_task_entry_query.py"
+ ],
+ "returncode": 1,
+ "stdout_head": "[Failed] Error refreshing tests/test_task_entry_query.py: path_not_found: 路径不存在: \\\\?\\C:\\git_work\\callwarden\\tests\\test_task_entry_query.py\n",
+ "stderr_head": "",
+ "note": "交付物位于候选树（非主仓 workspace 路径）；scoped refresh 按边界/ACL 实际返回如实留痕，缺口不硬闯（先例 ws67/68/69）"
+}

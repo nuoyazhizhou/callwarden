@@ -1,0 +1,55 @@
+{
+ "task_id": "T-1798498670419-0b603cdc",
+ "step_id": "S-1798498670430-0c09b924",
+ "dispatch_id": "D-E03T-EXEC-001",
+ "assignment_id": "A-fa0c2d34c776c4ea0cddc1b6",
+ "generated_at_utc": "2026-12-29T14:52:12.610618+00:00",
+ "identity": {
+  "agent_id": "wb-exec-e03t-0b603cdc",
+  "agent_instance_id": "inst-wb-exec-e03t-0b603cdc-20261229",
+  "session_id": "sess-wb-exec-e03t-0b603cdc-20261229-54f3b64eab744f7a",
+  "model_id": "aiwork-router:automodel",
+  "role": "executor"
+ },
+ "raw_lease_token_in_evidence": false,
+ "purpose": "handoff-only（report 已落账 req-d25a6bb27b20；不重复 report/claim）",
+ "recheck": {
+  "cand_head": "0fb0901f30541d0efd7c2e64cf2aed10a6351d08",
+  "cand_clean": true
+ },
+ "projection_before": {
+  "lifecycle_status": "review",
+  "workflow_status": "review_pending",
+  "current_role": "reviewer",
+  "decision": "READY",
+  "action": "REVIEW",
+  "next_action": "review_current_step",
+  "step_id": null
+ },
+ "register": {
+  "agent_id": "wb-exec-e03t-0b603cdc",
+  "agent_instance_id": "inst-wb-exec-e03t-0b603cdc-20261229",
+  "session_id": "sess-wb-exec-e03t-0b603cdc-20261229-54f3b64eab744f7a",
+  "model_id": "aiwork-router:automodel",
+  "role": "executor",
+  "status": "registered"
+ },
+ "lease_acquire": {
+  "lease_id": "L-05df7bec38280c58",
+  "role": "executor",
+  "fencing_counter": 3,
+  "status": "acquired",
+  "token_hash": "sha256:43244650d5bf5077bb000abd876c5716294475dba62ac4342d3d3a8559c5cc71"
+ },
+ "handoff": {
+  "task_id": "T-1798498670419-0b603cdc",
+  "status": "review",
+  "event_id": 26373,
+  "request_id": "req-e03t-0b603cdc-executor-ready-for-review-c841ce354013",
+  "remediation_step_id": null,
+  "replayed": false,
+  "completed_assignment_ids": [],
+  "assignment_id": "A-be09c7f26bc038335a13a24f"
+ },
+ "released": true
+}

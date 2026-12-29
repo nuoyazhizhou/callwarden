@@ -1,0 +1,50 @@
+{
+ "schema": "e03t-junit-consistency/v1",
+ "generated_at_utc": "2026-12-29T14:45:23.196323+00:00",
+ "runs": [
+  {
+   "junitxml_tree_external": "C:\\git_work\\callwarden\\.sandbox-tmp\\e03t-exec-r1-junit.xml",
+   "archived": "C:\\git_work\\callwarden\\evidence\\E03\\test-r1-e03t\\30_junit.xml",
+   "sha256": "d8ecff2aad20568d185d9f0ae6aca44b0bb23aee90d22c4186979c5183aa81cb",
+   "stats": {
+    "tests": 11,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+   }
+  },
+  {
+   "junitxml_tree_external": "C:\\git_work\\callwarden\\.sandbox-tmp\\e03t-exec-r1-junit-r2.xml",
+   "archived": "C:\\git_work\\callwarden\\evidence\\E03\\test-r1-e03t\\31_junit-r2.xml",
+   "sha256": "65d245e33bd1815a9b3ea48d28699da996d27e70bd703c870a098a0a48ccac3e",
+   "stats": {
+    "tests": 11,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+   }
+  }
+ ],
+ "counters_equal": true,
+ "nodeid_sets_equal": true,
+ "both_runs_all_passed": true,
+ "query_file_classnames": [
+  "tests.test_task_entry_query"
+ ],
+ "classname_matches_tests_dot_dotted_path": true,
+ "collect_only_lines": 11,
+ "collect_equals_run": true,
+ "case_names": [
+  "test_ast_call_surface_has_zero_governance_write_calls",
+  "test_consumed_e01_module_matches_freeze_declaration",
+  "test_no_skip_xfail_deselect_markers_in_source",
+  "test_q01_two_consecutive_queries_concise_zero_write_no_full_prompt",
+  "test_q02_batch_mixed_dedup_first_occurrence_success_failure_separated",
+  "test_q02b_target_flags_displayed_verbatim_no_autocorrect",
+  "test_q03_legacy_loop_prompt_verbatim_declared_capability_no_claim",
+  "test_q03b_legacy_loop_undeclared_capability_fails_closed",
+  "test_q04_review_pass_without_formal_handoff_not_reported_closed",
+  "test_q05_closed_audit_ticket_with_failing_product_tests_separated",
+  "test_runtime_call_ledger_is_readonly_only_and_nonempty"
+ ]
+}

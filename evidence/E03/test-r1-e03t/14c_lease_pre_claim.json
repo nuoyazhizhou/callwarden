@@ -1,0 +1,11 @@
+{
+ "argv": [
+  "lease",
+  "status",
+  "T-1798498670419-0b603cdc",
+  "--json"
+ ],
+ "returncode": 0,
+ "stdout": "{\n  \"status\": \"none\",\n  \"task_id\": \"T-1798498670419-0b603cdc\",\n  \"role\": \"\"\n}\n",
+ "stderr": ""
+}

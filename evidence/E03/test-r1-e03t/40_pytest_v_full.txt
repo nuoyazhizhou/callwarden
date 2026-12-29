@@ -1,0 +1,13 @@
+命令 `python -m pytest tests/test_task_entry_query.py tests/test_role_prompt_skill.py tests/test_task_next_action_e2e.py -v --import-mode=importlib` 不在已支持压缩清单，按原样透传执行（不压缩）。如需压缩：在 ~/.tokenslim-whitelist.toml 的 [compress.extra] 添加该命令，或用 --run-plugin 指定插件。
+============================= test session starts =============================
+platform win32 -- Python 3.14.3, pytest-9.0.2, pluggy-1.6.0
+rootdir: C:\Users\wanpi\cw-build\e03t-T-1798498670419-0b603cdc\callwarden
+configfile: pyproject.toml
+plugins: timeout-2.4.0, xdist-3.8.0, anyio-4.12.1
+collected 47 items
+
+tests\test_task_entry_query.py ...........                               [ 23%]
+tests\test_role_prompt_skill.py ....................                     [ 65%]
+tests\test_task_next_action_e2e.py ............s...                      [100%]
+
+======================= 46 passed, 1 skipped in 12.01s ========================

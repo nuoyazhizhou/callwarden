@@ -1,0 +1,11 @@
+{
+ "argv": [
+  "task",
+  "assignment-status",
+  "T-1798498670419-0b603cdc",
+  "--json"
+ ],
+ "returncode": 0,
+ "stdout": "{\n  \"task_id\": \"T-1798498670419-0b603cdc\",\n  \"assignments\": [\n    {\n      \"assignment_id\": \"A-fa0c2d34c776c4ea0cddc1b6\",\n      \"task_id\": \"T-1798498670419-0b603cdc\",\n      \"step_id\": \"S-1798498670430-0c09b924\",\n      \"role\": \"executor\",\n      \"status\": \"queued\",\n      \"holder_agent_id\": \"\",\n      \"holder_session_id\": \"\",\n      \"holder_model_id\": \"\",\n      \"queued_at\": 1798498670.419659,\n      \"claimed_at\": null,\n      \"last_heartbeat_at\": null,\n      \"source_request_id\": \"task.create:T-1798498670419-0b603cdc\",\n      \"source_event_id\": null,\n      \"last_event_id\": 26231,\n      \"execution\": null,\n      \"finisher\": null,\n      \"completed_at\": null\n    }\n  ],\n  \"current_assignment\": {\n    \"assignment_id\": \"A-fa0c2d34c776c4ea0cddc1b6\",\n    \"task_id\": \"T-1798498670419-0b603cdc\",\n    \"step_id\": \"S-1798498670430-0c09b924\",\n    \"role\": \"executor\",\n    \"status\": \"queued\",\n    \"holder_agent_id\": \"\",\n    \"holder_session_id\": \"\",\n    \"holder_model_id\": \"\",\n    \"queued_at\": 1798498670.419659,\n    \"claimed_at\": null,\n    \"last_heartbeat_at\": null,\n    \"source_request_id\": \"task.create:T-1798498670419-0b603cdc\",\n    \"source_event_id\": null,\n    \"last_event_id\": 26231,\n    \"execution\": null,\n    \"finisher\": null,\n    \"completed_at\": null\n  }\n}\n",
+ "stderr": ""
+}

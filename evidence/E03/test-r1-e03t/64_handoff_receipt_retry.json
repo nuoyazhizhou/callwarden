@@ -1,0 +1,21 @@
+{
+ "task_id": "T-1798498670419-0b603cdc",
+ "step_id": "S-1798498670430-0c09b924",
+ "request_id": "req-e03t-0b603cdc-executor-ready-for-review-c841ce354013",
+ "outcome": "executor_ready_for_review",
+ "independence_requirement": "required",
+ "report_request_id": "req-d25a6bb27b20",
+ "snapshot_id": "c36514bcf72515e7",
+ "evidence_path": "evidence/E03/test-r1-e03t/manifest.json",
+ "evidence_hash": "d146a095fab6399491929d42f5d162e82968c19ed974a5ee5574f9c406b759f5",
+ "response": {
+  "task_id": "T-1798498670419-0b603cdc",
+  "status": "review",
+  "event_id": 26373,
+  "request_id": "req-e03t-0b603cdc-executor-ready-for-review-c841ce354013",
+  "replayed": false,
+  "remediation_step_id": null,
+  "completed_assignment_ids": [],
+  "assignment_id": "A-be09c7f26bc038335a13a24f"
+ }
+}

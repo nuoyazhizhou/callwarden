@@ -1,0 +1,89 @@
+{
+ "task_id": "T-1798498670419-0b603cdc",
+ "step_id": "S-1798498670430-0c09b924",
+ "dispatch_id": "D-E03T-EXEC-001",
+ "assignment_id": "A-fa0c2d34c776c4ea0cddc1b6",
+ "generated_at_utc": "2026-12-29T14:49:40.469624+00:00",
+ "identity": {
+  "agent_id": "wb-exec-e03t-0b603cdc",
+  "agent_instance_id": "inst-wb-exec-e03t-0b603cdc-20261229",
+  "session_id": "sess-wb-exec-e03t-0b603cdc-20261229-54f3b64eab744f7a",
+  "model_id": "aiwork-router:automodel",
+  "role": "executor"
+ },
+ "raw_lease_token_in_evidence": false,
+ "authority_rechecks": [],
+ "recheck": {
+  "gates": {
+   "cand_head_match": true,
+   "cand_branch_match": true,
+   "cand_no_other_tracked_dirty": true,
+   "cand_untracked_only_deliverable": true,
+   "main_tracked_dirty_not_from_this_run": true,
+   "target_present": true
+  },
+  "target_sha256": "3627ba6ed92c6d81d03a7c1eb9add63a8316f6504b736dc8316c923841fe0711",
+  "cand_untracked": [
+   "tests/test_task_entry_query.py"
+  ],
+  "main_tracked_dirty_others": [
+   "M .agents/skills/cw-task-loop/SKILL.md",
+   " M .agents/skills/cw-task-loop/references/role-protocol.md",
+   " M .agents/skills/cw-task-loop/references/user-guide.md",
+   " M AGENTS.md",
+   " M TOOLS.md",
+   " M docs/roles/adjudicator.md",
+   " M docs/roles/context-usage.md",
+   " M docs/roles/executor.md",
+   " M docs/roles/planner.md",
+   " M docs/roles/reviewer.md"
+  ],
+  "main_tracked_dirty_note": "他人并行修改面（本棒 Forbidden 清单一字未动），仅记录不阻断"
+ },
+ "snapshot_id": "c36514bcf72515e7",
+ "manifest": {
+  "path": "evidence/E03/test-r1-e03t/manifest.json",
+  "sha256": "d146a095fab6399491929d42f5d162e82968c19ed974a5ee5574f9c406b759f5"
+ },
+ "register": {
+  "agent_id": "wb-exec-e03t-0b603cdc",
+  "agent_instance_id": "inst-wb-exec-e03t-0b603cdc-20261229",
+  "session_id": "sess-wb-exec-e03t-0b603cdc-20261229-54f3b64eab744f7a",
+  "model_id": "aiwork-router:automodel",
+  "role": "executor",
+  "status": "registered"
+ },
+ "lease_acquire": {
+  "lease_id": "L-f9e90847d681b3e0",
+  "role": "executor",
+  "fencing_counter": 2,
+  "expires_at": 1798559388.0,
+  "status": "acquired",
+  "token_hash": "sha256:6ad0ce86691f82dcf35283d2fa6e4a051c1258e583362f9520b184d1a66a0253"
+ },
+ "report": {
+  "report_request_id": null,
+  "snapshot_id": "c36514bcf72515e7",
+  "evidence_path": "evidence/E03/test-r1-e03t/manifest.json",
+  "evidence_hash": "d146a095fab6399491929d42f5d162e82968c19ed974a5ee5574f9c406b759f5"
+ },
+ "commit": {
+  "commit_id": "0fb0901f30541d0efd7c2e64cf2aed10a6351d08",
+  "subject": "[T-1798498670419-0b603cdc] E03-T (D-E03T-EXEC-001): add cw-task-query behavior tests Q01-Q05 zero-write and legacy-loop compatibility",
+  "branch": "alm/e03t-T-1798498670419-0b603cdc",
+  "whitelist_add": [
+   "tests/test_task_entry_query.py"
+  ]
+ },
+ "ledger": {
+  "appended": true,
+  "entries": 1,
+  "commit_rc": 0,
+  "commit_id": "e1ad1d24e7641c5937ec9febc01189f41b5fa431",
+  "error": ""
+ },
+ "error": {
+  "type": "DaemonRemoteError",
+  "message": "E_HANDOFF_REPORT_NOT_FOUND: report_request_id=unavailable 未找到该任务已持久化的 report"
+ }
+}

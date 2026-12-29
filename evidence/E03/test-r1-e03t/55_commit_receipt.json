@@ -1,0 +1,8 @@
+{
+ "commit_id": "0fb0901f30541d0efd7c2e64cf2aed10a6351d08",
+ "subject": "[T-1798498670419-0b603cdc] E03-T (D-E03T-EXEC-001): add cw-task-query behavior tests Q01-Q05 zero-write and legacy-loop compatibility",
+ "branch": "alm/e03t-T-1798498670419-0b603cdc",
+ "whitelist_add": [
+  "tests/test_task_entry_query.py"
+ ]
+}
