@@ -1,0 +1,20 @@
+{
+  "task_id": "T-1798529884160-24e398ae",
+  "workspace_instance_id": "4baea3ff12c2ea5c",
+  "workspace_binding_id": "tb-T-1798529884160-24e398ae-4baea3ff12c2ea5c",
+  "contract_id": "TC-T-1798529884160-24e398ae",
+  "revision": 1,
+  "hash": "sha256:c8e7dd071f6d92723c4ac708b5101fb89bd5de257e57a5a61c1f6c9f34cdb145",
+  "step_id": "S-1798529920004-e7c8d5bc",
+  "target_file": "rust_ext/src/daemon/task_collab_tests.rs",
+  "target_symbol": "handoff_step_guard",
+  "assignment_id": "A-da737cb12ae756fb07e1f276",
+  "role": "executor",
+  "assignment_status": "queued",
+  "lifecycle_status": "open",
+  "workflow_status": "queued",
+  "decision": "READY",
+  "action": "CLAIM",
+  "baseline": "7f593211a150067c09159424c065e7c4216ec115",
+  "prerequisite_merge": "8ccb9486575dd103a43666265d11e3377967ef24"
+}
