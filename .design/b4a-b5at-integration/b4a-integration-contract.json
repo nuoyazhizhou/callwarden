@@ -1,0 +1,96 @@
+{
+  "task_id": "T-1798500000000-6e747f8b",
+  "title": "tests/test_mcp_tools_naming.py:test_mcp_naming_audit_three_way_consistency integrate B4a 候选合入本地 master",
+  "description": "REQ-01 | must | B4a-I | 来源 T-1798456371938-19aa1bad 已关单\n只集成 4f1f8616bef783e585fd0db5bdb65e2435aa59ac（tree 933fdd40763726cef28e34367902efd2d4c90772）的单文件测试补丁。冻结本地 master 基线 7816b7a1a1ddddd4dfad240ce774c2972727efb7。先在专用工作树试集成，独立评审通过后核对 master 未漂移，再推进本地集成并追加台账。暂不推送、不部署。",
+  "steps": [
+    {
+      "action": "integrate",
+      "target_file": "tests/test_mcp_tools_naming.py",
+      "target_symbol": "test_mcp_naming_audit_three_way_consistency",
+      "check_items": "核来源关单及候选 4f1f8616bef783e585fd0db5bdb65e2435aa59ac、tree 933fdd40763726cef28e34367902efd2d4c90772，首轮固定 master 7816b7a1a1ddddd4dfad240ce774c2972727efb7。独立树仅应用该提交，保留来源 SHA。若 master 漂移或补丁冲突，留证并重走同版评审；若已有等价补丁，登记证明，避免重复应用。\n核差异白名单 tests/test_mcp_tools_naming.py。独立复跑命名 19、分类 17、路由校验和九类反例，核收集和 JUnit 逐名一致，无跳过、失败和漏项。保留首次失败、版本和命令。\n记录候选、基线、结果 SHA 及证据清单，保存 B4a 既有日志差异与历史原件缺失。独立 Reviewer PASS 与 Adjudicator 裁决同版绑定。推进本地 master 前检查共享工作树和并发写入，漂移则停。追加治理台账，保留身份和租约回执。禁止推送、部署、刷新共享运行时及覆盖历史证据。"
+    }
+  ],
+  "envelope": {
+    "contract_id": "TC-T-1798500000000-6e747f8b",
+    "revision": 1,
+    "profile": "code_change",
+    "identity_policy": "legacy_identity_v1",
+    "objective": "REQ-01 | must | B4a-I | 来源 T-1798456371938-19aa1bad 已关单\n只集成 4f1f8616bef783e585fd0db5bdb65e2435aa59ac（tree 933fdd40763726cef28e34367902efd2d4c90772）的单文件测试补丁。冻结本地 master 基线 7816b7a1a1ddddd4dfad240ce774c2972727efb7。先在专用工作树试集成，独立评审通过后核对 master 未漂移，再推进本地集成并追加台账。暂不推送、不部署。",
+    "source_provenance": ".design/b4a-b5at-integration/integration-plan.md | REQ-01 | 4f1f8616bef783e585fd0db5bdb65e2435aa59ac",
+    "interfaces": [
+      "tests/test_mcp_tools_naming.py / test_mcp_naming_audit_three_way_consistency"
+    ],
+    "allowed_edit_scope": [
+      "tests/test_mcp_tools_naming.py"
+    ],
+    "acceptance_clauses": [
+      "核来源关单及候选 4f1f8616bef783e585fd0db5bdb65e2435aa59ac、tree 933fdd40763726cef28e34367902efd2d4c90772，首轮固定 master 7816b7a1a1ddddd4dfad240ce774c2972727efb7。独立树仅应用该提交，保留来源 SHA。若 master 漂移或补丁冲突，留证并重走同版评审；若已有等价补丁，登记证明，避免重复应用。",
+      "核差异白名单 tests/test_mcp_tools_naming.py。独立复跑命名 19、分类 17、路由校验和九类反例，核收集和 JUnit 逐名一致，无跳过、失败和漏项。保留首次失败、版本和命令。",
+      "记录候选、基线、结果 SHA 及证据清单，保存 B4a 既有日志差异与历史原件缺失。独立 Reviewer PASS 与 Adjudicator 裁决同版绑定。推进本地 master 前检查共享工作树和并发写入，漂移则停。追加治理台账，保留身份和租约回执。禁止推送、部署、刷新共享运行时及覆盖历史证据。"
+    ],
+    "risks": [
+      "新增树外临时夹具或内存参数化用例，验证缺件、损坏、错误 card、重复/漏项、同数异名、无 schema、伪造总数和纯数字报告明确失败，输出具体差异。禁止 skip/xfail、降低既有门槛、用计数代替集合、读共享环境或依赖未跟踪原件。"
+    ],
+    "rollback": [
+      "停止该轮，保留首败、候选和回执，撤回仅限本卡隔离产物。禁止回退主干。"
+    ],
+    "dependencies": [
+      "code baseline 69bddb3d002798b190b9f3e86394457f696e8a39",
+      "T-1798381093990-377ace9d B4 closed",
+      "T-1798379995655-741a98ca A4 closed",
+      "T-1798435858671-9501a617 A8 closed"
+    ],
+    "step_mapping": [
+      "1. test tests/test_mcp_tools_naming.py → AC-B4a"
+    ],
+    "handoff": {
+      "independence_requirement": "required",
+      "from": "executor",
+      "to": "reviewer"
+    }
+  },
+  "roles": [
+    {
+      "role": "executor",
+      "skill_id": "cw-executor-senior-engineer",
+      "skill_version": "1",
+      "prompt_template_id": "cw.aprime.executor.startup.v5",
+      "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+      "allowed_paths": "tests/test_mcp_tools_naming.py；本卡独立证据与追加台账",
+      "forbidden_paths": "禁止推送、部署、修改共享运行时、覆盖历史记录或影响其他工作树。Reviewer 和 Adjudicator 保持角色独立，不代写候选。",
+      "commands": "git worktree add; git cherry-pick -x; pytest; task.report; task.handoff",
+      "acceptance_checks": "核来源关单及候选 4f1f8616bef783e585fd0db5bdb65e2435aa59ac、tree 933fdd40763726cef28e34367902efd2d4c90772，首轮固定 master 7816b7a1a1ddddd4dfad240ce774c2972727efb7。独立树仅应用该提交，保留来源 SHA。若 master 漂移或补丁冲突，留证并重走同版评审；若已有等价补丁，登记证明，避免重复应用。 核差异白名单 tests/test_mcp_tools_naming.py。独立复跑命名 19、分类 17、路由校验和九类反例，核收集和 JUnit 逐名一致，无跳过、失败和漏项。保留首次失败、版本和命令。 记录候选、基线、结果 SHA 及证据清单，保存 B4a 既有日志差异与历史原件缺失。独立 Reviewer PASS 与 Adjudicator 裁决同版绑定。推进本地 master 前检查共享工作树和并发写入，漂移则停。追加治理台账，保留身份和租约回执。禁止推送、部署、刷新共享运行时及覆盖历史证据。",
+      "required_evidence": "隔离证据目录，冻结清单、JUnit、源与结果 SHA、首次失败和脱敏治理回执。",
+      "handoff_to": "reviewer",
+      "independence": "required"
+    },
+    {
+      "role": "reviewer",
+      "skill_id": "none",
+      "skill_version": "",
+      "prompt_template_id": "cw.aprime.reviewer.startup.v5",
+      "prompt_hash": "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3",
+      "allowed_paths": "只读固定候选与本卡证据",
+      "forbidden_paths": "禁止推送、部署、修改共享运行时、覆盖历史记录或影响其他工作树。Reviewer 和 Adjudicator 保持角色独立，不代写候选。",
+      "commands": "task.next_action; verdict.submit; task.handoff",
+      "acceptance_checks": "核来源关单及候选 4f1f8616bef783e585fd0db5bdb65e2435aa59ac、tree 933fdd40763726cef28e34367902efd2d4c90772，首轮固定 master 7816b7a1a1ddddd4dfad240ce774c2972727efb7。独立树仅应用该提交，保留来源 SHA。若 master 漂移或补丁冲突，留证并重走同版评审；若已有等价补丁，登记证明，避免重复应用。 核差异白名单 tests/test_mcp_tools_naming.py。独立复跑命名 19、分类 17、路由校验和九类反例，核收集和 JUnit 逐名一致，无跳过、失败和漏项。保留首次失败、版本和命令。 记录候选、基线、结果 SHA 及证据清单，保存 B4a 既有日志差异与历史原件缺失。独立 Reviewer PASS 与 Adjudicator 裁决同版绑定。推进本地 master 前检查共享工作树和并发写入，漂移则停。追加治理台账，保留身份和租约回执。禁止推送、部署、刷新共享运行时及覆盖历史证据。",
+      "required_evidence": "隔离证据目录，冻结清单、JUnit、源与结果 SHA、首次失败和脱敏治理回执。",
+      "handoff_to": "adjudicator",
+      "independence": "required"
+    },
+    {
+      "role": "adjudicator",
+      "skill_id": "none",
+      "skill_version": "",
+      "prompt_template_id": "cw.aprime.adjudicator.startup.v5",
+      "prompt_hash": "sha256:88ea86e22230c01cc1a25c185e352ba5eeb3149e01ba21235c24ccde869de288",
+      "allowed_paths": "只读同版证据与本卡受保护终审",
+      "forbidden_paths": "禁止推送、部署、修改共享运行时、覆盖历史记录或影响其他工作树。Reviewer 和 Adjudicator 保持角色独立，不代写候选。",
+      "commands": "task.next_action; task.handoff; task.apply; task.close",
+      "acceptance_checks": "核来源关单及候选 4f1f8616bef783e585fd0db5bdb65e2435aa59ac、tree 933fdd40763726cef28e34367902efd2d4c90772，首轮固定 master 7816b7a1a1ddddd4dfad240ce774c2972727efb7。独立树仅应用该提交，保留来源 SHA。若 master 漂移或补丁冲突，留证并重走同版评审；若已有等价补丁，登记证明，避免重复应用。 核差异白名单 tests/test_mcp_tools_naming.py。独立复跑命名 19、分类 17、路由校验和九类反例，核收集和 JUnit 逐名一致，无跳过、失败和漏项。保留首次失败、版本和命令。 记录候选、基线、结果 SHA 及证据清单，保存 B4a 既有日志差异与历史原件缺失。独立 Reviewer PASS 与 Adjudicator 裁决同版绑定。推进本地 master 前检查共享工作树和并发写入，漂移则停。追加治理台账，保留身份和租约回执。禁止推送、部署、刷新共享运行时及覆盖历史证据。",
+      "required_evidence": "隔离证据目录，冻结清单、JUnit、源与结果 SHA、首次失败和脱敏治理回执。",
+      "handoff_to": "complete",
+      "independence": "required"
+    }
+  ]
+}
