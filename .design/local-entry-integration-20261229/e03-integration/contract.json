@@ -1,0 +1,136 @@
+{
+  "task_id": "T-1798559599194-1933dae7",
+  "title": ".agents/skills/cw-task-query/SKILL.md:cw-task-query integrate E03 查询技能及行为测试的独立集成与兼容回归",
+  "description": "REQ-03 | must | E03-INT | blocked-by: T-1798498666881-3877dec4, T-1798498670419-0b603cdc, T-1798450179982-fc131538 (closed)\n从 c2b867c8ccb871e05db7456eea9f656ff52e5466 新建独占具名工作树，末级 callwarden，冻结查询入口与测试的双文件集成候选。规范仓只读 .design/local-entry-integration-20261229/e03-integration/。独立交付本地候选、验证证据及台账增量，交统一集成人串行采用。禁止切主工作区分支、推进 master、写共享台账、干扰其他候选、推送、部署、安装、共享刷新或领取重复旧卡。",
+  "steps": [
+    {
+      "action": "integrate",
+      "target_file": ".agents/skills/cw-task-query/SKILL.md",
+      "target_symbol": "cw-task-query",
+      "check_items": "1) 领取后核工作区绑定、来源关单、固定基线，记录 HEAD/tree。仅应用 d92766269cef3907be46d0ef42fd2a11b5567e69 的查询技能，文件 blob 必须为 8a7aca28cc5fe7197f2c24ec670d61dee4ef2f57。核摘要、顺序去重、逐项失败、权限、只读及完整 prompt 路由，保留旧入口协议。\n2) 不整枝合并。证据、日志、HOME、DB、端口和临时目录独占；禁止改公共 E01、旧 loop 及其他文件。记录来源与结果。"
+    },
+    {
+      "action": "integrate",
+      "target_file": "tests/test_task_entry_query.py",
+      "target_symbol": "test_consumed_e01_module_matches_freeze_declaration",
+      "check_items": "1) 仅应用 0fb0901f30541d0efd7c2e64cf2aed10a6351d08 的测试文件，blob e67ab55c287eef1099ca14f3f384932a25150e1b。核总差异恰两条新增，文件字节与来源一致。\n2) 从候选导出一次性验证副本（末级 callwarden），仅在副本补入 ff345c8da695410543d78efc4c7cded62bb66a4e 的 scripts/task_entry_policy.py，SHA256 433773b6bf407e82ab9905e9de5cfe26d4ee21595797ecc12b7633aef1fb6293。验证前后核唯一依赖增量，禁止提交此模块。\n3) 按 test-plan.md 执行 11 个专项和旧入口兼容回归，保留 Q01–Q05、零治理写、反例、收集及 JUnit 对账。证据与角色回执绑定同版，首败/增量只追加。"
+    }
+  ],
+  "envelope": {
+    "contract_id": "TC-T-1798559599194-1933dae7",
+    "revision": 1,
+    "profile": "code_change",
+    "identity_policy": "legacy_identity_v1",
+    "objective": "REQ-03 | must | E03-INT | blocked-by: T-1798498666881-3877dec4, T-1798498670419-0b603cdc, T-1798450179982-fc131538 (closed)\n从 c2b867c8ccb871e05db7456eea9f656ff52e5466 新建独占具名工作树，末级 callwarden，冻结查询入口与测试的双文件集成候选。规范仓只读 .design/local-entry-integration-20261229/e03-integration/。独立交付本地候选、验证证据及台账增量，交统一集成人串行采用。禁止切主工作区分支、推进 master、写共享台账、干扰其他候选、推送、部署、安装、共享刷新或领取重复旧卡。",
+    "source_provenance": ".design/local-entry-integration-20261229/e03-integration | REQ-03 | AC-03-INT | c2b867c8ccb871e05db7456eea9f656ff52e5466",
+    "interfaces": [
+      ".agents/skills/cw-task-query/SKILL.md / cw-task-query",
+      "tests/test_task_entry_query.py / test_consumed_e01_module_matches_freeze_declaration"
+    ],
+    "allowed_edit_scope": [
+      ".agents/skills/cw-task-query/SKILL.md",
+      "tests/test_task_entry_query.py"
+    ],
+    "acceptance_clauses": [
+      "AC-03-INT：双文件按来源逐 blob 相同，基线和临时依赖另列，最终候选不含 E01 副本或其他变更。",
+      "Q01–Q05、异常及旧入口回归，以 required.json 逐名核 46 个必测，无失败、跳过、xfail、deselect、漏项或重复；历史 baseline_exempt 一项另列并验原因。",
+      "独立 Tester、Reviewer 与 Adjudicator 核验相同候选、验证副本和证据清单；交统一采用窗口，保留历史测试记录和首败。"
+    ],
+    "risks": [
+      "基线不含 E01，临时依赖路径或字节漂移；旧入口并行演进。"
+    ],
+    "rollback": [
+      "失败停止并保留隔离树、首败与差异，按原任务退回，不回退共享提交。"
+    ],
+    "dependencies": [
+      "T-1798498666881-3877dec4",
+      "T-1798498670419-0b603cdc",
+      "T-1798450179982-fc131538"
+    ],
+    "step_mapping": [
+      "1. cw-task-query → AC-03-INT",
+      "2. test_task_entry_query → AC-03-INT"
+    ],
+    "handoff": {
+      "independence_requirement": "required",
+      "from": "executor",
+      "to": "reviewer"
+    }
+  },
+  "roles": [
+    {
+      "role": "executor",
+      "skill_id": "cw-executor-senior-engineer",
+      "skill_version": "1",
+      "prompt_template_id": "cw.aprime.executor.startup.v5",
+      "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+      "allowed_paths": ".agents/skills/cw-task-query/SKILL.md\ntests/test_task_entry_query.py",
+      "forbidden_paths": "禁止修改其他任务、主工作区、共享台账、历史证据、共享运行时及白名单外文件；禁止推送或部署。",
+      "commands": "git worktree add; git cherry-pick -x; git diff; tokenslim run python -B -m pytest tests/test_task_entry_query.py tests/test_role_prompt_skill.py tests/test_task_next_action_e2e.py --import-mode=importlib -p no:cacheprovider; task.report; task.handoff",
+      "acceptance_checks": "AC-03-INT：双文件按来源逐 blob 相同，基线和临时依赖另列，最终候选不含 E01 副本或其他变更。 Q01–Q05、异常及旧入口回归，以 required.json 逐名核 46 个必测，无失败、跳过、xfail、deselect、漏项或重复；历史 baseline_exempt 一项另列并验原因。 独立 Tester、Reviewer 与 Adjudicator 核验相同候选、验证副本和证据清单；交统一采用窗口，保留历史测试记录和首败。",
+      "required_evidence": "evidence/E03-INT/<run>/manifest.json，含来源、HEAD、临时依赖、命令与版本、逐名集合、JUnit、负例、首败与脱敏回执的哈希。",
+      "handoff_to": "reviewer",
+      "independence": "required"
+    },
+    {
+      "role": "reviewer",
+      "skill_id": "none",
+      "skill_version": "",
+      "prompt_template_id": "cw.aprime.reviewer.startup.v5",
+      "prompt_hash": "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3",
+      "allowed_paths": "只读固定候选与本卡证据",
+      "forbidden_paths": "禁止修改其他任务、主工作区、共享台账、历史证据、共享运行时及白名单外文件；禁止推送或部署。",
+      "commands": "task.next_action; verdict.submit; task.handoff",
+      "acceptance_checks": "AC-03-INT：双文件按来源逐 blob 相同，基线和临时依赖另列，最终候选不含 E01 副本或其他变更。 Q01–Q05、异常及旧入口回归，以 required.json 逐名核 46 个必测，无失败、跳过、xfail、deselect、漏项或重复；历史 baseline_exempt 一项另列并验原因。 独立 Tester、Reviewer 与 Adjudicator 核验相同候选、验证副本和证据清单；交统一采用窗口，保留历史测试记录和首败。",
+      "required_evidence": "evidence/E03-INT/<run>/manifest.json，含来源、HEAD、临时依赖、命令与版本、逐名集合、JUnit、负例、首败与脱敏回执的哈希。",
+      "handoff_to": "adjudicator",
+      "independence": "required"
+    },
+    {
+      "role": "adjudicator",
+      "skill_id": "none",
+      "skill_version": "",
+      "prompt_template_id": "cw.aprime.adjudicator.startup.v5",
+      "prompt_hash": "sha256:88ea86e22230c01cc1a25c185e352ba5eeb3149e01ba21235c24ccde869de288",
+      "allowed_paths": "只读同版证据与本卡受保护终审",
+      "forbidden_paths": "禁止修改其他任务、主工作区、共享台账、历史证据、共享运行时及白名单外文件；禁止推送或部署。",
+      "commands": "task.next_action; task.handoff; task.apply; task.close",
+      "acceptance_checks": "AC-03-INT：双文件按来源逐 blob 相同，基线和临时依赖另列，最终候选不含 E01 副本或其他变更。 Q01–Q05、异常及旧入口回归，以 required.json 逐名核 46 个必测，无失败、跳过、xfail、deselect、漏项或重复；历史 baseline_exempt 一项另列并验原因。 独立 Tester、Reviewer 与 Adjudicator 核验相同候选、验证副本和证据清单；交统一采用窗口，保留历史测试记录和首败。",
+      "required_evidence": "evidence/E03-INT/<run>/manifest.json，含来源、HEAD、临时依赖、命令与版本、逐名集合、JUnit、负例、首败与脱敏回执的哈希。",
+      "handoff_to": "complete",
+      "independence": "required"
+    }
+  ],
+  "inputs": [
+    {
+      "file": ".agents/skills/cw-task-query/SKILL.md",
+      "commit": "d92766269cef3907be46d0ef42fd2a11b5567e69",
+      "blob": "8a7aca28cc5fe7197f2c24ec670d61dee4ef2f57",
+      "sha256": "d1e2ae5fd82ce7588211ae512996369ae7ea43772959f567a1fd14ae3a08519f"
+    },
+    {
+      "file": "tests/test_task_entry_query.py",
+      "commit": "0fb0901f30541d0efd7c2e64cf2aed10a6351d08",
+      "blob": "e67ab55c287eef1099ca14f3f384932a25150e1b",
+      "sha256": "3627ba6ed92c6d81d03a7c1eb9add63a8316f6504b736dc8316c923841fe0711"
+    }
+  ],
+  "base": "c2b867c8ccb871e05db7456eea9f656ff52e5466",
+  "dedup": {
+    "workspace": "4baea3ff12c2ea5c",
+    "count": 2001,
+    "related": [
+      [
+        "T-1798498670419-0b603cdc",
+        "closed",
+        "tests/test_task_entry_query.py:新增 E03 查询技能测试 Q01-Q05 零写入与旧入口兼容断言"
+      ],
+      [
+        "T-1798498666881-3877dec4",
+        "closed",
+        ".agents/skills/cw-task-query/SKILL.md:新增 cw-task-query 技能严格只读单批查询与混合失败展示"
+      ]
+    ],
+    "delta": "已关实现和测试各自交付单文件，当前基线缺两文件；三项平行集成的白名单与本卡交集为空。"
+  }
+}
