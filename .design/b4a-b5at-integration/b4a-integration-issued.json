@@ -1,0 +1,13 @@
+{
+  "task_id": "T-1798500000000-6e747f8b",
+  "workspace_binding_id": "tb-T-1798500000000-6e747f8b-4baea3ff12c2ea5c",
+  "workspace_instance_id": "4baea3ff12c2ea5c",
+  "contract_hash": "sha256:4c669abd5739061c57006b7e27ae734a1245eaee26b62679fa18f6c1a3a25419",
+  "step_id": "S-1798509049441-994fd3a8",
+  "target_file": "tests/test_mcp_tools_naming.py",
+  "lifecycle": "open",
+  "workflow": "queued",
+  "decision": "READY",
+  "action": "CLAIM",
+  "assignment": "A-f2112ba1a1060ec21c75fc2a"
+}
