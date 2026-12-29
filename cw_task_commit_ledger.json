@@ -7739,4 +7739,59 @@
     "recorded_by": "wb-exec-b4ai-6e747f8b-r1",
     "recorded_at": "2026-12-29T03:39:07.348519+00:00"
   }
+
+,
+  "t1798500000000_6e747f8b_7a5d0fb6": {
+  "task_id": "T-1798500000000-6e747f8b",
+  "step_id": "S-1798509049441-994fd3a8",
+  "dispatch_id": "DSP-B4AI-20261228-03",
+  "assignment_id": "A-f2112ba1a1060ec21c75fc2a",
+  "commit_id": "7a5d0fb617a1d1da7008a474ef9564f207548eff",
+  "commit_tree": "d97fa6475d08d95c90d60bbe15ef2718f0dd2d10",
+  "base_commit": "c4e82784750a9e19d8ef36e4dfe6927f1c4fc5ee",
+  "candidate_head": "84516fc70c42c28cea386a9883ba5cae6de6ac27",
+  "candidate_tree": "785806f90e806aca62f5f9432968f0188e31ba36",
+  "source_commit": "4f1f8616bef783e585fd0db5bdb65e2435aa59ac",
+  "source_tree": "933fdd40763726cef28e34367902efd2d4c90772",
+  "target_blob": "fe476e2bb1ee3a77961ed131e8eeaf5313efa15c",
+  "scope": "B4a-I 本地 master 集成：cherry-pick -x 84516fc7（单文件 tests/test_mcp_tools_naming.py，330+/11-），集成后复验并追加台账；无推送/部署/共享刷新/apply/close",
+  "status": "integrated_in_local_master",
+  "diff_stat": "1 file changed, 330 insertions(+), 11 deletions(-)",
+  "r1_report_manifest_sha256": "d9bc0d42a59e39a6a8e0dd1304709bcbc61252e8a65ddc9d8efa7722c35f1012",
+  "r1_report_manifest_path": "evidence/B4a-I/20261228-r1/manifest.json",
+  "review_manifest_sha256": "7d0d91bc070574f7826dfec7367a8d40f3e840ea4a8e722b1e8c823c4d67526f",
+  "review_manifest_path": "evidence/B4a-I/20261228-r1/review/manifest.json",
+  "verdict_id": "V-9c29db08f460f97affd7f5d9",
+  "handoff_event_id": "he-b371c9d4ef594420f42e006b",
+  "handoff_outcome": "reviewer_pass",
+  "first_failure_original": {
+    "path": "evidence/B4a/20261228-r1/baseline/naming.xml",
+    "sha256": "dfeb61c58addaec1bf503e1791e6ab2a32b352f603e940aeea2125d0d7b4333e",
+    "preserved": true
+  },
+  "governance_sanitized": {
+    "r1_claim_dispatch_id": "DSP-B4AI-20261228-01",
+    "r1_report_request_id": "req-b4ai-6e747f8b-report-553227650168",
+    "r1_snapshot_id": "3c8241ed6ed5fa2c",
+    "r1_lease_id": "L-44ae8d34b3cc54c2",
+    "r1_lease_role": "executor",
+    "r1_fencing_counter": 5,
+    "r1_token_custody": "raw lease token only in holder process memory; never persisted",
+    "r2_writes": "none (no claim/report/apply/close; no lease acquired)",
+    "raw_lease_token": null
+  },
+  "integration_verification": {
+    "naming": "19 passed, 0 failed, 0 skipped, 0 errors",
+    "category": "17 passed, 0 failed, 0 skipped, 0 errors",
+    "route_matrix": "258 three-way consistent",
+    "junit_sha256": {
+      "naming.xml": "4a91ce3bc7c950d8acce7151c143c6221ce15081c4ba66b3ace3a36fbf4f75f3",
+      "category.xml": "84ef75dec22f4c611ad4f4df99aecd06d8323aedf9df973264e161398f3cb7f6"
+    }
+  },
+  "integration_evidence_path": "evidence/B4a-I/20261228-r1/integration/manifest.json",
+  "note": "B4a 既有两项日志哈希差异与历史 173/206 原件缺失及 B6 不放行沿前版证据保留；本棒仅本地集成与追加台账，未刷新共享运行时，无 raw lease token。",
+  "recorded_by": "wb-exec-b4ai-6e747f8b-r2",
+  "recorded_at": "2026-12-28T20:13:00-08:00"
+}
 }
