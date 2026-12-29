@@ -1,0 +1,19 @@
+{
+ "task_id": "T-1798498660377-b4cbc744",
+ "step_id": "S-1798498660413-b6fbe2c4",
+ "generated_at_utc": "2026-12-29T01:28:24.319385+00:00",
+ "request_id": "req-e02i-b4cbc744-fu1-executor-ready-for-review",
+ "outcome": "executor_ready_for_review",
+ "evidence_path": "evidence/E02/executor-r1/manifest.json",
+ "evidence_hash": "3d4e9a2154a8f1a259d7cf0af746308b80ee9dbf393dfb01af08c53f9c16cea8",
+ "response": {
+  "task_id": "T-1798498660377-b4cbc744",
+  "status": "review",
+  "event_id": 26243,
+  "request_id": "req-e02i-b4cbc744-fu1-executor-ready-for-review",
+  "remediation_step_id": null,
+  "replayed": false,
+  "completed_assignment_ids": [],
+  "assignment_id": "A-49bb0631dedefab638055dc7"
+ }
+}

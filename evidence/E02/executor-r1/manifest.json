@@ -1,0 +1,190 @@
+{
+  "schema": "evidence-manifest/v1",
+  "task_id": "T-1798498660377-b4cbc744",
+  "step_id": "S-1798498660413-b6fbe2c4",
+  "dispatch_id": "D-E02I-EXEC-001",
+  "assignment_id": "A-98cda6672ed24bf6a0db8026",
+  "workspace_instance_id": "4baea3ff12c2ea5c",
+  "role": "executor",
+  "runtime_role": "implementer",
+  "candidate_tree": {
+    "path": "C:\\Users\\wanpi\\cw-build\\e02i-T-1798498660377-b4cbc744\\callwarden",
+    "branch": "alm/e02i-T-1798498660377-b4cbc744",
+    "baseline": "82379e292f1213c6aff2d68c3b4d193c2693ca69",
+    "head": "6dda3eaa78daddf6f3522f6b0547f17e427af960",
+    "head_subject": "T-1798498660377-b4cbc744 E02-I (D-E02I-EXEC-001): add cw-task-create skill consuming E01 policy module for dedup/contract/idempotent create",
+    "clean": true
+  },
+  "deliverables": [
+    {
+      "path": ".agents/skills/cw-task-create/SKILL.md",
+      "sha256": "23fd8e82a561cccc3fdb1bc07638715c777d9eeaf728634109d8cd0a022c4c4a",
+      "bytes": 6944,
+      "lines": 108
+    }
+  ],
+  "consumed_module": {
+    "path": "scripts/task_entry_policy.py",
+    "sha256": "433773b6bf407e82ab9905e9de5cfe26d4ee21595797ecc12b7633aef1fb6293",
+    "readonly_consumer": true,
+    "freeze_doc": "evidence/E01/interface-freeze-v1.md"
+  },
+  "verification": {
+    "static_verify_all_ok": true,
+    "static_verify_failures": [],
+    "static_verify_checks": {
+      "module_sha": {
+        "ok": true,
+        "detail": "433773b6bf407e82ab9905e9de5cfe26d4ee21595797ecc12b7633aef1fb6293"
+      },
+      "skill_exists": {
+        "ok": true,
+        "detail": "4007 chars"
+      },
+      "skill_frontmatter_name": {
+        "ok": true,
+        "detail": ""
+      },
+      "skill_references_parse_invocation": {
+        "ok": true,
+        "detail": ""
+      },
+      "skill_references_select_next_action": {
+        "ok": true,
+        "detail": ""
+      },
+      "skill_references_module_sha": {
+        "ok": true,
+        "detail": ""
+      },
+      "skill_references_freeze_doc": {
+        "ok": true,
+        "detail": ""
+      },
+      "skill_step_需求澄清": {
+        "ok": true,
+        "detail": ""
+      },
+      "skill_step_查重五维": {
+        "ok": true,
+        "detail": ""
+      },
+      "skill_step_G6 冻结合同": {
+        "ok": true,
+        "detail": ""
+      },
+      "skill_step_幂等建单": {
+        "ok": true,
+        "detail": ""
+      },
+      "skill_step_逐项回读与四组输出": {
+        "ok": true,
+        "detail": ""
+      },
+      "skill_case_C01": {
+        "ok": true,
+        "detail": "建单即停"
+      },
+      "skill_case_C02": {
+        "ok": true,
+        "detail": "至多一个新任务"
+      },
+      "skill_case_C03": {
+        "ok": true,
+        "detail": "先查后恢复"
+      },
+      "skill_case_C04": {
+        "ok": true,
+        "detail": "禁止仅凭标题判重"
+      },
+      "skill_case_C05": {
+        "ok": true,
+        "detail": "已建与未建分列"
+      },
+      "skill_case_C06": {
+        "ok": true,
+        "detail": "可抢跑的依赖卡"
+      },
+      "skill_no_write_grant": {
+        "ok": true,
+        "detail": ""
+      },
+      "skill_prompt_daemon_bundle": {
+        "ok": true,
+        "detail": ""
+      },
+      "skill_zero_claim": {
+        "ok": true,
+        "detail": ""
+      },
+      "module_create_decision": {
+        "ok": true,
+        "detail": "{\"allowed_next_action\": \"create\", \"required_role\": \"planner\", \"derives_write\": true}"
+      },
+      "module_p09_missing_requirement": {
+        "ok": true,
+        "detail": "create 缺少非空需求（missing_fields=[requirement]）：只指出缺失信息，不建单、零写入；请用户补充需求后显式调用 $cw-tas"
+      },
+      "module_readonly_narrow": {
+        "ok": true,
+        "detail": "用户显式只读限定优先于 create 入口：模式固定为 create 后只收窄不转换，写动作集为空，安全停止（零写入、零建单）。"
+      },
+      "scope_only_skill_dir": {
+        "ok": true,
+        "detail": ""
+      }
+    },
+    "module_import_probe": {
+      "create_decision": "{\"allowed_next_action\": \"create\", \"required_role\": \"planner\", \"derives_write\": true}",
+      "p09_missing_requirement": "create 缺少非空需求（missing_fields=[requirement]）：只指出缺失信息，不建单、零写入；请用户补充需求后显式调用 $cw-tas",
+      "readonly_narrow": "用户显式只读限定优先于 create 入口：模式固定为 create 后只收窄不转换，写动作集为空，安全停止（零写入、零建单）。"
+    }
+  },
+  "governance": {
+    "register": {
+      "agent_id": "wb-exec-e02i-b4cbc744",
+      "status": "registered",
+      "agent_instance_id": "inst-wb-exec-e02i-b4cbc744-20261228",
+      "session_id": "sess-wb-exec-e02i-b4cbc744-20261228-b90f153b108f486a",
+      "role": "executor"
+    },
+    "lease": {
+      "lease_id": "L-a4733acdf74e1126",
+      "role": "executor",
+      "fencing_counter": 1,
+      "acquired_at": 1798499462.0,
+      "expires_at": 1798503062.0,
+      "task_id": "T-1798498660377-b4cbc744"
+    },
+    "claim": {
+      "task_id": "T-1798498660377-b4cbc744",
+      "status": "in_progress",
+      "assignment_id": "A-98cda6672ed24bf6a0db8026",
+      "step_id": "S-1798498660413-b6fbe2c4",
+      "step_index": 0,
+      "action": "implement",
+      "target_file": ".agents/skills/cw-task-create/SKILL.md",
+      "target_symbol": "cw-task-create",
+      "step_status": "in_progress"
+    }
+  },
+  "scope": {
+    "allowed": [
+      ".agents/skills/cw-task-create/**"
+    ],
+    "forbidden": [
+      "scripts/task_entry_policy.py",
+      "tests/",
+      ".agents/skills/cw-task-loop/**",
+      "daemon/DB"
+    ],
+    "touched": [
+      ".agents/skills/cw-task-create/SKILL.md"
+    ]
+  },
+  "notes": [
+    "仅新增 .agents/skills/cw-task-create/SKILL.md；零产品/测试/daemon 改动",
+    "E01 模块只读消费（SHA 433773b6…），未修改",
+    "raw lease token 只驻进程内存，未落盘"
+  ]
+}

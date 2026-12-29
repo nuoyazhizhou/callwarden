@@ -1,0 +1,56 @@
+{
+ "schema": "callwarden-e02i-continuation-closeout/v1",
+ "task_id": "T-1798498660377-b4cbc744",
+ "step_id": "S-1798498660413-b6fbe2c4",
+ "assignment_id": "A-98cda6672ed24bf6a0db8026",
+ "dispatch_id": "D-E02I-EXEC-001-FU1",
+ "generated_at_utc": "2026-12-29T01:35:00+00:00",
+ "note": "终态回读由独立进程完成（租约已释放后）。本文件为只读回读补录，不覆盖任何既有证据。",
+ "final_authority_readback": {
+  "task_id": "T-1798498660377-b4cbc744",
+  "lifecycle_status": "review",
+  "workflow_status": "review_pending",
+  "current_role": "reviewer",
+  "next_role": "reviewer",
+  "next_action": "review_current_step",
+  "decision": "READY",
+  "action": "REVIEW",
+  "step_id": null,
+  "blocking_reasons": [],
+  "inbound_handoff": {
+   "handoff_event_id": "he-63aa9732f1de05c5d109e8c5",
+   "from_role": "executor",
+   "target_role": "reviewer",
+   "outcome": "executor_ready_for_review",
+   "request_id": "req-e02i-b4cbc744-fu1-executor-ready-for-review",
+   "step_id": "S-1798498660413-b6fbe2c4",
+   "matches_current_routing": true
+  }
+ },
+ "lease_status_after_release": {
+  "status": "released",
+  "lease_id": "L-cba5b0e36dd240fe",
+  "role": "executor",
+  "fencing_counter": 3,
+  "agent_id": "wb-exec-e02i-b4cbc744-fu1",
+  "session_id": "sess-wb-exec-e02i-b4cbc744-fu1-20261229-da445a811aae4325",
+  "released_at": 1798507704.0
+ },
+ "report_receipt": {
+  "event_status": "review",
+  "request_id": "req-e02i-b4cbc744-fu1-step-report",
+  "snapshot_id": "fdf9704c848a4a29",
+  "change_ids": ["CA-e7917c07cab45ca3829ebf08"],
+  "completed_assignment_ids": ["A-98cda6672ed24bf6a0db8026"]
+ },
+ "handoff_receipt": {
+  "event_id": 26243,
+  "request_id": "req-e02i-b4cbc744-fu1-executor-ready-for-review",
+  "outcome": "executor_ready_for_review",
+  "replayed": false
+ },
+ "redaction_scan": {
+  "clean": true,
+  "raw_token_hits": 0
+ }
+}

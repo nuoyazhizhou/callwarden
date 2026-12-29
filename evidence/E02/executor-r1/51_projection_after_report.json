@@ -1,0 +1,62 @@
+{
+ "task_id": "T-1798498660377-b4cbc744",
+ "lifecycle_status": "review",
+ "workflow_status": "review_pending",
+ "current_role": "executor",
+ "next_role": null,
+ "next_action": "wait_for_current_lease",
+ "decision": "WAITING",
+ "action": "WAIT",
+ "step_id": "",
+ "allowed_paths": [
+  "task-card scoped paths only"
+ ],
+ "task_contract": {
+  "id": "TC-T-1798498660377-b4cbc744",
+  "revision": 1,
+  "hash": "sha256:1eb019a9869cdce973c6dd244b3a1d04c1d85788c2f872c4302b23ce65424b13"
+ },
+ "role_contract": {
+  "id": "rcl-T-1798498660377-b4cbc744-executor",
+  "revision_id": "rcr-T-1798498660377-b4cbc744-executor-r1",
+  "revision": 1,
+  "hash": "sha256:e438cfdd08ac14866f409e71685743dc03e04603df01718c86b8fed0d5a6b5a1",
+  "canonicalization_version": "role-contract-c14n/v1",
+  "canonicalization_rules_hash": "sha256:59ad755be8740794624c927294f95515d2b17790ffc21b58f6d9cf7155ff188d",
+  "skill_id": "none",
+  "skill_version": "",
+  "prompt_template_id": "cw.aprime.executor.startup.v5",
+  "handoff_to": "reviewer"
+ },
+ "authorization": {
+  "acting_role": "executor",
+  "lease_role": "implementer",
+  "lease_required": false,
+  "fencing_required": false,
+  "different_agent_instance_from": [],
+  "different_session_from": []
+ },
+ "eligibility": {
+  "verdict": "not_evaluated",
+  "evidence_gate": "not_evaluated",
+  "snapshot": "not_evaluated",
+  "mutation_recheck_required": true
+ },
+ "blocking_reasons": [
+  "task 存在 active 未过期 lease（持有角色 executor），等待其释放"
+ ],
+ "review": {
+  "state": "unverified"
+ },
+ "routing": {
+  "origin_kind": "system_evaluator",
+  "next_role": null,
+  "next_action": "wait_for_current_lease",
+  "reason": [
+   "当前 lease 未过期，持有角色 executor（不泄露 token）"
+  ]
+ },
+ "inbound_handoff": {
+  "diagnosis": "no_handoff"
+ }
+}

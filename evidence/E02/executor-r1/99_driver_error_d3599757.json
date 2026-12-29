@@ -1,0 +1,5 @@
+{
+ "type": "RuntimeError",
+ "message": "pre_claim: role contract revision mismatch",
+ "code": null
+}

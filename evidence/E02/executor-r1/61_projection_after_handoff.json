@@ -1,0 +1,71 @@
+{
+ "task_id": "T-1798498660377-b4cbc744",
+ "lifecycle_status": "review",
+ "workflow_status": "review_pending",
+ "current_role": "executor",
+ "next_role": null,
+ "next_action": "wait_for_current_lease",
+ "decision": "WAITING",
+ "action": "WAIT",
+ "step_id": "",
+ "allowed_paths": [
+  "task-card scoped paths only"
+ ],
+ "task_contract": {
+  "id": "TC-T-1798498660377-b4cbc744",
+  "revision": 1,
+  "hash": "sha256:1eb019a9869cdce973c6dd244b3a1d04c1d85788c2f872c4302b23ce65424b13"
+ },
+ "role_contract": {
+  "id": "rcl-T-1798498660377-b4cbc744-executor",
+  "revision_id": "rcr-T-1798498660377-b4cbc744-executor-r1",
+  "revision": 1,
+  "hash": "sha256:e438cfdd08ac14866f409e71685743dc03e04603df01718c86b8fed0d5a6b5a1",
+  "canonicalization_version": "role-contract-c14n/v1",
+  "canonicalization_rules_hash": "sha256:59ad755be8740794624c927294f95515d2b17790ffc21b58f6d9cf7155ff188d",
+  "skill_id": "none",
+  "skill_version": "",
+  "prompt_template_id": "cw.aprime.executor.startup.v5",
+  "handoff_to": "reviewer"
+ },
+ "authorization": {
+  "acting_role": "executor",
+  "lease_role": "implementer",
+  "lease_required": false,
+  "fencing_required": false,
+  "different_agent_instance_from": [],
+  "different_session_from": []
+ },
+ "eligibility": {
+  "verdict": "not_evaluated",
+  "evidence_gate": "not_evaluated",
+  "snapshot": "not_evaluated",
+  "mutation_recheck_required": true
+ },
+ "blocking_reasons": [
+  "task 存在 active 未过期 lease（持有角色 executor），等待其释放"
+ ],
+ "review": {
+  "state": "unverified"
+ },
+ "routing": {
+  "origin_kind": "system_evaluator",
+  "next_role": null,
+  "next_action": "wait_for_current_lease",
+  "reason": [
+   "当前 lease 未过期，持有角色 executor（不泄露 token）"
+  ]
+ },
+ "inbound_handoff": {
+  "handoff_event_id": "he-63aa9732f1de05c5d109e8c5",
+  "from_role": "executor",
+  "target_role": "reviewer",
+  "outcome": "executor_ready_for_review",
+  "reason": "[T-1798498660377-b4cbc744] E02-I 实现完成（续跑棒 D-E02I-EXEC-001-FU1，全新身份），交独立 Reviewer。候选树 HEAD=6dda3eaa78daddf6f3522f6b0547f17e427af960，交付物 .agents/skills/cw-task-create/SKILL.md SHA-256=sha256:23fd8e82a561cccc3fdb1bc07638715c777d9eeaf728634109d8cd0a022c4c4a；消费模块 scripts/task_entry_policy.py 只读未改；静态验证 25/25 all_ok；证据 evidence/E02/executor-r1/（manifest SHA-256=sha256:3d4e9a2154a8f1a259d7cf0af746308b80ee9dbf393dfb01af08c53f9c16cea8）。report_request_id=req-e02i-b4cbc744-fu1-step-report，G4 snapshot_id=fdf9704c848a4a29。不合并/不推送/不部署/不刷新共享运行时；未执行 apply/close。",
+  "request_id": "req-e02i-b4cbc744-fu1-executor-ready-for-review",
+  "step_id": "S-1798498660413-b6fbe2c4",
+  "monotonic_seq": 1786265420095,
+  "authoritative_timestamp": 1798507704.064792,
+  "matches_current_routing": false
+ }
+}

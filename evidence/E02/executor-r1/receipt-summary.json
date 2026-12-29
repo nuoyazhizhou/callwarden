@@ -1,0 +1,8 @@
+{
+  "manifest": "evidence/E02/executor-r1/manifest.json",
+  "manifest_sha256": "3d4e9a2154a8f1a259d7cf0af746308b80ee9dbf393dfb01af08c53f9c16cea8",
+  "verify_output": "evidence/E02/executor-r1/verify-output.json",
+  "head_receipt": "evidence/E02/executor-r1/head-receipt.json",
+  "commit": "6dda3eaa78daddf6f3522f6b0547f17e427af960",
+  "skill_sha256": "23fd8e82a561cccc3fdb1bc07638715c777d9eeaf728634109d8cd0a022c4c4a"
+}

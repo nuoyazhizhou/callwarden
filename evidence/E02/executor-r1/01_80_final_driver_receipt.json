@@ -1,0 +1,43 @@
+{
+ "schema": "callwarden-e02i-continuation-driver-receipt/v1",
+ "task_id": "T-1798498660377-b4cbc744",
+ "step_id": "S-1798498660413-b6fbe2c4",
+ "assignment_id": "A-98cda6672ed24bf6a0db8026",
+ "dispatch_id": "D-E02I-EXEC-001-FU1",
+ "generated_at_utc": "2026-12-29T01:28:59.154745+00:00",
+ "identity": {
+  "agent_id": "wb-exec-e02i-b4cbc744-fu1",
+  "agent_instance_id": "inst-wb-exec-e02i-b4cbc744-fu1-20261229",
+  "session_id": "sess-wb-exec-e02i-b4cbc744-fu1-20261229-41a74a5332fa4ba5",
+  "model_id": "tencent-hunyuan-hy",
+  "role": "executor"
+ },
+ "lease_scope_requested": "implementer",
+ "authority_rechecks": [],
+ "register": {
+  "agent_id": "wb-exec-e02i-b4cbc744-fu1",
+  "agent_instance_id": "inst-wb-exec-e02i-b4cbc744-fu1-20261229",
+  "session_id": "sess-wb-exec-e02i-b4cbc744-fu1-20261229-41a74a5332fa4ba5",
+  "model_id": "tencent-hunyuan-hy",
+  "role": "executor",
+  "status": "registered"
+ },
+ "error": {
+  "type": "RuntimeError",
+  "message": "pre_claim: role contract hash mismatch",
+  "code": null
+ },
+ "released": false,
+ "authority_rechecks_count": 0,
+ "final_projection": {
+  "error": {
+   "type": "RuntimeError",
+   "message": "refuse to overwrite existing evidence file: 71_projection_after_release.json",
+   "code": null
+  }
+ },
+ "redaction_scan": {
+  "clean": true,
+  "raw_token_hits": 0
+ }
+}

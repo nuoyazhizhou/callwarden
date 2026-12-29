@@ -1,0 +1,9 @@
+{
+  "candidate_tree": "C:\\Users\\wanpi\\cw-build\\e02i-T-1798498660377-b4cbc744\\callwarden",
+  "branch": "alm/e02i-T-1798498660377-b4cbc744",
+  "baseline": "82379e292f1213c6aff2d68c3b4d193c2693ca69",
+  "head": "6dda3eaa78daddf6f3522f6b0547f17e427af960",
+  "subject": "T-1798498660377-b4cbc744 E02-I (D-E02I-EXEC-001): add cw-task-create skill consuming E01 policy module for dedup/contract/idempotent create",
+  "stat": ".agents/skills/cw-task-create/SKILL.md | 107 +++++++++++++++++++++++++++++++++\n 1 file changed, 107 insertions(+)",
+  "clean": true
+}

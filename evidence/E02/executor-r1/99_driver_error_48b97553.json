@@ -1,0 +1,5 @@
+{
+ "type": "DaemonRemoteError",
+ "message": "E_CONTRACT_PROMPT_MISMATCH: 任务 T-1798498660377-b4cbc744 的 executor 角色合同 prompt_hash 不符",
+ "code": "E_CONTRACT_PROMPT_MISMATCH"
+}

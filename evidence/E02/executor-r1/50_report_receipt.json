@@ -1,0 +1,32 @@
+{
+ "task_id": "T-1798498660377-b4cbc744",
+ "step_id": "S-1798498660413-b6fbe2c4",
+ "generated_at_utc": "2026-12-29T01:28:23.733514+00:00",
+ "snapshot_id": "fdf9704c848a4a29",
+ "evidence_path": "evidence/E02/executor-r1/manifest.json",
+ "evidence_hash": "3d4e9a2154a8f1a259d7cf0af746308b80ee9dbf393dfb01af08c53f9c16cea8",
+ "requested_request_id": "req-e02i-b4cbc744-fu1-step-report",
+ "changes_submitted": [
+  {
+   "file_path": ".agents/skills/cw-task-create/SKILL.md",
+   "hash_before": "(new file)",
+   "hash_after": "23fd8e82a561cccc3fdb1bc07638715c777d9eeaf728634109d8cd0a022c4c4a",
+   "diff": "新增 cw-task-create skill（107 行），消费 E01 task_entry_policy.py 只读模块；候选树提交 6dda3eaa"
+  }
+ ],
+ "response": {
+  "task_id": "T-1798498660377-b4cbc744",
+  "status": "review",
+  "request_id": "req-e02i-b4cbc744-fu1-step-report",
+  "snapshot_id": "fdf9704c848a4a29",
+  "step_id": "S-1798498660413-b6fbe2c4",
+  "change_ids": [
+   "CA-e7917c07cab45ca3829ebf08"
+  ],
+  "completed_assignment_ids": [
+   "A-98cda6672ed24bf6a0db8026"
+  ],
+  "assignment_id": "A-49bb0631dedefab638055dc7",
+  "remediation_step_id": null
+ }
+}
