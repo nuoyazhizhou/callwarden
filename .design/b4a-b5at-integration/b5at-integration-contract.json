@@ -1,0 +1,101 @@
+{
+  "task_id": "T-1798529884160-24e398ae",
+  "title": "rust_ext/src/daemon/task_collab_tests.rs:handoff_step_guard integrate B5a-T 单文件守卫测试到本地 master 并执行 Rust 全量回归",
+  "description": "REQ-02 | must | B5a-T-I | 来源 T-1798472673246-eda140a2 closed；依赖 T-1798415526764-81e7bcdb closed 且本地集成 8ccb9486575dd103a43666265d11e3377967ef24。\n按 .design/b4a-b5at-integration/integration-plan.md 集成已验收测试。以 7f593211a150067c09159424c065e7c4216ec115 为代码基线，仅容许本卡合同与回执的文档增量。只处理本地 master，禁止推送、部署、共享刷新和更改历史证据。",
+  "steps": [
+    {
+      "action": "integrate",
+      "target_file": "rust_ext/src/daemon/task_collab_tests.rs",
+      "target_symbol": "handoff_step_guard",
+      "check_items": "1) 在独立干净具名工作树冻结实际集成起点。核 master 包含 B5g 727c312af82801a418fbb93f4ca5e8a6e52d0886，rust_ext 子树一致，其他实质漂移停下重评。核 C:/Users/wanpi/cw-build/b5aT-T-1798472673246-eda140a2/callwarden 的 52892f020309f8ede5ab25846aa1dbdfbf97abc6，父 aaaa673e33e80383813d67f85badda0cc9864914。仅应用它的单提交差异并保留来源 SHA，禁止整枝引入。文件 rust_ext/src/daemon/task_collab_tests.rs 的 Git blob 从 0fb0b32ec86e2dcb61e9278e7d704fc754f71822 变为 a832ce2c4ce6c66fe17468bd19a4a25817544210。重复补丁先核等价，冲突或越界则阻塞。\n2) Rust 1.96.0 --locked，独占临时 HOME、target、DB 和端点。先 --list，再逐名验证 handoff_step_guard 8 项和既有 stepless 2 项，核拒绝分支零写入、合法重放、错误码，禁止改断言或生产代码。保留 831 行规划差异与既有裁决说明。\n3) 依 B5g AC-B5g 对同版默认特性 Rust 全量重收集，基于 3151 必测加 8 项逐名解释差集；每批最多 300 个 --exact，必测无漏项、重复、失败、跳过，ignored 逐名对账，r2_full_build_probe 隔离单跑。核子模块回归。首败原件与所有复跑分开保留，禁止刷绿。\n4) 树外证据 evidence/B5a-T-I/<run>/manifest.json，保存版本、命令、退出码、来源与结果 SHA、JUnit、收集集合和脱敏回执。独立 Tester、Reviewer、Adjudicator 同版核验。受保护动作按本人租约执行。通过评审及裁决后由集成负责人确认 master 无并发漂移，再本地合入同版提交，复核 blob、追加台账并保留历史记录。禁止推送、部署和清理其他工作树。"
+    }
+  ],
+  "envelope": {
+    "contract_id": "TC-T-1798529884160-24e398ae",
+    "revision": 1,
+    "profile": "code_change",
+    "identity_policy": "legacy_identity_v1",
+    "objective": "REQ-02 | must | B5a-T-I | 来源 T-1798472673246-eda140a2 closed；依赖 T-1798415526764-81e7bcdb closed 且本地集成 8ccb9486575dd103a43666265d11e3377967ef24。\n按 .design/b4a-b5at-integration/integration-plan.md 集成已验收测试。以 7f593211a150067c09159424c065e7c4216ec115 为代码基线，仅容许本卡合同与回执的文档增量。只处理本地 master，禁止推送、部署、共享刷新和更改历史证据。",
+    "source_provenance": ".design/b4a-b5at-integration/integration-plan.md REQ-02 | B5a-T 52892f020309f8ede5ab25846aa1dbdfbf97abc6 | B5g 727c312af82801a418fbb93f4ca5e8a6e52d0886",
+    "interfaces": [
+      "rust_ext/src/daemon/task_collab_tests.rs / handoff_step_guard"
+    ],
+    "allowed_edit_scope": [
+      "rust_ext/src/daemon/task_collab_tests.rs"
+    ],
+    "acceptance_clauses": [
+      "1) 在独立干净具名工作树冻结实际集成起点。核 master 包含 B5g 727c312af82801a418fbb93f4ca5e8a6e52d0886，rust_ext 子树一致，其他实质漂移停下重评。核 C:/Users/wanpi/cw-build/b5aT-T-1798472673246-eda140a2/callwarden 的 52892f020309f8ede5ab25846aa1dbdfbf97abc6，父 aaaa673e33e80383813d67f85badda0cc9864914。仅应用它的单提交差异并保留来源 SHA，禁止整枝引入。文件 rust_ext/src/daemon/task_collab_tests.rs 的 Git blob 从 0fb0b32ec86e2dcb61e9278e7d704fc754f71822 变为 a832ce2c4ce6c66fe17468bd19a4a25817544210。重复补丁先核等价，冲突或越界则阻塞。",
+      "2) Rust 1.96.0 --locked，独占临时 HOME、target、DB 和端点。先 --list，再逐名验证 handoff_step_guard 8 项和既有 stepless 2 项，核拒绝分支零写入、合法重放、错误码，禁止改断言或生产代码。保留 831 行规划差异与既有裁决说明。",
+      "3) 依 B5g AC-B5g 对同版默认特性 Rust 全量重收集，基于 3151 必测加 8 项逐名解释差集；每批最多 300 个 --exact，必测无漏项、重复、失败、跳过，ignored 逐名对账，r2_full_build_probe 隔离单跑。核子模块回归。首败原件与所有复跑分开保留，禁止刷绿。",
+      "4) 树外证据 evidence/B5a-T-I/<run>/manifest.json，保存版本、命令、退出码、来源与结果 SHA、JUnit、收集集合和脱敏回执。独立 Tester、Reviewer、Adjudicator 同版核验。受保护动作按本人租约执行。通过评审及裁决后由集成负责人确认 master 无并发漂移，再本地合入同版提交，复核 blob、追加台账并保留历史记录。禁止推送、部署和清理其他工作树。"
+    ],
+    "risks": [
+      "基线漂移、隔离环境缺件、测试时序抖动与同数异名。"
+    ],
+    "rollback": [
+      "集成前失败保留首败和隔离树。合入后发现缺陷另立回退记录，不重写共享历史。"
+    ],
+    "dependencies": [
+      "T-1798472673246-eda140a2 closed",
+      "T-1798415526764-81e7bcdb closed at 8ccb9486575dd103a43666265d11e3377967ef24"
+    ],
+    "step_mapping": [
+      "1. integrate rust_ext/src/daemon/task_collab_tests.rs → AC-B5a-T-I"
+    ],
+    "handoff": {
+      "independence_requirement": "required",
+      "from": "executor",
+      "to": "reviewer"
+    }
+  },
+  "roles": [
+    {
+      "role": "executor",
+      "skill_id": "cw-executor-senior-engineer",
+      "skill_version": "1",
+      "prompt_template_id": "cw.aprime.executor.startup.v5",
+      "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+      "allowed_paths": "rust_ext/src/daemon/task_collab_tests.rs",
+      "forbidden_paths": "禁止推送、部署、修改共享运行时、覆盖历史记录或影响其他工作树。Reviewer 和 Adjudicator 保持角色独立，不代写候选。",
+      "commands": "git worktree add; git cherry-pick -x; tokenslim run cargo test --manifest-path rust_ext/Cargo.toml --locked; task.report; task.handoff",
+      "acceptance_checks": "AC-B5a-T-I 单文件同版应用，8+2 定向及全量 Rust 逐名一致，核完整 Task Contract 四条款。",
+      "required_evidence": "evidence/B5a-T-I/<run>/manifest.json，SHA、命令、JUnit、首败及同版脱敏回执。",
+      "handoff_to": "reviewer",
+      "independence": "required"
+    },
+    {
+      "role": "reviewer",
+      "skill_id": "none",
+      "skill_version": "",
+      "prompt_template_id": "cw.aprime.reviewer.startup.v5",
+      "prompt_hash": "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3",
+      "allowed_paths": "只读固定候选与本卡证据",
+      "forbidden_paths": "禁止推送、部署、修改共享运行时、覆盖历史记录或影响其他工作树。Reviewer 和 Adjudicator 保持角色独立，不代写候选。",
+      "commands": "task.next_action; verdict.submit; task.handoff",
+      "acceptance_checks": "AC-B5a-T-I 单文件同版应用，8+2 定向及全量 Rust 逐名一致，核完整 Task Contract 四条款。",
+      "required_evidence": "evidence/B5a-T-I/<run>/manifest.json，SHA、命令、JUnit、首败及同版脱敏回执。",
+      "handoff_to": "adjudicator",
+      "independence": "required"
+    },
+    {
+      "role": "adjudicator",
+      "skill_id": "none",
+      "skill_version": "",
+      "prompt_template_id": "cw.aprime.adjudicator.startup.v5",
+      "prompt_hash": "sha256:88ea86e22230c01cc1a25c185e352ba5eeb3149e01ba21235c24ccde869de288",
+      "allowed_paths": "只读同版证据与本卡受保护终审",
+      "forbidden_paths": "禁止推送、部署、修改共享运行时、覆盖历史记录或影响其他工作树。Reviewer 和 Adjudicator 保持角色独立，不代写候选。",
+      "commands": "task.next_action; task.handoff; task.apply; task.close",
+      "acceptance_checks": "AC-B5a-T-I 单文件同版应用，8+2 定向及全量 Rust 逐名一致，核完整 Task Contract 四条款。",
+      "required_evidence": "evidence/B5a-T-I/<run>/manifest.json，SHA、命令、JUnit、首败及同版脱敏回执。",
+      "handoff_to": "complete",
+      "independence": "required"
+    }
+  ],
+  "dedup": {
+    "workspace": "4baea3ff12c2ea5c",
+    "registry_count": 1997,
+    "source": "T-1798472673246-eda140a2 closed, test development only",
+    "delta": "local integration into B5g and full regression"
+  }
+}
