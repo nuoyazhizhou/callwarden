@@ -1,0 +1,26 @@
+{
+  "task_id": "T-1798559599194-1933dae7",
+  "workspace_instance_id": "4baea3ff12c2ea5c",
+  "workspace_binding_id": "tb-T-1798559599194-1933dae7-4baea3ff12c2ea5c",
+  "assignment_id": "A-ed2754f4bfe3465d577f5010",
+  "role": "executor",
+  "assignment_status": "queued",
+  "contract_id": "TC-T-1798559599194-1933dae7",
+  "revision": 1,
+  "hash": "sha256:facec668e5b120ca45552f4ac07c4acc365d5dd72520149de500b05a5d4a9ad0",
+  "workflow": "queued",
+  "decision": "READY",
+  "action": "CLAIM",
+  "steps": [
+    [
+      "S-1798559612905-5294547c",
+      ".agents/skills/cw-task-query/SKILL.md",
+      "cw-task-query"
+    ],
+    [
+      "S-1798559612907-52b2060c",
+      "tests/test_task_entry_query.py",
+      "test_consumed_e01_module_matches_freeze_declaration"
+    ]
+  ]
+}
