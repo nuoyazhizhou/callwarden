@@ -1,0 +1,198 @@
+{
+  "workspace": {
+    "registry_workspace_id": 36,
+    "registry_instance_id": "4baea3ff12c2ea5c",
+    "registry_owner_uid": 4294967295,
+    "task_db_workspace_id": 1,
+    "task_db_instance_id": "4baea3ff12c2ea5c",
+    "has_authority_capture": true,
+    "client_view_root": "c:\\git_work\\callwarden",
+    "status": "active"
+  },
+  "count": 2003,
+  "nonclosed": [
+    [
+      "T-1798445333948-adf65980",
+      "open",
+      "tests/test_task_entry_run.py:新增 E04 验收测试 R15–R25 覆盖真实角色独立性与 WAITING 本人租约兼容"
+    ],
+    [
+      "T-1798445329676-af598c58",
+      "open",
+      ".agents/skills/cw-task-run/SKILL.md:新增 cw-task-run 执行技能消费 E04 守卫与真实派工/WAITING 授权分支"
+    ],
+    [
+      "T-1798383702661-bf92bff1",
+      "in_progress",
+      "rust_ext/Cargo.toml:lib audit B5e Rust 四项修复集成及全量回归"
+    ],
+    [
+      "T-1797249165011-e559c380",
+      "open",
+      "[CG-D3-SN-RD] 部署并验证 workspace_scan_runs 修复"
+    ],
+    [
+      "T-1797188374438-fcdaa4ec",
+      "in_progress",
+      "[CG-D3-DA] admin 任务写路由双库缺陷修复"
+    ],
+    [
+      "T-1797186538480-854078f0",
+      "in_progress",
+      "[CG-D3-R4v4] enforce 生产部署与观察期重新起算（v4 合同替代 sub-4）"
+    ],
+    [
+      "T-1796654835333-bc0f8c10-sub-1",
+      "open",
+      "[CG-D3-R1] 旧库写路径守卫覆盖补齐"
+    ],
+    [
+      "T-1796654835333-bc0f8c10-sub-3",
+      "open",
+      "[CG-D3-R3] 观察期暂停全量刷新（hook 与规则 1 豁免）"
+    ],
+    [
+      "T-1796654835333-bc0f8c10-sub-4",
+      "open",
+      "[CG-D3-R4] enforce 生产部署与观察期重新起算"
+    ],
+    [
+      "T-1796865992543-9a871154",
+      "open",
+      "复核 5 项遗留审查问题（账本崩溃/docstring/F401豁免/snapshot空壳/证据脚本依赖）"
+    ],
+    [
+      "T-1796809247954-b97d410c",
+      "open",
+      "功能盘点：10 目录 md 文档功能点状态梳理"
+    ],
+    [
+      "T-1796709870507-9c0d7b08",
+      "open",
+      "[ADR-S3] CG-B0：file_instance_map 映射表（G1）"
+    ],
+    [
+      "T-1796654835333-bc0f8c10",
+      "in_progress",
+      "[ADR-S3] CG-D3：停写旧库观察期与 #6 移库（阶段 3 后置收口）"
+    ],
+    [
+      "T-1796181694505-0d118fe8",
+      "open",
+      "baseline_backup verify_integrity FTS5 只读校验误判修复（S0 检查点 F-1 整改）"
+    ],
+    [
+      "T-1796181677851-2c6887ec",
+      "open",
+      "迁移冻结门禁接线 CI（S0 检查点 F-2 整改）"
+    ],
+    [
+      "T-1796108999469-6b442af4",
+      "in_progress",
+      "[EPIC] architecture-adr-convergence 架构 ADR 收敛（阶段 0–5）"
+    ],
+    [
+      "T-1795491554078-3616ae10",
+      "review",
+      "[BACKLOG] rust_ext/src/daemon/fs_handlers.rs:handle_build_graph_async 修复 cw refresh 全仓构建同步阻塞致 daemon 拥塞超时"
+    ],
+    [
+      "T-1795466501274-269961ec",
+      "review",
+      "probe-role-contracts"
+    ],
+    [
+      "T-1795451985855-842b3b64",
+      "in_progress",
+      "receipts 审计：build_graph 成功/失败/转后台均落可验证审计回执"
+    ]
+  ],
+  "search": "Title and description: E04, task_entry_run, R26–R29, supersede, B5e/f/g, source and successor IDs. All outstanding titles separately checked.",
+  "related": [
+    [
+      "T-1798576888943-b6b0a92c",
+      "closed",
+      "scripts/task_entry_run_guard.py:verify_role_independence fix E04-FIX 必查字段缺失 fail-closed 整改（含 classify_waiting_authority 与 R26-R29 负例测试）"
+    ],
+    [
+      "T-1798553981274-bf7076f5",
+      "closed",
+      "scripts/task_entry_run_guard.py:verify_role_independence integrate E04-I 执行守卫、运行入口与回归"
+    ],
+    [
+      "T-1798529884160-24e398ae",
+      "closed",
+      "rust_ext/src/daemon/task_collab_tests.rs:handoff_step_guard integrate B5a-T 单文件守卫测试到本地 master 并执行 Rust 全量回归"
+    ],
+    [
+      "T-1798472673246-eda140a2",
+      "closed",
+      "rust_ext/src/daemon/task_collab_tests.rs:handoff_step_guard test B5a-T 补齐 adjudicator_accepted 步骤归属及零写入回归"
+    ],
+    [
+      "T-1798445409510-45cabba0",
+      "closed",
+      "tests/test_task_entry_run.py:新增 E04 验收测试 R15–R25 覆盖真实角色独立性与 WAITING 本人租约兼容"
+    ],
+    [
+      "T-1798445408079-f086bf90",
+      "closed",
+      ".agents/skills/cw-task-run/SKILL.md:新增 cw-task-run 执行技能消费 E04 守卫与真实派工/WAITING 授权分支"
+    ],
+    [
+      "T-1798445333948-adf65980",
+      "open",
+      "tests/test_task_entry_run.py:新增 E04 验收测试 R15–R25 覆盖真实角色独立性与 WAITING 本人租约兼容"
+    ],
+    [
+      "T-1798445329676-af598c58",
+      "open",
+      ".agents/skills/cw-task-run/SKILL.md:新增 cw-task-run 执行技能消费 E04 守卫与真实派工/WAITING 授权分支"
+    ],
+    [
+      "T-1798445324920-93d6c0dc",
+      "closed",
+      "scripts/task_entry_run_guard.py:新增 verify_role_independence/classify_waiting_authority implement E04 真实角色独立性与 WAITING 本人租约联合核验"
+    ],
+    [
+      "T-1798415526764-81e7bcdb",
+      "closed",
+      "rust_ext/src/daemon:{四文件+git_repo.rs} assemble B5g 五提交整合与全量回归"
+    ],
+    [
+      "T-1798404583439-33b3a070",
+      "closed",
+      "rust_ext/src/daemon/git_repo.rs:detect_superproject fix B5f 修复子模块父工作树判定"
+    ],
+    [
+      "T-1798383702661-bf92bff1",
+      "in_progress",
+      "rust_ext/Cargo.toml:lib audit B5e Rust 四项修复集成及全量回归"
+    ]
+  ],
+  "superseded_by": {
+    "T-1798445329676-af598c58": null,
+    "T-1798445333948-adf65980": null,
+    "T-1798383702661-bf92bff1": null
+  },
+  "b5e_contract": {
+    "task_contract_id": "TC-T-1798383702661-bf92bff1",
+    "task_contract_revision": 1,
+    "task_contract_hash": "sha256:a525571bf427989f5948b21b512db4b1982c56b585bc51ccf41733ef6c5494a7",
+    "role_contract_revision_id": "rcr-T-1798383702661-bf92bff1-executor-r1",
+    "role_contract_hash": "sha256:cc207d4f7d64e5d7988d8d7068cd087dea3f81ff71dd93e79ba5cdd7bbde61f1",
+    "role_contract_prompt_template_id": "cw.aprime.executor.startup.v5",
+    "role_contract_prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+    "identity_policy_status": "resolved"
+  },
+  "step_id": "T-1798403298100-722f4120",
+  "old_pairs": [
+    "title equal for each E04 pair",
+    "description equal for each E04 pair",
+    "parent_id equal for each E04 pair",
+    "target_file equal for each E04 pair",
+    "target_symbol equal for each E04 pair",
+    "action equal for each E04 pair",
+    "check_items equal for each E04 pair"
+  ]
+}
