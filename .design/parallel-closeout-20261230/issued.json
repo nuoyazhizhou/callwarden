@@ -1,0 +1,202 @@
+{
+  "baseline": "935e48d3a38c8457f6ae2157cd3d59eaa506785f",
+  "method": "cw.exe task create; task contract-show; MCP task_status, task_governance_projection, task_assignment_status, task_get_role_prompt",
+  "checks": "Compared all step fields verbatim. Contract fields compared after array order normalization. Status description adds sha256: to the same E01 digest for G and TX.",
+  "tasks": [
+    {
+      "label": "E04-G",
+      "task_id": "T-1798607916033-370931e5",
+      "workspace_id": 1,
+      "workspace_instance_id": "4baea3ff12c2ea5c",
+      "workspace_binding_id": "tb-T-1798607916033-370931e5-4baea3ff12c2ea5c",
+      "assignment_id": "A-b274ebab08fdd4c8edc0c77d",
+      "assignment_status": "queued",
+      "role": "executor",
+      "contract": {
+        "task_contract_id": "TC-T-1798607916033-370931e5",
+        "task_contract_revision": 1,
+        "task_contract_hash": "sha256:4e52d8fbe47bb1ffae985a818a824129367afddbe892a52116e99948fb84504b",
+        "role_contract_revision_id": "rcr-T-1798607916033-370931e5-executor-r1",
+        "role_contract_hash": "sha256:18930218db71e08db51efa56dbbef842c2c25ac39542c26a5300f0e21c30ce2c",
+        "role_contract_prompt_template_id": "cw.aprime.executor.startup.v5",
+        "role_contract_prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+        "identity_policy_status": "resolved"
+      },
+      "workflow": "queued",
+      "decision": "READY",
+      "action": "CLAIM",
+      "blocking_reasons": [],
+      "depends_on": [
+        "T-1798553981274-bf7076f5",
+        "T-1798576888943-b6b0a92c"
+      ],
+      "release": "wave 1",
+      "steps": [
+        [
+          "S-1798608200122-ea621c4c",
+          "fix",
+          "scripts/task_entry_run_guard.py",
+          "pending"
+        ],
+        [
+          "S-1798608200122-ea654930",
+          "test",
+          "scripts/task_entry_run_guard.py",
+          "pending"
+        ],
+        [
+          "S-1798608200122-ea661c20",
+          "test",
+          "scripts/task_entry_run_guard.py",
+          "pending"
+        ]
+      ]
+    },
+    {
+      "label": "E04-D",
+      "task_id": "T-1798607916034-68971b06",
+      "workspace_id": 1,
+      "workspace_instance_id": "4baea3ff12c2ea5c",
+      "workspace_binding_id": "tb-T-1798607916034-68971b06-4baea3ff12c2ea5c",
+      "assignment_id": "A-b17c12679e2b2507088aeba5",
+      "assignment_status": "queued",
+      "role": "executor",
+      "contract": {
+        "task_contract_id": "TC-T-1798607916034-68971b06",
+        "task_contract_revision": 1,
+        "task_contract_hash": "sha256:8622cc3bc1570a696ce7993b8a019a83dc84f9da3068dedf2b0e2ffccc581e54",
+        "role_contract_revision_id": "rcr-T-1798607916034-68971b06-executor-r1",
+        "role_contract_hash": "sha256:f51a864024c6d9c194fd23e79b8e3c5eeff498e48f1dfb5f5022819f23a9cba6",
+        "role_contract_prompt_template_id": "cw.aprime.executor.startup.v5",
+        "role_contract_prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+        "identity_policy_status": "resolved"
+      },
+      "workflow": "queued",
+      "decision": "READY",
+      "action": "CLAIM",
+      "blocking_reasons": [],
+      "depends_on": [
+        "T-1798445408079-f086bf90",
+        "T-1798445409510-45cabba0"
+      ],
+      "release": "wave 1",
+      "steps": [
+        [
+          "S-1798608202617-7f18a7ac",
+          "audit",
+          "docs/reports/e04-duplicate-disposition.md",
+          "pending"
+        ],
+        [
+          "S-1798608202617-7f1bbc58",
+          "audit",
+          "docs/reports/e04-duplicate-disposition.md",
+          "pending"
+        ],
+        [
+          "S-1798608202618-7f2d55d0",
+          "audit",
+          "docs/reports/e04-duplicate-disposition.md",
+          "pending"
+        ]
+      ]
+    },
+    {
+      "label": "B5e-GOV",
+      "task_id": "T-1798607916035-449cc971",
+      "workspace_id": 1,
+      "workspace_instance_id": "4baea3ff12c2ea5c",
+      "workspace_binding_id": "tb-T-1798607916035-449cc971-4baea3ff12c2ea5c",
+      "assignment_id": "A-329290abf17eade1349d0b48",
+      "assignment_status": "queued",
+      "role": "executor",
+      "contract": {
+        "task_contract_id": "TC-T-1798607916035-449cc971",
+        "task_contract_revision": 1,
+        "task_contract_hash": "sha256:be8a4865a0f13c3502629455ceecc4369211f9e1afe188a1618441833f5ad6ac",
+        "role_contract_revision_id": "rcr-T-1798607916035-449cc971-executor-r1",
+        "role_contract_hash": "sha256:f879cbfea01fea994b634a9f638be6984a3ef16361a6b0b103820e6ae2b2c073",
+        "role_contract_prompt_template_id": "cw.aprime.executor.startup.v5",
+        "role_contract_prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+        "identity_policy_status": "resolved"
+      },
+      "workflow": "queued",
+      "decision": "READY",
+      "action": "CLAIM",
+      "blocking_reasons": [],
+      "depends_on": [
+        "T-1798404583439-33b3a070",
+        "T-1798415526764-81e7bcdb"
+      ],
+      "release": "wave 1",
+      "steps": [
+        [
+          "S-1798608204982-0c13a2b0",
+          "audit",
+          "docs/reports/b5e-successor-disposition.md",
+          "pending"
+        ],
+        [
+          "S-1798608204982-0c15a074",
+          "audit",
+          "docs/reports/b5e-successor-disposition.md",
+          "pending"
+        ],
+        [
+          "S-1798608204982-0c163f0c",
+          "audit",
+          "docs/reports/b5e-successor-disposition.md",
+          "pending"
+        ]
+      ]
+    },
+    {
+      "label": "E04-TX",
+      "task_id": "T-1798607916036-ca30f202",
+      "workspace_id": 1,
+      "workspace_instance_id": "4baea3ff12c2ea5c",
+      "workspace_binding_id": "tb-T-1798607916036-ca30f202-4baea3ff12c2ea5c",
+      "assignment_id": "A-4ae60be854b1e2fd2d0570ec",
+      "assignment_status": "queued",
+      "role": "executor",
+      "contract": {
+        "task_contract_id": "TC-T-1798607916036-ca30f202",
+        "task_contract_revision": 1,
+        "task_contract_hash": "sha256:aee9293c5713467c6d7578e048d9699454118974a5dcfff150d9b94c2f3b56c8",
+        "role_contract_revision_id": "rcr-T-1798607916036-ca30f202-executor-r1",
+        "role_contract_hash": "sha256:c4ec3bb38b2ad0b0b0e72d2b53578d4deb4e625ee0bae5df870dd96a7e99860d",
+        "role_contract_prompt_template_id": "cw.aprime.executor.startup.v5",
+        "role_contract_prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+        "identity_policy_status": "resolved"
+      },
+      "workflow": "queued",
+      "decision": "READY",
+      "action": "CLAIM",
+      "blocking_reasons": [],
+      "depends_on": [
+        "T-1798607916033-370931e5"
+      ],
+      "release": "wait for T-1798607916033-370931e5 closed and pinned handoff",
+      "steps": [
+        [
+          "S-1798608207806-b469255c",
+          "test",
+          "tests/test_task_entry_run_failclosed.py",
+          "pending"
+        ],
+        [
+          "S-1798608207806-b46a9bf8",
+          "test",
+          "tests/test_task_entry_run_failclosed.py",
+          "pending"
+        ],
+        [
+          "S-1798608207806-b46b276c",
+          "test",
+          "tests/test_task_entry_run_failclosed.py",
+          "pending"
+        ]
+      ]
+    }
+  ]
+}
