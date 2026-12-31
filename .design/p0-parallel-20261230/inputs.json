@@ -1,0 +1,134 @@
+{
+  "base": "f5da4b3f2a65971e8efd2a4d6e01997872318ec2",
+  "files": [
+    {
+      "source": "E01-E02-I",
+      "commit": "b52ad8f3c797e9de7c100389d284056ddf6de52e",
+      "path": "scripts/task_entry_policy.py",
+      "blob": "3f1d3440a0daca2a665cd66bfe245360d05e24cb",
+      "sha256": "433773b6bf407e82ab9905e9de5cfe26d4ee21595797ecc12b7633aef1fb6293",
+      "before": "",
+      "local": null
+    },
+    {
+      "source": "E01-E02-I",
+      "commit": "b52ad8f3c797e9de7c100389d284056ddf6de52e",
+      "path": "tests/test_task_entry_policy.py",
+      "blob": "f8ad7e286a6698b956bbd6f7c57787b6acd3e8ef",
+      "sha256": "839f9d48bdaa2b4289630a802938c59972095ee80afbc9cedfd0c8ab88707065",
+      "before": "",
+      "local": null
+    },
+    {
+      "source": "E01-E02-I",
+      "commit": "b52ad8f3c797e9de7c100389d284056ddf6de52e",
+      "path": ".agents/skills/cw-task-create/SKILL.md",
+      "blob": "496cca685f79dcc42f724cf5309ebaf76bdac210",
+      "sha256": "23fd8e82a561cccc3fdb1bc07638715c777d9eeaf728634109d8cd0a022c4c4a",
+      "before": "",
+      "local": null
+    },
+    {
+      "source": "E01-E02-I",
+      "commit": "b52ad8f3c797e9de7c100389d284056ddf6de52e",
+      "path": "tests/test_task_entry_create.py",
+      "blob": "bbdb6e3e5994a5a22dd3b0acb9636e0ad0854f06",
+      "sha256": "bf90c2ee061c6f3bed93f69ec4f1310052a5d7923308fabb2132020f8e6d0746",
+      "before": "",
+      "local": null
+    },
+    {
+      "source": "P3-B-I",
+      "commit": "f1c36a22d53ccb8ed587dccf7442182a80bb4be3",
+      "path": "scripts/cw_context.py",
+      "blob": "3f8e769fe5218e94a83051d2f6b3479880826d11",
+      "sha256": "fc6234614de690381f3ec7e2c4da07ce9d5cfd2eadef8eeccb0cd9d4bf39496b",
+      "before": "",
+      "local": null
+    },
+    {
+      "source": "P3-B-I",
+      "commit": "f1c36a22d53ccb8ed587dccf7442182a80bb4be3",
+      "path": ".agents/skills/cw-task-loop/SKILL.md",
+      "blob": "03a24220d3bf23b97057c6b27a11645db6177b3f",
+      "sha256": "ecbb2a36f27ebebdf58aaf3ef325147989aed317457eda64e2af3381bdbfe922",
+      "before": "100644 blob 7e1c4984f2301e432ea46de5909bc7173eb22dd3\t.agents/skills/cw-task-loop/SKILL.md",
+      "local": "fc4c3ef646c5cb68de730e073749da5d254d76a774bc23cfd5766c565c9e940e"
+    },
+    {
+      "source": "P3-B-I",
+      "commit": "f1c36a22d53ccb8ed587dccf7442182a80bb4be3",
+      "path": "tests/test_cw_context.py",
+      "blob": "7217c1097fb7231ecca95a2458a5d48be5f3e6fd",
+      "sha256": "d6575d3c5848880003fca0caf6ec3504afa6d9b51549df0f5ba2f05b23e4f564",
+      "before": "",
+      "local": null
+    },
+    {
+      "source": "E03-INT",
+      "commit": "a95e244a5d95efd9f7b28c8228d3c8f09f1e5e4e",
+      "path": ".agents/skills/cw-task-query/SKILL.md",
+      "blob": "8a7aca28cc5fe7197f2c24ec670d61dee4ef2f57",
+      "sha256": "d1e2ae5fd82ce7588211ae512996369ae7ea43772959f567a1fd14ae3a08519f",
+      "before": "",
+      "local": null
+    },
+    {
+      "source": "E03-INT",
+      "commit": "a95e244a5d95efd9f7b28c8228d3c8f09f1e5e4e",
+      "path": "tests/test_task_entry_query.py",
+      "blob": "e67ab55c287eef1099ca14f3f384932a25150e1b",
+      "sha256": "3627ba6ed92c6d81d03a7c1eb9add63a8316f6504b736dc8316c923841fe0711",
+      "before": "",
+      "local": null
+    },
+    {
+      "source": "E04-TX",
+      "commit": "e415106b2784374af07f5127395d7b83e3374c0c",
+      "path": "scripts/task_entry_run_guard.py",
+      "blob": "2946ce5bd430084edce4e77afbbde288034a23c4",
+      "sha256": "6ee56b2982235f60c66eff16e05bce7366c061d011e0b95ba2702a31db8a2bcb",
+      "before": "",
+      "local": null
+    },
+    {
+      "source": "E04-TX",
+      "commit": "e415106b2784374af07f5127395d7b83e3374c0c",
+      "path": ".agents/skills/cw-task-run/SKILL.md",
+      "blob": "e8cf64d1d3d112d053aa0f86c8fdff42d23a224a",
+      "sha256": "49b1958b39362752fc9849d22a5df3440e8bbd099a0de2e966a15fb717a1accd",
+      "before": "",
+      "local": null
+    },
+    {
+      "source": "E04-TX",
+      "commit": "e415106b2784374af07f5127395d7b83e3374c0c",
+      "path": "tests/test_task_entry_run.py",
+      "blob": "65a43821a26e67b501487a6f3f94b421dfe39ea4",
+      "sha256": "664a04c92875e99b8846c84cc4f5d32b335cbe8a9dd756a453b2f49a6323dada",
+      "before": "",
+      "local": null
+    },
+    {
+      "source": "E04-TX",
+      "commit": "e415106b2784374af07f5127395d7b83e3374c0c",
+      "path": "tests/test_task_entry_run_failclosed.py",
+      "blob": "4c19284a24f5b375c6ca355ae6086e5a79d7641d",
+      "sha256": "49171badb823c34eaf1f6dae7fe4d5f3bcb0d62fddce087b91a7efc0cbda33eb",
+      "before": "",
+      "local": null
+    }
+  ],
+  "localLoopPreviewLF": "2347011219cc8028d38fdbe3efdda8aef32236ffbce654cff44460925eb50019",
+  "ledger": {
+    "lastObject": "55ceec5feb3c078217469c34bb3255a7e100a4fa",
+    "firstArray": "e1ad1d24e7641c5937ec9febc01189f41b5fa431",
+    "worktreeSHA": "689482bcbc957b254ca7e4b6e58d1062729af1bf7be9cd47fd47065e8ac67aa6",
+    "extraKey": "t1798553981273e291ca7b_d1a94060"
+  },
+  "audit": {
+    "evidence/E04-D/20261230-adjudicator-r1/manifest.json": "8472a6d1edddda67d4a315b68d67401802f3973136665d9aaea5fbad8654f083",
+    "evidence/B5e-GOV/20261230-adjudicator-r1/manifest.json": "52c621576d0d71b08afe8ad131862e09ae7595bedfb072e09a20237bbed7c049",
+    "evidence/B5e-GOV/20261230-adjudicator-r1/manifest-addendum.json": "e8240a9c728a5baeea67610db15659c031e5314e00dfe0301529491ba267531d"
+  }
+}

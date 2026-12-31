@@ -1,0 +1,555 @@
+[
+  {
+    "label": "INT",
+    "task_id": "T-1798680458702-1d170a71",
+    "title": ".agents/skills/cw-task-loop/SKILL.md:cw-task-loop audit P0-INT 三入口与旧入口同版组装及组合预验",
+    "description": "REQ-01 | must | P0-INT | blocked-by: T-1798553981273-e291ca7b, T-1798553981275-7c84e811, T-1798559599194-1933dae7, T-1798553981274-bf7076f5, T-1798576888943-b6b0a92c, T-1798607916033-370931e5, T-1798607916036-ca30f202\n从 f5da4b3f 的独立具名树组装可快进或按精确对象移植的本地候选。只采用 inputs.json 的 13 个已审 blob，禁止手改产品、复制台账、搬整枝或写 master。\n先核 daemon 当前合同、前置全 closed/completed、同版证据与交付，绑定不全、缺独立角色、缺证或越权立即阻塞。独立具名树，私有 HOME/DB/端点/日志/构建目录，审批与交付分开。禁止影响 E06、共享运行时、真实旧卡和无关改动，禁止推送、部署、安装、全量刷新。\n只读规范仓 .design/p0-parallel-20261230/contracts.md、inputs.json、test-plan.md。AC-INT.1–3 按步骤逐项验收。独占 evidence/P0-3/INT/<run>/manifest.json，保留完整清单、版本和台账。失败不改原件或重做他人步骤。",
+    "steps": [
+      {
+        "target_file": ".agents/skills/cw-task-loop/SKILL.md",
+        "target_symbol": "cw-task-loop",
+        "action": "audit",
+        "check_items": "AC-INT.1 核七张已关闭合同及钉扎证据，按 E01/E02、P3-B、E03、E04-TX 顺序取件。E04-TX 必须包含 E04-G，E04-FIX 仅作行为来源。缺对象或跨版本即停。\n保留输入输出版本、负例、首败与可复核证据。以 .design/p0-parallel-20261230/test-plan.md 为准。"
+      },
+      {
+        "target_file": ".agents/skills/cw-task-loop/SKILL.md",
+        "target_symbol": "cw-task-loop",
+        "action": "audit",
+        "check_items": "AC-INT.2 复用四组输入，12 新增和一个既有路径逐路径核 mode、SHA 和来源，差异恰 13 条。保持旧入口引用及 Windows 规则，工作区未提交改动仅在副本模拟三方叠加，原件不动。\n保留输入输出版本、负例、首败与可复核证据。以 .design/p0-parallel-20261230/test-plan.md 为准。"
+      },
+      {
+        "target_file": ".agents/skills/cw-task-loop/SKILL.md",
+        "target_symbol": "cw-task-loop",
+        "action": "audit",
+        "check_items": "AC-INT.3 按 test-plan.md 逐名复验组合、模板及负例，给出基线例外单列结果。输出候选 HEAD/tree、13 文件对账、证据和台账增量，独立审核后交 MASTER，禁止声称已合入。\n同版独立验收、评审与裁决回执均须核实，记录残留和后继边界。以 .design/p0-parallel-20261230/test-plan.md 为准。"
+      }
+    ],
+    "envelope": {
+      "contract_id": "TC-T-1798680458702-1d170a71",
+      "revision": 1,
+      "profile": "code_change",
+      "identity_policy": "legacy_identity_v1",
+      "objective": "REQ-01 | must | P0-INT | blocked-by: T-1798553981273-e291ca7b, T-1798553981275-7c84e811, T-1798559599194-1933dae7, T-1798553981274-bf7076f5, T-1798576888943-b6b0a92c, T-1798607916033-370931e5, T-1798607916036-ca30f202\n从 f5da4b3f 的独立具名树组装可快进或按精确对象移植的本地候选。只采用 inputs.json 的 13 个已审 blob，禁止手改产品、复制台账、搬整枝或写 master。\n先核 daemon 当前合同、前置全 closed/completed、同版证据与交付，绑定不全、缺独立角色、缺证或越权立即阻塞。独立具名树，私有 HOME/DB/端点/日志/构建目录，审批与交付分开。禁止影响 E06、共享运行时、真实旧卡和无关改动，禁止推送、部署、安装、全量刷新。\n只读规范仓 .design/p0-parallel-20261230/contracts.md、inputs.json、test-plan.md。AC-INT.1–3 按步骤逐项验收。独占 evidence/P0-3/INT/<run>/manifest.json，保留完整清单、版本和台账。失败不改原件或重做他人步骤。",
+      "source_provenance": ".design/p0-parallel-20261230/contracts.md | REQ-01 | AC-INT | 4baea3ff12c2ea5c | f5da4b3f2a65971e8efd2a4d6e01997872318ec2",
+      "interfaces": [
+        ".agents/skills/cw-task-loop/SKILL.md / cw-task-loop",
+        "inputs.json / 13 immutable imports, zero source edits"
+      ],
+      "allowed_edit_scope": [
+        "scripts/task_entry_policy.py",
+        "tests/test_task_entry_policy.py",
+        ".agents/skills/cw-task-create/SKILL.md",
+        "tests/test_task_entry_create.py",
+        "scripts/cw_context.py",
+        ".agents/skills/cw-task-loop/SKILL.md",
+        "tests/test_cw_context.py",
+        ".agents/skills/cw-task-query/SKILL.md",
+        "tests/test_task_entry_query.py",
+        "scripts/task_entry_run_guard.py",
+        ".agents/skills/cw-task-run/SKILL.md",
+        "tests/test_task_entry_run.py",
+        "tests/test_task_entry_run_failclosed.py"
+      ],
+      "acceptance_clauses": [
+        "核七张已关闭合同及钉扎证据，按 E01/E02、P3-B、E03、E04-TX 顺序取件。E04-TX 必须包含 E04-G，E04-FIX 仅作行为来源。缺对象或跨版本即停。",
+        "复用四组输入，12 新增和一个既有路径逐路径核 mode、SHA 和来源，差异恰 13 条。保持旧入口引用及 Windows 规则，工作区未提交改动仅在副本模拟三方叠加，原件不动。",
+        "按 test-plan.md 逐名复验组合、模板及负例，给出基线例外单列结果。输出候选 HEAD/tree、13 文件对账、证据和台账增量，独立审核后交 MASTER，禁止声称已合入。"
+      ],
+      "risks": [
+        "上游或本地增量漂移、单据遗漏、在办文件冲突。"
+      ],
+      "rollback": [
+        "停止采用并保留独立树、可复验输入、首败、版本证据和台账，按同任务退回，禁止删除共享内容。"
+      ],
+      "dependencies": [
+        "T-1798553981273-e291ca7b",
+        "T-1798553981275-7c84e811",
+        "T-1798559599194-1933dae7",
+        "T-1798553981274-bf7076f5",
+        "T-1798576888943-b6b0a92c",
+        "T-1798607916033-370931e5",
+        "T-1798607916036-ca30f202"
+      ],
+      "step_mapping": [
+        "1. audit cw-task-loop → AC-INT.1",
+        "2. audit cw-task-loop → AC-INT.2",
+        "3. audit cw-task-loop → AC-INT.3"
+      ],
+      "handoff": {
+        "independence_requirement": "required",
+        "from": "executor",
+        "to": "reviewer"
+      }
+    },
+    "evidence": "evidence/P0-3/INT/<run>/manifest.json"
+  },
+  {
+    "label": "PROOF",
+    "task_id": "T-1798680458703-70a9f2d7",
+    "title": "rust_ext/src/daemon/task_supersede/proof.rs:新增 implement P0-PROOF 跨会话替代的服务端意图校验组件",
+    "description": "REQ-02 | must | P0-PROOF | blocked-by: T-1798607916034-68971b06, T-1798607916035-449cc971\n以现有 task.supersede 的非秘密引用为边界新增独立 Rust 模块，供后续 RPC 作为私有子模块引用。复用 Role Worker 和服务端 reviewer proof，显式覆盖 legacy 旧卡。只做组件及同文件单测。\n先核 daemon 当前合同、前置全 closed/completed、同版证据与交付，绑定不全、缺独立角色、缺证或越权立即阻塞。独立具名树，私有 HOME/DB/端点/日志/构建目录，审批与交付分开。禁止影响 E06、共享运行时、真实旧卡和无关改动，禁止推送、部署、安装、全量刷新。\n只读规范仓 .design/p0-parallel-20261230/contracts.md、inputs.json、test-plan.md。AC-PROOF.1–3 按步骤逐项验收。独占 evidence/P0-3/PROOF/<run>/manifest.json，保留完整清单、版本和台账。失败不改原件或重做他人步骤。",
+    "steps": [
+      {
+        "target_file": "rust_ext/src/daemon/task_supersede/proof.rs",
+        "target_symbol": "新增",
+        "action": "implement",
+        "check_items": "AC-PROOF.1 定义 prepare/consume 的输入、非秘密回执和稳定拒绝码。意图必须精确绑定工作区、旧新 ID、证据路径和摘要、审批人与受众、租约 ID、fencing、有效期、操作和请求，引用本身不能授予权限。\n保留输入输出版本、负例、首败与可复核证据。以 .design/p0-parallel-20261230/test-plan.md 为准。"
+      },
+      {
+        "target_file": "rust_ext/src/daemon/task_supersede/proof.rs",
+        "target_symbol": "新增",
+        "action": "test",
+        "check_items": "AC-PROOF.2 校验审批者本人的权限与租约、裁决者独立凭据及三重分离、历史实施者隔离。消费前重核租约、绑定与权威时钟。复用现有持久事务和防重放设施，不存秘密，不新建表，不改旧卡策略。\n保留输入输出版本、负例、首败与可复核证据。以 .design/p0-parallel-20261230/test-plan.md 为准。"
+      },
+      {
+        "target_file": "rust_ext/src/daemon/task_supersede/proof.rs",
+        "target_symbol": "新增",
+        "action": "test",
+        "check_items": "AC-PROOF.3 在隔离副本仅临时加父模块声明并记录前后差异，真实编译并运行组件正反例。检验过期、越域、换后继、换证据、同人、重放、并发与无授权的公开引用全部安全处理。交 RPC，不称已接通。\n同版独立验收、评审与裁决回执均须核实，记录残留和后继边界。以 .design/p0-parallel-20261230/test-plan.md 为准。"
+      }
+    ],
+    "envelope": {
+      "contract_id": "TC-T-1798680458703-70a9f2d7",
+      "revision": 1,
+      "profile": "code_change",
+      "identity_policy": "legacy_identity_v1",
+      "objective": "REQ-02 | must | P0-PROOF | blocked-by: T-1798607916034-68971b06, T-1798607916035-449cc971\n以现有 task.supersede 的非秘密引用为边界新增独立 Rust 模块，供后续 RPC 作为私有子模块引用。复用 Role Worker 和服务端 reviewer proof，显式覆盖 legacy 旧卡。只做组件及同文件单测。\n先核 daemon 当前合同、前置全 closed/completed、同版证据与交付，绑定不全、缺独立角色、缺证或越权立即阻塞。独立具名树，私有 HOME/DB/端点/日志/构建目录，审批与交付分开。禁止影响 E06、共享运行时、真实旧卡和无关改动，禁止推送、部署、安装、全量刷新。\n只读规范仓 .design/p0-parallel-20261230/contracts.md、inputs.json、test-plan.md。AC-PROOF.1–3 按步骤逐项验收。独占 evidence/P0-3/PROOF/<run>/manifest.json，保留完整清单、版本和台账。失败不改原件或重做他人步骤。",
+      "source_provenance": ".design/p0-parallel-20261230/contracts.md | REQ-02 | AC-PROOF | 4baea3ff12c2ea5c | f5da4b3f2a65971e8efd2a4d6e01997872318ec2",
+      "interfaces": [
+        "rust_ext/src/daemon/task_supersede/proof.rs / 新增",
+        "task.supersede / prepare / consume / legacy",
+        "task.superseded_by / readback"
+      ],
+      "allowed_edit_scope": [
+        "rust_ext/src/daemon/task_supersede/proof.rs"
+      ],
+      "acceptance_clauses": [
+        "定义 prepare/consume 的输入、非秘密回执和稳定拒绝码。意图必须精确绑定工作区、旧新 ID、证据路径和摘要、审批人与受众、租约 ID、fencing、有效期、操作和请求，引用本身不能授予权限。",
+        "校验审批者本人的权限与租约、裁决者独立凭据及三重分离、历史实施者隔离。消费前重核租约、绑定与权威时钟。复用现有持久事务和防重放设施，不存秘密，不新建表，不改旧卡策略。",
+        "在隔离副本仅临时加父模块声明并记录前后差异，真实编译并运行组件正反例。检验过期、越域、换后继、换证据、同人、重放、并发与无授权的公开引用全部安全处理。交 RPC，不称已接通。"
+      ],
+      "risks": [
+        "角色混用、旧合同不兼容、凭证泄漏、幂等错配或测试干扰。"
+      ],
+      "rollback": [
+        "停止采用并保留独立树、可复验输入、首败、版本证据和台账，按同任务退回，禁止删除共享内容。"
+      ],
+      "dependencies": [
+        "T-1798607916034-68971b06",
+        "T-1798607916035-449cc971"
+      ],
+      "step_mapping": [
+        "1. implement 新增 → AC-PROOF.1",
+        "2. test 新增 → AC-PROOF.2",
+        "3. test 新增 → AC-PROOF.3"
+      ],
+      "handoff": {
+        "independence_requirement": "required",
+        "from": "executor",
+        "to": "reviewer"
+      }
+    },
+    "evidence": "evidence/P0-3/PROOF/<run>/manifest.json"
+  },
+  {
+    "label": "AUDIT",
+    "task_id": "T-1798680458704-daad8dd3",
+    "title": "docs/reports/p0-close-gate-audit.md:新增 audit P0-AUDIT 两张治理单目标未达却关闭的独立调查",
+    "description": "REQ-03 | must | P0-AUDIT | blocked-by: T-1798607916034-68971b06, T-1798607916035-449cc971\n只新增审计报告。比对 E04-D、B5e-GOV 和三张未关闭旧叶，定位目标约束在规划、执行、评审、裁决、daemon 各层如何处理。禁止预断一定是代码缺陷或改动生产状态。\n先核 daemon 当前合同、前置全 closed/completed、同版证据与交付，绑定不全、缺独立角色、缺证或越权立即阻塞。独立具名树，私有 HOME/DB/端点/日志/构建目录，审批与交付分开。禁止影响 E06、共享运行时、真实旧卡和无关改动，禁止推送、部署、安装、全量刷新。\n只读规范仓 .design/p0-parallel-20261230/contracts.md、inputs.json、test-plan.md。AC-AUDIT.1–3 按步骤逐项验收。独占 evidence/P0-3/AUDIT/<run>/manifest.json，保留完整清单、版本和台账。失败不改原件或重做他人步骤。",
+    "steps": [
+      {
+        "target_file": "docs/reports/p0-close-gate-audit.md",
+        "target_symbol": "新增",
+        "action": "audit",
+        "check_items": "AC-AUDIT.1 按 inputs.json 验签对账，回读原合同版本、步骤/整改、manifest 及裁决补充清单、每轮 verdict、handoff、apply/close 事件。为每条 AC 列预期、实际、证据、冲突及首个偏离点。\n保留输入输出版本、负例、首败与可复核证据。以 .design/p0-parallel-20261230/test-plan.md 为准。"
+      },
+      {
+        "target_file": "docs/reports/p0-close-gate-audit.md",
+        "target_symbol": "新增",
+        "action": "audit",
+        "check_items": "AC-AUDIT.2 还原 supersede 与 cascade-close 的顺序和执行人权限。核查是否将审计报告当作治理达成，合同是否要求在取得执行权限前完成结果。隔离复现两类任务，含仅审计、目标达成、关系已建未关、能力缺口与证据漂移。禁止复用真实凭据或任务写入。\n保留输入输出版本、负例、首败与可复核证据。以 .design/p0-parallel-20261230/test-plan.md 为准。"
+      },
+      {
+        "target_file": "docs/reports/p0-close-gate-audit.md",
+        "target_symbol": "新增",
+        "action": "audit",
+        "check_items": "AC-AUDIT.3 分别给出已证实、排除、未证实项，区分人工判断、合同表达和机器门禁。至少比较两条改进路线，按优先级、责任、符号、负例、既有任务 ID 查重，输出可复验报告。无证不得宣称复现，整改另行规划。\n同版独立验收、评审与裁决回执均须核实，记录残留和后继边界。以 .design/p0-parallel-20261230/test-plan.md 为准。"
+      }
+    ],
+    "envelope": {
+      "contract_id": "TC-T-1798680458704-daad8dd3",
+      "revision": 1,
+      "profile": "code_change",
+      "identity_policy": "legacy_identity_v1",
+      "objective": "REQ-03 | must | P0-AUDIT | blocked-by: T-1798607916034-68971b06, T-1798607916035-449cc971\n只新增审计报告。比对 E04-D、B5e-GOV 和三张未关闭旧叶，定位目标约束在规划、执行、评审、裁决、daemon 各层如何处理。禁止预断一定是代码缺陷或改动生产状态。\n先核 daemon 当前合同、前置全 closed/completed、同版证据与交付，绑定不全、缺独立角色、缺证或越权立即阻塞。独立具名树，私有 HOME/DB/端点/日志/构建目录，审批与交付分开。禁止影响 E06、共享运行时、真实旧卡和无关改动，禁止推送、部署、安装、全量刷新。\n只读规范仓 .design/p0-parallel-20261230/contracts.md、inputs.json、test-plan.md。AC-AUDIT.1–3 按步骤逐项验收。独占 evidence/P0-3/AUDIT/<run>/manifest.json，保留完整清单、版本和台账。失败不改原件或重做他人步骤。",
+      "source_provenance": ".design/p0-parallel-20261230/contracts.md | REQ-03 | AC-AUDIT | 4baea3ff12c2ea5c | f5da4b3f2a65971e8efd2a4d6e01997872318ec2",
+      "interfaces": [
+        "docs/reports/p0-close-gate-audit.md / 新增",
+        "report / verdict / handoff / apply / close / superseded_by"
+      ],
+      "allowed_edit_scope": [
+        "docs/reports/p0-close-gate-audit.md"
+      ],
+      "acceptance_clauses": [
+        "按 inputs.json 验签对账，回读原合同版本、步骤/整改、manifest 及裁决补充清单、每轮 verdict、handoff、apply/close 事件。为每条 AC 列预期、实际、证据、冲突及首个偏离点。",
+        "还原 supersede 与 cascade-close 的顺序和执行人权限。核查是否将审计报告当作治理达成，合同是否要求在取得执行权限前完成结果。隔离复现两类任务，含仅审计、目标达成、关系已建未关、能力缺口与证据漂移。禁止复用真实凭据或任务写入。",
+        "分别给出已证实、排除、未证实项，区分人工判断、合同表达和机器门禁。至少比较两条改进路线，按优先级、责任、符号、负例、既有任务 ID 查重，输出可复验报告。无证不得宣称复现，整改另行规划。"
+      ],
+      "risks": [
+        "混同报告交付与治理结果，复现污染历史。"
+      ],
+      "rollback": [
+        "停止采用并保留独立树、可复验输入、首败、版本证据和台账，按同任务退回，禁止删除共享内容。"
+      ],
+      "dependencies": [
+        "T-1798607916034-68971b06",
+        "T-1798607916035-449cc971"
+      ],
+      "step_mapping": [
+        "1. audit 新增 → AC-AUDIT.1",
+        "2. audit 新增 → AC-AUDIT.2",
+        "3. audit 新增 → AC-AUDIT.3"
+      ],
+      "handoff": {
+        "independence_requirement": "required",
+        "from": "executor",
+        "to": "reviewer"
+      }
+    },
+    "evidence": "evidence/P0-3/AUDIT/<run>/manifest.json"
+  },
+  {
+    "label": "MASTER",
+    "task_id": "T-1798680458705-08668655",
+    "title": "cw_task_commit_ledger.json:ledger fix P0-MASTER 恢复完整提交台账并采用已验三入口到本地 master",
+    "description": "REQ-01 | must | P0-MASTER | blocked-by: T-1798680458702-1d170a71\n唯一可落本地 master 的窗口。先在独立树恢复账本，产品只允许采用 INT 经独立审核的原样对象。先核在办任务与 E06 隔离，不能安全保全时只交候选并保持阻塞。\n先核 daemon 当前合同、前置全 closed/completed、同版证据与交付，绑定不全、缺独立角色、缺证或越权立即阻塞。独立具名树，私有 HOME/DB/端点/日志/构建目录，审批与交付分开。禁止影响 E06、共享运行时、真实旧卡和无关改动，禁止推送、部署、安装、全量刷新。\n只读规范仓 .design/p0-parallel-20261230/contracts.md、inputs.json、test-plan.md。AC-MASTER.1–3 按步骤逐项验收。独占 evidence/P0-3/MASTER/<run>/manifest.json，保留完整清单、版本和台账。失败不改原件或重做他人步骤。",
+    "steps": [
+      {
+        "target_file": "cw_task_commit_ledger.json",
+        "target_symbol": "ledger",
+        "action": "fix",
+        "check_items": "AC-MASTER.1 冻结 HEAD/index/工作区差异、证据原件索引和相关字节备份。对账 55ceec5f 的 411 键、e1ad1d24 列表、当下工作区以及四组候选、独立提交和外部台账。按 test-plan.md 逐来源复验，禁止以数量代替内容。\n保留输入输出版本、负例、首败与可复核证据。以 .design/p0-parallel-20261230/test-plan.md 为准。"
+      },
+      {
+        "target_file": "cw_task_commit_ledger.json",
+        "target_symbol": "ledger",
+        "action": "fix",
+        "check_items": "AC-MASTER.2 恢复对象结构、保留 errata、全量旧键值与新增记录，记录列表到稳定键的映射及同键冲突处理。核所有读者兼容性和并集幂等，提交独立台账增量。只在私有树重验 INT 固定对象与实际组合，出具合入前核准记录。\n保留输入输出版本、负例、首败与可复核证据。以 .design/p0-parallel-20261230/test-plan.md 为准。"
+      },
+      {
+        "target_file": "cw_task_commit_ledger.json",
+        "target_symbol": "ledger",
+        "action": "audit",
+        "check_items": "AC-MASTER.3 经独立复核且无在办写入冲突才串行采用。真实 master 逐文件核版本、循环入口的未暂存增量、无关改动、证据哈希与账本包含关系。登记前后 HEAD 和可逆回滚依据。没有真实本地合入回执不得报完成。\n同版独立验收、评审与裁决回执均须核实，记录残留和后继边界。以 .design/p0-parallel-20261230/test-plan.md 为准。"
+      }
+    ],
+    "envelope": {
+      "contract_id": "TC-T-1798680458705-08668655",
+      "revision": 1,
+      "profile": "code_change",
+      "identity_policy": "legacy_identity_v1",
+      "objective": "REQ-01 | must | P0-MASTER | blocked-by: T-1798680458702-1d170a71\n唯一可落本地 master 的窗口。先在独立树恢复账本，产品只允许采用 INT 经独立审核的原样对象。先核在办任务与 E06 隔离，不能安全保全时只交候选并保持阻塞。\n先核 daemon 当前合同、前置全 closed/completed、同版证据与交付，绑定不全、缺独立角色、缺证或越权立即阻塞。独立具名树，私有 HOME/DB/端点/日志/构建目录，审批与交付分开。禁止影响 E06、共享运行时、真实旧卡和无关改动，禁止推送、部署、安装、全量刷新。\n只读规范仓 .design/p0-parallel-20261230/contracts.md、inputs.json、test-plan.md。AC-MASTER.1–3 按步骤逐项验收。独占 evidence/P0-3/MASTER/<run>/manifest.json，保留完整清单、版本和台账。失败不改原件或重做他人步骤。",
+      "source_provenance": ".design/p0-parallel-20261230/contracts.md | REQ-01 | AC-MASTER | 4baea3ff12c2ea5c | f5da4b3f2a65971e8efd2a4d6e01997872318ec2",
+      "interfaces": [
+        "cw_task_commit_ledger.json / ledger",
+        "INT / exact objects and ledger union only"
+      ],
+      "allowed_edit_scope": [
+        "cw_task_commit_ledger.json"
+      ],
+      "acceptance_clauses": [
+        "冻结 HEAD/index/工作区差异、证据原件索引和相关字节备份。对账 55ceec5f 的 411 键、e1ad1d24 列表、当下工作区以及四组候选、独立提交和外部台账。按 test-plan.md 逐来源复验，禁止以数量代替内容。",
+        "恢复对象结构、保留 errata、全量旧键值与新增记录，记录列表到稳定键的映射及同键冲突处理。核所有读者兼容性和并集幂等，提交独立台账增量。只在私有树重验 INT 固定对象与实际组合，出具合入前核准记录。",
+        "经独立复核且无在办写入冲突才串行采用。真实 master 逐文件核版本、循环入口的未暂存增量、无关改动、证据哈希与账本包含关系。登记前后 HEAD 和可逆回滚依据。没有真实本地合入回执不得报完成。"
+      ],
+      "risks": [
+        "上游或本地增量漂移、单据遗漏、在办文件冲突。"
+      ],
+      "rollback": [
+        "合入前冲突立即停止。合入后仅限经复核的本批逆向提交，保留原记录、已合并台账、未暂存及并发改动，不重置历史。"
+      ],
+      "dependencies": [
+        "T-1798680458702-1d170a71"
+      ],
+      "step_mapping": [
+        "1. fix ledger → AC-MASTER.1",
+        "2. fix ledger → AC-MASTER.2",
+        "3. audit ledger → AC-MASTER.3"
+      ],
+      "handoff": {
+        "independence_requirement": "required",
+        "from": "executor",
+        "to": "reviewer"
+      }
+    },
+    "evidence": "evidence/P0-3/MASTER/<run>/manifest.json"
+  },
+  {
+    "label": "RPC",
+    "task_id": "T-1798680458706-398ee587",
+    "title": "rust_ext/src/daemon/task_supersede.rs:handle_task_supersede fix P0-RPC 替代事务接入独立授权证明",
+    "description": "REQ-02 | must | P0-RPC | blocked-by: T-1798680458703-70a9f2d7\n从 PROOF 审定提交接入同一 task.supersede 路由的显式 prepare/consume 模式。旧格式兼容，绝不自动降级。仅改原 handler 文件，证明职责已独立拆出。\n先核 daemon 当前合同、前置全 closed/completed、同版证据与交付，绑定不全、缺独立角色、缺证或越权立即阻塞。独立具名树，私有 HOME/DB/端点/日志/构建目录，审批与交付分开。禁止影响 E06、共享运行时、真实旧卡和无关改动，禁止推送、部署、安装、全量刷新。\n只读规范仓 .design/p0-parallel-20261230/contracts.md、inputs.json、test-plan.md。AC-RPC.1–3 按步骤逐项验收。独占 evidence/P0-3/RPC/<run>/manifest.json，保留完整清单、版本和台账。失败不改原件或重做他人步骤。",
+    "steps": [
+      {
+        "target_file": "rust_ext/src/daemon/task_supersede.rs",
+        "target_symbol": "handle_task_supersede",
+        "action": "fix",
+        "check_items": "AC-RPC.1 核 1809 行基线及私有子模块接入。保留原动作身份、所有者、同域和历史规则。新模式须校验双方真实权限；混用、伪造、无明确意图、错误受众或 worker 凭据缺失均拒绝。不得把有租约等同同意本次替代。\n保留输入输出版本、负例、首败与可复核证据。以 .design/p0-parallel-20261230/test-plan.md 为准。"
+      },
+      {
+        "target_file": "rust_ext/src/daemon/task_supersede.rs",
+        "target_symbol": "handle_task_supersede",
+        "action": "test",
+        "check_items": "AC-RPC.2 同一事务校验、幂等、绑定精确 reviewer 租约并写审计来源。prepare 无替代边，consume 成功仅一条关系且不关闭旧叶。拒绝与重放不新增业务写。禁止凭 lease_id 独自通过，禁止持久化 token。\n保留输入输出版本、负例、首败与可复核证据。以 .design/p0-parallel-20261230/test-plan.md 为准。"
+      },
+      {
+        "target_file": "rust_ext/src/daemon/task_supersede.rs",
+        "target_symbol": "handle_task_supersede",
+        "action": "test",
+        "check_items": "AC-RPC.3 真实隔离 Rust 测试覆盖新旧策略与旧报文、回滚、冲突、事务并发和重放，核既有 task_supersede 与 reviewer 独立性测试。提供 CLI 接口样例、证据与明确错误分类，禁刷新共享 daemon。\n同版独立验收、评审与裁决回执均须核实，记录残留和后继边界。以 .design/p0-parallel-20261230/test-plan.md 为准。"
+      }
+    ],
+    "envelope": {
+      "contract_id": "TC-T-1798680458706-398ee587",
+      "revision": 1,
+      "profile": "code_change",
+      "identity_policy": "legacy_identity_v1",
+      "objective": "REQ-02 | must | P0-RPC | blocked-by: T-1798680458703-70a9f2d7\n从 PROOF 审定提交接入同一 task.supersede 路由的显式 prepare/consume 模式。旧格式兼容，绝不自动降级。仅改原 handler 文件，证明职责已独立拆出。\n先核 daemon 当前合同、前置全 closed/completed、同版证据与交付，绑定不全、缺独立角色、缺证或越权立即阻塞。独立具名树，私有 HOME/DB/端点/日志/构建目录，审批与交付分开。禁止影响 E06、共享运行时、真实旧卡和无关改动，禁止推送、部署、安装、全量刷新。\n只读规范仓 .design/p0-parallel-20261230/contracts.md、inputs.json、test-plan.md。AC-RPC.1–3 按步骤逐项验收。独占 evidence/P0-3/RPC/<run>/manifest.json，保留完整清单、版本和台账。失败不改原件或重做他人步骤。",
+      "source_provenance": ".design/p0-parallel-20261230/contracts.md | REQ-02 | AC-RPC | 4baea3ff12c2ea5c | f5da4b3f2a65971e8efd2a4d6e01997872318ec2",
+      "interfaces": [
+        "rust_ext/src/daemon/task_supersede.rs / handle_task_supersede",
+        "task.supersede / prepare / consume / legacy",
+        "task.superseded_by / readback"
+      ],
+      "allowed_edit_scope": [
+        "rust_ext/src/daemon/task_supersede.rs"
+      ],
+      "acceptance_clauses": [
+        "核 1809 行基线及私有子模块接入。保留原动作身份、所有者、同域和历史规则。新模式须校验双方真实权限；混用、伪造、无明确意图、错误受众或 worker 凭据缺失均拒绝。不得把有租约等同同意本次替代。",
+        "同一事务校验、幂等、绑定精确 reviewer 租约并写审计来源。prepare 无替代边，consume 成功仅一条关系且不关闭旧叶。拒绝与重放不新增业务写。禁止凭 lease_id 独自通过，禁止持久化 token。",
+        "真实隔离 Rust 测试覆盖新旧策略与旧报文、回滚、冲突、事务并发和重放，核既有 task_supersede 与 reviewer 独立性测试。提供 CLI 接口样例、证据与明确错误分类，禁刷新共享 daemon。"
+      ],
+      "risks": [
+        "角色混用、旧合同不兼容、凭证泄漏、幂等错配或测试干扰。"
+      ],
+      "rollback": [
+        "停止采用并保留独立树、可复验输入、首败、版本证据和台账，按同任务退回，禁止删除共享内容。"
+      ],
+      "dependencies": [
+        "T-1798680458703-70a9f2d7"
+      ],
+      "step_mapping": [
+        "1. fix handle_task_supersede → AC-RPC.1",
+        "2. test handle_task_supersede → AC-RPC.2",
+        "3. test handle_task_supersede → AC-RPC.3"
+      ],
+      "handoff": {
+        "independence_requirement": "required",
+        "from": "executor",
+        "to": "reviewer"
+      }
+    },
+    "evidence": "evidence/P0-3/RPC/<run>/manifest.json"
+  },
+  {
+    "label": "CLI",
+    "task_id": "T-1798680458707-caa095a6",
+    "title": "cli/task_supersede.py:新增 implement P0-CLI 独立替代授权客户端与原命令适配",
+    "description": "REQ-02 | must | P0-CLI | blocked-by: T-1798680458706-398ee587\n以 RPC 审定结果为基线，抽取 task supersede 子命令注册与处理逻辑到单模块，兼容原参数、输出、路由和失败语义。新通道只接受本角色自身的受保护输入。\n先核 daemon 当前合同、前置全 closed/completed、同版证据与交付，绑定不全、缺独立角色、缺证或越权立即阻塞。独立具名树，私有 HOME/DB/端点/日志/构建目录，审批与交付分开。禁止影响 E06、共享运行时、真实旧卡和无关改动，禁止推送、部署、安装、全量刷新。\n只读规范仓 .design/p0-parallel-20261230/contracts.md、inputs.json、test-plan.md。AC-CLI.1–3 按步骤逐项验收。独占 evidence/P0-3/CLI/<run>/manifest.json，保留完整清单、版本和台账。失败不改原件或重做他人步骤。",
+    "steps": [
+      {
+        "target_file": "cli/task_supersede.py",
+        "target_symbol": "新增",
+        "action": "implement",
+        "check_items": "AC-CLI.1 由独立模块提供 register_supersede 和 run_supersede，按 test-plan.md 固定参数边界，复用真实工作区解析与 route_task_write。仅公开非秘密引用及请求约束，不推导授权身份。\n保留输入输出版本、负例、首败与可复核证据。以 .design/p0-parallel-20261230/test-plan.md 为准。"
+      },
+      {
+        "target_file": "cli/task_supersede.py",
+        "target_symbol": "新增",
+        "action": "test",
+        "check_items": "AC-CLI.2 区分新旧模式，受保护输入限本角色可信私有通道。禁止凭据进入 argv、环境变量、日志、台账或跨窗口传递。无支持、超时、身份错配、模式混用、摘要变化或缺字段必须明确失败。\n保留输入输出版本、负例、首败与可复核证据。以 .design/p0-parallel-20261230/test-plan.md 为准。"
+      },
+      {
+        "target_file": "cli/task_supersede.py",
+        "target_symbol": "新增",
+        "action": "test",
+        "check_items": "AC-CLI.3 用隔离驱动覆盖 parser、请求体、路由、脱敏、退出码和原参数兼容。输出模块接口和验证清单，禁止在此步改 cli/main.py 或宣称已接线。\n同版独立验收、评审与裁决回执均须核实，记录残留和后继边界。以 .design/p0-parallel-20261230/test-plan.md 为准。"
+      }
+    ],
+    "envelope": {
+      "contract_id": "TC-T-1798680458707-caa095a6",
+      "revision": 1,
+      "profile": "code_change",
+      "identity_policy": "legacy_identity_v1",
+      "objective": "REQ-02 | must | P0-CLI | blocked-by: T-1798680458706-398ee587\n以 RPC 审定结果为基线，抽取 task supersede 子命令注册与处理逻辑到单模块，兼容原参数、输出、路由和失败语义。新通道只接受本角色自身的受保护输入。\n先核 daemon 当前合同、前置全 closed/completed、同版证据与交付，绑定不全、缺独立角色、缺证或越权立即阻塞。独立具名树，私有 HOME/DB/端点/日志/构建目录，审批与交付分开。禁止影响 E06、共享运行时、真实旧卡和无关改动，禁止推送、部署、安装、全量刷新。\n只读规范仓 .design/p0-parallel-20261230/contracts.md、inputs.json、test-plan.md。AC-CLI.1–3 按步骤逐项验收。独占 evidence/P0-3/CLI/<run>/manifest.json，保留完整清单、版本和台账。失败不改原件或重做他人步骤。",
+      "source_provenance": ".design/p0-parallel-20261230/contracts.md | REQ-02 | AC-CLI | 4baea3ff12c2ea5c | f5da4b3f2a65971e8efd2a4d6e01997872318ec2",
+      "interfaces": [
+        "cli/task_supersede.py / 新增",
+        "task.supersede / prepare / consume / legacy",
+        "task.superseded_by / readback"
+      ],
+      "allowed_edit_scope": [
+        "cli/task_supersede.py"
+      ],
+      "acceptance_clauses": [
+        "由独立模块提供 register_supersede 和 run_supersede，按 test-plan.md 固定参数边界，复用真实工作区解析与 route_task_write。仅公开非秘密引用及请求约束，不推导授权身份。",
+        "区分新旧模式，受保护输入限本角色可信私有通道。禁止凭据进入 argv、环境变量、日志、台账或跨窗口传递。无支持、超时、身份错配、模式混用、摘要变化或缺字段必须明确失败。",
+        "用隔离驱动覆盖 parser、请求体、路由、脱敏、退出码和原参数兼容。输出模块接口和验证清单，禁止在此步改 cli/main.py 或宣称已接线。"
+      ],
+      "risks": [
+        "角色混用、旧合同不兼容、凭证泄漏、幂等错配或测试干扰。"
+      ],
+      "rollback": [
+        "停止采用并保留独立树、可复验输入、首败、版本证据和台账，按同任务退回，禁止删除共享内容。"
+      ],
+      "dependencies": [
+        "T-1798680458706-398ee587"
+      ],
+      "step_mapping": [
+        "1. implement 新增 → AC-CLI.1",
+        "2. test 新增 → AC-CLI.2",
+        "3. test 新增 → AC-CLI.3"
+      ],
+      "handoff": {
+        "independence_requirement": "required",
+        "from": "executor",
+        "to": "reviewer"
+      }
+    },
+    "evidence": "evidence/P0-3/CLI/<run>/manifest.json"
+  },
+  {
+    "label": "WIRE",
+    "task_id": "T-1798680458708-6337dfa3",
+    "title": "cli/main.py:_handle_task fix P0-WIRE CLI 巨型文件技术债拆分与替代命令接线",
+    "description": "REQ-02 | must | P0-WIRE | blocked-by: T-1798680458707-caa095a6\n独立技术债单。仅在 create_parser 和 _handle_task 提取 supersede 注册与处理，调用 CLI 已验模块，保留 superseded 只读查询。不得改通用认证、角色投影或其他命令。\n先核 daemon 当前合同、前置全 closed/completed、同版证据与交付，绑定不全、缺独立角色、缺证或越权立即阻塞。独立具名树，私有 HOME/DB/端点/日志/构建目录，审批与交付分开。禁止影响 E06、共享运行时、真实旧卡和无关改动，禁止推送、部署、安装、全量刷新。\n只读规范仓 .design/p0-parallel-20261230/contracts.md、inputs.json、test-plan.md。AC-WIRE.1–3 按步骤逐项验收。独占 evidence/P0-3/WIRE/<run>/manifest.json，保留完整清单、版本和台账。失败不改原件或重做他人步骤。",
+    "steps": [
+      {
+        "target_file": "cli/main.py",
+        "target_symbol": "_handle_task",
+        "action": "fix",
+        "check_items": "AC-WIRE.1 记录 16624 行原始规模、拆分边界和保留理由。按职责迁出并确保主文件净减，绝不在巨型文件继续堆业务。固定现有调用方、参数、输出与错误码。\n保留输入输出版本、负例、首败与可复核证据。以 .design/p0-parallel-20261230/test-plan.md 为准。"
+      },
+      {
+        "target_file": "cli/main.py",
+        "target_symbol": "_handle_task",
+        "action": "test",
+        "check_items": "AC-WIRE.2 候选客户端真实入口注册及分派，新旧模式各一条路径。严禁自动回落 raw token 或直连数据库。核英文和中文界面及工具帮助，无凭据展示。\n保留输入输出版本、负例、首败与可复核证据。以 .design/p0-parallel-20261230/test-plan.md 为准。"
+      },
+      {
+        "target_file": "cli/main.py",
+        "target_symbol": "_handle_task",
+        "action": "test",
+        "check_items": "AC-WIRE.3 运行现有四组 supersede Python 回归及路由测试，核入口实际加载候选模块，负例零关系写。交 E2E 同版 Rust 和 Python 对象，不安装不推送。\n同版独立验收、评审与裁决回执均须核实，记录残留和后继边界。以 .design/p0-parallel-20261230/test-plan.md 为准。"
+      }
+    ],
+    "envelope": {
+      "contract_id": "TC-T-1798680458708-6337dfa3",
+      "revision": 1,
+      "profile": "code_change",
+      "identity_policy": "legacy_identity_v1",
+      "objective": "REQ-02 | must | P0-WIRE | blocked-by: T-1798680458707-caa095a6\n独立技术债单。仅在 create_parser 和 _handle_task 提取 supersede 注册与处理，调用 CLI 已验模块，保留 superseded 只读查询。不得改通用认证、角色投影或其他命令。\n先核 daemon 当前合同、前置全 closed/completed、同版证据与交付，绑定不全、缺独立角色、缺证或越权立即阻塞。独立具名树，私有 HOME/DB/端点/日志/构建目录，审批与交付分开。禁止影响 E06、共享运行时、真实旧卡和无关改动，禁止推送、部署、安装、全量刷新。\n只读规范仓 .design/p0-parallel-20261230/contracts.md、inputs.json、test-plan.md。AC-WIRE.1–3 按步骤逐项验收。独占 evidence/P0-3/WIRE/<run>/manifest.json，保留完整清单、版本和台账。失败不改原件或重做他人步骤。",
+      "source_provenance": ".design/p0-parallel-20261230/contracts.md | REQ-02 | AC-WIRE | 4baea3ff12c2ea5c | f5da4b3f2a65971e8efd2a4d6e01997872318ec2",
+      "interfaces": [
+        "cli/main.py / _handle_task",
+        "task.supersede / prepare / consume / legacy",
+        "task.superseded_by / readback"
+      ],
+      "allowed_edit_scope": [
+        "cli/main.py"
+      ],
+      "acceptance_clauses": [
+        "记录 16624 行原始规模、拆分边界和保留理由。按职责迁出并确保主文件净减，绝不在巨型文件继续堆业务。固定现有调用方、参数、输出与错误码。",
+        "候选客户端真实入口注册及分派，新旧模式各一条路径。严禁自动回落 raw token 或直连数据库。核英文和中文界面及工具帮助，无凭据展示。",
+        "运行现有四组 supersede Python 回归及路由测试，核入口实际加载候选模块，负例零关系写。交 E2E 同版 Rust 和 Python 对象，不安装不推送。"
+      ],
+      "risks": [
+        "角色混用、旧合同不兼容、凭证泄漏、幂等错配或测试干扰。"
+      ],
+      "rollback": [
+        "停止采用并保留独立树、可复验输入、首败、版本证据和台账，按同任务退回，禁止删除共享内容。"
+      ],
+      "dependencies": [
+        "T-1798680458707-caa095a6"
+      ],
+      "step_mapping": [
+        "1. fix _handle_task → AC-WIRE.1",
+        "2. test _handle_task → AC-WIRE.2",
+        "3. test _handle_task → AC-WIRE.3"
+      ],
+      "handoff": {
+        "independence_requirement": "required",
+        "from": "executor",
+        "to": "reviewer"
+      }
+    },
+    "evidence": "evidence/P0-3/WIRE/<run>/manifest.json"
+  },
+  {
+    "label": "E2E",
+    "task_id": "T-1798680458709-3c8cf6e6",
+    "title": "tests/test_task_supersede_proof.py:新增 test P0-E2E 替代跨会话授权隔离端到端回归",
+    "description": "REQ-02 | must | P0-E2E | blocked-by: T-1798680458708-6337dfa3\n仅新增隔离集成测试，使用 WIRE 审定链上的候选 daemon、客户端以及独立新 Reviewer、Adjudicator 身份和租约。禁止接触生产三张旧卡或真实 E06 环境。\n先核 daemon 当前合同、前置全 closed/completed、同版证据与交付，绑定不全、缺独立角色、缺证或越权立即阻塞。独立具名树，私有 HOME/DB/端点/日志/构建目录，审批与交付分开。禁止影响 E06、共享运行时、真实旧卡和无关改动，禁止推送、部署、安装、全量刷新。\n只读规范仓 .design/p0-parallel-20261230/contracts.md、inputs.json、test-plan.md。AC-E2E.1–3 按步骤逐项验收。独占 evidence/P0-3/E2E/<run>/manifest.json，保留完整清单、版本和台账。失败不改原件或重做他人步骤。",
+    "steps": [
+      {
+        "target_file": "tests/test_task_supersede_proof.py",
+        "target_symbol": "新增",
+        "action": "test",
+        "check_items": "AC-E2E.1 仅用一次性工作区与测试任务，核实际客户端、daemon 路径、进程及哈希。覆盖 legacy 旧卡形状与 worker 认证、独立会话正控；准备无边，消费仅一边，查询可见，原卡不自动关闭。\n保留输入输出版本、负例、首败与可复核证据。以 .design/p0-parallel-20261230/test-plan.md 为准。"
+      },
+      {
+        "target_file": "tests/test_task_supersede_proof.py",
+        "target_symbol": "新增",
+        "action": "test",
+        "check_items": "AC-E2E.2 覆盖所有负例与重放矩阵，包括并发、重启、过期撤销、同人、凭证脱敏、换受众或证据、失败回滚。独立读取事件、关系、审计和旧卡状态，禁止以模拟替代真实路径。\n保留输入输出版本、负例、首败与可复核证据。以 .design/p0-parallel-20261230/test-plan.md 为准。"
+      },
+      {
+        "target_file": "tests/test_task_supersede_proof.py",
+        "target_symbol": "新增",
+        "action": "test",
+        "check_items": "AC-E2E.3 与既有四组回归合跑，逐名对账 JUnit、日志及证据。验明真实跨会话流程不传原始租约令牌，输出兼容性、局限和后续采用条件。不得自动发布或处理真实旧卡。\n同版独立验收、评审与裁决回执均须核实，记录残留和后继边界。以 .design/p0-parallel-20261230/test-plan.md 为准。"
+      }
+    ],
+    "envelope": {
+      "contract_id": "TC-T-1798680458709-3c8cf6e6",
+      "revision": 1,
+      "profile": "code_change",
+      "identity_policy": "legacy_identity_v1",
+      "objective": "REQ-02 | must | P0-E2E | blocked-by: T-1798680458708-6337dfa3\n仅新增隔离集成测试，使用 WIRE 审定链上的候选 daemon、客户端以及独立新 Reviewer、Adjudicator 身份和租约。禁止接触生产三张旧卡或真实 E06 环境。\n先核 daemon 当前合同、前置全 closed/completed、同版证据与交付，绑定不全、缺独立角色、缺证或越权立即阻塞。独立具名树，私有 HOME/DB/端点/日志/构建目录，审批与交付分开。禁止影响 E06、共享运行时、真实旧卡和无关改动，禁止推送、部署、安装、全量刷新。\n只读规范仓 .design/p0-parallel-20261230/contracts.md、inputs.json、test-plan.md。AC-E2E.1–3 按步骤逐项验收。独占 evidence/P0-3/E2E/<run>/manifest.json，保留完整清单、版本和台账。失败不改原件或重做他人步骤。",
+      "source_provenance": ".design/p0-parallel-20261230/contracts.md | REQ-02 | AC-E2E | 4baea3ff12c2ea5c | f5da4b3f2a65971e8efd2a4d6e01997872318ec2",
+      "interfaces": [
+        "tests/test_task_supersede_proof.py / 新增",
+        "task.supersede / prepare / consume / legacy",
+        "task.superseded_by / readback"
+      ],
+      "allowed_edit_scope": [
+        "tests/test_task_supersede_proof.py"
+      ],
+      "acceptance_clauses": [
+        "仅用一次性工作区与测试任务，核实际客户端、daemon 路径、进程及哈希。覆盖 legacy 旧卡形状与 worker 认证、独立会话正控；准备无边，消费仅一边，查询可见，原卡不自动关闭。",
+        "覆盖所有负例与重放矩阵，包括并发、重启、过期撤销、同人、凭证脱敏、换受众或证据、失败回滚。独立读取事件、关系、审计和旧卡状态，禁止以模拟替代真实路径。",
+        "与既有四组回归合跑，逐名对账 JUnit、日志及证据。验明真实跨会话流程不传原始租约令牌，输出兼容性、局限和后续采用条件。不得自动发布或处理真实旧卡。"
+      ],
+      "risks": [
+        "角色混用、旧合同不兼容、凭证泄漏、幂等错配或测试干扰。"
+      ],
+      "rollback": [
+        "停止采用并保留独立树、可复验输入、首败、版本证据和台账，按同任务退回，禁止删除共享内容。"
+      ],
+      "dependencies": [
+        "T-1798680458708-6337dfa3"
+      ],
+      "step_mapping": [
+        "1. test 新增 → AC-E2E.1",
+        "2. test 新增 → AC-E2E.2",
+        "3. test 新增 → AC-E2E.3"
+      ],
+      "handoff": {
+        "independence_requirement": "required",
+        "from": "executor",
+        "to": "reviewer"
+      }
+    },
+    "evidence": "evidence/P0-3/E2E/<run>/manifest.json"
+  }
+]

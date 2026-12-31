@@ -1,0 +1,383 @@
+{
+  "workspace": {
+    "registry_workspace_id": 36,
+    "registry_instance_id": "4baea3ff12c2ea5c",
+    "registry_owner_uid": 4294967295,
+    "task_db_workspace_id": 1,
+    "task_db_instance_id": "4baea3ff12c2ea5c",
+    "has_authority_capture": true,
+    "client_view_root": "c:\\git_work\\callwarden",
+    "status": "active"
+  },
+  "total": 2009,
+  "unclosed": [
+    [
+      "T-1798619982000-19165e88",
+      "in_progress",
+      "evidence/E06:新增 audit E06 跨宿主独立验收 H01-H03 与宿主兼容矩阵"
+    ],
+    [
+      "T-1798445333948-adf65980",
+      "open",
+      "tests/test_task_entry_run.py:新增 E04 验收测试 R15–R25 覆盖真实角色独立性与 WAITING 本人租约兼容"
+    ],
+    [
+      "T-1798445329676-af598c58",
+      "open",
+      ".agents/skills/cw-task-run/SKILL.md:新增 cw-task-run 执行技能消费 E04 守卫与真实派工/WAITING 授权分支"
+    ],
+    [
+      "T-1798383702661-bf92bff1",
+      "in_progress",
+      "rust_ext/Cargo.toml:lib audit B5e Rust 四项修复集成及全量回归"
+    ],
+    [
+      "T-1797249165011-e559c380",
+      "open",
+      "[CG-D3-SN-RD] 部署并验证 workspace_scan_runs 修复"
+    ],
+    [
+      "T-1797188374438-fcdaa4ec",
+      "in_progress",
+      "[CG-D3-DA] admin 任务写路由双库缺陷修复"
+    ],
+    [
+      "T-1797186538480-854078f0",
+      "in_progress",
+      "[CG-D3-R4v4] enforce 生产部署与观察期重新起算（v4 合同替代 sub-4）"
+    ],
+    [
+      "T-1796654835333-bc0f8c10-sub-1",
+      "open",
+      "[CG-D3-R1] 旧库写路径守卫覆盖补齐"
+    ],
+    [
+      "T-1796654835333-bc0f8c10-sub-3",
+      "open",
+      "[CG-D3-R3] 观察期暂停全量刷新（hook 与规则 1 豁免）"
+    ],
+    [
+      "T-1796654835333-bc0f8c10-sub-4",
+      "open",
+      "[CG-D3-R4] enforce 生产部署与观察期重新起算"
+    ],
+    [
+      "T-1796865992543-9a871154",
+      "open",
+      "复核 5 项遗留审查问题（账本崩溃/docstring/F401豁免/snapshot空壳/证据脚本依赖）"
+    ],
+    [
+      "T-1796809247954-b97d410c",
+      "open",
+      "功能盘点：10 目录 md 文档功能点状态梳理"
+    ],
+    [
+      "T-1796709870507-9c0d7b08",
+      "open",
+      "[ADR-S3] CG-B0：file_instance_map 映射表（G1）"
+    ],
+    [
+      "T-1796654835333-bc0f8c10",
+      "in_progress",
+      "[ADR-S3] CG-D3：停写旧库观察期与 #6 移库（阶段 3 后置收口）"
+    ],
+    [
+      "T-1796181694505-0d118fe8",
+      "open",
+      "baseline_backup verify_integrity FTS5 只读校验误判修复（S0 检查点 F-1 整改）"
+    ],
+    [
+      "T-1796181677851-2c6887ec",
+      "open",
+      "迁移冻结门禁接线 CI（S0 检查点 F-2 整改）"
+    ],
+    [
+      "T-1796108999469-6b442af4",
+      "in_progress",
+      "[EPIC] architecture-adr-convergence 架构 ADR 收敛（阶段 0–5）"
+    ],
+    [
+      "T-1795491554078-3616ae10",
+      "review",
+      "[BACKLOG] rust_ext/src/daemon/fs_handlers.rs:handle_build_graph_async 修复 cw refresh 全仓构建同步阻塞致 daemon 拥塞超时"
+    ],
+    [
+      "T-1795466501274-269961ec",
+      "review",
+      "probe-role-contracts"
+    ],
+    [
+      "T-1795451985855-842b3b64",
+      "in_progress",
+      "receipts 审计：build_graph 成功/失败/转后台均落可验证审计回执"
+    ]
+  ],
+  "related": [
+    [
+      "T-1798642054498-406fa170",
+      "closed",
+      "docs/agent-usage-guide.md:新增 E07 三入口最短示例、宿主限制与迁移指南"
+    ],
+    [
+      "T-1798607916036-ca30f202",
+      "closed",
+      "tests/test_task_entry_run_failclosed.py:新增 test E04-TX 固化 E04 合并守卫 R26–R29 专项及组合回归"
+    ],
+    [
+      "T-1798607916035-449cc971",
+      "closed",
+      "docs/reports/b5e-successor-disposition.md:新增 audit B5e-GOV B5e 首败归因、B5g 覆盖核验与旧叶收尾"
+    ],
+    [
+      "T-1798607916034-68971b06",
+      "closed",
+      "docs/reports/e04-duplicate-disposition.md:新增 audit E04-D 两对 E04 重复卡替代与旧叶收尾"
+    ],
+    [
+      "T-1798607916033-370931e5",
+      "closed",
+      "scripts/task_entry_run_guard.py:verify_role_independence fix E04-G 整合 E04-I 与 E04-FIX 的执行授权守卫"
+    ],
+    [
+      "T-1798553981275-7c84e811",
+      "closed",
+      "scripts/cw_context.py:status integrate P3-B-I 本地摘要及旧入口兼容"
+    ],
+    [
+      "T-1798553981273-e291ca7b",
+      "closed",
+      "scripts/task_entry_policy.py:parse_invocation integrate E01-E02-I 公共策略与创建入口"
+    ],
+    [
+      "T-1796102750284-57abfb81",
+      "closed",
+      "tests/test_cli_governance_gate.py:superseded 拒绝臂直接单测 test 补 CLI gate 关单遗留缺口"
+    ],
+    [
+      "T-1796090376982-888a4f2c",
+      "closed",
+      "rust_ext/src/daemon/task_loop/next_action.rs:evaluate_next_action_inner fix supersede 旧卡缺终态投影，governance_blocked 误导派工"
+    ],
+    [
+      "T-1796043628048-0ec1094d",
+      "closed",
+      "rust_ext/src/daemon/task_loop/lifecycle_lease.rs:validate_cross_role_independence 三入口历史角色拦截 + task_collab_lifecycle.rs:handle_task_step_resolve lease scope 语义化（T-1796038874622-34ae9ae4 step#0 设计落地）"
+    ],
+    [
+      "T-1795945067436-04adf1c4",
+      "closed",
+      "rust_ext/src/daemon/last_gasp new daemon panic hook与优雅退出埋点写runtime last-gasp.jsonl结构化记录（承接daemon-liveness终审F-1，AC-01-2 last-gasp半边，续卡非supersede）"
+    ],
+    [
+      "T-1795507699058-41d9fcbc",
+      "closed",
+      "[ROOT FIX] daemon 单写者读写并发 + 构建隔离 + 自愈单实例守卫（supersede T-1795491554078-3616ae10）"
+    ],
+    [
+      "T-1789818493051-c2bd02f4",
+      "closed",
+      "GOV 收尾登记：round-trip probe parent（T-RT-SPLIT-0918）supersede 依据"
+    ],
+    [
+      "T-1789778288163-d4b7ad34",
+      "closed",
+      "GOV 收尾登记：CLI 复现诊断占位卡（T-1787963215627-52ea7ce0）supersede 依据"
+    ],
+    [
+      "T-1789778287006-8fc0c684",
+      "closed",
+      "GOV 收尾登记：误建空卡（T-1788656001859-30369600）supersede 依据"
+    ],
+    [
+      "T-1788675318818-c4b18cfc",
+      "closed",
+      "SR-01: fix task.supersede/superseded_by route authority injection (active-workspace leak vs immutable task binding)"
+    ],
+    [
+      "T-1788664683905-a275c53c",
+      "closed",
+      "[bridge-live-positive-probe] T-1788595874892 step#2 evidence (supersede candidate, not feature/RP)"
+    ],
+    [
+      "T-1787801315246-e3e3a08c",
+      "closed",
+      "P0-L：Role Worker Task Contract policy / preclaim enforcement remediation"
+    ],
+    [
+      "T-1787407700109-f5562c60",
+      "closed",
+      "P0-K：Role Worker 治理写路径授权与 live authority 对齐 remediation"
+    ],
+    [
+      "T-P0J-ROLE-WORKER-IDENTITY",
+      "closed",
+      "P0-J：CW 本地 Role Worker 授权与可变运行时 Provenance 分层"
+    ],
+    [
+      "T-1787293818274-1b87b6c4",
+      "closed",
+      "P0-B：历史任务 workspace authority attestation / binding（supersede 前置）"
+    ],
+    [
+      "T-1787277487109-758e56d0",
+      "closed",
+      "P0-H：task.supersede governance hardening / promotion"
+    ],
+    [
+      "T-1787239520771-fc1efb8c",
+      "closed",
+      "ZTEST-SUPERSEDE-C-ACCEPT"
+    ],
+    [
+      "T-1787239501902-9772e0e4",
+      "closed",
+      "ZTEST-SUPERSEDE-NEW-ACCEPT"
+    ],
+    [
+      "T-1787239495237-0a293bf8",
+      "closed",
+      "ZTEST-SUPERSEDE-OLD-ACCEPT"
+    ],
+    [
+      "T-1787203926824-9f873bfc-sub-1",
+      "closed",
+      "实现正式 task.supersede 治理机制（RPC/CLI + 关系表 + append-only event）"
+    ]
+  ],
+  "inputs": [
+    {
+      "task_id": "T-1798553981273-e291ca7b",
+      "status": "closed",
+      "decision": "COMPLETE",
+      "contract": "sha256:17309be074617a031cf0fbf03aeeb92c6ca6c3e72569859d8a171df3c2d27d3c",
+      "verdicts": [
+        [
+          "V-36cc50de7779b55126c689ac",
+          "pass"
+        ]
+      ]
+    },
+    {
+      "task_id": "T-1798553981275-7c84e811",
+      "status": "closed",
+      "decision": "COMPLETE",
+      "contract": "sha256:e6692f7decc0ed8b615c242af87c13ef013f054a5f28e718edb7c409182b5bc0",
+      "verdicts": [
+        [
+          "V-447abe47766cb7ab9f35e4b8",
+          "pass"
+        ]
+      ]
+    },
+    {
+      "task_id": "T-1798559599194-1933dae7",
+      "status": "closed",
+      "decision": "COMPLETE",
+      "contract": "sha256:facec668e5b120ca45552f4ac07c4acc365d5dd72520149de500b05a5d4a9ad0",
+      "verdicts": [
+        [
+          "V-edc1fe8462df476d52004550",
+          "pass"
+        ]
+      ]
+    },
+    {
+      "task_id": "T-1798576888943-b6b0a92c",
+      "status": "closed",
+      "decision": "COMPLETE",
+      "contract": "sha256:220abe48d4a2fa3d9b8016ac04fe66666e84ca990ea136fb5c87cfe47833b294",
+      "verdicts": [
+        [
+          "V-fd2417c89b58281c9e3023b4",
+          "pass"
+        ]
+      ]
+    },
+    {
+      "task_id": "T-1798607916033-370931e5",
+      "status": "closed",
+      "decision": "COMPLETE",
+      "contract": "sha256:4e52d8fbe47bb1ffae985a818a824129367afddbe892a52116e99948fb84504b",
+      "verdicts": [
+        [
+          "V-b0fbc6b8f62153ade31da4a0",
+          "pass"
+        ]
+      ]
+    },
+    {
+      "task_id": "T-1798553981274-bf7076f5",
+      "status": "closed",
+      "decision": "COMPLETE",
+      "contract": "sha256:4814a8170d9f6f76abc77ccd95655b3926596158ba14f52ef6e7dbc33566cbe9",
+      "verdicts": [
+        [
+          "V-bdefc662e2430558bb15a61c",
+          "pass"
+        ]
+      ]
+    },
+    {
+      "task_id": "T-1798607916034-68971b06",
+      "status": "closed",
+      "decision": "COMPLETE",
+      "contract": "sha256:8622cc3bc1570a696ce7993b8a019a83dc84f9da3068dedf2b0e2ffccc581e54",
+      "verdicts": [
+        [
+          "V-4692e003babac114a96a597e",
+          "pass"
+        ]
+      ]
+    },
+    {
+      "task_id": "T-1798607916036-ca30f202",
+      "status": "closed",
+      "decision": "COMPLETE",
+      "contract": "sha256:aee9293c5713467c6d7578e048d9699454118974a5dcfff150d9b94c2f3b56c8",
+      "verdicts": [
+        [
+          "V-fdf4e98eec9893a859851018",
+          "pass"
+        ]
+      ]
+    },
+    {
+      "task_id": "T-1798607916035-449cc971",
+      "status": "closed",
+      "decision": "COMPLETE",
+      "contract": "sha256:be8a4865a0f13c3502629455ceecc4369211f9e1afe188a1618441833f5ad6ac",
+      "verdicts": [
+        [
+          "V-aa73c47971b886e17b6ad1d6",
+          "pass"
+        ],
+        [
+          "V-036626943be489874ee5bdaf",
+          "block"
+        ]
+      ]
+    }
+  ],
+  "E06": {
+    "task_id": "T-1798619982000-19165e88",
+    "status": "execution_in_progress",
+    "step": "S-45e94548251bccb96128e19f",
+    "contract": "sha256:3f586849a95d9da254a76801a9e04f9af92120ae382039d4dffbc5c6fcea0836",
+    "forbidden": "evidence/E06/**, 固定候选、共享宿主和运行环境"
+  },
+  "oldRelations": [
+    [
+      "T-1798445329676-af598c58",
+      "none"
+    ],
+    [
+      "T-1798445333948-adf65980",
+      "none"
+    ],
+    [
+      "T-1798383702661-bf92bff1",
+      "none"
+    ]
+  ],
+  "check": "All current titles and descriptions plus non-closed scopes. No same-scope pending integration, proof transport, clearance investigation, or ledger recovery."
+}
