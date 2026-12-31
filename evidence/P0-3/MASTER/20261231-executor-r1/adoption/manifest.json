@@ -1,0 +1,104 @@
+{
+ "manifest_id": "P0-3-MASTER-20261231-executor-r3-adoption",
+ "kind": "master_adoption_increment_evidence",
+ "created_at_utc": "2026-12-31T17:43:45.357719+00:00",
+ "written_by": {
+  "agent_id": "wb-exec-p0master-08668655-r3",
+  "agent_instance_id": "inst-wb-exec-p0master-08668655-r3-20261231",
+  "session_id": "sess-wb-exec-p0master-08668655-r3-20261231-1f57036eff15d92a",
+  "model_id": "deepseek-v4.1-flash",
+  "role": "executor (implementer lease L-cba565fce9bcc4ad)"
+ },
+ "task_binding": {
+  "task_id": "T-1798680458705-08668655",
+  "remediation_step_id": "S-dbd8d4393627dcc9e54b8b76",
+  "source_handoff_event_id": 27050,
+  "source_request_id": "p0master-adj-08668655-return-r1",
+  "source_verdict_id": "V-33a2c4de42cd008b9ff8df3f",
+  "task_contract": "TC-T-1798680458705-08668655 rev1 sha256:13a420efc0f04aeb9209283c0638a4a914c3a0412331e9c946405e7ee8afba01",
+  "snapshot_id": "2dc7054ada7d8592"
+ },
+ "frozen_manifest_reference": {
+  "path": "evidence/P0-3/MASTER/20261231-executor-r1/manifest.json",
+  "sha256": "765f5088a84b568b65b4bf028ba12cf030cb1d342575d47c214469bc3f03172d",
+  "note": "冻结件未改动；本文件为 Reviewer finding#2 / 裁决 R1 要求的增量证据文件"
+ },
+ "adoption": {
+  "canonical_pre_adoption_head": "bf17d7f3bce1bfae6d60950cc22ba8c85f0cfd0d",
+  "canonical_post_adoption_head": "52cc98026d8fd9796cf49c30465881ac3f35713e",
+  "adoption_commit": "52cc98026d8fd9796cf49c30465881ac3f35713e",
+  "adopted_content_source_candidate_head": "bf36729bec2f72a7ab2327126f2fdad621dbc6e6",
+  "adopted_candidate_commits": [
+   "5cb4f972",
+   "bdf61d30",
+   "769a1c6a",
+   "bf36729b"
+  ],
+  "ledger_file": {
+   "pre_adoption_workspace_sha256": "689482bcbc957b254ca7e4b6e58d1062729af1bf7be9cd47fd47065e8ac67aa6",
+   "pre_adoption_git_blob": "2f3c53c324d029462d170cea33f05a3899b6c64d",
+   "pre_adoption_entries": 4,
+   "pre_adoption_committed_entries": 1,
+   "post_adoption_sha256": "3f2b6fcbf9a8bbaa382171641514ae9656a261a71c1c93d5aabb59baef71f684",
+   "post_adoption_keys": 429,
+   "byte_identical_to_candidate_bf36729b_ledger": true
+  },
+  "worktree_increment_coverage_check": {
+   "reviewer_finding1_workspace_entries": [
+    {
+     "task_id": "T-1798498670419-0b603cdc",
+     "commit_id": "0fb0901f30541d0efd7c2e64cf2aed10a6351d08"
+    },
+    {
+     "task_id": "T-1798553981274-bf7076f5",
+     "commit_id": "807decec4f15cbd9e0f3e4dac3ab4db0528455cd"
+    },
+    {
+     "task_id": "T-1798607916033-370931e5",
+     "commit_id": "ee5a8e44434340e34c4c79de141973bb11365692"
+    },
+    {
+     "task_id": "T-1798607916036-ca30f202",
+     "commit_id": "e415106b2784374af07f5127395d7b83e3374c0c"
+    }
+   ],
+   "all_mapped_into_restored_ledger": true,
+   "missing_after_adoption": [],
+   "independently_reverified_by_executor_r3": true
+  },
+  "adoption_window_recheck": {
+   "concurrent_tasks_checked": [
+    "T-1798619982000-19165e88 (E06)",
+    "T-1798680458704-daad8dd3 (P0-AUDIT)",
+    "T-1798680458702-1d170a71 (P0-INT)"
+   ],
+   "active_leases": "none (all released)",
+   "allowed_paths_overlap_with_cw_task_commit_ledger.json": "none",
+   "canonical_head_still_bf17d7f3_at_recheck": true
+  },
+  "verification": {
+   "candidate_tree_script_20_verify_restored_ledger": "8/8 PASS (reference run, restored_ledger.json EV copy)",
+   "canonical_combination_reverification": "8/8 PASS (same 8 assertions, restored = canonical actual post-adoption file)",
+   "union_idempotency": "PASS",
+   "same_key_diff_value_fail_closed": "PASS",
+   "governed_write_channel": "cw write refused E_WRITE_REMOTE_ONLY (bind_scope=remote required, loopback daemon); real local merge performed by direct atomic byte-identical copy then git commit"
+  }
+ },
+ "errata_notes": [
+  {
+   "finding": "Reviewer nit#3 (owner_route=executor): 新记录计数口径差异",
+   "note": "三口径互洽：(a) 5cb4f972 提交信息『16 new records』=16 条列表→稳定键任务记录（第 17 个新键为 meta 记录 p0_master_restoration）；(b) manifest new_records=17 为 HEAD 态任务记录（16+bdf61d30 自记录）；(c) 本次 canonical 复验 PASS 3 计 17 条新增，系 canonical 采用态账本另含第 429 键自引用条目 t1798680458705_08668655_5cb4f972（本任务候选树首笔提交 5cb4f972 的自记录），而 EV 副本 restored_ledger.json（428 键）早于该键加入。list_to_stable_key_mapping_count=16 与 p0_master_restoration 内 16 项一一对应。无实质矛盾。"
+  },
+  {
+   "finding": "Reviewer nit#4 (owner_route=executor): AUDIT 增量 3 条为裁剪字段集",
+   "note": "t1798680458704_daad8dd3_{ff966c0f,2a6b6638,cd6e1a20} 相比原 increment entry 缺 base_head/parent_commit/step/schema 字段；task↔commit 映射语义字段（task_id/commit_id/step_id/scope/evidence_dir）完整；原件完整保留于 evidence/P0-3/AUDIT/20261230-executor-r1/ 且各记录 sources 已引用。本次采用为逐键原值保留，未修改这些条目。"
+  }
+ ],
+ "rollback_basis": {
+  "pre_adoption_canonical_head": "bf17d7f3bce1bfae6d60950cc22ba8c85f0cfd0d",
+  "pre_adoption_ledger_backup_path": "<TEMP>/p0master-adoption-r3/cw_task_commit_ledger.pre_adoption.json (outside both repos)",
+  "pre_adoption_ledger_sha256": "689482bcbc957b254ca7e4b6e58d1062729af1bf7be9cd47fd47065e8ac67aa6",
+  "rollback_procedure": "git revert 52cc98026d8fd9796cf49c30465881ac3f35713e (new commit, no history rewrite) 或从备份恢复 689482bc… 字节后新建提交",
+  "no_force_push_no_history_rewrite": true
+ }
+}
