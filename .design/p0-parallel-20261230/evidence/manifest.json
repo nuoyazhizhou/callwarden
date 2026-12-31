@@ -1,0 +1,36 @@
+{
+  "stage": "planning_and_registration_only",
+  "baseline": "8d2483693f84b771dddb1191bde4d8269b521aac",
+  "task_ids": [
+    "T-1798680458702-1d170a71",
+    "T-1798680458703-70a9f2d7",
+    "T-1798680458704-daad8dd3",
+    "T-1798680458705-08668655",
+    "T-1798680458706-398ee587",
+    "T-1798680458707-caa095a6",
+    "T-1798680458708-6337dfa3",
+    "T-1798680458709-3c8cf6e6"
+  ],
+  "source_base": "f5da4b3f2a65971e8efd2a4d6e01997872318ec2",
+  "provenance": "cw.exe task create + contract-show and MCP status, governance, assignment and prompt readbacks. Array order normalized for contract comparisons. No task execution or test results claimed.",
+  "files": {
+    "ac-map.md": "5f5312bc14815b6081a620d78cfda031759e0d5cc6c1070915c5dce4572d8c29",
+    "contracts.json": "db535f669da3e884ada01c03093ff04100a2bed5536dbe1901b48633cb40e2b0",
+    "contracts.md": "464889ed1859538d723aa1959379a81c26c859c39a226df2fce88da28db924ce",
+    "dedup.json": "78e30cf46f587db85035109ba1492edc37329d4f9ef0d15812256461bd0a9182",
+    "evidence/role-contracts.json": "55bbffb01dc5bc8e4b2080d51314dfaf6495e131ea4dd9a627447a10a70dbbf9",
+    "flowchart.md": "c94d52c1f40e4b8604883d3338e4b59c6a632e46a15d1663607d43533d99adff",
+    "inputs.json": "382f46cccf762d0771aa3a8b948e341ef1438847249d01563f9fbbcf350eff6a",
+    "issued.json": "7e40308333af076ef1616ecd0d177c5ad1646a50259b3be04a54cbd5acf56f42",
+    "mindmap.md": "d23ea0a047b3c3a01326c83e9755b03d0de75ece96caaf549bfb9ed936071390",
+    "requirements-brief.md": "2df958696f0a2655be28fbfef646d506042070a90b77815b483e86727fb3011e",
+    "sequence.md": "1532bf756c37deed6d4c7c1e3061d892e360008ab849ff89d89144eaaee46bf3",
+    "symbol-anchor.md": "443c0d5c1c4f0a2595690479b9621583ab33f8d2d484031b625465f30705f833",
+    "task-map.md": "483c67df00b34e077cbab4b5d355729b1f30c665f3110c15885a8d97ce9a233d",
+    "test-plan.md": "33e127fd1fc601b34988025dfcfab25c7a35f7cfd9a8a55b0a452e76da2bf6bf"
+  },
+  "external_inputs": {
+    "cw_task_commit_ledger.json": "689482bcbc957b254ca7e4b6e58d1062729af1bf7be9cd47fd47065e8ac67aa6",
+    ".agents/skills/cw-task-loop/SKILL.md": "fc4c3ef646c5cb68de730e073749da5d254d76a774bc23cfd5766c565c9e940e"
+  }
+}
