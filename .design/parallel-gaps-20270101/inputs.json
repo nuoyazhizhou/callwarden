@@ -1,0 +1,436 @@
+{
+  "base": "85031a9b1408962e7d30a417c39ad3a5e48376bb",
+  "tree": "687da8c1f8a1d6c0aebb1a8dd5dc4a88a48c0936",
+  "ledger": {
+    "path": "cw_task_commit_ledger.json",
+    "sha256": "3f2b6fcbf9a8bbaa382171641514ae9656a261a71c1c93d5aabb59baef71f684",
+    "count": 429
+  },
+  "dirty": {
+    ".agents/skills/cw-task-loop/SKILL.md": "2347011219cc8028d38fdbe3efdda8aef32236ffbce654cff44460925eb50019",
+    ".agents/skills/cw-task-loop/references/role-protocol.md": "4b4062fc8b76889d5bc4f6e352e0fbe4bf3b7067630ada7e33fee2bd14be5e2b",
+    ".agents/skills/cw-task-loop/references/user-guide.md": "9b2d21cf8a4ff3da439a7b390801140b4bfc5bd6f8aab4c0a3da41bc1d9ce648",
+    "AGENTS.md": "b635f6ca96f1ac586ce0a8183a1defce666e20c7a58913093b0644d6ff9e2fa0",
+    "TOOLS.md": "907c1b9ac2a6abd3732ca0749163beb7f1cc130a7460632baaee9d125453810d",
+    "docs/agent-usage-guide.md": "6967d388feebb7aea9a533b76e8900b17e6379c9a576693f8b910861675ad0ba",
+    "docs/roles/adjudicator.md": "78db1e4493d076d6e7a2277a8a889dd481a6c72b7291a8f53ed13482a8c99edf",
+    "docs/roles/context-usage.md": "0b425d2f7a20dca9587f3090fc2bf84b2c9e1e7616d4f01c8d32dfac0706e40e",
+    "docs/roles/executor.md": "5e85b09f03d7175f58a198f027c4c22cc85d8013ffd06160b78f01cd7e2e78f5",
+    "docs/roles/planner.md": "ce765766504cdf06ee8ead2af6f2dcb2c52f241f455325c44c861b8663739f20",
+    "docs/roles/reviewer.md": "11a88122d34797b7d3a813e32c9bd2f2d6bbfc3d03b23aa02bec59b70f1f5f83"
+  },
+  "frozen": {
+    "evidence/B6-P/20261228-r1/manifest.json": "c7be8de5bb05b6874b7b8497ed8f98ec9b7c0fcdea18b31e37e81d5c4a849614",
+    "evidence/B6-P/20261228-r1/required.json": "a605186b700d8eb115e81eaa0fdf8038414d9ac38d7e30b15b17f1cf2c27c071",
+    "evidence/B6-P/20261228-r1/source_summary.json": "dac17995934efb435ef0ee461512e68b74eaa35bb347c320d9075d97f48d5126",
+    "evidence/B6-P/20261228-r1/delta.json": "d2c818c6d45ff178a1617e64903c209731e4168b1d8f161c10cd3755b663ba28",
+    "evidence/B6-P/20261228-r1/adjudication/30_adjudication_report.md": "afec8bbd29592defca0a40a879887185874eb8a99e86e16b510006d2eea6340b",
+    "evidence/P0-3/CLI/20261231-reviewer-r3/manifest.json": "fec3adbac9e5b48f7473986099452e2b5ef196363db11e9ef04e23b12f6467fd",
+    "evidence/EntryGate/G1/20261231-executor-r1/manifest.json": "a306cf7be5af1caeaa08b7a9764549afa29e136fc7ebd17760a6e7ba0aae3cc5",
+    "evidence/EntryGate/ADOPT/20270101-adopt-exec-r2/manifest.json": "e3d41d3a71da13c995284d9f2371b41589f86cc0c1e39b601ba79837262e3a6a",
+    "C:/Users/wanpi/.codex/visualizations/2026/12/26/01a2b01f-d32c-7843-883b-e8cfc17898ba/current.xml": "5dd8ed9e1620613125860cd229621ee854c64da36906cf151606ce4a3a9a4e9e",
+    ".design/preq/requirements-brief.md": "784dc04fab6f6db1256479c11181c56834e0f055a47c731c458ad8cfe3c3bd0e",
+    ".design/parking-lot.md": "f98bf28c1a4d71b4d12e13031af8d886fcedc0f165b3aa1e4a5ff5d43c2f9749",
+    ".design/entry-adoption-objective-gates-20261231/contracts.json": "606d9643e441245a60f65002f642cb133ed484731aebe9261675e5997a6b5682",
+    ".design/p0-parallel-20261230/contracts.json": "db535f669da3e884ada01c03093ff04100a2bed5536dbe1901b48633cb40e2b0"
+  },
+  "schemas": {
+    "evidence/P0-3/CLI/20261231-reviewer-r3/manifest.json": "p0-cli-reviewer-r3-evidence-manifest/v1",
+    "evidence/EntryGate/G1/20261231-executor-r1/manifest.json": "callwarden-g1-final-manifest/v1",
+    "evidence/EntryGate/ADOPT/20270101-adopt-exec-r2/manifest.json": "cw_entrygate_adopt_manifest/v1"
+  },
+  "skip_map": [
+    {
+      "class": "tests.test_d2_concurrent_read_during_long_write",
+      "name": "test_registry_long_write_tx_readonly_rpc_unblocked",
+      "matched": [
+        "tests/test_d2_concurrent_read_during_long_write.py::test_registry_long_write_tx_readonly_rpc_unblocked"
+      ]
+    },
+    {
+      "class": "tests.test_d2_concurrent_read_during_long_write",
+      "name": "test_task_db_long_write_tx_readonly_rpc_unblocked",
+      "matched": [
+        "tests/test_d2_concurrent_read_during_long_write.py::test_task_db_long_write_tx_readonly_rpc_unblocked"
+      ]
+    },
+    {
+      "class": "tests.test_d2_concurrent_read_during_long_write",
+      "name": "test_committed_write_visible_to_readonly_rpc_after_tx",
+      "matched": [
+        "tests/test_d2_concurrent_read_during_long_write.py::test_committed_write_visible_to_readonly_rpc_after_tx"
+      ]
+    },
+    {
+      "class": "tests.test_d3_real_process_spawn_guard",
+      "name": "test_live_daemon_blocks_second_spawn_real_probe",
+      "matched": [
+        "tests/test_d3_real_process_spawn_guard.py::test_live_daemon_blocks_second_spawn_real_probe"
+      ]
+    },
+    {
+      "class": "tests.test_d3_real_process_spawn_guard",
+      "name": "test_second_daemon_process_rejected_when_alive",
+      "matched": [
+        "tests/test_d3_real_process_spawn_guard.py::test_second_daemon_process_rejected_when_alive"
+      ]
+    },
+    {
+      "class": "tests.test_http_compat_read_cutover.TestRealDaemonCompatRpcAlignment",
+      "name": "test_compat_registered_method_has_route",
+      "matched": [
+        "tests/test_http_compat_read_cutover.py::TestRealDaemonCompatRpcAlignment::test_compat_registered_method_has_route"
+      ]
+    },
+    {
+      "class": "tests.test_http_compat_read_cutover.TestRealDaemonCompatRpcAlignment",
+      "name": "test_summary_pseudo_route_returns_method_not_found",
+      "matched": [
+        "tests/test_http_compat_read_cutover.py::TestRealDaemonCompatRpcAlignment::test_summary_pseudo_route_returns_method_not_found"
+      ]
+    },
+    {
+      "class": "tests.test_http_compat_read_cutover.TestRealDaemonCompatRpcAlignment",
+      "name": "test_semantic_pseudo_route_returns_method_not_found",
+      "matched": [
+        "tests/test_http_compat_read_cutover.py::TestRealDaemonCompatRpcAlignment::test_semantic_pseudo_route_returns_method_not_found"
+      ]
+    },
+    {
+      "class": "tests.test_http_index_job_cutover.TestRealDaemonIndexJobRpcAlignment",
+      "name": "test_compat_registered_method_has_route",
+      "matched": [
+        "tests/test_http_index_job_cutover.py::TestRealDaemonIndexJobRpcAlignment::test_compat_registered_method_has_route"
+      ]
+    },
+    {
+      "class": "tests.test_http_index_job_cutover.TestRealDaemonIndexJobRpcAlignment",
+      "name": "test_rules_pseudo_route_returns_method_not_found",
+      "matched": [
+        "tests/test_http_index_job_cutover.py::TestRealDaemonIndexJobRpcAlignment::test_rules_pseudo_route_returns_method_not_found"
+      ]
+    },
+    {
+      "class": "tests.test_http_index_job_cutover.TestRealDaemonIndexJobRpcAlignment",
+      "name": "test_security_pseudo_route_returns_method_not_found",
+      "matched": [
+        "tests/test_http_index_job_cutover.py::TestRealDaemonIndexJobRpcAlignment::test_security_pseudo_route_returns_method_not_found"
+      ]
+    },
+    {
+      "class": "tests.test_mcp_server_full",
+      "name": "test_mcp_and_cli_concurrent_read_no_lock",
+      "matched": [
+        "tests/test_mcp_server_full.py::test_mcp_and_cli_concurrent_read_no_lock"
+      ]
+    },
+    {
+      "class": "tests.test_mcp_server_full",
+      "name": "test_concurrent_cli_reads_no_conflict",
+      "matched": [
+        "tests/test_mcp_server_full.py::test_concurrent_cli_reads_no_conflict"
+      ]
+    },
+    {
+      "class": "tests.test_mcp_tools_naming",
+      "name": "test_mcp_audit_report_exists",
+      "matched": []
+    }
+  ],
+  "prior_set": 354,
+  "old": 345,
+  "date": "2027-01-01T02:01:54.188461",
+  "observed": [
+    [
+      "evidence/P0-3/CLI/20261231-reviewer-r3/manifest.json",
+      55,
+      1,
+      [
+        "review_report.md"
+      ],
+      0,
+      []
+    ],
+    [
+      "evidence/EntryGate/G1/20261231-executor-r1/manifest.json",
+      79,
+      3,
+      [
+        "raw/finalize_step2_summary.json",
+        "receipts/60_lease_release_step2_final_sanitized.json",
+        "receipts/61_lease_status_after_release_step2_final.json"
+      ],
+      0,
+      []
+    ],
+    [
+      "evidence/EntryGate/ADOPT/20270101-adopt-exec-r2/manifest.json",
+      228,
+      9,
+      [
+        "driver34_stdout.log",
+        "logs/attempt4/47_manifest_sha.json",
+        "logs/attempt4/55_lease_release_redacted.json",
+        "logs/attempt4/58_projection_final.json",
+        "logs/attempt4/59_assignment_status_final.json"
+      ],
+      0,
+      []
+    ]
+  ],
+  "sources": {
+    "rust_ext/src/daemon/task_loop/prerequisites.rs": "ec7e8d954175e3ecc9449d05338ba2d10929a006823a5be44edeaefb7c836944",
+    "rust_ext/src/daemon/task_collab.rs": "ce4447906a14ba329d539a7cfd4d30c999fbf3a2ddd0d09faae8fecb3cf5d636",
+    "rust_ext/src/daemon/task_collab_tests_prerequisites.rs": "adf6fa609bc9e3eb3df00e3b18f41d7c48762d4c1a02c21e45848986d2f1bb4c",
+    "tests/test_mcp_server_full.py": "8fb00e40f97c00a231b407a4db25fee0184452c4346b6ab4de7e46fa0b66f1b3",
+    "tests/test_http_compat_read_cutover.py": "08ba6a25c84715e2a5e37314cc53817b4d18e18fabe6279b8147c3c3870a6b5d",
+    "tests/test_d2_concurrent_read_during_long_write.py": "7134fec966e7ca728f0b65ef1d43987a1333ce632e25c0be206c5f640ffbc5b0",
+    "tests/test_d3_real_process_spawn_guard.py": "981550c78ee7dcdb7ff26efbce437b1d573a5369f14489c301fc5ef08de09099",
+    "rust_ext/src/daemon/task_loop/claim.rs": "05efa7895eb8214e9a5c23b76b09897a6fec9f8941f1e2b50ca4c20b688ba978",
+    "tests/test_mcp_tools_naming.py": "13af9d3806b47a1b1d445ad1ce7f30c432331e1abc76ae49f920a2f0fc51d4f3",
+    "tests/test_http_index_job_cutover.py": "9ef221a751b3072ca1e23f9565873b919ffc1fa8b22c7c99f5247d80a80f2e2e"
+  },
+  "missing": [],
+  "retired": true,
+  "newtargets": [],
+  "authority": {
+    "workspace": 1,
+    "instance": "4baea3ff12c2ea5c",
+    "registry_instance": "4baea3ff12c2ea5c",
+    "root": "c:\\git_work\\callwarden",
+    "capture": true,
+    "status": "active"
+  },
+  "status": {
+    "T-1798776425489-d709bb7d": {
+      "id": "T-1798776425489-d709bb7d",
+      "instance": "4baea3ff12c2ea5c",
+      "ws": 1,
+      "state": "open",
+      "workflow": "queued",
+      "decision": "READY",
+      "action": "CLAIM",
+      "progress": {
+        "total": 3,
+        "done": 0,
+        "progress": 0,
+        "ratio": 0,
+        "percent": 0
+      },
+      "contract": "sha256:dc446923048b54ba399818d45db43ff919dfc0b12aecdb96d0ae42221fbe2512",
+      "at": "1798797628.669896",
+      "targets": [
+        "rust_ext/src/daemon/task_loop/task_contract_bootstrap/completion_gate.rs",
+        "rust_ext/src/daemon/task_loop/task_contract_bootstrap/completion_gate.rs",
+        "rust_ext/src/daemon/task_loop/task_contract_bootstrap/completion_gate.rs"
+      ],
+      "prerequisites": []
+    },
+    "T-1798680458708-6337dfa3": {
+      "id": "T-1798680458708-6337dfa3",
+      "instance": "4baea3ff12c2ea5c",
+      "ws": 1,
+      "state": "open",
+      "workflow": "queued",
+      "decision": "READY",
+      "action": "CLAIM",
+      "progress": {
+        "total": 3,
+        "done": 0,
+        "progress": 0,
+        "ratio": 0,
+        "percent": 0
+      },
+      "contract": "sha256:b61c0061414b11bfb7e6375d8cac692fe8571696d56260a5626eacae8a7d07f9",
+      "at": "1798797635.064626",
+      "targets": [
+        "cli/main.py",
+        "cli/main.py",
+        "cli/main.py"
+      ],
+      "prerequisites": []
+    },
+    "T-1798619982000-19165e88": {
+      "id": "T-1798619982000-19165e88",
+      "instance": "4baea3ff12c2ea5c",
+      "ws": 1,
+      "state": "in_progress",
+      "workflow": "execution_in_progress",
+      "decision": "READY",
+      "action": "CLAIM",
+      "progress": {
+        "total": 4,
+        "done": 3,
+        "progress": 0.75,
+        "ratio": 0.75,
+        "percent": 75
+      },
+      "contract": "sha256:3f586849a95d9da254a76801a9e04f9af92120ae382039d4dffbc5c6fcea0836",
+      "at": "1798797641.467156",
+      "targets": [
+        "evidence/E06/20261230-run1/host-matrix.md",
+        "evidence/E06/20261230-run1/h02-chain.md",
+        "evidence/E06/20261230-run1/manifest.json",
+        ""
+      ],
+      "prerequisites": []
+    },
+    "T-1798776425490-2a423aad": {
+      "id": "T-1798776425490-2a423aad",
+      "instance": "4baea3ff12c2ea5c",
+      "ws": 1,
+      "state": "open",
+      "workflow": "queued",
+      "decision": "READY",
+      "action": "CLAIM",
+      "progress": {
+        "total": 3,
+        "done": 0,
+        "progress": 0,
+        "ratio": 0,
+        "percent": 0
+      },
+      "contract": "sha256:33efc2424ebab68dadea7b68546d00d3f5670eae663c98b89541fa048adfaf9e",
+      "at": "1798797649.211598",
+      "targets": [
+        "rust_ext/src/daemon/task_loop/task_contract_bootstrap.rs",
+        "rust_ext/src/daemon/task_loop/task_contract_bootstrap.rs",
+        "rust_ext/src/daemon/task_loop/task_contract_bootstrap.rs"
+      ],
+      "prerequisites": []
+    },
+    "T-1798680458709-3c8cf6e6": {
+      "id": "T-1798680458709-3c8cf6e6",
+      "instance": "4baea3ff12c2ea5c",
+      "ws": 1,
+      "state": "open",
+      "workflow": "queued",
+      "decision": "READY",
+      "action": "CLAIM",
+      "progress": {
+        "total": 3,
+        "done": 0,
+        "progress": 0,
+        "ratio": 0,
+        "percent": 0
+      },
+      "contract": "sha256:09d7421c4b2dec11c427cbef85f06dbd2f226728ba96407d484ceda42b3b6ff9",
+      "at": "1798797652.940850",
+      "targets": [
+        "tests/test_task_supersede_proof.py",
+        "tests/test_task_supersede_proof.py",
+        "tests/test_task_supersede_proof.py"
+      ],
+      "prerequisites": []
+    },
+    "T-1795663571791-34b69f20": {
+      "id": "T-1795663571791-34b69f20",
+      "instance": "4baea3ff12c2ea5c",
+      "ws": 1,
+      "state": "closed",
+      "workflow": "completed",
+      "decision": "COMPLETE",
+      "action": "NONE",
+      "progress": {
+        "total": 1,
+        "done": 1,
+        "progress": 1,
+        "ratio": 1,
+        "percent": 100
+      },
+      "targets": [
+        "rust_ext/src/daemon/task_collab_tests_prerequisites.rs"
+      ],
+      "prerequisites": []
+    },
+    "T-1798776425488-54e166b1": {
+      "id": "T-1798776425488-54e166b1",
+      "instance": "4baea3ff12c2ea5c",
+      "ws": 1,
+      "state": "closed",
+      "workflow": "completed",
+      "decision": "COMPLETE",
+      "action": "NONE",
+      "progress": {
+        "total": 4,
+        "done": 4,
+        "progress": 1,
+        "ratio": 1,
+        "percent": 100
+      },
+      "targets": [
+        "docs/governance/completion-gate-v1.md",
+        "docs/governance/completion-gate-v1.md",
+        "docs/governance/completion-gate-v1.md",
+        "docs/governance/completion-gate-v1.md"
+      ],
+      "prerequisites": []
+    },
+    "T-1798680458707-caa095a6": {
+      "id": "T-1798680458707-caa095a6",
+      "instance": "4baea3ff12c2ea5c",
+      "ws": 1,
+      "state": "closed",
+      "workflow": "completed",
+      "decision": "COMPLETE",
+      "action": "NONE",
+      "progress": {
+        "total": 4,
+        "done": 4,
+        "progress": 1,
+        "ratio": 1,
+        "percent": 100
+      },
+      "targets": [
+        "cli/task_supersede.py",
+        "cli/task_supersede.py",
+        "cli/task_supersede.py",
+        "cli/task_supersede.py"
+      ],
+      "prerequisites": []
+    },
+    "T-1798776425487-b5c4f190": {
+      "id": "T-1798776425487-b5c4f190",
+      "instance": "4baea3ff12c2ea5c",
+      "ws": 1,
+      "state": "closed",
+      "workflow": "completed",
+      "decision": "COMPLETE",
+      "action": "NONE",
+      "progress": {
+        "total": 4,
+        "done": 4,
+        "progress": 1,
+        "ratio": 1,
+        "percent": 100
+      },
+      "targets": [
+        ".agents/skills/cw-task-loop/SKILL.md",
+        ".agents/skills/cw-task-loop/SKILL.md",
+        ".agents/skills/cw-task-loop/SKILL.md",
+        ".agents/skills/cw-task-loop/SKILL.md"
+      ],
+      "prerequisites": []
+    },
+    "T-1798472673248-e0d39df1": {
+      "id": "T-1798472673248-e0d39df1",
+      "instance": "4baea3ff12c2ea5c",
+      "ws": 1,
+      "state": "closed",
+      "workflow": "completed",
+      "decision": "COMPLETE",
+      "action": "NONE",
+      "progress": {
+        "total": 1,
+        "done": 1,
+        "progress": 1,
+        "ratio": 1,
+        "percent": 100
+      },
+      "targets": [
+        "tests/test_http_compat_read_cutover.py"
+      ],
+      "prerequisites": []
+    }
+  }
+}

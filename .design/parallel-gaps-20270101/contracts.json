@@ -1,0 +1,211 @@
+[
+  {
+    "label": "DEP",
+    "req": "REQ-01",
+    "task_id": "T-1798797677382-87ace90f",
+    "title": "docs/reports/task-prerequisite-binding.md:新增 audit DEP 复现建单依赖到领取门禁的实际传递边界",
+    "description": "REQ-01 | must | DEP | blocked-by: T-1795663571791-34b69f20\n以 85031a9b 隔离副本复现带 blocked-by 和合同 dependencies 的任务为何仍可能显示 READY。交付可独立复现的判定矩阵、报告和最小整改建议。严禁在真实任务上试领或更改声明。\n先查规范仓 .design/parallel-gaps-20270101/contracts.md、inputs.json、test-plan.md 与 daemon 的精确绑定。前置关单、输入同版才领取。基于 Git 85031a9b 独立具名工作树，私有 HOME、DB、端口、日志和构建目录。仅交候选及 evidence/ParallelGaps/DEP/<run>/manifest.json，增量台账与证据逐轮追加。禁止操作 G2、WIRE、E06、旧卡、共享环境及他人工作树。禁止合入主干、刷新、安装、推送、部署。",
+    "steps": [
+      {
+        "target_file": "docs/reports/task-prerequisite-binding.md",
+        "target_symbol": "新增",
+        "action": "audit",
+        "check_items": "AC-DEP.1 核旧 PREQ 合同与现有判定、声明写入、claim 和投影。仅以已冻结 G3/E2E 等形状为样例，记录公开建单路径、能力开关和当前证据能证明的边界。\n按 .design/parallel-gaps-20270101/test-plan.md 逐项保留版本、命令、正负例、首败、回执与不可覆盖证据。"
+      },
+      {
+        "target_file": "docs/reports/task-prerequisite-binding.md",
+        "target_symbol": "新增",
+        "action": "audit",
+        "check_items": "AC-DEP.2 在私有临时 daemon 用合成 ID 运行 D1–D6，区分描述、合同数组、实际依赖声明和状态投影。保留建单、领取、前后事件与状态差异，用既有隔离 Rust 门禁测试做正反控。\n按 .design/parallel-gaps-20270101/test-plan.md 逐项保留版本、命令、正负例、首败、回执与不可覆盖证据。"
+      },
+      {
+        "target_file": "docs/reports/task-prerequisite-binding.md",
+        "target_symbol": "新增",
+        "action": "audit",
+        "check_items": "AC-DEP.3 唯一报告按版本列明实际结果，区分 applied 与 closed，逐项解释可领取与实际领取差异，给出最小修复位置、兼容及回滚方案。独立复现并验明真实任务零写。未复现实验不得以猜测结案。\n按 .design/parallel-gaps-20270101/test-plan.md 逐项保留版本、命令、正负例、首败、回执与不可覆盖证据。"
+      }
+    ],
+    "evidence": "evidence/ParallelGaps/DEP/<run>/manifest.json",
+    "envelope": {
+      "contract_id": "TC-T-1798797677382-87ace90f",
+      "revision": 1,
+      "profile": "code_change",
+      "identity_policy": "legacy_identity_v1",
+      "objective": "以 85031a9b 隔离副本复现带 blocked-by 和合同 dependencies 的任务为何仍可能显示 READY。交付可独立复现的判定矩阵、报告和最小整改建议。严禁在真实任务上试领或更改声明。",
+      "source_provenance": ".design/parallel-gaps-20270101/inputs.json @ 85031a9b1408962e7d30a417c39ad3a5e48376bb",
+      "interfaces": [
+        "docs/reports/task-prerequisite-binding.md",
+        ".design/parallel-gaps-20270101/contracts.md",
+        ".design/parallel-gaps-20270101/test-plan.md"
+      ],
+      "allowed_edit_scope": [
+        "docs/reports/task-prerequisite-binding.md"
+      ],
+      "acceptance_clauses": [
+        "AC-DEP.1 核旧 PREQ 合同与现有判定、声明写入、claim 和投影。仅以已冻结 G3/E2E 等形状为样例，记录公开建单路径、能力开关和当前证据能证明的边界。",
+        "AC-DEP.2 在私有临时 daemon 用合成 ID 运行 D1–D6，区分描述、合同数组、实际依赖声明和状态投影。保留建单、领取、前后事件与状态差异，用既有隔离 Rust 门禁测试做正反控。",
+        "AC-DEP.3 唯一报告按版本列明实际结果，区分 applied 与 closed，逐项解释可领取与实际领取差异，给出最小修复位置、兼容及回滚方案。独立复现并验明真实任务零写。未复现实验不得以猜测结案。"
+      ],
+      "risks": [
+        "并发覆盖、输入变更、授权或隔离不足必须阻塞",
+        "不得将当前测试、报告或能力缺口当成历史结果或共享发布"
+      ],
+      "rollback": [
+        "保留现场和原始证据，停止本卡私有进程，已提交仅经授权反向提交本文件，禁止重置共享树"
+      ],
+      "dependencies": [
+        "T-1795663571791-34b69f20"
+      ],
+      "step_mapping": [
+        "1. audit docs/reports/task-prerequisite-binding.md → AC-DEP.1",
+        "2. audit docs/reports/task-prerequisite-binding.md → AC-DEP.2",
+        "3. audit docs/reports/task-prerequisite-binding.md → AC-DEP.3"
+      ],
+      "handoff": {
+        "independence_requirement": "required",
+        "from": "executor",
+        "to": "reviewer"
+      }
+    }
+  },
+  {
+    "label": "EV",
+    "req": "REQ-02",
+    "task_id": "T-1798797677383-9bd1bdb7",
+    "title": "scripts/verify_frozen_evidence.py:新增 implement EV 独立只读校验已冻结的三类证据清单",
+    "description": "REQ-02 | must | EV | blocked-by: T-1798680458707-caa095a6, T-1798776425488-54e166b1, T-1798776425487-b5c4f190\n实现离线只读 Python 标准库命令，检测 CLI、G1、ADOPT 清单及其列明文件的原始字节漂移。仅核对，不修复、不改旧记录、不参与 daemon 决策。\n先查规范仓 .design/parallel-gaps-20270101/contracts.md、inputs.json、test-plan.md 与 daemon 的精确绑定。前置关单、输入同版才领取。基于 Git 85031a9b 独立具名工作树，私有 HOME、DB、端口、日志和构建目录。仅交候选及 evidence/ParallelGaps/EV/<run>/manifest.json，增量台账与证据逐轮追加。禁止操作 G2、WIRE、E06、旧卡、共享环境及他人工作树。禁止合入主干、刷新、安装、推送、部署。",
+    "steps": [
+      {
+        "target_file": "scripts/verify_frozen_evidence.py",
+        "target_symbol": "新增",
+        "action": "implement",
+        "check_items": "AC-EV.1 实现 --manifest、--expected-sha256、--json 输入协议，绑定可信外部摘要并严格适配 inputs.json 三种 schema。校验计数、长度、路径、重复键及歧义，拒绝不支持格式。\n按 .design/parallel-gaps-20270101/test-plan.md 逐项保留版本、命令、正负例、首败、回执与不可覆盖证据。"
+      },
+      {
+        "target_file": "scripts/verify_frozen_evidence.py",
+        "target_symbol": "新增",
+        "action": "implement",
+        "check_items": "AC-EV.2 只读逐项流式比对原始 SHA256 与已声明字节数，缺文件、错哈希、链接逃逸、并发变化逐项归类。仅标准输出给出稳定无秘密的 JSON，退出状态按 E1–E4 区分，绝不写回。\n按 .design/parallel-gaps-20270101/test-plan.md 逐项保留版本、命令、正负例、首败、回执与不可覆盖证据。"
+      },
+      {
+        "target_file": "scripts/verify_frozen_evidence.py",
+        "target_symbol": "新增",
+        "action": "test",
+        "check_items": "AC-EV.3 同文件自测或树外自动测试完成 E1–E4，独立实现交叉检查三份清单共 362 个声明项。按历史补录另列说明，原清单上的不符不得刷成通过。输入及证据树前后无变动。\n按 .design/parallel-gaps-20270101/test-plan.md 逐项保留版本、命令、正负例、首败、回执与不可覆盖证据。"
+      }
+    ],
+    "evidence": "evidence/ParallelGaps/EV/<run>/manifest.json",
+    "envelope": {
+      "contract_id": "TC-T-1798797677383-9bd1bdb7",
+      "revision": 1,
+      "profile": "code_change",
+      "identity_policy": "legacy_identity_v1",
+      "objective": "实现离线只读 Python 标准库命令，检测 CLI、G1、ADOPT 清单及其列明文件的原始字节漂移。仅核对，不修复、不改旧记录、不参与 daemon 决策。",
+      "source_provenance": ".design/parallel-gaps-20270101/inputs.json @ 85031a9b1408962e7d30a417c39ad3a5e48376bb",
+      "interfaces": [
+        "scripts/verify_frozen_evidence.py",
+        ".design/parallel-gaps-20270101/contracts.md",
+        ".design/parallel-gaps-20270101/test-plan.md"
+      ],
+      "allowed_edit_scope": [
+        "scripts/verify_frozen_evidence.py"
+      ],
+      "acceptance_clauses": [
+        "AC-EV.1 实现 --manifest、--expected-sha256、--json 输入协议，绑定可信外部摘要并严格适配 inputs.json 三种 schema。校验计数、长度、路径、重复键及歧义，拒绝不支持格式。",
+        "AC-EV.2 只读逐项流式比对原始 SHA256 与已声明字节数，缺文件、错哈希、链接逃逸、并发变化逐项归类。仅标准输出给出稳定无秘密的 JSON，退出状态按 E1–E4 区分，绝不写回。",
+        "AC-EV.3 同文件自测或树外自动测试完成 E1–E4，独立实现交叉检查三份清单共 362 个声明项。按历史补录另列说明，原清单上的不符不得刷成通过。输入及证据树前后无变动。"
+      ],
+      "risks": [
+        "并发覆盖、输入变更、授权或隔离不足必须阻塞",
+        "不得将当前测试、报告或能力缺口当成历史结果或共享发布"
+      ],
+      "rollback": [
+        "保留现场和原始证据，停止本卡私有进程，已提交仅经授权反向提交本文件，禁止重置共享树"
+      ],
+      "dependencies": [
+        "T-1798680458707-caa095a6",
+        "T-1798776425488-54e166b1",
+        "T-1798776425487-b5c4f190"
+      ],
+      "step_mapping": [
+        "1. implement scripts/verify_frozen_evidence.py → AC-EV.1",
+        "2. implement scripts/verify_frozen_evidence.py → AC-EV.2",
+        "3. test scripts/verify_frozen_evidence.py → AC-EV.3"
+      ],
+      "handoff": {
+        "independence_requirement": "required",
+        "from": "executor",
+        "to": "reviewer"
+      }
+    }
+  },
+  {
+    "label": "B6-BIN",
+    "req": "REQ-03",
+    "task_id": "T-1798797677384-33ee4a33",
+    "title": "docs/reports/b6-binary-retest.md:新增 test B6-BIN 隔离复跑 B6 历史因缺二进制跳过的 13 项",
+    "description": "REQ-03 | must | B6-BIN | blocked-by: T-1798472673248-e0d39df1\n复用 B6-P 的逐名清单，用 85031a9b 同版隔离构建复测历史 13 个二进制依赖节点。只交付新版本报告与原始证据，不重写旧 JUnit，不宣告 B6 全量通过。\n先查规范仓 .design/parallel-gaps-20270101/contracts.md、inputs.json、test-plan.md 与 daemon 的精确绑定。前置关单、输入同版才领取。基于 Git 85031a9b 独立具名工作树，私有 HOME、DB、端口、日志和构建目录。仅交候选及 evidence/ParallelGaps/B6-BIN/<run>/manifest.json，增量台账与证据逐轮追加。禁止操作 G2、WIRE、E06、旧卡、共享环境及他人工作树。禁止合入主干、刷新、安装、推送、部署。",
+    "steps": [
+      {
+        "target_file": "docs/reports/b6-binary-retest.md",
+        "target_symbol": "新增",
+        "action": "audit",
+        "check_items": "AC-B6-BIN.1 重算原 345 项中 14 个 skip 与 354 项集合的逐名映射。精确冻结 13 个在用节点，退役的历史审计报告测试单列。核实五个测试文件的二进制发现路径和隔离前置。\n按 .design/parallel-gaps-20270101/test-plan.md 逐项保留版本、命令、正负例、首败、回执与不可覆盖证据。"
+      },
+      {
+        "target_file": "docs/reports/b6-binary-retest.md",
+        "target_symbol": "新增",
+        "action": "test",
+        "check_items": "AC-B6-BIN.2 在独立工作树构建同版私有二进制并证明实际加载，执行 B1–B3 的收集与逐名 pytest，保留 JUnit、日志、版本与资源隔离回执。任何失败、跳过或偏离均阻塞该项。\n按 .design/parallel-gaps-20270101/test-plan.md 逐项保留版本、命令、正负例、首败、回执与不可覆盖证据。"
+      },
+      {
+        "target_file": "docs/reports/b6-binary-retest.md",
+        "target_symbol": "新增",
+        "action": "audit",
+        "check_items": "AC-B6-BIN.3 机器解析并独立复核 required=collected=executed=passed 的 13 个唯一节点。报告逐项绑定命令、产物与证据，列明剩余历史缺口，确认 E06 与共享进程未受影响，禁将当前结果回填历史。\n按 .design/parallel-gaps-20270101/test-plan.md 逐项保留版本、命令、正负例、首败、回执与不可覆盖证据。"
+      }
+    ],
+    "evidence": "evidence/ParallelGaps/B6-BIN/<run>/manifest.json",
+    "envelope": {
+      "contract_id": "TC-T-1798797677384-33ee4a33",
+      "revision": 1,
+      "profile": "code_change",
+      "identity_policy": "legacy_identity_v1",
+      "objective": "复用 B6-P 的逐名清单，用 85031a9b 同版隔离构建复测历史 13 个二进制依赖节点。只交付新版本报告与原始证据，不重写旧 JUnit，不宣告 B6 全量通过。",
+      "source_provenance": ".design/parallel-gaps-20270101/inputs.json @ 85031a9b1408962e7d30a417c39ad3a5e48376bb",
+      "interfaces": [
+        "docs/reports/b6-binary-retest.md",
+        ".design/parallel-gaps-20270101/contracts.md",
+        ".design/parallel-gaps-20270101/test-plan.md"
+      ],
+      "allowed_edit_scope": [
+        "docs/reports/b6-binary-retest.md"
+      ],
+      "acceptance_clauses": [
+        "AC-B6-BIN.1 重算原 345 项中 14 个 skip 与 354 项集合的逐名映射。精确冻结 13 个在用节点，退役的历史审计报告测试单列。核实五个测试文件的二进制发现路径和隔离前置。",
+        "AC-B6-BIN.2 在独立工作树构建同版私有二进制并证明实际加载，执行 B1–B3 的收集与逐名 pytest，保留 JUnit、日志、版本与资源隔离回执。任何失败、跳过或偏离均阻塞该项。",
+        "AC-B6-BIN.3 机器解析并独立复核 required=collected=executed=passed 的 13 个唯一节点。报告逐项绑定命令、产物与证据，列明剩余历史缺口，确认 E06 与共享进程未受影响，禁将当前结果回填历史。"
+      ],
+      "risks": [
+        "并发覆盖、输入变更、授权或隔离不足必须阻塞",
+        "不得将当前测试、报告或能力缺口当成历史结果或共享发布"
+      ],
+      "rollback": [
+        "保留现场和原始证据，停止本卡私有进程，已提交仅经授权反向提交本文件，禁止重置共享树"
+      ],
+      "dependencies": [
+        "T-1798472673248-e0d39df1"
+      ],
+      "step_mapping": [
+        "1. audit docs/reports/b6-binary-retest.md → AC-B6-BIN.1",
+        "2. test docs/reports/b6-binary-retest.md → AC-B6-BIN.2",
+        "3. audit docs/reports/b6-binary-retest.md → AC-B6-BIN.3"
+      ],
+      "handoff": {
+        "independence_requirement": "required",
+        "from": "executor",
+        "to": "reviewer"
+      }
+    }
+  }
+]

@@ -1,0 +1,75 @@
+{
+  "rust_ext/src/daemon/task_loop/prerequisites.rs": [
+    "rust_ext/src/daemon/task_loop/prerequisites.CAPABILITY_NAME",
+    "rust_ext/src/daemon/task_loop/prerequisites.CAPABILITY_SCHEMA_VERSION",
+    "rust_ext/src/daemon/task_loop/prerequisites.COMPLETED_LIFECYCLE",
+    "rust_ext/src/daemon/task_loop/prerequisites.PrerequisiteItem",
+    "rust_ext/src/daemon/task_loop/prerequisites.PrerequisiteEvaluation",
+    "rust_ext/src/daemon/task_loop/prerequisites.capability_enabled",
+    "rust_ext/src/daemon/task_loop/prerequisites.capability_projection",
+    "rust_ext/src/daemon/task_loop/prerequisites.evaluate_task_prerequisites",
+    "rust_ext/src/daemon/task_loop/prerequisites.read_declarations",
+    "rust_ext/src/daemon/task_loop/prerequisites.evaluate_requires_existing",
+    "rust_ext/src/daemon/task_loop/prerequisites.evaluate_requires_artifact",
+    "rust_ext/src/daemon/task_loop/prerequisites.evaluate_requires_interface"
+  ],
+  "rust_ext/src/daemon/task_loop/claim.rs": [
+    "rust_ext/src/daemon/task_loop/claim.ClaimDomainError.prerequisite_not_met",
+    "rust_ext/src/daemon/task_loop/claim.check_prerequisites_gate"
+  ],
+  "rust_ext/src/daemon/task_collab_tests_prerequisites.rs": [
+    "rust_ext/src/daemon/task_collab_tests_prerequisites.frozen",
+    "rust_ext/src/daemon/task_collab_tests_prerequisites.loop_create_task",
+    "rust_ext/src/daemon/task_collab_tests_prerequisites.loop_setup_contract",
+    "rust_ext/src/daemon/task_collab_tests_prerequisites.setup_step",
+    "rust_ext/src/daemon/task_collab_tests_prerequisites.insert_provider",
+    "rust_ext/src/daemon/task_collab_tests_prerequisites.insert_decl",
+    "rust_ext/src/daemon/task_collab_tests_prerequisites.claim_input",
+    "rust_ext/src/daemon/task_collab_tests_prerequisites.claim_key",
+    "rust_ext/src/daemon/task_collab_tests_prerequisites.prerequisite_unmet_blocks_claim_and_three_projections_agree",
+    "rust_ext/src/daemon/task_collab_tests_prerequisites.prerequisite_satisfied_allows_claim_and_projection_empty",
+    "rust_ext/src/daemon/task_collab_tests_prerequisites.prerequisite_gate_disabled_keeps_claim_compatible",
+    "rust_ext/src/daemon/task_collab_tests_prerequisites.capability_projection_exposes_prerequisite_gate_v1"
+  ],
+  "rust_ext/src/daemon/task_collab.rs": [
+    "rust_ext/src/daemon/task_collab.TaskCollabStore.handle_task_create"
+  ],
+  "tests/test_task_owned_evidence.py": [
+    "tests/test_task_owned_evidence._daemon_src",
+    "tests/test_task_owned_evidence.test_daemon_report_has_explicit_change_whitelist_and_atomic_audit",
+    "tests/test_task_owned_evidence.test_cli_report_exposes_task_bound_evidence_inputs",
+    "tests/test_task_owned_evidence.test_daemon_authority_exposes_read_only_evidence_and_gate_queries",
+    "tests/test_task_owned_evidence.test_real_daemon_rejects_non_whitelisted_change_without_writing"
+  ],
+  "tests/test_d2_concurrent_read_during_long_write.py": [
+    "tests/test_d2_concurrent_read_during_long_write._assert_unblocked",
+    "tests/test_d2_concurrent_read_during_long_write.test_registry_long_write_tx_readonly_rpc_unblocked",
+    "tests/test_d2_concurrent_read_during_long_write.test_task_db_long_write_tx_readonly_rpc_unblocked",
+    "tests/test_d2_concurrent_read_during_long_write.test_committed_write_visible_to_readonly_rpc_after_tx"
+  ],
+  "tests/test_d3_real_process_spawn_guard.py": [
+    "tests/test_d3_real_process_spawn_guard.test_live_daemon_blocks_second_spawn_real_probe",
+    "tests/test_d3_real_process_spawn_guard.test_live_daemon_blocks_second_spawn_real_probe._no_popen",
+    "tests/test_d3_real_process_spawn_guard.test_second_daemon_process_rejected_when_alive"
+  ],
+  "tests/test_http_compat_read_cutover.py": [
+    "tests/test_http_compat_read_cutover.TestNoPseudoRoutes.test_no_daemon_rpc_pseudo_route",
+    "tests/test_http_compat_read_cutover.TestRealDaemonCompatRpcAlignment.test_compat_registered_method_has_route",
+    "tests/test_http_compat_read_cutover.TestRealDaemonCompatRpcAlignment.test_summary_pseudo_route_returns_method_not_found",
+    "tests/test_http_compat_read_cutover.TestRealDaemonCompatRpcAlignment.test_semantic_pseudo_route_returns_method_not_found"
+  ],
+  "tests/test_http_index_job_cutover.py": [
+    "tests/test_http_index_job_cutover.TestNoPseudoRoutes.test_no_daemon_rpc_pseudo_route",
+    "tests/test_http_index_job_cutover.TestRealDaemonIndexJobRpcAlignment.test_compat_registered_method_has_route",
+    "tests/test_http_index_job_cutover.TestRealDaemonIndexJobRpcAlignment.test_rules_pseudo_route_returns_method_not_found",
+    "tests/test_http_index_job_cutover.TestRealDaemonIndexJobRpcAlignment.test_security_pseudo_route_returns_method_not_found"
+  ],
+  "tests/test_mcp_server_full.py": [
+    "tests/test_mcp_server_full.test_mcp_and_cli_concurrent_read_no_lock",
+    "tests/test_mcp_server_full.test_concurrent_cli_reads_no_conflict",
+    "tests/test_mcp_server_full.test_concurrent_cli_reads_no_conflict._run_cli"
+  ],
+  "tests/test_mcp_tools_naming.py": [
+    "tests/test_mcp_tools_naming.test_mcp_audit_report_exists"
+  ]
+}
