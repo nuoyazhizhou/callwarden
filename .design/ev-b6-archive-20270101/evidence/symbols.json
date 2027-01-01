@@ -1,0 +1,47 @@
+{
+  "graph": {
+    "rust_ext/src/daemon/task_collab_review_evidence_pin.rs": [],
+    "rust_ext/src/daemon/task_collab_review_evidence.rs": [],
+    "scripts/verify_frozen_evidence.py": [],
+    "tests/test_mcp_tools_naming.py": [
+      "tests/test_mcp_tools_naming.test_mcp_audit_report_exists"
+    ],
+    "tests/test_task_owned_evidence.py": [
+      "tests/test_task_owned_evidence._daemon_src",
+      "tests/test_task_owned_evidence.test_daemon_report_has_explicit_change_whitelist_and_atomic_audit",
+      "tests/test_task_owned_evidence.test_cli_report_exposes_task_bound_evidence_inputs",
+      "tests/test_task_owned_evidence.test_daemon_authority_exposes_read_only_evidence_and_gate_queries",
+      "tests/test_task_owned_evidence.test_real_daemon_rejects_non_whitelisted_change_without_writing"
+    ]
+  },
+  "file_grep": [
+    {
+      "matches": [
+        {
+          "file_path": "rust_ext/src/daemon/task_collab_review_evidence_pin.rs",
+          "line": 605,
+          "text": "fn r2_archive_bytes("
+        }
+      ],
+      "count": 1
+    },
+    {
+      "matches": [
+        {
+          "file_path": "tests/test_mcp_tools_naming.py",
+          "line": 493,
+          "text": "def test_mcp_naming_audit_three_way_consistency(_naming_audit_sources):"
+        }
+      ],
+      "count": 1
+    }
+  ],
+  "evGit": {
+    "commit": "159740aa040ccf5bb628cb7cc8b6fcbe6821d514",
+    "path": "scripts/verify_frozen_evidence.py",
+    "tree": "0df83d972485fe317f3828bf356cb64c3597c5c7",
+    "object": "100644 blob 5340014857959948a305e82a00987ea80f20cbc6\tscripts/verify_frozen_evidence.py",
+    "sha256": "2af7ae3487a8d6f5fe724199e2a69e541f391330951c2131b4e1f658c5bb126e",
+    "bytes": 16335
+  }
+}

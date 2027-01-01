@@ -1,0 +1,308 @@
+{
+  "observed": "2027-01-01T07:25:12.171263",
+  "base": "570d805a22c6d1e588c60d88c66de47f076996f2",
+  "tree": "d76022fbc7c15e1c9449eaf68ad79bb04161c543",
+  "ledger": {
+    "path": "cw_task_commit_ledger.json",
+    "sha256": "3f2b6fcbf9a8bbaa382171641514ae9656a261a71c1c93d5aabb59baef71f684",
+    "count": 429
+  },
+  "ev": {
+    "commit": "159740aa040ccf5bb628cb7cc8b6fcbe6821d514",
+    "path": "scripts/verify_frozen_evidence.py",
+    "tree": "0df83d972485fe317f3828bf356cb64c3597c5c7",
+    "object": "100644 blob 5340014857959948a305e82a00987ea80f20cbc6\tscripts/verify_frozen_evidence.py",
+    "sha256": "2af7ae3487a8d6f5fe724199e2a69e541f391330951c2131b4e1f658c5bb126e",
+    "bytes": 16335
+  },
+  "b6": {
+    "commit": "8c950d5500554fe5fee15dfa32e2cb6b966bff73",
+    "path": "docs/reports/b6-binary-retest.md",
+    "tree": "2dbff46db1ddca89225652d878a43552ae2699f4",
+    "object": "100644 blob a5cfde8377812cdf4098881288d5e46c9f016076\tdocs/reports/b6-binary-retest.md",
+    "sha256": "10e05672e8436b37db1fcd77435a781315cf19d79ced7080a20e40dacecb2d58",
+    "bytes": 34422
+  },
+  "schemas": {
+    "evidence/P0-3/CLI/20261231-reviewer-r3/manifest.json": "p0-cli-reviewer-r3-evidence-manifest/v1",
+    "evidence/EntryGate/G1/20261231-executor-r1/manifest.json": "callwarden-g1-final-manifest/v1",
+    "evidence/EntryGate/ADOPT/20270101-adopt-exec-r2/manifest.json": "cw_entrygate_adopt_manifest/v1"
+  },
+  "dirty": {
+    ".agents/skills/cw-task-loop/SKILL.md": "2347011219cc8028d38fdbe3efdda8aef32236ffbce654cff44460925eb50019",
+    ".agents/skills/cw-task-loop/references/role-protocol.md": "4b4062fc8b76889d5bc4f6e352e0fbe4bf3b7067630ada7e33fee2bd14be5e2b",
+    ".agents/skills/cw-task-loop/references/user-guide.md": "9b2d21cf8a4ff3da439a7b390801140b4bfc5bd6f8aab4c0a3da41bc1d9ce648",
+    "AGENTS.md": "b635f6ca96f1ac586ce0a8183a1defce666e20c7a58913093b0644d6ff9e2fa0",
+    "TOOLS.md": "907c1b9ac2a6abd3732ca0749163beb7f1cc130a7460632baaee9d125453810d",
+    "docs/agent-usage-guide.md": "6967d388feebb7aea9a533b76e8900b17e6379c9a576693f8b910861675ad0ba",
+    "docs/roles/adjudicator.md": "78db1e4493d076d6e7a2277a8a889dd481a6c72b7291a8f53ed13482a8c99edf",
+    "docs/roles/context-usage.md": "0b425d2f7a20dca9587f3090fc2bf84b2c9e1e7616d4f01c8d32dfac0706e40e",
+    "docs/roles/executor.md": "5e85b09f03d7175f58a198f027c4c22cc85d8013ffd06160b78f01cd7e2e78f5",
+    "docs/roles/planner.md": "ce765766504cdf06ee8ead2af6f2dcb2c52f241f455325c44c861b8663739f20",
+    "docs/roles/reviewer.md": "11a88122d34797b7d3a813e32c9bd2f2d6bbfc3d03b23aa02bec59b70f1f5f83"
+  },
+  "pins": {
+    "evidence/ParallelGaps/EV/20270101-ev-exec-r8/manifest.json": "71e30eadd22b91e515d4aa0ddd6d5a1c4ea708e0da4b39a3e33847363dc1e0f9",
+    "evidence/ParallelGaps/B6-BIN/20270101-exec-r5f-ac2/manifest.json": "e948100c75d37038e9432197ca2e954e3e3c62ab80567dc30d4601b7728a57d0",
+    "evidence/ParallelGaps/B6-BIN/20270101-exec-r5f-ac2/receipts/53_step_resolve_receipt.json": "d966d44dcd7be4b67ba563c278dcb7214fc8588efe1f0c0a5acfe71d82b1f861",
+    "evidence/ParallelGaps/B6-BIN/20270101-exec-r5h-ac3/manifest.json": "d79e1e56aaa441e8c600021bde357cc57509aa0b0f001e24f8d39b5dfbf084da",
+    "evidence/B4/20261227-r1/manifest.json": "48046cdc2422b697e7f7a66032f25190c2ba4e9313fb194497491598ce06c47e",
+    "evidence/B4a-I/20261228-r1/manifest.json": "d9bc0d42a59e39a6a8e0dd1304709bcbc61252e8a65ddc9d8efa7722c35f1012",
+    "evidence-archive/T-1798224762221-d28a77dc/v1/evidence/T-1798224762221-d28a77dc/step3-verify-ac.md": "c4afccea0545ff93f998abc1952996d7288cbf103f4d86f798dee0c864932e93",
+    "evidence/P0-3/CLI/20261231-lead-r1/dispatch-ruling-08-r3-overwrite-incident.json": "c6742684235f90c1d9f134c062a9bc89d4ab73d51cfb550bf706ad10aea22c03",
+    "rust_ext/src/daemon/task_collab_review_evidence_pin.rs": "0ceba70e6733e5274d555e3e7a8811f53f71c0b598a81b0ae53eab69aeb2b7da",
+    "tests/test_mcp_tools_naming.py": "13af9d3806b47a1b1d445ad1ce7f30c432331e1abc76ae49f920a2f0fc51d4f3",
+    ".design/parallel-gaps-20270101/inputs.json": "15f20353fbb3f4b93d0d7d400c4c899a23eb30c205a3648a553a73dc2103ff38",
+    "evidence/B6-P/20261228-r1/manifest.json": "c7be8de5bb05b6874b7b8497ed8f98ec9b7c0fcdea18b31e37e81d5c4a849614",
+    "evidence/B6-P/20261228-r1/required.json": "a605186b700d8eb115e81eaa0fdf8038414d9ac38d7e30b15b17f1cf2c27c071",
+    "evidence/B6-P/20261228-r1/source_summary.json": "dac17995934efb435ef0ee461512e68b74eaa35bb347c320d9075d97f48d5126",
+    "evidence/B6-P/20261228-r1/delta.json": "d2c818c6d45ff178a1617e64903c209731e4168b1d8f161c10cd3755b663ba28",
+    "evidence/B6-P/20261228-r1/adjudication/30_adjudication_report.md": "afec8bbd29592defca0a40a879887185874eb8a99e86e16b510006d2eea6340b",
+    "C:/Users/wanpi/.codex/visualizations/2026/12/26/01a2b01f-d32c-7843-883b-e8cfc17898ba/current.xml": "5dd8ed9e1620613125860cd229621ee854c64da36906cf151606ce4a3a9a4e9e",
+    "evidence/P0-3/CLI/20261231-reviewer-r3/manifest.json": "fec3adbac9e5b48f7473986099452e2b5ef196363db11e9ef04e23b12f6467fd",
+    "evidence/EntryGate/G1/20261231-executor-r1/manifest.json": "a306cf7be5af1caeaa08b7a9764549afa29e136fc7ebd17760a6e7ba0aae3cc5",
+    "evidence/EntryGate/ADOPT/20270101-adopt-exec-r2/manifest.json": "e3d41d3a71da13c995284d9f2371b41589f86cc0c1e39b601ba79837262e3a6a"
+  },
+  "targets": [
+    "scripts/verify_frozen_evidence.py",
+    "docs/reports/b6-historical-evidence.md",
+    "scripts/archive_evidence_run.py"
+  ],
+  "workspace": {
+    "registry_workspace_id": 36,
+    "registry_instance_id": "4baea3ff12c2ea5c",
+    "registry_owner_uid": 4294967295,
+    "task_db_workspace_id": 1,
+    "task_db_instance_id": "4baea3ff12c2ea5c",
+    "has_authority_capture": true,
+    "client_view_root": "c:\\git_work\\callwarden",
+    "status": "active"
+  },
+  "status": {
+    "T-1798797677383-9bd1bdb7": {
+      "task_id": "T-1798797677383-9bd1bdb7",
+      "instance": "4baea3ff12c2ea5c",
+      "workspace": 1,
+      "lifecycle": "closed",
+      "workflow": "completed",
+      "progress": {
+        "total": 4,
+        "done": 4,
+        "progress": 1,
+        "ratio": 1,
+        "percent": 100
+      },
+      "decision": "COMPLETE",
+      "action": "NONE",
+      "scope": [
+        "scripts/verify_frozen_evidence.py",
+        "scripts/verify_frozen_evidence.py",
+        "scripts/verify_frozen_evidence.py",
+        "scripts/verify_frozen_evidence.py"
+      ]
+    },
+    "T-1798797677384-33ee4a33": {
+      "task_id": "T-1798797677384-33ee4a33",
+      "instance": "4baea3ff12c2ea5c",
+      "workspace": 1,
+      "lifecycle": "closed",
+      "workflow": "completed",
+      "progress": {
+        "total": 4,
+        "done": 3,
+        "progress": 0.75,
+        "ratio": 0.75,
+        "percent": 75
+      },
+      "decision": "COMPLETE",
+      "action": "NONE",
+      "scope": [
+        "docs/reports/b6-binary-retest.md",
+        "docs/reports/b6-binary-retest.md",
+        "docs/reports/b6-binary-retest.md",
+        "docs/reports/b6-binary-retest.md"
+      ]
+    },
+    "T-1798776425490-2a423aad": {
+      "task_id": "T-1798776425490-2a423aad",
+      "instance": "4baea3ff12c2ea5c",
+      "workspace": 1,
+      "lifecycle": "open",
+      "workflow": "queued",
+      "progress": {
+        "total": 3,
+        "done": 0,
+        "progress": 0,
+        "ratio": 0,
+        "percent": 0
+      },
+      "decision": "READY",
+      "action": "CLAIM",
+      "scope": [
+        "rust_ext/src/daemon/task_loop/task_contract_bootstrap.rs",
+        "rust_ext/src/daemon/task_loop/task_contract_bootstrap.rs",
+        "rust_ext/src/daemon/task_loop/task_contract_bootstrap.rs"
+      ],
+      "contract": "sha256:33efc2424ebab68dadea7b68546d00d3f5670eae663c98b89541fa048adfaf9e",
+      "at": "1798817004.116834"
+    },
+    "T-1798680458709-3c8cf6e6": {
+      "task_id": "T-1798680458709-3c8cf6e6",
+      "instance": "4baea3ff12c2ea5c",
+      "workspace": 1,
+      "lifecycle": "open",
+      "workflow": "queued",
+      "progress": {
+        "total": 3,
+        "done": 0,
+        "progress": 0,
+        "ratio": 0,
+        "percent": 0
+      },
+      "decision": "READY",
+      "action": "CLAIM",
+      "scope": [
+        "tests/test_task_supersede_proof.py",
+        "tests/test_task_supersede_proof.py",
+        "tests/test_task_supersede_proof.py"
+      ],
+      "contract": "sha256:09d7421c4b2dec11c427cbef85f06dbd2f226728ba96407d484ceda42b3b6ff9",
+      "at": "1798817013.069959"
+    },
+    "T-1798619982000-19165e88": {
+      "task_id": "T-1798619982000-19165e88",
+      "instance": "4baea3ff12c2ea5c",
+      "workspace": 1,
+      "lifecycle": "in_progress",
+      "workflow": "execution_in_progress",
+      "progress": {
+        "total": 4,
+        "done": 3,
+        "progress": 0.75,
+        "ratio": 0.75,
+        "percent": 75
+      },
+      "decision": "READY",
+      "action": "CLAIM",
+      "scope": [
+        "evidence/E06/20261230-run1/host-matrix.md",
+        "evidence/E06/20261230-run1/h02-chain.md",
+        "evidence/E06/20261230-run1/manifest.json",
+        ""
+      ],
+      "contract": "sha256:3f586849a95d9da254a76801a9e04f9af92120ae382039d4dffbc5c6fcea0836",
+      "at": "1798817018.525379"
+    },
+    "T-1798472673248-e0d39df1": {
+      "task_id": "T-1798472673248-e0d39df1",
+      "instance": "4baea3ff12c2ea5c",
+      "workspace": 1,
+      "lifecycle": "closed",
+      "workflow": "completed",
+      "progress": {
+        "total": 1,
+        "done": 1,
+        "progress": 1,
+        "ratio": 1,
+        "percent": 100
+      },
+      "decision": "COMPLETE",
+      "action": "NONE",
+      "scope": [
+        "tests/test_http_compat_read_cutover.py"
+      ]
+    },
+    "T-1798776425488-54e166b1": {
+      "task_id": "T-1798776425488-54e166b1",
+      "instance": "4baea3ff12c2ea5c",
+      "workspace": 1,
+      "lifecycle": "closed",
+      "workflow": "completed",
+      "progress": {
+        "total": 4,
+        "done": 4,
+        "progress": 1,
+        "ratio": 1,
+        "percent": 100
+      },
+      "decision": "COMPLETE",
+      "action": "NONE",
+      "scope": [
+        "docs/governance/completion-gate-v1.md",
+        "docs/governance/completion-gate-v1.md",
+        "docs/governance/completion-gate-v1.md",
+        "docs/governance/completion-gate-v1.md"
+      ]
+    },
+    "T-1798680458707-caa095a6": {
+      "task_id": "T-1798680458707-caa095a6",
+      "instance": "4baea3ff12c2ea5c",
+      "workspace": 1,
+      "lifecycle": "closed",
+      "workflow": "completed",
+      "progress": {
+        "total": 4,
+        "done": 4,
+        "progress": 1,
+        "ratio": 1,
+        "percent": 100
+      },
+      "decision": "COMPLETE",
+      "action": "NONE",
+      "scope": [
+        "cli/task_supersede.py",
+        "cli/task_supersede.py",
+        "cli/task_supersede.py",
+        "cli/task_supersede.py"
+      ]
+    },
+    "T-1798776425487-b5c4f190": {
+      "task_id": "T-1798776425487-b5c4f190",
+      "instance": "4baea3ff12c2ea5c",
+      "workspace": 1,
+      "lifecycle": "closed",
+      "workflow": "completed",
+      "progress": {
+        "total": 4,
+        "done": 4,
+        "progress": 1,
+        "ratio": 1,
+        "percent": 100
+      },
+      "decision": "COMPLETE",
+      "action": "NONE",
+      "scope": [
+        ".agents/skills/cw-task-loop/SKILL.md",
+        ".agents/skills/cw-task-loop/SKILL.md",
+        ".agents/skills/cw-task-loop/SKILL.md",
+        ".agents/skills/cw-task-loop/SKILL.md"
+      ]
+    }
+  },
+  "previous": {
+    "T-1797761922369-afb011f7": [
+      "closed",
+      "completed",
+      "COMPLETE",
+      null
+    ],
+    "T-1797728137302-c2cc69ac": [
+      "closed",
+      "completed",
+      "COMPLETE",
+      null
+    ],
+    "T-1798381093990-377ace9d": [
+      "closed",
+      "completed",
+      "COMPLETE",
+      null
+    ],
+    "T-1798224762221-d28a77dc": [
+      "closed",
+      "completed",
+      "COMPLETE",
+      null
+    ]
+  }
+}
