@@ -1,0 +1,22 @@
+{
+  "design": "f4520150932c6c5be938536105e4d71ec467224c",
+  "source": "sha256",
+  "files": {
+    "ac-map.md": "2f92c96008dbb97dd6919ad195fd132c60cc74bde43042ea6cf1788471f8f4f0",
+    "contracts.json": "606d9643e441245a60f65002f642cb133ed484731aebe9261675e5997a6b5682",
+    "contracts.md": "5ca359bae203a8571aa50d602b73c2ba0d666c3e036496c36c49c7abc9290b99",
+    "dedup.json": "cabab28eda2059372204a0d3bfb158a2fdb79065569dd45824174ff26049e825",
+    "flowchart.md": "8cda8f55b26a3ff036a621bf08982413e7e3eaee2538748231290d266c8d5f70",
+    "inputs.json": "13a4b1a373d2a650d0fd9d2f5e5908f9116b497ecc2761455b2eae168b4c88e0",
+    "issued.json": "d749362a00023fcb6e092ea9e3127f1518a74c66df1c62c5a971efe98ae0abe6",
+    "mindmap.md": "508f5971446325c09f837b5057296b720600e558667aad0f3d5a532c73872cb4",
+    "requirements-brief.md": "5b7bb37fb9c34b1963ead2693f5dbeee13957d6c4899089ab9f83be773c22a67",
+    "sequence.md": "952f1d59ec676d62c176ae11a1bbbfeefeb668e7f33ea9b273971852410d60ce",
+    "symbol-anchor.md": "70e2c59c49392cc643e7560b97c3d48ec9832135913516f5e21d5a6ffde8c817",
+    "task-map.md": "90e3d1639425176c725c67984e9b7061b5eeeacea2ada5cd285fcb5d0a5ab198",
+    "test-plan.md": "999b8111ab40d1593e682b95696db4949dfa718c0049d6647e3e3842b4fdc187",
+    "evidence/ledger-delta.json": "4173307ecb22c90439495af626d0b5d028857f89f7a5cd7d1eb1d752612b79d3",
+    "evidence/role-contracts.json": "17dafbb0236f3fd9ffeb59d49375c5d25705f9d21b8c1679fa5a4aa06764f0cf"
+  },
+  "scope": "本目录原件，清单自身由 Git 对象固定。旧证据只读引用 inputs.json。"
+}

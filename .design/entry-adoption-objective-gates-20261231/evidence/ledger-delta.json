@@ -1,0 +1,121 @@
+{
+  "kind": "planning_registration",
+  "parent": "01da81c01695bc407fb1b763cafd2b10bdc76502",
+  "designCommit": "f4520150932c6c5be938536105e4d71ec467224c",
+  "priorLedger": {
+    "path": "cw_task_commit_ledger.json",
+    "sha256": "3f2b6fcbf9a8bbaa382171641514ae9656a261a71c1c93d5aabb59baef71f684",
+    "count": 429
+  },
+  "entries": [
+    {
+      "req": "REQ-01",
+      "label": "ADOPT",
+      "id": "T-1798776425487-b5c4f190",
+      "stepIds": [
+        "S-1798776831342-6e5cfd80",
+        "S-1798776831342-6e5e566c",
+        "S-1798776831342-6e5ecc00",
+        "S-1798776831342-6e5f984c"
+      ],
+      "assignment": "A-90ebf4dec3387ce5b75ab6be",
+      "hash": "sha256:7dcbc38aa81c3aa9c7e9d4cc309c720285d70a04b9bee7ee7dc4ac21d0d657f5",
+      "evidence": "issued.json"
+    },
+    {
+      "req": "REQ-02",
+      "label": "G1",
+      "id": "T-1798776425488-54e166b1",
+      "stepIds": [
+        "S-1798776833099-d71f0db8",
+        "S-1798776833100-d7214a60",
+        "S-1798776833100-d7221454"
+      ],
+      "assignment": "A-dd8093289372cf9719f32304",
+      "hash": "sha256:0ec50f62aabfb1469c7c2ab6e5a48a46fa55ccfc41054c5476af383653014026",
+      "evidence": "issued.json"
+    },
+    {
+      "req": "REQ-03",
+      "label": "G2",
+      "id": "T-1798776425489-d709bb7d",
+      "stepIds": [
+        "S-1798776835042-4aea8060",
+        "S-1798776835042-4aebb304",
+        "S-1798776835042-4aec2c1c"
+      ],
+      "assignment": "A-eb0d3e8c5bc4db2bf18cf126",
+      "hash": "sha256:dc446923048b54ba399818d45db43ff919dfc0b12aecdb96d0ae42221fbe2512",
+      "evidence": "issued.json"
+    },
+    {
+      "req": "REQ-03",
+      "label": "G3",
+      "id": "T-1798776425490-2a423aad",
+      "stepIds": [
+        "S-1798776836940-bc0ed200",
+        "S-1798776836940-bc1011ec",
+        "S-1798776836940-bc107fb0"
+      ],
+      "assignment": "A-f003c267f31724e22cf6bdf5",
+      "hash": "sha256:33efc2424ebab68dadea7b68546d00d3f5670eae663c98b89541fa048adfaf9e",
+      "evidence": "issued.json"
+    },
+    {
+      "req": "REQ-03",
+      "label": "G4",
+      "id": "T-1798776425491-6f5e47c3",
+      "stepIds": [
+        "S-1798776838845-2d9b22ac",
+        "S-1798776838845-2d9c774c"
+      ],
+      "assignment": "A-c921e7b4cca136869a7b2ff6",
+      "hash": "sha256:2be170c57ff5e6a99e47050fb782f0238d4fb7615ea365d8e0856218cd23260f",
+      "evidence": "issued.json"
+    },
+    {
+      "req": "REQ-04",
+      "label": "G5",
+      "id": "T-1798776425492-e400807a",
+      "stepIds": [
+        "S-1798776840548-93135938",
+        "S-1798776840548-93149280"
+      ],
+      "assignment": "A-85d4fff9c52e53c121b2c6f4",
+      "hash": "sha256:c6caf1085d13db2752ff820b58f8f222cd4de19549adbafc2cfe319af6194a06",
+      "evidence": "issued.json"
+    },
+    {
+      "req": "REQ-04",
+      "label": "G6",
+      "id": "T-1798776425493-f026a85e",
+      "stepIds": [
+        "S-1798776842006-ea0366d4",
+        "S-1798776842006-ea062590"
+      ],
+      "assignment": "A-312583b3cd6800f1539b5b50",
+      "hash": "sha256:fc823794df788e4b00fe1f8750f2ad223da910d9f38868aa89aba630ee3314b9",
+      "evidence": "issued.json"
+    },
+    {
+      "req": "REQ-04",
+      "label": "G7",
+      "id": "T-1798776425494-48464198",
+      "stepIds": [
+        "S-1798776844016-61d44ee4",
+        "S-1798776844017-61d65540",
+        "S-1798776844017-61d7d8c0",
+        "S-1798776844017-61d86ba0"
+      ],
+      "assignment": "A-4d0fb1b45bee6b6c62749252",
+      "hash": "sha256:da4fb53161518d1f74b8c685bc03c84bb3204865e46a3dfa6e910907f9effcbb",
+      "evidence": "issued.json"
+    }
+  ],
+  "existing": [
+    "T-1798680458707-caa095a6",
+    "T-1798680458708-6337dfa3",
+    "T-1798680458709-3c8cf6e6"
+  ],
+  "scope": "仅设计与建单登记，含本增量的提交用 git log --diff-filter=A -- 此路径追溯，无产品或执行提交。"
+}
