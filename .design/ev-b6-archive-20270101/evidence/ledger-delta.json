@@ -1,0 +1,54 @@
+{
+  "parent": "570d805a22c6d1e588c60d88c66de47f076996f2",
+  "design": "021d0a0b6811a5624aec7b125de47ffe56675430",
+  "prior": {
+    "path": "cw_task_commit_ledger.json",
+    "sha256": "3f2b6fcbf9a8bbaa382171641514ae9656a261a71c1c93d5aabb59baef71f684",
+    "count": 429
+  },
+  "entries": [
+    {
+      "task": "T-1798817113103-8861e2ca",
+      "req": "REQ-01",
+      "steps": [
+        "S-1798817448233-49b92308",
+        "S-1798817448233-49bb79dc",
+        "S-1798817448233-49bc6568"
+      ],
+      "assignment": "A-ef6d208814066753dcda64f5",
+      "contract": "sha256:697bd7cc92cd5f016e5887d54de0cb61e32483809bbc119e1ca24a1c9bc3f14c",
+      "registration": "issued.json",
+      "source": "inputs.json",
+      "scope": "scripts/verify_frozen_evidence.py"
+    },
+    {
+      "task": "T-1798817113104-fa7f8bb8",
+      "req": "REQ-02",
+      "steps": [
+        "S-1798817450056-b662bed8",
+        "S-1798817450056-b664e85c",
+        "S-1798817450056-b6658adc"
+      ],
+      "assignment": "A-bc94dcebdcfc21fc402d7414",
+      "contract": "sha256:31c0754b616b6b34dc967e132dadc483f2baee7e0d95373a011471543eeb4e99",
+      "registration": "issued.json",
+      "source": "inputs.json",
+      "scope": "docs/reports/b6-historical-evidence.md"
+    },
+    {
+      "task": "T-1798817113105-6b93d102",
+      "req": "REQ-03",
+      "steps": [
+        "S-1798817451576-1100f440",
+        "S-1798817451576-11033340",
+        "S-1798817451576-1103f30c"
+      ],
+      "assignment": "A-d2f40d818b6f9c380b40c613",
+      "contract": "sha256:3a8071da10e660f3d75c07f34fb1c22315fa9e2e1e46d225d325e175e4ab7ec1",
+      "registration": "issued.json",
+      "source": "inputs.json",
+      "scope": "scripts/archive_evidence_run.py"
+    }
+  ],
+  "kind": "规划与登记增量，登记提交通过 git log --diff-filter=A -- 本文件追溯。未执行产品步骤。"
+}

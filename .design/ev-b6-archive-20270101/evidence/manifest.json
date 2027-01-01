@@ -1,0 +1,22 @@
+{
+  "design": "021d0a0b6811a5624aec7b125de47ffe56675430",
+  "sha256": {
+    "ac-map.md": "b25c7e0ddabe63cf8dd74c6345af392b7b925a0c869cd4889d53a9fdceb48896",
+    "contracts.json": "8b4531a04c029fb4dc2b12a716a53bc5dbbd731f528307d105c1dc391bff2763",
+    "contracts.md": "64e2e7e52fcf53ce3998f88d7c7531294826f0d2f9186487fb3ae6b8c8ab4dee",
+    "dedup.json": "54194216689cb31d2aa05542bac2b9e79fef8ae9af65bf05717eb128766e6d91",
+    "flowchart.md": "33f03caf045147e18758e4a4e8f370756c5e818032d0af368557fb3f340b10a7",
+    "inputs.json": "8fdd8f1bdd0c3b7bfc064c53b7b767152883272a80dd9e096ff1c8732c1603a9",
+    "issued.json": "1b26e76bb8b29970ef4e66d2b884cefa1857a441c1d438e43ac6f465a65aa305",
+    "mindmap.md": "31f66c0e70e3df9068285ed6b4ffb32ccd0183c568f74b471093435c9e325ad9",
+    "requirements-brief.md": "248b9a1b13d9ea7f256ce4bb2814a31da9ef218a0c89588c73cfdb778d8d9fdc",
+    "sequence.md": "f7c8b2a91c1508eb8a2b71f42e9eda8496c5288b04aceaaa1a04ebddc9a18799",
+    "symbol-anchor.md": "7ae85924e84e2e30cd3326d85ed828ac7c8343a4721df118790e0d4b8167e39a",
+    "task-map.md": "33f686dd375034291ddfdc5251268c55bf21f02a9b5454767370650aeaa56fe6",
+    "test-plan.md": "7c02bd74d145b462790037aa9ff4f21ac0feddbd521abbcb2b18b410ae8ccd5a",
+    "evidence/ledger-delta.json": "fa13ce75aa248f2a3fe3bbffac737a8968382629e820950d117a2ebaacd51ece",
+    "evidence/role-contracts.json": "cf64cc4c6e28dd4eb2d86a78ab832468197c98cfee98ee99480e24aab2b85e64",
+    "evidence/symbols.json": "4c03b0fc63ba08227ade44a76524bff183c24df270174abf0d1ff7acbaccfb8e"
+  },
+  "scope": "本清单自身由 Git 登记提交固定。外部原件只读引用 inputs.json。"
+}
