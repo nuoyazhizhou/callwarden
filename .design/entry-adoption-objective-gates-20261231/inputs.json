@@ -1,0 +1,168 @@
+{
+  "master": "01da81c01695bc407fb1b763cafd2b10bdc76502",
+  "ref": "refs/heads/master",
+  "candidate": "0f23d9fec9774e861fe33e2e531c0c2987ddf98c",
+  "files": [
+    {
+      "source": "E01-E02-I",
+      "commit": "b52ad8f3c797e9de7c100389d284056ddf6de52e",
+      "path": "scripts/task_entry_policy.py",
+      "blob": "3f1d3440a0daca2a665cd66bfe245360d05e24cb",
+      "sha256": "433773b6bf407e82ab9905e9de5cfe26d4ee21595797ecc12b7633aef1fb6293",
+      "before": "",
+      "local": null,
+      "mode": "100644"
+    },
+    {
+      "source": "E01-E02-I",
+      "commit": "b52ad8f3c797e9de7c100389d284056ddf6de52e",
+      "path": "tests/test_task_entry_policy.py",
+      "blob": "f8ad7e286a6698b956bbd6f7c57787b6acd3e8ef",
+      "sha256": "839f9d48bdaa2b4289630a802938c59972095ee80afbc9cedfd0c8ab88707065",
+      "before": "",
+      "local": null,
+      "mode": "100644"
+    },
+    {
+      "source": "E01-E02-I",
+      "commit": "b52ad8f3c797e9de7c100389d284056ddf6de52e",
+      "path": ".agents/skills/cw-task-create/SKILL.md",
+      "blob": "496cca685f79dcc42f724cf5309ebaf76bdac210",
+      "sha256": "23fd8e82a561cccc3fdb1bc07638715c777d9eeaf728634109d8cd0a022c4c4a",
+      "before": "",
+      "local": null,
+      "mode": "100644"
+    },
+    {
+      "source": "E01-E02-I",
+      "commit": "b52ad8f3c797e9de7c100389d284056ddf6de52e",
+      "path": "tests/test_task_entry_create.py",
+      "blob": "bbdb6e3e5994a5a22dd3b0acb9636e0ad0854f06",
+      "sha256": "bf90c2ee061c6f3bed93f69ec4f1310052a5d7923308fabb2132020f8e6d0746",
+      "before": "",
+      "local": null,
+      "mode": "100644"
+    },
+    {
+      "source": "P3-B-I",
+      "commit": "f1c36a22d53ccb8ed587dccf7442182a80bb4be3",
+      "path": "scripts/cw_context.py",
+      "blob": "3f8e769fe5218e94a83051d2f6b3479880826d11",
+      "sha256": "fc6234614de690381f3ec7e2c4da07ce9d5cfd2eadef8eeccb0cd9d4bf39496b",
+      "before": "",
+      "local": null,
+      "mode": "100644"
+    },
+    {
+      "source": "P3-B-I",
+      "commit": "f1c36a22d53ccb8ed587dccf7442182a80bb4be3",
+      "path": ".agents/skills/cw-task-loop/SKILL.md",
+      "blob": "03a24220d3bf23b97057c6b27a11645db6177b3f",
+      "sha256": "ecbb2a36f27ebebdf58aaf3ef325147989aed317457eda64e2af3381bdbfe922",
+      "before": "100644 blob 7e1c4984f2301e432ea46de5909bc7173eb22dd3\t.agents/skills/cw-task-loop/SKILL.md",
+      "local": "fc4c3ef646c5cb68de730e073749da5d254d76a774bc23cfd5766c565c9e940e",
+      "mode": "100644"
+    },
+    {
+      "source": "P3-B-I",
+      "commit": "f1c36a22d53ccb8ed587dccf7442182a80bb4be3",
+      "path": "tests/test_cw_context.py",
+      "blob": "7217c1097fb7231ecca95a2458a5d48be5f3e6fd",
+      "sha256": "d6575d3c5848880003fca0caf6ec3504afa6d9b51549df0f5ba2f05b23e4f564",
+      "before": "",
+      "local": null,
+      "mode": "100644"
+    },
+    {
+      "source": "E03-INT",
+      "commit": "a95e244a5d95efd9f7b28c8228d3c8f09f1e5e4e",
+      "path": ".agents/skills/cw-task-query/SKILL.md",
+      "blob": "8a7aca28cc5fe7197f2c24ec670d61dee4ef2f57",
+      "sha256": "d1e2ae5fd82ce7588211ae512996369ae7ea43772959f567a1fd14ae3a08519f",
+      "before": "",
+      "local": null,
+      "mode": "100644"
+    },
+    {
+      "source": "E03-INT",
+      "commit": "a95e244a5d95efd9f7b28c8228d3c8f09f1e5e4e",
+      "path": "tests/test_task_entry_query.py",
+      "blob": "e67ab55c287eef1099ca14f3f384932a25150e1b",
+      "sha256": "3627ba6ed92c6d81d03a7c1eb9add63a8316f6504b736dc8316c923841fe0711",
+      "before": "",
+      "local": null,
+      "mode": "100644"
+    },
+    {
+      "source": "E04-TX",
+      "commit": "e415106b2784374af07f5127395d7b83e3374c0c",
+      "path": "scripts/task_entry_run_guard.py",
+      "blob": "2946ce5bd430084edce4e77afbbde288034a23c4",
+      "sha256": "6ee56b2982235f60c66eff16e05bce7366c061d011e0b95ba2702a31db8a2bcb",
+      "before": "",
+      "local": null,
+      "mode": "100644"
+    },
+    {
+      "source": "E04-TX",
+      "commit": "e415106b2784374af07f5127395d7b83e3374c0c",
+      "path": ".agents/skills/cw-task-run/SKILL.md",
+      "blob": "e8cf64d1d3d112d053aa0f86c8fdff42d23a224a",
+      "sha256": "49b1958b39362752fc9849d22a5df3440e8bbd099a0de2e966a15fb717a1accd",
+      "before": "",
+      "local": null,
+      "mode": "100644"
+    },
+    {
+      "source": "E04-TX",
+      "commit": "e415106b2784374af07f5127395d7b83e3374c0c",
+      "path": "tests/test_task_entry_run.py",
+      "blob": "65a43821a26e67b501487a6f3f94b421dfe39ea4",
+      "sha256": "664a04c92875e99b8846c84cc4f5d32b335cbe8a9dd756a453b2f49a6323dada",
+      "before": "",
+      "local": null,
+      "mode": "100644"
+    },
+    {
+      "source": "E04-TX",
+      "commit": "e415106b2784374af07f5127395d7b83e3374c0c",
+      "path": "tests/test_task_entry_run_failclosed.py",
+      "blob": "4c19284a24f5b375c6ca355ae6086e5a79d7641d",
+      "sha256": "49171badb823c34eaf1f6dae7fe4d5f3bcb0d62fddce087b91a7efc0cbda33eb",
+      "before": "",
+      "local": null,
+      "mode": "100644"
+    }
+  ],
+  "localLoopPreviewLF": "2347011219cc8028d38fdbe3efdda8aef32236ffbce654cff44460925eb50019",
+  "ledger": {
+    "path": "cw_task_commit_ledger.json",
+    "sha256": "3f2b6fcbf9a8bbaa382171641514ae9656a261a71c1c93d5aabb59baef71f684",
+    "count": 429
+  },
+  "rustBase": "7541eb8486231839e6f14478fe285af26bcca267",
+  "auditReport": {
+    "commit": "cd6e1a207f5951a2068ad7b9825be8814fa895a5",
+    "path": "docs/reports/p0-close-gate-audit.md",
+    "sha256": "3e6d4b2d7886ad64228a6dafc8b1b43c7bc2bcb36715460b03e8dc1d5dd1cf90"
+  },
+  "pins": {
+    "evidence/P0-3/INT/20261231-p0int-r1/manifest.json": "e3c537aa0be21cda9adfd612e5d52a6d5477df2c44956ab64d45af21c2f358c0",
+    "evidence/P0-3/AUDIT/20261230-executor-r1/step3/manifest.json": "abb46ef1c7524e15c61e8da0e8b26dfe590626d6075e3f6ee3b1c74295d543ec",
+    ".design/p0-parallel-20261230/test-plan.md": "33e127fd1fc601b34988025dfcfab25c7a35f7cfd9a8a55b0a452e76da2bf6bf",
+    ".design/p0-parallel-20261230/evidence/role-contracts.json": "55bbffb01dc5bc8e4b2080d51314dfaf6495e131ea4dd9a627447a10a70dbbf9"
+  },
+  "dirty": {
+    ".agents/skills/cw-task-loop/SKILL.md": "fc4c3ef646c5cb68de730e073749da5d254d76a774bc23cfd5766c565c9e940e",
+    ".agents/skills/cw-task-loop/references/role-protocol.md": "4b4062fc8b76889d5bc4f6e352e0fbe4bf3b7067630ada7e33fee2bd14be5e2b",
+    ".agents/skills/cw-task-loop/references/user-guide.md": "9b2d21cf8a4ff3da439a7b390801140b4bfc5bd6f8aab4c0a3da41bc1d9ce648",
+    "AGENTS.md": "b635f6ca96f1ac586ce0a8183a1defce666e20c7a58913093b0644d6ff9e2fa0",
+    "TOOLS.md": "907c1b9ac2a6abd3732ca0749163beb7f1cc130a7460632baaee9d125453810d",
+    "docs/agent-usage-guide.md": "6967d388feebb7aea9a533b76e8900b17e6379c9a576693f8b910861675ad0ba",
+    "docs/roles/adjudicator.md": "78db1e4493d076d6e7a2277a8a889dd481a6c72b7291a8f53ed13482a8c99edf",
+    "docs/roles/context-usage.md": "0b425d2f7a20dca9587f3090fc2bf84b2c9e1e7616d4f01c8d32dfac0706e40e",
+    "docs/roles/executor.md": "5e85b09f03d7175f58a198f027c4c22cc85d8013ffd06160b78f01cd7e2e78f5",
+    "docs/roles/planner.md": "ce765766504cdf06ee8ead2af6f2dcb2c52f241f455325c44c861b8663739f20",
+    "docs/roles/reviewer.md": "11a88122d34797b7d3a813e32c9bd2f2d6bbfc3d03b23aa02bec59b70f1f5f83"
+  }
+}

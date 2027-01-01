@@ -1,0 +1,560 @@
+[
+  {
+    "label": "ADOPT",
+    "req": "REQ-01",
+    "task_id": "T-1798776425487-b5c4f190",
+    "title": ".agents/skills/cw-task-loop/SKILL.md:cw-task-loop implement ADOPT 三入口审定的 13 个文件实际合入本地 master 并复验",
+    "description": "REQ-01 | must | ADOPT | blocked-by: T-1798680458702-1d170a71, T-1798680458705-08668655\n复用 INT 0f23d9fe 原对象，旧 MASTER 只作台账前置。仅授权本地采用清单，不改源码、不整枝合并。最终必须验证 refs/heads/master，停在候选、台账或报告均不达标。\n先只读核对规范仓 .design/entry-adoption-objective-gates-20261231/ 的 contracts.md、contracts.json、inputs.json、test-plan.md 和 daemon 绑定。前置全 closed/completed 且交付哈希一致才领取，READY 不免依赖。独立具名工作树及私有资源，禁止影响 E06、真实旧卡、他人改动和共享运行时，禁止推送部署。本卡独占本地采用窗口。证据 evidence/EntryGate/ADOPT/<run>/manifest.json，逐轮保留原件和独立增量台账。",
+    "steps": [
+      {
+        "action": "audit",
+        "target_file": ".agents/skills/cw-task-loop/SKILL.md",
+        "target_symbol": "cw-task-loop",
+        "check_items": "AC-ADOPT.1 只读复核 inputs.json 全部对象、闭环与现场，按字节备份旧入口及工作区差异，隔离预演三方叠加、回滚与并发拒绝。E06 依赖共享路径或归属不明时暂停落地。\n按 .design/entry-adoption-objective-gates-20261231/test-plan.md 留逐项原始回执、版本、首败及负例。"
+      },
+      {
+        "action": "implement",
+        "target_file": ".agents/skills/cw-task-loop/SKILL.md",
+        "target_symbol": "cw-task-loop",
+        "check_items": "AC-ADOPT.2 以最新合格 master 为父在私树生成仅含 13 条路径的候选，独立核验模式、对象及 SHA。按 test-plan.md 完成 448 项基线逐名对照、增量测试与模板检查，另验本地叠加副本，保留首败。\n按 .design/entry-adoption-objective-gates-20261231/test-plan.md 留逐项原始回执、版本、首败及负例。"
+      },
+      {
+        "action": "implement",
+        "target_file": ".agents/skills/cw-task-loop/SKILL.md",
+        "target_symbol": "cw-task-loop",
+        "check_items": "AC-ADOPT.3 经独立预核且独占窗口成立，按同版候选只更新本地 master 的 13 项。复原未暂存三处改动，核 429 键台账及其余文件不变，失败保全现场，禁强制覆盖。\n按 .design/entry-adoption-objective-gates-20261231/test-plan.md 留逐项原始回执、版本、首败及负例。"
+      },
+      {
+        "action": "audit",
+        "target_file": ".agents/skills/cw-task-loop/SKILL.md",
+        "target_symbol": "cw-task-loop",
+        "check_items": "AC-ADOPT.4 重新解析本地 master 并从其提交导出干净副本复跑必测。逐路径证明 13/13 与 INT 完全一致，交付实际父子提交、树、回滚、增量账与独立复核。缺一项不得 PASS、apply 或 close。\n按 .design/entry-adoption-objective-gates-20261231/test-plan.md 留逐项原始回执、版本、首败及负例。"
+      }
+    ],
+    "evidence": "evidence/EntryGate/ADOPT/<run>/manifest.json",
+    "envelope": {
+      "contract_id": "TC-T-1798776425487-b5c4f190",
+      "revision": 1,
+      "profile": "code_change",
+      "identity_policy": "legacy_identity_v1",
+      "objective": "复用 INT 0f23d9fe 原对象，旧 MASTER 只作台账前置。仅授权本地采用清单，不改源码、不整枝合并。最终必须验证 refs/heads/master，停在候选、台账或报告均不达标。 三入口审定的 13 个文件实际合入本地 master 并复验",
+      "source_provenance": ".design/entry-adoption-objective-gates-20261231/inputs.json | 0f23d9fe / 01da81c0",
+      "interfaces": [
+        ".agents/skills/cw-task-loop/SKILL.md:cw-task-loop",
+        ".design/entry-adoption-objective-gates-20261231/contracts.md",
+        ".design/entry-adoption-objective-gates-20261231/test-plan.md"
+      ],
+      "allowed_edit_scope": [
+        "scripts/task_entry_policy.py",
+        "tests/test_task_entry_policy.py",
+        ".agents/skills/cw-task-create/SKILL.md",
+        "tests/test_task_entry_create.py",
+        "scripts/cw_context.py",
+        ".agents/skills/cw-task-loop/SKILL.md",
+        "tests/test_cw_context.py",
+        ".agents/skills/cw-task-query/SKILL.md",
+        "tests/test_task_entry_query.py",
+        "scripts/task_entry_run_guard.py",
+        ".agents/skills/cw-task-run/SKILL.md",
+        "tests/test_task_entry_run.py",
+        "tests/test_task_entry_run_failclosed.py"
+      ],
+      "acceptance_clauses": [
+        "AC-ADOPT.1 只读复核 inputs.json 全部对象、闭环与现场，按字节备份旧入口及工作区差异，隔离预演三方叠加、回滚与并发拒绝。E06 依赖共享路径或归属不明时暂停落地。",
+        "AC-ADOPT.2 以最新合格 master 为父在私树生成仅含 13 条路径的候选，独立核验模式、对象及 SHA。按 test-plan.md 完成 448 项基线逐名对照、增量测试与模板检查，另验本地叠加副本，保留首败。",
+        "AC-ADOPT.3 经独立预核且独占窗口成立，按同版候选只更新本地 master 的 13 项。复原未暂存三处改动，核 429 键台账及其余文件不变，失败保全现场，禁强制覆盖。",
+        "AC-ADOPT.4 重新解析本地 master 并从其提交导出干净副本复跑必测。逐路径证明 13/13 与 INT 完全一致，交付实际父子提交、树、回滚、增量账与独立复核。缺一项不得 PASS、apply 或 close。"
+      ],
+      "risks": [
+        "并发漂移、身份或证据缺失即停",
+        "不得用能力受限或报告代替实际结果"
+      ],
+      "rollback": [
+        "先保全现场，仅经核准反向采用本卡 13 条差异并验证本地未提交内容，禁 reset"
+      ],
+      "dependencies": [
+        "T-1798680458702-1d170a71",
+        "T-1798680458705-08668655"
+      ],
+      "step_mapping": [
+        "1. audit cw-task-loop → AC-ADOPT.1",
+        "2. implement cw-task-loop → AC-ADOPT.2",
+        "3. implement cw-task-loop → AC-ADOPT.3",
+        "4. audit cw-task-loop → AC-ADOPT.4"
+      ],
+      "handoff": {
+        "independence_requirement": "required",
+        "from": "executor",
+        "to": "reviewer"
+      }
+    }
+  },
+  {
+    "label": "G1",
+    "req": "REQ-02",
+    "task_id": "T-1798776425488-54e166b1",
+    "title": "docs/governance/completion-gate-v1.md:新增 implement G1 审计与结果合同模板及能力受阻处置",
+    "description": "REQ-02 | must | G1 | blocked-by: T-1798680458704-daad8dd3\n落实审计路线 C，冻结路线 B 的验收矩阵与字段示例。只交付可复用模板和判定表，不宣称运行时已支持。\n先只读核对规范仓 .design/entry-adoption-objective-gates-20261231/ 的 contracts.md、contracts.json、inputs.json、test-plan.md 和 daemon 绑定。前置全 closed/completed 且交付哈希一致才领取，READY 不免依赖。独立具名工作树及私有资源，禁止影响 E06、真实旧卡、他人改动和共享运行时，禁止推送部署。仅候选，不写共享分支。证据 evidence/EntryGate/G1/<run>/manifest.json，逐轮保留原件和独立增量台账。",
+    "steps": [
+      {
+        "action": "implement",
+        "target_file": "docs/governance/completion-gate-v1.md",
+        "target_symbol": "新增",
+        "check_items": "AC-G1.1 对照审计、既有协议及两起旧案，分开审计交付、外部结果、无通道阻塞三种场景，逐一列责任、证据、回规划条件与禁止关单情形。\n按 .design/entry-adoption-objective-gates-20261231/test-plan.md 留逐项原始回执、版本、首败及负例。"
+      },
+      {
+        "action": "implement",
+        "target_file": "docs/governance/completion-gate-v1.md",
+        "target_symbol": "新增",
+        "check_items": "AC-G1.2 给出可解析的 audit、outcome 正例和缺项、授权不足、错关系、降级反例。按 contracts.md 定义只读输入、失败码、兼容边界和基于实证的采用复核表。\n按 .design/entry-adoption-objective-gates-20261231/test-plan.md 留逐项原始回执、版本、首败及负例。"
+      },
+      {
+        "action": "implement",
+        "target_file": "docs/governance/completion-gate-v1.md",
+        "target_symbol": "新增",
+        "check_items": "AC-G1.3 以合成样例逐条走表，证明合规审计仍可完成，目标未达即使已交报告也不能放行。能力缺口按同符号和错误码合并登记，禁止重开旧案或创建替代通道重复单。\n按 .design/entry-adoption-objective-gates-20261231/test-plan.md 留逐项原始回执、版本、首败及负例。"
+      }
+    ],
+    "evidence": "evidence/EntryGate/G1/<run>/manifest.json",
+    "envelope": {
+      "contract_id": "TC-T-1798776425488-54e166b1",
+      "revision": 1,
+      "profile": "code_change",
+      "identity_policy": "legacy_identity_v1",
+      "objective": "落实审计路线 C，冻结路线 B 的验收矩阵与字段示例。只交付可复用模板和判定表，不宣称运行时已支持。 审计与结果合同模板及能力受阻处置",
+      "source_provenance": ".design/entry-adoption-objective-gates-20261231/inputs.json | cd6e1a20 / 7541eb84",
+      "interfaces": [
+        "docs/governance/completion-gate-v1.md:新增",
+        ".design/entry-adoption-objective-gates-20261231/contracts.md",
+        ".design/entry-adoption-objective-gates-20261231/test-plan.md"
+      ],
+      "allowed_edit_scope": [
+        "docs/governance/completion-gate-v1.md"
+      ],
+      "acceptance_clauses": [
+        "AC-G1.1 对照审计、既有协议及两起旧案，分开审计交付、外部结果、无通道阻塞三种场景，逐一列责任、证据、回规划条件与禁止关单情形。",
+        "AC-G1.2 给出可解析的 audit、outcome 正例和缺项、授权不足、错关系、降级反例。按 contracts.md 定义只读输入、失败码、兼容边界和基于实证的采用复核表。",
+        "AC-G1.3 以合成样例逐条走表，证明合规审计仍可完成，目标未达即使已交报告也不能放行。能力缺口按同符号和错误码合并登记，禁止重开旧案或创建替代通道重复单。"
+      ],
+      "risks": [
+        "并发漂移、身份或证据缺失即停",
+        "不得用能力受限或报告代替实际结果"
+      ],
+      "rollback": [
+        "隔离候选保留原件，已提交仅按授权反向提交本卡变更"
+      ],
+      "dependencies": [
+        "T-1798680458704-daad8dd3"
+      ],
+      "step_mapping": [
+        "1. implement 新增 → AC-G1.1",
+        "2. implement 新增 → AC-G1.2",
+        "3. implement 新增 → AC-G1.3"
+      ],
+      "handoff": {
+        "independence_requirement": "required",
+        "from": "executor",
+        "to": "reviewer"
+      }
+    }
+  },
+  {
+    "label": "G2",
+    "req": "REQ-03",
+    "task_id": "T-1798776425489-d709bb7d",
+    "title": "rust_ext/src/daemon/task_loop/task_contract_bootstrap/completion_gate.rs:新增 implement G2 结构化完成条件解析及同事务关系判定",
+    "description": "REQ-03 | must | G2 | blocked-by: T-1798776425488-54e166b1, T-1798680458706-398ee587\n仅新增共享模块，依赖 G1 规范与 RPC 审定 Rust 基线。接线由 G3 承接。本卡通过私有副本加载同一文件验证。\n先只读核对规范仓 .design/entry-adoption-objective-gates-20261231/ 的 contracts.md、contracts.json、inputs.json、test-plan.md 和 daemon 绑定。前置全 closed/completed 且交付哈希一致才领取，READY 不免依赖。独立具名工作树及私有资源，禁止影响 E06、真实旧卡、他人改动和共享运行时，禁止推送部署。仅候选，不写共享分支。证据 evidence/EntryGate/G2/<run>/manifest.json，逐轮保留原件和独立增量台账。",
+    "steps": [
+      {
+        "action": "implement",
+        "target_file": "rust_ext/src/daemon/task_loop/task_contract_bootstrap/completion_gate.rs",
+        "target_symbol": "新增",
+        "check_items": "AC-G2.1 按 v1 定义解析结构及校验、修订不降级和拒绝码。拒绝未知版本、错型、空集合、重复、冲突、自指和超界，保留旧合同，不读自由文本。\n按 .design/entry-adoption-objective-gates-20261231/test-plan.md 留逐项原始回执、版本、首败及负例。"
+      },
+      {
+        "action": "implement",
+        "target_file": "rust_ext/src/daemon/task_loop/task_contract_bootstrap/completion_gate.rs",
+        "target_symbol": "新增",
+        "check_items": "AC-G2.2 用调用者当前事务在同工作区核当前合同版本、精确旧叶与后继关系、授权证据及两端闭环。区分结果卡检查与旧叶收尾资格，后者不要求旧叶预先关闭。缺证拒绝，错误脱敏。\n按 .design/entry-adoption-objective-gates-20261231/test-plan.md 留逐项原始回执、版本、首败及负例。"
+      },
+      {
+        "action": "implement",
+        "target_file": "rust_ext/src/daemon/task_loop/task_contract_bootstrap/completion_gate.rs",
+        "target_symbol": "新增",
+        "check_items": "AC-G2.3 同文件单测加私有装载夹具覆盖 K1–K3 和重复读取无写入，钉住模块字节、接入接口和独立复跑结果。不得提交临时装载代码。\n按 .design/entry-adoption-objective-gates-20261231/test-plan.md 留逐项原始回执、版本、首败及负例。"
+      }
+    ],
+    "evidence": "evidence/EntryGate/G2/<run>/manifest.json",
+    "envelope": {
+      "contract_id": "TC-T-1798776425489-d709bb7d",
+      "revision": 1,
+      "profile": "code_change",
+      "identity_policy": "legacy_identity_v1",
+      "objective": "仅新增共享模块，依赖 G1 规范与 RPC 审定 Rust 基线。接线由 G3 承接。本卡通过私有副本加载同一文件验证。 结构化完成条件解析及同事务关系判定",
+      "source_provenance": ".design/entry-adoption-objective-gates-20261231/inputs.json | cd6e1a20 / 7541eb84",
+      "interfaces": [
+        "rust_ext/src/daemon/task_loop/task_contract_bootstrap/completion_gate.rs:新增",
+        ".design/entry-adoption-objective-gates-20261231/contracts.md",
+        ".design/entry-adoption-objective-gates-20261231/test-plan.md"
+      ],
+      "allowed_edit_scope": [
+        "rust_ext/src/daemon/task_loop/task_contract_bootstrap/completion_gate.rs"
+      ],
+      "acceptance_clauses": [
+        "AC-G2.1 按 v1 定义解析结构及校验、修订不降级和拒绝码。拒绝未知版本、错型、空集合、重复、冲突、自指和超界，保留旧合同，不读自由文本。",
+        "AC-G2.2 用调用者当前事务在同工作区核当前合同版本、精确旧叶与后继关系、授权证据及两端闭环。区分结果卡检查与旧叶收尾资格，后者不要求旧叶预先关闭。缺证拒绝，错误脱敏。",
+        "AC-G2.3 同文件单测加私有装载夹具覆盖 K1–K3 和重复读取无写入，钉住模块字节、接入接口和独立复跑结果。不得提交临时装载代码。"
+      ],
+      "risks": [
+        "并发漂移、身份或证据缺失即停",
+        "不得用能力受限或报告代替实际结果"
+      ],
+      "rollback": [
+        "隔离候选保留原件，已提交仅按授权反向提交本卡变更"
+      ],
+      "dependencies": [
+        "T-1798776425488-54e166b1",
+        "T-1798680458706-398ee587"
+      ],
+      "step_mapping": [
+        "1. implement 新增 → AC-G2.1",
+        "2. implement 新增 → AC-G2.2",
+        "3. implement 新增 → AC-G2.3"
+      ],
+      "handoff": {
+        "independence_requirement": "required",
+        "from": "executor",
+        "to": "reviewer"
+      }
+    }
+  },
+  {
+    "label": "G3",
+    "req": "REQ-03",
+    "task_id": "T-1798776425490-2a423aad",
+    "title": "rust_ext/src/daemon/task_loop/task_contract_bootstrap.rs:task_contract_payload implement G3 创建合同接入完成条件校验与原文哈希",
+    "description": "REQ-03 | must | G3 | blocked-by: T-1798776425489-d709bb7d\n在 bootstrap 声明 G2 模块，复用既有合同规范化和绑定链，仅改本文件。\n先只读核对规范仓 .design/entry-adoption-objective-gates-20261231/ 的 contracts.md、contracts.json、inputs.json、test-plan.md 和 daemon 绑定。前置全 closed/completed 且交付哈希一致才领取，READY 不免依赖。独立具名工作树及私有资源，禁止影响 E06、真实旧卡、他人改动和共享运行时，禁止推送部署。仅候选，不写共享分支。证据 evidence/EntryGate/G3/<run>/manifest.json，逐轮保留原件和独立增量台账。",
+    "steps": [
+      {
+        "action": "implement",
+        "target_file": "rust_ext/src/daemon/task_loop/task_contract_bootstrap.rs",
+        "target_symbol": "task_contract_payload",
+        "check_items": "AC-G3.1 验证父树带入 G2 同一对象，接入 task_contract_payload 和 bootstrap_task_governance_contracts，结构校验先于落库，不要求未来结果此刻已发生。\n按 .design/entry-adoption-objective-gates-20261231/test-plan.md 留逐项原始回执、版本、首败及负例。"
+      },
+      {
+        "action": "implement",
+        "target_file": "rust_ext/src/daemon/task_loop/task_contract_bootstrap.rs",
+        "target_symbol": "task_contract_payload",
+        "check_items": "AC-G3.2 覆盖 create 与 bootstrap 的有效往返、字段改变导致哈希改变、畸形输入原子拒绝，检查合同、角色、指派不留半成品。无字段旧合同保持原哈希语义。\n按 .design/entry-adoption-objective-gates-20261231/test-plan.md 留逐项原始回执、版本、首败及负例。"
+      },
+      {
+        "action": "implement",
+        "target_file": "rust_ext/src/daemon/task_loop/task_contract_bootstrap.rs",
+        "target_symbol": "task_contract_payload",
+        "check_items": "AC-G3.3 验证 K1、既有 bootstrap 与创建回归，记录真实接线后符号可达性及隔离任务回读，禁止修改角色模板或迁移历史数据。\n按 .design/entry-adoption-objective-gates-20261231/test-plan.md 留逐项原始回执、版本、首败及负例。"
+      }
+    ],
+    "evidence": "evidence/EntryGate/G3/<run>/manifest.json",
+    "envelope": {
+      "contract_id": "TC-T-1798776425490-2a423aad",
+      "revision": 1,
+      "profile": "code_change",
+      "identity_policy": "legacy_identity_v1",
+      "objective": "在 bootstrap 声明 G2 模块，复用既有合同规范化和绑定链，仅改本文件。 创建合同接入完成条件校验与原文哈希",
+      "source_provenance": ".design/entry-adoption-objective-gates-20261231/inputs.json | cd6e1a20 / 7541eb84",
+      "interfaces": [
+        "rust_ext/src/daemon/task_loop/task_contract_bootstrap.rs:task_contract_payload",
+        ".design/entry-adoption-objective-gates-20261231/contracts.md",
+        ".design/entry-adoption-objective-gates-20261231/test-plan.md"
+      ],
+      "allowed_edit_scope": [
+        "rust_ext/src/daemon/task_loop/task_contract_bootstrap.rs"
+      ],
+      "acceptance_clauses": [
+        "AC-G3.1 验证父树带入 G2 同一对象，接入 task_contract_payload 和 bootstrap_task_governance_contracts，结构校验先于落库，不要求未来结果此刻已发生。",
+        "AC-G3.2 覆盖 create 与 bootstrap 的有效往返、字段改变导致哈希改变、畸形输入原子拒绝，检查合同、角色、指派不留半成品。无字段旧合同保持原哈希语义。",
+        "AC-G3.3 验证 K1、既有 bootstrap 与创建回归，记录真实接线后符号可达性及隔离任务回读，禁止修改角色模板或迁移历史数据。"
+      ],
+      "risks": [
+        "并发漂移、身份或证据缺失即停",
+        "不得用能力受限或报告代替实际结果"
+      ],
+      "rollback": [
+        "隔离候选保留原件，已提交仅按授权反向提交本卡变更"
+      ],
+      "dependencies": [
+        "T-1798776425489-d709bb7d"
+      ],
+      "step_mapping": [
+        "1. implement task_contract_payload → AC-G3.1",
+        "2. implement task_contract_payload → AC-G3.2",
+        "3. implement task_contract_payload → AC-G3.3"
+      ],
+      "handoff": {
+        "independence_requirement": "required",
+        "from": "executor",
+        "to": "reviewer"
+      }
+    }
+  },
+  {
+    "label": "G4",
+    "req": "REQ-03",
+    "task_id": "T-1798776425491-6f5e47c3",
+    "title": "rust_ext/src/daemon/task_loop/task_contract_revise.rs:append_task_contract_revision implement G4 修订合同防静默撤销结果条款",
+    "description": "REQ-03 | must | G4 | blocked-by: T-1798776425490-2a423aad\n在现有追加修订事务中复用 G2，保持既有 revision/hash 绑定和历史重放。\n先只读核对规范仓 .design/entry-adoption-objective-gates-20261231/ 的 contracts.md、contracts.json、inputs.json、test-plan.md 和 daemon 绑定。前置全 closed/completed 且交付哈希一致才领取，READY 不免依赖。独立具名工作树及私有资源，禁止影响 E06、真实旧卡、他人改动和共享运行时，禁止推送部署。仅候选，不写共享分支。证据 evidence/EntryGate/G4/<run>/manifest.json，逐轮保留原件和独立增量台账。",
+    "steps": [
+      {
+        "action": "implement",
+        "target_file": "rust_ext/src/daemon/task_loop/task_contract_revise.rs",
+        "target_symbol": "append_task_contract_revision",
+        "check_items": "AC-G4.1 读取事务内当前合同，验证新条款与旧条款。允许旧合同显式升级及同语义延续，禁止删除、降级、换目标、减项、换后继或错工作区。\n按 .design/entry-adoption-objective-gates-20261231/test-plan.md 留逐项原始回执、版本、首败及负例。"
+      },
+      {
+        "action": "implement",
+        "target_file": "rust_ext/src/daemon/task_loop/task_contract_revise.rs",
+        "target_symbol": "append_task_contract_revision",
+        "check_items": "AC-G4.2 覆盖 K2 的旧哈希冲突、并发修订和合法追加。失败时当前指针、历史、事件和绑定均不漂移，验证成功后新 hash 可读且旧版可追溯。\n按 .design/entry-adoption-objective-gates-20261231/test-plan.md 留逐项原始回执、版本、首败及负例。"
+      }
+    ],
+    "evidence": "evidence/EntryGate/G4/<run>/manifest.json",
+    "envelope": {
+      "contract_id": "TC-T-1798776425491-6f5e47c3",
+      "revision": 1,
+      "profile": "code_change",
+      "identity_policy": "legacy_identity_v1",
+      "objective": "在现有追加修订事务中复用 G2，保持既有 revision/hash 绑定和历史重放。 修订合同防静默撤销结果条款",
+      "source_provenance": ".design/entry-adoption-objective-gates-20261231/inputs.json | cd6e1a20 / 7541eb84",
+      "interfaces": [
+        "rust_ext/src/daemon/task_loop/task_contract_revise.rs:append_task_contract_revision",
+        ".design/entry-adoption-objective-gates-20261231/contracts.md",
+        ".design/entry-adoption-objective-gates-20261231/test-plan.md"
+      ],
+      "allowed_edit_scope": [
+        "rust_ext/src/daemon/task_loop/task_contract_revise.rs"
+      ],
+      "acceptance_clauses": [
+        "AC-G4.1 读取事务内当前合同，验证新条款与旧条款。允许旧合同显式升级及同语义延续，禁止删除、降级、换目标、减项、换后继或错工作区。",
+        "AC-G4.2 覆盖 K2 的旧哈希冲突、并发修订和合法追加。失败时当前指针、历史、事件和绑定均不漂移，验证成功后新 hash 可读且旧版可追溯。"
+      ],
+      "risks": [
+        "并发漂移、身份或证据缺失即停",
+        "不得用能力受限或报告代替实际结果"
+      ],
+      "rollback": [
+        "隔离候选保留原件，已提交仅按授权反向提交本卡变更"
+      ],
+      "dependencies": [
+        "T-1798776425490-2a423aad"
+      ],
+      "step_mapping": [
+        "1. implement append_task_contract_revision → AC-G4.1",
+        "2. implement append_task_contract_revision → AC-G4.2"
+      ],
+      "handoff": {
+        "independence_requirement": "required",
+        "from": "executor",
+        "to": "reviewer"
+      }
+    }
+  },
+  {
+    "label": "G5",
+    "req": "REQ-04",
+    "task_id": "T-1798776425492-e400807a",
+    "title": "rust_ext/src/daemon/task_collab_verdict.rs:handle_verdict_submit implement G5 评审通过前复验合同结果并保留阻塞反馈",
+    "description": "REQ-04 | must | G5 | blocked-by: T-1798776425491-6f5e47c3\n仅对最终任务 PASS 增设结果检查。不得封死真实 BLOCKED 提交、步骤反馈或改变原有独立性要求。\n先只读核对规范仓 .design/entry-adoption-objective-gates-20261231/ 的 contracts.md、contracts.json、inputs.json、test-plan.md 和 daemon 绑定。前置全 closed/completed 且交付哈希一致才领取，READY 不免依赖。独立具名工作树及私有资源，禁止影响 E06、真实旧卡、他人改动和共享运行时，禁止推送部署。仅候选，不写共享分支。证据 evidence/EntryGate/G5/<run>/manifest.json，逐轮保留原件和独立增量台账。",
+    "steps": [
+      {
+        "action": "implement",
+        "target_file": "rust_ext/src/daemon/task_collab_verdict.rs",
+        "target_symbol": "handle_verdict_submit",
+        "check_items": "AC-G5.1 在授权和绑定通过后、写入前对任务级 pass 两个阶段按同事务核 K3，保留原身份、证据、快照和幂等规则，禁止参数覆盖合同。\n按 .design/entry-adoption-objective-gates-20261231/test-plan.md 留逐项原始回执、版本、首败及负例。"
+      },
+      {
+        "action": "implement",
+        "target_file": "rust_ext/src/daemon/task_collab_verdict.rs",
+        "target_symbol": "handle_verdict_submit",
+        "check_items": "AC-G5.2 覆盖 K4 初审与修订、合法 block、步骤级、旧版、错版本及重放场景。拒绝不得留下 PASS、授权交接或状态推进。独立复跑既有 verdict 回归。\n按 .design/entry-adoption-objective-gates-20261231/test-plan.md 留逐项原始回执、版本、首败及负例。"
+      }
+    ],
+    "evidence": "evidence/EntryGate/G5/<run>/manifest.json",
+    "envelope": {
+      "contract_id": "TC-T-1798776425492-e400807a",
+      "revision": 1,
+      "profile": "code_change",
+      "identity_policy": "legacy_identity_v1",
+      "objective": "仅对最终任务 PASS 增设结果检查。不得封死真实 BLOCKED 提交、步骤反馈或改变原有独立性要求。 评审通过前复验合同结果并保留阻塞反馈",
+      "source_provenance": ".design/entry-adoption-objective-gates-20261231/inputs.json | cd6e1a20 / 7541eb84",
+      "interfaces": [
+        "rust_ext/src/daemon/task_collab_verdict.rs:handle_verdict_submit",
+        ".design/entry-adoption-objective-gates-20261231/contracts.md",
+        ".design/entry-adoption-objective-gates-20261231/test-plan.md"
+      ],
+      "allowed_edit_scope": [
+        "rust_ext/src/daemon/task_collab_verdict.rs"
+      ],
+      "acceptance_clauses": [
+        "AC-G5.1 在授权和绑定通过后、写入前对任务级 pass 两个阶段按同事务核 K3，保留原身份、证据、快照和幂等规则，禁止参数覆盖合同。",
+        "AC-G5.2 覆盖 K4 初审与修订、合法 block、步骤级、旧版、错版本及重放场景。拒绝不得留下 PASS、授权交接或状态推进。独立复跑既有 verdict 回归。"
+      ],
+      "risks": [
+        "并发漂移、身份或证据缺失即停",
+        "不得用能力受限或报告代替实际结果"
+      ],
+      "rollback": [
+        "隔离候选保留原件，已提交仅按授权反向提交本卡变更"
+      ],
+      "dependencies": [
+        "T-1798776425491-6f5e47c3"
+      ],
+      "step_mapping": [
+        "1. implement handle_verdict_submit → AC-G5.1",
+        "2. implement handle_verdict_submit → AC-G5.2"
+      ],
+      "handoff": {
+        "independence_requirement": "required",
+        "from": "executor",
+        "to": "reviewer"
+      }
+    }
+  },
+  {
+    "label": "G6",
+    "req": "REQ-04",
+    "task_id": "T-1798776425493-f026a85e",
+    "title": "rust_ext/src/daemon/task_collab_tests_cascade.rs:test_cascade_close_waives_pending_steps_for_superseded_leaf test G6 级联测试迁移到有效独立裁决身份和逐节点租约",
+    "description": "REQ-04 | must | G6 | blocked-by: T-1798776425492-e400807a\n先迁移现有三个用例，建立 K5–K6 可复用夹具，消除无身份调用作为正例的假设，保留原业务断言。\n先只读核对规范仓 .design/entry-adoption-objective-gates-20261231/ 的 contracts.md、contracts.json、inputs.json、test-plan.md 和 daemon 绑定。前置全 closed/completed 且交付哈希一致才领取，READY 不免依赖。独立具名工作树及私有资源，禁止影响 E06、真实旧卡、他人改动和共享运行时，禁止推送部署。仅候选，不写共享分支。证据 evidence/EntryGate/G6/<run>/manifest.json，逐轮保留原件和独立增量台账。",
+    "steps": [
+      {
+        "action": "test",
+        "target_file": "rust_ext/src/daemon/task_collab_tests_cascade.rs",
+        "target_symbol": "test_cascade_close_waives_pending_steps_for_superseded_leaf",
+        "check_items": "AC-G6.1 隔离夹具经真实接口提供 adjudicator 身份、任务授权、有效租约与 fencing，精确关系和已关闭后继。保留有无替代、子任务未关的既有业务断言，不伪造生产令牌。\n按 .design/entry-adoption-objective-gates-20261231/test-plan.md 留逐项原始回执、版本、首败及负例。"
+      },
+      {
+        "action": "test",
+        "target_file": "rust_ext/src/daemon/task_collab_tests_cascade.rs",
+        "target_symbol": "test_cascade_close_waives_pending_steps_for_superseded_leaf",
+        "check_items": "AC-G6.2 原三例继续通过，补授权与关系数据构造自检。对未修复缺口用独立负控探针留存前态，禁止掩盖失败或声称门禁生效。向 G7 交可复现矩阵与私有夹具用法。\n按 .design/entry-adoption-objective-gates-20261231/test-plan.md 留逐项原始回执、版本、首败及负例。"
+      }
+    ],
+    "evidence": "evidence/EntryGate/G6/<run>/manifest.json",
+    "envelope": {
+      "contract_id": "TC-T-1798776425493-f026a85e",
+      "revision": 1,
+      "profile": "code_change",
+      "identity_policy": "legacy_identity_v1",
+      "objective": "先迁移现有三个用例，建立 K5–K6 可复用夹具，消除无身份调用作为正例的假设，保留原业务断言。 级联测试迁移到有效独立裁决身份和逐节点租约",
+      "source_provenance": ".design/entry-adoption-objective-gates-20261231/inputs.json | cd6e1a20 / 7541eb84",
+      "interfaces": [
+        "rust_ext/src/daemon/task_collab_tests_cascade.rs:test_cascade_close_waives_pending_steps_for_superseded_leaf",
+        ".design/entry-adoption-objective-gates-20261231/contracts.md",
+        ".design/entry-adoption-objective-gates-20261231/test-plan.md"
+      ],
+      "allowed_edit_scope": [
+        "rust_ext/src/daemon/task_collab_tests_cascade.rs"
+      ],
+      "acceptance_clauses": [
+        "AC-G6.1 隔离夹具经真实接口提供 adjudicator 身份、任务授权、有效租约与 fencing，精确关系和已关闭后继。保留有无替代、子任务未关的既有业务断言，不伪造生产令牌。",
+        "AC-G6.2 原三例继续通过，补授权与关系数据构造自检。对未修复缺口用独立负控探针留存前态，禁止掩盖失败或声称门禁生效。向 G7 交可复现矩阵与私有夹具用法。"
+      ],
+      "risks": [
+        "并发漂移、身份或证据缺失即停",
+        "不得用能力受限或报告代替实际结果"
+      ],
+      "rollback": [
+        "隔离候选保留原件，已提交仅按授权反向提交本卡变更"
+      ],
+      "dependencies": [
+        "T-1798776425492-e400807a"
+      ],
+      "step_mapping": [
+        "1. test test_cascade_close_waives_pending_steps_for_superseded_leaf → AC-G6.1",
+        "2. test test_cascade_close_waives_pending_steps_for_superseded_leaf → AC-G6.2"
+      ],
+      "handoff": {
+        "independence_requirement": "required",
+        "from": "executor",
+        "to": "reviewer"
+      }
+    }
+  },
+  {
+    "label": "G7",
+    "req": "REQ-04",
+    "task_id": "T-1798776425494-48464198",
+    "title": "rust_ext/src/daemon/task_collab_lifecycle_apply.rs:handle_task_apply implement G7 执行与直接关单和级联关单统一复核并做隔离回归",
+    "description": "REQ-04 | must | G7 | blocked-by: T-1798776425493-f026a85e\n接入 G2 同版判定，补齐级联授权，最终在累计候选上完成全链回归。只交付候选及证据，不合入或切换共享 daemon。\n先只读核对规范仓 .design/entry-adoption-objective-gates-20261231/ 的 contracts.md、contracts.json、inputs.json、test-plan.md 和 daemon 绑定。前置全 closed/completed 且交付哈希一致才领取，READY 不免依赖。独立具名工作树及私有资源，禁止影响 E06、真实旧卡、他人改动和共享运行时，禁止推送部署。仅候选，不写共享分支。证据 evidence/EntryGate/G7/<run>/manifest.json，逐轮保留原件和独立增量台账。",
+    "steps": [
+      {
+        "action": "implement",
+        "target_file": "rust_ext/src/daemon/task_collab_lifecycle_apply.rs",
+        "target_symbol": "handle_task_apply",
+        "check_items": "AC-G7.1 handle_task_apply、handle_task_close 覆盖直接、已 apply 后重查、waiver、豁免及无步骤路径。在原事务写前核最新同版条件，已有 PASS 和先前结果不代替复查。\n按 .design/entry-adoption-objective-gates-20261231/test-plan.md 留逐项原始回执、版本、首败及负例。"
+      },
+      {
+        "action": "implement",
+        "target_file": "rust_ext/src/daemon/task_collab_lifecycle_apply.rs",
+        "target_symbol": "handle_task_cascade_close",
+        "check_items": "AC-G7.2 handle_task_cascade_close 先校验范围和链，再逐节点核独立裁决权、租约、fencing、当前合同与精确后继闭环。拒绝节点及上游零写入，已成功前缀可审计，不代领祖先权限。\n按 .design/entry-adoption-objective-gates-20261231/test-plan.md 留逐项原始回执、版本、首败及负例。"
+      },
+      {
+        "action": "implement",
+        "target_file": "rust_ext/src/daemon/task_collab_lifecycle_apply.rs",
+        "target_symbol": "handle_task_close",
+        "check_items": "AC-G7.3 同文件新增自动化负例与正控，复用 G6 夹具或私有隔离驱动。执行 K1–K6、审计 30 节点和全库回归，逐项核事件、授权、拒绝码、前后快照和测试集合。\n按 .design/entry-adoption-objective-gates-20261231/test-plan.md 留逐项原始回执、版本、首败及负例。"
+      },
+      {
+        "action": "implement",
+        "target_file": "rust_ext/src/daemon/task_collab_lifecycle_apply.rs",
+        "target_symbol": "handle_task_apply",
+        "check_items": "AC-G7.4 审计两旧案的合成复现及修复后拒绝，证明合法审计、旧版及授权收尾仍可用。交累计树、逐卡台账与未发布边界，任何结果未达均不得宣布整改完成。\n按 .design/entry-adoption-objective-gates-20261231/test-plan.md 留逐项原始回执、版本、首败及负例。"
+      }
+    ],
+    "evidence": "evidence/EntryGate/G7/<run>/manifest.json",
+    "envelope": {
+      "contract_id": "TC-T-1798776425494-48464198",
+      "revision": 1,
+      "profile": "code_change",
+      "identity_policy": "legacy_identity_v1",
+      "objective": "接入 G2 同版判定，补齐级联授权，最终在累计候选上完成全链回归。只交付候选及证据，不合入或切换共享 daemon。 执行与直接关单和级联关单统一复核并做隔离回归",
+      "source_provenance": ".design/entry-adoption-objective-gates-20261231/inputs.json | cd6e1a20 / 7541eb84",
+      "interfaces": [
+        "rust_ext/src/daemon/task_collab_lifecycle_apply.rs:handle_task_apply",
+        ".design/entry-adoption-objective-gates-20261231/contracts.md",
+        ".design/entry-adoption-objective-gates-20261231/test-plan.md"
+      ],
+      "allowed_edit_scope": [
+        "rust_ext/src/daemon/task_collab_lifecycle_apply.rs"
+      ],
+      "acceptance_clauses": [
+        "AC-G7.1 handle_task_apply、handle_task_close 覆盖直接、已 apply 后重查、waiver、豁免及无步骤路径。在原事务写前核最新同版条件，已有 PASS 和先前结果不代替复查。",
+        "AC-G7.2 handle_task_cascade_close 先校验范围和链，再逐节点核独立裁决权、租约、fencing、当前合同与精确后继闭环。拒绝节点及上游零写入，已成功前缀可审计，不代领祖先权限。",
+        "AC-G7.3 同文件新增自动化负例与正控，复用 G6 夹具或私有隔离驱动。执行 K1–K6、审计 30 节点和全库回归，逐项核事件、授权、拒绝码、前后快照和测试集合。",
+        "AC-G7.4 审计两旧案的合成复现及修复后拒绝，证明合法审计、旧版及授权收尾仍可用。交累计树、逐卡台账与未发布边界，任何结果未达均不得宣布整改完成。"
+      ],
+      "risks": [
+        "并发漂移、身份或证据缺失即停",
+        "不得用能力受限或报告代替实际结果"
+      ],
+      "rollback": [
+        "隔离候选保留原件，已提交仅按授权反向提交本卡变更"
+      ],
+      "dependencies": [
+        "T-1798776425493-f026a85e"
+      ],
+      "step_mapping": [
+        "1. implement handle_task_apply → AC-G7.1",
+        "2. implement handle_task_cascade_close → AC-G7.2",
+        "3. implement handle_task_close → AC-G7.3",
+        "4. implement handle_task_apply → AC-G7.4"
+      ],
+      "handoff": {
+        "independence_requirement": "required",
+        "from": "executor",
+        "to": "reviewer"
+      }
+    }
+  }
+]
