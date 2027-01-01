@@ -1,0 +1,54 @@
+{
+  "parent": "85031a9b1408962e7d30a417c39ad3a5e48376bb",
+  "design": "1f09b2b24f6dbb0ef9c1f2a5864f8edc19cb83a5",
+  "prior": {
+    "path": "cw_task_commit_ledger.json",
+    "sha256": "3f2b6fcbf9a8bbaa382171641514ae9656a261a71c1c93d5aabb59baef71f684",
+    "count": 429
+  },
+  "entries": [
+    {
+      "task": "T-1798797677382-87ace90f",
+      "req": "REQ-01",
+      "steps": [
+        "S-1798797957837-53a1cf80",
+        "S-1798797957838-53a47be0",
+        "S-1798797957838-53a54890"
+      ],
+      "assignment": "A-a5006aa4beeb684f55136259",
+      "contract": "sha256:a9c0dee8796bf1324a1c02ecd62d385de001daf2201d1697dce8f79b8c8c9f62",
+      "registration": "issued.json",
+      "source": "inputs.json",
+      "scope": "docs/reports/task-prerequisite-binding.md"
+    },
+    {
+      "task": "T-1798797677383-9bd1bdb7",
+      "req": "REQ-02",
+      "steps": [
+        "S-1798797959651-bfbae79c",
+        "S-1798797959651-bfbc3340",
+        "S-1798797959651-bfbcaa64"
+      ],
+      "assignment": "A-324dbe008cac47ed392dcbfd",
+      "contract": "sha256:6e4e7d35d4776b789f0421ba7dd3701d064ced5beeb70fda6c0884ded7701a70",
+      "registration": "issued.json",
+      "source": "inputs.json",
+      "scope": "scripts/verify_frozen_evidence.py"
+    },
+    {
+      "task": "T-1798797677384-33ee4a33",
+      "req": "REQ-03",
+      "steps": [
+        "S-1798797961332-23efe08c",
+        "S-1798797961332-23f0e644",
+        "S-1798797961332-23f147ec"
+      ],
+      "assignment": "A-506cc6a1adbd2626e1c4bff4",
+      "contract": "sha256:85249f81d6ae6937eb8d636e62df01962970331c2205b1a9e9b6fb1dcd95077d",
+      "registration": "issued.json",
+      "source": "inputs.json",
+      "scope": "docs/reports/b6-binary-retest.md"
+    }
+  ],
+  "kind": "仅规划及登记。登记提交通过 git log --diff-filter=A -- 本增量文件追溯，未执行产品步骤。"
+}

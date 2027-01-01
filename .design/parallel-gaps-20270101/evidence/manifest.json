@@ -1,0 +1,22 @@
+{
+  "design": "1f09b2b24f6dbb0ef9c1f2a5864f8edc19cb83a5",
+  "sha256": {
+    "ac-map.md": "2e4d8623fe66f0b82d874c5b6964f0b7870dd2dc60fb6a58eed8604ac71014b5",
+    "contracts.json": "a99c0aacbf56cd2769c46c75570c66ee7ae919641a0c164996b6c73f08046c6d",
+    "contracts.md": "3be012b4299accc0a27405e62c1efee4856991ee43aac4ae4429672c46bf746a",
+    "dedup.json": "d9de813d88963f52e158b06a5500413e1abcf42100da8cc270534a52e5f5a8e9",
+    "flowchart.md": "e879c73e6822d8cde4446d945e3f867cdc1c322043776e8e54b5e7c6886be1ab",
+    "inputs.json": "15f20353fbb3f4b93d0d7d400c4c899a23eb30c205a3648a553a73dc2103ff38",
+    "issued.json": "fc2b36c5d7f5cbb8f97a94803b1d8296b5491e5e3ad7565691dcad0b872297b3",
+    "mindmap.md": "823feb1785e5f9703fc0734d44e235566bf95458d769492ef67f68daa0e67b12",
+    "requirements-brief.md": "c7b1c22d5ba891da94a4dfb9eb7566f686c44197b14854167ce297b43ed96ce8",
+    "sequence.md": "96bc4a8dc19e14c4002c8736b519f1c7d29557dbb3dca111366100cc99cb5b60",
+    "symbol-anchor.md": "a0a9d3af3859fed391e1c21140e61d35c5d71abecf78b3c2a4a3cae068977ab2",
+    "task-map.md": "c6c60d49e9736249c8b963d77c89edd4a9d46283b883e4a2de49e1798fe24fec",
+    "test-plan.md": "d50fccc2278e68238e9ae27e477197e6702460f8440b9dcb3d48959e91d445cb",
+    "evidence/ledger-delta.json": "dfe8bae790e68319c496a9cbe16189aa34dd18b11ba1073af1970bf96a566f1f",
+    "evidence/role-contracts.json": "804d8f6bafad9ca2458b9b7e9bc33927de63e3234c432a88932c75c926f099b9",
+    "evidence/symbols.json": "c40eb1b6a67515fe7fb04ebbbe2f63f96aff4e64dd2adac3561233dca8c287db"
+  },
+  "scope": "本清单自身由登记提交固定，外部输入只读引用 inputs.json。"
+}
