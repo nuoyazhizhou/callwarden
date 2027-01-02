@@ -1,0 +1,162 @@
+{
+  "task_id": "T-1798817233287-3df94e58",
+  "status": "in_progress",
+  "lifecycle_status": "in_progress",
+  "workflow_status": "execution_in_progress",
+  "current_role": "executor",
+  "next_role": null,
+  "next_action": "wait_for_current_lease",
+  "review": {
+    "state": "not_in_review"
+  },
+  "blocking_reasons": [
+    "task 存在 active 未过期 lease（持有角色 executor），等待其释放"
+  ],
+  "decision": "WAITING",
+  "action": "WAIT",
+  "required_role": "executor",
+  "step_id": "S-1798817233349-41ab12c0",
+  "identity_policy": "legacy_identity_v1",
+  "identity_policy_status": "declared",
+  "blocking_conditions": [
+    "task 存在 active 未过期 lease（持有角色 executor），等待其释放"
+  ],
+  "governance": {
+    "task_id": "T-1798817233287-3df94e58",
+    "lifecycle_status": "in_progress",
+    "workflow_status": "execution_in_progress",
+    "current_role": "executor",
+    "next_role": null,
+    "next_action": "wait_for_current_lease",
+    "review": {
+      "state": "not_in_review"
+    },
+    "decision": "WAITING",
+    "action": "WAIT",
+    "required_role": "executor",
+    "step_id": "S-1798817233349-41ab12c0",
+    "task_contract": {
+      "id": "TC-T-1798817233287-3df94e58",
+      "revision": 1,
+      "hash": "sha256:5bef31fda2e007120ba446e2e21da93f194ce45967860dcfbfd7cee283ffcc2a"
+    },
+    "role_contract": {
+      "id": "rcl-T-1798817233287-3df94e58-executor",
+      "revision_id": "rcr-T-1798817233287-3df94e58-executor-r1",
+      "revision": 1,
+      "hash": "sha256:e438cfdd08ac14866f409e71685743dc03e04603df01718c86b8fed0d5a6b5a1",
+      "canonicalization_version": "role-contract-c14n/v1",
+      "canonicalization_rules_hash": "sha256:59ad755be8740794624c927294f95515d2b17790ffc21b58f6d9cf7155ff188d",
+      "skill_id": "none",
+      "skill_version": "",
+      "prompt_template_id": "cw.aprime.executor.startup.v5",
+      "handoff_to": "reviewer"
+    },
+    "authorization": {
+      "acting_role": "executor",
+      "lease_role": "implementer",
+      "lease_required": false,
+      "fencing_required": false,
+      "different_agent_instance_from": [],
+      "different_session_from": []
+    },
+    "allowed_paths": [
+      "task-card scoped paths only"
+    ],
+    "forbidden_paths": [
+      "task.apply; task.close; task.supersede; out-of-scope production/schema changes"
+    ],
+    "eligibility": {
+      "verdict": "not_evaluated",
+      "evidence_gate": "not_evaluated",
+      "snapshot": "not_evaluated",
+      "mutation_recheck_required": true
+    },
+    "blocking_conditions": [
+      "task 存在 active 未过期 lease（持有角色 executor），等待其释放"
+    ],
+    "blocking_reasons": [
+      "task 存在 active 未过期 lease（持有角色 executor），等待其释放"
+    ],
+    "prerequisites": [],
+    "revision_hint": null,
+    "routing": {
+      "origin_kind": "system_evaluator",
+      "next_role": null,
+      "next_action": "wait_for_current_lease",
+      "reason": [
+        "当前 lease 未过期，持有角色 executor（不泄露 token）"
+      ]
+    },
+    "next_session": null,
+    "source": {
+      "task_status": "in_progress",
+      "task_contract_hash": "sha256:5bef31fda2e007120ba446e2e21da93f194ce45967860dcfbfd7cee283ffcc2a",
+      "role_contract_hash": "sha256:e438cfdd08ac14866f409e71685743dc03e04603df01718c86b8fed0d5a6b5a1",
+      "evaluated_at": "1798857975.424776"
+    },
+    "inbound_handoff": {
+      "diagnosis": "no_handoff"
+    },
+    "work_order": {
+      "objective": "audit",
+      "task_title": ".github/workflows/release.yml:release 扩展 daemon 三平台资产分发渠道（跨仓卡）",
+      "allowed_paths": [
+        "task-card scoped paths only"
+      ],
+      "excluded_paths": [
+        "task.apply; task.close; task.supersede; out-of-scope production/schema changes"
+      ],
+      "acceptance_checks": [
+        "one tool/CLI link; tests; evidence manifest/hash; executor_ready_for_review"
+      ],
+      "required_evidence": [
+        "implementation plan; test output; negative test; daemon round-trip evidence"
+      ],
+      "commands": [
+        "task.next_action; task.claim; task.report; task.handoff"
+      ],
+      "prior_attempts": [],
+      "prior_handoffs": []
+    },
+    "identity_policy": "legacy_identity_v1",
+    "identity_policy_status": "declared"
+  },
+  "task_contract": {
+    "contract_id": "TC-T-1798817233287-3df94e58",
+    "revision": 1,
+    "hash": "sha256:5bef31fda2e007120ba446e2e21da93f194ce45967860dcfbfd7cee283ffcc2a",
+    "normalization_version": "verdict-normalization/v1",
+    "normalization_rules_hash": "sha256:b41cbdb3f2882b3efc0fbbbddfb4fd5b40e23549cdbeb49af2dec798184b0e8d",
+    "created_by": "S-1-5-21-1583625257-826939952-3615027596-1001",
+    "created_at": 1798817233.6507933
+  },
+  "current_step": {
+    "step_id": "S-1798817233349-41ab12c0",
+    "action": "audit",
+    "target_file": ".github/workflows/release.yml"
+  },
+  "reviewer_role_contract": {
+    "contract_id": "RC-T-1798817233287-3df94e58-reviewer-1",
+    "revision": 1,
+    "prompt_template_id": "cw.aprime.reviewer.startup.v5",
+    "prompt_hash": "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3",
+    "independence": "required",
+    "role_contract_hash": "sha256:b1a1a191dafd68e79a0af4c48b7c326ec393a124135d51f508bdbddaef29a746",
+    "role_contract_revision": 1,
+    "role_contract_revision_id": "rcr-T-1798817233287-3df94e58-reviewer-r1",
+    "role_contract_lineage_id": "rcl-T-1798817233287-3df94e58-reviewer"
+  },
+  "normalization_rules": {
+    "rule_set_id": "verdict-normalization/v1",
+    "version": "verdict-normalization/v1",
+    "rules_hash": "sha256:b41cbdb3f2882b3efc0fbbbddfb4fd5b40e23549cdbeb49af2dec798184b0e8d",
+    "created_at": "2026-08-20T06:03:29.856Z",
+    "revoked": false
+  },
+  "verdicts": [],
+  "review_input_snapshot": {
+    "diagnosis": "no_snapshot"
+  },
+  "lease_raw_token_omitted": true
+}

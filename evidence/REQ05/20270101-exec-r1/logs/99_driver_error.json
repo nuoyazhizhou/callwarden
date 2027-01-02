@@ -1,0 +1,5 @@
+{
+  "type": "TypeError",
+  "message": "can only concatenate str (not \"list\") to str",
+  "generated_at_utc": "2027-01-02T02:46:27.740195+00:00"
+}

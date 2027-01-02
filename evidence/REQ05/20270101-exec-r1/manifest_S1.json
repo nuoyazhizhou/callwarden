@@ -1,0 +1,221 @@
+{
+  "schema": "cw-req05-exec-r1-manifest/v1",
+  "dispatch_id": "D-REQ05-3DF94E58-EXEC-002",
+  "task_id": "T-1798817233287-3df94e58",
+  "generated_at_utc": "2027-01-02T02:46:14.422353+00:00",
+  "identity": {
+    "agent_id": "dsh-req05-exec-3df94e58-r2",
+    "agent_instance_id": "dsh-req05-exec-3df94e58-r2-inst-20270101",
+    "session_id": "sess-dsh-req05-exec-3df94e58-r2-f579a843afc94234",
+    "model_id": "Tencent-Hunyuan-Hy",
+    "role": "executor"
+  },
+  "lease": {
+    "lease_id": "L-358e20905475de5d",
+    "fencing_counter": 3,
+    "scope": "implementer",
+    "raw_token_in_evidence": false
+  },
+  "authority": {
+    "workspace_id": 1,
+    "workspace_instance_id": "4baea3ff12c2ea5c",
+    "task_contract": {
+      "id": "TC-T-1798817233287-3df94e58",
+      "revision": 1,
+      "hash": "sha256:5bef31fda2e007120ba446e2e21da93f194ce45967860dcfbfd7cee283ffcc2a"
+    },
+    "role_contract": {
+      "revision_id": "rcr-T-1798817233287-3df94e58-executor-r1",
+      "hash": "sha256:e438cfdd08ac14866f409e71685743dc03e04603df01718c86b8fed0d5a6b5a1"
+    },
+    "contract_claim": {
+      "skill_id": "none",
+      "skill_version": "",
+      "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed"
+    },
+    "identity_policy": "legacy_identity_v1"
+  },
+  "files": [
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/00_preflight_projection.json",
+      "sha256": "c50b3cf877907f10da1a81b8bf920bbb7fa591b479fce9bc637042e7f5a90937",
+      "bytes": 5807
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/00_prompt_contract.json",
+      "sha256": "75c2f8398750adfe101ee15f1a66e03c4a93723ee66317b918d7fbaedea7fddb",
+      "bytes": 799
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/01_register_receipt.json",
+      "sha256": "d677d0d0023065cbd4e3499426fd701ccda96b3a11f2d38c76cde7f3d95c4465",
+      "bytes": 274
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/02_lease_acquire_redacted.json",
+      "sha256": "ff77e952cf4e00f7ec84e3164cd0aff044a966331d40789a61fd37c4959862b6",
+      "bytes": 305
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2a/95_projection_final.json",
+      "sha256": "26d9fb02df6709cff60819d5e4a8bf0bd6b35d5c4fb0fbdcaac02ec9d7ee72ce",
+      "bytes": 4061
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2a/99_driver_error.json",
+      "sha256": "7a565ed6408051d6cb3da3ea2ab0cb319b44505ff9b72621c21c644311840930",
+      "bytes": 137
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2a/99_driver_receipt.json",
+      "sha256": "2abda9f517abe60139ee0a650aaa3ddfb2fb22ee4a8546dff9f49a24eff34db9",
+      "bytes": 900
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2b/95_projection_final.json",
+      "sha256": "51ae4f2b278cedca819c36105601d332d907c9d2e260ddf0e80544f563bfaed4",
+      "bytes": 4061
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2b/99_driver_error.json",
+      "sha256": "ffe33cd7143e5889162738c50522ebacd0f9367bf8700b441a2f68fe57feca8a",
+      "bytes": 527
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2b/99_driver_receipt.json",
+      "sha256": "47254a49ea557907c75e87bba627d11dca34c8fd1de5bcc6dcc37e1fc8942e4a",
+      "bytes": 2507
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2c/00_preflight_projection.json",
+      "sha256": "77f277f1968904cf7caa84ceb30f2f0a2e4a3114749bff4e7afea3bc4e0e4a30",
+      "bytes": 5807
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2c/00_prompt_contract.json",
+      "sha256": "75c2f8398750adfe101ee15f1a66e03c4a93723ee66317b918d7fbaedea7fddb",
+      "bytes": 799
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2c/01_register_receipt.json",
+      "sha256": "90d0e0586fae0fc51eb9105bef8178c5b54fa83f0e0d5cd34d375e424023ae45",
+      "bytes": 274
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2c/02_lease_acquire_redacted.json",
+      "sha256": "a0a769be2b0f59133ba4d7b8bc479a1d9e68dcc8d37b870acea8d615261cefb6",
+      "bytes": 305
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2c/92_lease_release_redacted.json",
+      "sha256": "6d02f39b7cdcd1a6496bd72cf85e5deaa73787052ea67252c27670872ac952e0",
+      "bytes": 246
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2c/93_lease_release_error.json",
+      "sha256": "7cc9b6b962e757b40254a54b0ec8f32c761148a4579fd6bc6e80ad912586449f",
+      "bytes": 183
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2c/95_projection_final.json",
+      "sha256": "3f4c83384150aa7dd9eb7c9234db86d599a8f86fb5b4fb6b7a64facba5b119c9",
+      "bytes": 4076
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2c/99_driver_error.json",
+      "sha256": "085908889f58411b38031bedebbaf0950a3052c4a108edb209336498c1a26412",
+      "bytes": 130
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2c/99_driver_receipt.json",
+      "sha256": "7e1098c445784e3827cbef5ed60714de76b1e0135452806f39f3a5be7c675438",
+      "bytes": 1844
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/payload_probe/.github/workflows/release.yml",
+      "sha256": "28b57bf8be9867ffcf22e62b0b7d710a5515721f69f564c63ee99895f1fafc9b",
+      "bytes": 14454
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/projection_pre_S-1798817233349-41ab12c0.json",
+      "sha256": "8af59755eb284e9f5a084664515822b4b5b2f7c3a67d973cc9fbd74682ade2ca",
+      "bytes": 6016
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/S1_claim_receipt.json",
+      "sha256": "4f332b96923e3f6aac8f5a628d52e04fd2d902521906f08bf5deeab16b592c11",
+      "bytes": 2880
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/scripts/__pycache__/req05_driver_r2b.cpython-314.pyc",
+      "sha256": "9736b816c2bf1a807c41d47a0ea5233f3f4eaef3a7328a723b687a26986a5d66",
+      "bytes": 46403
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/scripts/__pycache__/req05_driver_r2c.cpython-314.pyc",
+      "sha256": "910497b7d3e27faf23e5d97842edfe05f7c65d098a9dd1f59a44fc55ae884ebc",
+      "bytes": 46478
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/scripts/__pycache__/req05_driver_r2d.cpython-314.pyc",
+      "sha256": "a35315245eea0ace04e110d343ae0044157fa930f8b6a5dc3990b19da12d28da",
+      "bytes": 47048
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/scripts/__pycache__/s2_payloads.cpython-314.pyc",
+      "sha256": "11d2fe305f7738618c17b0515235a6c4c264b5cca0c58f91377dd2f90adbbcec",
+      "bytes": 14912
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/scripts/payload_probe.py",
+      "sha256": "0fca2379306690680916fe694de3760c095d3a3598ec41e6ed62c7b48c09bba6",
+      "bytes": 1374
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/scripts/req05_driver.py",
+      "sha256": "7416d2fcd76494f0cf8924950dc3c8a391e99524eed7a3c7937f616e93170c26",
+      "bytes": 31930
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/scripts/req05_driver_r2b.py",
+      "sha256": "929997379456a21d2bb431ee55d58a20a876a789fd0ccfa9d981806df79dbd86",
+      "bytes": 31956
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/scripts/req05_driver_r2c.py",
+      "sha256": "d23ace02ecf1433c7c709edb383fac54e9c61e0e57697c9eed702dbdf39d4267",
+      "bytes": 32069
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/scripts/req05_driver_r2d.py",
+      "sha256": "000ca5f9b96fe2ba67eb3dac5bbf2c0dd0ce8626a76276a4d14bf66c8a1e2082",
+      "bytes": 32367
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/scripts/s1_audit.py",
+      "sha256": "aea5060935cfb523b546b4723dde6987e1dbc4ba3e5a9687498f392bc8481dbc",
+      "bytes": 10701
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/scripts/s2_payloads.py",
+      "sha256": "ea6d06c4be6b02b0aef466138b113f3e38ca41cc3ba92ee1b3dd684c590673ac",
+      "bytes": 13740
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/scripts/s2_validate.py",
+      "sha256": "9912a3c8b026287c9bd5d728e86ad95be726ebd6dedde9626b8b77f2eee83586",
+      "bytes": 13428
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/steps/S1-audit.md",
+      "sha256": "f3591fc3fea0f0462a82863e932524f7ab3cf5ce8bc1a30bfb77490c87335f0d",
+      "bytes": 9365
+    }
+  ],
+  "extra": {
+    "step": "S1",
+    "action": "audit",
+    "baseline": "555dd1daed04ce47016c28ef14fa450edbecebf2",
+    "audit_files": 12
+  }
+}

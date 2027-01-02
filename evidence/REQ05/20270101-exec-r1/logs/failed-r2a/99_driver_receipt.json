@@ -1,0 +1,30 @@
+{
+  "dispatch_id": "D-REQ05-3DF94E58-EXEC-002",
+  "task_id": "T-1798817233287-3df94e58",
+  "identity": {
+    "agent_id": "dsh-req05-exec-3df94e58-r2",
+    "agent_instance_id": "dsh-req05-exec-3df94e58-r2-inst-20270101",
+    "session_id": "sess-dsh-req05-exec-3df94e58-r2-599c4d5637cd413b",
+    "model_id": "Tencent-Hunyuan-Hy",
+    "role": "executor"
+  },
+  "status": "error",
+  "error": {
+    "type": "RuntimeError",
+    "message": "governance-projection rc=1: ",
+    "generated_at_utc": "2027-01-01T17:03:58.362498+00:00"
+  },
+  "projection_final": {
+    "lifecycle_status": "open",
+    "workflow_status": "queued",
+    "current_role": "executor",
+    "next_role": "executor",
+    "next_action": "claim_current_step",
+    "decision": "READY",
+    "action": "CLAIM",
+    "step_id": "S-1798817233349-41ab12c0",
+    "review": {
+      "state": "not_in_review"
+    }
+  }
+}

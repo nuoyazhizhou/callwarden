@@ -1,0 +1,483 @@
+{
+  "schema": "cw-req05-exec-r1-manifest/v1",
+  "dispatch_id": "D-REQ05-3DF94E58-EXEC-002",
+  "task_id": "T-1798817233287-3df94e58",
+  "generated_at_utc": "2027-01-02T02:51:15.013760+00:00",
+  "identity": {
+    "agent_id": "dsh-req05-exec-3df94e58-r2",
+    "agent_instance_id": "dsh-req05-exec-3df94e58-r2-inst-20270101",
+    "session_id": "sess-dsh-req05-exec-3df94e58-r2-f579a843afc94234",
+    "model_id": "Tencent-Hunyuan-Hy",
+    "role": "executor"
+  },
+  "lease": {
+    "lease_id": "L-d072a8712efe7175",
+    "fencing_counter": 4,
+    "scope": "implementer",
+    "raw_token_in_evidence": false
+  },
+  "authority": {
+    "workspace_id": 1,
+    "workspace_instance_id": "4baea3ff12c2ea5c",
+    "task_contract": {
+      "id": "TC-T-1798817233287-3df94e58",
+      "revision": 1,
+      "hash": "sha256:5bef31fda2e007120ba446e2e21da93f194ce45967860dcfbfd7cee283ffcc2a"
+    },
+    "role_contract": {
+      "revision_id": "rcr-T-1798817233287-3df94e58-executor-r1",
+      "hash": "sha256:e438cfdd08ac14866f409e71685743dc03e04603df01718c86b8fed0d5a6b5a1"
+    },
+    "contract_claim": {
+      "skill_id": "none",
+      "skill_version": "",
+      "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed"
+    },
+    "identity_policy": "legacy_identity_v1"
+  },
+  "files": [
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/00_preflight_projection.json",
+      "sha256": "c50b3cf877907f10da1a81b8bf920bbb7fa591b479fce9bc637042e7f5a90937",
+      "bytes": 5807
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/00_prompt_contract.json",
+      "sha256": "75c2f8398750adfe101ee15f1a66e03c4a93723ee66317b918d7fbaedea7fddb",
+      "bytes": 799
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/01_register_receipt.json",
+      "sha256": "d677d0d0023065cbd4e3499426fd701ccda96b3a11f2d38c76cde7f3d95c4465",
+      "bytes": 274
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/02_lease_acquire_redacted.json",
+      "sha256": "ff77e952cf4e00f7ec84e3164cd0aff044a966331d40789a61fd37c4959862b6",
+      "bytes": 305
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/92_lease_release_redacted.json",
+      "sha256": "fe512618611f3dca371a53ef049b41972295be6dc4b6770c31b1d179bf9502d8",
+      "bytes": 246
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/95_projection_final.json",
+      "sha256": "c4676106e639341e36fb2b638797948698495159a076a809a3956973cf4f37c8",
+      "bytes": 4245
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/99_driver_error.json",
+      "sha256": "d238df77a76cc858f28f34c82c422edd633ffa3352057e4ded60aee2f57a4bbe",
+      "bytes": 152
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/99_driver_receipt.json",
+      "sha256": "109be184e15a51e980a99e4cd252cbe2abb0498edc89594fe28846fda3deb3f0",
+      "bytes": 6799
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2a/95_projection_final.json",
+      "sha256": "26d9fb02df6709cff60819d5e4a8bf0bd6b35d5c4fb0fbdcaac02ec9d7ee72ce",
+      "bytes": 4061
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2a/99_driver_error.json",
+      "sha256": "7a565ed6408051d6cb3da3ea2ab0cb319b44505ff9b72621c21c644311840930",
+      "bytes": 137
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2a/99_driver_receipt.json",
+      "sha256": "2abda9f517abe60139ee0a650aaa3ddfb2fb22ee4a8546dff9f49a24eff34db9",
+      "bytes": 900
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2b/95_projection_final.json",
+      "sha256": "51ae4f2b278cedca819c36105601d332d907c9d2e260ddf0e80544f563bfaed4",
+      "bytes": 4061
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2b/99_driver_error.json",
+      "sha256": "ffe33cd7143e5889162738c50522ebacd0f9367bf8700b441a2f68fe57feca8a",
+      "bytes": 527
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2b/99_driver_receipt.json",
+      "sha256": "47254a49ea557907c75e87bba627d11dca34c8fd1de5bcc6dcc37e1fc8942e4a",
+      "bytes": 2507
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2c/00_preflight_projection.json",
+      "sha256": "77f277f1968904cf7caa84ceb30f2f0a2e4a3114749bff4e7afea3bc4e0e4a30",
+      "bytes": 5807
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2c/00_prompt_contract.json",
+      "sha256": "75c2f8398750adfe101ee15f1a66e03c4a93723ee66317b918d7fbaedea7fddb",
+      "bytes": 799
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2c/01_register_receipt.json",
+      "sha256": "90d0e0586fae0fc51eb9105bef8178c5b54fa83f0e0d5cd34d375e424023ae45",
+      "bytes": 274
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2c/02_lease_acquire_redacted.json",
+      "sha256": "a0a769be2b0f59133ba4d7b8bc479a1d9e68dcc8d37b870acea8d615261cefb6",
+      "bytes": 305
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2c/92_lease_release_redacted.json",
+      "sha256": "6d02f39b7cdcd1a6496bd72cf85e5deaa73787052ea67252c27670872ac952e0",
+      "bytes": 246
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2c/93_lease_release_error.json",
+      "sha256": "7cc9b6b962e757b40254a54b0ec8f32c761148a4579fd6bc6e80ad912586449f",
+      "bytes": 183
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2c/95_projection_final.json",
+      "sha256": "3f4c83384150aa7dd9eb7c9234db86d599a8f86fb5b4fb6b7a64facba5b119c9",
+      "bytes": 4076
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2c/99_driver_error.json",
+      "sha256": "085908889f58411b38031bedebbaf0950a3052c4a108edb209336498c1a26412",
+      "bytes": 130
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2c/99_driver_receipt.json",
+      "sha256": "7e1098c445784e3827cbef5ed60714de76b1e0135452806f39f3a5be7c675438",
+      "bytes": 1844
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2d/02_lease_acquire_redacted.json",
+      "sha256": "ff77e952cf4e00f7ec84e3164cd0aff044a966331d40789a61fd37c4959862b6",
+      "bytes": 305
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2d/92_lease_release_redacted.json",
+      "sha256": "fe512618611f3dca371a53ef049b41972295be6dc4b6770c31b1d179bf9502d8",
+      "bytes": 246
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2d/95_projection_final.json",
+      "sha256": "c4676106e639341e36fb2b638797948698495159a076a809a3956973cf4f37c8",
+      "bytes": 4245
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2d/99_driver_error.json",
+      "sha256": "d238df77a76cc858f28f34c82c422edd633ffa3352057e4ded60aee2f57a4bbe",
+      "bytes": 152
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/failed-r2d/99_driver_receipt.json",
+      "sha256": "109be184e15a51e980a99e4cd252cbe2abb0498edc89594fe28846fda3deb3f0",
+      "bytes": 6799
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/finish_00_prompt_contract.json",
+      "sha256": "75c2f8398750adfe101ee15f1a66e03c4a93723ee66317b918d7fbaedea7fddb",
+      "bytes": 799
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/finish_00_task_status_pre.json",
+      "sha256": "87c04a6e20d565adbf67b48765b39c0654a30b43856b08ee45472e2aa799e46a",
+      "bytes": 7481
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/finish_01_register_receipt.json",
+      "sha256": "d677d0d0023065cbd4e3499426fd701ccda96b3a11f2d38c76cde7f3d95c4465",
+      "bytes": 274
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/finish_02_lease_acquire_redacted.json",
+      "sha256": "3d7fb9b30a22a4bdbb86a691dd8c5e27982b2c355aff94bbe7e0d48bef81a7f9",
+      "bytes": 305
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/payload_probe/.github/workflows/release.yml",
+      "sha256": "28b57bf8be9867ffcf22e62b0b7d710a5515721f69f564c63ee99895f1fafc9b",
+      "bytes": 14454
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/projection_pre_S-1798817233349-41ab12c0.json",
+      "sha256": "ebd31b50b17dd17c6e6d221aeb5258d9376d9aefd6c73feff64e0481bf16cc17",
+      "bytes": 6044
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/projection_pre_S-1798817233351-41bdb254.json",
+      "sha256": "df5dd6c230ef12a22fd2e1fd09229baf0f5769a79b9b1d4a48e0657cda90f7f2",
+      "bytes": 6133
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/S1_claim_receipt.json",
+      "sha256": "4f332b96923e3f6aac8f5a628d52e04fd2d902521906f08bf5deeab16b592c11",
+      "bytes": 2880
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/S1_report_receipt.json",
+      "sha256": "7e5471dcd62b828a03e0e981cfb13c55417bc55444e5a51c8b6a912b99e0c585",
+      "bytes": 1139
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/S1_snapshot_publish.json",
+      "sha256": "5b51bf2f78724e4e826d3c147e9e95125cac4876afd66f4a8c6e413ac7792c1c",
+      "bytes": 163
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/s2-validation-console.log",
+      "sha256": "3a65213b9d4f6d7f9f5bc467752ad952a964a70e85d2fedb458467f4c4bdfc7e",
+      "bytes": 3691
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/s2-validation.json",
+      "sha256": "d2a6787f696fb11ecd78abe48786cf4d72818818cdf0d98ea2d65ab72dbd27aa",
+      "bytes": 4307
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/S2_claim_receipt.json",
+      "sha256": "aa2f6942ad4d975cdeb0395464180194a7ba84ff7735c86880b7eddc5c56f0b2",
+      "bytes": 2951
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/negative_checksum_mismatch/release-assets/cw-daemon-linux-amd64",
+      "sha256": "ce285225e183d0ca24434c4cab6a78699118b68e0763c60bd9e4a8110c59b707",
+      "bytes": 4113
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/negative_checksum_mismatch/release-assets/cw-daemon-linux-amd64.sha256",
+      "sha256": "64f2f0353d416bcd47cf906a6dc1113494c4e6e5ed11bffe47f854da8d6a7315",
+      "bytes": 89
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/negative_checksum_mismatch/release-assets/cw-daemon-linux-arm64",
+      "sha256": "4083956afefbe49543a5e3c2d3bfa11d1fb1090f13e548d04b2bc32cfd5f76bc",
+      "bytes": 4112
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/negative_checksum_mismatch/release-assets/cw-daemon-linux-arm64.sha256",
+      "sha256": "4a20e2eaaa8c820a4a446b939b22a5017070a3bbd9567b9918e798e6e4e299ce",
+      "bytes": 89
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/negative_checksum_mismatch/release-assets/cw-daemon-windows-amd64.exe",
+      "sha256": "92aa0f83915ccc575468b7af216084e70f9ccf802742bd66fb1d68348f1ab4f2",
+      "bytes": 15
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/negative_checksum_mismatch/release-assets/cw-daemon-windows-amd64.exe.sha256",
+      "sha256": "90d48979bb12ab6444e010cb7dfbcc51bf03468d04aa262f91cf190899f4e3a7",
+      "bytes": 95
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/negative_empty_asset/release-assets/cw-daemon-linux-amd64",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/negative_empty_asset/release-assets/cw-daemon-linux-amd64.sha256",
+      "sha256": "64f2f0353d416bcd47cf906a6dc1113494c4e6e5ed11bffe47f854da8d6a7315",
+      "bytes": 89
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/negative_empty_asset/release-assets/cw-daemon-linux-arm64",
+      "sha256": "4083956afefbe49543a5e3c2d3bfa11d1fb1090f13e548d04b2bc32cfd5f76bc",
+      "bytes": 4112
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/negative_empty_asset/release-assets/cw-daemon-linux-arm64.sha256",
+      "sha256": "4a20e2eaaa8c820a4a446b939b22a5017070a3bbd9567b9918e798e6e4e299ce",
+      "bytes": 89
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/negative_empty_asset/release-assets/cw-daemon-windows-amd64.exe",
+      "sha256": "84e91ac6c79b39c9c085bd98f836cbeecaddee7650630b4e6d81c2426280cfec",
+      "bytes": 4110
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/negative_empty_asset/release-assets/cw-daemon-windows-amd64.exe.sha256",
+      "sha256": "90d48979bb12ab6444e010cb7dfbcc51bf03468d04aa262f91cf190899f4e3a7",
+      "bytes": 95
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/negative_missing_asset/release-assets/cw-daemon-linux-amd64",
+      "sha256": "ce285225e183d0ca24434c4cab6a78699118b68e0763c60bd9e4a8110c59b707",
+      "bytes": 4113
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/negative_missing_asset/release-assets/cw-daemon-linux-amd64.sha256",
+      "sha256": "64f2f0353d416bcd47cf906a6dc1113494c4e6e5ed11bffe47f854da8d6a7315",
+      "bytes": 89
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/negative_missing_asset/release-assets/cw-daemon-windows-amd64.exe",
+      "sha256": "84e91ac6c79b39c9c085bd98f836cbeecaddee7650630b4e6d81c2426280cfec",
+      "bytes": 4110
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/negative_missing_asset/release-assets/cw-daemon-windows-amd64.exe.sha256",
+      "sha256": "90d48979bb12ab6444e010cb7dfbcc51bf03468d04aa262f91cf190899f4e3a7",
+      "bytes": 95
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/placement/placed/cw-daemon.exe",
+      "sha256": "33432af6c6eeb75ab8e97173e233f0a0a55a8e384ba60641bf3fce28efa6002e",
+      "bytes": 65536
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/placement/release-assets/cw-daemon-linux-amd64",
+      "sha256": "ce285225e183d0ca24434c4cab6a78699118b68e0763c60bd9e4a8110c59b707",
+      "bytes": 4113
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/placement/release-assets/cw-daemon-linux-amd64.sha256",
+      "sha256": "64f2f0353d416bcd47cf906a6dc1113494c4e6e5ed11bffe47f854da8d6a7315",
+      "bytes": 89
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/placement/release-assets/cw-daemon-linux-arm64",
+      "sha256": "4083956afefbe49543a5e3c2d3bfa11d1fb1090f13e548d04b2bc32cfd5f76bc",
+      "bytes": 4112
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/placement/release-assets/cw-daemon-linux-arm64.sha256",
+      "sha256": "4a20e2eaaa8c820a4a446b939b22a5017070a3bbd9567b9918e798e6e4e299ce",
+      "bytes": 89
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/placement/release-assets/cw-daemon-windows-amd64.exe",
+      "sha256": "33432af6c6eeb75ab8e97173e233f0a0a55a8e384ba60641bf3fce28efa6002e",
+      "bytes": 65536
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/placement/release-assets/cw-daemon-windows-amd64.exe.sha256",
+      "sha256": "77f8ab2a43527acdea0b987822c8a7cef50e12a4494adc609f84b0d01437ce91",
+      "bytes": 95
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/placement/release-assets/SHA-256SUMS",
+      "sha256": "b11b0f018fe58e24dc1cb1bdca4d3e03d81c80b1c6a2a1f64751771faa45118f",
+      "bytes": 273
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/positive/release-assets/cw-daemon-linux-amd64",
+      "sha256": "ce285225e183d0ca24434c4cab6a78699118b68e0763c60bd9e4a8110c59b707",
+      "bytes": 4113
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/positive/release-assets/cw-daemon-linux-amd64.sha256",
+      "sha256": "64f2f0353d416bcd47cf906a6dc1113494c4e6e5ed11bffe47f854da8d6a7315",
+      "bytes": 89
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/positive/release-assets/cw-daemon-linux-arm64",
+      "sha256": "4083956afefbe49543a5e3c2d3bfa11d1fb1090f13e548d04b2bc32cfd5f76bc",
+      "bytes": 4112
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/positive/release-assets/cw-daemon-linux-arm64.sha256",
+      "sha256": "4a20e2eaaa8c820a4a446b939b22a5017070a3bbd9567b9918e798e6e4e299ce",
+      "bytes": 89
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/positive/release-assets/cw-daemon-windows-amd64.exe",
+      "sha256": "84e91ac6c79b39c9c085bd98f836cbeecaddee7650630b4e6d81c2426280cfec",
+      "bytes": 4110
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/positive/release-assets/cw-daemon-windows-amd64.exe.sha256",
+      "sha256": "90d48979bb12ab6444e010cb7dfbcc51bf03468d04aa262f91cf190899f4e3a7",
+      "bytes": 95
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/logs/sim-release/positive/release-assets/SHA-256SUMS",
+      "sha256": "94c1040e13a1d48c859502108b9543c7330ae40a7d89fd396b715c658cb1bf55",
+      "bytes": 273
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/manifest_S1.json",
+      "sha256": "578729ca64199dd273df87b55dd37c003a628dfc10b2845127c5cfa237d49385",
+      "bytes": 8769
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/scripts/extracted_verify_daemon_assets.py",
+      "sha256": "10d411ab1c581381b3ccf97894987b0fd4bcf3a53e24afb60739e445829e6372",
+      "bytes": 1204
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/scripts/payload_probe.py",
+      "sha256": "0fca2379306690680916fe694de3760c095d3a3598ec41e6ed62c7b48c09bba6",
+      "bytes": 1374
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/scripts/req05_driver.py",
+      "sha256": "7416d2fcd76494f0cf8924950dc3c8a391e99524eed7a3c7937f616e93170c26",
+      "bytes": 31930
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/scripts/req05_driver_r2b.py",
+      "sha256": "929997379456a21d2bb431ee55d58a20a876a789fd0ccfa9d981806df79dbd86",
+      "bytes": 31956
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/scripts/req05_driver_r2c.py",
+      "sha256": "d23ace02ecf1433c7c709edb383fac54e9c61e0e57697c9eed702dbdf39d4267",
+      "bytes": 32069
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/scripts/req05_driver_r2d.py",
+      "sha256": "000ca5f9b96fe2ba67eb3dac5bbf2c0dd0ce8626a76276a4d14bf66c8a1e2082",
+      "bytes": 32367
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/scripts/req05_s2_finish_driver.py",
+      "sha256": "b1bc30cf4653dedabc0e70a105a4d75677315ad6bd4f67e317bcc9131cdb1ef9",
+      "bytes": 25497
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/scripts/s1_audit.py",
+      "sha256": "aea5060935cfb523b546b4723dde6987e1dbc4ba3e5a9687498f392bc8481dbc",
+      "bytes": 10701
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/scripts/s2_payloads.py",
+      "sha256": "ea6d06c4be6b02b0aef466138b113f3e38ca41cc3ba92ee1b3dd684c590673ac",
+      "bytes": 13740
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/scripts/s2_validate.py",
+      "sha256": "9912a3c8b026287c9bd5d728e86ad95be726ebd6dedde9626b8b77f2eee83586",
+      "bytes": 13428
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/steps/REQ05-scope-conflict-finding.json",
+      "sha256": "d8be75ca81713b5571cce1c6ed50d6bdc66fc519fc6031be208c5ba733efd2da",
+      "bytes": 1516
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/steps/S1-audit.md",
+      "sha256": "f3591fc3fea0f0462a82863e932524f7ab3cf5ce8bc1a30bfb77490c87335f0d",
+      "bytes": 9365
+    },
+    {
+      "path": "evidence/REQ05/20270101-exec-r1/steps/S2-implement.md",
+      "sha256": "fcf91cca4dda73937d5a384db31a47967d46eac9237c8600f046a0f39bad7dd9",
+      "bytes": 4085
+    }
+  ],
+  "extra": {
+    "step": "S2",
+    "action": "implement",
+    "release_yml_sha256": "28b57bf8be9867ffcf22e62b0b7d710a5515721f69f564c63ee99895f1fafc9b",
+    "doc_sha256": "39e455e9bfc7b3772dcb13c1e4955cf3c6b7389dc9eb6b8c7bc4908439306ee1",
+    "validation_scope": "local YAML structure + exact inline script positive/negative dry-run + simulated placement + real cw daemon ping against already-running local daemon; remote GitHub Actions CI NOT triggered",
+    "blocking_finding": {
+      "id": "REQ05-SCOPE-MACOS-81852A62",
+      "owner_route": "planner",
+      "blocking": true,
+      "sha256": "d8be75ca81713b5571cce1c6ed50d6bdc66fc519fc6031be208c5ba733efd2da"
+    }
+  }
+}

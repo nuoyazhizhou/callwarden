@@ -94,6 +94,66 @@ jobs:
           name: wheels-${{ matrix.os }}
           path: dist/*
 
+  # 受支持平台 daemon 二进制资产（REQ-05 / AC-05）。
+  # macOS 已按 81852a62 收口：.github/workflows/ci.yml 的 no-macos-artifacts-guard
+  # 禁止本目录出现 macOS runner，故不设 macOS 矩阵；替代渠道声明见
+  # docs/daemon-release-assets.md 与 docs/testing/ci_malformed_bisect_evidence.md 十三/十四节。
+  build-daemon-assets:
+    name: Build daemon asset on ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows-amd64
+            asset: cw-daemon-windows-amd64.exe
+          - os: ubuntu-latest
+            platform: linux-amd64
+            asset: cw-daemon-linux-amd64
+          - os: ubuntu-24.04-arm
+            platform: linux-arm64
+            asset: cw-daemon-linux-arm64
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+        with:
+          python-version: '3.11'
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec  # stable
+
+      - name: Build Rust daemon binary
+        # 复用统一构建入口（darwin 上 fail-closed，勿改为直接 cargo 绕过收口）。
+        shell: bash
+        run: |
+          set -euo pipefail
+          python release/build.py --rust
+          src="rust_ext/target/release/cw-daemon"
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            src="rust_ext/target/release/cw-daemon.exe"
+          fi
+          mkdir -p release-assets
+          cp "$src" "release-assets/${{ matrix.asset }}"
+          test -s "release-assets/${{ matrix.asset }}"
+          ls -l "release-assets/${{ matrix.asset }}"
+
+      - name: Generate per-asset SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release-assets
+          sha256sum "${{ matrix.asset }}" > "${{ matrix.asset }}.sha256"
+          cat "${{ matrix.asset }}.sha256"
+
+      - name: Upload daemon asset
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: daemon-${{ matrix.platform }}
+          path: release-assets/*
+
   publish-pypi:
     name: Publish wheels to PyPI
     runs-on: ubuntu-latest
@@ -219,7 +279,9 @@ jobs:
   github-release:
     name: Create GitHub Release
     runs-on: ubuntu-latest
-    needs: [publish-pypi, build-npm]
+    needs: [publish-pypi, build-npm, build-daemon-assets]
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
 
@@ -230,28 +292,96 @@ jobs:
           path: dist/
           merge-multiple: true
 
+      - name: Download daemon assets
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
+        with:
+          pattern: daemon-*
+          path: release-assets/
+          merge-multiple: true
+
+      - name: Verify daemon assets and write SHA-256SUMS
+        # fail-closed：缺任一受支持平台资产、空文件或 sha256 不匹配即中止发布。
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib, sys
+          from pathlib import Path
+
+          required = (
+              "cw-daemon-windows-amd64.exe",
+              "cw-daemon-linux-amd64",
+              "cw-daemon-linux-arm64",
+          )
+          base = Path("release-assets")
+          errors = []
+          sums = []
+          for name in required:
+              asset = base / name
+              sidecar = base / (name + ".sha256")
+              if not asset.is_file() or asset.stat().st_size == 0:
+                  errors.append(f"missing or empty asset: {asset}")
+                  continue
+              if not sidecar.is_file():
+                  errors.append(f"missing sidecar: {sidecar}")
+                  continue
+              actual = hashlib.sha256(asset.read_bytes()).hexdigest()
+              parts = sidecar.read_text(encoding="utf-8").strip().split()
+              expected = parts[0] if parts else ""
+              if len(parts) < 2 or parts[-1].split("/")[-1] != name or expected.lower() != actual:
+                  errors.append(f"checksum mismatch for {name}: sidecar={expected} actual={actual}")
+                  continue
+              sums.append(f"{actual}  {name}")
+              print(f"OK {name} {actual}")
+          if errors:
+              for e in errors:
+                  print("::error::" + e, file=sys.stderr)
+              sys.exit(1)
+          (base / "SHA-256SUMS").write_text("\n".join(sums) + "\n", encoding="utf-8")
+          print("Wrote release-assets/SHA-256SUMS")
+          PY
+          (cd release-assets && sha256sum -c SHA-256SUMS --status)
+          echo "SHA-256SUMS verified"
+
       - name: Create Release
         if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65  # v2
         with:
           files: |
             dist/*
+            release-assets/cw-daemon-windows-amd64.exe
+            release-assets/cw-daemon-windows-amd64.exe.sha256
+            release-assets/cw-daemon-linux-amd64
+            release-assets/cw-daemon-linux-amd64.sha256
+            release-assets/cw-daemon-linux-arm64
+            release-assets/cw-daemon-linux-arm64.sha256
+            release-assets/SHA-256SUMS
           generate_release_notes: true
           body: |
             ## Call Warden ${{ github.ref_name }}
-            
+
             ### 安装方式
-            
+
             #### pip
             ```bash
             pip install callwarden
             ```
-            
+
             #### npm
             ```bash
             npm install -g callwarden
             ```
-            
+
+            #### Rust daemon 二进制资产（受支持平台）
+            Windows (x64): `cw-daemon-windows-amd64.exe`
+            Linux (x86_64): `cw-daemon-linux-amd64`
+            Linux (arm64): `cw-daemon-linux-arm64`
+            校验清单：`SHA-256SUMS`（以及每个资产的 `.sha256` 旁车文件）。
+            下载 → 校验 sha256 → 放置到 `~/.callwarden/runtime/current/` 或 PATH → `cw daemon ping` 验证；
+            详见 `docs/daemon-release-assets.md`。
+            macOS 发布物已按 2026-10-23 产品裁决收口（commit 81852a62），本 release 不含 macOS daemon 资产；
+            替代渠道与待裁决事项见 `docs/daemon-release-assets.md`。
+
             ### 使用方式
             ```bash
             cw refresh --all

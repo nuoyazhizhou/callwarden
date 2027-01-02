@@ -1,0 +1,48 @@
+{
+  "dispatch_id": "D-REQ05-3DF94E58-EXEC-002",
+  "task_id": "T-1798817233287-3df94e58",
+  "identity": {
+    "agent_id": "dsh-req05-exec-3df94e58-r2",
+    "agent_instance_id": "dsh-req05-exec-3df94e58-r2-inst-20270101",
+    "session_id": "sess-dsh-req05-exec-3df94e58-r2-4587a38670064524",
+    "model_id": "Tencent-Hunyuan-Hy",
+    "role": "executor"
+  },
+  "prompt_bundle_contract": {
+    "task_contract_id": "TC-T-1798817233287-3df94e58",
+    "task_contract_revision": 1,
+    "task_contract_hash": "sha256:5bef31fda2e007120ba446e2e21da93f194ce45967860dcfbfd7cee283ffcc2a",
+    "role_contract_revision_id": "rcr-T-1798817233287-3df94e58-executor-r1",
+    "role_contract_hash": "sha256:e438cfdd08ac14866f409e71685743dc03e04603df01718c86b8fed0d5a6b5a1",
+    "role_contract_prompt_template_id": "cw.aprime.executor.startup.v5",
+    "role_contract_prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+    "identity_policy_status": "resolved"
+  },
+  "register": {
+    "agent_id": "dsh-req05-exec-3df94e58-r2",
+    "agent_instance_id": "dsh-req05-exec-3df94e58-r2-inst-20270101",
+    "session_id": "sess-dsh-req05-exec-3df94e58-r2-4587a38670064524",
+    "model_id": "Tencent-Hunyuan-Hy",
+    "role": "executor",
+    "status": "registered"
+  },
+  "status": "error",
+  "error": {
+    "type": "AssertionError",
+    "message": "('WAITING', 'WAIT')",
+    "generated_at_utc": "2027-01-02T01:34:07.937731+00:00"
+  },
+  "projection_final": {
+    "lifecycle_status": "open",
+    "workflow_status": "execution_in_progress",
+    "current_role": "executor",
+    "next_role": null,
+    "next_action": "wait_for_current_lease",
+    "decision": "WAITING",
+    "action": "WAIT",
+    "step_id": "S-1798817233349-41ab12c0",
+    "review": {
+      "state": "not_in_review"
+    }
+  }
+}

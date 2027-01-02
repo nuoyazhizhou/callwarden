@@ -1,0 +1,33 @@
+{
+  "step_id": "S-1798817233349-41ab12c0",
+  "request_id": "req-req05-r2-T-1798817233287-3df94e58-S1-report",
+  "snapshot_id": "49e4fbefbe248568",
+  "evidence_path": "evidence/REQ05/20270101-exec-r1/manifest_S1.json",
+  "evidence_hash": "sha256:578729ca64199dd273df87b55dd37c003a628dfc10b2845127c5cfa237d49385",
+  "response": {
+    "task_id": "T-1798817233287-3df94e58",
+    "status": "in_progress",
+    "request_id": "req-req05-r2-T-1798817233287-3df94e58-S1-report",
+    "snapshot_id": "49e4fbefbe248568",
+    "step_id": "S-1798817233349-41ab12c0",
+    "change_ids": [],
+    "completed_assignment_ids": [
+      "A-1400f58463e75921746d418e"
+    ],
+    "assignment_id": "A-1f167a6bc858b94f6cd2b962",
+    "remediation_step_id": null
+  },
+  "projection_after_report": {
+    "lifecycle_status": "in_progress",
+    "workflow_status": "execution_in_progress",
+    "current_role": "executor",
+    "next_role": null,
+    "next_action": "wait_for_current_lease",
+    "decision": "WAITING",
+    "action": "WAIT",
+    "step_id": "S-1798817233351-41bdb254",
+    "review": {
+      "state": "not_in_review"
+    }
+  }
+}

@@ -1,0 +1,159 @@
+{
+  "task_id": "T-1798817233287-3df94e58",
+  "title": ".github/workflows/release.yml:release 扩展 daemon 三平台资产分发渠道（跨仓卡）",
+  "description": "REQ-05 | must\ncallwarden 仓工作面（跨仓独立卡）：现有 release.yml 仅 ubuntu/windows wheels；补 macOS 矩阵 + 三平台 daemon 二进制资产（含 sha256）+ 安装文档，与 REQ-02 launcher 下载引导对齐。\n来源：自 cw-alm 卡 T-1798774228813-7b922530 跨仓迁移（原卡 target_file 在 callwarden 仓但绑 cw-alm 工作区 → 已 superseded）。原 cw-alm 父卡 T-1798773814549-077cc78c 的跨仓子卡（跨工作区，无 parent 字段）。\n依据: requirements-brief.md F9 / AC-05。\nblocked-by: 无",
+  "parent_id": "",
+  "status": "in_progress",
+  "lifecycle_status": "in_progress",
+  "workflow_status": "execution_in_progress",
+  "review": {
+    "state": "not_in_review"
+  },
+  "blocking_reasons": [
+    "task 存在 active 未过期 lease（持有角色 executor），等待其释放"
+  ],
+  "prerequisites": [],
+  "governance": {
+    "task_id": "T-1798817233287-3df94e58",
+    "lifecycle_status": "in_progress",
+    "workflow_status": "execution_in_progress",
+    "current_role": "executor",
+    "next_role": null,
+    "next_action": "wait_for_current_lease",
+    "review": {
+      "state": "not_in_review"
+    },
+    "decision": "WAITING",
+    "action": "WAIT",
+    "required_role": "executor",
+    "step_id": "S-1798817233351-41bdb254",
+    "task_contract": {
+      "id": "TC-T-1798817233287-3df94e58",
+      "revision": 1,
+      "hash": "sha256:5bef31fda2e007120ba446e2e21da93f194ce45967860dcfbfd7cee283ffcc2a"
+    },
+    "role_contract": {
+      "id": "rcl-T-1798817233287-3df94e58-executor",
+      "revision_id": "rcr-T-1798817233287-3df94e58-executor-r1",
+      "revision": 1,
+      "hash": "sha256:e438cfdd08ac14866f409e71685743dc03e04603df01718c86b8fed0d5a6b5a1",
+      "canonicalization_version": "role-contract-c14n/v1",
+      "canonicalization_rules_hash": "sha256:59ad755be8740794624c927294f95515d2b17790ffc21b58f6d9cf7155ff188d",
+      "skill_id": "none",
+      "skill_version": "",
+      "prompt_template_id": "cw.aprime.executor.startup.v5",
+      "handoff_to": "reviewer"
+    },
+    "authorization": {
+      "acting_role": "executor",
+      "lease_role": "implementer",
+      "lease_required": false,
+      "fencing_required": false,
+      "different_agent_instance_from": [],
+      "different_session_from": []
+    },
+    "allowed_paths": [
+      "task-card scoped paths only"
+    ],
+    "forbidden_paths": [
+      "task.apply; task.close; task.supersede; out-of-scope production/schema changes"
+    ],
+    "eligibility": {
+      "verdict": "not_evaluated",
+      "evidence_gate": "not_evaluated",
+      "snapshot": "not_evaluated",
+      "mutation_recheck_required": true
+    },
+    "blocking_conditions": [
+      "task 存在 active 未过期 lease（持有角色 executor），等待其释放"
+    ],
+    "blocking_reasons": [
+      "task 存在 active 未过期 lease（持有角色 executor），等待其释放"
+    ],
+    "prerequisites": [],
+    "revision_hint": null,
+    "routing": {
+      "origin_kind": "system_evaluator",
+      "next_role": null,
+      "next_action": "wait_for_current_lease",
+      "reason": [
+        "当前 lease 未过期，持有角色 executor（不泄露 token）"
+      ]
+    },
+    "next_session": null,
+    "source": {
+      "task_status": "in_progress",
+      "task_contract_hash": "sha256:5bef31fda2e007120ba446e2e21da93f194ce45967860dcfbfd7cee283ffcc2a",
+      "role_contract_hash": "sha256:e438cfdd08ac14866f409e71685743dc03e04603df01718c86b8fed0d5a6b5a1",
+      "evaluated_at": "1798858271.404146"
+    },
+    "inbound_handoff": {
+      "diagnosis": "no_handoff"
+    },
+    "work_order": {
+      "objective": "implement",
+      "task_title": ".github/workflows/release.yml:release 扩展 daemon 三平台资产分发渠道（跨仓卡）",
+      "allowed_paths": [
+        "task-card scoped paths only"
+      ],
+      "excluded_paths": [
+        "task.apply; task.close; task.supersede; out-of-scope production/schema changes"
+      ],
+      "acceptance_checks": [
+        "one tool/CLI link; tests; evidence manifest/hash; executor_ready_for_review"
+      ],
+      "required_evidence": [
+        "implementation plan; test output; negative test; daemon round-trip evidence"
+      ],
+      "commands": [
+        "task.next_action; task.claim; task.report; task.handoff"
+      ],
+      "prior_attempts": [],
+      "prior_handoffs": []
+    },
+    "identity_policy": "legacy_identity_v1",
+    "identity_policy_status": "declared"
+  },
+  "steps": [
+    {
+      "step_id": "S-1798817233349-41ab12c0",
+      "step_index": 0,
+      "action": "audit",
+      "target_file": ".github/workflows/release.yml",
+      "target_symbol": "release",
+      "check_items": "1) 记录现有产物矩阵（wheel/扩展/是否含 daemon 二进制）\n2) 对照三平台缺口列出扩展点",
+      "status": "done",
+      "result": "[T-1798817233287-3df94e58] S1 audit PASS (read-only): 12 files SHA-256 + 20 line anchors recorded in evidence/REQ05/20270101-exec-r1/manifest_S1.json (sha256=sha256:578729ca64199dd273df87b55dd37c003a628dfc10b2845127c5cfa237d49385); evaluated release.yml 10-95 (ubuntu/windows wheels + Linux sdist, PyPI/npm/GitHub Release dist/* only, no daemon binary/sha256), release/build.py 107-125 (--rust builds cw-daemon), cli/main.py 13858-13981 (run_daemon_mode/_find_cw_daemon_binary), server/daemon_autostart.py 826-884 (_find_daemon_binary). BLOCKING scope conflict (owner_route=planner): commit 81852a62 retired macOS (Python static SQLite + Rust bundled SQLite dual-instance WAL corruption, CI run 39923719831; evidence docs/testing/ci_malformed_bisect_evidence.md §十三/§十四), and .github/workflows/ci.yml:510-542 no-macos-artifacts-guard forbids macos runner strings in .github/workflows/. Card literal 'macOS matrix + 3-platform assets' would fail this guard; not an implementation defect. AC-05 permits 'declared alternative channel'; S2 implements Windows/Linux daemon assets and declares macOS retirement, escalating the conflict to planner/user.",
+      "created_at": 1798817233.2878704,
+      "completed_at": 1798857980.5909822
+    },
+    {
+      "step_id": "S-1798817233351-41bdb254",
+      "step_index": 1,
+      "action": "implement",
+      "target_file": ".github/workflows/release.yml",
+      "target_symbol": "release",
+      "check_items": "1) tag 发布产物含 Windows/macOS/Linux daemon 资产与 sha256 清单\n2) 从释放资产下载→放置→cw.exe daemon ping 通过\n3) release 流水线干跑通过",
+      "status": "in_progress",
+      "result": "",
+      "created_at": 1798817233.2878704,
+      "completed_at": null
+    }
+  ],
+  "progress": {
+    "total": 2,
+    "done": 1,
+    "progress": 0.5,
+    "ratio": 0.5,
+    "percent": 50.0
+  },
+  "creator": "S-1-5-21-1583625257-826939952-3615027596-1001",
+  "claimed_by": "sess-dsh-req05-exec-3df94e58-r2-f579a843afc94234",
+  "created_at": 1798817233.2878704,
+  "updated_at": 1798857981.6240718,
+  "workspace_id": 1,
+  "workspace_binding_id": "tb-T-1798817233287-3df94e58-4baea3ff12c2ea5c",
+  "workspace_capture_id": "wc-4baea3ff12c2ea5c-1092179296",
+  "workspace_instance_id": "4baea3ff12c2ea5c",
+  "assignment_id": "A-1400f58463e75921746d418e"
+}

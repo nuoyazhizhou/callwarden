@@ -1,0 +1,90 @@
+{
+  "scope": "local YAML structure + exact inline script positive/negative dry-run + simulated placement + real cw daemon ping against already-running local daemon; remote GitHub Actions CI NOT triggered",
+  "release_yml": {
+    "path": ".github/workflows/release.yml",
+    "sha256": "28b57bf8be9867ffcf22e62b0b7d710a5515721f69f564c63ee99895f1fafc9b",
+    "lines": 390,
+    "yaml_parsed": true,
+    "daemon_matrix": [
+      "windows-amd64",
+      "linux-amd64",
+      "linux-arm64"
+    ],
+    "pinned_actions": 7,
+    "guard_hits": 0,
+    "string_counts": {
+      "cw-daemon-windows-amd64.exe": 5,
+      "cw-daemon-linux-amd64": 5,
+      "cw-daemon-linux-arm64": 5,
+      "SHA-256SUMS": 7,
+      "build-daemon-assets": 2,
+      "softprops/action-gh-release": 1,
+      "sha256sum": 2
+    }
+  },
+  "docs": {
+    "path": "docs/daemon-release-assets.md",
+    "sha256": "39e455e9bfc7b3772dcb13c1e4955cf3c6b7389dc9eb6b8c7bc4908439306ee1"
+  },
+  "extracted_verify_sha256": "10d411ab1c581381b3ccf97894987b0fd4bcf3a53e24afb60739e445829e6372",
+  "positive": {
+    "rc": 0,
+    "stdout": "OK cw-daemon-windows-amd64.exe 84e91ac6c79b39c9c085bd98f836cbeecaddee7650630b4e6d81c2426280cfec\nOK cw-daemon-linux-amd64 ce285225e183d0ca24434c4cab6a78699118b68e0763c60bd9e4a8110c59b707\nOK cw-daemon-linux-arm64 4083956afefbe49543a5e3c2d3bfa11d1fb1090f13e548d04b2bc32cfd5f76bc\nWrote release-assets/SHA-256SUMS",
+    "sha256sums_lines": [
+      "84e91ac6c79b39c9c085bd98f836cbeecaddee7650630b4e6d81c2426280cfec  cw-daemon-windows-amd64.exe",
+      "ce285225e183d0ca24434c4cab6a78699118b68e0763c60bd9e4a8110c59b707  cw-daemon-linux-amd64",
+      "4083956afefbe49543a5e3c2d3bfa11d1fb1090f13e548d04b2bc32cfd5f76bc  cw-daemon-linux-arm64"
+    ],
+    "recompute_match": true
+  },
+  "negatives": [
+    {
+      "case": "missing_linux_arm64_asset",
+      "rc": 1,
+      "stderr": "::error::missing or empty asset: release-assets\\cw-daemon-linux-arm64",
+      "passed": true
+    },
+    {
+      "case": "checksum_mismatch_windows_amd64",
+      "rc": 1,
+      "stderr": "::error::checksum mismatch for cw-daemon-windows-amd64.exe: sidecar=84e91ac6c79b39c9c085bd98f836cbeecaddee7650630b4e6d81c2426280cfec actual=92aa0f83915ccc575468b7af216084e70f9ccf802742bd66fb1d68348f1ab4f2",
+      "passed": true
+    },
+    {
+      "case": "empty_linux_amd64_asset",
+      "rc": 1,
+      "stderr": "::error::missing or empty asset: release-assets\\cw-daemon-linux-amd64",
+      "passed": true
+    }
+  ],
+  "placement": {
+    "simulated_windows_asset_sha256": "33432af6c6eeb75ab8e97173e233f0a0a55a8e384ba60641bf3fce28efa6002e",
+    "real_runtime_reference_sha256": "1bf9469074a6475930dbf0603d63f891cb629d3ac62659f1cf229a0139bfd3b3",
+    "find_daemon_binary_resolved": "C:\\Users\\wanpi\\cw-build\\req05-T-1798817233287-3df94e58\\callwarden\\evidence\\REQ05\\20270101-exec-r1\\logs\\sim-release\\placement\\placed\\cw-daemon.exe",
+    "ping_rc": 0,
+    "ping": {
+      "status": "ok",
+      "peer_uid": 4294967295,
+      "principal_id": "pr_3a44c53b7e68ebee1e2cd1fe41829604",
+      "pid": 18372,
+      "authority_id": "LINKPLAY-SCM/windows/S-1-5-21-1583625257-826939952-3615027596-1001/68ad3dcd2140895099c71dbdc2e343dc5aaf9b3e1b5be62ef94fbb5319759923",
+      "transport": "https",
+      "task_db_fingerprint": "68ad3dcd2140895099c71dbdc2e343dc5aaf9b3e1b5be62ef94fbb5319759923",
+      "protocol_version": 1,
+      "timestamp": 1798858274.0183654
+    },
+    "ping_real_runtime_rc": 0,
+    "ping_real_runtime": {
+      "status": "ok",
+      "peer_uid": 4294967295,
+      "principal_id": "pr_3a44c53b7e68ebee1e2cd1fe41829604",
+      "pid": 18372,
+      "authority_id": "LINKPLAY-SCM/windows/S-1-5-21-1583625257-826939952-3615027596-1001/68ad3dcd2140895099c71dbdc2e343dc5aaf9b3e1b5be62ef94fbb5319759923",
+      "transport": "https",
+      "task_db_fingerprint": "68ad3dcd2140895099c71dbdc2e343dc5aaf9b3e1b5be62ef94fbb5319759923",
+      "protocol_version": 1,
+      "timestamp": 1798858274.6389494
+    },
+    "limitation": "simulated Windows asset is a 64 KiB sample of the installed runtime daemon binary, not a freshly compiled CI artifact; cw daemon ping uses the live local HTTPS daemon, so it does not execute the placed file; remote GitHub Actions not run."
+  }
+}

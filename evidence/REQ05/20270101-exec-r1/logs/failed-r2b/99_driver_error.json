@@ -1,0 +1,5 @@
+{
+  "type": "AssertionError",
+  "message": "{'status': 'active', 'lease_id': 'L-329aa341bd791612', 'task_id': 'T-1798817233287-3df94e58', 'role': 'executor', 'agent_id': 'dsh-req05-exec-3df94e58-r2', 'session_id': 'sess-dsh-req05-exec-3df94e58-r2-10a7f566676b4b50', 'model_id': 'Tencent-Hunyuan-Hy', 'token_hash': '881519298c4676cc58be1c5ae8b097f7292d4c7ca5435e85a05ddb62d941e260', 'fencing_counter': 1, 'acquired_at': 1798853463.0, 'expires_at': 1798857063.0}",
+  "generated_at_utc": "2027-01-02T01:31:03.716408+00:00"
+}
