@@ -1,0 +1,45 @@
+argv=['C:\\Python314\\python.exe', 'C:\\Users\\wanpi\\cw-build\\req05-T-1798817233287-3df94e58\\callwarden\\evidence\\REQ05\\20270102-exec-crlf-r1\\scripts\\crlf_validate.py'] cwd=C:\Users\wanpi\cw-build\req05-T-1798817233287-3df94e58\callwarden
+rc=0
+
+--- stdout ---
+scratch_dir=C:\Users\wanpi\AppData\Local\Temp\req05-crlf-sim-klk544wn
+=== 0. release.yml pure CRLF + 1-line diff scope ===
+CRLF=391 LF=391 bare_LF=0; numstat='1\t1\t.github/workflows/release.yml'; tracked_diff=['.github/workflows/release.yml']
+
+=== 1. yaml.safe_load + structure + 40-hex SHA pin ===
+jobs=['build-daemon-assets', 'build-npm', 'build-wheels', 'github-release', 'publish-pypi']; pinned_actions=7 all 40-hex SHA; structure identical except Verify run
+
+=== 2. no-macos-artifacts-guard needle check + negative probe ===
+guard_hits=0; negative_probe detected 2 injected hits
+
+=== 3. Verbatim inline script extraction ===
+after script sha256=7461cada06c7cafbb737dc3c37b31b8c51779a3e613d3113e01450b40ea9d6b3; before script sha256=39b4d02d3d90ff85852266a1e752a6b5ee59636d2952c142ef4f002f722fdb87
+
+=== 4. Positive: after script verbatim on Windows Python (no LF postprocessing) ===
+after native Python rc=0, SHA-256SUMS CR=0 LF=3; Git Bash sha256sum -c rc=0, --status rc=0
+
+=== 5. Positive: entire Verify workflow run block verbatim in Git Bash ===
+verbatim Verify bash run block rc=0; stdout_tail='SHA-256SUMS verified'
+
+=== 6. Positive: new script on raw Git Bash '*' sidecar ===
+raw '*' sidecar: new script rc=0, CR=0, sha256sum -c rc=0
+
+=== 7. Control: before (7a3223da) script on Windows Python reproduces CRLF failure ===
+before script python rc=0, SHA-256SUMS CR=3 LF=3; Git Bash sha256sum -c rc=1 (stderr="sha256sum: 'cw-daemon-windows-amd64.exe'$'\\r': No such file or directory\nsha256sum: 'cw-daemon-linux-amd64'$'\\r': No such file or directory\nsha256sum: 'cw-daemon-linux-arm64'$'\\r': No such file or directory\nsha256sum: WARNING: 3 listed files could not be read"), --status rc=1
+
+=== 8. Negative cases (all must rc=1 without Traceback) ===
+  [PASS] missing_asset:cw-daemon-windows-amd64.exe rc=1 traceback=False
+  [PASS] missing_asset:cw-daemon-linux-amd64 rc=1 traceback=False
+  [PASS] missing_asset:cw-daemon-linux-arm64 rc=1 traceback=False
+  [PASS] empty_asset_zero_bytes rc=1 traceback=False
+  [PASS] tampered_sidecar_hash rc=1 traceback=False
+  [PASS] tampered_sidecar_hash_with_star rc=1 traceback=False
+  [PASS] tampered_asset_bytes rc=1 traceback=False
+  [PASS] empty_sidecar_file rc=1 traceback=False
+  [PASS] newline_only_sidecar_file rc=1 traceback=False
+  [PASS] missing_sidecar_file rc=1 traceback=False
+  [PASS] wrong_filename_in_sidecar rc=1 traceback=False
+ALL CRLF REMEDIATION VALIDATION CHECKS PASSED
+
+--- stderr ---
+

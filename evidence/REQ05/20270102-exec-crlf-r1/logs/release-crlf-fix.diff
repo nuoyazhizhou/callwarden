@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
+index 5358e7d0..dabd9981 100644
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -338,7 +338,7 @@ jobs:
+               for e in errors:
+                   print("::error::" + e, file=sys.stderr)
+               sys.exit(1)
+-          (base / "SHA-256SUMS").write_text("\n".join(sums) + "\n", encoding="utf-8")
++          (base / "SHA-256SUMS").write_text("\n".join(sums) + "\n", encoding="utf-8", newline="\n")
+           print("Wrote release-assets/SHA-256SUMS")
+           PY
+           (cd release-assets && sha256sum -c SHA-256SUMS --status)

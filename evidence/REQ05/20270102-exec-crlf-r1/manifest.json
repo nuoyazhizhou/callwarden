@@ -1,0 +1,231 @@
+{
+  "schema": "cw-req05-exec-crlf-r1-manifest/v1",
+  "dispatch_id": "D-REQ05-3DF94E58-EXEC-CRLF-001",
+  "task_id": "T-1798817233287-3df94e58",
+  "step_id": "S-12c2653d7b96b119ba4cc528",
+  "source_outcome": "adjudicator_returned",
+  "source_verdict_id": "V-3e2325866c53650c1b582c7b",
+  "source_handoff_event_id": "he-16680bbdfcc9dd6790aa44c8",
+  "finding_id": "ADJ-R1-1",
+  "generated_at_utc": "2027-01-02T04:35:20.830112+00:00",
+  "identity": {
+    "agent_id": "dsh-req05-exec-3df94e58-crlf",
+    "agent_instance_id": "dsh-req05-exec-3df94e58-crlf-inst-e06f9b0f35fa",
+    "session_id": "sess-dsh-req05-exec-3df94e58-crlf-e06f9b0f35fa4a0d",
+    "model_id": "deepseek-harness",
+    "role": "executor"
+  },
+  "lease": {
+    "lease_id": "L-613da646b8ee8643",
+    "fencing_counter": 9,
+    "scope": "implementer",
+    "raw_token_in_evidence": false
+  },
+  "authority": {
+    "workspace_id": 1,
+    "workspace_instance_id": "4baea3ff12c2ea5c",
+    "task_contract": {
+      "id": "TC-T-1798817233287-3df94e58",
+      "revision": 1,
+      "hash": "sha256:5bef31fda2e007120ba446e2e21da93f194ce45967860dcfbfd7cee283ffcc2a"
+    },
+    "role_contract": {
+      "revision_id": "rcr-T-1798817233287-3df94e58-executor-r1",
+      "hash": "sha256:e438cfdd08ac14866f409e71685743dc03e04603df01718c86b8fed0d5a6b5a1"
+    },
+    "contract_claim": {
+      "skill_id": "none",
+      "skill_version": "",
+      "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed"
+    },
+    "identity_policy": "legacy_identity_v1"
+  },
+  "category_definitions": {
+    "committed": "Staged and committed in this remediation commit (plus manifest.json itself).",
+    "gitignored-on-disk": "Present on disk and mirrored to canonical trust root, not staged.",
+    "post-report-receipts": "Written ONLY to canonical trust root mirror after report/commit/handoff/lease.release; candidate manifest.json and committed tree never mutated."
+  },
+  "category_counts": {
+    "committed": 28,
+    "gitignored-on-disk": 0
+  },
+  "files": [
+    {
+      "path": "evidence/REQ05/20270102-exec-crlf-r1/artifacts/control_before_crlf/cw-daemon-linux-amd64.sha256",
+      "sha256": "22f0dede62ad616a02cbee0e08bf6a101a622cb42e47f7a0ee597a582c74cd15",
+      "bytes": 88,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-crlf-r1/artifacts/control_before_crlf/cw-daemon-linux-arm64.sha256",
+      "sha256": "3f44483b8f58aed25f449beaee1bd1397b4ed3790801890edfbf25522ce157d5",
+      "bytes": 88,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-crlf-r1/artifacts/control_before_crlf/cw-daemon-windows-amd64.exe.sha256",
+      "sha256": "51d52544a7634f3d32cf4ee8293ff74b37fd6faf1ae1676e678440c26ad3c5b9",
+      "bytes": 94,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-crlf-r1/artifacts/control_before_crlf/SHA-256SUMS",
+      "sha256": "d9d9458413a31241764ed4cd7f7b0f973e8f3c3fdcd4412c01898f558cacf8a5",
+      "bytes": 273,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-crlf-r1/artifacts/positive_windows_native/cw-daemon-linux-amd64.sha256",
+      "sha256": "22f0dede62ad616a02cbee0e08bf6a101a622cb42e47f7a0ee597a582c74cd15",
+      "bytes": 88,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-crlf-r1/artifacts/positive_windows_native/cw-daemon-linux-arm64.sha256",
+      "sha256": "3f44483b8f58aed25f449beaee1bd1397b4ed3790801890edfbf25522ce157d5",
+      "bytes": 88,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-crlf-r1/artifacts/positive_windows_native/cw-daemon-windows-amd64.exe.sha256",
+      "sha256": "51d52544a7634f3d32cf4ee8293ff74b37fd6faf1ae1676e678440c26ad3c5b9",
+      "bytes": 94,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-crlf-r1/artifacts/positive_windows_native/SHA-256SUMS",
+      "sha256": "12739c1575eb823834b34454d9540fb6dba788e0800d85a097792a4ed0ea9757",
+      "bytes": 270,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-crlf-r1/logs/00_prompt_contract.json",
+      "sha256": "75c2f8398750adfe101ee15f1a66e03c4a93723ee66317b918d7fbaedea7fddb",
+      "bytes": 799,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-crlf-r1/logs/01_register_receipt.json",
+      "sha256": "c2d92e7658d94364f4348d1da24c79e91dd96af2abd4461f8000c96843383947",
+      "bytes": 282,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-crlf-r1/logs/02_lease_acquire_redacted.json",
+      "sha256": "1b1bc0837529e08aae3bcf17120240f4d113767122971c2d943c5aeecc14feb0",
+      "bytes": 337,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-crlf-r1/logs/03_claim_receipt.json",
+      "sha256": "ba1dfb88bb2a33b686c22fe390f45b88e617a3851971ec9342bd58faee643bf9",
+      "bytes": 1944,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-crlf-r1/logs/crlf-validation-console.txt",
+      "sha256": "bb2a597879358e415702b7fc5f431eea57c44f62cb2c56fc4c133cd0ff0d5c8c",
+      "bytes": 2773,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-crlf-r1/logs/crlf-validation.json",
+      "sha256": "559a716254954cd66f4933895418d4261939bcaaadd84b2ac6b5a03375f385f7",
+      "bytes": 16024,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-crlf-r1/logs/crlf-validation.txt",
+      "sha256": "de26747a53608e491f87071d880a1d2429884aabcb0ff28000498dbf0cd1a085",
+      "bytes": 2444,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-crlf-r1/logs/projection_00_preflight.json",
+      "sha256": "b4954681f44e39ccd582047ef98b9e6776e3dd5e538f93d28c836c046d3cfec2",
+      "bytes": 23294,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-crlf-r1/logs/projection_post_claim.json",
+      "sha256": "559638020070648d694fa36b4bb20a2aea96b219239ff5e7c7e8a93dc4ecb467",
+      "bytes": 23462,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-crlf-r1/logs/projection_pre_claim.json",
+      "sha256": "cad724cd28e4911ad51ad2cb90ec01b909ee71034387e1b68b29a7202d7306f2",
+      "bytes": 23462,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-crlf-r1/logs/projection_pre_evidence_report.json",
+      "sha256": "0b01f4e0465e4c21fec6ed6a4a1cef1325730564058d7ac1b7b314a39e67b53d",
+      "bytes": 23462,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-crlf-r1/logs/release-crlf-fix-full.diff",
+      "sha256": "acd776c00f130c673ccadc513e6de97d223916b994d4c7e163e56f80db4cbaef",
+      "bytes": 659,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-crlf-r1/logs/release-crlf-fix.diff",
+      "sha256": "8cc055c1023c6a3fc0aa3090b4c7ce2ab85eb5c7c2e81f4222ca5374d2d38f5b",
+      "bytes": 646,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-crlf-r1/logs/release-sha256.json",
+      "sha256": "34e7bc85e63da7107f88d40901fe6f45a398925c29b2e915f11463a56b607755",
+      "bytes": 325,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-crlf-r1/scripts/crlf_validate.py",
+      "sha256": "b52a0da4ffc912de1def217e8f82afdce5130ad0ef3c3fe1b8b6780d56a180c4",
+      "bytes": 21276,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-crlf-r1/scripts/executor_identity.json",
+      "sha256": "2adca4c0299ac3655d55f7d13af437a4e4ae5d1a795df8124f31da83009ebd4f",
+      "bytes": 255,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-crlf-r1/scripts/extracted_verify_after.py",
+      "sha256": "7461cada06c7cafbb737dc3c37b31b8c51779a3e613d3113e01450b40ea9d6b3",
+      "bytes": 1250,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-crlf-r1/scripts/extracted_verify_before.py",
+      "sha256": "39b4d02d3d90ff85852266a1e752a6b5ee59636d2952c142ef4f002f722fdb87",
+      "bytes": 1236,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-crlf-r1/scripts/req05_crlf_driver.py",
+      "sha256": "19d1cca3e8c6c8235de42f4a790a5df9db78b7a3642ae03e3ef29f4d9ebd9207",
+      "bytes": 39453,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-crlf-r1/steps/crlf-remediation.md",
+      "sha256": "1e163865cd8c92dadbcfc621d3114421b2622b7399c686ff8ab439eae71c2e85",
+      "bytes": 3787,
+      "category": "committed"
+    }
+  ],
+  "post_report_receipts_in_canonical_mirror": [
+    "evidence/REQ05/20270102-exec-crlf-r1/logs/10_snapshot_publish.json",
+    "evidence/REQ05/20270102-exec-crlf-r1/logs/20_report_receipt.json",
+    "evidence/REQ05/20270102-exec-crlf-r1/manifest_post_commit.json",
+    "evidence/REQ05/20270102-exec-crlf-r1/logs/90_handoff_receipt.json",
+    "evidence/REQ05/20270102-exec-crlf-r1/logs/92_lease_release_redacted.json",
+    "evidence/REQ05/20270102-exec-crlf-r1/logs/95_final_state.json",
+    "evidence/REQ05/20270102-exec-crlf-r1/logs/99_driver_receipt.json"
+  ]
+}

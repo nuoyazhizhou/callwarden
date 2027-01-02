@@ -1,0 +1,7 @@
+{
+  "release_before_worktree_sha256": "cefe952aa8f57a94b0dab349ec24faf64f7a70ea4c80cf5c0fc265de980a850b",
+  "release_after_sha256": "486e1d94fd79a6aa41064ba0c0c38f24e497841d756fb469c780f760de9d7f52",
+  "release_crlf_count_after": 391,
+  "release_bare_lf_after": 0,
+  "numstat": "1\t1\t.github/workflows/release.yml"
+}

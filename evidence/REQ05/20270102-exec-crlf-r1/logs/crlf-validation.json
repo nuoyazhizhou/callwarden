@@ -1,0 +1,270 @@
+{
+  "scope": "local YAML structure + real Git Bash sha256sum -t sidecars + verbatim inline Python / workflow run block on Windows; NO LF normalization of SHA-256SUMS; remote GitHub Actions CI NOT triggered",
+  "git_bash_path": "C:\\Program Files\\Git\\bin\\bash.exe",
+  "python_exe": "C:\\Python314\\python.exe",
+  "python_version": "3.14.3 (tags/v3.14.3:323c59a, Feb  3 2026, 16:04:56) [MSC v.1944 64 bit (AMD64)]",
+  "baseline_commit": "7a3223dab7d1cd5945b8784a7b173b93374bb1fe",
+  "scratch_dir": "C:\\Users\\wanpi\\AppData\\Local\\Temp\\req05-crlf-sim-klk544wn",
+  "release_yml": {
+    "after_worktree_sha256": "486e1d94fd79a6aa41064ba0c0c38f24e497841d756fb469c780f760de9d7f52",
+    "crlf_count": 391,
+    "lf_count": 391,
+    "bare_lf_count": 0,
+    "numstat": "1\t1\t.github/workflows/release.yml",
+    "tracked_diff_files": [
+      ".github/workflows/release.yml"
+    ],
+    "docs_and_ci_unchanged": true
+  },
+  "yaml_structure": {
+    "jobs": [
+      "build-daemon-assets",
+      "build-npm",
+      "build-wheels",
+      "github-release",
+      "publish-pypi"
+    ],
+    "pinned_actions_count": 7,
+    "all_40hex_pins": true,
+    "only_verify_run_block_changed": true
+  },
+  "guard": {
+    "needle": "macos-latest|macos-1[0-9]",
+    "hits_real_workflows": 0,
+    "python_re_hits": 0,
+    "negative_probe_hits": 2,
+    "negative_probe_stdout": ".github/workflows/probe.yml:3:    runs-on: macos-latest\n.github/workflows/probe.yml:5:    runs-on: macos-14"
+  },
+  "positive_and_control": {
+    "positive_after_native_python": {
+      "run": {
+        "argv": [
+          "C:\\Python314\\python.exe",
+          "C:\\Users\\wanpi\\cw-build\\req05-T-1798817233287-3df94e58\\callwarden\\evidence\\REQ05\\20270102-exec-crlf-r1\\scripts\\extracted_verify_after.py"
+        ],
+        "cwd": "C:\\Users\\wanpi\\AppData\\Local\\Temp\\req05-crlf-sim-klk544wn\\positive_windows_native",
+        "returncode": 0,
+        "stdout": "OK cw-daemon-windows-amd64.exe 17e7d5b7912e3faba5c6c4ac3289b52d56b8c6a831bfb058c4fdc11a1ac10deb\nOK cw-daemon-linux-amd64 aa09fdd2b068407cdaae1a8eea730473db54b9de80c8c41eb1199ce31edf008b\nOK cw-daemon-linux-arm64 006a2e6f1c96649ab8842643c15179bad6fad04f3ab3a025ac0b84d9f9cd98ec\nWrote release-assets/SHA-256SUMS\n",
+        "stderr": ""
+      },
+      "sums_cr": 0,
+      "sums_lf": 3,
+      "sums_sha256": "12739c1575eb823834b34454d9540fb6dba788e0800d85a097792a4ed0ea9757",
+      "lines_exact_match": true,
+      "gitbash_sha256sum_c_plain": {
+        "argv": [
+          "C:\\Program Files\\Git\\bin\\bash.exe",
+          "-c",
+          "cd release-assets && sha256sum -c SHA-256SUMS"
+        ],
+        "cwd": "C:\\Users\\wanpi\\AppData\\Local\\Temp\\req05-crlf-sim-klk544wn\\positive_windows_native",
+        "returncode": 0,
+        "stdout": "cw-daemon-windows-amd64.exe: OK\ncw-daemon-linux-amd64: OK\ncw-daemon-linux-arm64: OK\n",
+        "stderr": ""
+      },
+      "gitbash_sha256sum_c_status": {
+        "argv": [
+          "C:\\Program Files\\Git\\bin\\bash.exe",
+          "-c",
+          "cd release-assets && sha256sum -c SHA-256SUMS --status"
+        ],
+        "cwd": "C:\\Users\\wanpi\\AppData\\Local\\Temp\\req05-crlf-sim-klk544wn\\positive_windows_native",
+        "returncode": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "lf_postprocessing_applied": false
+    },
+    "positive_full_workflow_run_block_gitbash": {
+      "run": {
+        "argv": [
+          "C:\\Program Files\\Git\\bin\\bash.exe",
+          "-c",
+          "set -euo pipefail\npython - <<'PY'\nimport hashlib, sys\nfrom pathlib import Path\n\nrequired = (\n    \"cw-daemon-windows-amd64.exe\",\n    \"cw-daemon-linux-amd64\",\n    \"cw-daemon-linux-arm64\",\n)\nbase = Path(\"release-assets\")\nerrors = []\nsums = []\nfor name in required:\n    asset = base / name\n    sidecar = base / (name + \".sha256\")\n    if not asset.is_file() or asset.stat().st_size == 0:\n        errors.append(f\"missing or empty asset: {asset}\")\n        continue\n    if not sidecar.is_file():\n        errors.append(f\"missing sidecar: {sidecar}\")\n        continue\n    actual = hashlib.sha256(asset.read_bytes()).hexdigest()\n    parts = sidecar.read_text(encoding=\"utf-8\").strip().split()\n    expected = parts[0] if parts else \"\"\n    fname = parts[-1].lstrip(\"*\").replace(\"\\\\\", \"/\").split(\"/\")[-1] if parts else \"\"\n    if len(parts) < 2 or fname != name or expected.lower() != actual:\n        errors.append(f\"checksum mismatch for {name}: sidecar={expected} actual={actual}\")\n        continue\n    sums.append(f\"{actual}  {name}\")\n    print(f\"OK {name} {actual}\")\nif errors:\n    for e in errors:\n        print(\"::error::\" + e, file=sys.stderr)\n    sys.exit(1)\n(base / \"SHA-256SUMS\").write_text(\"\\n\".join(sums) + \"\\n\", encoding=\"utf-8\", newline=\"\\n\")\nprint(\"Wrote release-assets/SHA-256SUMS\")\nPY\n(cd release-assets && sha256sum -c SHA-256SUMS --status)\necho \"SHA-256SUMS verified\"\n"
+        ],
+        "cwd": "C:\\Users\\wanpi\\AppData\\Local\\Temp\\req05-crlf-sim-klk544wn\\positive_workflow_block_gitbash",
+        "returncode": 0,
+        "stdout": "OK cw-daemon-windows-amd64.exe 17e7d5b7912e3faba5c6c4ac3289b52d56b8c6a831bfb058c4fdc11a1ac10deb\nOK cw-daemon-linux-amd64 aa09fdd2b068407cdaae1a8eea730473db54b9de80c8c41eb1199ce31edf008b\nOK cw-daemon-linux-arm64 006a2e6f1c96649ab8842643c15179bad6fad04f3ab3a025ac0b84d9f9cd98ec\nWrote release-assets/SHA-256SUMS\nSHA-256SUMS verified\n",
+        "stderr": ""
+      },
+      "sums_cr": 0,
+      "sums_lf": 3,
+      "lf_postprocessing_applied": false
+    },
+    "positive_new_script_raw_star_sidecar": {
+      "run": {
+        "argv": [
+          "C:\\Python314\\python.exe",
+          "C:\\Users\\wanpi\\cw-build\\req05-T-1798817233287-3df94e58\\callwarden\\evidence\\REQ05\\20270102-exec-crlf-r1\\scripts\\extracted_verify_after.py"
+        ],
+        "cwd": "C:\\Users\\wanpi\\AppData\\Local\\Temp\\req05-crlf-sim-klk544wn\\positive_raw_star",
+        "returncode": 0,
+        "stdout": "OK cw-daemon-windows-amd64.exe 17e7d5b7912e3faba5c6c4ac3289b52d56b8c6a831bfb058c4fdc11a1ac10deb\nOK cw-daemon-linux-amd64 aa09fdd2b068407cdaae1a8eea730473db54b9de80c8c41eb1199ce31edf008b\nOK cw-daemon-linux-arm64 006a2e6f1c96649ab8842643c15179bad6fad04f3ab3a025ac0b84d9f9cd98ec\nWrote release-assets/SHA-256SUMS\n",
+        "stderr": ""
+      },
+      "sums_cr": 0,
+      "gitbash_sha256sum_c_plain": {
+        "argv": [
+          "C:\\Program Files\\Git\\bin\\bash.exe",
+          "-c",
+          "cd release-assets && sha256sum -c SHA-256SUMS"
+        ],
+        "cwd": "C:\\Users\\wanpi\\AppData\\Local\\Temp\\req05-crlf-sim-klk544wn\\positive_raw_star",
+        "returncode": 0,
+        "stdout": "cw-daemon-windows-amd64.exe: OK\ncw-daemon-linux-amd64: OK\ncw-daemon-linux-arm64: OK\n",
+        "stderr": ""
+      }
+    },
+    "control_before_7a3223da_native_python": {
+      "run": {
+        "argv": [
+          "C:\\Python314\\python.exe",
+          "C:\\Users\\wanpi\\cw-build\\req05-T-1798817233287-3df94e58\\callwarden\\evidence\\REQ05\\20270102-exec-crlf-r1\\scripts\\extracted_verify_before.py"
+        ],
+        "cwd": "C:\\Users\\wanpi\\AppData\\Local\\Temp\\req05-crlf-sim-klk544wn\\control_before_7a3223da",
+        "returncode": 0,
+        "stdout": "OK cw-daemon-windows-amd64.exe 17e7d5b7912e3faba5c6c4ac3289b52d56b8c6a831bfb058c4fdc11a1ac10deb\nOK cw-daemon-linux-amd64 aa09fdd2b068407cdaae1a8eea730473db54b9de80c8c41eb1199ce31edf008b\nOK cw-daemon-linux-arm64 006a2e6f1c96649ab8842643c15179bad6fad04f3ab3a025ac0b84d9f9cd98ec\nWrote release-assets/SHA-256SUMS\n",
+        "stderr": ""
+      },
+      "sums_cr": 3,
+      "sums_lf": 3,
+      "sums_sha256": "d9d9458413a31241764ed4cd7f7b0f973e8f3c3fdcd4412c01898f558cacf8a5",
+      "gitbash_sha256sum_c_plain": {
+        "argv": [
+          "C:\\Program Files\\Git\\bin\\bash.exe",
+          "-c",
+          "cd release-assets && sha256sum -c SHA-256SUMS"
+        ],
+        "cwd": "C:\\Users\\wanpi\\AppData\\Local\\Temp\\req05-crlf-sim-klk544wn\\control_before_7a3223da",
+        "returncode": 1,
+        "stdout": "cw-daemon-windows-amd64.exe\n: FAILED open or read\ncw-daemon-linux-amd64\n: FAILED open or read\ncw-daemon-linux-arm64\n: FAILED open or read\n",
+        "stderr": "sha256sum: 'cw-daemon-windows-amd64.exe'$'\\r': No such file or directory\nsha256sum: 'cw-daemon-linux-amd64'$'\\r': No such file or directory\nsha256sum: 'cw-daemon-linux-arm64'$'\\r': No such file or directory\nsha256sum: WARNING: 3 listed files could not be read\n"
+      },
+      "gitbash_sha256sum_c_status": {
+        "argv": [
+          "C:\\Program Files\\Git\\bin\\bash.exe",
+          "-c",
+          "cd release-assets && sha256sum -c SHA-256SUMS --status"
+        ],
+        "cwd": "C:\\Users\\wanpi\\AppData\\Local\\Temp\\req05-crlf-sim-klk544wn\\control_before_7a3223da",
+        "returncode": 1,
+        "stdout": "",
+        "stderr": "sha256sum: 'cw-daemon-windows-amd64.exe'$'\\r': No such file or directory\nsha256sum: 'cw-daemon-linux-amd64'$'\\r': No such file or directory\nsha256sum: 'cw-daemon-linux-arm64'$'\\r': No such file or directory\n"
+      },
+      "lf_postprocessing_applied": false
+    }
+  },
+  "negatives": [
+    {
+      "case": "missing_asset:cw-daemon-windows-amd64.exe",
+      "returncode": 1,
+      "expected_substr": "missing or empty asset",
+      "stdout": "OK cw-daemon-linux-amd64 aa09fdd2b068407cdaae1a8eea730473db54b9de80c8c41eb1199ce31edf008b\nOK cw-daemon-linux-arm64 006a2e6f1c96649ab8842643c15179bad6fad04f3ab3a025ac0b84d9f9cd98ec\n",
+      "stderr": "::error::missing or empty asset: release-assets\\cw-daemon-windows-amd64.exe\n",
+      "has_traceback": false,
+      "passed": true
+    },
+    {
+      "case": "missing_asset:cw-daemon-linux-amd64",
+      "returncode": 1,
+      "expected_substr": "missing or empty asset",
+      "stdout": "OK cw-daemon-windows-amd64.exe 17e7d5b7912e3faba5c6c4ac3289b52d56b8c6a831bfb058c4fdc11a1ac10deb\nOK cw-daemon-linux-arm64 006a2e6f1c96649ab8842643c15179bad6fad04f3ab3a025ac0b84d9f9cd98ec\n",
+      "stderr": "::error::missing or empty asset: release-assets\\cw-daemon-linux-amd64\n",
+      "has_traceback": false,
+      "passed": true
+    },
+    {
+      "case": "missing_asset:cw-daemon-linux-arm64",
+      "returncode": 1,
+      "expected_substr": "missing or empty asset",
+      "stdout": "OK cw-daemon-windows-amd64.exe 17e7d5b7912e3faba5c6c4ac3289b52d56b8c6a831bfb058c4fdc11a1ac10deb\nOK cw-daemon-linux-amd64 aa09fdd2b068407cdaae1a8eea730473db54b9de80c8c41eb1199ce31edf008b\n",
+      "stderr": "::error::missing or empty asset: release-assets\\cw-daemon-linux-arm64\n",
+      "has_traceback": false,
+      "passed": true
+    },
+    {
+      "case": "empty_asset_zero_bytes",
+      "returncode": 1,
+      "expected_substr": "missing or empty asset",
+      "stdout": "OK cw-daemon-windows-amd64.exe 17e7d5b7912e3faba5c6c4ac3289b52d56b8c6a831bfb058c4fdc11a1ac10deb\nOK cw-daemon-linux-arm64 006a2e6f1c96649ab8842643c15179bad6fad04f3ab3a025ac0b84d9f9cd98ec\n",
+      "stderr": "::error::missing or empty asset: release-assets\\cw-daemon-linux-amd64\n",
+      "has_traceback": false,
+      "passed": true
+    },
+    {
+      "case": "tampered_sidecar_hash",
+      "returncode": 1,
+      "expected_substr": "checksum mismatch",
+      "stdout": "OK cw-daemon-linux-amd64 aa09fdd2b068407cdaae1a8eea730473db54b9de80c8c41eb1199ce31edf008b\nOK cw-daemon-linux-arm64 006a2e6f1c96649ab8842643c15179bad6fad04f3ab3a025ac0b84d9f9cd98ec\n",
+      "stderr": "::error::checksum mismatch for cw-daemon-windows-amd64.exe: sidecar=07e7d5b7912e3faba5c6c4ac3289b52d56b8c6a831bfb058c4fdc11a1ac10deb actual=17e7d5b7912e3faba5c6c4ac3289b52d56b8c6a831bfb058c4fdc11a1ac10deb\n",
+      "has_traceback": false,
+      "passed": true
+    },
+    {
+      "case": "tampered_sidecar_hash_with_star",
+      "returncode": 1,
+      "expected_substr": "checksum mismatch",
+      "stdout": "OK cw-daemon-linux-amd64 aa09fdd2b068407cdaae1a8eea730473db54b9de80c8c41eb1199ce31edf008b\nOK cw-daemon-linux-arm64 006a2e6f1c96649ab8842643c15179bad6fad04f3ab3a025ac0b84d9f9cd98ec\n",
+      "stderr": "::error::checksum mismatch for cw-daemon-windows-amd64.exe: sidecar=07e7d5b7912e3faba5c6c4ac3289b52d56b8c6a831bfb058c4fdc11a1ac10deb actual=17e7d5b7912e3faba5c6c4ac3289b52d56b8c6a831bfb058c4fdc11a1ac10deb\n",
+      "has_traceback": false,
+      "passed": true
+    },
+    {
+      "case": "tampered_asset_bytes",
+      "returncode": 1,
+      "expected_substr": "checksum mismatch",
+      "stdout": "OK cw-daemon-linux-amd64 aa09fdd2b068407cdaae1a8eea730473db54b9de80c8c41eb1199ce31edf008b\nOK cw-daemon-linux-arm64 006a2e6f1c96649ab8842643c15179bad6fad04f3ab3a025ac0b84d9f9cd98ec\n",
+      "stderr": "::error::checksum mismatch for cw-daemon-windows-amd64.exe: sidecar=17e7d5b7912e3faba5c6c4ac3289b52d56b8c6a831bfb058c4fdc11a1ac10deb actual=afcc77d37c853fe38e8bb9e919bb95f7582a2151c86f63c453e0c53e766fc51b\n",
+      "has_traceback": false,
+      "passed": true
+    },
+    {
+      "case": "empty_sidecar_file",
+      "returncode": 1,
+      "expected_substr": "checksum mismatch",
+      "stdout": "OK cw-daemon-linux-amd64 aa09fdd2b068407cdaae1a8eea730473db54b9de80c8c41eb1199ce31edf008b\nOK cw-daemon-linux-arm64 006a2e6f1c96649ab8842643c15179bad6fad04f3ab3a025ac0b84d9f9cd98ec\n",
+      "stderr": "::error::checksum mismatch for cw-daemon-windows-amd64.exe: sidecar= actual=17e7d5b7912e3faba5c6c4ac3289b52d56b8c6a831bfb058c4fdc11a1ac10deb\n",
+      "has_traceback": false,
+      "passed": true
+    },
+    {
+      "case": "newline_only_sidecar_file",
+      "returncode": 1,
+      "expected_substr": "checksum mismatch",
+      "stdout": "OK cw-daemon-linux-amd64 aa09fdd2b068407cdaae1a8eea730473db54b9de80c8c41eb1199ce31edf008b\nOK cw-daemon-linux-arm64 006a2e6f1c96649ab8842643c15179bad6fad04f3ab3a025ac0b84d9f9cd98ec\n",
+      "stderr": "::error::checksum mismatch for cw-daemon-windows-amd64.exe: sidecar= actual=17e7d5b7912e3faba5c6c4ac3289b52d56b8c6a831bfb058c4fdc11a1ac10deb\n",
+      "has_traceback": false,
+      "passed": true
+    },
+    {
+      "case": "missing_sidecar_file",
+      "returncode": 1,
+      "expected_substr": "missing sidecar",
+      "stdout": "OK cw-daemon-windows-amd64.exe 17e7d5b7912e3faba5c6c4ac3289b52d56b8c6a831bfb058c4fdc11a1ac10deb\nOK cw-daemon-linux-amd64 aa09fdd2b068407cdaae1a8eea730473db54b9de80c8c41eb1199ce31edf008b\n",
+      "stderr": "::error::missing sidecar: release-assets\\cw-daemon-linux-arm64.sha256\n",
+      "has_traceback": false,
+      "passed": true
+    },
+    {
+      "case": "wrong_filename_in_sidecar",
+      "returncode": 1,
+      "expected_substr": "checksum mismatch",
+      "stdout": "OK cw-daemon-linux-amd64 aa09fdd2b068407cdaae1a8eea730473db54b9de80c8c41eb1199ce31edf008b\nOK cw-daemon-linux-arm64 006a2e6f1c96649ab8842643c15179bad6fad04f3ab3a025ac0b84d9f9cd98ec\n",
+      "stderr": "::error::checksum mismatch for cw-daemon-windows-amd64.exe: sidecar=17e7d5b7912e3faba5c6c4ac3289b52d56b8c6a831bfb058c4fdc11a1ac10deb actual=17e7d5b7912e3faba5c6c4ac3289b52d56b8c6a831bfb058c4fdc11a1ac10deb\n",
+      "has_traceback": false,
+      "passed": true
+    }
+  ],
+  "string_counts": {
+    "(base / \"SHA-256SUMS\").write_text(\"\\n\".join(sums) + \"\\n\", encoding=\"utf-8\", newline=\"\\n\")": 1,
+    "sha256sum -t \"${{ matrix.asset }}\"": 1,
+    "lstrip(\"*\")": 1
+  },
+  "extracted_scripts": {
+    "after_path": "evidence/REQ05/20270102-exec-crlf-r1/scripts/extracted_verify_after.py",
+    "after_sha256": "7461cada06c7cafbb737dc3c37b31b8c51779a3e613d3113e01450b40ea9d6b3",
+    "before_path": "evidence/REQ05/20270102-exec-crlf-r1/scripts/extracted_verify_before.py",
+    "before_sha256": "39b4d02d3d90ff85852266a1e752a6b5ee59636d2952c142ef4f002f722fdb87"
+  },
+  "all_passed": true
+}

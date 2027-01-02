@@ -1,0 +1,11 @@
+{
+  "lease_id": "L-613da646b8ee8643",
+  "role": "executor",
+  "scope_requested": "implementer",
+  "fencing_counter": 9,
+  "acquired_at": 1798864504.0,
+  "expires_at": 1798868104.0,
+  "status": "acquired",
+  "token_sha256": "7bc304c0fea884c3e669d6492a29c5aca4f0e1107d3766edc1821e50c42181a5",
+  "raw_token_in_evidence": false
+}

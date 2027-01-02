@@ -338,7 +338,7 @@ jobs:
               for e in errors:
                   print("::error::" + e, file=sys.stderr)
               sys.exit(1)
-          (base / "SHA-256SUMS").write_text("\n".join(sums) + "\n", encoding="utf-8")
+          (base / "SHA-256SUMS").write_text("\n".join(sums) + "\n", encoding="utf-8", newline="\n")
           print("Wrote release-assets/SHA-256SUMS")
           PY
           (cd release-assets && sha256sum -c SHA-256SUMS --status)

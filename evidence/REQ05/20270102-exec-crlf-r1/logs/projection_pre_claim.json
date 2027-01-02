@@ -1,0 +1,216 @@
+{
+  "task_id": "T-1798817233287-3df94e58",
+  "status": "in_progress",
+  "lifecycle_status": "in_progress",
+  "workflow_status": "execution_in_progress",
+  "current_role": "executor",
+  "next_role": null,
+  "next_action": "wait_for_current_lease",
+  "review": {
+    "state": "not_in_review"
+  },
+  "blocking_reasons": [
+    "task 存在 active 未过期 lease（持有角色 executor），等待其释放"
+  ],
+  "decision": "WAITING",
+  "action": "WAIT",
+  "required_role": "executor",
+  "step_id": "S-12c2653d7b96b119ba4cc528",
+  "identity_policy": "legacy_identity_v1",
+  "identity_policy_status": "declared",
+  "blocking_conditions": [
+    "task 存在 active 未过期 lease（持有角色 executor），等待其释放"
+  ],
+  "governance": {
+    "task_id": "T-1798817233287-3df94e58",
+    "lifecycle_status": "in_progress",
+    "workflow_status": "execution_in_progress",
+    "current_role": "executor",
+    "next_role": null,
+    "next_action": "wait_for_current_lease",
+    "review": {
+      "state": "not_in_review"
+    },
+    "decision": "WAITING",
+    "action": "WAIT",
+    "required_role": "executor",
+    "step_id": "S-12c2653d7b96b119ba4cc528",
+    "task_contract": {
+      "id": "TC-T-1798817233287-3df94e58",
+      "revision": 1,
+      "hash": "sha256:5bef31fda2e007120ba446e2e21da93f194ce45967860dcfbfd7cee283ffcc2a"
+    },
+    "role_contract": {
+      "id": "rcl-T-1798817233287-3df94e58-executor",
+      "revision_id": "rcr-T-1798817233287-3df94e58-executor-r1",
+      "revision": 1,
+      "hash": "sha256:e438cfdd08ac14866f409e71685743dc03e04603df01718c86b8fed0d5a6b5a1",
+      "canonicalization_version": "role-contract-c14n/v1",
+      "canonicalization_rules_hash": "sha256:59ad755be8740794624c927294f95515d2b17790ffc21b58f6d9cf7155ff188d",
+      "skill_id": "none",
+      "skill_version": "",
+      "prompt_template_id": "cw.aprime.executor.startup.v5",
+      "handoff_to": "reviewer"
+    },
+    "authorization": {
+      "acting_role": "executor",
+      "lease_role": "implementer",
+      "lease_required": false,
+      "fencing_required": false,
+      "different_agent_instance_from": [],
+      "different_session_from": []
+    },
+    "allowed_paths": [
+      "task-card scoped paths only"
+    ],
+    "forbidden_paths": [
+      "task.apply; task.close; task.supersede; out-of-scope production/schema changes"
+    ],
+    "eligibility": {
+      "verdict": "not_evaluated",
+      "evidence_gate": "not_evaluated",
+      "snapshot": "not_evaluated",
+      "mutation_recheck_required": true
+    },
+    "blocking_conditions": [
+      "task 存在 active 未过期 lease（持有角色 executor），等待其释放"
+    ],
+    "blocking_reasons": [
+      "task 存在 active 未过期 lease（持有角色 executor），等待其释放"
+    ],
+    "prerequisites": [],
+    "revision_hint": null,
+    "routing": {
+      "origin_kind": "system_evaluator",
+      "next_role": null,
+      "next_action": "wait_for_current_lease",
+      "reason": [
+        "当前 lease 未过期，持有角色 executor（不泄露 token）"
+      ]
+    },
+    "next_session": null,
+    "source": {
+      "task_status": "in_progress",
+      "task_contract_hash": "sha256:5bef31fda2e007120ba446e2e21da93f194ce45967860dcfbfd7cee283ffcc2a",
+      "role_contract_hash": "sha256:e438cfdd08ac14866f409e71685743dc03e04603df01718c86b8fed0d5a6b5a1",
+      "evaluated_at": "1798864505.244621"
+    },
+    "inbound_handoff": {
+      "handoff_event_id": "he-16680bbdfcc9dd6790aa44c8",
+      "from_role": "adjudicator",
+      "target_role": "executor",
+      "outcome": "adjudicator_returned",
+      "reason": "REQ-05 Adjudicator R1 裁决退回（dispatch_id=D-REQ05-3DF94E58-ADJ-R1-RETURN，针对 Reviewer PASS verdict_id=V-3e2325866c53650c1b582c7b，source step_id=S-5c88f552a863d064b61af4d0，snapshot_id=49e4fbefbe248568，code_revision=7a3223dab7d1cd5945b8784a7b173b93374bb1fe）。裁决说明与绑定证据清单：evidence/REQ05/20270102-adj-r1/manifest_r3.json（sha256=sha256:31e448ddb7314388525b3e04b894423acf6b3910b27a570cf1f0c23bb9afc2b0；锚定未覆盖前版 manifest.json sha256=sha256:355dd8be799c758ab9bbc4449128efa4d9ff7c87bd996586c61d171910e8e71f 与 manifest_r2.json sha256=sha256:b1a40f34460654c56c03807a1e0b8d08973477574dad2cf084728ea6c2db9b28。前两次本地驱动均在调用 handoff 前因持租投影叠加断言中止并已 finally 释放租约、零落账，本件为唯一正式提交的 adjudicator_returned）。本退回仅驱动 Executor 完成可修的 CRLF 硬化项后重新提交独立 Reviewer 复评；不执行 apply/close，后续复评 PASS 后任务停在 review/adjudication_pending 等待用户授权远端发布。裁决新发现逐条归属如下：[Finding ADJ-R1-1] owner_route=executor | severity=warn | blocking=true_for_this_return | finding_type=sha256sums_crlf_line_endings | REQ=REQ-05 | AC=AC-05 | file=.github/workflows/release.yml | line=341 | symbol=github-release.Verify daemon assets and write SHA-256SUMS | fact: 原样 `(base / \"SHA-256SUMS\").write_text(\"\\n\".join(sums) + \"\\n\", encoding=\"utf-8\")` 在 Windows Python 文本模式默认写出 CRLF，紧随 Git Bash `sha256sum -c SHA-256SUMS --status` 把 `\\r` 计入文件名，Tester T4 实测 `filename$'\\r': No such file or directory` 非零退出（AC-05.md sha256=sha256:ea7517ffc842a2d26fb43de21fff79812035e21f454a873027283a99129599f8，manifest sha256=sha256:d73a633a6fcc1468fa6db52b89f284b27643318c8fe169ce40fbe3c92bc3fd4a，t4 分项 FAIL）；LF 归一副本 sha256sum -c rc=0，哈希数值全部正确；CI github-release 在 ubuntu-latest 写 LF，故定性为跨平台硬化项。minimal_fix: 改为 `(base / \"SHA-256SUMS\").write_text(\"\\n\".join(sums) + \"\\n\", encoding=\"utf-8\", newline=\"\\n\")`（Python 3.11 支持 Path.write_text newline 参数），仅改 release.yml 该写入点，不动其它 fail-closed 校验。acceptance: 新冻结 commit 上原样提取的 Verify 脚本在 Windows Git Bash 未经 LF 归一后处理即整体 rc=0 且 SHA-256SUMS 无 \\r，Linux bash 亦 rc=0；既有 '*' 旁车归一正例与缺资产/空资产/篡改/缺旁车负例保持全过；no-macos-artifacts-guard 0 命中；禁止加回 macOS runner。边界禁令：Executor 严禁为 T1 自行打 tag、推送 tag/分支、触发远端 release.yml 或发布 Release。 || [Finding ADJ-R1-2] owner_route=planner | severity=info | blocking=false（非代码阻断） | finding_type=card_macos_literal_wording_alignment | REQ=REQ-05 | AC=AC-05 | fact: 用户已确认范围 A：本卡只交付 Windows x64 + Linux x86_64/arm64 daemon 资产与 sha256 清单，macOS 按 81852a62 收口走 ac-map.md AC-05「或声明的替代渠道」分支（Tester T2 PASS，ci.yml no-macos-artifacts-guard 禁止 macOS runner）。卡片 description / S2 check_items / task-map.md 的 macOS 字面措辞由 Planner 后续文本对齐；Executor 对该 owner_route=planner 项只复查、不改代码，严禁加回 macOS runner。 || [外部发布边界说明 T1（非本次代码整改项）] T1 留待用户明确授权远端发布后由新 Tester 棒次按新冻结 tag/commit 补验真实下载→校验→放置→ping（Tester T1 FAIL：远端最新 v0.3.27 无 daemon 三资产，gh release download rc=1 no assets match，属外部发布授权未授予而非代码可完成事项）；本棒退回期间 Executor 只修 Finding ADJ-R1-1 并交独立 Reviewer 复评，最终停在 review/adjudication_pending 待用户授权，不 close。",
+      "request_id": "handoff-req05-3df94e58-adj-r1-ret3-164bb21baca04069a4044ec37f4d8571",
+      "step_id": "S-5c88f552a863d064b61af4d0",
+      "monotonic_seq": 1786265421888,
+      "authoritative_timestamp": 1798864181.0407107,
+      "matches_current_routing": false
+    },
+    "work_order": {
+      "objective": "fix_defect",
+      "task_title": ".github/workflows/release.yml:release 扩展 daemon 三平台资产分发渠道（跨仓卡）",
+      "allowed_paths": [
+        "task-card scoped paths only"
+      ],
+      "excluded_paths": [
+        "task.apply; task.close; task.supersede; out-of-scope production/schema changes"
+      ],
+      "acceptance_checks": [
+        "one tool/CLI link; tests; evidence manifest/hash; executor_ready_for_review"
+      ],
+      "required_evidence": [
+        "implementation plan; test output; negative test; daemon round-trip evidence"
+      ],
+      "commands": [
+        "task.next_action; task.claim; task.report; task.handoff"
+      ],
+      "prior_attempts": [],
+      "prior_handoffs": [
+        {
+          "handoff_event_id": "he-6d7a2d71c72522d198f4e152",
+          "outcome": "executor_ready_for_review",
+          "reason": "[T-1798817233287-3df94e58] S2 implement PASS on supported platforms (Windows amd64 + Linux x86_64/arm64) with declared macOS alternative channel; evidence evidence/REQ05/20270101-exec-r1/manifest.json sha256=sha256:4de731fc76054290e84f25f3adf290d1f8d51dfdec7ed9899e3640e1653c5702 (87 mirrored files). release.yml + build-daemon-assets job (3 platform daemon assets + .sha256 sidecars, all actions SHA pinned) + github-release fail-closed verification and SHA-256SUMS + docs/daemon-release-assets.md (download/verify/place/cw daemon ping). Verification: yaml.safe_load PASS; structure assertions PASS; guard needle 0 hits (negative probe detects injected needle); exact inline verify script positives 3/3 and negatives 3/3 all pass; simulated placement resolution + real `cw daemon ping` rc=0 status=ok against live local daemon. LIMITATION: local structure + script simulation dry-run only, remote GitHub Actions CI not triggered; simulated Windows asset is a 64 KiB sample and placed file itself was not executed. STRUCTURED FINDING (owner_route=planner, blocking, id=REQ05-SCOPE-MACOS-81852A62): card literal '3 platforms incl. macOS' conflicts with commit 81852a62 macOS retirement and .github/workflows/ci.yml:510-542 no-macos-artifacts-guard; AC-05 served via declared alternative channel; no macOS asset published; escalate to Reviewer/Planner for A/B/C decision. | post-commit manifest: evidence/REQ05/20270101-exec-r1/manifest_post_commit.json (sha256:4cdadf840df441106e6c01e16d4f49cb93e1fc45f7c9151bd1c0b8155d08e63d)",
+          "monotonic_seq": 1786265421849
+        },
+        {
+          "handoff_event_id": "he-5d49b2fc1dcadc2fc7c3380a",
+          "outcome": "reviewer_blocked",
+          "reason": "REQ-05 独立评审 BLOCKED（verdict_id=V-150135a3affbdc6d7c1a19eb，overall=block，TC rev1 5bef31fd / RC reviewer rev1 b1a1a191，snapshot=49e4fbefbe248568）。唯一实现阻断项（owner_route=executor, blocking=true）：.github/workflows/release.yml:148 Windows Git Bash `sha256sum` 默认生成 `<hash> *cw-daemon-windows-amd64.exe` 旁车，而 :331 校验 `parts[-1].split('/')[-1] != name` 未剥离 '*'，真实 Git Bash 旁车下 Windows 资产在 sidecar 哈希==actual 哈希时仍报 checksum mismatch 并 exit 1，Create Release 不执行，三平台 daemon 资产全部发不出。Executor `s2_validate.py:66` 用 Python 手写双空格旁车导致正向仿真漏检。最小修复：Windows 生成侧改 `sha256sum -t`（实测双空格且 `sha256sum -c` 通过）和/或校验端 `parts[-1].lstrip('*')`（本审内存探针正例 rc=0、篡改负例 rc=1），并在验证夹具中加入真实 Git Bash 生成的旁车正例。修复产生新 commit 后重新提交评审（不得改本版冻结结论）。非阻断 planner 说明（owner_route=planner, blocking=false）：AC-05 原文允许「或声明的替代渠道」，81852a62 与 ci.yml 守卫禁止 macOS runner，严禁为凑字面 check_items 加回 macOS runner；卡片 description/S2 check_items/task-map 的 macOS 字面口径由 Planner 对齐，真实 GitHub release 资产「下载→放置→cw daemon ping」由 Tester 在 AC 阶段实操取证（当前仅本地 dry-run，放置样本未执行，ping 打的是本机既有进程）。另有 2 条 info 非阻断（文档查找顺序分函数表述/CRLF 噪声；manifest 7 个 gitignored 项与 5 个交接后回执锚点说明）。评审报告与证据 manifest：evidence/REQ05/20270101-review-r1/manifest.json（sha256=sha256:4afd4fc40b82d65e699e5bbb2be0d7453d29a15e775c20004e159bb12ac716e9）；完整 findings 见 verdict V-150135a3affbdc6d7c1a19eb。不执行 apply/close。",
+          "monotonic_seq": 1786265421853
+        },
+        {
+          "handoff_event_id": "he-1882b6971e2c43b3818d3d7d",
+          "outcome": "executor_ready_for_review",
+          "reason": "[T-1798817233287-3df94e58] fix_defect r1 Finding 1 FIXED (step S-5c88f552a863d064b61af4d0, source verdict V-150135a3affbdc6d7c1a19eb). release.yml: (1) Generate per-asset SHA-256 now uses `sha256sum -t` (text mode, two-space, no '*'); (2) Verify daemon assets inline Python normalizes filename via `parts[-1].lstrip(\"*\").replace(\"\\\\\", \"/\").split(\"/\")[-1] if parts else \"\"` while keeping len(parts)<2 / hash / missing-asset / empty-asset / missing-sidecar fail-closed. release.yml sha256 before(worktree)=sha256:28b57bf8be9867ffcf22e62b0b7d710a5515721f69f564c63ee99895f1fafc9b after=sha256:cefe952aa8f57a94b0dab349ec24faf64f7a70ea4c80cf5c0fc265de980a850b (pure CRLF preserved). Verification: yaml.safe_load + structure assertions PASS; ci.yml guard needle 0 hits in .github/workflows/ (real grep; negative probe detects injected macos-latest); REAL Git Bash (C:\\Program Files\\Git\\bin\\bash.exe, coreutils 8.32) sidecar tests: pre-fix extracted inline script on raw default Git Bash '*' sidecar rc=1 (reproduces Reviewer Finding 1), fixed script on fixed-YAML `-t` Git Bash Windows sidecar + Linux double-space sidecars rc=0 with SHA-256SUMS 3/3 exact recompute match and `sha256sum -c` PASS; new script also rc=0 on raw '*' sidecar (normalization defense); all 9/9 negative cases rc=1 (missing each of 3 platform assets, missing sidecar, empty asset, tampered sidecar hash incl. '*' prefix, tampered asset bytes, wrong sidecar filename, empty sidecar). Info #3 fixed: docs/daemon-release-assets.md §4 now separates _find_daemon_binary (CW_DAEMON_BIN -> CW_DAEMON_BINARY -> runtime/current under CALLWARDEN_HOME/USERPROFILE/HOME -> PATH cw_daemon first on win -> rust_ext/target) vs _find_cw_daemon_binary (CW_DAEMON_BIN only -> PATH cw-daemon first -> frozen bundle -> rust_ext/target, no runtime/current). Info #4 addressed: manifest.json categorizes committed vs gitignored-on-disk (counts={'committed': 155, 'gitignored-on-disk': 15}) and lists post-report-receipts separately; hashes mirrored to canonical trust root. Evidence evidence/REQ05/20270102-exec-fix-r1/manifest.json hash=sha256:58c3627f75aefe97636c3374e9e1b258e602b6ab1116b794696917cec160401b (171 files mirrored). LIMITATIONS: remote GitHub Actions CI NOT triggered (local structure + real Git Bash script simulation only; simulated assets are test bytes not CI-built binaries); macOS NOT added (guard forbids; AC-05 served via declared alternative channel); macOS literal wording in card/check_items left to Planner (owner_route=planner, non-blocking per Reviewer). No apply/close/step.resolve. | New commit=7a3223dab7d1cd5945b8784a7b173b93374bb1fe (parent=25d417fec1f77a184a716c1ab8d7e4c099a8ab9b); post-commit manifest evidence/REQ05/20270102-exec-fix-r1/manifest_post_commit.json",
+          "monotonic_seq": 1786265421869
+        },
+        {
+          "handoff_event_id": "he-2ed496deaa2a7186f93ae646",
+          "outcome": "reviewer_pass",
+          "reason": "REQ-05 第2轮独立复评 PASS（verdict_id=V-3e2325866c53650c1b582c7b，overall=pass，TC rev1 5bef31fd / RC reviewer rev1 b1a1a191，snapshot=49e4fbefbe248568，code_revision=7a3223dab7d1cd5945b8784a7b173b93374bb1fe）。r1 唯一阻断 Finding 1 已独立实测关闭（真实 Git Bash -t 旁车与原样提取脚本 rc=0、SHA-256SUMS 精确匹配；原始 * 旁车归一化亦 rc=0；25d417fe 旧脚本对真实 * 旁车复现 rc=1 且哈希相等；18/18 负例干净 rc=1 无 Traceback；fname 归一化仅字符串比较无穿越/绕过）。info #3 文档查找顺序与源码一致，info #4 manifest 分类与 170/170 哈希全等已核实。无剩余阻断实现缺陷。证据与报告：evidence/REQ05/20270102-review-r2/manifest.json（sha256=sha256:fb4bd521986f22413c8573e314a900779c3a5437cf82d0d8a51f748094ec9b43），完整 findings 见 verdict V-3e2325866c53650c1b582c7b（含 owner_route=executor 非阻断 info 与 owner_route=planner 非阻断 warn）。非阻断提醒：卡片 description/S2 check_items 的 macOS 字面口径由 Planner 按 AC-05 替代渠道分支收口；AC-05 真实 GitHub Release 资产「下载→放置→daemon ping」与 macOS 替代渠道验收口径留待 Tester/Planner/用户按职责完成，Reviewer PASS 仅代表代码与证据进入裁决门禁，不等于 AC-05 已验收。注：本 handoff 紧随首次驱动在投影短暂延迟下中止并释放租约之后，仅补发一次正式 reviewer_pass（verdict 未重提，仍为 V-3e2325866c53650c1b582c7b）。未执行 apply/close/supersede/merge/push。",
+          "monotonic_seq": 1786265421874
+        },
+        {
+          "handoff_event_id": "he-16680bbdfcc9dd6790aa44c8",
+          "outcome": "adjudicator_returned",
+          "reason": "REQ-05 Adjudicator R1 裁决退回（dispatch_id=D-REQ05-3DF94E58-ADJ-R1-RETURN，针对 Reviewer PASS verdict_id=V-3e2325866c53650c1b582c7b，source step_id=S-5c88f552a863d064b61af4d0，snapshot_id=49e4fbefbe248568，code_revision=7a3223dab7d1cd5945b8784a7b173b93374bb1fe）。裁决说明与绑定证据清单：evidence/REQ05/20270102-adj-r1/manifest_r3.json（sha256=sha256:31e448ddb7314388525b3e04b894423acf6b3910b27a570cf1f0c23bb9afc2b0；锚定未覆盖前版 manifest.json sha256=sha256:355dd8be799c758ab9bbc4449128efa4d9ff7c87bd996586c61d171910e8e71f 与 manifest_r2.json sha256=sha256:b1a40f34460654c56c03807a1e0b8d08973477574dad2cf084728ea6c2db9b28。前两次本地驱动均在调用 handoff 前因持租投影叠加断言中止并已 finally 释放租约、零落账，本件为唯一正式提交的 adjudicator_returned）。本退回仅驱动 Executor 完成可修的 CRLF 硬化项后重新提交独立 Reviewer 复评；不执行 apply/close，后续复评 PASS 后任务停在 review/adjudication_pending 等待用户授权远端发布。裁决新发现逐条归属如下：[Finding ADJ-R1-1] owner_route=executor | severity=warn | blocking=true_for_this_return | finding_type=sha256sums_crlf_line_endings | REQ=REQ-05 | AC=AC-05 | file=.github/workflows/release.yml | line=341 | symbol=github-release.Verify daemon assets and write SHA-256SUMS | fact: 原样 `(base / \"SHA-256SUMS\").write_text(\"\\n\".join(sums) + \"\\n\", encoding=\"utf-8\")` 在 Windows Python 文本模式默认写出 CRLF，紧随 Git Bash `sha256sum -c SHA-256SUMS --status` 把 `\\r` 计入文件名，Tester T4 实测 `filename$'\\r': No such file or directory` 非零退出（AC-05.md sha256=sha256:ea7517ffc842a2d26fb43de21fff79812035e21f454a873027283a99129599f8，manifest sha256=sha256:d73a633a6fcc1468fa6db52b89f284b27643318c8fe169ce40fbe3c92bc3fd4a，t4 分项 FAIL）；LF 归一副本 sha256sum -c rc=0，哈希数值全部正确；CI github-release 在 ubuntu-latest 写 LF，故定性为跨平台硬化项。minimal_fix: 改为 `(base / \"SHA-256SUMS\").write_text(\"\\n\".join(sums) + \"\\n\", encoding=\"utf-8\", newline=\"\\n\")`（Python 3.11 支持 Path.write_text newline 参数），仅改 release.yml 该写入点，不动其它 fail-closed 校验。acceptance: 新冻结 commit 上原样提取的 Verify 脚本在 Windows Git Bash 未经 LF 归一后处理即整体 rc=0 且 SHA-256SUMS 无 \\r，Linux bash 亦 rc=0；既有 '*' 旁车归一正例与缺资产/空资产/篡改/缺旁车负例保持全过；no-macos-artifacts-guard 0 命中；禁止加回 macOS runner。边界禁令：Executor 严禁为 T1 自行打 tag、推送 tag/分支、触发远端 release.yml 或发布 Release。 || [Finding ADJ-R1-2] owner_route=planner | severity=info | blocking=false（非代码阻断） | finding_type=card_macos_literal_wording_alignment | REQ=REQ-05 | AC=AC-05 | fact: 用户已确认范围 A：本卡只交付 Windows x64 + Linux x86_64/arm64 daemon 资产与 sha256 清单，macOS 按 81852a62 收口走 ac-map.md AC-05「或声明的替代渠道」分支（Tester T2 PASS，ci.yml no-macos-artifacts-guard 禁止 macOS runner）。卡片 description / S2 check_items / task-map.md 的 macOS 字面措辞由 Planner 后续文本对齐；Executor 对该 owner_route=planner 项只复查、不改代码，严禁加回 macOS runner。 || [外部发布边界说明 T1（非本次代码整改项）] T1 留待用户明确授权远端发布后由新 Tester 棒次按新冻结 tag/commit 补验真实下载→校验→放置→ping（Tester T1 FAIL：远端最新 v0.3.27 无 daemon 三资产，gh release download rc=1 no assets match，属外部发布授权未授予而非代码可完成事项）；本棒退回期间 Executor 只修 Finding ADJ-R1-1 并交独立 Reviewer 复评，最终停在 review/adjudication_pending 待用户授权，不 close。",
+          "monotonic_seq": 1786265421888
+        }
+      ]
+    },
+    "identity_policy": "legacy_identity_v1",
+    "identity_policy_status": "declared"
+  },
+  "task_contract": {
+    "contract_id": "TC-T-1798817233287-3df94e58",
+    "revision": 1,
+    "hash": "sha256:5bef31fda2e007120ba446e2e21da93f194ce45967860dcfbfd7cee283ffcc2a",
+    "normalization_version": "verdict-normalization/v1",
+    "normalization_rules_hash": "sha256:b41cbdb3f2882b3efc0fbbbddfb4fd5b40e23549cdbeb49af2dec798184b0e8d",
+    "created_by": "S-1-5-21-1583625257-826939952-3615027596-1001",
+    "created_at": 1798817233.6507933
+  },
+  "current_step": {
+    "step_id": "S-12c2653d7b96b119ba4cc528",
+    "action": "fix_defect",
+    "target_file": ".github/workflows/release.yml"
+  },
+  "reviewer_role_contract": {
+    "contract_id": "RC-T-1798817233287-3df94e58-reviewer-1",
+    "revision": 1,
+    "prompt_template_id": "cw.aprime.reviewer.startup.v5",
+    "prompt_hash": "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3",
+    "independence": "required",
+    "role_contract_hash": "sha256:b1a1a191dafd68e79a0af4c48b7c326ec393a124135d51f508bdbddaef29a746",
+    "role_contract_revision": 1,
+    "role_contract_revision_id": "rcr-T-1798817233287-3df94e58-reviewer-r1",
+    "role_contract_lineage_id": "rcl-T-1798817233287-3df94e58-reviewer"
+  },
+  "normalization_rules": {
+    "rule_set_id": "verdict-normalization/v1",
+    "version": "verdict-normalization/v1",
+    "rules_hash": "sha256:b41cbdb3f2882b3efc0fbbbddfb4fd5b40e23549cdbeb49af2dec798184b0e8d",
+    "created_at": "2026-08-20T06:03:29.856Z",
+    "revoked": false
+  },
+  "verdicts": [
+    {
+      "verdict_id": "V-3e2325866c53650c1b582c7b",
+      "overall": "pass",
+      "normalized_state": "verdict-normalization/v1",
+      "submitted_at": 1798859901.29063
+    },
+    {
+      "verdict_id": "V-150135a3affbdc6d7c1a19eb",
+      "overall": "block",
+      "normalized_state": "verdict-normalization/v1",
+      "submitted_at": 1798858677.354193
+    }
+  ],
+  "review_input_snapshot": {
+    "snapshot_id": "49e4fbefbe248568",
+    "evidence_path": "evidence/REQ05/20270102-review-r2/manifest.json"
+  },
+  "lease_raw_token_omitted": true
+}
