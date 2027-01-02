@@ -1,0 +1,5 @@
+{
+  "type": "DaemonRemoteError",
+  "message": "task_conflict: Task T-1798817233287-3df94e58 已被 agent sess-dsh-req05-exec-3df94e58-r2-f579a843afc94234 抢占且 owner 仍 active",
+  "generated_at_utc": "2027-01-02T03:04:25.788614+00:00"
+}

@@ -1,0 +1,8 @@
+{
+  "lease_id": "L-f0f38f4e845256d4",
+  "fencing_counter": 6,
+  "status": "released",
+  "released_at": 1798859204.0,
+  "token_sha256": "c3694b0c7578a7e24ea985a9948475182bc7028d2303f260035d1fcf8e277ca6",
+  "raw_token_in_evidence": false
+}

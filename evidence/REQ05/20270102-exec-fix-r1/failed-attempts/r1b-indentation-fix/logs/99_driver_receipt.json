@@ -1,0 +1,89 @@
+{
+  "dispatch_id": "D-REQ05-3DF94E58-EXEC-FIX-001",
+  "task_id": "T-1798817233287-3df94e58",
+  "step_id": "S-5c88f552a863d064b61af4d0",
+  "source_verdict_id": "V-150135a3affbdc6d7c1a19eb",
+  "source_handoff_event_id": "he-5d49b2fc1dcadc2fc7c3380a",
+  "identity": {
+    "agent_id": "dsh-req05-exec-3df94e58-fix1",
+    "agent_instance_id": "dsh-req05-exec-3df94e58-fix1-inst-4c5a506626",
+    "session_id": "sess-dsh-req05-exec-3df94e58-fix1-7246eaae873e1c90",
+    "model_id": "deepseek-harness",
+    "role": "executor"
+  },
+  "mode": "fix_defect_r1_single_process",
+  "lease_acquire": {
+    "lease_id": "L-f0f38f4e845256d4",
+    "role": "executor",
+    "scope_requested": "implementer",
+    "fencing_counter": 6,
+    "acquired_at": 1798859201.0,
+    "expires_at": 1798862801.0,
+    "status": "acquired",
+    "token_sha256": "c3694b0c7578a7e24ea985a9948475182bc7028d2303f260035d1fcf8e277ca6",
+    "raw_token_in_evidence": false
+  },
+  "claim": {
+    "request_id": "req-req05-fix1-T-1798817233287-3df94e58-claim-1d5bb036",
+    "assignment_id": "A-4b1c2a104cc0aa638061daad",
+    "response": {
+      "task_id": "T-1798817233287-3df94e58",
+      "status": "in_progress",
+      "claimed_by": "sess-dsh-req05-exec-3df94e58-fix1-7246eaae873e1c90",
+      "claim_recovered": true,
+      "assignment_id": "A-4b1c2a104cc0aa638061daad",
+      "previous_claim_session": "sess-dsh-req05-exec-3df94e58-r2-f579a843afc94234",
+      "step_id": "S-5c88f552a863d064b61af4d0",
+      "step_index": 2,
+      "action": "fix_defect",
+      "target_file": ".github/workflows/release.yml",
+      "target_symbol": "release",
+      "check_items": "1) tag 发布产物含 Windows/macOS/Linux daemon 资产与 sha256 清单\n2) 从释放资产下载→放置→cw.exe daemon ping 通过\n3) release 流水线干跑通过",
+      "step_status": "in_progress",
+      "task_title": ".github/workflows/release.yml:release 扩展 daemon 三平台资产分发渠道（跨仓卡）",
+      "role_contract": {
+        "contract_id": "RC-T-1798817233287-3df94e58-executor-0",
+        "task_id": "T-1798817233287-3df94e58",
+        "role": "executor",
+        "skill_id": "none",
+        "skill_version": "",
+        "prompt_template_id": "cw.aprime.executor.startup.v5",
+        "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+        "allowed_paths": "task-card scoped paths only",
+        "forbidden_paths": "task.apply; task.close; task.supersede; out-of-scope production/schema changes",
+        "commands": "task.next_action; task.claim; task.report; task.handoff",
+        "acceptance_checks": "one tool/CLI link; tests; evidence manifest/hash; executor_ready_for_review",
+        "required_evidence": "implementation plan; test output; negative test; daemon round-trip evidence",
+        "handoff_to": "reviewer",
+        "independence": "required",
+        "revision": 1,
+        "created_by": "S-1-5-21-1583625257-826939952-3615027596-1001"
+      }
+    }
+  },
+  "status": "error",
+  "error": {
+    "type": "RuntimeError",
+    "message": "fix_validate.py failed rc=1: === 1. YAML parse + structure assertions ===\njobs=['build-daemon-assets', 'build-npm', 'build-wheels', 'github-release', 'publish-pypi']; daemon_matrix=['windows-amd64', 'linux-amd64', 'linux-arm64']; pinned_actions=7 (all 40-hex SHA)\ngeneration_run='set -euo pipefail\\ncd release-assets\\nsha256sum -t \"${{ matrix.asset }}\" > \"${{ matrix.asset }}.sha256\"\\ncat \"${{ matrix.asset }}.sha256\"'\n\n=== 2. CI no-macos-artifacts-guard needle check ===\nguard_hits_in_workflows=0 (grep + python re); negative_probe_hits='.github/workflows/probe.yml:3:    runs-on: macos-latest'\n\n=== 3. Extract exact inline verify scripts from fixed and baseline release.yml ===\n Traceback (most recent call last):\n  File \"C:\\Users\\wanpi\\cw-build\\req05-T-1798817233287-3df94e58\\callwarden\\evidence\\REQ05\\20270102-exec-fix-r1\\scripts\\fix_validate.py\", line 420, in <module>\n    raise SystemExit(main())\n                     ~~~~^^\n  File \"C:\\Users\\wanpi\\cw-build\\req05-T-1798817233287-3df94e58\\callwarden\\evidence\\REQ05\\20270102-exec-fix-r1\\scripts\\fix_validate.py\", line 221, in main\n    compile(code_new, str(VERIFY_NEW), \"exec\")\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\wanpi\\cw-build\\req05-T-1798817233287-3df94e58\\callwarden\\evidence\\REQ05\\20270102-exec-fix-r1\\scripts\\extracted_verify_daemon_assets.py\", line 28\n    sums.append(f\"{actual}  {name}\")\n                                    ^\nIndentationError: unindent does not match any outer indentation level\n",
+    "generated_at_utc": "2027-01-02T03:06:44.675329+00:00"
+  },
+  "lease_release": {
+    "lease_id": "L-f0f38f4e845256d4",
+    "fencing_counter": 6,
+    "status": "released",
+    "released_at": 1798859204.0,
+    "token_sha256": "c3694b0c7578a7e24ea985a9948475182bc7028d2303f260035d1fcf8e277ca6",
+    "raw_token_in_evidence": false
+  },
+  "final_state": {
+    "task_status": {
+      "status": "in_progress",
+      "lifecycle_status": "in_progress",
+      "workflow_status": "execution_in_progress"
+    },
+    "lease_status": "released",
+    "projection_decision": "WAITING",
+    "projection_action": "WAIT",
+    "projection_next_role": null
+  }
+}

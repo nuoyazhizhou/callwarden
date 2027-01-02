@@ -1,0 +1,58 @@
+{
+  "manifest_path": "evidence/REQ05/20270102-exec-fix-r1/manifest.json",
+  "manifest_sha256": "",
+  "manifest_sha256_unchanged": null,
+  "manifest_trust_root_sha256_unchanged": null,
+  "post_report_and_post_handoff_receipts": [
+    {
+      "path": "evidence/REQ05/20270102-exec-fix-r1/logs/00_prompt_contract.json",
+      "sha256": "75c2f8398750adfe101ee15f1a66e03c4a93723ee66317b918d7fbaedea7fddb",
+      "category": "post-report-receipts"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-fix-r1/logs/01_register_receipt.json",
+      "sha256": "972cf6bee948fe40325d3360e03f815bf008712ea33de7f963222facabddb491",
+      "category": "post-report-receipts"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-fix-r1/logs/02_lease_acquire_redacted.json",
+      "sha256": "e22a1fbd618b1ebdaad74126a13301b3f965443591892a103b4614987a30817e",
+      "category": "post-report-receipts"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-fix-r1/logs/92_lease_release_redacted.json",
+      "sha256": "8dd2c77e944bd0d6f0c30884ae2f1d5d3e02dfdee446940e8a16c16b11c708c2",
+      "category": "post-report-receipts"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-fix-r1/logs/95_final_state.json",
+      "sha256": "3941b22ed3f96b71c517d8b66b906aabebad10d801135ab1657382e46bfafc28",
+      "category": "post-report-receipts"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-fix-r1/logs/99_driver_error.json",
+      "sha256": "164a5510db0907907e9347561a4c5aa9c5c7c06b43c1b5b0af335d890fb88f5b",
+      "category": "post-report-receipts"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-fix-r1/logs/projection_00_preflight.json",
+      "sha256": "dfdd0f69ebc57ba2494f3ca1e9724d174b15cff7bf03c9455615b6922d1d8ef1",
+      "category": "post-report-receipts"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-fix-r1/logs/projection_pre_claim.json",
+      "sha256": "1e9df6ae4b849ee7e139435ce0a2ea49cfba6bfb1f51386053684ee29dfa6b1c",
+      "category": "post-report-receipts"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-fix-r1/scripts/fix_validate.py",
+      "sha256": "afe8314e18c884f79ca5c42f0703cae71259701618bf3bf26421a82404ff1df2",
+      "category": "post-report-receipts"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-fix-r1/scripts/req05_fix_driver.py",
+      "sha256": "26c8409b0b9ce22617bca4ee286fc37d8a915e95434da35908ff7973fcfc01ab",
+      "category": "post-report-receipts"
+    }
+  ]
+}

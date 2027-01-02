@@ -1,0 +1,29 @@
+{
+  "raw_gitbash_default": {
+    "bytes_repr": "b'd319e7c59a577270df55c5c658fdfe05921927debd9ff1110d18967a0f9157c7 *cw-daemon-windows-amd64.exe\\n'",
+    "hex": "64333139653763353961353737323730646635356335633635386664666530353932313932376465626439666631313130643138393637613066393135376337202a63772d6461656d6f6e2d77696e646f77732d616d6436342e6578650a",
+    "has_star": true
+  },
+  "fixed_gitbash_dash_t": {
+    "bytes_repr": "b'd319e7c59a577270df55c5c658fdfe05921927debd9ff1110d18967a0f9157c7  cw-daemon-windows-amd64.exe\\n'",
+    "hex": "64333139653763353961353737323730646635356335633635386664666530353932313932376465626439666631313130643138393637613066393135376337202063772d6461656d6f6e2d77696e646f77732d616d6436342e6578650a",
+    "has_star": false
+  },
+  "linux_double_space_examples": {
+    "cw-daemon-linux-amd64": "b'0ffb0c435a40dfae7c6ad1d330f51d661a68c02dc7548f63477507a35966b4fc  cw-daemon-linux-amd64\\n'",
+    "cw-daemon-linux-arm64": "b'7d0d18eac4f9041fe3ccb9289fe104a4dfe7077bb6624358b5c7b27183ef0543  cw-daemon-linux-arm64\\n'"
+  },
+  "raw_gen_cmd": "cd release-assets && sha256sum \"cw-daemon-windows-amd64.exe\" > \"cw-daemon-windows-amd64.exe.sha256\"",
+  "fixed_gen_cmd_from_yaml": "set -euo pipefail\ncd release-assets\nsha256sum -t \"cw-daemon-windows-amd64.exe\" > \"cw-daemon-windows-amd64.exe.sha256\"\ncat \"cw-daemon-windows-amd64.exe.sha256\"\n",
+  "sha256sum_c_on_fixed_sidecar": {
+    "argv": [
+      "C:\\Program Files\\Git\\bin\\bash.exe",
+      "-c",
+      "cd release-assets && sha256sum -c \"cw-daemon-windows-amd64.exe.sha256\""
+    ],
+    "cwd": "C:\\Users\\wanpi\\cw-build\\req05-T-1798817233287-3df94e58\\callwarden\\evidence\\REQ05\\20270102-exec-fix-r1\\logs\\sim-release\\positive_gitbash_t_plus_linux",
+    "returncode": 0,
+    "stdout": "cw-daemon-windows-amd64.exe: OK\n",
+    "stderr": ""
+  }
+}

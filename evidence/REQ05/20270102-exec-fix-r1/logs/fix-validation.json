@@ -1,0 +1,161 @@
+{
+  "scope": "local YAML structure + real Git Bash sidecar generation + exact extracted inline script positive/negative dry-run; remote GitHub Actions CI NOT triggered",
+  "git_bash_path": "C:\\Program Files\\Git\\bin\\bash.exe",
+  "baseline_commit": "25d417fec1f77a184a716c1ab8d7e4c099a8ab9b",
+  "release_yml": {
+    "path": ".github/workflows/release.yml",
+    "before_git_blob_sha256": "28b57bf8be9867ffcf22e62b0b7d710a5515721f69f564c63ee99895f1fafc9b",
+    "after_sha256": "cefe952aa8f57a94b0dab349ec24faf64f7a70ea4c80cf5c0fc265de980a850b",
+    "bare_lf_count": 0,
+    "crlf_count": 391,
+    "doc_after_sha256": "343959a0af2566386f4cd1cae93d5638cdff38d166c77810dc122d34ab35ac02"
+  },
+  "guard": {
+    "needle": "macos-latest|macos-1[0-9]",
+    "hits_real_workflows": 0,
+    "negative_probe_stdout": ".github/workflows/probe.yml:3:    runs-on: macos-latest"
+  },
+  "controls_and_positive": {
+    "old_script_on_raw_gitbash_star": {
+      "argv": [
+        "C:\\Python314\\python.exe",
+        "C:\\Users\\wanpi\\cw-build\\req05-T-1798817233287-3df94e58\\callwarden\\evidence\\REQ05\\20270102-exec-fix-r1\\scripts\\extracted_verify_daemon_assets.before.py"
+      ],
+      "cwd": "C:\\Users\\wanpi\\cw-build\\req05-T-1798817233287-3df94e58\\callwarden\\evidence\\REQ05\\20270102-exec-fix-r1\\logs\\sim-release\\raw_gitbash_sidecars",
+      "returncode": 1,
+      "stdout": "OK cw-daemon-linux-amd64 0ffb0c435a40dfae7c6ad1d330f51d661a68c02dc7548f63477507a35966b4fc\nOK cw-daemon-linux-arm64 7d0d18eac4f9041fe3ccb9289fe104a4dfe7077bb6624358b5c7b27183ef0543\n",
+      "stderr": "::error::checksum mismatch for cw-daemon-windows-amd64.exe: sidecar=d319e7c59a577270df55c5c658fdfe05921927debd9ff1110d18967a0f9157c7 actual=d319e7c59a577270df55c5c658fdfe05921927debd9ff1110d18967a0f9157c7\n"
+    },
+    "old_script_on_raw_expected_rc": 1,
+    "new_script_on_raw_gitbash_star": {
+      "argv": [
+        "C:\\Python314\\python.exe",
+        "C:\\Users\\wanpi\\cw-build\\req05-T-1798817233287-3df94e58\\callwarden\\evidence\\REQ05\\20270102-exec-fix-r1\\scripts\\extracted_verify_daemon_assets.py"
+      ],
+      "cwd": "C:\\Users\\wanpi\\cw-build\\req05-T-1798817233287-3df94e58\\callwarden\\evidence\\REQ05\\20270102-exec-fix-r1\\logs\\sim-release\\positive_new_script_on_raw_star",
+      "returncode": 0,
+      "stdout": "OK cw-daemon-windows-amd64.exe d319e7c59a577270df55c5c658fdfe05921927debd9ff1110d18967a0f9157c7\nOK cw-daemon-linux-amd64 0ffb0c435a40dfae7c6ad1d330f51d661a68c02dc7548f63477507a35966b4fc\nOK cw-daemon-linux-arm64 7d0d18eac4f9041fe3ccb9289fe104a4dfe7077bb6624358b5c7b27183ef0543\nWrote release-assets/SHA-256SUMS\n",
+      "stderr": "",
+      "sha256sums": [
+        "d319e7c59a577270df55c5c658fdfe05921927debd9ff1110d18967a0f9157c7  cw-daemon-windows-amd64.exe",
+        "0ffb0c435a40dfae7c6ad1d330f51d661a68c02dc7548f63477507a35966b4fc  cw-daemon-linux-amd64",
+        "7d0d18eac4f9041fe3ccb9289fe104a4dfe7077bb6624358b5c7b27183ef0543  cw-daemon-linux-arm64"
+      ]
+    },
+    "old_script_on_fixed_dash_t": {
+      "returncode": 0,
+      "stdout": "OK cw-daemon-windows-amd64.exe d319e7c59a577270df55c5c658fdfe05921927debd9ff1110d18967a0f9157c7\nOK cw-daemon-linux-amd64 0ffb0c435a40dfae7c6ad1d330f51d661a68c02dc7548f63477507a35966b4fc\nOK cw-daemon-linux-arm64 7d0d18eac4f9041fe3ccb9289fe104a4dfe7077bb6624358b5c7b27183ef0543\nWrote release-assets/SHA-256SUMS\n",
+      "stderr": ""
+    },
+    "primary_positive_fixed_t_gitbash_plus_linux": {
+      "run": {
+        "argv": [
+          "C:\\Python314\\python.exe",
+          "C:\\Users\\wanpi\\cw-build\\req05-T-1798817233287-3df94e58\\callwarden\\evidence\\REQ05\\20270102-exec-fix-r1\\scripts\\extracted_verify_daemon_assets.py"
+        ],
+        "cwd": "C:\\Users\\wanpi\\cw-build\\req05-T-1798817233287-3df94e58\\callwarden\\evidence\\REQ05\\20270102-exec-fix-r1\\logs\\sim-release\\positive_gitbash_t_plus_linux",
+        "returncode": 0,
+        "stdout": "OK cw-daemon-windows-amd64.exe d319e7c59a577270df55c5c658fdfe05921927debd9ff1110d18967a0f9157c7\nOK cw-daemon-linux-amd64 0ffb0c435a40dfae7c6ad1d330f51d661a68c02dc7548f63477507a35966b4fc\nOK cw-daemon-linux-arm64 7d0d18eac4f9041fe3ccb9289fe104a4dfe7077bb6624358b5c7b27183ef0543\nWrote release-assets/SHA-256SUMS\n",
+        "stderr": ""
+      },
+      "sha256sums_lines": [
+        "d319e7c59a577270df55c5c658fdfe05921927debd9ff1110d18967a0f9157c7  cw-daemon-windows-amd64.exe",
+        "0ffb0c435a40dfae7c6ad1d330f51d661a68c02dc7548f63477507a35966b4fc  cw-daemon-linux-amd64",
+        "7d0d18eac4f9041fe3ccb9289fe104a4dfe7077bb6624358b5c7b27183ef0543  cw-daemon-linux-arm64"
+      ],
+      "recompute_match": true,
+      "gnu_sha256sum_c_passed": true,
+      "local_windows_raw_write_text_bytes_repr": "b'd319e7c59a577270df55c5c658fdfe05921927debd9ff1110d18967a0f9157c7  cw-daemon-windows-amd64.exe\\r\\n0ffb0c435a40dfae7c6ad1d330f51d661a68c02dc7548f63477507a35966b4fc  cw-daemon-linux-amd64\\r\\n7d0d18eac4f9041fe3ccb9289fe104a4dfe7077bb6624358b5c7b27183ef0543  cw-daemon-linux-arm64\\r\\n'",
+      "line_ending_note": "github-release job runs on ubuntu-latest (LF). Local Windows Python write_text produced CRLF; content 3 lines asserted exact and LF-normalized for GNU sha256sum -c check."
+    }
+  },
+  "negatives": [
+    {
+      "case": "missing_asset:cw-daemon-windows-amd64.exe",
+      "returncode": 1,
+      "expected_substr": "missing or empty asset",
+      "stdout": "OK cw-daemon-linux-amd64 0ffb0c435a40dfae7c6ad1d330f51d661a68c02dc7548f63477507a35966b4fc\nOK cw-daemon-linux-arm64 7d0d18eac4f9041fe3ccb9289fe104a4dfe7077bb6624358b5c7b27183ef0543\n",
+      "stderr": "::error::missing or empty asset: release-assets\\cw-daemon-windows-amd64.exe\n",
+      "passed": true
+    },
+    {
+      "case": "missing_asset:cw-daemon-linux-amd64",
+      "returncode": 1,
+      "expected_substr": "missing or empty asset",
+      "stdout": "OK cw-daemon-windows-amd64.exe d319e7c59a577270df55c5c658fdfe05921927debd9ff1110d18967a0f9157c7\nOK cw-daemon-linux-arm64 7d0d18eac4f9041fe3ccb9289fe104a4dfe7077bb6624358b5c7b27183ef0543\n",
+      "stderr": "::error::missing or empty asset: release-assets\\cw-daemon-linux-amd64\n",
+      "passed": true
+    },
+    {
+      "case": "missing_asset:cw-daemon-linux-arm64",
+      "returncode": 1,
+      "expected_substr": "missing or empty asset",
+      "stdout": "OK cw-daemon-windows-amd64.exe d319e7c59a577270df55c5c658fdfe05921927debd9ff1110d18967a0f9157c7\nOK cw-daemon-linux-amd64 0ffb0c435a40dfae7c6ad1d330f51d661a68c02dc7548f63477507a35966b4fc\n",
+      "stderr": "::error::missing or empty asset: release-assets\\cw-daemon-linux-arm64\n",
+      "passed": true
+    },
+    {
+      "case": "missing_sidecar_file",
+      "returncode": 1,
+      "expected_substr": "missing sidecar",
+      "stdout": "OK cw-daemon-windows-amd64.exe d319e7c59a577270df55c5c658fdfe05921927debd9ff1110d18967a0f9157c7\nOK cw-daemon-linux-arm64 7d0d18eac4f9041fe3ccb9289fe104a4dfe7077bb6624358b5c7b27183ef0543\n",
+      "stderr": "::error::missing sidecar: release-assets\\cw-daemon-linux-amd64.sha256\n",
+      "passed": true
+    },
+    {
+      "case": "empty_asset_zero_bytes",
+      "returncode": 1,
+      "expected_substr": "missing or empty asset",
+      "stdout": "OK cw-daemon-windows-amd64.exe d319e7c59a577270df55c5c658fdfe05921927debd9ff1110d18967a0f9157c7\nOK cw-daemon-linux-arm64 7d0d18eac4f9041fe3ccb9289fe104a4dfe7077bb6624358b5c7b27183ef0543\n",
+      "stderr": "::error::missing or empty asset: release-assets\\cw-daemon-linux-amd64\n",
+      "passed": true
+    },
+    {
+      "case": "tampered_sidecar_hash_with_star_marker",
+      "returncode": 1,
+      "expected_substr": "checksum mismatch",
+      "stdout": "OK cw-daemon-linux-amd64 0ffb0c435a40dfae7c6ad1d330f51d661a68c02dc7548f63477507a35966b4fc\nOK cw-daemon-linux-arm64 7d0d18eac4f9041fe3ccb9289fe104a4dfe7077bb6624358b5c7b27183ef0543\n",
+      "stderr": "::error::checksum mismatch for cw-daemon-windows-amd64.exe: sidecar=0319e7c59a577270df55c5c658fdfe05921927debd9ff1110d18967a0f9157c7 actual=d319e7c59a577270df55c5c658fdfe05921927debd9ff1110d18967a0f9157c7\n",
+      "passed": true
+    },
+    {
+      "case": "tampered_asset_bytes",
+      "returncode": 1,
+      "expected_substr": "checksum mismatch",
+      "stdout": "OK cw-daemon-linux-amd64 0ffb0c435a40dfae7c6ad1d330f51d661a68c02dc7548f63477507a35966b4fc\nOK cw-daemon-linux-arm64 7d0d18eac4f9041fe3ccb9289fe104a4dfe7077bb6624358b5c7b27183ef0543\n",
+      "stderr": "::error::checksum mismatch for cw-daemon-windows-amd64.exe: sidecar=d319e7c59a577270df55c5c658fdfe05921927debd9ff1110d18967a0f9157c7 actual=b65bd1ff5837c7ed16bf95714651a51e93a2dc705ce9e53c30f243a96534b42b\n",
+      "passed": true
+    },
+    {
+      "case": "wrong_filename_in_sidecar",
+      "returncode": 1,
+      "expected_substr": "checksum mismatch",
+      "stdout": "OK cw-daemon-linux-amd64 0ffb0c435a40dfae7c6ad1d330f51d661a68c02dc7548f63477507a35966b4fc\nOK cw-daemon-linux-arm64 7d0d18eac4f9041fe3ccb9289fe104a4dfe7077bb6624358b5c7b27183ef0543\n",
+      "stderr": "::error::checksum mismatch for cw-daemon-windows-amd64.exe: sidecar=d319e7c59a577270df55c5c658fdfe05921927debd9ff1110d18967a0f9157c7 actual=d319e7c59a577270df55c5c658fdfe05921927debd9ff1110d18967a0f9157c7\n",
+      "passed": true
+    },
+    {
+      "case": "empty_sidecar_file",
+      "returncode": 1,
+      "expected_substr": "checksum mismatch",
+      "stdout": "OK cw-daemon-linux-amd64 0ffb0c435a40dfae7c6ad1d330f51d661a68c02dc7548f63477507a35966b4fc\nOK cw-daemon-linux-arm64 7d0d18eac4f9041fe3ccb9289fe104a4dfe7077bb6624358b5c7b27183ef0543\n",
+      "stderr": "::error::checksum mismatch for cw-daemon-windows-amd64.exe: sidecar= actual=d319e7c59a577270df55c5c658fdfe05921927debd9ff1110d18967a0f9157c7\n",
+      "passed": true
+    }
+  ],
+  "string_counts": {
+    "sha256sum -t \"${{ matrix.asset }}\"": 1,
+    "sha256sum \"${{ matrix.asset }}\"": 0,
+    "lstrip(\"*\")": 1,
+    "cw-daemon-windows-amd64.exe": 5,
+    "build-daemon-assets": 2,
+    "SHA-256SUMS": 7
+  },
+  "extracted_scripts": {
+    "fixed_path": "evidence/REQ05/20270102-exec-fix-r1/scripts/extracted_verify_daemon_assets.py",
+    "fixed_sha256": "39b4d02d3d90ff85852266a1e752a6b5ee59636d2952c142ef4f002f722fdb87",
+    "before_path": "evidence/REQ05/20270102-exec-fix-r1/scripts/extracted_verify_daemon_assets.before.py",
+    "before_sha256": "6ffdb351d33cdcc71033ce168021678f8655f6f6514c06ee2355a1ad699bffd6"
+  },
+  "all_passed": true
+}

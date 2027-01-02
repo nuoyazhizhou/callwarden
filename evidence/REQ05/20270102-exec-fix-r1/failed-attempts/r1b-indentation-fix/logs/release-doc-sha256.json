@@ -1,0 +1,6 @@
+{
+  "release_before_worktree_sha256": "28b57bf8be9867ffcf22e62b0b7d710a5515721f69f564c63ee99895f1fafc9b",
+  "release_after_sha256": "dcdc2b5642d65e640995cc0ad2a549aab51bbbfea8f4d429e710990cdc232078",
+  "doc_before_sha256": "39e455e9bfc7b3772dcb13c1e4955cf3c6b7389dc9eb6b8c7bc4908439306ee1",
+  "doc_after_sha256": "343959a0af2566386f4cd1cae93d5638cdff38d166c77810dc122d34ab35ac02"
+}

@@ -1,0 +1,17 @@
+{
+  "contract": {
+    "task_contract_id": "TC-T-1798817233287-3df94e58",
+    "task_contract_revision": 1,
+    "task_contract_hash": "sha256:5bef31fda2e007120ba446e2e21da93f194ce45967860dcfbfd7cee283ffcc2a",
+    "role_contract_revision_id": "rcr-T-1798817233287-3df94e58-executor-r1",
+    "role_contract_hash": "sha256:e438cfdd08ac14866f409e71685743dc03e04603df01718c86b8fed0d5a6b5a1",
+    "role_contract_prompt_template_id": "cw.aprime.executor.startup.v5",
+    "role_contract_prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+    "identity_policy_status": "resolved"
+  },
+  "contract_claim": {
+    "skill_id": "none",
+    "skill_version": "",
+    "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed"
+  }
+}

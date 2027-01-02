@@ -1,0 +1,34 @@
+argv=['C:\\Python314\\python.exe', 'C:\\Users\\wanpi\\cw-build\\req05-T-1798817233287-3df94e58\\callwarden\\evidence\\REQ05\\20270102-exec-fix-r1\\scripts\\fix_validate.py'] cwd=C:\Users\wanpi\cw-build\req05-T-1798817233287-3df94e58\callwarden
+rc=1
+
+--- stdout ---
+=== 1. YAML parse + structure assertions ===
+jobs=['build-daemon-assets', 'build-npm', 'build-wheels', 'github-release', 'publish-pypi']; daemon_matrix=['windows-amd64', 'linux-amd64', 'linux-arm64']; pinned_actions=7 (all 40-hex SHA)
+generation_run='set -euo pipefail\ncd release-assets\nsha256sum -t "${{ matrix.asset }}" > "${{ matrix.asset }}.sha256"\ncat "${{ matrix.asset }}.sha256"'
+
+=== 2. CI no-macos-artifacts-guard needle check ===
+guard_hits_in_workflows=0 (grep + python re); negative_probe_hits='.github/workflows/probe.yml:3:    runs-on: macos-latest'
+
+=== 3. Extract exact inline verify scripts from fixed and baseline release.yml ===
+new_script sha256=39b4d02d3d90ff85852266a1e752a6b5ee59636d2952c142ef4f002f722fdb87
+old_script sha256=6ffdb351d33cdcc71033ce168021678f8655f6f6514c06ee2355a1ad699bffd6
+
+=== 4. Real Git Bash sidecar generation & byte inspection ===
+raw Git Bash default sidecar bytes=b'd319e7c59a577270df55c5c658fdfe05921927debd9ff1110d18967a0f9157c7 *cw-daemon-windows-amd64.exe\n' has_star=True
+fixed Git Bash -t sidecar bytes=b'd319e7c59a577270df55c5c658fdfe05921927debd9ff1110d18967a0f9157c7  cw-daemon-windows-amd64.exe\n'
+
+=== 5. Before/after controls on real Git Bash sidecars ===
+old_script + raw Git Bash '*' sidecar: rc=1 stderr='::error::checksum mismatch for cw-daemon-windows-amd64.exe: sidecar=d319e7c59a577270df55c5c658fdfe05921927debd9ff1110d18967a0f9157c7 actual=d319e7c59a577270df55c5c658fdfe05921927debd9ff1110d18967a0f9157c7'
+
+--- stderr ---
+Traceback (most recent call last):
+  File "C:\Users\wanpi\cw-build\req05-T-1798817233287-3df94e58\callwarden\evidence\REQ05\20270102-exec-fix-r1\scripts\fix_validate.py", line 420, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "C:\Users\wanpi\cw-build\req05-T-1798817233287-3df94e58\callwarden\evidence\REQ05\20270102-exec-fix-r1\scripts\fix_validate.py", line 295, in main
+    sums_star = check_sums(ws_new_on_star, payloads)
+  File "C:\Users\wanpi\cw-build\req05-T-1798817233287-3df94e58\callwarden\evidence\REQ05\20270102-exec-fix-r1\scripts\fix_validate.py", line 112, in check_sums
+    assert b"\r\n" not in raw, f"SHA-256SUMS must be LF: {raw!r}"
+           ^^^^^^^^^^^^^^^^^^
+AssertionError: SHA-256SUMS must be LF: b'd319e7c59a577270df55c5c658fdfe05921927debd9ff1110d18967a0f9157c7  cw-daemon-windows-amd64.exe\r\n0ffb0c435a40dfae7c6ad1d330f51d661a68c02dc7548f63477507a35966b4fc  cw-daemon-linux-amd64\r\n7d0d18eac4f9041fe3ccb9289fe104a4dfe7077bb6624358b5c7b27183ef0543  cw-daemon-linux-arm64\r\n'
+

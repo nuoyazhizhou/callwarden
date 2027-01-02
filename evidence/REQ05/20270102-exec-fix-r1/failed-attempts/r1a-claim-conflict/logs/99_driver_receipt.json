@@ -1,0 +1,51 @@
+{
+  "dispatch_id": "D-REQ05-3DF94E58-EXEC-FIX-001",
+  "task_id": "T-1798817233287-3df94e58",
+  "step_id": "S-5c88f552a863d064b61af4d0",
+  "source_verdict_id": "V-150135a3affbdc6d7c1a19eb",
+  "source_handoff_event_id": "he-5d49b2fc1dcadc2fc7c3380a",
+  "identity": {
+    "agent_id": "dsh-req05-exec-3df94e58-fix1",
+    "agent_instance_id": "dsh-req05-exec-3df94e58-fix1-inst-4c5a506626",
+    "session_id": "sess-dsh-req05-exec-3df94e58-fix1-7246eaae873e1c90",
+    "model_id": "deepseek-harness",
+    "role": "executor"
+  },
+  "mode": "fix_defect_r1_single_process",
+  "lease_acquire": {
+    "lease_id": "L-73645b8c873c27a2",
+    "role": "executor",
+    "scope_requested": "implementer",
+    "fencing_counter": 5,
+    "acquired_at": 1798859064.0,
+    "expires_at": 1798862664.0,
+    "status": "acquired",
+    "token_sha256": "0c633abb6948b460b7e8e08057cf001f5e70e980f0e64a13ff30087336433952",
+    "raw_token_in_evidence": false
+  },
+  "status": "error",
+  "error": {
+    "type": "DaemonRemoteError",
+    "message": "task_conflict: Task T-1798817233287-3df94e58 已被 agent sess-dsh-req05-exec-3df94e58-r2-f579a843afc94234 抢占且 owner 仍 active",
+    "generated_at_utc": "2027-01-02T03:04:25.788614+00:00"
+  },
+  "lease_release": {
+    "lease_id": "L-73645b8c873c27a2",
+    "fencing_counter": 5,
+    "status": "released",
+    "released_at": 1798859065.0,
+    "token_sha256": "0c633abb6948b460b7e8e08057cf001f5e70e980f0e64a13ff30087336433952",
+    "raw_token_in_evidence": false
+  },
+  "final_state": {
+    "task_status": {
+      "status": "in_progress",
+      "lifecycle_status": "in_progress",
+      "workflow_status": "execution_in_progress"
+    },
+    "lease_status": "released",
+    "projection_decision": "READY",
+    "projection_action": "CLAIM",
+    "projection_next_role": "executor"
+  }
+}

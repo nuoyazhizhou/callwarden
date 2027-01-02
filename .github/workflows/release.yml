@@ -145,7 +145,7 @@ jobs:
         run: |
           set -euo pipefail
           cd release-assets
-          sha256sum "${{ matrix.asset }}" > "${{ matrix.asset }}.sha256"
+          sha256sum -t "${{ matrix.asset }}" > "${{ matrix.asset }}.sha256"
           cat "${{ matrix.asset }}.sha256"
 
       - name: Upload daemon asset
@@ -328,7 +328,8 @@ jobs:
               actual = hashlib.sha256(asset.read_bytes()).hexdigest()
               parts = sidecar.read_text(encoding="utf-8").strip().split()
               expected = parts[0] if parts else ""
-              if len(parts) < 2 or parts[-1].split("/")[-1] != name or expected.lower() != actual:
+              fname = parts[-1].lstrip("*").replace("\\", "/").split("/")[-1] if parts else ""
+              if len(parts) < 2 or fname != name or expected.lower() != actual:
                   errors.append(f"checksum mismatch for {name}: sidecar={expected} actual={actual}")
                   continue
               sums.append(f"{actual}  {name}")

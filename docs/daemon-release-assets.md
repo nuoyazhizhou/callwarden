@@ -71,15 +71,22 @@ chmod +x "$asset"
 
 ## 4. 放置与发现顺序
 
-`server/daemon_autostart.py::_find_daemon_binary()` 与
-`cli/main.py::_find_cw_daemon_binary()` 的查找顺序（与 launchd/systemd 激活互补）：
+两个入口函数的查找顺序不同（与 launchd/systemd 激活互补），分别说明：
 
-1. `CW_DAEMON_BIN`（或 `CW_DAEMON_BINARY`）显式环境变量；
-2. 权威 runtime 部署位（优先于 PATH 与开发构建产物）：
-   - Windows：`%USERPROFILE%\.callwarden\runtime\current\cw-daemon.exe`
-   - Linux：`$HOME/.callwarden/runtime/current/cw-daemon`
-3. PATH 中的 `cw-daemon` / `cw_daemon`；
-4. 项目开发树 `rust_ext/target/{release,debug}/`。
+`server/daemon_autostart.py::_find_daemon_binary()`（`server/daemon_autostart.py:826-884`）：
+
+1. `CW_DAEMON_BIN` 或 `CW_DAEMON_BINARY` 显式环境变量（按此顺序，指向文件须存在）；
+2. 权威 runtime 部署位（home 根依次取非空 `CALLWARDEN_HOME` → `USERPROFILE` → `HOME` → `~`）：
+   `<home>/.callwarden/runtime/current/cw-daemon.exe`（Windows）或 `cw-daemon`（Linux）；
+3. PATH 查找：Windows 依次 `cw_daemon.exe`、`cw-daemon.exe`；Linux 依次 `cw_daemon`、`cw-daemon`；
+4. 项目开发树 `rust_ext/target/{release,debug}/`（release 优先于 debug）。
+
+`cli/main.py::_find_cw_daemon_binary()`（`cli/main.py:13927-13981`）：
+
+1. `CW_DAEMON_BIN`（不读取 `CW_DAEMON_BINARY`）；
+2. PATH 查找：Windows 依次 `cw-daemon.exe`、`cw_daemon.exe`；非 Windows 依次 `cw-daemon`、`cw_daemon`；
+3. PyInstaller 冻结包（`sys.frozen`）内的 `_MEIPASS` 与可执行文件所在目录；
+4. 项目开发树 `rust_ext/target/{release,debug}/`（不查 `runtime/current`）。
 
 推荐放置（Windows PowerShell）：
 

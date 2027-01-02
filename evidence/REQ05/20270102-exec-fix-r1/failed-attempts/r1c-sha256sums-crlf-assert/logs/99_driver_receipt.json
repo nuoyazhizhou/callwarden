@@ -1,0 +1,88 @@
+{
+  "dispatch_id": "D-REQ05-3DF94E58-EXEC-FIX-001",
+  "task_id": "T-1798817233287-3df94e58",
+  "step_id": "S-5c88f552a863d064b61af4d0",
+  "source_verdict_id": "V-150135a3affbdc6d7c1a19eb",
+  "source_handoff_event_id": "he-5d49b2fc1dcadc2fc7c3380a",
+  "identity": {
+    "agent_id": "dsh-req05-exec-3df94e58-fix1",
+    "agent_instance_id": "dsh-req05-exec-3df94e58-fix1-inst-4c5a506626",
+    "session_id": "sess-dsh-req05-exec-3df94e58-fix1-7246eaae873e1c90",
+    "model_id": "deepseek-harness",
+    "role": "executor"
+  },
+  "mode": "fix_defect_r1_single_process",
+  "lease_acquire": {
+    "lease_id": "L-88c3f8ef64d5f8f6",
+    "role": "executor",
+    "scope_requested": "implementer",
+    "fencing_counter": 7,
+    "acquired_at": 1798859254.0,
+    "expires_at": 1798862854.0,
+    "status": "acquired",
+    "token_sha256": "79cc04d75d0f5ff6168cd9830273862415a6f7b05f8272eb5a9276cc4065e103",
+    "raw_token_in_evidence": false
+  },
+  "claim": {
+    "request_id": "req-req05-fix1-T-1798817233287-3df94e58-claim-1853d5b6",
+    "assignment_id": "A-4b1c2a104cc0aa638061daad",
+    "response": {
+      "task_id": "T-1798817233287-3df94e58",
+      "status": "in_progress",
+      "claimed_by": "sess-dsh-req05-exec-3df94e58-fix1-7246eaae873e1c90",
+      "claim_recovered": false,
+      "assignment_id": "A-4b1c2a104cc0aa638061daad",
+      "step_id": "S-5c88f552a863d064b61af4d0",
+      "step_index": 2,
+      "action": "fix_defect",
+      "target_file": ".github/workflows/release.yml",
+      "target_symbol": "release",
+      "check_items": "1) tag 发布产物含 Windows/macOS/Linux daemon 资产与 sha256 清单\n2) 从释放资产下载→放置→cw.exe daemon ping 通过\n3) release 流水线干跑通过",
+      "step_status": "in_progress",
+      "task_title": ".github/workflows/release.yml:release 扩展 daemon 三平台资产分发渠道（跨仓卡）",
+      "role_contract": {
+        "contract_id": "RC-T-1798817233287-3df94e58-executor-0",
+        "task_id": "T-1798817233287-3df94e58",
+        "role": "executor",
+        "skill_id": "none",
+        "skill_version": "",
+        "prompt_template_id": "cw.aprime.executor.startup.v5",
+        "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+        "allowed_paths": "task-card scoped paths only",
+        "forbidden_paths": "task.apply; task.close; task.supersede; out-of-scope production/schema changes",
+        "commands": "task.next_action; task.claim; task.report; task.handoff",
+        "acceptance_checks": "one tool/CLI link; tests; evidence manifest/hash; executor_ready_for_review",
+        "required_evidence": "implementation plan; test output; negative test; daemon round-trip evidence",
+        "handoff_to": "reviewer",
+        "independence": "required",
+        "revision": 1,
+        "created_by": "S-1-5-21-1583625257-826939952-3615027596-1001"
+      }
+    }
+  },
+  "status": "error",
+  "error": {
+    "type": "RuntimeError",
+    "message": "fix_validate.py failed rc=1: === 1. YAML parse + structure assertions ===\njobs=['build-daemon-assets', 'build-npm', 'build-wheels', 'github-release', 'publish-pypi']; daemon_matrix=['windows-amd64', 'linux-amd64', 'linux-arm64']; pinned_actions=7 (all 40-hex SHA)\ngeneration_run='set -euo pipefail\\ncd release-assets\\nsha256sum -t \"${{ matrix.asset }}\" > \"${{ matrix.asset }}.sha256\"\\ncat \"${{ matrix.asset }}.sha256\"'\n\n=== 2. CI no-macos-artifacts-guard needle check ===\nguard_hits_in_workflows=0 (grep + python re); negative_probe_hits='.github/workflows/probe.yml:3:    runs-on: macos-latest'\n\n=== 3. Extract exact inline verify scripts from fixed and baseline release.yml ===\nnew_script sha256=39b4d02d3d90ff85852266a1e752a6b5ee59636d2952c142ef4f002f722fdb87\nold_script sha256=6ffdb351d33cdcc71033ce168021678f8655f6f6514c06ee2355a1ad699bffd6\n\n=== 4. Real Git Bash sidecar generation & byte inspection ===\nraw Git Bash default sidecar bytes=b'd319e7c59a577270df55c5c658fdfe05921927debd9ff1110d18967a0f9157c7 *cw-daemon-windows-amd64.exe\\n' has_star=True\nfixed Git Bash -t sidecar bytes=b'd319e7c59a577270df55c5c658fdfe05921927debd9ff1110d18967a0f9157c7  cw-daemon-windows-amd64.exe\\n'\n\n=== 5. Before/after controls on real Git Bash sidecars ===\nold_script + raw Git Bash '*' sidecar: rc=1 stderr='::error::checksum mismatch for cw-daemon-windows-amd64.exe: sidecar=d319e7c59a577270df55c5c658fdfe05921927debd9ff1110d18967a0f9157c7 actual=d319e7c59a577270df55c5c658fdfe05921927debd9ff1110d18967a0f9157c7'\n Traceback (most recent call last):\n  File \"C:\\Users\\wanpi\\cw-build\\req05-T-1798817233287-3df94e58\\callwarden\\evidence\\REQ05\\20270102-exec-fix-r1\\scripts\\fix_validate.py\", line 420, in <module>\n    raise SystemExit(main())\n                     ~~~~^^\n  File \"C:\\Users\\wanpi\\cw-build\\req05-T-1798817233287-3df94e58\\callwarden\\evidence\\REQ05\\20270102-exec-fix-r1\\scripts\\fix_validate.py\", line 295, in main\n    sums_star = check_sums(ws_new_on_star, payloads)\n  File \"C:\\Users\\wanpi\\cw-build\\req05-T-1798817233287-3df94e58\\callwarden\\evidence\\REQ05\\20270102-exec-fix-r1\\scripts\\fix_validate.py\", line 112, in check_sums\n    assert b\"\\r\\n\" not in raw, f\"SHA-256SUMS must be LF: {raw!r}\"\n           ^^^^^^^^^^^^^^^^^^\nAssertionError: SHA-256SUMS must be LF: b'd319e7c59a577270df55c5c658fdfe05921927debd9ff1110d18967a0f9157c7  cw-daemon-windows-amd64.exe\\r\\n0ffb0c435a40dfae7c6ad1d330f51d661a68c02dc7548f63477507a35966b4fc  cw-daemon-linux-amd64\\r\\n7d0d18eac4f9041fe3ccb9289fe104a4dfe7077bb6624358b5c7b27183ef0543  cw-daemon-linux-arm64\\r\\n'\n",
+    "generated_at_utc": "2027-01-02T03:07:39.490143+00:00"
+  },
+  "lease_release": {
+    "lease_id": "L-88c3f8ef64d5f8f6",
+    "fencing_counter": 7,
+    "status": "released",
+    "released_at": 1798859259.0,
+    "token_sha256": "79cc04d75d0f5ff6168cd9830273862415a6f7b05f8272eb5a9276cc4065e103",
+    "raw_token_in_evidence": false
+  },
+  "final_state": {
+    "task_status": {
+      "status": "in_progress",
+      "lifecycle_status": "in_progress",
+      "workflow_status": "execution_in_progress"
+    },
+    "lease_status": "released",
+    "projection_decision": "WAITING",
+    "projection_action": "WAIT",
+    "projection_next_role": null
+  }
+}
