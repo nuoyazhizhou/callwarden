@@ -1,0 +1,64 @@
+{
+  "pass": true,
+  "file": "rust_ext/src/bin/cw_daemon.rs",
+  "line_endings": {
+    "lf_count": 4430,
+    "crlf_count": 0,
+    "pure_lf": true
+  },
+  "definition": {
+    "line": 247,
+    "brace_depth": 0,
+    "visibility": "private fn (visible to child modules via super::)"
+  },
+  "mod_unix": {
+    "start_line": 1286,
+    "end_line": 3513,
+    "brace_pairing": "verified matching open/close braces on masked Rust source",
+    "preceded_by_cfg_unix": true
+  },
+  "import_block": {
+    "start_line": 1308,
+    "end_line": 1311,
+    "items_sorted": [
+      "assemble_resources_at",
+      "classify_startup_recover",
+      "format_startup_recover_summary_line",
+      "format_startup_recover_ws_line",
+      "resources_reload_diff_message"
+    ],
+    "contains_resources_reload_diff_message": true
+  },
+  "call_sites_inside_mod_unix_lines": [
+    2355
+  ],
+  "all_call_lines": [
+    2355
+  ],
+  "diff": {
+    "numstat": "1\t1\trust_ext/src/bin/cw_daemon.rs",
+    "hunk_count": 1,
+    "hunk_old_start": 1307,
+    "all_hunks_inside_cfg_unix_mod": true,
+    "diff_text": "diff --git a/rust_ext/src/bin/cw_daemon.rs b/rust_ext/src/bin/cw_daemon.rs\nindex 5042bc17..b908b04d 100644\n--- a/rust_ext/src/bin/cw_daemon.rs\n+++ b/rust_ext/src/bin/cw_daemon.rs\n@@ -1307,7 +1307,7 @@ mod unix {\n     use callwarden_core::snapshot::SnapshotCache;\n     use super::{\n         assemble_resources_at, classify_startup_recover, format_startup_recover_summary_line,\n-        format_startup_recover_ws_line,\n+        format_startup_recover_ws_line, resources_reload_diff_message,\n     };\n     use tokio::sync::Mutex as TokioMutex;\n     use serde_json::json;\n"
+  },
+  "ci_log_reference": {
+    "log_path": "C:\\git_work\\callwarden\\evidence\\REQ05\\20270102-ci-run-1-820575b1\\job-164990312182-linux-amd64-daemon.log",
+    "exists": true,
+    "matching_excerpt_lines": [
+      "2027-01-02T09:13:32.2355008Z \u001b[36;1mif [ \"Linux\" = \"Windows\" ]; then\u001b[0m",
+      "2027-01-02T09:13:32.2355325Z \u001b[36;1m  src=\"rust_ext/target/release/cw-daemon.exe\"\u001b[0m",
+      "2027-01-02T09:13:32.2355617Z \u001b[36;1mfi\u001b[0m",
+      "2027-01-02T09:13:32.2355822Z \u001b[36;1mmkdir -p release-assets\u001b[0m",
+      "2027-01-02T09:17:48.7186631Z \u001b[1m\u001b[91merror[E0425]\u001b[0m\u001b[1m: cannot find function `resources_reload_diff_message` in this scope\u001b[0m",
+      "2027-01-02T09:17:48.7187915Z     \u001b[1m\u001b[94m--> \u001b[0msrc/bin/cw_daemon.rs:2355:13",
+      "2027-01-02T09:17:48.7189321Z \u001b[1m\u001b[94m2355\u001b[0m \u001b[1m\u001b[94m|\u001b[0m             resources_reload_diff_message(startup_resources, &current_resources);",
+      "2027-01-02T09:17:48.8613746Z \u001b[1mFor more information about this error, try `rustc --explain E0425`.\u001b[0m"
+    ],
+    "contains_target_fn": true
+  },
+  "rustfmt_isolated_snippet_check": {
+    "attempted": false,
+    "error": "TimeoutExpired: Command '['rustfmt', '--version']' timed out after 15 seconds"
+  }
+}

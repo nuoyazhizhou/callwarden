@@ -1,0 +1,6 @@
+{
+  "file": "rust_ext/src/bin/cw_daemon.rs",
+  "before_sha256": "0b9354b579a22a26a89649c6344fb63bc66f37c5bac53d7d2c9edccb0ccb473e",
+  "after_sha256": "d9c921fc75185240298a361e1598d6a027a35195d3158ea05e21d4644272218c",
+  "line_endings": "LF (unchanged, bare CR count=0)"
+}

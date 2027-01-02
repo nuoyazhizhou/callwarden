@@ -1,0 +1,8 @@
+{
+  "scanned_roots": [
+    "C:\\Users\\wanpi\\cw-build\\req05-T-1798817233287-3df94e58\\callwarden\\evidence\\REQ05\\20270102-exec-linux-fix-r1",
+    "C:\\git_work\\callwarden\\evidence\\REQ05\\20270102-exec-linux-fix-r1"
+  ],
+  "leak_hits": 0,
+  "pass": true
+}

@@ -1,0 +1,78 @@
+{
+  "manifest_path": "evidence/REQ05/20270102-exec-linux-fix-r1/manifest.json",
+  "manifest_sha256": "",
+  "manifest_sha256_unchanged": null,
+  "manifest_trust_root_sha256_unchanged": null,
+  "post_report_and_post_handoff_receipts": [
+    {
+      "path": "evidence/REQ05/20270102-exec-linux-fix-r1/logs/00_preflight_status.json",
+      "sha256": "573df117862bda9fc8475074d0101638d26904dbb1b1a3060e2dfd028f7c8dcb",
+      "category": "post-report-receipts"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-linux-fix-r1/logs/00_prompt_contract.json",
+      "sha256": "75c2f8398750adfe101ee15f1a66e03c4a93723ee66317b918d7fbaedea7fddb",
+      "category": "post-report-receipts"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-linux-fix-r1/logs/01_register_receipt.json",
+      "sha256": "a2827528f7ab9e78b7a2e95b793e00170732946020a098892967c91be2f2f062",
+      "category": "post-report-receipts"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-linux-fix-r1/logs/02_lease_acquire_redacted.json",
+      "sha256": "65a1b081c9bdcc9034e0dca2997787d773b22a362c9590f30c7ebb10d7dff781",
+      "category": "post-report-receipts"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-linux-fix-r1/logs/03_assignment_row.json",
+      "sha256": "2511c9c98b0f9e27c751e7f305e33b7005c3445265393269d8e8d20f36575400",
+      "category": "post-report-receipts"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-linux-fix-r1/logs/03_claim_receipt.json",
+      "sha256": "c625f27011c5398dada81f6a5974db101a59c941d6464208d5f06df285c26c86",
+      "category": "post-report-receipts"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-linux-fix-r1/logs/92_lease_release_redacted.json",
+      "sha256": "43dec4b3480f7966ece482f2998be5918cae0590f4a878aa2a084ab920215627",
+      "category": "post-report-receipts"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-linux-fix-r1/logs/95_final_state.json",
+      "sha256": "8f0b44ab787e8c1a5f03e6f12f009bea48938b8482d804bba27017b1dc8d1814",
+      "category": "post-report-receipts"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-linux-fix-r1/logs/99_driver_error.json",
+      "sha256": "55ec6fb893a2384d95342184fb6db29db507b33f0bff7fb9286095e2fc544305",
+      "category": "post-report-receipts"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-linux-fix-r1/logs/projection_00_preflight.json",
+      "sha256": "8e9c165e9ab87155db484d77845a3e2167ce1ca07f09d69838f8343ad2a1e2bd",
+      "category": "post-report-receipts"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-linux-fix-r1/logs/projection_post_claim.json",
+      "sha256": "51dc0d5c6f705bc8fd330ab3dd139c23424f32f16dc42a3dbcb106970d7100cb",
+      "category": "post-report-receipts"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-linux-fix-r1/logs/projection_pre_claim.json",
+      "sha256": "796c87ed761af1b9740e956c86865b0ec1d8ee4aa4ca6a19d310f0ff9c8a92b8",
+      "category": "post-report-receipts"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-linux-fix-r1/scripts/req05_linux_fix_driver.py",
+      "sha256": "25efe6cdb825c32d14aa0ec6b4f3a4c9e3884dea0dfb93e8af74e7351dff97a2",
+      "category": "post-report-receipts"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-linux-fix-r1/scripts/verify_static_import.py",
+      "sha256": "c684903df0cb153be3e20e439133c458e6767fcd6c90d8e4a2b3b09a4d77336c",
+      "category": "post-report-receipts"
+    }
+  ]
+}

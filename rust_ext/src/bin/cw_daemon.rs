@@ -1307,7 +1307,7 @@ mod unix {
     use callwarden_core::snapshot::SnapshotCache;
     use super::{
         assemble_resources_at, classify_startup_recover, format_startup_recover_summary_line,
-        format_startup_recover_ws_line,
+        format_startup_recover_ws_line, resources_reload_diff_message,
     };
     use tokio::sync::Mutex as TokioMutex;
     use serde_json::json;

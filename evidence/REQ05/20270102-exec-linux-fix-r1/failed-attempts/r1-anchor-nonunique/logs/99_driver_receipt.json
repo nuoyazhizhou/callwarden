@@ -1,0 +1,89 @@
+{
+  "dispatch_id": "D-REQ05-3DF94E58-EXEC-LINUX-001",
+  "task_id": "T-1798817233287-3df94e58",
+  "step_id": "S-98865927a2f6cd150d98acc3",
+  "source_verdict_id": "V-f2019a427f2daf1970461c68",
+  "source_handoff_event_id": "he-bb7a828e972f91c365f12188",
+  "identity": {
+    "agent_id": "dsh-req05-exec-3df94e58-lxfix",
+    "agent_instance_id": "dsh-req05-exec-3df94e58-lxfix-inst-e38da2ec61",
+    "session_id": "sess-dsh-req05-exec-3df94e58-lxfix-efb2ce40e8a540ca",
+    "model_id": "deepseek-harness",
+    "role": "executor"
+  },
+  "mode": "linux_fix_defect_single_process",
+  "lease_acquire": {
+    "lease_id": "L-dd1ef7744ab1afc6",
+    "role": "executor",
+    "scope_requested": "implementer",
+    "fencing_counter": 12,
+    "acquired_at": 1798882115.0,
+    "expires_at": 1798885715.0,
+    "status": "acquired",
+    "raw_token_in_evidence": false
+  },
+  "claim": {
+    "request_id": "req-req05-lxfix-T-1798817233287-3df94e58-claim-447b5cc9",
+    "assignment_id": "A-8c57f9d94c21bb3759ae43bd",
+    "response": {
+      "task_id": "T-1798817233287-3df94e58",
+      "status": "in_progress",
+      "claimed_by": "sess-dsh-req05-exec-3df94e58-lxfix-efb2ce40e8a540ca",
+      "claim_recovered": true,
+      "assignment_id": "A-8c57f9d94c21bb3759ae43bd",
+      "previous_claim_session": "sess-dsh-req05-exec-3df94e58-disp-5e6c784da29b4912a1bbf9fd61afaf95",
+      "step_id": "S-98865927a2f6cd150d98acc3",
+      "step_index": 5,
+      "action": "fix_defect",
+      "target_file": ".github/workflows/release.yml",
+      "target_symbol": "release",
+      "check_items": "1) tag 发布产物含 Windows/macOS/Linux daemon 资产与 sha256 清单\n2) 从释放资产下载→放置→cw.exe daemon ping 通过\n3) release 流水线干跑通过",
+      "step_status": "in_progress",
+      "task_title": ".github/workflows/release.yml:release 扩展 daemon 三平台资产分发渠道（跨仓卡）",
+      "role_contract": {
+        "contract_id": "RC-T-1798817233287-3df94e58-executor-0",
+        "task_id": "T-1798817233287-3df94e58",
+        "role": "executor",
+        "skill_id": "none",
+        "skill_version": "",
+        "prompt_template_id": "cw.aprime.executor.startup.v5",
+        "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed",
+        "allowed_paths": "task-card scoped paths only",
+        "forbidden_paths": "task.apply; task.close; task.supersede; out-of-scope production/schema changes",
+        "commands": "task.next_action; task.claim; task.report; task.handoff",
+        "acceptance_checks": "one tool/CLI link; tests; evidence manifest/hash; executor_ready_for_review",
+        "required_evidence": "implementation plan; test output; negative test; daemon round-trip evidence",
+        "handoff_to": "reviewer",
+        "independence": "required",
+        "revision": 1,
+        "created_by": "S-1-5-21-1583625257-826939952-3615027596-1001"
+      }
+    }
+  },
+  "status": "error",
+  "error": {
+    "type": "AssertionError",
+    "message": "anchor count=3",
+    "generated_at_utc": "2027-01-02T09:28:39.864353+00:00"
+  },
+  "lease_release": {
+    "lease_id": "L-dd1ef7744ab1afc6",
+    "fencing_counter": 12,
+    "status": "released",
+    "released_at": 1798882119.0,
+    "raw_token_in_evidence": false
+  },
+  "final_state": {
+    "task_status": {
+      "status": "in_progress",
+      "lifecycle_status": "in_progress",
+      "workflow_status": "execution_in_progress"
+    },
+    "lease_status": "released",
+    "projection_decision": "WAITING",
+    "projection_action": "WAIT",
+    "projection_next_role": null,
+    "projection_lifecycle": "in_progress",
+    "projection_workflow": "execution_in_progress"
+  }
+}

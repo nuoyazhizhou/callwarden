@@ -1,0 +1,9 @@
+argv=['C:\\Python314\\python.exe', 'C:\\Users\\wanpi\\cw-build\\req05-T-1798817233287-3df94e58\\callwarden\\evidence\\REQ05\\20270102-exec-linux-fix-r1\\scripts\\verify_static_import.py'] cwd=C:\Users\wanpi\cw-build\req05-T-1798817233287-3df94e58\callwarden
+rc=0
+
+--- stdout ---
+{"pass": true, "line_endings": {"lf_count": 4430, "crlf_count": 0, "pure_lf": true}, "definition": {"line": 247, "brace_depth": 0, "visibility": "private fn (visible to child modules via super::)"}, "mod_unix": {"start_line": 1286, "end_line": 3513, "brace_pairing": "verified matching open/close braces on masked Rust source", "preceded_by_cfg_unix": true}, "call_sites_inside_mod_unix_lines": [2355]}
+STATIC_VERIFICATION_PASS
+
+--- stderr ---
+

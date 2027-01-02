@@ -1,0 +1,264 @@
+{
+  "task_id": "T-1798817233287-3df94e58",
+  "status": "in_progress",
+  "lifecycle_status": "in_progress",
+  "workflow_status": "execution_in_progress",
+  "current_role": "executor",
+  "next_role": null,
+  "next_action": "wait_for_current_lease",
+  "review": {
+    "state": "not_in_review"
+  },
+  "blocking_reasons": [
+    "task 存在 active 未过期 lease（持有角色 executor），等待其释放"
+  ],
+  "decision": "WAITING",
+  "action": "WAIT",
+  "required_role": "executor",
+  "step_id": "S-98865927a2f6cd150d98acc3",
+  "identity_policy": "legacy_identity_v1",
+  "identity_policy_status": "declared",
+  "blocking_conditions": [
+    "task 存在 active 未过期 lease（持有角色 executor），等待其释放"
+  ],
+  "governance": {
+    "task_id": "T-1798817233287-3df94e58",
+    "lifecycle_status": "in_progress",
+    "workflow_status": "execution_in_progress",
+    "current_role": "executor",
+    "next_role": null,
+    "next_action": "wait_for_current_lease",
+    "review": {
+      "state": "not_in_review"
+    },
+    "decision": "WAITING",
+    "action": "WAIT",
+    "required_role": "executor",
+    "step_id": "S-98865927a2f6cd150d98acc3",
+    "task_contract": {
+      "id": "TC-T-1798817233287-3df94e58",
+      "revision": 1,
+      "hash": "sha256:5bef31fda2e007120ba446e2e21da93f194ce45967860dcfbfd7cee283ffcc2a"
+    },
+    "role_contract": {
+      "id": "rcl-T-1798817233287-3df94e58-executor",
+      "revision_id": "rcr-T-1798817233287-3df94e58-executor-r1",
+      "revision": 1,
+      "hash": "sha256:e438cfdd08ac14866f409e71685743dc03e04603df01718c86b8fed0d5a6b5a1",
+      "canonicalization_version": "role-contract-c14n/v1",
+      "canonicalization_rules_hash": "sha256:59ad755be8740794624c927294f95515d2b17790ffc21b58f6d9cf7155ff188d",
+      "skill_id": "none",
+      "skill_version": "",
+      "prompt_template_id": "cw.aprime.executor.startup.v5",
+      "handoff_to": "reviewer"
+    },
+    "authorization": {
+      "acting_role": "executor",
+      "lease_role": "implementer",
+      "lease_required": false,
+      "fencing_required": false,
+      "different_agent_instance_from": [],
+      "different_session_from": []
+    },
+    "allowed_paths": [
+      "task-card scoped paths only"
+    ],
+    "forbidden_paths": [
+      "task.apply; task.close; task.supersede; out-of-scope production/schema changes"
+    ],
+    "eligibility": {
+      "verdict": "not_evaluated",
+      "evidence_gate": "not_evaluated",
+      "snapshot": "not_evaluated",
+      "mutation_recheck_required": true
+    },
+    "blocking_conditions": [
+      "task 存在 active 未过期 lease（持有角色 executor），等待其释放"
+    ],
+    "blocking_reasons": [
+      "task 存在 active 未过期 lease（持有角色 executor），等待其释放"
+    ],
+    "prerequisites": [],
+    "revision_hint": null,
+    "routing": {
+      "origin_kind": "system_evaluator",
+      "next_role": null,
+      "next_action": "wait_for_current_lease",
+      "reason": [
+        "当前 lease 未过期，持有角色 executor（不泄露 token）"
+      ]
+    },
+    "next_session": null,
+    "source": {
+      "task_status": "in_progress",
+      "task_contract_hash": "sha256:5bef31fda2e007120ba446e2e21da93f194ce45967860dcfbfd7cee283ffcc2a",
+      "role_contract_hash": "sha256:e438cfdd08ac14866f409e71685743dc03e04603df01718c86b8fed0d5a6b5a1",
+      "evaluated_at": "1798882116.941330"
+    },
+    "inbound_handoff": {
+      "handoff_event_id": "he-bb7a828e972f91c365f12188",
+      "from_role": "adjudicator",
+      "target_role": "executor",
+      "outcome": "adjudicator_returned",
+      "reason": "REQ-05 Adjudicator R3 裁决退回（dispatch_id=D-REQ05-3DF94E58-ADJ-R3-RETURN，本人独立 Adjudicator 身份 dsh-req05-adj-3df94e58-r3）。针对最新有效 Reviewer PASS verdict_id=V-f2019a427f2daf1970461c68（step_id=S-aa05cb515b47fdd42e146c3e，snapshot_id=49e4fbefbe248568，code_revision=820575b1d1fd0d9c763082b71853ebd773a704d9，inbound_handoff=he-503ae38eaa996d35605fb9c9，Task Contract TC-T-1798817233287-3df94e58 rev1 sha256:5bef31fda2e007120ba446e2e21da93f194ce45967860dcfbfd7cee283ffcc2a）。证据清单：evidence/REQ05/20270102-adj-r3-return/manifest.json（本 handoff evidence_hash 钉扎，交接后不覆盖；前次本地驱动在 handoff 前因读 review.verdict_id 键中止并已释放租约、零落账，本件为唯一正式提交）。本棒仅提交 adjudicator_returned 并释放租约；未执行 apply/close/supersede/step.resolve，未改代码、未推送、未打 tag、未触发 workflow 或发布。 || [Finding ADJ-R3-1] owner_route=executor | severity=block | blocking=true_for_this_return | finding_type=linux_cw_daemon_compile_e0425_missing_import | introduced_by_change=false（预存跨平台实现缺陷，非本次 release.yml 解耦引入，但直接阻断本卡 Linux daemon 资产交付与 AC-05） | REQ=REQ-05 | AC=AC-05 | file=rust_ext/src/bin/cw_daemon.rs | line=1285,1308-1311,2355（顶层定义在 :247） | symbol=unix::handle_reload / resources_reload_diff_message | fact: 用户已授权真实发布以闭环 AC-05 并批准方案 A（解耦 PyPI/npm）。主理人已将分支 alm/req05-T-1798817233287-3df94e58（commit 820575b1d1fd0d9c763082b71853ebd773a704d9）推送至 GitHub 并触发 workflow_dispatch（release_tag=v0.3.28, publish_registries=false），远端 GitHub Actions run_id=53276883432 实测失败：job 164990312182（Build daemon asset on linux-amd64）、job 164990311824（Build daemon asset on linux-arm64）及连带 job 164990312116（Build wheel on ubuntu-latest）均在 `python release/build.py --rust` → `cargo build --release --bin cw-daemon` 阶段 rustc 编译失败（exit 101）。Adjudicator 本人已通过 gh api 拉取三 job 原始日志复核一致，精确错误：`error[E0425]: cannot find function resources_reload_diff_message in this scope`，`--> src/bin/cw_daemon.rs:2355:13`（日志原件摘录见同目录 ci-e0425-excerpt.json；rustc help 建议 `use crate::resources_reload_diff_message;`）。源码根因：rust_ext/src/bin/cw_daemon.rs 第 1285 行 `#[cfg(unix)] mod unix {` 内第 1308–1311 行 `use super::{assemble_resources_at, classify_startup_recover, format_startup_recover_summary_line, format_startup_recover_ws_line};` 漏导入顶层第 247 行定义的 `resources_reload_diff_message`；而 `handle_reload` 内第 2355 行调用点位于 Unix-only 模块内（Windows 因 #[cfg(unix)] 不编译该模块所以本机与 Windows CI 不报错；测试模块第 697 行单独 use super::{..., resources_reload_diff_message} 故单测亦不暴露）。影响：阻断 Linux x86_64/arm64 daemon 二进制资产编译（本卡核心交付与 AC-05 直接失效）并连带 ubuntu build-wheels 失败；v0.3.28 远端目前尚无 tag/Release 完成发布。 || minimal_fix: 在 rust_ext/src/bin/cw_daemon.rs 第 1308–1311 行 `#[cfg(unix)] mod unix` 内的 `use super::{...}` 列表中加入 `resources_reload_diff_message`（保持 rustfmt 多行排序风格），或将第 2355 行调用改为 `super::resources_reload_diff_message(...)`。不改行为逻辑、不改 #[cfg] 门、不改版本号。release.yml 本棒无需改动。显式允许本次整改白名单包含 rust_ext/src/bin/cw_daemon.rs（作为阻断本卡 Linux 资产交付的必要相邻编译修复；注意本 fix_defect 继承源步骤 target_file=release.yml，以此处裁决白名单明确授权 rust_ext/src/bin/cw_daemon.rs）。 || acceptance: 1) Executor 本地完成静态/语法/可用编译检查（Windows 本机 cargo check 无法覆盖 #[cfg(unix)] 分支时如实说明，可用 rustfmt --check 或 cfg 语法核查尽力验证）；2) 修复后 task.report（带新快照与 manifest）→ commit → 交接独立 Reviewer 复审 PASS；3) 复审 PASS 后由主理人在既有用户授权下统一推送分支并对新 commit 触发 release_tag=v0.3.28、publish_registries=false 的远端 CI 复跑，以 GitHub Actions Linux runner 真编译通过为准（再由 Tester 验 AC-05）。 || 边界禁令：Executor 严禁自行打 tag、严禁自行推送分支/tag、严禁自行触发 workflow_dispatch 或发布 Release，严禁 apply/close/supersede/step.resolve；上述远端动作统一由主理人在复审 PASS 后执行。",
+      "request_id": "handoff-req05-3df94e58-adj-r3-ret2-9d5ed8942b7f4c4da31faf167defb3fc",
+      "step_id": "S-aa05cb515b47fdd42e146c3e",
+      "monotonic_seq": 1786265421982,
+      "authoritative_timestamp": 1798881903.9911056,
+      "matches_current_routing": false
+    },
+    "work_order": {
+      "objective": "fix_defect",
+      "task_title": ".github/workflows/release.yml:release 扩展 daemon 三平台资产分发渠道（跨仓卡）",
+      "allowed_paths": [
+        "task-card scoped paths only"
+      ],
+      "excluded_paths": [
+        "task.apply; task.close; task.supersede; out-of-scope production/schema changes"
+      ],
+      "acceptance_checks": [
+        "one tool/CLI link; tests; evidence manifest/hash; executor_ready_for_review"
+      ],
+      "required_evidence": [
+        "implementation plan; test output; negative test; daemon round-trip evidence"
+      ],
+      "commands": [
+        "task.next_action; task.claim; task.report; task.handoff"
+      ],
+      "prior_attempts": [],
+      "prior_handoffs": [
+        {
+          "handoff_event_id": "he-6d7a2d71c72522d198f4e152",
+          "outcome": "executor_ready_for_review",
+          "reason": "[T-1798817233287-3df94e58] S2 implement PASS on supported platforms (Windows amd64 + Linux x86_64/arm64) with declared macOS alternative channel; evidence evidence/REQ05/20270101-exec-r1/manifest.json sha256=sha256:4de731fc76054290e84f25f3adf290d1f8d51dfdec7ed9899e3640e1653c5702 (87 mirrored files). release.yml + build-daemon-assets job (3 platform daemon assets + .sha256 sidecars, all actions SHA pinned) + github-release fail-closed verification and SHA-256SUMS + docs/daemon-release-assets.md (download/verify/place/cw daemon ping). Verification: yaml.safe_load PASS; structure assertions PASS; guard needle 0 hits (negative probe detects injected needle); exact inline verify script positives 3/3 and negatives 3/3 all pass; simulated placement resolution + real `cw daemon ping` rc=0 status=ok against live local daemon. LIMITATION: local structure + script simulation dry-run only, remote GitHub Actions CI not triggered; simulated Windows asset is a 64 KiB sample and placed file itself was not executed. STRUCTURED FINDING (owner_route=planner, blocking, id=REQ05-SCOPE-MACOS-81852A62): card literal '3 platforms incl. macOS' conflicts with commit 81852a62 macOS retirement and .github/workflows/ci.yml:510-542 no-macos-artifacts-guard; AC-05 served via declared alternative channel; no macOS asset published; escalate to Reviewer/Planner for A/B/C decision. | post-commit manifest: evidence/REQ05/20270101-exec-r1/manifest_post_commit.json (sha256:4cdadf840df441106e6c01e16d4f49cb93e1fc45f7c9151bd1c0b8155d08e63d)",
+          "monotonic_seq": 1786265421849
+        },
+        {
+          "handoff_event_id": "he-5d49b2fc1dcadc2fc7c3380a",
+          "outcome": "reviewer_blocked",
+          "reason": "REQ-05 独立评审 BLOCKED（verdict_id=V-150135a3affbdc6d7c1a19eb，overall=block，TC rev1 5bef31fd / RC reviewer rev1 b1a1a191，snapshot=49e4fbefbe248568）。唯一实现阻断项（owner_route=executor, blocking=true）：.github/workflows/release.yml:148 Windows Git Bash `sha256sum` 默认生成 `<hash> *cw-daemon-windows-amd64.exe` 旁车，而 :331 校验 `parts[-1].split('/')[-1] != name` 未剥离 '*'，真实 Git Bash 旁车下 Windows 资产在 sidecar 哈希==actual 哈希时仍报 checksum mismatch 并 exit 1，Create Release 不执行，三平台 daemon 资产全部发不出。Executor `s2_validate.py:66` 用 Python 手写双空格旁车导致正向仿真漏检。最小修复：Windows 生成侧改 `sha256sum -t`（实测双空格且 `sha256sum -c` 通过）和/或校验端 `parts[-1].lstrip('*')`（本审内存探针正例 rc=0、篡改负例 rc=1），并在验证夹具中加入真实 Git Bash 生成的旁车正例。修复产生新 commit 后重新提交评审（不得改本版冻结结论）。非阻断 planner 说明（owner_route=planner, blocking=false）：AC-05 原文允许「或声明的替代渠道」，81852a62 与 ci.yml 守卫禁止 macOS runner，严禁为凑字面 check_items 加回 macOS runner；卡片 description/S2 check_items/task-map 的 macOS 字面口径由 Planner 对齐，真实 GitHub release 资产「下载→放置→cw daemon ping」由 Tester 在 AC 阶段实操取证（当前仅本地 dry-run，放置样本未执行，ping 打的是本机既有进程）。另有 2 条 info 非阻断（文档查找顺序分函数表述/CRLF 噪声；manifest 7 个 gitignored 项与 5 个交接后回执锚点说明）。评审报告与证据 manifest：evidence/REQ05/20270101-review-r1/manifest.json（sha256=sha256:4afd4fc40b82d65e699e5bbb2be0d7453d29a15e775c20004e159bb12ac716e9）；完整 findings 见 verdict V-150135a3affbdc6d7c1a19eb。不执行 apply/close。",
+          "monotonic_seq": 1786265421853
+        },
+        {
+          "handoff_event_id": "he-1882b6971e2c43b3818d3d7d",
+          "outcome": "executor_ready_for_review",
+          "reason": "[T-1798817233287-3df94e58] fix_defect r1 Finding 1 FIXED (step S-5c88f552a863d064b61af4d0, source verdict V-150135a3affbdc6d7c1a19eb). release.yml: (1) Generate per-asset SHA-256 now uses `sha256sum -t` (text mode, two-space, no '*'); (2) Verify daemon assets inline Python normalizes filename via `parts[-1].lstrip(\"*\").replace(\"\\\\\", \"/\").split(\"/\")[-1] if parts else \"\"` while keeping len(parts)<2 / hash / missing-asset / empty-asset / missing-sidecar fail-closed. release.yml sha256 before(worktree)=sha256:28b57bf8be9867ffcf22e62b0b7d710a5515721f69f564c63ee99895f1fafc9b after=sha256:cefe952aa8f57a94b0dab349ec24faf64f7a70ea4c80cf5c0fc265de980a850b (pure CRLF preserved). Verification: yaml.safe_load + structure assertions PASS; ci.yml guard needle 0 hits in .github/workflows/ (real grep; negative probe detects injected macos-latest); REAL Git Bash (C:\\Program Files\\Git\\bin\\bash.exe, coreutils 8.32) sidecar tests: pre-fix extracted inline script on raw default Git Bash '*' sidecar rc=1 (reproduces Reviewer Finding 1), fixed script on fixed-YAML `-t` Git Bash Windows sidecar + Linux double-space sidecars rc=0 with SHA-256SUMS 3/3 exact recompute match and `sha256sum -c` PASS; new script also rc=0 on raw '*' sidecar (normalization defense); all 9/9 negative cases rc=1 (missing each of 3 platform assets, missing sidecar, empty asset, tampered sidecar hash incl. '*' prefix, tampered asset bytes, wrong sidecar filename, empty sidecar). Info #3 fixed: docs/daemon-release-assets.md §4 now separates _find_daemon_binary (CW_DAEMON_BIN -> CW_DAEMON_BINARY -> runtime/current under CALLWARDEN_HOME/USERPROFILE/HOME -> PATH cw_daemon first on win -> rust_ext/target) vs _find_cw_daemon_binary (CW_DAEMON_BIN only -> PATH cw-daemon first -> frozen bundle -> rust_ext/target, no runtime/current). Info #4 addressed: manifest.json categorizes committed vs gitignored-on-disk (counts={'committed': 155, 'gitignored-on-disk': 15}) and lists post-report-receipts separately; hashes mirrored to canonical trust root. Evidence evidence/REQ05/20270102-exec-fix-r1/manifest.json hash=sha256:58c3627f75aefe97636c3374e9e1b258e602b6ab1116b794696917cec160401b (171 files mirrored). LIMITATIONS: remote GitHub Actions CI NOT triggered (local structure + real Git Bash script simulation only; simulated assets are test bytes not CI-built binaries); macOS NOT added (guard forbids; AC-05 served via declared alternative channel); macOS literal wording in card/check_items left to Planner (owner_route=planner, non-blocking per Reviewer). No apply/close/step.resolve. | New commit=7a3223dab7d1cd5945b8784a7b173b93374bb1fe (parent=25d417fec1f77a184a716c1ab8d7e4c099a8ab9b); post-commit manifest evidence/REQ05/20270102-exec-fix-r1/manifest_post_commit.json",
+          "monotonic_seq": 1786265421869
+        },
+        {
+          "handoff_event_id": "he-2ed496deaa2a7186f93ae646",
+          "outcome": "reviewer_pass",
+          "reason": "REQ-05 第2轮独立复评 PASS（verdict_id=V-3e2325866c53650c1b582c7b，overall=pass，TC rev1 5bef31fd / RC reviewer rev1 b1a1a191，snapshot=49e4fbefbe248568，code_revision=7a3223dab7d1cd5945b8784a7b173b93374bb1fe）。r1 唯一阻断 Finding 1 已独立实测关闭（真实 Git Bash -t 旁车与原样提取脚本 rc=0、SHA-256SUMS 精确匹配；原始 * 旁车归一化亦 rc=0；25d417fe 旧脚本对真实 * 旁车复现 rc=1 且哈希相等；18/18 负例干净 rc=1 无 Traceback；fname 归一化仅字符串比较无穿越/绕过）。info #3 文档查找顺序与源码一致，info #4 manifest 分类与 170/170 哈希全等已核实。无剩余阻断实现缺陷。证据与报告：evidence/REQ05/20270102-review-r2/manifest.json（sha256=sha256:fb4bd521986f22413c8573e314a900779c3a5437cf82d0d8a51f748094ec9b43），完整 findings 见 verdict V-3e2325866c53650c1b582c7b（含 owner_route=executor 非阻断 info 与 owner_route=planner 非阻断 warn）。非阻断提醒：卡片 description/S2 check_items 的 macOS 字面口径由 Planner 按 AC-05 替代渠道分支收口；AC-05 真实 GitHub Release 资产「下载→放置→daemon ping」与 macOS 替代渠道验收口径留待 Tester/Planner/用户按职责完成，Reviewer PASS 仅代表代码与证据进入裁决门禁，不等于 AC-05 已验收。注：本 handoff 紧随首次驱动在投影短暂延迟下中止并释放租约之后，仅补发一次正式 reviewer_pass（verdict 未重提，仍为 V-3e2325866c53650c1b582c7b）。未执行 apply/close/supersede/merge/push。",
+          "monotonic_seq": 1786265421874
+        },
+        {
+          "handoff_event_id": "he-16680bbdfcc9dd6790aa44c8",
+          "outcome": "adjudicator_returned",
+          "reason": "REQ-05 Adjudicator R1 裁决退回（dispatch_id=D-REQ05-3DF94E58-ADJ-R1-RETURN，针对 Reviewer PASS verdict_id=V-3e2325866c53650c1b582c7b，source step_id=S-5c88f552a863d064b61af4d0，snapshot_id=49e4fbefbe248568，code_revision=7a3223dab7d1cd5945b8784a7b173b93374bb1fe）。裁决说明与绑定证据清单：evidence/REQ05/20270102-adj-r1/manifest_r3.json（sha256=sha256:31e448ddb7314388525b3e04b894423acf6b3910b27a570cf1f0c23bb9afc2b0；锚定未覆盖前版 manifest.json sha256=sha256:355dd8be799c758ab9bbc4449128efa4d9ff7c87bd996586c61d171910e8e71f 与 manifest_r2.json sha256=sha256:b1a40f34460654c56c03807a1e0b8d08973477574dad2cf084728ea6c2db9b28。前两次本地驱动均在调用 handoff 前因持租投影叠加断言中止并已 finally 释放租约、零落账，本件为唯一正式提交的 adjudicator_returned）。本退回仅驱动 Executor 完成可修的 CRLF 硬化项后重新提交独立 Reviewer 复评；不执行 apply/close，后续复评 PASS 后任务停在 review/adjudication_pending 等待用户授权远端发布。裁决新发现逐条归属如下：[Finding ADJ-R1-1] owner_route=executor | severity=warn | blocking=true_for_this_return | finding_type=sha256sums_crlf_line_endings | REQ=REQ-05 | AC=AC-05 | file=.github/workflows/release.yml | line=341 | symbol=github-release.Verify daemon assets and write SHA-256SUMS | fact: 原样 `(base / \"SHA-256SUMS\").write_text(\"\\n\".join(sums) + \"\\n\", encoding=\"utf-8\")` 在 Windows Python 文本模式默认写出 CRLF，紧随 Git Bash `sha256sum -c SHA-256SUMS --status` 把 `\\r` 计入文件名，Tester T4 实测 `filename$'\\r': No such file or directory` 非零退出（AC-05.md sha256=sha256:ea7517ffc842a2d26fb43de21fff79812035e21f454a873027283a99129599f8，manifest sha256=sha256:d73a633a6fcc1468fa6db52b89f284b27643318c8fe169ce40fbe3c92bc3fd4a，t4 分项 FAIL）；LF 归一副本 sha256sum -c rc=0，哈希数值全部正确；CI github-release 在 ubuntu-latest 写 LF，故定性为跨平台硬化项。minimal_fix: 改为 `(base / \"SHA-256SUMS\").write_text(\"\\n\".join(sums) + \"\\n\", encoding=\"utf-8\", newline=\"\\n\")`（Python 3.11 支持 Path.write_text newline 参数），仅改 release.yml 该写入点，不动其它 fail-closed 校验。acceptance: 新冻结 commit 上原样提取的 Verify 脚本在 Windows Git Bash 未经 LF 归一后处理即整体 rc=0 且 SHA-256SUMS 无 \\r，Linux bash 亦 rc=0；既有 '*' 旁车归一正例与缺资产/空资产/篡改/缺旁车负例保持全过；no-macos-artifacts-guard 0 命中；禁止加回 macOS runner。边界禁令：Executor 严禁为 T1 自行打 tag、推送 tag/分支、触发远端 release.yml 或发布 Release。 || [Finding ADJ-R1-2] owner_route=planner | severity=info | blocking=false（非代码阻断） | finding_type=card_macos_literal_wording_alignment | REQ=REQ-05 | AC=AC-05 | fact: 用户已确认范围 A：本卡只交付 Windows x64 + Linux x86_64/arm64 daemon 资产与 sha256 清单，macOS 按 81852a62 收口走 ac-map.md AC-05「或声明的替代渠道」分支（Tester T2 PASS，ci.yml no-macos-artifacts-guard 禁止 macOS runner）。卡片 description / S2 check_items / task-map.md 的 macOS 字面措辞由 Planner 后续文本对齐；Executor 对该 owner_route=planner 项只复查、不改代码，严禁加回 macOS runner。 || [外部发布边界说明 T1（非本次代码整改项）] T1 留待用户明确授权远端发布后由新 Tester 棒次按新冻结 tag/commit 补验真实下载→校验→放置→ping（Tester T1 FAIL：远端最新 v0.3.27 无 daemon 三资产，gh release download rc=1 no assets match，属外部发布授权未授予而非代码可完成事项）；本棒退回期间 Executor 只修 Finding ADJ-R1-1 并交独立 Reviewer 复评，最终停在 review/adjudication_pending 待用户授权，不 close。",
+          "monotonic_seq": 1786265421888
+        },
+        {
+          "handoff_event_id": "he-d909d43b4920258c929124f2",
+          "outcome": "executor_ready_for_review",
+          "reason": "[T-1798817233287-3df94e58] fix_defect (adjudicator_returned, Finding ADJ-R1-1) FIXED and committed. step_id=S-12c2653d7b96b119ba4cc528 (done), source verdict V-3e2325866c53650c1b582c7b, source handoff he-16680bbdfcc9dd6790aa44c8. release.yml:341 write_text now uses newline=\"\\n\" (encoding=\"utf-8\", newline=\"\\n\") -> LF SHA-256SUMS on Windows and Linux; release.yml itself pure CRLF (CRLF=391, bare LF=0, numstat=1/1); docs and ci.yml unchanged. Verified without any LF postprocessing: after-script on Windows Python rc=0 with SHA-256SUMS CR=0/LF=3 and real Git Bash sha256sum -c (plain and --status) rc=0; full Verify bash run block verbatim rc=0; before-script (7a3223da) control wrote CRLF CR=3/LF=3 and Git Bash sha256sum -c (plain and --status) rc=1; raw '*' sidecar positive PASS; 11/11 negatives rc=1 without Traceback; yaml.safe_load + structure + 40-hex pins PASS; macos guard needle 0 hits (negative probe detects). New commit=704fe48f43d0dfc32c79f65a3d701c3746affbf5 (parent=7a3223dab7d1cd5945b8784a7b173b93374bb1fe). Evidence evidence/REQ05/20270102-exec-crlf-r1/manifest.json hash=sha256:40ddb73710142508c21b997a151853e27f8514c78a12f934a877d7398f4dae18 (identical to report req-req05-crlf-T-1798817233287-3df94e58-report-bf006ecc7a0d; manifest untouched). LIMITATIONS: remote GitHub Actions NOT triggered; local test bytes not CI binaries; no independent Linux host run (CI runs ubuntu-latest); T1 remote Release publish/download-verify-place-ping NOT done (needs user authorization, for Tester); ADJ-R1-2 macOS wording owner_route=planner (not changed, no macOS runner added). No apply/close/supersede/step.resolve/push/tag.",
+          "monotonic_seq": 1786265421902
+        },
+        {
+          "handoff_event_id": "he-ac787693c92f820bf268220e",
+          "outcome": "reviewer_pass",
+          "reason": "REQ-05 第3轮独立复评 PASS（verdict_id=V-00299e1c2000c0092e80a9c2，overall=pass，TC rev1 5bef31fd / RC reviewer rev1 b1a1a191，snapshot=49e4fbefbe248568，code_revision=704fe48f43d0dfc32c79f65a3d701c3746affbf5，step_id=S-12c2653d7b96b119ba4cc528）。ADJ-R1-1（Windows Python write_text CRLF 致 Git Bash sha256sum -c 失败）已独立实测关闭：本人从 git show 704fe48f / 7a3223da 原样提取内联脚本，新脚本在 Windows 本机 Python 无任何 LF 后处理直跑 rc=0、SHA-256SUMS CR=0/LF=3、真实 Git Bash sha256sum -c 与 --status 均 rc=0，完整 Verify bash run 块原样 rc=0；父提交 7a3223da 旧脚本对照 CR=3 且 sha256sum -c rc=1（根因对照成立）；原始默认 Git Bash * 旁车正例 rc=0（r1 修复未回退）；11/11 负例干净 rc=1 无 Traceback；release.yml 自身纯 CRLF（bare LF=0、numstat 1/1）、docs 与 ci.yml 未变、7 处 actions 全 40-hex pin、macOS needle 0 命中（负探针检出）；Executor manifest sha256=40ddb737…4dae18 与 handoff event 27771 一致且 28/28 哈希与提交内 blob 全等。无阻断实现缺陷。证据与完整报告：evidence/REQ05/20270102-review-r3/manifest.json（sha256=sha256:f062f4edbe554607276d21928d2ff2d3b71b952b0a6f1f7be0d203072e817703），完整 findings 见 verdict V-00299e1c2000c0092e80a9c2（含 1 条 info owner_route=executor、1 条 warn owner_route=planner）。非阻断边界提醒：用户已选路线 A（修 CRLF 后停在待发布授权，不 close、未触发远端发布）；T1 远端 GitHub Release 发布须获用户授权后由 Tester 补做真实资产下载→校验→放置→daemon ping（AC-05）；ADJ-R1-2 卡片 macOS 字面措辞由 Planner 后续对齐（维持 macOS guard 零命中）。本交接仅交 Adjudicator 裁决，Reviewer 未执行 apply/close/supersede/merge/push/release。",
+          "monotonic_seq": 1786265421907
+        },
+        {
+          "handoff_event_id": "he-7ec0476fd60a902379031d0e",
+          "outcome": "adjudicator_returned",
+          "reason": "REQ-05 Adjudicator R2 裁决退回（dispatch_id=D-REQ05-3DF94E58-ADJ-R2-RETURN，针对最新 Reviewer PASS verdict_id=V-00299e1c2000c0092e80a9c2，step_id=S-12c2653d7b96b119ba4cc528，snapshot_id=49e4fbefbe248568，code_revision=704fe48f43d0dfc32c79f65a3d701c3746affbf5，inbound_handoff=he-ac787693c92f820bf268220e，Task Contract rev1 sha256:5bef31fda2e007120ba446e2e21da93f194ce45967860dcfbfd7cee283ffcc2a）。裁决说明与证据清单：evidence/REQ05/20270102-adj-r2-return/manifest.json。本次退回依据用户已批准并拍板的方案 A（先解耦 release.yml 的 workflow_dispatch 与 PyPI/npm 上传，后续再经 Executor 整改、独立 Reviewer 复审、获授权的真实 GitHub Actions 发布、Tester AC-05 验收，最后由独立 Adjudicator apply/close）。本棒未执行 apply/close/supersede/step.resolve，未改代码、未推送或触发远端发布。裁决新发现逐条归属如下： || [Finding ADJ-R2-1] owner_route=executor | severity=warn | blocking=true_for_this_return | finding_type=release_workflow_dispatch_registry_coupling | REQ=REQ-05 | AC=AC-05 | file=.github/workflows/release.yml（可选同步一句说明 docs/daemon-release-assets.md） | symbol=on.workflow_dispatch / jobs.publish-pypi / jobs.build-npm / jobs.github-release / Create Release | fact: 在候选提交 704fe48f 上只读核实：workflow_dispatch 当前无 inputs（null）；Publish to PyPI 与 Publish to npm 的 if 均为 startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'，即在默认手动 dispatch 下也会执行 PyPI 与 npm 上传；github-release 的 needs 为 ['publish-pypi','build-npm','build-daemon-assets']。外部事实上 PyPI 官方源 https://pypi.org/pypi/callwarden/json 实测返回 HTTP 404（本裁决独立复测确认；主理人预检亦测得 npm 官方源 HTTP 404），因此手动 dispatch 会先卡在 PyPI 上传失败并连带跳过 github-release，近 5 次 tag 运行历史亦如此，导致 AC-05 所需的真实 GitHub Release（含三平台 daemon 资产与 sha256）无法经手动 dispatch 产出。minimal_fix: 仅修改 .github/workflows/release.yml（及可选一句说明的 docs/daemon-release-assets.md）：(1) 为 workflow_dispatch 增加 inputs.release_tag（string，默认空串）与 inputs.publish_registries（boolean，default=false）；(2) 将 Publish to PyPI 与 Publish to npm 的上传/发布守卫改为等效于 `startsWith(github.ref, 'refs/tags/v') || inputs.publish_registries`（或由 Executor 复核等价的严格布尔表达式），保证 tag push（refs/tags/v*）原默认行为完全不变，而分支手动 dispatch 默认（publish_registries=false）跳过 PyPI/npm 上传；(3) 关键防连带跳过：调整 github-release 的 if / needs 语义（例如包含 always() 并对 publish-pypi、build-npm 的 skipped 结果显式放行、对 build-daemon-assets 及资产校验失败 fail-closed），确保默认 dispatch 下 github-release 不会因 publish-pypi/build-npm 被 skip 而被 GitHub Actions 默认跳过，且 daemon 资产校验失败仍阻断 Create Release；同时确保 github-release 中 `dist/*` 下载/引用在 publish job 跳过时不会失败（如直接依赖/下载 build-wheels 产物或条件化处理 dist/*），且不得上传不存在或伪造的 PyPI/npm 安装产物；(4) Create Release 使用 tag_name（如 `${{ inputs.release_tag || github.ref_name }}`）支持分支 dispatch 时指定目标 tag，正文/资产清单与实际发布内容保持一致。acceptance: yaml.safe_load 解析通过；现有结构断言、40-hex actions pin、macOS guard needle（`macos-latest|macos-1[0-9]` 在 .github/workflows/ 0 命中且负探针可检出）及既有 CRLF/`sha256sum` 正反向校验回归全过；以条件真值表/等价求值证明：a) tag push 仍发布 PyPI/npm 并创建 Release（tag_name=github.ref_name）；b) 分支 workflow_dispatch + publish_registries=false 跳过 PyPI 与 npm 发布步骤/job、github-release 仍执行且 Create Release tag_name 取 release_tag（未提供时回退 ref_name）；c) workflow_dispatch + publish_registries=true 保留注册表发布分支语义；release.yml 行尾风格保持与基线一致（纯 CRLF）。边界禁令：Executor 本整改棒只改代码、本地验证、task.report、commit 并 handoff（executor_ready_for_review），严禁自行推送 tag/分支、触发远端 workflow_dispatch 或发布 Release。 || [Finding ADJ-R2-2] owner_route=planner | severity=info | blocking=false（非代码阻断） | finding_type=registry_absence_and_version_skew_external_boundary | REQ=REQ-05 | AC=AC-05 | fact: PyPI 官方 JSON API 对 callwarden 返回 HTTP 404（本裁决于交接前实测复现）；主理人预检记录 npm 官方源同样 HTTP 404（本裁决直连 npm 探针在本机 TLS 握手超时，如实保留差异说明）；canonical 仓根 pyproject.toml version=0.3.23 与 package.json version=0.3.0 不一致已核实（根目录无 version.toml）。按用户已拍板的方案 A，本次退回不在工作流中触碰 PyPI/npm 发布、也不做版本号对齐；Executor 对 owner_route=planner 项只复查、不改代码。 || [后续链路边界（非本棒动作）] Executor 完成本整改并提交独立 Reviewer 复审 PASS 后，在既有用户授权下由获准执行方推送 `alm/req05-T-1798817233287-3df94e58` 分支并触发真实远端 workflow_dispatch 发布目标 tag 的 GitHub Release（含三平台 daemon 资产与 sha256），随后 Tester 按 AC-05 完成真实资产下载→校验→放置→`cw daemon ping` 取证，最后由独立 Adjudicator 复核 apply/close。",
+          "monotonic_seq": 1786265421941
+        },
+        {
+          "handoff_event_id": "he-43b7b2e4e94d8315c10e0e37",
+          "outcome": "executor_ready_for_review",
+          "reason": "[T-1798817233287-3df94e58] fix_defect dispatch decoupling FIXED (step S-aa05cb515b47fdd42e146c3e, source verdict V-00299e1c2000c0092e80a9c2, source handoff he-7ec0476fd60a902379031d0e, Finding ADJ-R2-1 owner_route=executor). on.workflow_dispatch.inputs added release_tag (string, required=false, default='') and publish_registries (boolean, required=false, default=false). Only upload steps gated: Publish to PyPI and Publish to npm if=startsWith(github.ref, 'refs/tags/v') || inputs.publish_registries; job-level if absent on publish-pypi/build-npm/github-release (no always()), so skipped upload steps leave publish-pypi and build-npm jobs success and github-release (needs 3 jobs unchanged) runs; dist/* in github-release is downloaded from build-wheels wheels-* artifacts (build-wheels and build-daemon-assets jobs unchanged vs 704fe48f). Create Release if unchanged, with.tag_name=${{ inputs.release_tag || github.ref_name }}. Verify daemon assets inline Python and full run block byte-identical to baseline (newline='\\n' and lstrip('*') preserved). release.yml pure CRLF (bare_lf=0, sha256=sha256:2a146c361288c7805143bfa80143831f3b4baba86325e4e8ab83f70c801e3875). Verification: yaml.safe_load (on/True compatible) + structure + 7 uses all 40-hex SHA + macOS guard needle 0 hits (negative probe detected macos-latest & macos-14) PASS; expression truth matrix 5/5 PASS (tag push publishes PyPI/npm + Release tag_name=v0.3.28; dispatch publish_registries=false skips only PyPI/npm steps, Release runs with release_tag and falls back to ref_name when empty; dispatch publish_registries=true publishes registries); real Git Bash inline + full Verify run regression 2 positives CR=0/LF=3 sha256sum -c --status OK and 9/9 negatives all fail-closed with ::error:: and no Traceback. docs/daemon-release-assets.md §6 one bullet added for release_tag/publish_registries. Evidence evidence/REQ05/20270102-exec-disp-r1/manifest.json hash=sha256:12ac4e0f93f5bde7d1d37f15ccc793a1effcb0fc6b03205a36b2029a9fc43d58 (25 files mirrored to canonical). LIMITATIONS: remote push / workflow_dispatch / GitHub Release NOT triggered in this step; AC-05 real remote release and Tester download/check/ping verification remain for subsequent authorized stages; Finding ADJ-R2-2 (owner_route=planner, registry 404 and version skew) reviewed only, pyproject.toml/package.json/ci.yml untouched. No apply/close/supersede/step.resolve. | New commit=820575b1d1fd0d9c763082b71853ebd773a704d9 (parent=704fe48f43d0dfc32c79f65a3d701c3746affbf5); post-commit manifest evidence/REQ05/20270102-exec-disp-r1/manifest_post_commit.json",
+          "monotonic_seq": 1786265421964
+        },
+        {
+          "handoff_event_id": "he-503ae38eaa996d35605fb9c9",
+          "outcome": "reviewer_pass",
+          "reason": "REQ-05 第4轮独立复评 PASS（verdict_id=V-f2019a427f2daf1970461c68，overall=pass，TC rev1 5bef31fd / RC reviewer rev1 b1a1a191，snapshot=49e4fbefbe248568，code_revision=820575b1d1fd0d9c763082b71853ebd773a704d9，step_id=S-aa05cb515b47fdd42e146c3e）。ADJ-R2-1（workflow_dispatch 与 PyPI/npm 上传耦合导致 github-release 无法产出）已独立实测关闭：on.workflow_dispatch 增加 release_tag(string,default='') 与 publish_registries(boolean,default=false)；仅 Publish to PyPI / Publish to npm 上传步骤改 if=startsWith(github.ref,'refs/tags/v')||inputs.publish_registries，三 job 无 job 级 if/always()、needs 与 permissions.contents=write 不变，默认 dispatch 跳过上传步骤但 job 本体 success，github-release 不连带 skip 且对 build-daemon-assets/Verify 失败保持 fail-closed；dist/* 来自 github-release 自身 download-artifact(wheels-*) 不依赖 publish-pypi runner；Create Release tag_name=${{ inputs.release_tag || github.ref_name }} 在 tag push 回退 ref_name 与原行为等价；5 场景真值表全中。范围与回归：非 evidence 改动仅 release.yml（numstat 14/2，纯 CRLF CR=LF=403 bare LF=0，sha256=2a146c36…）与 docs/daemon-release-assets.md，pyproject/package.json/ci.yml 未动；17 处 actions 全 40-hex pin，macOS needle 0 命中（负探针检出）；Verify 原样内联脚本 -t 旁车正例、原始 * 旁车回归、完整 bash run 块均 rc=0 且 CR=0/LF=3、sha256sum -c 通过（r1 与 ADJ-R1-1 修复未回退），7a3223da 旧脚本 CRLF 对照失败复现，12/12 负例干净 rc=1 无 Traceback；Executor manifest sha256=12ac4e0f…43d58 复算一致、24/24 committed 磁盘+git blob 全等、7/7 post-handoff 回执全等，handoff he-43b7b2e4e94d8315c10e0e37 / event 27824 钉扎核实。无阻断实现缺陷。证据与完整报告：evidence/REQ05/20270102-review-r4/manifest.json（sha256=sha256:0be7f1ec41dc86b7b779d7bf2246d3324e37d60329cd1b7e87b09ce1b95860f3），完整 findings 见 verdict V-f2019a427f2daf1970461c68（1 条 info owner_route=executor、1 条 warn owner_route=planner，均非阻断）。非阻断边界提醒：ADJ-R2-2 pyproject(0.3.23)/package.json(0.3.0) 版本偏差与 ADJ-R1-2 卡片 macOS 字面口径留 Planner 后续对齐（严禁加回 macOS runner）；远端 CI run 53276883432 结果与真实 Release 发布及 AC-05 下载→sha256 校验→放置→daemon ping 留 Tester 在同一冻结版本上验收取证；本 PASS 仅放行裁决门禁，不代表 AC-05 远端验收完成。本交接仅交 Adjudicator 裁决，Reviewer 未执行 apply/close/supersede/step.resolve/merge/push/tag/release。",
+          "monotonic_seq": 1786265421975
+        },
+        {
+          "handoff_event_id": "he-bb7a828e972f91c365f12188",
+          "outcome": "adjudicator_returned",
+          "reason": "REQ-05 Adjudicator R3 裁决退回（dispatch_id=D-REQ05-3DF94E58-ADJ-R3-RETURN，本人独立 Adjudicator 身份 dsh-req05-adj-3df94e58-r3）。针对最新有效 Reviewer PASS verdict_id=V-f2019a427f2daf1970461c68（step_id=S-aa05cb515b47fdd42e146c3e，snapshot_id=49e4fbefbe248568，code_revision=820575b1d1fd0d9c763082b71853ebd773a704d9，inbound_handoff=he-503ae38eaa996d35605fb9c9，Task Contract TC-T-1798817233287-3df94e58 rev1 sha256:5bef31fda2e007120ba446e2e21da93f194ce45967860dcfbfd7cee283ffcc2a）。证据清单：evidence/REQ05/20270102-adj-r3-return/manifest.json（本 handoff evidence_hash 钉扎，交接后不覆盖；前次本地驱动在 handoff 前因读 review.verdict_id 键中止并已释放租约、零落账，本件为唯一正式提交）。本棒仅提交 adjudicator_returned 并释放租约；未执行 apply/close/supersede/step.resolve，未改代码、未推送、未打 tag、未触发 workflow 或发布。 || [Finding ADJ-R3-1] owner_route=executor | severity=block | blocking=true_for_this_return | finding_type=linux_cw_daemon_compile_e0425_missing_import | introduced_by_change=false（预存跨平台实现缺陷，非本次 release.yml 解耦引入，但直接阻断本卡 Linux daemon 资产交付与 AC-05） | REQ=REQ-05 | AC=AC-05 | file=rust_ext/src/bin/cw_daemon.rs | line=1285,1308-1311,2355（顶层定义在 :247） | symbol=unix::handle_reload / resources_reload_diff_message | fact: 用户已授权真实发布以闭环 AC-05 并批准方案 A（解耦 PyPI/npm）。主理人已将分支 alm/req05-T-1798817233287-3df94e58（commit 820575b1d1fd0d9c763082b71853ebd773a704d9）推送至 GitHub 并触发 workflow_dispatch（release_tag=v0.3.28, publish_registries=false），远端 GitHub Actions run_id=53276883432 实测失败：job 164990312182（Build daemon asset on linux-amd64）、job 164990311824（Build daemon asset on linux-arm64）及连带 job 164990312116（Build wheel on ubuntu-latest）均在 `python release/build.py --rust` → `cargo build --release --bin cw-daemon` 阶段 rustc 编译失败（exit 101）。Adjudicator 本人已通过 gh api 拉取三 job 原始日志复核一致，精确错误：`error[E0425]: cannot find function resources_reload_diff_message in this scope`，`--> src/bin/cw_daemon.rs:2355:13`（日志原件摘录见同目录 ci-e0425-excerpt.json；rustc help 建议 `use crate::resources_reload_diff_message;`）。源码根因：rust_ext/src/bin/cw_daemon.rs 第 1285 行 `#[cfg(unix)] mod unix {` 内第 1308–1311 行 `use super::{assemble_resources_at, classify_startup_recover, format_startup_recover_summary_line, format_startup_recover_ws_line};` 漏导入顶层第 247 行定义的 `resources_reload_diff_message`；而 `handle_reload` 内第 2355 行调用点位于 Unix-only 模块内（Windows 因 #[cfg(unix)] 不编译该模块所以本机与 Windows CI 不报错；测试模块第 697 行单独 use super::{..., resources_reload_diff_message} 故单测亦不暴露）。影响：阻断 Linux x86_64/arm64 daemon 二进制资产编译（本卡核心交付与 AC-05 直接失效）并连带 ubuntu build-wheels 失败；v0.3.28 远端目前尚无 tag/Release 完成发布。 || minimal_fix: 在 rust_ext/src/bin/cw_daemon.rs 第 1308–1311 行 `#[cfg(unix)] mod unix` 内的 `use super::{...}` 列表中加入 `resources_reload_diff_message`（保持 rustfmt 多行排序风格），或将第 2355 行调用改为 `super::resources_reload_diff_message(...)`。不改行为逻辑、不改 #[cfg] 门、不改版本号。release.yml 本棒无需改动。显式允许本次整改白名单包含 rust_ext/src/bin/cw_daemon.rs（作为阻断本卡 Linux 资产交付的必要相邻编译修复；注意本 fix_defect 继承源步骤 target_file=release.yml，以此处裁决白名单明确授权 rust_ext/src/bin/cw_daemon.rs）。 || acceptance: 1) Executor 本地完成静态/语法/可用编译检查（Windows 本机 cargo check 无法覆盖 #[cfg(unix)] 分支时如实说明，可用 rustfmt --check 或 cfg 语法核查尽力验证）；2) 修复后 task.report（带新快照与 manifest）→ commit → 交接独立 Reviewer 复审 PASS；3) 复审 PASS 后由主理人在既有用户授权下统一推送分支并对新 commit 触发 release_tag=v0.3.28、publish_registries=false 的远端 CI 复跑，以 GitHub Actions Linux runner 真编译通过为准（再由 Tester 验 AC-05）。 || 边界禁令：Executor 严禁自行打 tag、严禁自行推送分支/tag、严禁自行触发 workflow_dispatch 或发布 Release，严禁 apply/close/supersede/step.resolve；上述远端动作统一由主理人在复审 PASS 后执行。",
+          "monotonic_seq": 1786265421982
+        }
+      ]
+    },
+    "identity_policy": "legacy_identity_v1",
+    "identity_policy_status": "declared"
+  },
+  "task_contract": {
+    "contract_id": "TC-T-1798817233287-3df94e58",
+    "revision": 1,
+    "hash": "sha256:5bef31fda2e007120ba446e2e21da93f194ce45967860dcfbfd7cee283ffcc2a",
+    "normalization_version": "verdict-normalization/v1",
+    "normalization_rules_hash": "sha256:b41cbdb3f2882b3efc0fbbbddfb4fd5b40e23549cdbeb49af2dec798184b0e8d",
+    "created_by": "S-1-5-21-1583625257-826939952-3615027596-1001",
+    "created_at": 1798817233.6507933
+  },
+  "current_step": {
+    "step_id": "S-98865927a2f6cd150d98acc3",
+    "action": "fix_defect",
+    "target_file": ".github/workflows/release.yml"
+  },
+  "reviewer_role_contract": {
+    "contract_id": "RC-T-1798817233287-3df94e58-reviewer-1",
+    "revision": 1,
+    "prompt_template_id": "cw.aprime.reviewer.startup.v5",
+    "prompt_hash": "sha256:04a5f1f91eaef03b6b0fd4301c918ccdedf24af1ea7b15eb5e24062f3195d0c3",
+    "independence": "required",
+    "role_contract_hash": "sha256:b1a1a191dafd68e79a0af4c48b7c326ec393a124135d51f508bdbddaef29a746",
+    "role_contract_revision": 1,
+    "role_contract_revision_id": "rcr-T-1798817233287-3df94e58-reviewer-r1",
+    "role_contract_lineage_id": "rcl-T-1798817233287-3df94e58-reviewer"
+  },
+  "normalization_rules": {
+    "rule_set_id": "verdict-normalization/v1",
+    "version": "verdict-normalization/v1",
+    "rules_hash": "sha256:b41cbdb3f2882b3efc0fbbbddfb4fd5b40e23549cdbeb49af2dec798184b0e8d",
+    "created_at": "2026-08-20T06:03:29.856Z",
+    "revoked": false
+  },
+  "verdicts": [
+    {
+      "verdict_id": "V-f2019a427f2daf1970461c68",
+      "overall": "pass",
+      "normalized_state": "verdict-normalization/v1",
+      "submitted_at": 1798881551.314941
+    },
+    {
+      "verdict_id": "V-00299e1c2000c0092e80a9c2",
+      "overall": "pass",
+      "normalized_state": "verdict-normalization/v1",
+      "submitted_at": 1798864909.2068648
+    },
+    {
+      "verdict_id": "V-3e2325866c53650c1b582c7b",
+      "overall": "pass",
+      "normalized_state": "verdict-normalization/v1",
+      "submitted_at": 1798859901.29063
+    },
+    {
+      "verdict_id": "V-150135a3affbdc6d7c1a19eb",
+      "overall": "block",
+      "normalized_state": "verdict-normalization/v1",
+      "submitted_at": 1798858677.354193
+    }
+  ],
+  "review_input_snapshot": {
+    "snapshot_id": "49e4fbefbe248568",
+    "evidence_path": "evidence/REQ05/20270102-review-r4/manifest.json"
+  },
+  "lease_raw_token_omitted": true
+}
