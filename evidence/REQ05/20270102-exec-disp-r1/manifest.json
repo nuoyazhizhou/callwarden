@@ -1,0 +1,224 @@
+{
+  "schema": "cw-req05-exec-disp-r1-manifest/v1",
+  "dispatch_id": "D-REQ05-3DF94E58-EXEC-DISP-001",
+  "task_id": "T-1798817233287-3df94e58",
+  "step_id": "S-aa05cb515b47fdd42e146c3e",
+  "source_verdict_id": "V-00299e1c2000c0092e80a9c2",
+  "source_handoff_event_id": "he-7ec0476fd60a902379031d0e",
+  "generated_at_utc": "2027-01-02T09:11:38.340284+00:00",
+  "identity": {
+    "agent_id": "dsh-req05-exec-3df94e58-disp",
+    "agent_instance_id": "dsh-req05-exec-3df94e58-disp-inst-a1dd5e466605",
+    "session_id": "sess-dsh-req05-exec-3df94e58-disp-5e6c784da29b4912a1bbf9fd61afaf95",
+    "model_id": "deepseek-harness",
+    "role": "executor"
+  },
+  "lease": {
+    "lease_id": "L-88d050587f0ef319",
+    "fencing_counter": 11,
+    "scope": "implementer",
+    "raw_token_in_evidence": false
+  },
+  "authority": {
+    "workspace_id": 1,
+    "workspace_instance_id": "4baea3ff12c2ea5c",
+    "task_contract": {
+      "id": "TC-T-1798817233287-3df94e58",
+      "revision": 1,
+      "hash": "sha256:5bef31fda2e007120ba446e2e21da93f194ce45967860dcfbfd7cee283ffcc2a"
+    },
+    "role_contract": {
+      "revision_id": "rcr-T-1798817233287-3df94e58-executor-r1",
+      "hash": "sha256:e438cfdd08ac14866f409e71685743dc03e04603df01718c86b8fed0d5a6b5a1"
+    },
+    "contract_claim": {
+      "skill_id": "none",
+      "skill_version": "",
+      "prompt_hash": "sha256:705520c23d40aafb3d509b167381291daba41b06377c26871c3938d3b24efbed"
+    }
+  },
+  "category_definitions": {
+    "committed": "Staged and committed in the remediation commit.",
+    "post-report-receipts": "Generated after task.report/commit/handoff/lease.release; hashes in manifest_post_commit.json / manifest_post_handoff.json; never mutates manifest.json."
+  },
+  "files": [
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/logs/00_prompt_contract.json",
+      "sha256": "75c2f8398750adfe101ee15f1a66e03c4a93723ee66317b918d7fbaedea7fddb",
+      "bytes": 799,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/logs/01_register_receipt.json",
+      "sha256": "b769150a5f6ea1238616e3b856e8b6674b5ca2fd2f10f617dcc76dc0e6ec93dd",
+      "bytes": 298,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/logs/02_lease_acquire_redacted.json",
+      "sha256": "039d43c6eb6d4205219d8866fe9a0bbe1175dde9466e930a7d1c1b390cc077bc",
+      "bytes": 251,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/logs/03_assignment_row.json",
+      "sha256": "01c3f6053ffc8c416d0674a7f9ece6a56cc9f769aa63ed97e209678ca2a438c9",
+      "bytes": 728,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/logs/03_claim_receipt.json",
+      "sha256": "82f94025d1d2fbe15ac62f2fa7f8577d9bd1512b3babb9382b26a93f93124d3c",
+      "bytes": 1958,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/logs/disp-validation-console.txt",
+      "sha256": "de65546ba59ae28f8ee72df41d3a0896386e7ad3ca88134aa5aef54707b034fc",
+      "bytes": 2101,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/logs/pretest-validation-console-r2.txt",
+      "sha256": "a0ad7fda71fccb3eca503ab7cc2c1e2de53e34157227aa102d45e7a5409012a5",
+      "bytes": 1999,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/logs/pretest-validation-console.txt",
+      "sha256": "41b4c2a5b8b62fd7cc15c052d506c0b1940ba8186d52630090a8f6c7c88391f5",
+      "bytes": 2037,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/logs/projection_00_preflight.json",
+      "sha256": "0c7075ec7b8a09ac207a0fb1f6ccc1d9a57e7cd2dd3b136b182e1c61356a8851",
+      "bytes": 35010,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/logs/projection_pre_claim.json",
+      "sha256": "385074f00ab2314417fc08454f03484564f9ae023e941d0ef42c68e5a867ca0a",
+      "bytes": 35178,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/logs/release-doc-disp.diff",
+      "sha256": "0464891de89843b933eb0f76c0a4c0653330d8bcd1ea0cea26d46f02a89b3008",
+      "bytes": 3100,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/logs/release-doc-sha256.json",
+      "sha256": "b74013645851baecec583222f4c1dcb3f729a14e5a3160b86d1d818e1d7bc6e8",
+      "bytes": 205,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/logs/validation-artifacts/disp-validation.json",
+      "sha256": "b094b47d7937890a6cd0eefb72dfa4d5f7791e9e8816977ba31096dd8fb56819",
+      "bytes": 7414,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/logs/validation-artifacts/disp-validation.txt",
+      "sha256": "00830106013185f8494daa752612987df919dc3f0d0b914d119e9dd5a2c1a94b",
+      "bytes": 1760,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/logs/validation-artifacts/extracted_verify_daemon_assets.py",
+      "sha256": "7461cada06c7cafbb737dc3c37b31b8c51779a3e613d3113e01450b40ea9d6b3",
+      "bytes": 1250,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/logs/validation-artifacts/positive-sidecars-and-sums/cw-daemon-linux-amd64.sha256",
+      "sha256": "dc77a819dfd32c7f8926d7aa86e9870377d21ec201e04d4001b6cb281bf249f1",
+      "bytes": 88,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/logs/validation-artifacts/positive-sidecars-and-sums/cw-daemon-linux-arm64.sha256",
+      "sha256": "c599564acaa84eede28934aa39d188120e36f07b7d99ded23a03e5139899b318",
+      "bytes": 88,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/logs/validation-artifacts/positive-sidecars-and-sums/cw-daemon-windows-amd64.exe.raw-star.sha256",
+      "sha256": "a35e5b93fccd4dc0266e78debf4ab1d56f170e03d645884baf1efa989e1175f6",
+      "bytes": 94,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/logs/validation-artifacts/positive-sidecars-and-sums/cw-daemon-windows-amd64.exe.sha256",
+      "sha256": "4f3c7a5eac9234777e306ef0f9353a678c42356125ad2822d029d78c5283e4a2",
+      "bytes": 94,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/logs/validation-artifacts/positive-sidecars-and-sums/SHA-256SUMS.dash_t",
+      "sha256": "093a70bc1b73bc5521dbb01271c4375deaba844995bad00173bcd1db6981268b",
+      "bytes": 270,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/logs/validation-artifacts/positive-sidecars-and-sums/SHA-256SUMS.raw_star",
+      "sha256": "093a70bc1b73bc5521dbb01271c4375deaba844995bad00173bcd1db6981268b",
+      "bytes": 270,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/scripts/disp_validate.py",
+      "sha256": "6126544d39bf6142002d1cd61ac1a62ef8e38bff1aa5eae5729168a902ebebd6",
+      "bytes": 21251,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/scripts/req05_disp_driver.py",
+      "sha256": "94573a53cfc59b6ca59d1369563509ca3626367eef89741ca65fa384c4eb8810",
+      "bytes": 38762,
+      "category": "committed"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/steps/exec-disp-remediation.md",
+      "sha256": "d46e5a8aea93b505d3a4a601efaa8313cdc0b6ff149bb6071fdb5319176fc636",
+      "bytes": 3431,
+      "category": "committed"
+    }
+  ],
+  "post_report_receipts": [
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/logs/10_snapshot_publish.json",
+      "category": "post-report-receipts"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/logs/20_report_receipt.json",
+      "category": "post-report-receipts"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/manifest_post_commit.json",
+      "category": "post-report-receipts"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/logs/90_handoff_receipt.json",
+      "category": "post-report-receipts"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/logs/92_lease_release_redacted.json",
+      "category": "post-report-receipts"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/logs/95_final_state.json",
+      "category": "post-report-receipts"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/logs/99_driver_receipt.json",
+      "category": "post-report-receipts"
+    },
+    {
+      "path": "evidence/REQ05/20270102-exec-disp-r1/manifest_post_handoff.json",
+      "category": "post-report-receipts"
+    }
+  ]
+}

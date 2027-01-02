@@ -1,0 +1,19 @@
+{
+  "assignment_id": "A-80dc373ad25da16dbc1438fb",
+  "task_id": "T-1798817233287-3df94e58",
+  "step_id": "S-aa05cb515b47fdd42e146c3e",
+  "role": "executor",
+  "status": "claimed",
+  "holder_agent_id": "S-1-5-21-1583625257-826939952-3615027596-1001",
+  "holder_session_id": "sess-dsh-req05-exec-3df94e58-disp-5e6c784da29b4912a1bbf9fd61afaf95",
+  "holder_model_id": "deepseek-harness",
+  "queued_at": 1798880751.25126,
+  "claimed_at": 1798881083.7651448,
+  "last_heartbeat_at": 1798881083.7651448,
+  "source_request_id": "handoff-req05-3df94e58-adj-r2-ret-c7e21a293e5d46988f1acb6ccf7fbe23",
+  "source_event_id": 27804,
+  "last_event_id": 27812,
+  "execution": null,
+  "finisher": null,
+  "completed_at": null
+}

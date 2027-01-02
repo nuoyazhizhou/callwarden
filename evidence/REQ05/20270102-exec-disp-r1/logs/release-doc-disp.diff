@@ -1,0 +1,58 @@
+diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
+index dabd9981..49e8ae50 100644
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -5,6 +5,17 @@ on:
+     tags:
+       - 'v*'
+   workflow_dispatch:
++    inputs:
++      release_tag:
++        description: 'workflow_dispatch 创建 GitHub Release 使用的 tag（为空则取 ref_name）；tag push 忽略此项'
++        required: false
++        type: string
++        default: ''
++      publish_registries:
++        description: '手动触发时是否同时发布 PyPI/npm（默认 false 仅发 GitHub Release；tag push 始终发布）'
++        required: false
++        type: boolean
++        default: false
+ 
+ jobs:
+   build-wheels:
+@@ -236,7 +247,7 @@ jobs:
+         shell: bash
+ 
+       - name: Publish to PyPI
+-        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
++        if: startsWith(github.ref, 'refs/tags/v') || inputs.publish_registries
+         env:
+           TWINE_USERNAME: __token__
+           TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
+@@ -271,7 +282,7 @@ jobs:
+           registry-url: 'https://registry.npmjs.org'
+ 
+       - name: Publish to npm
+-        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
++        if: startsWith(github.ref, 'refs/tags/v') || inputs.publish_registries
+         env:
+           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+         run: npm publish --access public
+@@ -348,6 +359,7 @@ jobs:
+         if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65  # v2
+         with:
++          tag_name: ${{ inputs.release_tag || github.ref_name }}
+           files: |
+             dist/*
+             release-assets/cw-daemon-windows-amd64.exe
+diff --git a/docs/daemon-release-assets.md b/docs/daemon-release-assets.md
+index c10ce0f8..cd8d8260 100644
+--- a/docs/daemon-release-assets.md
++++ b/docs/daemon-release-assets.md
+@@ -128,3 +128,5 @@ REQ-02 launcher 应在启动前使用上述资产名 + `.sha256` 引导下载与
+ - Linux systemd 用户单元 `callwarden-daemon.service` 与 macOS launchd 代码属于源码保留能力；
+   macOS 平台已收口，不代表受支持。
+ - 不得用未通过 sha256 校验的资产覆盖 `~/.callwarden/runtime/current/` 中的既有 daemon。
++- 手动触发 `workflow_dispatch` 支持两个输入参数：`release_tag`（可选 string，指定 GitHub Release 使用的 tag，留空回退 `github.ref_name`；tag push 忽略此项）与
++  `publish_registries`（可选 boolean，默认 `false`）。默认 `publish_registries=false` 时，`Publish to PyPI` 与 `Publish to npm` 上传步骤跳过（两个 job 本身仍成功，`github-release` 正常执行，`dist/*` 仍来自 `build-wheels` 构建产物），仅发布 GitHub Release；设为 `true` 时同时发布注册表。tag push（`refs/tags/v*`）始终发布 PyPI/npm 并创建 GitHub Release。

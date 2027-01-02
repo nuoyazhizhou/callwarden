@@ -1,0 +1,33 @@
+argv=['C:\\Python314\\python.exe', 'C:\\Users\\wanpi\\cw-build\\req05-T-1798817233287-3df94e58\\callwarden\\evidence\\REQ05\\20270102-exec-disp-r1\\scripts\\disp_validate.py'] cwd=C:\Users\wanpi\cw-build\req05-T-1798817233287-3df94e58\callwarden
+rc=0
+
+--- stdout ---
+=== 1. YAML parse + structure assertions ===
+inputs OK; pypi/npm if="startsWith(github.ref, 'refs/tags/v') || inputs.publish_registries"; release tag_name='${{ inputs.release_tag || github.ref_name }}'; uses=7 all 40-hex
+
+=== 2. macOS guard needle ===
+guard hits=0; negative probe lines=2 (macos-latest & macos-14)
+
+=== 3. Expression truth-matrix evaluation ===
+  [PASS] s1_tag_push_no_inputs: pypi=True npm=True release=True tag=v0.3.28
+  [PASS] s1b_tag_push_explicit_false: pypi=True npm=True release=True tag=v0.3.28
+  [PASS] s2_dispatch_default_false_with_release_tag: pypi=False npm=False release=True tag=v0.3.28
+  [PASS] s2b_dispatch_default_false_empty_tag_fallback: pypi=False npm=False release=True tag=alm/req05-T-1798817233287-3df94e58
+  [PASS] s3_dispatch_true: pypi=True npm=True release=True tag=v0.3.28
+
+=== 4. Verify daemon assets regression (real Git Bash + extracted Python) ===
+  [PASS] positive yaml_dash_t_windows_plus_linux_sidecars: inline & full Git Bash rc=0, CR=0 LF=3, sha256sum -c --status OK
+  [PASS] positive raw_default_gitbash_star_sidecars: inline & full Git Bash rc=0, CR=0 LF=3, sha256sum -c --status OK
+  [PASS] neg missing_asset:cw-daemon-windows-amd64.exe inline_rc=1 full_bash_rc=1
+  [PASS] neg missing_asset:cw-daemon-linux-amd64 inline_rc=1 full_bash_rc=1
+  [PASS] neg missing_asset:cw-daemon-linux-arm64 inline_rc=1 full_bash_rc=1
+  [PASS] neg missing_sidecar inline_rc=1 full_bash_rc=1
+  [PASS] neg empty_asset inline_rc=1 full_bash_rc=1
+  [PASS] neg tampered_sidecar_hash_with_star inline_rc=1 full_bash_rc=1
+  [PASS] neg tampered_asset_bytes inline_rc=1 full_bash_rc=1
+  [PASS] neg wrong_filename_in_sidecar inline_rc=1 full_bash_rc=1
+  [PASS] neg empty_sidecar inline_rc=1 full_bash_rc=1
+ALL DISPATCH DECOUPLING VALIDATION CHECKS PASSED
+
+--- stderr ---
+

@@ -1,0 +1,190 @@
+{
+  "scope": "local YAML structure + expression truth matrix + real Git Bash inline/full Verify regression; remote GitHub Actions NOT triggered",
+  "root": "C:\\Users\\wanpi\\cw-build\\req05-T-1798817233287-3df94e58\\callwarden",
+  "release_yml": {
+    "after_sha256": "2a146c361288c7805143bfa80143831f3b4baba86325e4e8ab83f70c801e3875",
+    "bare_lf": 0,
+    "crlf_count": 403
+  },
+  "structure": {
+    "inputs": {
+      "release_tag": {
+        "description": "workflow_dispatch 创建 GitHub Release 使用的 tag（为空则取 ref_name）；tag push 忽略此项",
+        "required": false,
+        "type": "string",
+        "default": ""
+      },
+      "publish_registries": {
+        "description": "手动触发时是否同时发布 PyPI/npm（默认 false 仅发 GitHub Release；tag push 始终发布）",
+        "required": false,
+        "type": "boolean",
+        "default": false
+      }
+    },
+    "pypi_if": "startsWith(github.ref, 'refs/tags/v') || inputs.publish_registries",
+    "npm_if": "startsWith(github.ref, 'refs/tags/v') || inputs.publish_registries",
+    "release_if": "startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'",
+    "tag_name": "${{ inputs.release_tag || github.ref_name }}",
+    "needs": [
+      "publish-pypi",
+      "build-npm",
+      "build-daemon-assets"
+    ],
+    "permissions": {
+      "contents": "write"
+    },
+    "job_level_if_absent": true,
+    "verify_unchanged_vs_baseline": true,
+    "build_jobs_unchanged_vs_baseline": true,
+    "uses": [
+      "actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+      "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+      "actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+      "actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+      "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+      "dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec",
+      "softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65"
+    ]
+  },
+  "guard": {
+    "needle": "macos-latest|macos-1[0-9]",
+    "real_hits": 0,
+    "negative_probe_stdout": ".github/workflows/probe.yml:3:    runs-on: macos-latest\n.github/workflows/probe.yml:5:    runs-on: macos-14\n"
+  },
+  "truth_matrix": [
+    {
+      "scenario": "s1_tag_push_no_inputs",
+      "pypi_step_if": true,
+      "npm_step_if": true,
+      "release_step_if": true,
+      "tag_name": "v0.3.28",
+      "publish_pypi_job_conclusion": "success (runs; upload step skipped only when if=false)",
+      "build_npm_job_conclusion": "success (runs; publish step skipped only when if=false)",
+      "github_release_skipped": false
+    },
+    {
+      "scenario": "s1b_tag_push_explicit_false",
+      "pypi_step_if": true,
+      "npm_step_if": true,
+      "release_step_if": true,
+      "tag_name": "v0.3.28",
+      "publish_pypi_job_conclusion": "success (runs; upload step skipped only when if=false)",
+      "build_npm_job_conclusion": "success (runs; publish step skipped only when if=false)",
+      "github_release_skipped": false
+    },
+    {
+      "scenario": "s2_dispatch_default_false_with_release_tag",
+      "pypi_step_if": false,
+      "npm_step_if": false,
+      "release_step_if": true,
+      "tag_name": "v0.3.28",
+      "publish_pypi_job_conclusion": "success (runs; upload step skipped only when if=false)",
+      "build_npm_job_conclusion": "success (runs; publish step skipped only when if=false)",
+      "github_release_skipped": false
+    },
+    {
+      "scenario": "s2b_dispatch_default_false_empty_tag_fallback",
+      "pypi_step_if": false,
+      "npm_step_if": false,
+      "release_step_if": true,
+      "tag_name": "alm/req05-T-1798817233287-3df94e58",
+      "publish_pypi_job_conclusion": "success (runs; upload step skipped only when if=false)",
+      "build_npm_job_conclusion": "success (runs; publish step skipped only when if=false)",
+      "github_release_skipped": false
+    },
+    {
+      "scenario": "s3_dispatch_true",
+      "pypi_step_if": true,
+      "npm_step_if": true,
+      "release_step_if": true,
+      "tag_name": "v0.3.28",
+      "publish_pypi_job_conclusion": "success (runs; upload step skipped only when if=false)",
+      "build_npm_job_conclusion": "success (runs; publish step skipped only when if=false)",
+      "github_release_skipped": false
+    }
+  ],
+  "positives": [
+    {
+      "label": "yaml_dash_t_windows_plus_linux_sidecars",
+      "inline_rc": 0,
+      "full_bash_rc": 0,
+      "sums_cr": 0,
+      "sums_lf": 3,
+      "exact_bytes": true
+    },
+    {
+      "label": "raw_default_gitbash_star_sidecars",
+      "inline_rc": 0,
+      "full_bash_rc": 0,
+      "sums_cr": 0,
+      "sums_lf": 3,
+      "exact_bytes": true
+    }
+  ],
+  "negatives": [
+    {
+      "case": "missing_asset:cw-daemon-windows-amd64.exe",
+      "inline_rc": 1,
+      "full_bash_rc": 1,
+      "stderr_last": "::error::missing or empty asset: release-assets\\cw-daemon-windows-amd64.exe",
+      "passed": true
+    },
+    {
+      "case": "missing_asset:cw-daemon-linux-amd64",
+      "inline_rc": 1,
+      "full_bash_rc": 1,
+      "stderr_last": "::error::missing or empty asset: release-assets\\cw-daemon-linux-amd64",
+      "passed": true
+    },
+    {
+      "case": "missing_asset:cw-daemon-linux-arm64",
+      "inline_rc": 1,
+      "full_bash_rc": 1,
+      "stderr_last": "::error::missing or empty asset: release-assets\\cw-daemon-linux-arm64",
+      "passed": true
+    },
+    {
+      "case": "missing_sidecar",
+      "inline_rc": 1,
+      "full_bash_rc": 1,
+      "stderr_last": "::error::missing sidecar: release-assets\\cw-daemon-linux-amd64.sha256",
+      "passed": true
+    },
+    {
+      "case": "empty_asset",
+      "inline_rc": 1,
+      "full_bash_rc": 1,
+      "stderr_last": "::error::missing or empty asset: release-assets\\cw-daemon-linux-arm64",
+      "passed": true
+    },
+    {
+      "case": "tampered_sidecar_hash_with_star",
+      "inline_rc": 1,
+      "full_bash_rc": 1,
+      "stderr_last": "::error::checksum mismatch for cw-daemon-windows-amd64.exe: sidecar=0704d322d8c2d1ef76a5055db0cb64947e20eee971ed3903e699418dc490457d actual=c704d322d8c2d1ef76a5055db0cb64947e20eee971ed3903e699418dc490457d",
+      "passed": true
+    },
+    {
+      "case": "tampered_asset_bytes",
+      "inline_rc": 1,
+      "full_bash_rc": 1,
+      "stderr_last": "::error::checksum mismatch for cw-daemon-linux-amd64: sidecar=b333e124114cc0b92b6325ba68f33b9259af7fb2c23d69233feea6c2af0c774c actual=7483e4876f17721f3b73af1ee2d0063a142251ac648fef6885a98c3585b52686",
+      "passed": true
+    },
+    {
+      "case": "wrong_filename_in_sidecar",
+      "inline_rc": 1,
+      "full_bash_rc": 1,
+      "stderr_last": "::error::checksum mismatch for cw-daemon-windows-amd64.exe: sidecar=c704d322d8c2d1ef76a5055db0cb64947e20eee971ed3903e699418dc490457d actual=c704d322d8c2d1ef76a5055db0cb64947e20eee971ed3903e699418dc490457d",
+      "passed": true
+    },
+    {
+      "case": "empty_sidecar",
+      "inline_rc": 1,
+      "full_bash_rc": 1,
+      "stderr_last": "::error::checksum mismatch for cw-daemon-windows-amd64.exe: sidecar= actual=c704d322d8c2d1ef76a5055db0cb64947e20eee971ed3903e699418dc490457d",
+      "passed": true
+    }
+  ],
+  "all_passed": true
+}

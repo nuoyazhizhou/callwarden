@@ -1,0 +1,8 @@
+{
+  "agent_id": "dsh-req05-exec-3df94e58-disp",
+  "agent_instance_id": "dsh-req05-exec-3df94e58-disp-inst-a1dd5e466605",
+  "session_id": "sess-dsh-req05-exec-3df94e58-disp-5e6c784da29b4912a1bbf9fd61afaf95",
+  "model_id": "deepseek-harness",
+  "role": "executor",
+  "status": "registered"
+}

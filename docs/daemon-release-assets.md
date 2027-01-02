@@ -128,3 +128,5 @@ REQ-02 launcher 应在启动前使用上述资产名 + `.sha256` 引导下载与
 - Linux systemd 用户单元 `callwarden-daemon.service` 与 macOS launchd 代码属于源码保留能力；
   macOS 平台已收口，不代表受支持。
 - 不得用未通过 sha256 校验的资产覆盖 `~/.callwarden/runtime/current/` 中的既有 daemon。
+- 手动触发 `workflow_dispatch` 支持两个输入参数：`release_tag`（可选 string，指定 GitHub Release 使用的 tag，留空回退 `github.ref_name`；tag push 忽略此项）与
+  `publish_registries`（可选 boolean，默认 `false`）。默认 `publish_registries=false` 时，`Publish to PyPI` 与 `Publish to npm` 上传步骤跳过（两个 job 本身仍成功，`github-release` 正常执行，`dist/*` 仍来自 `build-wheels` 构建产物），仅发布 GitHub Release；设为 `true` 时同时发布注册表。tag push（`refs/tags/v*`）始终发布 PyPI/npm 并创建 GitHub Release。
